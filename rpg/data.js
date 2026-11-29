@@ -42,9 +42,9 @@ const ARMORS = {
 // 능력: str·dex·con, hit(명중 %), crit(치명타 %), dmg(데미지 +), regen(회복 +), ac(방어도)
 const ACCS = {
   neck_sword: { name: '용맹의 목걸이',   slot: 'neck', cls: 'sword', tier: 2, str: 1, dmg: 1 },
-  ring_sword: { name: '검사의 반지',     slot: 'ring', cls: 'sword', tier: 2, crit: 4, hit: 3 },
+  ring_sword: { name: '매서운 반지',     slot: 'ring', cls: 'sword', tier: 2, crit: 4, hit: 3 },
   neck_bow:   { name: '매눈 목걸이',     slot: 'neck', cls: 'bow',   tier: 2, hit: 8 },
-  ring_bow:   { name: '궁수의 반지',     slot: 'ring', cls: 'bow',   tier: 2, dex: 1, crit: 3 },
+  ring_bow:   { name: '날렵한 반지',     slot: 'ring', cls: 'bow',   tier: 2, dex: 1, crit: 3 },
   neck_mage:  { name: '별빛 목걸이',     slot: 'neck', cls: 'mage',  tier: 2, dmg: 2 },
   ring_mage:  { name: '지혜의 반지',     slot: 'ring', cls: 'mage',  tier: 2, hit: 5, regen: 2 },
   neck_tank:  { name: '든든 목걸이',     slot: 'neck', cls: 'tank',  tier: 2, ac: 2 },

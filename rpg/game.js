@@ -242,6 +242,7 @@ function fightDist(px, py, m, mx = m.x, my = m.y) {
   if (!(m.d && m.d.boss)) return Math.max(dx, Math.abs(dy));
   return (dx === 3 && dy >= 0 && dy <= 1) ? 2 : Math.max(dx, Math.abs(dy)) + 2;
 }
+const SWORD_SPD = 1.2;   // 검사 이동·공격 속도 +20% (2026-11-29)
 const HERO = () => isBow() ? '궁수' : '검사';
 const isSword = () => !!P && !isBow() && (P.cls || 'sword') === 'sword';
 const mySkills = () => (P && SKILLS[isBow() ? 'bow' : (P.cls || 'sword')]) || [];
@@ -1066,7 +1067,7 @@ function faceTo(u, t) { if (t.x !== u.x) u.face = t.x > u.x ? 1 : -1; }
 
 // 공격: 휘두르기 준비 → 때리는 순간 판정 → 마무리
 function startAttack(m) {
-  const w = W_OF(); const spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1);
+  const w = W_OF(); const spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : 1);
   atkCD = spd; atkAnim = { t: 0, hit: false, m, type: w ? w.type : 'sword', wind: w && w.type === 'bow' ? Math.min(.28, spd * .4) : Math.min(.09, spd * .25) };
   if (pending > 0) pending--;
 }
@@ -1513,7 +1514,7 @@ function gearInfo(it) {
   }
   if (it.g === 'c') {
     const c = ACCS[it.k], parts = [c.hp && `최대 HP +${c.hp}`, c.str && `힘 +${c.str}`, c.dex && `민첩 +${c.dex}`, c.con && `체력 +${c.con}`, c.hit && `명중 +${c.hit}%`, c.crit && `치명타 +${c.crit}%`, c.dmg && `데미지 +${c.dmg}`, c.regen && `회복 +${c.regen}`, c.ac && `방어도 ${c.ac}`].filter(Boolean);
-    return `<b>${itemName(it)}</b><br>${CLS_NAME[c.cls] ? CLS_NAME[c.cls] + '용 ' : ''}${SLOT_NAME[c.slot]}<br>${parts.join(' · ')}<br><span class="dim">강화할 수 없어요 · 우두머리가 가끔 떨어뜨려요</span>`;
+    return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}<br><span class="dim">강화할 수 없어요 · 우두머리가 가끔 떨어뜨려요</span>`;
   }
   const d = ARMORS[it.k];
   return `<b>${itemName(it)}</b><br>${SLOT_NAME[d.slot]} · ${d.tier}단계<br>방어도 ${d.ac + it.en}${it.en ? ` (기본 ${d.ac} +${it.en})` : ''}${d.blk ? `<br>막기 ${d.blk}% <span class="dim">(전사만)</span>` : ''}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
@@ -2263,7 +2264,7 @@ function update(dt) {
     if (P.haste <= 0) { P.haste = 0; log('초록 물약 효과가 끝났어요', 'sys'); renderBuffs(); }
     hasteShow -= dt; if (hasteShow <= 0) { hasteShow = .5; updateHaste(); }
   }
-  player.step = hasted() ? .36 * HASTE : .36;
+  player.step = (hasted() ? .36 * HASTE : .36) / (isSword() ? SWORD_SPD : 1);   // 검사는 20% 빨라요
   checkNpcWin();
   // 사냥 시간·우두머리
   if (!dead) setZone(zoneAt(player.x, player.y));
