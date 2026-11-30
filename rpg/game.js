@@ -683,9 +683,8 @@ function spawnMonster(z, type) {
   const cells = M.zcells[z.id]; if (!cells || !cells.length) return null;
   for (let tries = 0; tries < 80; tries++) {
     const c = cells[Math.floor(Math.random() * cells.length)], x = c % M.w, y = (c - x) / M.w;
-    if (!free(x, y) || M.road[c] && Math.random() < .7) continue;
-    if (z.spawn && cheb(x, y, z.spawn[0], z.spawn[1]) < 6) continue;
-    if (player && cheb(x, y, player.x, player.y) < 9) continue;
+    if (!free(x, y)) continue;
+    if (player && cheb(x, y, player.x, player.y) < 6) continue;
     let d = MONS[type];
     // 가끔 황금 몬스터: 안 덤비고, 튼튼하고, 엽전·부적을 훨씬 많이 떨어뜨려요
     if (!d.boss && Math.random() < RARE.chance) d = { ...d, name: '황금 ' + d.name, hp: d.hp * RARE.hp, exp: d.exp * RARE.exp, aggro: 0, rare: 1 };
