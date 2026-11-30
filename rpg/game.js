@@ -248,6 +248,7 @@ function fightDist(px, py, m, mx = m.x, my = m.y) {
   return (dx === 3 && dy >= 0 && dy <= 1) ? 2 : Math.max(dx, Math.abs(dy)) + 2;
 }
 const SWORD_SPD = 1.2;   // 검사 이동·공격 속도 +20% (2026-11-29)
+const BOW_SPD = 1.15;   // 궁수 공격 속도 +15% (2026-11-30)
 const HERO = () => isBow() ? '궁수' : '검사';
 const isSword = () => !!P && !isBow() && (P.cls || 'sword') === 'sword';
 const mySkills = () => (P && SKILLS[isBow() ? 'bow' : (P.cls || 'sword')]) || [];
@@ -530,13 +531,14 @@ function buildWorld() {
   for (let y = cy - TOWN_HY; y <= cy + TOWN_HY; y++) for (let x = cx - TOWN_HX; x <= cx + TOWN_HX; x++) M.zid[idx(x, y)] = ZI.town;
   // 6) 길: 마을 동서남북 문에서 나가요
   M.roadLines = []; const cross = [];
+  const nearMarsh = (x, y) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (inMap(x + dx, y + dy) && M.zid[idx(x + dx, y + dy)] === ZI.marsh) return true; return false; };   // 안개 늪에는 다리를 놓지 않아요
   const line = (pts, wd = 1.25) => {
     M.roadLines.push(pts);
     for (let k = 1; k < pts.length; k++) {
       const [ax, ay] = pts[k - 1], [bx, by] = pts[k], L = Math.hypot(bx - ax, by - ay);
       for (let t = 0; t <= L; t += .5) { const px = ax + (bx - ax) * t / L, py = ay + (by - ay) * t / L;
         for (let y = Math.floor(py - wd); y <= Math.ceil(py + wd); y++) for (let x = Math.floor(px - wd); x <= Math.ceil(px + wd); x++)
-          if (inMap(x, y) && (x + .5 - px) ** 2 + (y + .5 - py) ** 2 <= wd * wd) { const i = idx(x, y); if (M.stream[i]) { if (!cross.includes(i)) cross.push(i); } else if (!M.water[i] && M.zid[i] !== ZI.marsh) { M.road[i] = 1; M.keep[i] = 1; } } }   // 안개 늪에는 흙길을 깔지 않아요
+          if (inMap(x, y) && (x + .5 - px) ** 2 + (y + .5 - py) ** 2 <= wd * wd) { const i = idx(x, y); if (M.stream[i]) { if (!cross.includes(i) && !nearMarsh(x, y)) cross.push(i); } else if (!M.water[i] && M.zid[i] !== ZI.marsh) { M.road[i] = 1; M.keep[i] = 1; } } }   // 안개 늪에는 흙길을 깔지 않아요
     }
   };
   const L2 = (...pts) => pts.map(p => p.length === 2 && p[0] <= 1 && p[1] <= 1 && !Number.isInteger(p[0]) ? F(p) : p);
@@ -1073,7 +1075,7 @@ function faceTo(u, t) { if (t.x !== u.x) u.face = t.x > u.x ? 1 : -1; }
 
 // 공격: 휘두르기 준비 → 때리는 순간 판정 → 마무리
 function startAttack(m) {
-  const w = W_OF(); const spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : 1);
+  const w = W_OF(); const spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1);
   atkCD = spd; atkAnim = { t: 0, hit: false, m, type: w ? w.type : 'sword', wind: w && w.type === 'bow' ? Math.min(.28, spd * .4) : Math.min(.09, spd * .25) };
   if (pending > 0) pending--;
 }
