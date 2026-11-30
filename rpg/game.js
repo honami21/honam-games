@@ -1317,6 +1317,7 @@ function useItem(ix) {
   if (it.i === 'haste') return drinkHaste();
   if (it.i === 'ret') return readReturn();
   if (it.i === 'tele') return readTele();
+  if (it.i === 'rename') return openRename();
   if (it.i === 'wscroll' || it.i === 'ascroll') { startEnchantPick(it.i); return; }
   if (it.g) equip(ix);
 }
@@ -1521,7 +1522,7 @@ function closeWin(w, quiet) {
 function closeAllWins() { while (wins.length) closeWin(true); }
 
 function gearInfo(it) {
-  if (it.i) { const d = ITEMS[it.i]; return `<b>${d.name}</b>` + (it.i === 'potion' ? `<br>HP ${d.heal} 회복` : it.i === 'haste' ? '<br>5분 동안 걷기와 공격이 빨라져요<br><span class="dim">여러 개 마시면 30분까지 쌓여요</span>' : it.i === 'ret' ? '<br>읽으면 마을로 돌아가요' : it.i === 'tele' ? '<br>지금 사냥터 안 아무 곳으로 순간이동해요' : `<br>${it.i === 'wscroll' ? '무기' : '방어구'}를 한 단계 강화해요`); }
+  if (it.i) { const d = ITEMS[it.i]; return `<b>${d.name}</b>` + (it.i === 'potion' ? `<br>HP ${d.heal} 회복` : it.i === 'haste' ? '<br>5분 동안 걷기와 공격이 빨라져요<br><span class="dim">여러 개 마시면 30분까지 쌓여요</span>' : it.i === 'ret' ? '<br>읽으면 마을로 돌아가요' : it.i === 'tele' ? '<br>지금 사냥터 안 아무 곳으로 순간이동해요' : it.i === 'rename' ? '<br>쓰면 아이디를 새로 바꿀 수 있어요' : `<br>${it.i === 'wscroll' ? '무기' : '방어구'}를 한 단계 강화해요`); }
   if (it.g === 'w') {
     const d = WEAPONS[it.k];
     return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : ''}<br>데미지 ${d.dmg}${it.en ? '+' + it.en : ''} · 한 대 ${d.spd}초` + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + setInfo(d) +
@@ -1545,7 +1546,7 @@ function slotHTML(it, attrs) {
     (it.en ? `<i class="en">+${it.en}</i>` : '') + (it.n > 1 ? `<i class="cnt">${it.n}</i>` : '') + `</div>`;
 }
 // 가방 정렬: 물약 → 주문서 → 강화 부적 → 무기 → 방어구(칸 순서) → 장신구, 같은 종류는 좋은 것(단계·강화) 먼저
-const SORT_I = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'];
+const SORT_I = ['potion', 'haste', 'ret', 'tele', 'rename', 'wscroll', 'ascroll'];
 function sortKey(it) {
   if (it.i) return [0, SORT_I.indexOf(it.i), 0, 0];
   const d = GDEF(it), g = { w: 1, a: 2, c: 3 }[it.g] || 4;
@@ -1575,10 +1576,11 @@ function renderChar() {
   $('b-char').classList.toggle('alert', P.pts > 0);
 }
 // 할머니: 물약·주문서, 대장장이: 기본 무기(내 직업 것)·기본 방어구
-const SHOPS = { shop: { name: '꽃분 할머니 · 잡화', list: [{ i: 'potion' }, { i: 'haste' }, { i: 'ret' }, { i: 'tele' }] },
+const SHOPS = { shop: { name: '꽃분 할머니 · 잡화', list: [{ i: 'potion' }, { i: 'haste' }, { i: 'ret' }, { i: 'tele' }, { i: 'rename' }] },
   smith: { name: '쇠돌 아저씨 · 대장간', list: Object.keys(ARMORS).filter(k => ARMORS[k].price).map(k => ({ g: 'a', k })) } };
 let shopWho = 'shop', SHOP_LIST = SHOPS.shop.list;
 let shopTab = 'buy';
+const MELT_FEE = 100;   // 녹이기 수수료: 강화 단계마다 100냥 (2026-11-30)
 function priceOf(it) { return it.i ? ITEMS[it.i].price : GDEF(it).price; }
 function sellOf(it) {
   if (it.i) return ITEMS[it.i].sell;
@@ -1590,8 +1592,13 @@ function renderShop() {   // 대장간은 내 직업 기본 무기도 팔아요
   SHOP_LIST = shopWho === 'smith' ? [{ g: 'w', k: myWType() + '1' }, ...SHOPS.smith.list] : SHOPS[shopWho].list; $('shop-name').textContent = SHOPS[shopWho].name;
   $('shop-coins').textContent = P.coins.toLocaleString();
   document.querySelectorAll('#w-shop .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
+  $('tab-melt').style.display = shopWho === 'smith' ? '' : 'none'; if (shopTab === 'melt' && shopWho !== 'smith') shopTab = 'buy';
+  document.querySelectorAll('#w-shop .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
   let h;
-  if (shopTab === 'buy') {
+  if (shopTab === 'melt') {   // 대장간 용광로: 강화된 장비를 녹이면 강화 단계만큼 부적을 돌려받아요 (수수료 단계마다 MELT_FEE냥)
+    const list = P.inv.map((it, i) => [it, i]).filter(([it]) => (it.g === 'w' || it.g === 'a') && it.en > 0);
+    h = list.length ? '<p class="dim small">강화된 장비를 녹이면 강화 단계만큼 부적을 돌려받아요</p>' + list.map(([it, i]) => `<button class="shop-it" data-melt="${i}" ${P.coins < it.en * MELT_FEE ? 'disabled' : ''}><img src="img/${gearImg(it)}.png" alt=""><span>${esc(itemName(it))}</span><b>${(it.en * MELT_FEE).toLocaleString()}</b></button>`).join('') : '<p class="dim">녹일 강화 장비가 없어요<br><span class="small">끼고 있는 장비는 먼저 벗어 주세요</span></p>';
+  } else if (shopTab === 'buy') {
     h = SHOP_LIST.map((it, i) => `<button class="shop-it" data-buy="${i}" ${P.coins < priceOf(it) ? 'disabled' : ''}><img src="img/${gearImg(it)}.png" alt=""><span>${esc(it.i ? ITEMS[it.i].name : GDEF(it).name)}</span><b>${priceOf(it)}</b></button>`).join('');
   } else {
     const list = P.inv.map((it, i) => [it, i]);
@@ -1625,6 +1632,29 @@ function doBuy() {
   P.coins -= got * priceOf(it); SND.coin();
   log(`<b>${esc(it.i ? ITEMS[it.i].name : GDEF(it).name)}</b> ${got}개를 샀어요`, 'item');
   closeBuy(); dirty = true; renderShop(); updateHUD();
+}
+function askMelt(ix) {
+  const it = P.inv[ix]; if (!it || !(it.en > 0)) return;
+  const fee = it.en * MELT_FEE, sc = it.g === 'w' ? 'wscroll' : 'ascroll', box = $('qtybox');
+  if (P.coins < fee) { log('엽전이 모자라요', 'warn'); return; }
+  $('qty-title').textContent = `${josa(itemName(it), '을를')} 녹일까요?`;
+  $('qty-sum').textContent = `${ITEMS[sc].name} ${it.en}장을 돌려받아요 · 수수료 ${fee.toLocaleString()}냥`;
+  $('qty-pick').style.display = 'none'; $('qty-all').style.display = 'none'; $('qty-ok').textContent = '녹이기'; box.classList.remove('hidden');
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.q === 'no') { box.classList.add('hidden'); return; }
+    if (b.dataset.q !== 'ok') return;
+    box.classList.add('hidden');
+    if (P.inv[ix] !== it || P.coins < fee) return;
+    P.inv.splice(ix, 1); P.coins -= fee; giveItem({ i: sc, n: it.en }); SND.coin();
+    log(`<b>${esc(josa(itemName(it), '을를'))}</b> 녹여서 <b>${ITEMS[sc].name}</b> ${it.en}장을 받았어요`, 'item');
+    dirty = true; save(true); renderShop(); if (wins.includes('inv')) renderInv(); updateHUD();
+  };
+}
+let renaming = false;
+function openRename() {   // 새 이름표: 아이디 정하기 창을 다시 써요
+  renaming = true; $('nb-h').textContent = '아이디 바꾸기'; $('nb-p').textContent = '새 아이디를 넣어 주세요. 새 이름표 한 장을 써요.'; $('nb-ok').textContent = '바꾸기';
+  $('nb-name').value = P.name || ''; $('nb-msg').textContent = ''; $('namebox').classList.remove('hidden'); $('nb-name').focus();
 }
 function renderGuide() {
   const k = window.KPOINT ? KPOINT.info() : null;
@@ -2546,6 +2576,8 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
     const b = e.target.closest('.shop-it'); if (!b) return;
     if (b.dataset.buy != null) {
       openBuy(+b.dataset.buy); return;
+    } else if (b.dataset.melt != null) {
+      askMelt(+b.dataset.melt); return;
     } else {
       const i = +b.dataset.sell, it = P.inv[i]; if (!it) return;
       askQty(it, 0, k => {   // 팔기 전에 꼭 한 번 물어봐요 (실수 방지)
@@ -2587,7 +2619,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
     const b = e.target.closest('.cslot'); if (!b) return;
     if (b.dataset.new != null) { $('select').classList.add('hidden'); $('create').classList.remove('hidden'); createPts = 5; cStats = { str: 10, dex: 10, con: 10 }; $('c-name').value = ''; renderCreate(); return; }
     const all = loadAll(), si = +b.dataset.slot; if (!all.chars[si]) return;
-    if (!all.chars[si].name) { nameSlot = si; $('nb-name').value = ''; $('nb-msg').textContent = ''; $('namebox').classList.remove('hidden'); $('nb-name').focus(); return; }
+    if (!all.chars[si].name) { nameSlot = si; renaming = false; $('nb-h').textContent = '아이디 정하기'; $('nb-p').textContent = '이 캐릭터의 아이디를 정해 주세요.'; $('nb-ok').textContent = '정하기'; $('nb-name').value = ''; $('nb-msg').textContent = ''; $('namebox').classList.remove('hidden'); $('nb-name').focus(); return; }
     slot = si; P = all.chars[slot];
     if (P.hp <= 0) P.hp = maxHP(); startGame();
   });
@@ -2605,12 +2637,18 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
   $('nb-name').addEventListener('input', () => { $('nb-msg').textContent = nameError($('nb-name').value.trim()); });
   $('nb-ok').addEventListener('click', () => {
     const nm = $('nb-name').value.trim(), err = nameError(nm); if (err) { $('nb-msg').textContent = err; return; }
+    if (renaming) {
+      if (nm === P.name) { $('nb-msg').textContent = '지금 아이디와 같아요'; return; }
+      if (!useOne('rename')) { $('namebox').classList.add('hidden'); renaming = false; return; }
+      const old = P.name; P.name = nm; renaming = false; $('namebox').classList.add('hidden'); save(true); SND.ui();
+      log(`아이디를 <b>${esc(old || '')}</b>에서 <b>${esc(nm)}</b>(으)로 바꿨어요`, 'sys'); if (wins.includes('char')) renderChar(); return;
+    }
     const all = loadAll(); if (!all.chars[nameSlot]) return;
     all.chars[nameSlot].name = nm; all.t = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(all)); } catch (er) {}
     $('namebox').classList.add('hidden'); slot = nameSlot; P = all.chars[slot]; if (P.hp <= 0) P.hp = maxHP(); startGame(); save(true);
   });
-  $('nb-no').addEventListener('click', () => $('namebox').classList.add('hidden'));
+  $('nb-no').addEventListener('click', () => { $('namebox').classList.add('hidden'); renaming = false; });
   $('c-cls').addEventListener('click', e => { const b = e.target.closest('.cls'); if (!b) return; cCls = b.dataset.cls; document.querySelectorAll('.cls').forEach(x => x.classList.toggle('on', x === b)); SND.ui(); });
   $('c-go').addEventListener('click', () => { const all = loadAll(); if (all.chars.length >= MAX_CHARS) return; slot = all.chars.length; const nm = $('c-name').value.trim(); if (nameError(nm)) return; P = newChar(cStats.str, cStats.dex, cStats.con, cCls, nm); P.hp = maxHP(); save(true); SND.unlock(); startGame(); });
   bindCode();
