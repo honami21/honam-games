@@ -16,7 +16,7 @@ const IMG_LIST = ['fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bo
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
 function loadImages() {
-  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=4'; }));
+  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=5'; }));
   ['tile-town', 'tile-field', 'tile-bamboo', 'tile-sand', 'tile-paddy', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-sea', 'world-map'].forEach(n => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.jpg?v=2'; })));
   return Promise.all(jobs);
 }
@@ -294,7 +294,7 @@ function bowSkill(s) {
   if (s.hawk) {
     hawkT = s.hawk; skName = s.name + '!'; SND.bwE();
     log(`<b>${s.name}!</b> ${s.hawk}초 동안 치명타 확률이 올라가요`, 'sys');
-    fx.push({ k: 'bwE', x: 0, y: 0, t: 0, d: .9 }); fx.push({ k: 'spark', x: p.px, y: p.py - 70, t: 0, d: .5, n: 14, col: '#ffe46b' });
+    fx.push({ k: 'bwE', x: 0, y: 0, t: 0, d: .9 }); fx.push({ k: 'spark', x: p.px, y: p.py - 70, t: 0, d: .5, n: 14, col: '#ff6a4a' });
     renderBuffs(); return;
   }
   if (s.rain) {
@@ -344,7 +344,7 @@ function renderSkills() {
   document.querySelectorAll('.bbtn.sk').forEach((b, i) => {
     const s = ss[i], cd = s ? Math.ceil(skCD[s.k] || 0) : 0, lock = !s || P.lv < s.lv;
     b.classList.toggle('lock', lock); b.classList.toggle('low', !lock && (P.sp || 0) < s.cost);
-    const im = b.querySelector('img'), src = s ? `img/${s.img}.png` : '';
+    const im = b.querySelector('img'), src = s ? `img/${s.img}.png?v=5` : '';
     if (im.getAttribute('src') !== src) { if (src) im.setAttribute('src', src); else im.removeAttribute('src'); }
     b.querySelector('.nm').textContent = s && lock ? 'Lv ' + s.lv : '';
     b.querySelector('.cd').textContent = cd > 0 ? cd : '';
@@ -1110,7 +1110,7 @@ function drawShot(s) {
     g.restore(); return;
   }
   if (s.sk || s.sky) {   // 스킬 화살은 꼬리 빛이 남아요
-    const col = s.sky ? '#8fd8ff' : s.sk.splash ? '#ffe14a' : '#9cf0c0';
+    const col = s.sky ? '#8fd8ff' : s.sk.splash ? '#c08bff' : '#ffd23e';
     g.globalAlpha = .75; g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = s.sk && s.sk.splash ? 10 : 6;
     g.beginPath(); g.moveTo(-w * .4, 0); g.lineTo(-w * (s.sky ? 1.6 : 2.2), 0); g.stroke(); g.globalAlpha = 1;
     g.shadowColor = col; g.shadowBlur = 12;
@@ -1387,7 +1387,7 @@ function renderBuffs() {
   const box = $('buffs'); if (!box) return;
   const on = BUFFS.filter(b => b.left() > 0);
   const key = on.map(b => b.id).join();
-  if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = on.map(b => `<div class="bf" data-b="${b.id}"><img src="img/${b.img}.png" alt=""><span></span></div>`).join(''); }
+  if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = on.map(b => `<div class="bf" data-b="${b.id}"><img src="img/${b.img}.png?v=5" alt=""><span></span></div>`).join(''); }
   for (const b of on) { const el = box.querySelector(`[data-b="${b.id}"]`), t = b.left(); el.querySelector('span').textContent = fmtTime(t); el.style.setProperty('--p', (360 * clamp(1 - t / b.max(), 0, 1)).toFixed(1) + 'deg'); el.classList.toggle('end', t < 10000); }
 }
 function updateHaste() { renderQuick(); renderBuffs(); }
@@ -1887,7 +1887,7 @@ function drawFx(f) {
       break;
     }
     case 'bwR': {   // 천둥 화살: 하늘에서 번개가 내리꽂히고 노란 충격파
-      g.globalAlpha = Math.max(0, .5 - k * 1.6); g.fillStyle = '#fffbe0'; g.fillRect(f.x - 3000, f.y - 3000, 6000, 6000);
+      g.globalAlpha = Math.max(0, .5 - k * 1.6); g.fillStyle = '#f2e4ff'; g.fillRect(f.x - 3000, f.y - 3000, 6000, 6000);
       if (IMG['fx-bow-4']) { g.globalAlpha = k < .1 ? k / .1 : 1 - (k - .1) / .9; fxImg('fx-bow-4', f.x, f.y + 40, 300 * (.9 + k * .2), .5, .85); break; }
       if (!f.bolt) { f.bolt = []; let bx = 0; for (let y = -520; y <= 0; y += 40) { f.bolt.push([bx, y]); bx += rnd(-26, 26); } f.bolt[f.bolt.length - 1] = [0, 0]; }
       g.translate(f.x, f.y); g.lineJoin = 'round'; g.lineCap = 'round';
