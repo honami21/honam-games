@@ -318,7 +318,7 @@ function bowSkillHit(sh) {
     doHit(m, 'club', s.mult); around.forEach(u => doHit(u, 'dagger', s.mult / 2));
     return;
   }
-  fx.push({ k: 'bwQ', x: mx, y: my, dir: Math.sign(m.px - player.px) || player.face, t: 0, d: .4 });
+  fx.push({ k: 'bwQ', x: mx, y: my, dir: Math.sign(m.px - player.px) || player.face, ang: Math.atan2(m.py - player.py, m.px - player.px), t: 0, d: .4 });
   doHit(m, 'dagger', s.mult);
   if (s.push && !m.dying && units.includes(m) && !m.d.boss) pushBack(m);
 }
@@ -1874,7 +1874,7 @@ function drawFx(f) {
       fxImg('fx-bow-3', fx0, fy0 - 120 - k * 20, 130 * (.8 + k * .3)); break;
     }
     case 'bwQ': {   // 바람 화살: 초록 바람 소용돌이가 뒤로 밀려나요
-      g.globalAlpha = 1 - k * k; if (fxImg('fx-bow-1', f.x + f.dir * k * 60, f.y - 10, 150, .55, .5, f.dir < 0)) break;
+      if (IMG['fx-bow-1']) { const a = f.ang ?? (f.dir < 0 ? Math.PI : 0); g.globalAlpha = 1 - k * k; g.translate(f.x + Math.cos(a) * k * 60, f.y - 10 + Math.sin(a) * k * 60); g.rotate(a); fxImg('fx-bow-1', 0, 0, 150, .55, .5); break; }   // 화살이 날아간 방향 그대로
       g.translate(f.x + f.dir * k * 50, f.y); g.lineCap = 'round';
       for (let i = 0; i < 3; i++) { g.globalAlpha = (1 - k) * (1 - i * .25); g.strokeStyle = i === 1 ? '#ffffff' : '#7fe8b0'; g.lineWidth = (9 - i * 2) * (1 - k * .5);
         const r = 18 + i * 12 + k * 20, s0 = -k * 8 + i * 1.7; g.beginPath(); g.ellipse(0, 0, r, r * .6, 0, s0, s0 + 3.6); g.stroke(); }
