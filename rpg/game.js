@@ -1515,8 +1515,8 @@ function closeAllWins() { while (wins.length) closeWin(true); }
 function gearInfo(it) {
   if (it.i) { const d = ITEMS[it.i]; return `<b>${d.name}</b>` + (it.i === 'potion' ? `<br>HP ${d.heal} 회복` : it.i === 'haste' ? '<br>5분 동안 걷기와 공격이 빨라져요<br><span class="dim">여러 개 마시면 30분까지 쌓여요</span>' : it.i === 'ret' ? '<br>읽으면 마을로 돌아가요' : it.i === 'tele' ? '<br>지금 사냥터 안 아무 곳으로 순간이동해요' : `<br>${it.i === 'wscroll' ? '무기' : '방어구'}를 한 단계 강화해요`); }
   if (it.g === 'w') {
-    const d = WEAPONS[it.k], [a, b] = weaponRange(it);
-    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : ''}<br>데미지 ${a === b ? a : a + '~' + b} · 한 대 ${d.spd}초` + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + setInfo(d) +
+    const d = WEAPONS[it.k];
+    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : ''}<br>데미지 ${d.dmg}${it.en ? '+' + it.en : ''} · 한 대 ${d.spd}초` + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + setInfo(d) +
       `<br><span class="dim">안전 강화 +${ENCH.w.safe}까지 · 최대 +${ENCH.w.max}</span>`;
   }
   if (it.g === 'c') {
@@ -1524,7 +1524,7 @@ function gearInfo(it) {
     return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}<br><span class="dim">강화할 수 없어요 · 우두머리가 가끔 떨어뜨려요</span>`;
   }
   const d = ARMORS[it.k];
-  return `<b>${itemName(it)}</b><br>${SLOT_NAME[d.slot]} · ${d.tier}단계<br>방어도 ${d.ac + it.en}${it.en ? ` (기본 ${d.ac} +${it.en})` : ''}${d.blk ? `<br>막기 ${d.blk}% <span class="dim">(전사만)</span>` : ''}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
+  return `<b>${itemName(it)}</b><br>${SLOT_NAME[d.slot]} · ${d.tier}단계<br>방어도 ${d.ac}${it.en ? '+' + it.en : ''}${d.blk ? `<br>막기 ${d.blk}% <span class="dim">(전사만)</span>` : ''}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
 }
 function setInfo(d) {
   const S = d.set && SETS[d.set]; if (!S) return '';
@@ -1556,13 +1556,13 @@ function renderInv() {
   $('inv-coins').textContent = P.coins.toLocaleString();
 }
 function renderChar() {
-  const [a, b] = weaponRange(P.eq.weapon), sb = strBonus();
+  const [a] = weaponRange(P.eq.weapon), sb = strBonus();   // +7부터 붙는 덤 데미지는 숨은 능력치라 보이지 않아요
   const row = (k, n, d) => `<div class="st"><span>${n}</span><b>${P[k]}${accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b>${P.pts > 0 ? `<button class="plus" data-st="${k}">+</button>` : ''}<em>${d}</em></div>`;
   $('char-body').innerHTML =
     `${P.name ? `<div class="nmline"><i class="nm" style="color:${nameColor(P.lv)}">${esc(P.name)}</i></div>` : ''}<div class="lvline">Lv ${P.lv} <span>${P.lv >= MAX_LV ? '최고 레벨' : `경험치 ${P.exp.toLocaleString()} / ${needExp(P.lv).toLocaleString()} (${(P.exp / needExp(P.lv) * 100).toFixed(1)}%)`}</span></div>` +
     row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${maxHP()}`) +
     (P.pts > 0 ? `<div class="ptsline">보너스 능력치 <b>${P.pts}</b>점을 찍을 수 있어요</div>` : '') +
-    `<div class="sum"><div><span>공격</span><b>${a + sb === b + sb ? a + sb : (a + sb) + '~' + (b + sb)}</b></div><div><span>AC</span><b>${playerAC()}</b></div><div><span>HP</span><b>${Math.max(0, Math.ceil(P.hp))}/${maxHP()}</b></div></div>` +
+    `<div class="sum"><div><span>공격</span><b>${a + sb}</b></div><div><span>AC</span><b>${playerAC()}</b></div><div><span>HP</span><b>${Math.max(0, Math.ceil(P.hp))}/${maxHP()}</b></div></div>` +
     `<div class="dim small">잡은 몬스터 ${P.kills.toLocaleString()} · 쓰러진 횟수 ${P.deaths}</div>`;
   $('b-char').classList.toggle('alert', P.pts > 0);
 }
