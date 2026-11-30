@@ -58,7 +58,7 @@ const SND = (() => {
   let ac = null, on = true, master = null, noiseBuf = null;
   try { on = localStorage.getItem('rpg-sfx') !== 'off'; } catch (e) {}
   function ctx() {
-    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination);
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = .55; { const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .2; master.connect(lim); lim.connect(ac.destination); }   // 여러 소리가 겹쳐도 귀가 아프지 않게 눌러줘요
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     if (ac.state === 'suspended') ac.resume();
     return ac;
@@ -114,6 +114,8 @@ const SND = (() => {
     ui() { tone('triangle', 700, 700, .04, .15); },
   };
 })();
+// 같은 소리는 0.06초 안에 한 번만 (범위 공격으로 여러 마리를 한꺼번에 때려도 소리가 겹쳐 커지지 않게)
+{ const last = {}; for (const k of Object.keys(SND)) { const f = SND[k]; if (k === 'unlock' || typeof f !== 'function') continue; SND[k] = (...a) => { const t = performance.now(); if (t - (last[k] || 0) < 60) return; last[k] = t; return f(...a); }; } }
 
 /* ================= 저장 ================= */
 const SAVE_KEY = 'rpg-save';
