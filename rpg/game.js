@@ -1173,7 +1173,7 @@ function dropLoot(m) {
     if (Math.random() < dr.gear * rm) bag.push(gearOf());
     if (dr.wpn && Math.random() < dr.wpn * rm) bag.push(wpnOf());
     if (Math.random() < .03) bag.push({ item: { i: 'potion', n: 1 } });
-    if (Math.random() < (m.d.rare ? .3 : .015)) bag.push({ item: { i: 'haste', n: 1 }, rare: 1 });
+    if (Math.random() < (m.d.rare ? .3 : .035)) bag.push({ item: { i: 'haste', n: 1 }, rare: 1 });
     if (Math.random() < .02) bag.push({ item: { i: 'ret', n: 1 } });
     if (Math.random() < .02) bag.push({ item: { i: 'tele', n: 1 } });
   }
