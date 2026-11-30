@@ -209,6 +209,8 @@
   .win h3 { font-weight:normal; font-size:22px; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
   .win h3 .sp { flex:1; }
   .win h3.grab { cursor:grab; touch-action:none; user-select:none; } .win h3.grab:active { cursor:grabbing; }
+  .sortb { margin-left:8px; padding:3px 12px; border-radius:14px; border:2px solid var(--line); background:#fff; font-family:'Do Hyeon',sans-serif; font-size:15px; color:var(--ink); cursor:pointer; flex:none; }
+  .sortb:hover { background:#fff3d6; }
   .win .x { display:inline-flex; align-items:center; justify-content:center; padding:0 0 1px; flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--line); background:#fff; font-size:20px; line-height:1; cursor:pointer; font-family:Fredoka,sans-serif; color:var(--ink); }
   .coins { display:inline-flex; align-items:center; gap:4px; font-family:Fredoka,sans-serif; font-size:17px; }
   .coins img { width:22px; height:22px; }
@@ -477,7 +479,7 @@
 <img id="qghost" class="hidden" alt="">
 
 <div class="win hidden" id="w-inv">
-  <h3>가방 <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="inv-coins">0</span></span><button class="x" type="button">×</button></h3>
+  <h3>가방 <button class="sortb" id="inv-sort" type="button" title="종류별로 정렬">정렬</button><span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="inv-coins">0</span></span><button class="x" type="button">×</button></h3>
   <div id="eq-grid"></div>
   <div id="inv-hint"></div>
   <div id="inv-grid"></div>

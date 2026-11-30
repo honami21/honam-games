@@ -1532,6 +1532,17 @@ function slotHTML(it, attrs) {
   return `<div class="slot ${it.en >= 7 || (it.g === 'a' && it.en >= 5) ? 'hot' : ''}" ${attrs}><img src="img/${gearImg(it)}.png" alt="">` +
     (it.en ? `<i class="en">+${it.en}</i>` : '') + (it.n > 1 ? `<i class="cnt">${it.n}</i>` : '') + `</div>`;
 }
+// 가방 정렬: 물약 → 주문서 → 강화 부적 → 무기 → 방어구(칸 순서) → 장신구, 같은 종류는 좋은 것(단계·강화) 먼저
+const SORT_I = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'];
+function sortKey(it) {
+  if (it.i) return [0, SORT_I.indexOf(it.i), 0, 0];
+  const d = GDEF(it), g = { w: 1, a: 2, c: 3 }[it.g] || 4;
+  return [g, it.g === 'a' ? SLOTS.indexOf(d.slot) : it.g === 'c' ? (d.slot === 'neck' ? 0 : 1) : 0, -(d.tier || 0), -(it.en || 0)];
+}
+function sortInv() {
+  P.inv.sort((a, b) => { const x = sortKey(a), y = sortKey(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+  SND.ui(); dirty = true; renderInv();
+}
 function renderInv() {
   $('inv-hint').innerHTML = '<span class="dim">물약·주문서를 아래 1~4 칸으로 끌어다 놓으면 단축키가 돼요</span>';
   $('eq-grid').innerHTML = SLOTS.map(s => `<div class="eqc"><span>${SLOT_NAME[s]}</span>${slotHTML(P.eq[s], `data-eq="${s}"`)}</div>`).join('');
@@ -2493,6 +2504,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
     SND.ui(); dirty = true; renderChar(); updateHUD();
   });
   // 상점
+  $('inv-sort').addEventListener('click', e => { e.stopPropagation(); sortInv(); });
   document.querySelectorAll('#w-shop .tab').forEach(b => b.addEventListener('click', () => { shopTab = b.dataset.tab; sellArm = -1; renderShop(); }));
   $('shop-list').addEventListener('click', e => {
     const b = e.target.closest('.shop-it'); if (!b) return;
