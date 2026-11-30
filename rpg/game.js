@@ -473,7 +473,7 @@ const DECO = {
   deep: [['b-bamboo1', 30], ['b-bamboo2', 22], ['b-lantern', 8], ['b-tower', 6], ['b-rock', 8], ['l-cliff', 6], ['b-sasa', 12]],
   beach: [['c-pine', 16], ['c-shells', 18], ['c-drift', 8], ['f-rocks', 5], ['l-reed', 4]],
   mtn: [['f-rock1', 10], ['f-rocks', 14], ['l-pine', 8], ['f-bush', 4]],
-  marsh: [['b-pond', 10], ['l-reed', 30], ['f-bush', 8], ['b-fallen', 6], ['c-drift', 4], ['b-sasa', 8]],
+  marsh: [],   // 안개 늪은 늪 바닥과 웅덩이만 (2026-11-30 사용자)
 };
 
 function buildWorld() {
@@ -536,7 +536,7 @@ function buildWorld() {
       const [ax, ay] = pts[k - 1], [bx, by] = pts[k], L = Math.hypot(bx - ax, by - ay);
       for (let t = 0; t <= L; t += .5) { const px = ax + (bx - ax) * t / L, py = ay + (by - ay) * t / L;
         for (let y = Math.floor(py - wd); y <= Math.ceil(py + wd); y++) for (let x = Math.floor(px - wd); x <= Math.ceil(px + wd); x++)
-          if (inMap(x, y) && (x + .5 - px) ** 2 + (y + .5 - py) ** 2 <= wd * wd) { const i = idx(x, y); if (M.stream[i]) { if (!cross.includes(i)) cross.push(i); } else if (!M.water[i]) { M.road[i] = 1; M.keep[i] = 1; } } }
+          if (inMap(x, y) && (x + .5 - px) ** 2 + (y + .5 - py) ** 2 <= wd * wd) { const i = idx(x, y); if (M.stream[i]) { if (!cross.includes(i)) cross.push(i); } else if (!M.water[i] && M.zid[i] !== ZI.marsh) { M.road[i] = 1; M.keep[i] = 1; } } }   // 안개 늪에는 흙길을 깔지 않아요
     }
   };
   const L2 = (...pts) => pts.map(p => p.length === 2 && p[0] <= 1 && p[1] <= 1 && !Number.isInteger(p[0]) ? F(p) : p);
@@ -2138,7 +2138,7 @@ function buildBig() {
     x.strokeStyle = '#4a3622'; x.lineWidth = 2; x.beginPath(); x.moveTo(px - w, py); x.lineTo(px, py - h); x.lineTo(px + w, py); x.stroke(); }
   // 길 (점선)
   x.setLineDash([9, 8]); x.strokeStyle = '#8a5a2b'; x.lineWidth = 4; x.lineCap = 'round';
-  for (const l of M.roadLines) { x.beginPath(); l.forEach(([a, b], k) => k ? x.lineTo(a * S, b * S) : x.moveTo(a * S, b * S)); x.stroke(); }
+  for (const l of M.roadLines) { x.beginPath(); let off = false; l.forEach(([a, b], k) => { if (off) return; if (k && M.zid[idx(Math.round(a), Math.round(b))] === ZI.marsh) { off = true; return; } k ? x.lineTo(a * S, b * S) : x.moveTo(a * S, b * S); }); x.stroke(); }   // 안개 늪 안으로는 길을 그리지 않아요
   x.setLineDash([]);
   // 마을
   { const [tx, ty] = ZONE.town.spawn, px = tx * S, py = (ty - 3) * S; x.fillStyle = '#fff3c8'; x.strokeStyle = '#5a3e25'; x.lineWidth = 3.5; x.beginPath(); x.arc(px, py, 20, 0, 7); x.fill(); x.stroke();
