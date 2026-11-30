@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ================= 그림 ================= */
 const IMG = {}, WHITE = {};
-const IMG_LIST = ['t-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
+const IMG_LIST = ['fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
   ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']),
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
@@ -293,7 +293,7 @@ function bowSkill(s) {
   if (s.hawk) {
     hawkT = s.hawk; skName = s.name + '!'; SND.bwE();
     log(`<b>${s.name}!</b> ${s.hawk}초 동안 치명타 확률이 올라가요`, 'sys');
-    fx.push({ k: 'skE', x: 0, y: 0, t: 0, d: .5, c1: '#ffd23e', c2: '#fff7c0' }); fx.push({ k: 'spark', x: p.px, y: p.py - 70, t: 0, d: .5, n: 14, col: '#ffe46b' });
+    fx.push({ k: 'bwE', x: 0, y: 0, t: 0, d: .9 }); fx.push({ k: 'spark', x: p.px, y: p.py - 70, t: 0, d: .5, n: 14, col: '#ffe46b' });
     renderBuffs(); return;
   }
   if (s.rain) {
@@ -1101,6 +1101,12 @@ function drawShot(s) {
   const im = IMG['arrow']; if (!im) return;
   const w = 46 * UK * 1.4 * (s.sk && !s.sky ? 1.3 : 1), hh = w * im.height / im.width, a = Math.atan2(s.ty - s.y0, s.tx - s.x0);
   g.save(); g.translate(x, y); g.rotate(a);
+  const fxa = s.sky ? IMG['fx-bow-2'] : s.sk && s.sk.push ? IMG['fx-bow-1'] : null;   // 화살비·바람 화살은 이펙트 그림으로
+  if (fxa) {
+    if (s.sky) { const L = 150 * UK, W = L * fxa.width / fxa.height; g.rotate(-Math.PI / 2); g.drawImage(fxa, -W / 2, -L * .8, W, L); }
+    else { const L = 130 * UK, H = L * fxa.height / fxa.width; g.drawImage(fxa, -L * .7, -H / 2, L, H); }
+    g.restore(); return;
+  }
   if (s.sk || s.sky) {   // 스킬 화살은 꼬리 빛이 남아요
     const col = s.sky ? '#8fd8ff' : s.sk.splash ? '#ffe14a' : '#9cf0c0';
     g.globalAlpha = .75; g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = s.sk && s.sk.splash ? 10 : 6;
@@ -1820,6 +1826,10 @@ function drawDrop(d) {
   const blink = d.life - d.t < 10 && Math.floor(d.t * 6) % 2;
   if (!blink) drawSprite(name, px, py + 6, d.coin ? 22 : 30, false);
 }
+function fxImg(n, x, y, w, ax = .5, ay = .5, flip = false) {   // 이펙트 그림 한 장 (ax, ay = 그림에서 x, y에 놓일 자리)
+  const im = IMG[n]; if (!im) return false;
+  const h = w * im.height / im.width; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(im, -w * ax, -h * ay, w, h); g.restore(); return true;
+}
 function drawFx(f) {
   const k = f.t / f.d;
   g.save();
@@ -1835,6 +1845,7 @@ function drawFx(f) {
       break;
     }
     case 'skQ': {   // 힘껏 베기: 크고 굵은 금빛 반달
+      g.globalAlpha = 1 - k * k; if (fxImg('fx-sword-1', f.x + f.dir * 6, f.y - 6, 150 * (.85 + k * .35), .5, .5, f.dir > 0)) break;
       const r = 58 + k * 22, a0 = f.dir > 0 ? -1.5 : Math.PI - 1.5 + .4, a1 = f.dir > 0 ? 1.1 : Math.PI + 1.1 + .4;
       g.lineCap = 'round'; g.globalAlpha = 1 - k;
       g.strokeStyle = '#ffcf3e'; g.lineWidth = 20 * (1 - k * .5); g.beginPath(); g.arc(f.x - f.dir * 14, f.y, r, a0, a1); g.stroke();
@@ -1843,6 +1854,7 @@ function drawFx(f) {
     }
     case 'skW': {   // 돌려 베기: 몸 둘레를 도는 파란 회오리 (캐릭터 발밑을 따라가요)
       g.translate(...playerFeet()); g.scale(1, .5); g.lineCap = 'round';
+      if (IMG['fx-sword-2']) { g.globalAlpha = 1 - k * k; g.rotate(k * Math.PI * 3); fxImg('fx-sword-2', 0, 0, 210 * (.8 + k * .3)); break; }
       for (let i = 0; i < 3; i++) {
         const r = 52 + i * 14 + k * 14, s = k * Math.PI * 4 + i * 2.1;
         g.globalAlpha = (1 - k) * (1 - i * .2); g.strokeStyle = i === 1 ? '#ffffff' : '#5fc8ff'; g.lineWidth = (14 - i * 3) * (1 - k * .4);
@@ -1850,13 +1862,19 @@ function drawFx(f) {
       }
       break;
     }
-    case 'skE': {   // 기합: 붉은 기운이 퍼지는 고리
+    case 'skE': {   // 기합: 붉은 기운이 발밑에서 솟아올라요
+      if (IMG['fx-sword-3']) { const [fx0, fy0] = playerFeet(); g.globalAlpha = k < .2 ? k / .2 : 1 - (k - .2) / .8; g.translate(fx0, fy0 + 10); g.scale(1, .6 + k * .6); fxImg('fx-sword-3', 0, 0, 130, .5, .95); break; }
       g.translate(...playerFeet()); g.scale(1, .5); g.globalAlpha = 1 - k;
       g.strokeStyle = f.c1 || '#ff6a2a'; g.lineWidth = 12 * (1 - k); g.beginPath(); g.arc(0, 0, 20 + k * 110, 0, Math.PI * 2); g.stroke();
       g.strokeStyle = f.c2 || '#ffd23e'; g.lineWidth = 6 * (1 - k); g.beginPath(); g.arc(0, 0, 10 + k * 80, 0, Math.PI * 2); g.stroke();
       break;
     }
+    case 'bwE': {   // 매의 눈: 머리 위에 금빛 매의 눈 문양
+      const [fx0, fy0] = playerFeet(); g.globalAlpha = k < .2 ? k / .2 : 1 - (k - .2) / .8;
+      fxImg('fx-bow-3', fx0, fy0 - 120 - k * 20, 130 * (.8 + k * .3)); break;
+    }
     case 'bwQ': {   // 바람 화살: 초록 바람 소용돌이가 뒤로 밀려나요
+      g.globalAlpha = 1 - k * k; if (fxImg('fx-bow-1', f.x + f.dir * k * 60, f.y - 10, 150, .55, .5, f.dir < 0)) break;
       g.translate(f.x + f.dir * k * 50, f.y); g.lineCap = 'round';
       for (let i = 0; i < 3; i++) { g.globalAlpha = (1 - k) * (1 - i * .25); g.strokeStyle = i === 1 ? '#ffffff' : '#7fe8b0'; g.lineWidth = (9 - i * 2) * (1 - k * .5);
         const r = 18 + i * 12 + k * 20, s0 = -k * 8 + i * 1.7; g.beginPath(); g.ellipse(0, 0, r, r * .6, 0, s0, s0 + 3.6); g.stroke(); }
@@ -1866,6 +1884,7 @@ function drawFx(f) {
     }
     case 'bwR': {   // 천둥 화살: 하늘에서 번개가 내리꽂히고 노란 충격파
       g.globalAlpha = Math.max(0, .5 - k * 1.6); g.fillStyle = '#fffbe0'; g.fillRect(f.x - 3000, f.y - 3000, 6000, 6000);
+      if (IMG['fx-bow-4']) { g.globalAlpha = k < .1 ? k / .1 : 1 - (k - .1) / .9; fxImg('fx-bow-4', f.x, f.y + 40, 300 * (.9 + k * .2), .5, .85); break; }
       if (!f.bolt) { f.bolt = []; let bx = 0; for (let y = -520; y <= 0; y += 40) { f.bolt.push([bx, y]); bx += rnd(-26, 26); } f.bolt[f.bolt.length - 1] = [0, 0]; }
       g.translate(f.x, f.y); g.lineJoin = 'round'; g.lineCap = 'round';
       if (k < .5) { const a = 1 - k * 2;
@@ -1881,6 +1900,7 @@ function drawFx(f) {
     case 'skR': {   // 용기 폭발: 화면이 번쩍 + 보라·금빛 폭발
       g.globalAlpha = Math.max(0, .45 - k * 1.5); g.fillStyle = '#fff4d6'; g.fillRect(f.x - 3000, f.y - 3000, 6000, 6000);
       g.translate(f.x, f.y);
+      if (IMG['fx-sword-4']) { g.globalAlpha = 1 - k * k; g.rotate(k * .6); fxImg('fx-sword-4', 0, 0, 260 * (.5 + k * .8)); break; }
       g.globalAlpha = 1 - k; g.lineCap = 'round';
       for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + .2, r0 = 20 + k * 40, r1 = 60 + k * 150 * (i % 2 ? .7 : 1);
         g.strokeStyle = i % 2 ? '#b25cff' : '#ffd23e'; g.lineWidth = 9 * (1 - k); g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * .7); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1 * .7); g.stroke(); }
@@ -2639,4 +2659,4 @@ bindUI();
 loadImages().then(() => { document.body.classList.add('ready'); });
 setTimeout(pullCloud, 600);
 requestAnimationFrame(frame);
-window.__rpg = { screenPos() { return [(player.px - cam.x) * zoom + VW / 2, (player.py - cam.y) * zoom + VH / 2]; }, get P() { return P; }, get M() { return M; }, get units() { return units; }, get player() { return player; }, get zone() { return curZone; }, enterWorld, teleport, talk, warpTo, goRegion, spawnMonster, gainExp, giveItem, rollAttack, playerAttacker, playerAC, w2s(x, y) { return [(x - cam.x) * zoom + VW / 2, (y - cam.y) * zoom + VH / 2]; }, get tgt() { return tgt; }, set tgt(v) { tgt = v; }, set auto(v) { auto = v; } };
+window.__rpg = { get fx() { return fx; }, screenPos() { return [(player.px - cam.x) * zoom + VW / 2, (player.py - cam.y) * zoom + VH / 2]; }, get P() { return P; }, get M() { return M; }, get units() { return units; }, get player() { return player; }, get zone() { return curZone; }, enterWorld, teleport, talk, warpTo, goRegion, spawnMonster, gainExp, giveItem, rollAttack, playerAttacker, playerAC, w2s(x, y) { return [(x - cam.x) * zoom + VW / 2, (y - cam.y) * zoom + VH / 2]; }, get tgt() { return tgt; }, set tgt(v) { tgt = v; }, set auto(v) { auto = v; } };
