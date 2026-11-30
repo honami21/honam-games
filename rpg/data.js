@@ -126,7 +126,7 @@ const ZONES = [
   { id: 'deep', name: '깊은 대숲', lv: '15~20', tile: 'tile-deep', tier: 2, at: [.78, .52], seeds: [[.8, .54], [.64, .44]], count: 265, boss: 'general',
     mons: [['tanuki', 1], ['bghost', 4], ['broom', 4]], drop: { w: .006, a: .012, gear: .006, coin: [5, 9] } },
   { id: 'marsh', name: '안개 늪', lv: '20~25', tile: 'tile-marsh', tier: 3, at: [.66, .8], seeds: [[.68, .82]], count: 240, boss: 'reaper',
-    mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .007, a: .014, gear: .007, wpn: .001, bossWpn: .15, coin: [6, 11] } },
+    mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .007, a: .014, gear: .02, wpn: .001, bossWpn: .15, coin: [6, 11] } },   // 저승 방어구 2% (2026-11-30 올림)
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
 ];
