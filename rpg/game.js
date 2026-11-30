@@ -1676,7 +1676,9 @@ function updateHUD() {
 /* ================= 그리기 ================= */
 function resize() {
   VW = innerWidth; { const b = document.getElementById('bar'); if (b) document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px'); }
-  VH = innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock')) || 0);   // 컴퓨터는 아래 정보창만큼 뺀 높이
+  const dk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock')) || 0;   // 컴퓨터는 아래 정보창만큼 뺀 높이
+  let mob = 0; if (!dk && document.body.classList.contains('playing')) { const b = document.getElementById('bar'); if (b && b.offsetParent) mob = Math.max(0, Math.round(innerHeight - b.getBoundingClientRect().top)); }   // 휴대폰도 정보창 위 화면만 그려요 (캐릭터가 그 가운데에)
+  VH = innerHeight - (dk || mob); cv.style.height = VH + 'px';
   // 큰 화면에선 그리는 점 수를 약 220만 개로 제한해요 (모니터가 커도 부드럽게)
   DPR = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.2e6 / (VW * VH)));
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
@@ -2361,7 +2363,7 @@ function startGame() {
   migrateWeapons();
   $('title').classList.add('hidden'); $('create').classList.add('hidden'); $('select').classList.add('hidden');
   document.body.classList.add('playing');
-  $('hud').classList.remove('hidden');
+  $('hud').classList.remove('hidden'); resize();
   enterWorld();
   updateHUD();
   log('깨비샘의 도깨비 대모험에 온 걸 환영해요!', 'sys');
@@ -2374,7 +2376,7 @@ function bindUI() {
   addEventListener('pointerup', onUp);
   addEventListener('pointercancel', onUp);
   addEventListener('resize', resize);
-  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--barh', $('bar').offsetHeight + 'px')).observe($('bar'));
+  if (window.ResizeObserver) new ResizeObserver(() => resize()).observe($('bar'));   // 정보창 크기가 바뀌면 화면 높이도 다시 맞춰요
   addEventListener('keydown', e => {
     if (!P || !document.body.classList.contains('playing')) return;
     if (e.target.tagName === 'INPUT') return;
