@@ -1162,7 +1162,7 @@ function dropLoot(m) {
   if (c) bag.push({ coin: c });
   const tier = m.zone.tier;
   const gearOf = () => { const pool = [...Object.keys(ARMORS).filter(k => ARMORS[k].tier === tier).map(k => ({ g: 'a', k }))]; const it = pool[rnd(0, pool.length - 1)]; return { item: { g: it.g, k: it.k, en: 0 }, rare: 1 }; };
-  const wpnOf = () => ({ item: { g: 'w', k: myWType() + '3', en: 0 }, rare: 1 });   // 저승 무기는 지금 직업 것으로 떨어져요
+  const wpnOf = () => { const pool = Object.keys(WEAPONS).filter(k => WEAPONS[k].tier === tier && (k.startsWith('sword') || k.startsWith('bow'))); return { item: { g: 'w', k: pool[rnd(0, pool.length - 1)], en: 0 }, rare: 1 }; };   // 저승 무기는 직업 상관없이 랜덤 (창고로 다른 캐릭터에게 넘겨요)
   if (m.d.boss) {
     bag.push(gearOf());
     if (dr.bossWpn && Math.random() < dr.bossWpn) bag.push(wpnOf());
