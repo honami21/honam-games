@@ -355,7 +355,7 @@ function playerAC() {
   return ac - Math.floor((ST('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0);
 }
 const strBonus = () => Math.floor((ST('str') - 10) / 2) + accBonus('dmg');
-const wpnHit = it => it && it.en > ENCH.w.safe ? (it.en - ENCH.w.safe) * ENCH.w.hitPer : 0;   // 무기 +7부터 명중이 올라요
+const wpnHit = it => it ? ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0 : 0;   // 무기 강화 단계마다 명중이 올라요
 const hitBonus = () => (ST('dex') - 10) * 2 + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
 const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') + (hawkT > 0 ? 20 : 0) + (setCount('jeo') >= 3 ? 3 : 0);
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
