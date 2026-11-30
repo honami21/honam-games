@@ -127,7 +127,7 @@ const ZONES = [
   { id: 'deep', name: '깊은 대숲', lv: '15~20', tile: 'tile-deep', tier: 2, at: [.78, .52], seeds: [[.8, .54], [.64, .44]], count: 265, boss: 'general',
     mons: [['tanuki', 1], ['bghost', 4], ['broom', 4]], drop: { w: .006, a: .012, gear: .006, coin: [5, 9] } },
   { id: 'marsh', name: '안개 늪', lv: '20~25', tile: 'tile-marsh', tier: 3, at: [.66, .8], seeds: [[.68, .82]], count: 240, boss: 'reaper',
-    mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .007, a: .014, gear: .02, wpn: .02, bossWpn: 1, coin: [6, 11] } },   // 저승 방어구·무기 둘 다 2%, 저승사자는 둘 다 꼭 (2026-11-30 사용자)
+    mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .015, a: .02, gear: .015, wpn: .01, bossWpn: 1, coin: [6, 11] } },   // 저승 방어구 1.5%·무기 1%, 저승사자는 둘 다 꼭 (2026-11-30 사용자)
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
 ];
