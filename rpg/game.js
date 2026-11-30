@@ -174,13 +174,16 @@ const STORE_MAX = 40;
 let STORE = null;
 function loadStore() { const a = loadAll(); STORE = a.store && Array.isArray(a.store.items) ? a.store : { items: [], coins: 0 }; }
 // 여러 개 쌓인 물건(물약·주문서)은 몇 개 옮길지 물어봐요
-function askQty(it, dir, go) {
-  const n = it.n || 1; if (!it.i || n <= 1) { go(n); return; }
-  const box = $('qtybox'), inp = $('qty-n');
-  $('qty-title').textContent = `${ITEMS[it.i].name} 몇 개를 ${dir > 0 ? '맡길까요' : '찾을까요'}?`;
-  inp.max = n; inp.value = n; box.classList.remove('hidden');
+function askQty(it, dir, go, sell) {
+  const n = it.n || 1; if (!sell && (!it.i || n <= 1)) { go(n); return; }
+  const box = $('qtybox'), inp = $('qty-n'), one = n <= 1;
+  $('qty-title').textContent = sell ? (one ? `${josa(itemName(it), '을를')} 팔까요?` : `${ITEMS[it.i].name} 몇 개를 팔까요?`) : `${ITEMS[it.i].name} 몇 개를 ${dir > 0 ? '맡길까요' : '찾을까요'}?`;
+  $('qty-pick').style.display = one ? 'none' : ''; $('qty-all').style.display = one ? 'none' : '';
+  $('qty-ok').textContent = sell ? '팔기' : '옮기기';
+  const sum = () => { $('qty-sum').textContent = sell ? `엽전 ${(clamp(Math.floor(+inp.value || 0), 0, n) * sellOf(it)).toLocaleString()}냥` : ''; };
+  inp.max = n; inp.value = sell && !one ? 1 : n; sum(); inp.oninput = sum; box.classList.remove('hidden');
   box.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    const b = e.target.closest('button'); if (!b) { return; } e.stopPropagation(); setTimeout(sum);
     const v = clamp(Math.floor(+inp.value || 0), 0, n);
     if (b.dataset.q === 'ok') { box.classList.add('hidden'); if (v > 0) go(v); }
     else if (b.dataset.q === 'no') box.classList.add('hidden');
@@ -1286,7 +1289,8 @@ function log(html, cls = '') {
 }
 
 /* ================= 가방·장비 ================= */
-const INV_MAX = 30;
+const INV_MAX = 60, INV_PAGE = 30;   // 가방 2쪽 (한 쪽에 30칸)
+let invPage = 0;
 function itemName(it) {
   if (it.i) return ITEMS[it.i].name + (it.n > 1 ? ' ' + it.n + '개' : '');
   const d = GDEF(it);
@@ -1532,10 +1536,22 @@ function slotHTML(it, attrs) {
   return `<div class="slot ${it.en >= 7 || (it.g === 'a' && it.en >= 5) ? 'hot' : ''}" ${attrs}><img src="img/${gearImg(it)}.png" alt="">` +
     (it.en ? `<i class="en">+${it.en}</i>` : '') + (it.n > 1 ? `<i class="cnt">${it.n}</i>` : '') + `</div>`;
 }
+// 가방 정렬: 물약 → 주문서 → 강화 부적 → 무기 → 방어구(칸 순서) → 장신구, 같은 종류는 좋은 것(단계·강화) 먼저
+const SORT_I = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'];
+function sortKey(it) {
+  if (it.i) return [0, SORT_I.indexOf(it.i), 0, 0];
+  const d = GDEF(it), g = { w: 1, a: 2, c: 3 }[it.g] || 4;
+  return [g, it.g === 'a' ? SLOTS.indexOf(d.slot) : it.g === 'c' ? (d.slot === 'neck' ? 0 : 1) : 0, -(d.tier || 0), -(it.en || 0)];
+}
+function sortInv() {
+  P.inv.sort((a, b) => { const x = sortKey(a), y = sortKey(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+  SND.ui(); dirty = true; renderInv();
+}
 function renderInv() {
   $('inv-hint').innerHTML = '<span class="dim">물약·주문서를 아래 1~4 칸으로 끌어다 놓으면 단축키가 돼요</span>';
   $('eq-grid').innerHTML = SLOTS.map(s => `<div class="eqc"><span>${SLOT_NAME[s]}</span>${slotHTML(P.eq[s], `data-eq="${s}"`)}</div>`).join('');
-  let h = ''; for (let i = 0; i < INV_MAX; i++) h += slotHTML(P.inv[i], `data-inv="${i}"`);
+  let h = ''; const o = invPage * INV_PAGE; for (let i = o; i < o + INV_PAGE; i++) h += slotHTML(P.inv[i], `data-inv="${i}"`);
+  document.querySelectorAll('#inv-pages button').forEach(b => { const pg = +b.dataset.pg; b.classList.toggle('on', pg === invPage); b.classList.toggle('full', P.inv.length > pg * INV_PAGE); });
   $('inv-grid').innerHTML = h;
   $('inv-coins').textContent = P.coins.toLocaleString();
 }
@@ -2493,6 +2509,8 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
     SND.ui(); dirty = true; renderChar(); updateHUD();
   });
   // 상점
+  $('inv-sort').addEventListener('click', e => { e.stopPropagation(); sortInv(); });
+  $('inv-pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); invPage = +b.dataset.pg; SND.ui(); renderInv(); });
   document.querySelectorAll('#w-shop .tab').forEach(b => b.addEventListener('click', () => { shopTab = b.dataset.tab; sellArm = -1; renderShop(); }));
   $('shop-list').addEventListener('click', e => {
     const b = e.target.closest('.shop-it'); if (!b) return;
@@ -2500,10 +2518,13 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
       openBuy(+b.dataset.buy); return;
     } else {
       const i = +b.dataset.sell, it = P.inv[i]; if (!it) return;
-      if (it.g && it.en >= 1 && sellArm !== i) { sellArm = i; b.querySelector('b').textContent = '한 번 더'; return; }
-      sellArm = -1;
-      P.coins += sellOf(it); SND.coin();
-      if (it.i && it.n > 1) it.n--; else P.inv.splice(i, 1);
+      askQty(it, 0, k => {   // 팔기 전에 꼭 한 번 물어봐요 (실수 방지)
+        if (P.inv[i] !== it) return;
+        P.coins += sellOf(it) * k; SND.coin();
+        if (it.i && it.n > k) it.n -= k; else P.inv.splice(i, 1);
+        dirty = true; renderShop(); updateHUD(); if (wins.includes('inv')) renderInv();
+      }, true);
+      return;
     }
     dirty = true; renderShop(); updateHUD();
   });

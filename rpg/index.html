@@ -209,6 +209,8 @@
   .win h3 { font-weight:normal; font-size:22px; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
   .win h3 .sp { flex:1; }
   .win h3.grab { cursor:grab; touch-action:none; user-select:none; } .win h3.grab:active { cursor:grabbing; }
+  .sortb { margin-left:8px; padding:3px 12px; border-radius:14px; border:2px solid var(--line); background:#fff; font-family:'Do Hyeon',sans-serif; font-size:15px; color:var(--ink); cursor:pointer; flex:none; }
+  .sortb:hover { background:#fff3d6; }
   .win .x { display:inline-flex; align-items:center; justify-content:center; padding:0 0 1px; flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--line); background:#fff; font-size:20px; line-height:1; cursor:pointer; font-family:Fredoka,sans-serif; color:var(--ink); }
   .coins { display:inline-flex; align-items:center; gap:4px; font-family:Fredoka,sans-serif; font-size:17px; }
   .coins img { width:22px; height:22px; }
@@ -216,6 +218,11 @@
   .store-hint b { font-weight:normal; color:var(--ink); margin-left:4px; }
   #qtybox { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); pointer-events:auto; }
   #qtybox.hidden { display:none; }
+  #qty-sum { margin-top:6px; font-size:16px; color:#8a5a10; }
+  #inv-pages { display:inline-flex; gap:4px; margin-left:6px; flex:none; }
+  #inv-pages button { width:32px; height:28px; border-radius:12px; border:2px solid var(--line); background:#fff; font-family:Fredoka,sans-serif; font-size:16px; cursor:pointer; color:var(--ink); }
+  #inv-pages button.on { background:var(--sun); }
+  #inv-pages button.full:not(.on) { background:#ffe1d6; }
   #qtybox .qb { background:#fffaf0; border:3px solid var(--line); border-radius:18px; padding:16px; width:min(340px, calc(100% - 32px)); text-align:center; font-size:18px; }
   #qtybox .qrow { display:flex; gap:6px; justify-content:center; margin-top:12px; }
   #qtybox button { flex:1; font:inherit; font-size:16px; padding:8px 0 6px; border:2px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; }
@@ -477,7 +484,7 @@
 <img id="qghost" class="hidden" alt="">
 
 <div class="win hidden" id="w-inv">
-  <h3>가방 <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="inv-coins">0</span></span><button class="x" type="button">×</button></h3>
+  <h3>가방 <button class="sortb" id="inv-sort" type="button" title="종류별로 정렬">정렬</button><span id="inv-pages"><button type="button" data-pg="0">1</button><button type="button" data-pg="1">2</button></span><span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="inv-coins">0</span></span><button class="x" type="button">×</button></h3>
   <div id="eq-grid"></div>
   <div id="inv-hint"></div>
   <div id="inv-grid"></div>
@@ -506,9 +513,9 @@
   <div class="store-coin"><input id="store-amt" type="number" min="0" inputmode="numeric" placeholder="엽전 (비우면 전부)"><button class="game-btn white small" id="store-in" type="button">맡기기</button><button class="game-btn sun small" id="store-out" type="button">찾기</button></div>
 </div>
 <div id="qtybox" class="hidden"><div class="qb">
-  <div id="qty-title"></div>
-  <div class="qrow"><button type="button" data-q="-10">-10</button><button type="button" data-q="-1">-1</button><input id="qty-n" type="number" min="1" inputmode="numeric"><button type="button" data-q="1">+1</button><button type="button" data-q="10">+10</button></div>
-  <div class="qrow"><button type="button" data-q="all">전부</button><button type="button" class="ok" data-q="ok">옮기기</button><button type="button" data-q="no">취소</button></div>
+  <div id="qty-title"></div><div id="qty-sum"></div>
+  <div class="qrow" id="qty-pick"><button type="button" data-q="-10">-10</button><button type="button" data-q="-1">-1</button><input id="qty-n" type="number" min="1" inputmode="numeric"><button type="button" data-q="1">+1</button><button type="button" data-q="10">+10</button></div>
+  <div class="qrow"><button type="button" data-q="all" id="qty-all">전부</button><button type="button" class="ok" data-q="ok" id="qty-ok">옮기기</button><button type="button" data-q="no">취소</button></div>
 </div></div>
 <div class="win hidden" id="w-guide">
   <h3>순간이동 문 <span class="sp"></span><button class="x" type="button">×</button></h3>
