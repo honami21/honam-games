@@ -98,6 +98,7 @@
   #topinfo .chip { background:none; padding:0; border-radius:0; font-size:17px; }
   #mapname { color:#ffd86b; overflow:hidden; text-overflow:ellipsis; }
   #miniring { position:relative; width:200px; height:200px; pointer-events:auto; }
+  #m-tog { display:none; }
   #mini { width:100%; height:100%; display:block; cursor:pointer; border-radius:50%; }
   .mbtn { position:absolute; border:2px solid #c9a24a; background:linear-gradient(#3a2f4a,#1d1628); color:#ffe9a8; font-family:inherit; cursor:pointer;
     border-radius:50%; width:30px; height:30px; font-size:20px; line-height:1; padding:0; box-shadow:0 2px 5px rgba(0,0,0,.5); }
@@ -367,6 +368,8 @@
     .win { top:52px; right:8px; width:calc(100% - 16px); max-height:calc(100% - 140px); }
     #miniwrap { top:52px; right:8px; width:150px; } #miniring { width:136px; height:136px; } #topinfo .chip { font-size:14px; } #topinfo { padding:3px 8px 1px; }
     .mbtn { width:26px; height:26px; font-size:17px; } #m-big { height:24px; font-size:12px; padding:2px 7px 0; }
+    #m-tog { position:static; display:inline-flex; align-items:center; justify-content:center; align-self:flex-end; width:auto; height:24px; font-size:12px; padding:2px 8px 0; pointer-events:auto; }
+    body.mini-off #miniring { display:none; }
   }
   /* 휴대폰 세로: 아래 바를 두 줄로 (윗줄 레벨·HP·AC, 아랫줄 단축키·가방·능력치·소리·음악) */
   @media (max-width:600px) {
@@ -444,6 +447,7 @@
 <div id="hud" class="hidden">
   <div id="miniwrap">
     <div id="topinfo"><span class="chip" id="mapname">도깨비 마을</span><span class="chip" id="htimeC">사냥 <span id="htime">10:00</span></span></div>
+    <button class="mbtn" id="m-tog" type="button">미니맵 끄기</button>
     <div id="miniring"><canvas id="mini" title="누르면 그곳으로 걸어가요"></canvas>
       <button class="mbtn" id="m-in" type="button" title="크게">+</button><button class="mbtn" id="m-out" type="button" title="작게">−</button><button class="mbtn" id="m-big" type="button" title="섬 지도 (M)">지도</button></div>
   </div>

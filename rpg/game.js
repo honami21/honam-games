@@ -2074,10 +2074,12 @@ function miniDots(x, sc, ox, oy, big, meOnly) {   // sc: 칸 → 화면 픽셀, 
   // 목적지 원은 그리지 않아요 (내 위치 화살표와 헷갈려서)
   // 나 = 금색 화살표 (걷는 쪽을 가리켜요). 섬 지도에서는 빨간 핀으로 따로
   if (big) return;
-  const px = ox + player.px / CELL * sc, py = oy + player.py / CELL * sc, ang = Math.atan2(player.mdy || 0, player.mdx ?? player.face), k = 1.25 * r0;
-  x.save(); x.translate(px, py); x.rotate(ang); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 4;
-  x.fillStyle = '#ffd23e'; x.strokeStyle = '#4a2c00'; x.lineWidth = 1.6;
-  x.beginPath(); x.moveTo(9 * k, 0); x.lineTo(-6 * k, -6.5 * k); x.lineTo(-2.5 * k, 0); x.lineTo(-6 * k, 6.5 * k); x.closePath(); x.fill(); x.stroke(); x.restore();
+  // 나 = 방향 없는 둥근 점 (퍼져 나가는 고리가 깜빡여요)
+  const px = ox + player.px / CELL * sc, py = oy + player.py / CELL * sc, k = 1.25 * r0, ph = (performance.now() / 1200) % 1;
+  x.save(); x.translate(px, py);
+  x.globalAlpha = 1 - ph; x.strokeStyle = '#ffd23e'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, (5 + ph * 9) * k, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1;
+  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 4; x.fillStyle = '#ffd23e'; x.strokeStyle = '#fff'; x.lineWidth = 2 * k;
+  x.beginPath(); x.arc(0, 0, 4.5 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore();
 }
 function drawMini(dt) {
   miniT -= dt; if (miniT > 0 || !miniBase) return; miniT = 1 / 20;
@@ -2451,6 +2453,10 @@ function bindUI() {
   $('m-in').addEventListener('click', e => { e.stopPropagation(); setMiniZ(-1); });
   $('m-out').addEventListener('click', e => { e.stopPropagation(); setMiniZ(1); });
   $('m-big').addEventListener('click', e => { e.stopPropagation(); toggleBig(); });
+  { const set = off => { document.body.classList.toggle('mini-off', off); $('m-tog').textContent = off ? '미니맵 켜기' : '미니맵 끄기'; try { localStorage.setItem('rpg-mini-off', off ? '1' : ''); } catch (e) {} };   // 휴대폰: 미니맵 켜고 끄기
+    let off = false; try { off = localStorage.getItem('rpg-mini-off') === '1'; } catch (e) {} set(off);
+    $('m-tog').addEventListener('click', e => { e.stopPropagation(); set(!document.body.classList.contains('mini-off')); });
+    $('m-tog').addEventListener('pointerdown', e => e.stopPropagation()); }
   $('bm-x').addEventListener('click', e => { e.stopPropagation(); toggleBig(false); });
   ['m-in', 'm-out', 'm-big', 'bm-x'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
   $('gate-pay').addEventListener('click', payGate);
