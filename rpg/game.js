@@ -259,7 +259,7 @@ function useSkill(i) {
   if (!s) { log('이 직업의 스킬은 아직 준비 중이에요', 'warn'); return; }
   if (P.lv < s.lv) { log(`${josa(s.name, '은는')} 레벨 ${s.lv}에 배워요`, 'warn'); return; }
   if ((skCD[s.k] || 0) > 0) return;   // 다시 쓰기 시간은 칸 위 숫자로만
-  if ((P.sp || 0) < s.cost) { log(`${spName()}이 모자라요 (${s.cost} 필요)`, 'warn'); return; }
+  if ((P.sp || 0) < s.cost) { log(`${josa(spName(), '이가')} 모자라요 (${s.cost} 필요)`, 'warn'); return; }
   if (dead) return;
   if (isBow()) { if (bowSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = s.cd; fightT = 0; renderSkills(); updateHUD(); return; }
   const p = player, near = m => m && m.kind === 'mon' && !m.dying && units.includes(m) && fightDist(p.x, p.y, m) <= reachTo(m) + 1;
@@ -355,7 +355,7 @@ function playerAC() {
   return ac - Math.floor((ST('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0);
 }
 const strBonus = () => Math.floor((ST('str') - 10) / 2) + accBonus('dmg');
-const wpnHit = it => it && it.en > ENCH.w.safe ? (it.en - ENCH.w.safe) * ENCH.w.hitPer : 0;   // 무기 +7부터 명중이 올라요
+const wpnHit = it => it ? ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0 : 0;   // 무기 강화 단계마다 명중이 올라요
 const hitBonus = () => (ST('dex') - 10) * 2 + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
 const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') + (hawkT > 0 ? 20 : 0) + (setCount('jeo') >= 3 ? 3 : 0);
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
@@ -367,7 +367,8 @@ function regenAmt() { return accBonus('regen') + 1 + Math.floor(P.lv / 5) + Math
 
 // 한 대의 결과: 명중 → 데미지 굴림 → 치명타 → AC 감소 → 0이면 막음
 function rollAttack(att, def) {
-  const hit = clamp(60 + def.ac * 3 + (att.lv - def.lv) * 2 + (att.hit || 0), 5, 95);
+  const hit = att.pc ? clamp(HITF.base + def.ac * HITF.ac + (att.lv - def.lv) * HITF.lv + (att.hit || 0), HITF.min, 95)   // 캐릭터가 때릴 때
+    : clamp(60 + def.ac * 3 + (att.lv - def.lv) * 2 + (att.hit || 0), 5, 95);   // 몬스터가 때릴 때 (그대로)
   if (Math.random() * 100 >= hit) return { miss: true, dmg: 0 };
   let dmg = rnd(att.dmg[0], att.dmg[1]) + (att.plus || 0);
   const crit = att.crit > 0 && Math.random() * 100 < att.crit;
@@ -377,7 +378,7 @@ function rollAttack(att, def) {
   return { dmg, crit, block: dmg === 0 };
 }
 function playerAttacker() {
-  return { lv: P.lv, dmg: weaponRange(P.eq.weapon), plus: strBonus(), hit: hitBonus(), crit: critRate() };
+  return { pc: 1, lv: P.lv, dmg: weaponRange(P.eq.weapon), plus: strBonus(), hit: hitBonus(), crit: critRate() };
 }
 
 /* ================= 월드 (도깨비섬) ================= */
@@ -1331,7 +1332,7 @@ function drinkHaste() {
   P.haste = Math.min(cap, Math.max(0, P.haste || 0) + ITEMS.haste.sec * 1000); P.hasteMax = P.haste;
   SND.potion(); addNum(player.px, player.py - 40, '빨라졌어요!', 'heal');
   fx.push({ k: 'heal', x: player.px, y: player.py, t: 0, d: .6 });
-  log(`초록 물약을 마셨어요. ${Math.ceil(P.haste / 60000)}분 동안 걷기와 공격이 빨라져요`, 'sys');
+  log(`초록 물약을 마셨어요. ${ITEMS.haste.sec / 60}분 동안 걷기와 공격이 빨라져요`, 'sys');
   dirty = true; updateHUD(); if (wins.includes('inv')) renderInv();
 }
 // 단축키 1~4: 가방에서 아이템을 골라 넣어요 (리니지처럼 아이템 위에서 숫자 누르기, 또는 칸을 누르고 아이템 고르기)
