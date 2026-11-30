@@ -513,7 +513,7 @@
     <div class="btns"><button class="game-btn white small" id="bq-no" type="button">취소</button><button class="game-btn sun small" id="bq-ok" type="button">사기</button></div>
   </div></div>
   <h3><span id="shop-name">꽃분 할머니 · 잡화</span> <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="shop-coins">0</span></span><button class="x" type="button">×</button></h3>
-  <div class="tabs"><button class="tab on" data-tab="buy" type="button">사기</button><button class="tab" data-tab="sell" type="button">팔기</button></div>
+  <div class="tabs"><button class="tab on" data-tab="buy" type="button">사기</button><button class="tab" data-tab="sell" type="button">팔기</button><button class="tab" data-tab="melt" type="button" id="tab-melt">녹이기</button></div>
   <div id="shop-list"></div>
 </div>
 <div class="win hidden" id="w-store">
@@ -591,8 +591,8 @@
 
 <div class="screen hidden" id="namebox">
   <div class="panel">
-    <h2>아이디 정하기</h2>
-    <p class="dim small">이 캐릭터의 아이디를 정해 주세요. 한 번 정하면 바꿀 수 없어요.</p>
+    <h2 id="nb-h">아이디 정하기</h2>
+    <p class="dim small" id="nb-p">이 캐릭터의 아이디를 정해 주세요. 한 번 정하면 바꿀 수 없어요.</p>
     <div class="cname"><input id="nb-name" maxlength="8" placeholder="아이디 (2~8글자)" autocomplete="off"><div class="dim small bad" id="nb-msg"></div></div>
     <div class="btns"><button class="game-btn white small" id="nb-no" type="button">뒤로</button><button class="game-btn sun small" id="nb-ok" type="button">정하기</button></div>
   </div>

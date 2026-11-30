@@ -78,7 +78,8 @@ const ITEMS = {
   potion:  { name: '빨간 물약',       img: 'i-potion',  price: 15, sell: 3, heal: 40 },
   haste:   { name: '초록 물약',       img: 'i-haste',   price: 40, sell: 8, sec: 300 },   // 5분 동안 걷기·공격이 빨라져요
   ret:     { name: '마을 귀환 주문서', img: 'i-return',  price: 12, sell: 2 },              // 읽으면 마을로 돌아가요 (단축키 3)
-  tele:    { name: '순간이동 주문서', img: 'i-teleport', price: 8, sell: 1 },              // 지금 있는 사냥터 안 아무 곳으로 (단축키 4)
+  tele:    { name: '순간이동 주문서', img: 'i-teleport', price: 8, sell: 1 },
+  rename:  { name: '새 이름표',       img: 'i-box', price: 500, sell: 100 },              // 쓰면 아이디를 바꿔요 (꽃분 할머니)              // 지금 있는 사냥터 안 아무 곳으로 (단축키 4)
   wscroll: { name: '무기 강화 부적',   img: 'i-wscroll', sell: 20 },
   ascroll: { name: '방어구 강화 부적', img: 'i-ascroll', sell: 15 },
 };
