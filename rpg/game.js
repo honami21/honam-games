@@ -2561,7 +2561,7 @@ function buildBig() {
 function drawBig() {
   const bc = $('bigcv'), W = Math.round(bc.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!W) return;
   const H = Math.round(W * M.h / M.w); if (bc.width !== W) { bc.width = W; bc.height = H; }
-  const art = M.dun ? miniBase : IMG[WORLD.map]; if (!art && !bigBase) buildBig();
+  const art = miniBase || IMG[WORLD.map]; if (!art && !bigBase) buildBig();   // 큰 지도도 실제 땅 모양 (2026-12-01 사용자)
   const x = bc.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(art || bigBase, 0, 0, W, H);
   const sc = W / M.w;
   miniDots(x, sc, 0, 0, true);   // 점을 먼저, 이름 띠를 위에 (글씨가 가려지지 않게)
