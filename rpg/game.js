@@ -289,8 +289,15 @@ function useSkill(i) {
 }
 // 궁수 스킬: 화살이 날아가 닿을 때 효과가 나요
 const bowOK = m => m && m.kind === 'mon' && !m.dying && units.includes(m);
+// 화살 길: 산·나무 같은 장애물을 뚫지 못해요 (물 위로는 날아가요)
+function arrowLOS(x0, y0, x1, y1) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let k = 1; k < n; k++) { const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n), i = idx(x, y); if (M.block[i] && !M.water[i]) return false; }
+  return true;
+}
+const canShoot = (x, y, m) => cheb(x, y, m.x, m.y) <= reachTo(m) && arrowLOS(x, y, m.x, m.y);
 function bowSkill(s) {
-  const p = player, inR = m => bowOK(m) && cheb(p.x, p.y, m.x, m.y) <= reach() + 1;
+  const p = player, inR = m => bowOK(m) && cheb(p.x, p.y, m.x, m.y) <= reach() + 1 && arrowLOS(p.x, p.y, m.x, m.y);
   if (s.hawk) {
     hawkT = s.hawk; skName = s.name + '!'; SND.bwE();
     log(`<b>${s.name}!</b> ${s.hawk}초 동안 치명타 확률이 올라가요`, 'sys');
@@ -1066,9 +1073,9 @@ function playerThink(dt) {
   if (tgt) {
     const want = held || auto || pending > 0;
     if (!want) { tgt = null; return; }
-    if ((isBow() ? cheb(p.x, p.y, tgt.x, tgt.y) : fightDist(p.x, p.y, tgt)) <= reachTo(tgt)) {
+    if (isBow() ? canShoot(p.x, p.y, tgt) : fightDist(p.x, p.y, tgt) <= reachTo(tgt)) {
       if (settle()) { faceTo(p, tgt); if (atkCD <= 0 && !atkAnim) startAttack(tgt); }
-    } else if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }
+    } else if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, isBow() ? (x, y) => canShoot(x, y, tgt) : tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }   // 궁수: 장애물에 가리면 화살이 닿는 자리까지 돌아가요
     return;
   }
   if (moveGoal) {
