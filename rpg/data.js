@@ -15,6 +15,7 @@ const WEAPONS = {
   club2:   { name: '무쇠 방망이',   dmg: 12, spd: 0.9, type: 'club',   tier: 2, two: true },
   sword3:  { name: '저승 대검',     dmg: 11, spd: 0.6, type: 'sword',  tier: 3, two: true },   // 안개 늪: 저승사자 꼭, 일반 몬스터 2% (방어구와 같음)
   bow3:    { name: '망령 활',       dmg: 7,  spd: 0.75, type: 'bow',   tier: 3, range: 8, two: true },
+  staff3:  { name: '망령 지팡이',   dmg: 7,  spd: 0.9,  type: 'staff', tier: 3, range: 4, two: true },   // 안개 늪·뿔바위 던전 (2026-12-01 사용자)
 };
 const WTYPE = { staff: '지팡이', bow: '활', dagger: '단검', sword: '양손검', club: '방망이(양손)' };
 
@@ -65,7 +66,7 @@ const SKILLS = { sword: [
   { k: 'r', name: '용기 폭발', img: 'sk-sword-4', lv: 40, cost: 100, cd: 20, mult: 4, txt: '용기를 모두 모아 큰 한 방 (데미지 4배)' },
 ],
   bow: [
-  { k: 'q', name: '바람 화살', img: 'sk-bow-1', lv: 10, cost: 20, cd: 5, mult: 1.5, push: 1, txt: '세찬 바람 화살로 몬스터를 4칸 밀어내요 (데미지 1.5배, 우두머리는 안 밀려요)' },
+  { k: 'q', name: '바람 화살', img: 'sk-bow-1', lv: 10, cost: 20, cd: 3, mult: 1.5, push: 1, txt: '세찬 바람 화살로 몬스터를 4칸 밀어내요 (데미지 1.5배, 우두머리는 안 밀려요)' },
   { k: 'w', name: '화살비', img: 'sk-bow-2', lv: 20, cost: 40, cd: 3, mult: 1.5, rain: 3, txt: '활이 닿는 둘레 몬스터 최대 3마리에게 하늘에서 화살이 쏟아져요 (데미지 1.5배)' },
   { k: 'e', name: '매의 눈', img: 'sk-bow-3', lv: 30, cost: 30, cd: 30, hawk: 15, crit: 40, txt: '15초 동안 치명타 확률 +40%' },
   { k: 'r', name: '천둥 화살', img: 'sk-bow-4', lv: 40, cost: 100, cd: 20, mult: 4, splash: 1, txt: '집중을 모두 모은 천둥 화살 (데미지 4배), 맞은 몬스터 둘레 한 칸도 절반 피해' },
@@ -154,11 +155,11 @@ const ZONES = [
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
   { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1, count: 210,
-    mons: [['cbat', 4], ['rockgob', 3], ['shroom', 3]], drop: { w: .04, a: .05, gear: 0, coin: [8, 13] } },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵). 던전은 부적 모으는 곳: 장비 안 떨어짐 (2026-12-01 사용자)
+    mons: [['cbat', 4], ['rockgob', 3], ['shroom', 3]], drop: { w: .04, a: .05, gear: .01, wpn: .005, coin: [8, 13] } },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵). 장비는 안개 늪과 같은 확률 (2026-12-01 사용자)
   { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2, count: 200,
-    mons: [['golem', 3], ['swolf', 4], ['shaman', 3]], drop: { w: .05, a: .06, gear: 0, coin: [10, 16] } },
+    mons: [['golem', 3], ['swolf', 4], ['shaman', 3]], drop: { w: .05, a: .06, gear: .01, wpn: .005, coin: [10, 16] } },
   { id: 'dun3', name: '던전 쉼터', lv: '', tile: 'tile-cave', tier: 3, dun: 3 },   // 보스방 앞, 몬스터가 오지 않아요
-  { id: 'dunboss', name: '뿔바위 대왕의 방', lv: '30~', tile: 'tile-cave', tier: 3, dun: 3, drop: { w: .02, a: .026, gear: 0, coin: [12, 18] } },
+  { id: 'dunboss', name: '뿔바위 대왕의 방', lv: '30~', tile: 'tile-cave', tier: 3, dun: 3, drop: { w: .02, a: .026, gear: .01, wpn: .005, bossWpn: 1, coin: [12, 18] } },
 ];
 const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
 // 산맥 등줄기, 고갯길, 던전 입구 (비율)

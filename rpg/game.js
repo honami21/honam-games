@@ -16,7 +16,7 @@ const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', '
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
 function loadImages() {
-  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=5'; }));
+  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=6'; }));
   ['tile-town', 'tile-field', 'tile-bamboo', 'tile-sand', 'tile-paddy', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-sea', 'tile-cave', 'world-map'].forEach(n => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.jpg?v=4'; })));
   return Promise.all(jobs);
 }
@@ -401,7 +401,7 @@ function renderSkills() {
   document.querySelectorAll('.bbtn.sk').forEach((b, i) => {
     const s = ss[i], cd = s ? Math.ceil(skCD[s.k] || 0) : 0, lock = !s || P.lv < s.lv;
     b.classList.toggle('lock', lock); b.classList.toggle('low', !lock && (P.sp || 0) < s.cost);
-    const im = b.querySelector('img'), src = s ? `img/${s.img}.png?v=5` : '';
+    const im = b.querySelector('img'), src = s ? `img/${s.img}.png?v=6` : '';
     if (im.getAttribute('src') !== src) { if (src) im.setAttribute('src', src); else im.removeAttribute('src'); }
     b.querySelector('.nm').textContent = s && lock ? 'Lv ' + s.lv : '';
     b.querySelector('.cd').textContent = cd > 0 ? cd : '';
@@ -1399,9 +1399,9 @@ function dropLoot(m) {
   if (c) bag.push({ coin: c });
   const tier = m.zone.tier;
   const gearOf = () => { const pool = [...Object.keys(ARMORS).filter(k => ARMORS[k].tier === tier).map(k => ({ g: 'a', k }))]; const it = pool[rnd(0, pool.length - 1)]; return { item: { g: it.g, k: it.k, en: 0 }, rare: 1 }; };
-  const wpnOf = () => { const pool = Object.keys(WEAPONS).filter(k => WEAPONS[k].tier === tier && (k.startsWith('sword') || k.startsWith('bow'))); return { item: { g: 'w', k: pool[rnd(0, pool.length - 1)], en: 0 }, rare: 1 }; };   // 저승 무기는 직업 상관없이 랜덤 (창고로 다른 캐릭터에게 넘겨요)
+  const wpnOf = () => { const pool = Object.keys(WEAPONS).filter(k => WEAPONS[k].tier === tier && (k.startsWith('sword') || k.startsWith('bow') || k.startsWith('staff'))); return { item: { g: 'w', k: pool[rnd(0, pool.length - 1)], en: 0 }, rare: 1 }; };   // 저승 무기는 직업 상관없이 랜덤 (창고로 다른 캐릭터에게 넘겨요)
   if (m.d.boss) {
-    if (!M.dun) bag.push(gearOf());   // 던전은 부적 모으는 곳이라 대왕도 장비 대신 부적
+    bag.push(gearOf());   // 우두머리는 방어구 하나 꼭 (던전 대왕도 안개 늪과 같게, 2026-12-01 사용자)
     if (dr.bossWpn && Math.random() < dr.bossWpn) bag.push(wpnOf());
     if (Math.random() < ACC_DROP) { const pool = Object.keys(ACCS).filter(k => !ACCS[k].boss); if (pool.length) bag.push({ item: { g: 'c', k: pool[rnd(0, pool.length - 1)], en: 0 }, rare: 1 }); }
     for (const k in ACCS) if (ACCS[k].boss === m.type && Math.random() < HORN_ACC_DROP) bag.push({ item: { g: 'c', k, en: 0 }, rare: 1 });
