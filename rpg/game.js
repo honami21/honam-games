@@ -261,7 +261,8 @@ const HERO = () => clsName(P && P.cls);
 const isSword = () => !!P && !isBow() && !isMage() && (P.cls || 'sword') === 'sword';
 const mySkills = () => (P && SKILLS[isBow() ? 'bow' : (P.cls || 'sword')]) || [];
 let rushT = 0, hawkT = 0, skCD = {}, skShow = 0, skName = '';
-const usesSp = () => isSword() || isBow();   // 용기(검사)·집중(궁수) 게이지를 쓰는 직업
+const usesSp = () => isSword() || isBow() || isMage();
+const wisPct = () => Math.max(0, ST('str') - 10) * 4;   // 마법사 지혜: 10 넘는 1점마다 정신력 +4%   // 용기(검사)·집중(궁수) 게이지를 쓰는 직업
 const spName = () => ({ sword: '용기', bow: '집중', mage: '정신력', tank: '분노' })[P.cls || 'sword'] || '용기';
 // 저승 세트: 입은 방어구 개수 (무기는 빼요)
 function setCount(id) { let n = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it && it.g === 'a' && GDEF(it).set === id) n++; } return n; }
@@ -1299,6 +1300,7 @@ function doHit(m, type, mult = 1) {
   const r = rollAttack(att, { ac: m.d.ac, lv: m.d.lv });
   if (mult > 1 && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
   else if (!r.miss && !r.block && isSword()) gainSp(r.crit ? COURAGE.crit : COURAGE.hit);
+  else if (!r.miss && !r.block && isMage()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (!player.moving && !player.mv ? FOCUS.still : 1) * (1 + wisPct() / 100));   // 마법사 정신력: 궁수 집중과 같고, 지혜만큼 더 차요
   else if (!r.miss && !r.block && isBow()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (shotStill ? FOCUS.still : 1));   // 가만히 서서 쏘면 집중이 두 배
   const mx = m.px + (m.ox || 0), my = m.py + (m.oy || 0) - m.d.h * .45;
   const dir = Math.sign(m.px - player.px) || player.face;
@@ -1857,7 +1859,7 @@ function gearInfo(it) {
   }
   if (it.g === 'c') {
     const c0 = ACCS[it.k], c = {}; for (const k in c0) c[k] = typeof c0[k] === 'number' ? bfmt(c0[k] * blm(it)) : c0[k];
-    const parts = [c.hp && `최대 HP +${c.hp}`, c.str && `힘 +${c.str}`, c.dex && `민첩 +${c.dex}`, c.con && `체력 +${c.con}`, c.hit && `명중 +${c.hit}%`, c.crit && `치명타 +${c.crit}%`, c.dmg && `데미지 +${c.dmg}`, c.regen && `회복 +${c.regen}`, c.ac && `방어도 ${c.ac}`, c.aspd && `공격 속도 +${c.aspd}%`, c.cdr && `스킬 대기 시간 -${c.cdr}초`, c.guard && `몬스터 3마리 이상에 둘러싸이면 받는 피해 -${c.guard}%`].filter(Boolean);
+    const parts = [c.hp && `최대 HP +${c.hp}`, c.str && `힘(마법사는 지혜) +${c.str}`, c.dex && `민첩 +${c.dex}`, c.con && `체력 +${c.con}`, c.hit && `명중 +${c.hit}%`, c.crit && `치명타 +${c.crit}%`, c.dmg && `데미지 +${c.dmg}`, c.regen && `회복 +${c.regen}`, c.ac && `방어도 ${c.ac}`, c.aspd && `공격 속도 +${c.aspd}%`, c.cdr && `스킬 대기 시간 -${c.cdr}초`, c.guard && `몬스터 3마리 이상에 둘러싸이면 받는 피해 -${c.guard}%`].filter(Boolean);
     return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}${blessInfo(it)}<br><span class="dim">강화할 수 없어요 · ${c.boss ? '뿔바위 대왕이 가끔 떨어뜨려요' : '우두머리가 가끔 떨어뜨려요'}</span>`;
   }
   const d = ARMORS[it.k];
@@ -1900,7 +1902,7 @@ function renderChar() {
   const row = (k, n, d) => `<div class="st"><span>${n}</span><b>${P[k]}${accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b>${P.pts > 0 ? `<button class="plus" data-st="${k}">+</button>` : ''}<em>${d}</em></div>`;
   $('char-body').innerHTML =
     `${P.name ? `<div class="nmline"><i class="nm" style="color:${nameColor(P.lv)}">${esc(P.name)}</i></div>` : ''}<div class="lvline">Lv ${P.lv} <span>${P.lv >= MAX_LV ? '최고 레벨' : `경험치 ${P.exp.toLocaleString()} / ${needExp(P.lv).toLocaleString()} (${(P.exp / needExp(P.lv) * 100).toFixed(1)}%)`}</span></div>` +
-    row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${maxHP()}`) +
+    (isMage() ? row('str', '지혜', `번개 데미지 ${sb >= 0 ? '+' : ''}${sb} · 정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${maxHP()}`) +
     (P.pts > 0 ? `<div class="ptsline">보너스 능력치 <b>${P.pts}</b>점을 찍을 수 있어요</div>` : '') +
     `<div class="sum"><div><span>공격</span><b>${a + sb}</b></div><div><span>AC</span><b>${playerAC()}</b></div><div><span>HP</span><b>${Math.max(0, Math.ceil(P.hp))}/${maxHP()}</b></div></div>` +
     `<div class="dim small">잡은 몬스터 ${P.kills.toLocaleString()} · 쓰러진 횟수 ${P.deaths}</div>`;
@@ -3088,7 +3090,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
     $('namebox').classList.add('hidden'); slot = nameSlot; P = all.chars[slot]; if (P.hp <= 0) P.hp = maxHP(); startGame(); save(true);
   });
   $('nb-no').addEventListener('click', () => { $('namebox').classList.add('hidden'); renaming = false; });
-  $('c-cls').addEventListener('click', e => { const b = e.target.closest('.cls'); if (!b) return; cCls = b.dataset.cls; document.querySelectorAll('.cls').forEach(x => x.classList.toggle('on', x === b)); SND.ui(); });
+  $('c-cls').addEventListener('click', e => { const b = e.target.closest('.cls'); if (!b) return; cCls = b.dataset.cls; document.querySelectorAll('.cls').forEach(x => x.classList.toggle('on', x === b)); $('c-str-l').textContent = cCls === 'mage' ? '지혜' : '힘'; $('c-str-d').textContent = cCls === 'mage' ? '번개가 세지고 정신력이 잘 차요' : '더 세게 때려요'; SND.ui(); });
   $('c-go').addEventListener('click', () => { const all = loadAll(); if (all.chars.length >= MAX_CHARS) return; slot = all.chars.length; const nm = $('c-name').value.trim(); if (nameError(nm)) return; P = newChar(cStats.str, cStats.dex, cStats.con, cCls, nm); P.hp = maxHP(); save(true); SND.unlock(); startGame(); });
   bindCode();
 }
