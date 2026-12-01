@@ -1752,6 +1752,7 @@ function playerFrame() {
 }
 // 캐릭터 아이디: Lv1~9 흰색 → 10~29 점점 파랗게 → 30 완전 파랑, 35·40·45·50에 문장(동·은·금·빛나는 금)
 const NAME_BLUE = [47, 107, 255];
+const GLOW_COL = ['#7fd8ff', '#6dff8e', '#ff6ad5', '#ffd23e'];   // 무기 강화 빛: +7 하늘 · +8 초록 · +9 분홍 · +10 금
 function nameColor(lv) {
   if (lv < 10) return '#ffffff';
   const t = Math.min(1, (lv - 9) / 21), a = [215, 236, 255];
@@ -1799,7 +1800,7 @@ function drawPlayer() {
   const ax = (PANCHOR[fr] || .5) * w, it = P.eq.weapon;
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (player.moving && !atkAnim && !dead) g.rotate(.03);   // 걸을 때 살짝 앞으로 기울어요
-  if (it && it.en >= 7 && !dead) { g.shadowColor = it.en >= 9 ? '#ff6ad5' : '#7fd8ff'; g.shadowBlur = 8 + (it.en - 7) * 4; }   // 높게 강화한 검은 빛나요
+  if (it && it.en >= 7 && !dead) { g.shadowColor = GLOW_COL[Math.min(it.en, 10) - 7]; g.shadowBlur = 8 + (it.en - 7) * 4; }   // 높게 강화한 검은 빛나요
   g.drawImage(im, -ax, -h, w, h);
   g.shadowBlur = 0;
   // 휘두르는 잔상
