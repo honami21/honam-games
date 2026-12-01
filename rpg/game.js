@@ -583,6 +583,14 @@ function buildWorld() {
       const nm = segD(x, y, ridge) < 7 ? 'mt-peak1' : (R() < .6 ? 'mt-peak2' : 'mt-cliff');
       if (placeProp(nm, x, y + 1, 1)) mts.push(M.props[M.props.length - 1]);
     }
+    // 던전 입구 아래(앞)를 가리는 산은 치워서 입구 앞마당이 보이게 해요
+    const dun = M.props.find(q => q.name === 'mt-dungeon');
+    if (dun) {
+      const front = q => q !== dun && q.name.startsWith('mt-') && q.y > dun.y && q.y < dun.y + 4.5 * CELL && Math.abs(q.x - dun.x) < dun.w * .5 + q.w * .2;
+      M.props = M.props.filter(q => !front(q)); for (let k = mts.length - 1; k >= 0; k--) if (front(mts[k])) mts.splice(k, 1);
+      const cx0 = Math.floor((dun.x - dun.w * .5) / CELL), cx1 = Math.ceil((dun.x + dun.w * .5) / CELL), cy0 = Math.ceil(dun.y / CELL);
+      for (let y = cy0; y < cy0 + 5; y++) for (let x = cx0; x <= cx1; x++) if (inMap(x, y) && mtnCore[idx(x, y)] && !covered(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; }
+    }
   }
   // 9) 선착장: 서쪽 바닷가에서 바다로 (나중에 배를 타고 새 섬으로)
   { let [px, py] = dockRoad[dockRoad.length - 2]; const [qx, qy] = dockRoad[dockRoad.length - 3]; const L = Math.hypot(px - qx, py - qy), ux = (px - qx) / L, uy = (py - qy) / L;
