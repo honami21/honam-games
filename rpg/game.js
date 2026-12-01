@@ -1752,6 +1752,7 @@ function playerFrame() {
 }
 // 캐릭터 아이디: Lv1~9 흰색 → 10~29 점점 파랗게 → 30 완전 파랑, 35·40·45·50에 문장(동·은·금·빛나는 금)
 const NAME_BLUE = [47, 107, 255];
+const GLOW_COL = ['#5dff7a', '#4aa8ff', '#ff4a4a', '#ffd23e'];   // 무기 강화 빛: +7 초록 · +8 파랑 · +9 빨강 · +10 금 (2026-12-01 사용자)
 function nameColor(lv) {
   if (lv < 10) return '#ffffff';
   const t = Math.min(1, (lv - 9) / 21), a = [215, 236, 255];
@@ -1799,9 +1800,21 @@ function drawPlayer() {
   const ax = (PANCHOR[fr] || .5) * w, it = P.eq.weapon;
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (player.moving && !atkAnim && !dead) g.rotate(.03);   // 걸을 때 살짝 앞으로 기울어요
-  if (it && it.en >= 7 && !dead) { g.shadowColor = it.en >= 9 ? '#ff6ad5' : '#7fd8ff'; g.shadowBlur = 8 + (it.en - 7) * 4; }   // 높게 강화한 검은 빛나요
+  if (it && it.en >= 7 && !dead) { g.shadowColor = GLOW_COL[Math.min(it.en, 10) - 7]; g.shadowBlur = 8 + (it.en - 7) * 4; }   // 높게 강화한 검은 빛나요
+  const ten = it && it.en >= 10 && !dead, tn = performance.now() / 1000;
+  if (ten) { g.shadowColor = '#ffe95a'; g.shadowBlur = 26 + Math.sin(tn * 4) * 8; g.drawImage(im, -ax, -h, w, h); g.drawImage(im, -ax, -h, w, h); }   // +10: 금빛을 두 번 겹쳐 더 진하게, 숨 쉬듯 커졌다 작아져요
   g.drawImage(im, -ax, -h, w, h);
   g.shadowBlur = 0;
+  if (ten) {   // +10: 반짝이 별이 몸 둘레를 돌며 올라가요
+    g.save(); g.fillStyle = '#fff3b0'; g.shadowColor = '#ffd23e'; g.shadowBlur = 8;
+    for (let i = 0; i < 8; i++) {
+      const p = (tn * .5 + i / 8) % 1, ang = tn * 1.6 + i * .785, r = w * .48;
+      const sx = Math.cos(ang) * r, sy = -h * (.1 + p * .8), k = (1 - p) * 7 * UK * (.7 + .3 * Math.sin(tn * 9 + i));
+      g.globalAlpha = Math.min(1, (1 - p) * 1.6);
+      g.beginPath(); g.moveTo(sx, sy - k * 2); g.lineTo(sx + k * .5, sy - k * .5); g.lineTo(sx + k * 2, sy); g.lineTo(sx + k * .5, sy + k * .5); g.lineTo(sx, sy + k * 2); g.lineTo(sx - k * .5, sy + k * .5); g.lineTo(sx - k * 2, sy); g.lineTo(sx - k * .5, sy - k * .5); g.fill();
+    }
+    g.restore();
+  }
   // 휘두르는 잔상
   if (atkAnim && fr === 'p-swing' && atkAnim.t - atkAnim.wind < .1) {
     const a = 1 - (atkAnim.t - atkAnim.wind) / .1;
