@@ -812,6 +812,16 @@ function buildDungeon(fl) {
     const name = B(cx, cy - 2) && R() < .25 ? 'cave-wall-2' : 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.85 + R() * .3), h = im ? w * im.height / im.width : w;
     M.props.push({ kind: 'prop', name, x: (cx + .5) * CELL + (R() - .5) * 18, y: (cy + 1) * CELL - 4, w, h, fade: 1, flip: R() < .5 });
   }
+  // 4-1) 그림이 안 덮은 벽 칸(빈 바닥처럼 보이는 곳)은 작은 바위로 채워요
+  { const cov = new Uint8Array(N), mark = p => { const x0 = Math.ceil((p.x - p.w * .28) / CELL - .5), x1 = Math.floor((p.x + p.w * .28) / CELL - .5), y0 = Math.ceil((p.y - p.h * .55) / CELL - .5), y1 = Math.floor(p.y / CELL - .5);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inMap(x, y)) cov[idx(x, y)] = 1; };
+    M.props.forEach(mark);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!B(x, y) || cov[idx(x, y)] || !nearFloor(x, y) || nearLink(x, y)) continue;
+      const name = 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.6 + R() * .15), h = im ? w * im.height / im.width : w;
+      const p = { kind: 'prop', name, x: (x + .5) * CELL + (R() - .5) * 10, y: (y + 1) * CELL - 2, w, h, fade: 1, flip: R() < .5 }; M.props.push(p); mark(p);
+    }
+  }
   // 5) 지역·바닥 장식(해골과 촛불)
   const zi = ZI['dun' + fl], cells = []; for (let i = 0; i < N; i++) if (!M.block[i]) { M.zid[i] = zi; cells.push(i); }
   for (let n = 0, t = 0; n < 34 && t < 600; t++) { const c = cells[Math.floor(R() * cells.length)]; if (placeProp('cave-deco', c % W, (c - c % W) / W)) { M.props[M.props.length - 1].flip = R() < .5; n++; } }
@@ -2366,7 +2376,7 @@ function drawBig() {
     x.shadowBlur = 0; x.fillStyle = '#fff'; x.beginPath(); x.arc(0, -31, 6, 0, 7); x.fill(); x.restore(); }
 }
 function setMiniZ(d) { miniZ = clamp(miniZ + d, 0, MINI_R.length - 1); try { localStorage.setItem('rpg-miniz', miniZ); } catch (e) {} miniT = 0; SND.ui(); }
-function toggleBig(on) { const b = $('bigmap'); document.querySelector('.bm-title').textContent = M.dun ? curZone.name : '도깨비섬'; b.classList.toggle('hidden', on === undefined ? !b.classList.contains('hidden') : !on); miniT = 0; }
+function toggleBig(on) { const b = $('bigmap'); document.querySelector('.bm-title').textContent = M.dun ? curZone.name : '도깨비섬'; b.classList.toggle('dun', !!M.dun); b.classList.toggle('hidden', on === undefined ? !b.classList.contains('hidden') : !on); miniT = 0; }
 function walkToCell(cx, cy) {
   cx = clamp(cx, 1, M.w - 2); cy = clamp(cy, 1, M.h - 2);
   if (blocked(cx, cy)) { let best = null; for (let rr = 1; rr < 6 && !best; rr++) for (let y = cy - rr; y <= cy + rr; y++) for (let x = cx - rr; x <= cx + rr; x++) if (!best && !blocked(x, y)) best = [x, y]; if (!best) return; [cx, cy] = best; }
