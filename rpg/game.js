@@ -17,7 +17,7 @@ const IMG_LIST = ['fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bo
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
 function loadImages() {
   const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=5'; }));
-  ['tile-town', 'tile-field', 'tile-bamboo', 'tile-sand', 'tile-paddy', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-sea', 'world-map'].forEach(n => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.jpg?v=3'; })));
+  ['tile-town', 'tile-field', 'tile-bamboo', 'tile-sand', 'tile-paddy', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-sea', 'tile-cave', 'world-map'].forEach(n => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.jpg?v=3'; })));
   return Promise.all(jobs);
 }
 const GOLD = {};
@@ -43,7 +43,7 @@ const UK = .5;
 /* ================= 배경 음악 (지역마다 바뀜) ================= */
 KBGM.init({ key: 'rpg', start: 'title', tracks: { title: 'audio/bgm-title.mp3', town: 'audio/bgm-town.mp3', field: 'audio/bgm-field.mp3', bamboo: 'audio/bgm-bamboo.mp3', boss: 'audio/bgm-boss.mp3?v=2' } });
 KBGM.full();
-const ZONE_BGM = { town: 'town', bamboo: 'bamboo', deep: 'bamboo', marsh: 'bamboo' };
+const ZONE_BGM = { town: 'town', bamboo: 'bamboo', deep: 'bamboo', marsh: 'bamboo', dun1: 'bamboo', dun2: 'bamboo' };
 let bgmT = 0;
 function updateMusic(dt) {
   if ((bgmT -= dt) > 0) return; bgmT = .5;
@@ -158,7 +158,7 @@ async function checkCloud() {
 function cloudPut(c, s, t) { cloudT = t; return window.RPG_CLOUD.put(c, { s, t }); }
 function save(now) {
   if (!P || stale) return; P.t = Date.now();
-  if (player && units.includes(player)) { P.pos = dead ? null : [player.x, player.y]; P.mapv = MAPV; }   // 끈 자리에서 다시 시작해요
+  if (player && units.includes(player)) { P.pos = dead ? null : M.dun ? [WORLD_M.dungeon[0], WORLD_M.dungeon[1] + 3] : [player.x, player.y]; P.mapv = MAPV; }   // 끈 자리에서 다시 시작해요
   const all = loadAll(); all.chars[slot] = P; all.t = P.t; if (STORE) all.store = STORE;
   const s = JSON.stringify(all);
   try { localStorage.setItem(SAVE_KEY, s); } catch (e) {}
@@ -579,7 +579,7 @@ function buildWorld() {
     // 입구를 산 안쪽으로 4칸 넣고, 앞쪽은 골짜기처럼 파서 걸어 들어가게 해요 (둘레는 산이 감싸요)
     const IN = 4; for (let y = ddy - 1; y <= ddy + 3; y++) for (let x = ddx - 1; x <= ddx + IN - 1; x++) if (inMap(x, y)) { const i = idx(x, y); mtnCore[i] = 0; M.block[i] = 0; }
     ddx += IN;
-    placeProp('mt-dungeon', ddx + 1, ddy, 1); M.dungeon = [ddx - 1, ddy + 1]; keepClear(ddx - IN - 1, ddy - 1, ddx + 1, ddy + 3);
+    placeProp('mt-dungeon', ddx + 1, ddy, 1); M.dungeon = [ddx, ddy + 1]; M.dunDoor = [ddx, ddx + 1, ddy]; for (const x of [ddx, ddx + 1]) { M.block[idx(x, ddy)] = 0; mtnCore[idx(x, ddy)] = 0; }   // 입구 아치 안 두 칸은 걸어 들어갈 수 있어요 keepClear(ddx - IN - 1, ddy - 1, ddx + 1, ddy + 3);
     const spots = []; for (let y = 1, ry = 0; y < H - 1; y += 3, ry++) for (let x = 1 + (ry % 2) * 2; x < W - 1; x += 4) { const i = idx(x, y); if (mtnCore[i] && !M.road[i] && !M.water[i] && !M.keep[i]) spots.push([x + Math.round((R() - .5) * 2), y]); }
     for (const [x, y] of spots) { const e = segD(x, y, ridge); placeProp(e < 7 ? (R() < .55 ? 'mt-peak1' : 'mt-peak2') : (R() < .5 ? 'mt-peak2' : 'mt-cliff'), x, y, 1); }
     // 못 지나가는 산 칸은 모두 산 그림으로 덮여야 해요 (빈 땅처럼 보이는데 막힌 곳이 없게)
@@ -591,12 +591,16 @@ function buildWorld() {
       if (placeProp(nm, x, y + 1, 1)) mts.push(M.props[M.props.length - 1]);
     }
     // 던전 입구 아래(앞)를 가리는 산은 치워서 입구 앞마당이 보이게 해요
-    const dun = M.props.find(q => q.name === 'mt-dungeon');
+    const dun = M.props.find(q => q.name === 'mt-dungeon'); if (dun) M.dunTag = [dun.x, dun.y - dun.h + 30];
     if (dun) {
-      const front = q => q !== dun && q.name.startsWith('mt-') && q.y > dun.y && q.y < dun.y + 4.5 * CELL && Math.abs(q.x - dun.x) < dun.w * .5 + q.w * .2;
+      // 입구 앞마당: 아치 아래 두 칸 양옆 2칸씩, 아래로 5줄을 비우고 서쪽 들판까지 이어요
+      const [dl, dr, dy0] = [M.dunDoor[0] - 2, M.dunDoor[1] + 2, M.dunDoor[2] + 1];
+      for (let y = dy0; y <= dy0 + 4; y++) { for (let x = dl; x <= dr; x++) if (inMap(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; } for (let x = dl - 1, k = 0; k < 10 && inMap(x, y) && M.block[idx(x, y)]; x--, k++) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; } }
+      const yardX = (dl + dr + 1) / 2 * CELL, yardW = (dr - dl + 1) / 2 * CELL;
+      const front = q => q !== dun && q.name.startsWith('mt-') && ((q.y > dun.y - CELL * .8 && q.y < dun.y + 4.5 * CELL && Math.abs(q.x - dun.x) < dun.w * .5 + q.w * .2) || (q.y > dy0 * CELL && q.y - q.h * .8 < (dy0 + 5) * CELL && Math.abs(q.x - yardX) < yardW + q.w * .3));
       M.props = M.props.filter(q => !front(q)); for (let k = mts.length - 1; k >= 0; k--) if (front(mts[k])) mts.splice(k, 1);
       const cx0 = Math.floor((dun.x - dun.w * .5) / CELL), cx1 = Math.ceil((dun.x + dun.w * .5) / CELL), cy0 = Math.ceil(dun.y / CELL);
-      for (let y = cy0; y < cy0 + 5; y++) for (let x = cx0; x <= cx1; x++) if (inMap(x, y) && mtnCore[idx(x, y)] && !covered(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; }
+      for (let y = cy0; y < cy0 + 10; y++) for (let x = Math.min(cx0, dl - 3); x <= Math.max(cx1, dr + 3); x++) if (inMap(x, y) && mtnCore[idx(x, y)] && !covered(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; }
     }
   }
   // 9) 선착장: 서쪽 바닷가에서 바다로 (나중에 배를 타고 새 섬으로)
@@ -658,7 +662,7 @@ function findFree(cx, cy, maxR = 8) {
 let curZone = null;
 const MAPV = 2;   // 맵 모양이 바뀌면 올려요 (예전 자리는 무시하고 마을에서 시작)
 function enterWorld() {
-  units = []; shots = []; drops = []; fx = []; nums = []; chunkCache.clear(); chunkJob = null; curZone = null;
+  units = []; shots = []; drops = []; fx = []; nums = []; chunkCache.clear(); chunkJob = null; curZone = null; for (const k in DUN) delete DUN[k]; WORLD_M = null;
   buildWorld();
   const back = P.pos && P.mapv === MAPV && inMap(P.pos[0], P.pos[1]) && findFree(P.pos[0], P.pos[1], 4);   // 맵이 바뀌었으면 마을에서
   const [ex, ey] = back || findFree(...ZONE.town.spawn);
@@ -671,6 +675,7 @@ function enterWorld() {
 function resetControl() { tq = []; tgt = null; moveGoal = null; moveGoalPt = null; held = false; auto = false; pending = 0; player.path = null; player.glide = null; player.moving = false; }
 // 지역(리스폰 지점)으로 순간 이동
 function teleport(id) {
+  if (M.dun) swapMap('out');
   const z = ZONE[id], spot = findFree(...z.spawn); if (!spot) return;
   warpTo(spot[0], spot[1]); setZone(z);
 }
@@ -744,7 +749,10 @@ function buildGroundMasks() {
   const road = new Float32Array(N); for (let i = 0; i < N; i++) road[i] = M.road[i] && !M.water[i] ? 1 : 0;
   const rm = boxBlur(road, 1); for (let i = 0; i < N; i++) rm[i] = Math.min(1, rm[i] * 1.5) * land1[i];
   L.push({ tile: 'tile-town', m: rm, alpha: .9 });
-  const NX = Math.ceil(W / CH), NY = Math.ceil(H / CH);
+  finishLayers(L);
+}
+function finishLayers(L) {   // 땅 겹마다 칸 그림 + 어느 조각에 있는지
+  const W = M.w, H = M.h, N = W * H, NX = Math.ceil(W / CH), NY = Math.ceil(H / CH);
   for (const l of L) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H);
     l.has = new Uint8Array(NX * NY);
@@ -754,6 +762,109 @@ function buildGroundMasks() {
     x.putImageData(im, 0, 0); l.cv = c; delete l.m;
   }
   M.layers = L; M.nx = NX;
+}
+/* ================= 뿔바위 던전 (섬 지도와 따로 있는 맵, 층마다 미로) ================= */
+const DUN = {};   // 한 번 만든 층은 그대로 둬요 (몬스터·떨어진 물건도)
+let WORLD_M = null, linkArm = true;
+function buildDungeon(fl) {
+  const CW = 7, NC = 12, W = NC * CW + 3, H = W, N = W * H, R = seeded(700 + fl);
+  M = { dun: fl, w: W, h: H, block: new Uint8Array(N).fill(1), occ: new Int32Array(N), keep: new Uint8Array(N), water: new Uint8Array(N), zid: new Uint8Array(N), road: new Uint8Array(N),
+    props: [], flats: [], npcs: [], zcells: {}, stream: new Uint8Array(N), links: [], units: [], drops: [] };
+  const open = (x0, y0, x1, y1, v = 0) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x > 0 && y > 0 && x < W - 1 && y < H - 1) M.block[idx(x, y)] = v; };
+  const X0 = i => 3 + i * CW;   // 방 한 칸 = 바닥 4칸 + 벽 3칸
+  const nb = new Map(), con = (k1, k2) => { if (!nb.has(k1)) nb.set(k1, new Set()); nb.get(k1).add(k2); };
+  const edge = (a, b, c, d) => {   // 이웃한 두 방 사이 벽을 뚫어요
+    if (a === c) open(X0(a), X0(Math.min(b, d)) + 4, X0(a) + 3, X0(Math.min(b, d)) + 6); else open(X0(Math.min(a, c)) + 4, X0(b), X0(Math.min(a, c)) + 6, X0(b) + 3);
+    con(b * NC + a, d * NC + c); con(d * NC + c, b * NC + a);
+  };
+  for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) open(X0(i), X0(j), X0(i) + 3, X0(j) + 3);
+  // 1) 미로: 한 줄로 이어진 길을 만들고, 몇 군데 더 뚫어 돌아가는 길도 둬요
+  const seen = new Uint8Array(NC * NC), st = [[0, 0]]; seen[0] = 1;
+  while (st.length) {
+    const [a, b] = st[st.length - 1], cand = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [a + dx, b + dy]).filter(([c, d]) => c >= 0 && d >= 0 && c < NC && d < NC && !seen[d * NC + c]);
+    if (!cand.length) { st.pop(); continue; }
+    const [c, d] = cand[Math.floor(R() * cand.length)]; seen[d * NC + c] = 1; edge(a, b, c, d); st.push([c, d]);
+  }
+  for (let k = 0; k < NC * NC * .12; k++) { const a = Math.floor(R() * (NC - 1)), b = Math.floor(R() * NC); if (R() < .5) edge(a, b, a + 1, b); else edge(b, a, b, a + 1); }
+  // 넓은 방 몇 개 (2×2)
+  for (let k = 0; k < 4; k++) { const i = 1 + Math.floor(R() * (NC - 3)), j = 1 + Math.floor(R() * (NC - 3)); edge(i, j, i + 1, j); edge(i, j + 1, i + 1, j + 1); edge(i, j, i, j + 1); edge(i + 1, j, i + 1, j + 1); open(X0(i), X0(j), X0(i + 1) + 3, X0(j + 1) + 3); }
+  // 2) 벽 가장자리를 울퉁불퉁하게 (길은 막히지 않아요)
+  { const bump = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = idx(x, y); if (M.block[i]) continue; if ((M.block[i - 1] || M.block[i + 1] || M.block[i - W] || M.block[i + W]) && R() < .13) bump.push(i); } for (const i of bump) M.block[i] = 1; }
+  // 3) 계단: 들어온 곳(0,0)에서 미로로 가장 먼 방. 계단은 북쪽 벽에 붙여 벽 속으로 내려가는 입구처럼
+  const dist = new Int16Array(NC * NC).fill(-1), q = [0]; dist[0] = 0;
+  while (q.length) { const k = q.shift(); for (const n of nb.get(k) || []) if (dist[n] < 0) { dist[n] = dist[k] + 1; q.push(n); } }
+  const northShut = k => { const i = k % NC, j = (k - i) / NC; return j === 0 || !(nb.get(k) || new Set()).has(k - NC); };
+  let far = 0; for (let k = 0; k < NC * NC; k++) if (northShut(k) && dist[k] > dist[far]) far = k;
+  const stairs = (k, to, label) => {
+    const i = k % NC, j = (k - i) / NC, x0 = X0(i), y0 = X0(j);
+    open(x0, y0, x0 + 3, y0 + 3); open(x0 - 1, y0 - 1, x0 + 4, y0 - 1, 1);   // 계단 앞은 평평하게, 뒤는 벽
+    open(x0, y0, x0, y0 + 1, 1); open(x0 + 3, y0, x0 + 3, y0 + 1, 1);       // 해골 기둥 자리
+    keepClear(x0 - 1, y0 - 1, x0 + 4, y0 + 4);
+    const im = IMG['cave-stairs'], w = PROPS['cave-stairs'].w, h = im ? w * im.height / im.width : w;
+    const p = { kind: 'prop', name: 'cave-stairs', x: (x0 + 2) * CELL, y: (y0 + 2) * CELL - 4, w, h, fade: 1 }; M.props.push(p);
+    M.links.push({ x0: x0 + 1, x1: x0 + 2, y: y0, to, ax: x0 + 1, ay: y0 + 3, label, px: p.x, py: p.y - h - 6 });
+  };
+  stairs(0, fl === 1 ? 'out' : fl - 1, fl === 1 ? '밖으로' : fl - 1 + '층으로');
+  if (fl < 2) stairs(far, fl + 1, fl + 1 + '층으로');
+  // 4) 바위 벽 그림: 벽 칸 위에 촘촘히 (그림이 벽 밖 길로 넘치지 않게 위쪽도 벽인 칸에만)
+  const B = (x, y) => !inMap(x, y) || M.block[idx(x, y)];
+  const nearFloor = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (inMap(x + dx, y + dy) && !M.block[idx(x + dx, y + dy)]) return true; return false; };
+  const nearLink = (x, y) => M.links.some(l => x >= l.x0 - 3 && x <= l.x1 + 3 && y >= l.y - 4 && y <= l.y);
+  for (let y = 1; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+    const cx = x + Math.floor(R() * 2), cy = y + Math.floor(R() * 2);
+    if (!B(cx, cy) || !B(cx, cy - 1) || !nearFloor(cx, cy) || nearLink(cx, cy)) continue;
+    const name = B(cx, cy - 2) && R() < .25 ? 'cave-wall-2' : 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.85 + R() * .3), h = im ? w * im.height / im.width : w;
+    M.props.push({ kind: 'prop', name, x: (cx + .5) * CELL + (R() - .5) * 18, y: (cy + 1) * CELL - 4, w, h, fade: 1, flip: R() < .5 });
+  }
+  // 4-1) 그림이 안 덮은 벽 칸(빈 바닥처럼 보이는 곳)은 작은 바위로 채워요
+  { const cov = new Uint8Array(N), mark = p => { const x0 = Math.ceil((p.x - p.w * .28) / CELL - .5), x1 = Math.floor((p.x + p.w * .28) / CELL - .5), y0 = Math.ceil((p.y - p.h * .55) / CELL - .5), y1 = Math.floor(p.y / CELL - .5);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inMap(x, y)) cov[idx(x, y)] = 1; };
+    M.props.forEach(mark);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!B(x, y) || cov[idx(x, y)] || !nearFloor(x, y) || nearLink(x, y)) continue;
+      const name = 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.6 + R() * .15), h = im ? w * im.height / im.width : w;
+      const p = { kind: 'prop', name, x: (x + .5) * CELL + (R() - .5) * 10, y: (y + 1) * CELL - 2, w, h, fade: 1, flip: R() < .5 }; M.props.push(p); mark(p);
+    }
+  }
+  // 5) 지역·바닥 장식(해골과 촛불)
+  const zi = ZI['dun' + fl], cells = []; for (let i = 0; i < N; i++) if (!M.block[i]) { M.zid[i] = zi; cells.push(i); }
+  for (let n = 0, t = 0; n < 34 && t < 600; t++) { const c = cells[Math.floor(R() * cells.length)]; if (placeProp('cave-deco', c % W, (c - c % W) / W)) { M.props[M.props.length - 1].flip = R() < .5; n++; } }
+  M.zcells['dun' + fl] = cells.filter(i => !M.block[i]);
+  // 6) 바닥: 던전 돌바닥 + 벽 자리는 어두운 바위
+  M.patterns = { 'tile-cave': IMG['tile-cave'] ? g.createPattern(IMG['tile-cave'], 'repeat') : null };
+  const bl = new Float32Array(N); for (let i = 0; i < N; i++) bl[i] = M.block[i];
+  const dark = boxBlur(bl, 1); for (let i = 0; i < N; i++) dark[i] = Math.min(1, dark[i] * 1.25);
+  finishLayers([{ tile: 'tile-cave', m: new Float32Array(N).fill(1) }, { fill: '#1e131c', m: dark }]);
+  buildMini(); M.mini = miniBase;
+  return M;
+}
+// 맵 바꾸기 (to: 'out' = 섬으로, 숫자 = 던전 층). 돌아오면 그 층 몬스터·물건은 그대로
+function swapMap(to) {
+  const from = M.dun || 'out';
+  M.occ[idx(player.x, player.y)] = 0; M.units = units.filter(u => u !== player); M.drops = drops; M.mini = miniBase;
+  if (!M.dun) WORLD_M = M;
+  if (to === 'out') M = WORLD_M; else M = DUN[to] || (DUN[to] = buildDungeon(to));
+  units = M.units; drops = M.drops || []; shots = []; fx = []; nums = [];
+  if (M.mini) miniBase = M.mini; else buildMini();
+  chunkCache.clear(); chunkJob = null; bigBase = null;
+  units.push(player);
+  let spot;
+  if (to === 'out') spot = findFree(M.dungeon[0], M.dungeon[1] + 3, 6);
+  else { const l = M.links.find(q2 => q2.to === from) || M.links[0]; spot = findFree(l.ax, l.ay, 6); }
+  player.x = spot[0]; player.y = spot[1]; player.mv = null; player.glide = null; player.path = null;
+  player.px = player.x * CELL + CELL / 2; player.py = player.y * CELL + CELL / 2; player.ox = player.oy = 0;
+  M.occ[idx(player.x, player.y)] = player.id;
+  cam.x = player.px; cam.y = player.py; resetControl();
+  curZone = null; setZone(zoneAt(player.x, player.y));
+}
+// 던전 입구·계단을 밟으면 들어가요
+function checkLinks() {
+  let hit = null;
+  if (!M.dun) { const d = M.dunDoor; if (d && player.y === d[2] && player.x >= d[0] && player.x <= d[1]) hit = 1; }   // 입구 아치 바로 아래 칸을 밟아야 들어가요
+  else for (const l of M.links) if (player.y === l.y && player.x >= l.x0 && player.x <= l.x1) hit = l.to;
+  if (hit == null) { linkArm = true; return; }
+  if (!linkArm) return; linkArm = false;
+  SND.warp(); warpFade(() => { swapMap(hit); save(true); });
 }
 // 땅 조각: 화면에 필요한 조각은 바로 만들고, 곧 보일 둘레 조각은 한 프레임에 한 겹씩 미리 만들어 둬요 (걸을 때 버벅임 방지)
 let chunkJob = null;
@@ -796,6 +907,7 @@ function prefetchChunks(ix0, ix1, iy0, iy1) {
 }
 const hash2 = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0);
 function drawSea(vx0, vx1, vy0, vy1) {
+  if (M.dun) { g.fillStyle = '#140c12'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); return; }
   const t = performance.now() / 1000, pat = M.patterns['tile-sea'];
   if (pat) { const ox = Math.sin(t * .4) * 10 + t * 6, oy = Math.cos(t * .3) * 6; g.save(); g.translate(ox, oy); g.scale(TS, TS); g.fillStyle = pat; g.fillRect((vx0 - ox) / TS - 2, (vy0 - oy) / TS - 2, (vx1 - vx0) / TS + 4, (vy1 - vy0) / TS + 4); g.restore(); }
   else { g.fillStyle = '#3a98c2'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); }
@@ -1884,7 +1996,7 @@ function drawNpc(n) {
   else nameTag(n.name, x, y - n.h - 8, '#ffe58a');
 }
 function drawProp(p) {
-  drawSprite(p.name, p.x, p.y, p.h, false, { alpha: p.fade, sx: PROPS[p.name]?.sx });   // sx: 좌우로 날씬하게
+  drawSprite(p.name, p.x, p.y, p.h, !!p.flip, { alpha: p.fade, sx: PROPS[p.name]?.sx });   // sx: 좌우로 날씬하게
 }
 function drawDrop(d) {
   const x = d.x * CELL + CELL / 2, y = d.y * CELL + CELL / 2 + 8;
@@ -2068,6 +2180,12 @@ function render() {
     else if (o.kind === 'mon') drawMon(o);
     else if (o.kind === 'npc') drawNpc(o);
   }
+  if (M.dun) {   // 던전: 내 둘레만 밝고 멀수록 어둡게
+    g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const lx = VW / 2 + (player.px - cam.x) * zoom, ly = VH / 2 + (player.py - 20 - cam.y) * zoom, gr = g.createRadialGradient(lx, ly, 170 * zoom, lx, ly, Math.max(VW, VH) * .7);
+    gr.addColorStop(0, 'rgba(10,3,14,0)'); gr.addColorStop(1, 'rgba(10,3,14,.8)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH); g.restore();
+    for (const l of M.links) nameTag(l.label, l.px, l.py, '#ffb4a8');
+  } else if (M.dunTag) nameTag('뿔바위 던전', M.dunTag[0], M.dunTag[1], '#ffb4a8');
   for (const s of shots) drawShot(s);
   for (const f of fx) drawFx(f);
   if (rushT > 0 && !dead) {   // 기합 중: 발밑에 붉은 기운 + 위로 솟는 불티
@@ -2106,7 +2224,7 @@ function buildMini() {
   const S = MINI_S, W = M.w * S, H = M.h * S, f = S / CELL, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), t = document.createElement('canvas'); t.width = W; t.height = H; const tc = t.getContext('2d');
   const fillPat = (ctx, name, fb) => { const pat = M.patterns[name]; if (pat) { ctx.save(); ctx.scale(TS * f * 2.2, TS * f * 2.2); ctx.fillStyle = pat; ctx.fillRect(0, 0, W / (TS * f * 2.2) + 2, H / (TS * f * 2.2) + 2); ctx.restore(); } else { ctx.fillStyle = fb; ctx.fillRect(0, 0, W, H); } };
-  fillPat(x, 'tile-sea', '#3a98c2');
+  fillPat(x, 'tile-sea', M.dun ? '#140c12' : '#3a98c2');
   x.imageSmoothingEnabled = tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high';
   for (const l of M.layers) {
     tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, W, H);
@@ -2153,7 +2271,7 @@ function drawMini(dt) {
   if (D !== Dh) {   // 컴퓨터: 아래 정보창에 꼭 맞는 네모 미니맵 (리니지식)
     const x = mc.getContext('2d'), R = MINI_R[miniZ], sc = Dh / 2 / R, Rx = D / 2 / sc;
     const pcx = player.px / CELL - .5, pcy = player.py / CELL - .5;
-    x.fillStyle = '#2b6f96'; x.fillRect(0, 0, D, Dh);
+    x.fillStyle = M.dun ? '#140c12' : '#2b6f96'; x.fillRect(0, 0, D, Dh);
     const s0x = (pcx + .5 - Rx) * MINI_S, s0y = (pcy + .5 - R) * MINI_S, sw = Rx * 2 * MINI_S, sh = R * 2 * MINI_S, k = D / sw;
     const ax = Math.max(0, s0x), ay = Math.max(0, s0y), bx = Math.min(miniBase.width, s0x + sw), by = Math.min(miniBase.height, s0y + sh);
     if (bx > ax && by > ay) x.drawImage(miniBase, ax, ay, bx - ax, by - ay, (ax - s0x) * k, (ay - s0y) * k, (bx - ax) * k, (by - ay) * k);
@@ -2165,7 +2283,7 @@ function drawMini(dt) {
   const pcx = player.px / CELL - .5, pcy = player.py / CELL - .5;   // 부드럽게 따라가도록 픽셀 위치 기준
   x.clearRect(0, 0, D, D);
   x.save(); x.beginPath(); x.arc(D / 2, D / 2, rad, 0, 7); x.clip();
-  x.fillStyle = '#2b6f96'; x.fillRect(0, 0, D, D);
+  x.fillStyle = M.dun ? '#140c12' : '#2b6f96'; x.fillRect(0, 0, D, D);
   const s0x = (pcx + .5 - R) * MINI_S, s0y = (pcy + .5 - R) * MINI_S;
   { // 지도 밖으로 나간 부분은 잘라서 그려요 (사파리는 밖을 가리키면 아예 안 그림)
     const sw = R * 2 * MINI_S, k = rad * 2 / sw, ax = Math.max(0, s0x), ay = Math.max(0, s0y), bx = Math.min(miniBase.width, s0x + sw), by = Math.min(miniBase.height, s0y + sw);
@@ -2239,14 +2357,14 @@ function buildBig() {
 function drawBig() {
   const bc = $('bigcv'), W = Math.round(bc.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!W) return;
   const H = Math.round(W * M.h / M.w); if (bc.width !== W) { bc.width = W; bc.height = H; }
-  const art = IMG[WORLD.map]; if (!art && !bigBase) buildBig();
+  const art = M.dun ? miniBase : IMG[WORLD.map]; if (!art && !bigBase) buildBig();
   const x = bc.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(art || bigBase, 0, 0, W, H);
   const sc = W / M.w;
   miniDots(x, sc, 0, 0, true);   // 점을 먼저, 이름 띠를 위에 (글씨가 가려지지 않게)
   // 지역 이름
   x.font = `600 ${Math.round(W / 46)}px "Gowun Dodum",sans-serif`; x.textAlign = 'center'; x.lineWidth = 4; x.lineJoin = 'round';
   for (const z of ZONES) {
-    if (z.id === 'beach') continue; const cs = M.zcells[z.id]; if (!cs || !cs.length) continue;
+    if (z.id === 'beach' || M.dun) continue; const cs = M.zcells[z.id]; if (!cs || !cs.length) continue;
     let sx = 0, sy = 0; for (const i of cs) { sx += i % M.w; sy += Math.floor(i / M.w); }
     let lx = sx / cs.length, ly = sy / cs.length; if (z.at) [lx, ly] = [z.at[0] * M.w, z.at[1] * M.h - 6]; if (z.town) ly -= 10;
     const nm = z.name.replace('도깨비섬 ', ''), fs = Math.round(W / 46), tw = x.measureText(nm).width, bx = lx * sc - tw / 2 - fs * .5, by = ly * sc - fs * 1.05, bw = tw + fs, bh = fs * 1.45;
@@ -2262,7 +2380,7 @@ function drawBig() {
     x.shadowBlur = 0; x.fillStyle = '#fff'; x.beginPath(); x.arc(0, -31, 6, 0, 7); x.fill(); x.restore(); }
 }
 function setMiniZ(d) { miniZ = clamp(miniZ + d, 0, MINI_R.length - 1); try { localStorage.setItem('rpg-miniz', miniZ); } catch (e) {} miniT = 0; SND.ui(); }
-function toggleBig(on) { const b = $('bigmap'); b.classList.toggle('hidden', on === undefined ? !b.classList.contains('hidden') : !on); miniT = 0; }
+function toggleBig(on) { const b = $('bigmap'); document.querySelector('.bm-title').textContent = M.dun ? curZone.name : '도깨비섬'; b.classList.toggle('dun', !!M.dun); b.classList.toggle('hidden', on === undefined ? !b.classList.contains('hidden') : !on); miniT = 0; }
 function walkToCell(cx, cy) {
   cx = clamp(cx, 1, M.w - 2); cy = clamp(cy, 1, M.h - 2);
   if (blocked(cx, cy)) { let best = null; for (let rr = 1; rr < 6 && !best; rr++) for (let y = cy - rr; y <= cy + rr; y++) for (let x = cx - rr; x <= cx + rr; x++) if (!best && !blocked(x, y)) best = [x, y]; if (!best) return; [cx, cy] = best; }
@@ -2377,7 +2495,7 @@ function update(dt) {
   player.step = (hasted() ? .36 * HASTE : .36) / (isSword() ? SWORD_SPD : 1);   // 검사는 20% 빨라요
   checkNpcWin();
   // 사냥 시간·우두머리
-  if (!dead) setZone(zoneAt(player.x, player.y));
+  if (!dead) { setZone(zoneAt(player.x, player.y)); checkLinks(); }
   const Z = curZone;
   if (!Z.town && !dead) {
     if (isAdmin()) P.hunt = Math.max(P.hunt, HUNT_MS);
