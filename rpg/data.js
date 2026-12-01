@@ -73,6 +73,7 @@ const SKILLS = { sword: [
 const FOCUS = { hit: 5, crit: 10, still: 2 };
 // 세트 효과: 같은 세트 방어구를 많이 입을수록 효과가 늘어요 (무기는 빼고 5개)
 const SETS = { jeo: { name: '저승 세트', n: 5, fx: [[2, 'AC 2 좋아짐'], [3, '치명타 확률 +3%'], [4, '명중 +10%'], [5, '언데드 몬스터에게 데미지 +20%']] } };
+const BLESS = { rate: .01, mul: 1.2 };   // 장비가 떨어질 때 그중 1%는 축복받은 장비: 숨은 능력치까지 모두 1.2배 (2026-12-01 사용자)
 const ACC_DROP = 0.1, HORN_ACC_DROP = .05;   // 우두머리를 잡으면 10% 확률로 8개 중 하나
 const SLOTS = ['weapon', 'helm', 'armor', 'cloak', 'glove', 'boots', 'shield', 'neck', 'ring', 'ear'];
 const SLOT_NAME = { weapon: '무기', helm: '투구', armor: '갑옷', cloak: '망토', glove: '장갑', boots: '신발', shield: '방패', neck: '목걸이', ring: '반지', ear: '귀걸이' };
