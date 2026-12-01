@@ -2030,7 +2030,7 @@ function drawSprite(name, x, y, h, flip, opts = {}) {
   g.save(); g.translate(x, y);
   if (opts.rot) g.rotate(opts.rot);
   g.scale((flip ? -1 : 1) * (opts.sx || 1), opts.sy || 1);
-  if (opts.alpha != null) g.globalAlpha = opts.alpha;
+  if (opts.alpha != null) g.globalAlpha *= opts.alpha;
   g.drawImage(im, -w / 2, -hh, w, hh);
   if (opts.flash > 0) { const wi = white(name); if (wi) { g.globalAlpha = clamp(opts.flash / .08, 0, 1) * .95; g.drawImage(wi, -w / 2, -hh, w, hh); } }
   g.restore();
@@ -2080,6 +2080,7 @@ function drawEmblem(tier, x, y, s) {
 }
 function drawPlayerName(x, y) {
   if (!P.name) return;
+  if (tagQ) { tagQ.push(() => drawPlayerName(x, y)); return; }
   g.font = '13px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const tier = emblemTier(P.lv), tw = g.measureText(P.name).width, es = 16, gap = tier ? es + 3 : 0;
   const tx = x + gap / 2;
@@ -2151,9 +2152,12 @@ function drawMon(m) {
   if (!m.dying && (m === tgt || d.boss || d.rare || m === hoverMon || qi >= 0)) nameTag(d.name + ' Lv ' + d.lv + (m === tgt && auto ? ' · 자동' : qi >= 0 ? ' · 다음 ' + (qi + 1) : ''), x, y + 24, qi >= 0 ? '#9fd8ff' : d.boss || d.rare ? '#ffcf5a' : m === tgt && auto ? '#ffcf3e' : '#fff');
 }
 function jobTag(t, x, y) {
+  if (tagQ) { tagQ.push(() => jobTag(t, x, y)); return; }
   g.font = '12px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(20,14,40,.85)'; g.strokeText(t, x, y); g.fillStyle = '#fff'; g.fillText(t, x, y);
 }
+let tagQ = null;   // 이름표는 바위 그림에 안 가리게 맨 나중에 그려요
 function nameTag(t, x, y, col) {
+  if (tagQ) { tagQ.push(() => nameTag(t, x, y, col)); return; }
   g.font = '15px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,14,40,.85)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y);
 }
 let hoverMon = null;
@@ -2390,12 +2394,16 @@ function render() {
   for (const e of list) { const o = e[1]; if (o.kind === 'mon' && o.d.boss && cheb(o.x, o.y, player.x, player.y) <= 5) e[0] = Math.min(e[0], pk - 1); }
   list.sort((a, b) => a[0] - b[0]);
   for (const f of fx) if (f.ground) drawFx(f);   // 바닥 경고 표시는 캐릭터보다 아래에
+  tagQ = [];
   for (const [, o] of list) {
     if (o.kind === 'prop') drawProp(o);
     else if (o.kind === 'player') drawPlayer();
     else if (o.kind === 'mon') drawMon(o);
     else if (o.kind === 'npc') drawNpc(o);
   }
+  { const q = tagQ; tagQ = []; g.save(); g.globalAlpha = .55;   // 바위 뒤에 가린 몬스터는 위에 한 번 더 흐리게 그려요
+    for (const [, o] of list) if (o.kind === 'mon' && o.hid) drawMon(o); else if (o.kind === 'player' && o.hid && M.dun) drawPlayer();
+    g.restore(); tagQ = null; for (const f of q) f(); }
   if (M.dun) {   // 던전: 내 둘레만 밝고 멀수록 어둡게
     g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
     const lx = VW / 2 + (player.px - cam.x) * zoom, ly = VH / 2 + (player.py - 20 - cam.y) * zoom, gr = g.createRadialGradient(lx, ly, 170 * zoom, lx, ly, Math.max(VW, VH) * .7);
@@ -2705,9 +2713,14 @@ function update(dt) {
   // 마우스 아래 몬스터
   { const [wx, wy] = screenToWorld(pointer.x, pointer.y); hoverMon = unitAt(wx, wy, ['mon']); }
   // 캐릭터를 가리는 장식은 반투명하게
+  // (던전은 몬스터를 가려도 반투명하게)
+  for (const u of units) u.hid = 0; player.hid = 0;
+  const seen = M.dun ? units.filter(u => u.kind === 'mon' && !u.dying && Math.abs(u.px - player.px) < 900 && Math.abs(u.py - player.py) < 700) : [];
+  const covers = (p, u) => p.y > u.py + CELL * .32 && Math.abs(p.x - u.px) < p.w * .42 && u.py + CELL * .32 > p.y - p.h * .95 && u.py < p.y;
   for (const p of M.props) {
-    if (Math.abs(p.x - player.px) > 400 && p.fade === 1) continue;
-    const cover = p.y > player.py + CELL * .32 && Math.abs(p.x - player.px) < p.w * .42 && player.py + CELL * .32 > p.y - p.h * .95 && player.py < p.y;
+    if (Math.abs(p.x - player.px) > 1000 && p.fade === 1) continue;
+    let cover = covers(p, player); if (cover) player.hid = 1;
+    for (const u of seen) if (Math.abs(p.x - u.px) < p.w && covers(p, u)) { u.hid = 1; cover = true; }
     p.fade += ((cover ? .5 : 1) - p.fade) * Math.min(1, dt * 10);
   }
   // 초록 물약 시간
