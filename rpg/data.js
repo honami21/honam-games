@@ -49,6 +49,10 @@ const ACCS = {
   ring_mage:  { name: '지혜의 반지',     slot: 'ring', cls: 'mage',  tier: 2, hit: 5, regen: 2 },
   neck_tank:  { name: '든든 목걸이',     slot: 'neck', cls: 'tank',  tier: 2, ac: 2 },
   ring_tank:  { name: '분노의 반지',     slot: 'ring', cls: 'tank',  tier: 2, con: 1, regen: 3 },
+  // 뿔바위 대왕만 떨어뜨려요 (하나씩 5%)
+  neck_horn:  { name: '뿔바위 대왕의 목걸이', slot: 'neck', tier: 3, dmg: 3, hit: 5, guard: 10, boss: 'hornking' },
+  ring_horn:  { name: '용암 심장 반지',   slot: 'ring', tier: 3, crit: 10, aspd: 10, boss: 'hornking' },
+  ear_horn:   { name: '대왕의 뿔 귀걸이', slot: 'ear',  tier: 3, ac: 5, cdr: 1, boss: 'hornking' },
 };
 const CLS_NAME = { sword: '검사', bow: '궁수', mage: '마법사', tank: '전사' };
 // 검사 스킬 (용기 사용, 레벨이 되면 하나씩 열려요). 용기: 때리면 +5, 치명타 +10, 맞으면 +3, 싸움이 끝나면 1초에 3씩 줄어요
@@ -69,9 +73,9 @@ const SKILLS = { sword: [
 const FOCUS = { hit: 5, crit: 10, still: 2 };
 // 세트 효과: 같은 세트 방어구를 많이 입을수록 효과가 늘어요 (무기는 빼고 5개)
 const SETS = { jeo: { name: '저승 세트', n: 5, fx: [[2, 'AC 2 좋아짐'], [3, '치명타 확률 +3%'], [4, '명중 +10%'], [5, '언데드 몬스터에게 데미지 +20%']] } };
-const ACC_DROP = 0.1;   // 우두머리를 잡으면 10% 확률로 8개 중 하나
-const SLOTS = ['weapon', 'helm', 'armor', 'cloak', 'glove', 'boots', 'shield', 'neck', 'ring'];
-const SLOT_NAME = { weapon: '무기', helm: '투구', armor: '갑옷', cloak: '망토', glove: '장갑', boots: '신발', shield: '방패', neck: '목걸이', ring: '반지' };
+const ACC_DROP = 0.1, HORN_ACC_DROP = .05;   // 우두머리를 잡으면 10% 확률로 8개 중 하나
+const SLOTS = ['weapon', 'helm', 'armor', 'cloak', 'glove', 'boots', 'shield', 'neck', 'ring', 'ear'];
+const SLOT_NAME = { weapon: '무기', helm: '투구', armor: '갑옷', cloak: '망토', glove: '장갑', boots: '신발', shield: '방패', neck: '목걸이', ring: '반지', ear: '귀걸이' };
 
 // 쌓이는 아이템
 const ITEMS = {
@@ -109,6 +113,14 @@ const MONS = {
   mongdal: { name: '몽달귀신',      lv: 22, hp: 200,  ac: -5, dmg: [11, 17], exp: 40,   h: 42,  aggro: 1, undead: 1, step: .5 },
   skel:    { name: '해골 병사',     lv: 24, hp: 240,  ac: -7, dmg: [13, 19], exp: 48,   h: 42,  aggro: 1, undead: 1, step: .5 },
   reaper:  { name: '저승사자',      lv: 28, hp: 4000, ac: -9, dmg: [20, 28], exp: 2500, h: 80, aggro: 1, step: .55, boss: 1, undead: 1 },
+  // 뿔바위 던전 (2026-12-01): 1층 박쥐·바위 도깨비·독버섯, 2층 골렘·그림자 늑대·주술 도깨비
+  cbat:    { name: '동굴 박쥐',     lv: 26, hp: 300,  ac: -6,  dmg: [16, 22], exp: 60,  h: 40, aggro: 1, step: .32 },
+  rockgob: { name: '바위 도깨비',   lv: 27, hp: 450,  ac: -12, dmg: [20, 26], exp: 85,  h: 48, aggro: 1, step: .62 },
+  shroom:  { name: '독버섯 정령',   lv: 26, hp: 350,  ac: -7,  dmg: [18, 24], exp: 70,  h: 40, aggro: 1, step: .5, pool: 1 },    // 죽으면 독 웅덩이
+  golem:   { name: '뿔바위 골렘',   lv: 29, hp: 650,  ac: -10, dmg: [28, 38], exp: 120, h: 66, aggro: 1, step: .68, slowHit: 1 }, // 느리지만 한 방이 셈
+  swolf:   { name: '그림자 늑대',   lv: 28, hp: 450,  ac: -8,  dmg: [22, 30], exp: 85,  h: 42, aggro: 1, step: .34, pack: 1 },   // 한 마리가 덤비면 둘레 늑대도 같이
+  shaman:  { name: '주술 도깨비',   lv: 30, hp: 400,  ac: -7,  dmg: [24, 32], exp: 90,  h: 48, aggro: 1, step: .5, cast: 4, heal: 1 }, // 4칸 밖에서 불꽃, 동료 고치기
+  hornking:{ name: '뿔바위 대왕',   lv: 35, hp: 25000, ac: -14, dmg: [30, 42], exp: 12000, h: 135, aggro: 1, step: .55, boss: 1 },
   general: { name: '대나무 장군',   lv: 22, hp: 2500, ac: -6, dmg: [15, 22], exp: 1500, h: 73, aggro: 1, step: .55, boss: 1 },
 };
 
@@ -130,8 +142,12 @@ const ZONES = [
     mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .015, a: .02, gear: .015, wpn: .01, bossWpn: 1, coin: [6, 11] } },   // 저승 방어구 1.5%·무기 1%, 저승사자는 둘 다 꼭 (2026-11-30 사용자)
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
-  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1 },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵)
-  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2 },
+  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1, count: 150,
+    mons: [['cbat', 4], ['rockgob', 3], ['shroom', 3]], drop: { w: .02, a: .026, gear: .01, wpn: .006, coin: [8, 13] } },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵)
+  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2, count: 140,
+    mons: [['golem', 3], ['swolf', 4], ['shaman', 3]], drop: { w: .024, a: .03, gear: .012, wpn: .008, coin: [10, 16] } },
+  { id: 'dun3', name: '던전 쉼터', lv: '', tile: 'tile-cave', tier: 3, dun: 3 },   // 보스방 앞, 몬스터가 오지 않아요
+  { id: 'dunboss', name: '뿔바위 대왕의 방', lv: '30~', tile: 'tile-cave', tier: 3, dun: 3, drop: { w: .02, a: .026, gear: 0, coin: [12, 18] } },
 ];
 const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
 // 산맥 등줄기, 고갯길, 던전 입구 (비율)
