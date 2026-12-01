@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ================= 그림 ================= */
 const IMG = {}, WHITE = {};
-const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'magic-hit', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
+const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
   ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']), 'm-hornking-up', 'm-hornking-slam', 'm-hornking-dash', 'm-hornking-roar',
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
@@ -79,7 +79,7 @@ const SND = (() => {
     get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('rpg-sfx', v ? 'on' : 'off'); } catch (e) {} if (!v && ac && ac.state === 'running') ac.suspend(); },
     unlock() { if (on) ctx(); },
     sleep() { if (ac && ac.state === 'running') ac.suspend(); },   // 효과음을 끄거나 창을 내리면 소리 장치를 놓아줘요 (다른 앱 음악이 끊기지 않게)
-    zap() { noise(.22, .7, 'highpass', 3000, 6000); tone('sawtooth', 1400, 90, .2, .3); tone('sine', 90, 40, .3, .6, .03); },
+    zap() { noise(.1, .45, 'highpass', 3000, 6000); tone('sawtooth', 1200, 200, .08, .15); },
     hit(type, crit) {
       if (type === 'bolt') { noise(.12, .5, 'bandpass', 4000, 1500); }
       else if (type === 'club') { tone('sine', 150, 45, .22, .9); noise(.16, .7, 'lowpass', 900, 200); }
@@ -1260,10 +1260,17 @@ function updateShots(dt) {
   shots = shots.filter(s => !s.done);
 }
 let shotStill = false;
+let WBOLT = null;   // 번개 그림을 흰색으로 바꾼 것 (기본 공격용)
+function whiteBolt() {
+  if (WBOLT) return WBOLT; const im = IMG['magic-bolt']; if (!im) return null;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const v = Math.max(p[i], p[i + 1], p[i + 2]); p[i] = p[i + 1] = p[i + 2] = Math.min(255, v * 1.1); p[i + 3] = p[i + 3] * Math.min(1, v / 200); }
+  x.putImageData(d, 0, 0); return (WBOLT = c);
+}
 // 마법사 번개: 지팡이를 들면 몬스터 머리 위로 번개가 떨어져요 (조금 뒤에 맞음)
 function castBolt(m) {
-  fx.push({ k: 'zap', m, x: m.px + (m.ox || 0), y: m.py + CELL * .32, t: 0, d: .32 });
-  fx.push({ k: 'zaphit', ground: 1, x: m.px + (m.ox || 0), y: m.py + CELL * .32, t: -.05, d: .4 });
+  fx.push({ k: 'zap', m, x: m.px + (m.ox || 0), y: m.py + CELL * .32, t: 0, d: .2 });
   SND.zap();
   shots.push({ m, t: 0, d: .06, bolt: 1, x0: 0, y0: 0, tx: 0, ty: 0 });
 }
@@ -2249,18 +2256,11 @@ function drawFx(f) {
       g.globalAlpha = 1 - k; g.strokeStyle = '#ffb070'; g.lineWidth = 10 * (1 - k) + 2; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.stroke();
       break;
     }
-    case 'zap': {   // 하늘에서 내리치는 번개 (따라가며 깜빡)
+    case 'zap': {   // 기본 공격: 가늘고 짧은 흰 번개 (색은 스킬 몫이라 무채색, 바닥 충격파 없음)
       if (f.m && units.includes(f.m)) { f.x = f.m.px + (f.m.ox || 0); f.y = f.m.py + CELL * .32; }
-      const im = IMG['magic-bolt']; if (!im) break;
-      const H = 470, W = H * im.width / im.height, a = k < .15 ? k / .15 : k > .55 ? (1 - k) / .45 : (Math.floor(f.t * 40) % 2 ? .75 : 1);
-      g.globalAlpha = Math.max(0, a); g.drawImage(im, f.x - W / 2, f.y - H + 10, W, H);
-      if (k < .2) { g.globalAlpha = (.2 - k) * 2.5; g.fillStyle = '#eaf6ff'; g.beginPath(); g.ellipse(f.x, f.y - 6, 34, 14, 0, 0, 7); g.fill(); }
-      break;
-    }
-    case 'zaphit': {   // 번개가 땅에 닿는 충격파
-      if (f.t < 0) break; const im = IMG['magic-hit']; if (!im) break;
-      const W = 110 + 70 * k, H = W * im.height / im.width;
-      g.globalAlpha = k < .5 ? 1 : (1 - k) / .5; g.drawImage(im, f.x - W / 2, f.y - H / 2, W, H);
+      const im = whiteBolt(); if (!im) break;
+      const H = 230, W = H * im.width / im.height * .55, a = k < .2 ? 1 : (1 - k) / .8;
+      g.globalAlpha = Math.max(0, a); g.drawImage(im, f.x - W / 2, f.y - H + 6, W, H);
       break;
     }
     case 'dagger': {   // 빠른 베기 선 두 줄

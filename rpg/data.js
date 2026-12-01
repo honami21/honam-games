@@ -7,7 +7,7 @@ const CELL = 56;   // 한 칸 크기 (월드 픽셀)
 const WEAPONS = {
   dagger1: { name: '대나무 칼',     dmg: 3,  spd: 0.4, type: 'dagger', tier: 1 },
   sword1:  { name: '나무 대검',     dmg: 5,  spd: 0.6, type: 'sword',  tier: 1, two: true, price: 100 },   // 검사는 양손검이라 방패를 못 들어요
-  staff1:  { name: '나무 지팡이',   dmg: 4,  spd: 0.9,  type: 'staff', tier: 1, range: 7, two: true, price: 100 },   // 마법사: 7칸 안 몬스터 머리 위로 번개 (장애물 상관없음)
+  staff1:  { name: '나무 지팡이',   dmg: 4,  spd: 0.9,  type: 'staff', tier: 1, range: 4, two: true, price: 100 },   // 마법사: 궁수 사거리의 절반, 4칸 안 몬스터 머리 위로 번개 (장애물 상관없음)
   bow1:    { name: '나무 활',       dmg: 4,  spd: 0.75, type: 'bow',  tier: 1, range: 8, two: true, price: 100 },   // 8칸 떨어져서 쏴요
   club1:   { name: '나무 방망이',   dmg: 8,  spd: 0.9, type: 'club',   tier: 1, two: true },
   dagger2: { name: '무쇠 단도',     dmg: 5,  spd: 0.4, type: 'dagger', tier: 2 },
