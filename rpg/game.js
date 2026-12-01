@@ -2558,7 +2558,14 @@ function buildBig() {
     x.fillStyle = '#4a3f7a'; x.beginPath(); x.moveTo(px - 15, py + 2); x.lineTo(px, py - 13); x.lineTo(px + 15, py + 2); x.closePath(); x.fill(); x.fillStyle = '#c0563a'; x.fillRect(px - 9, py + 2, 18, 10); }
   bigBase = c;
 }
+function fitBig() {   // 큰 지도는 아래 정보창을 가리지 않는 크기로
+  const bar = $('bar'), r = bar && bar.offsetParent ? bar.getBoundingClientRect() : null, bottom = r && r.height ? Math.max(0, innerHeight - r.top) : 0;
+  $('bigmap').style.bottom = bottom + 'px';
+  const aw = innerWidth * .9 - 30, ah = innerHeight - bottom - 120, k = Math.min(aw / M.w, ah / M.h), bc = $('bigcv');
+  bc.style.width = Math.max(120, Math.floor(M.w * k)) + 'px'; bc.style.height = Math.max(120, Math.floor(M.h * k)) + 'px';
+}
 function drawBig() {
+  fitBig();
   const bc = $('bigcv'), W = Math.round(bc.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!W) return;
   const H = Math.round(W * M.h / M.w); if (bc.width !== W) { bc.width = W; bc.height = H; }
   const art = miniBase || IMG[WORLD.map]; if (!art && !bigBase) buildBig();   // 큰 지도도 실제 땅 모양 (2026-12-01 사용자)
