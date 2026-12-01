@@ -723,6 +723,11 @@ function boxBlur(src, r) {
 }
 function buildGroundMasks() {
   const W = M.w, H = M.h, N = W * H;
+  // 허수아비 논밭: 섬 지도에서 노란 논인 자리만 논 바닥, 나머지(나무·풀밭)는 들판 풀 바닥
+  const gold = new Uint8Array(N);
+  if (M.rgb) { const d = M.rgb, raw = new Float32Array(N); for (let i = 0; i < N; i++) { const r = d[i * 4], g2 = d[i * 4 + 1], b = d[i * 4 + 2]; raw[i] = r > 185 && g2 > 140 && b < 140 && r > g2 && r - b > 90 ? 1 : 0; }
+    const bl = boxBlur(raw, 1); for (let i = 0; i < N; i++) gold[i] = bl[i] > .3 ? 1 : 0; }
+  const tileOf = (z, i) => z.id === 'paddy' && M.rgb ? (gold[i] ? 'tile-paddy' : 'tile-field') : z.tile;
   // 바다 기준으로 물가를 부드럽게, 개울은 또렷하게
   const landI = new Float32Array(N); for (let i = 0; i < N; i++) landI[i] = M.water[i] && !M.stream[i] ? 0 : 1;
   const land1 = boxBlur(landI, 1); for (let i = 0; i < N; i++) if (M.stream[i]) land1[i] = 0;
@@ -731,7 +736,7 @@ function buildGroundMasks() {
   L.push({ fill: 'rgba(225,246,255,.55)', m: foam }, { tile: 'tile-sand', m: land1 });
   for (const t of ['tile-field', 'tile-paddy', 'tile-bamboo', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-town']) {
     const ind = new Float32Array(N); let any = 0;
-    for (let i = 0; i < N; i++) { const z = M.zid[i] && ZONES[M.zid[i] - 1]; if (z && z.tile === t && z.id !== 'beach') { ind[i] = 1; any = 1; } }
+    for (let i = 0; i < N; i++) { const z = M.zid[i] && ZONES[M.zid[i] - 1]; if (z && tileOf(z, i) === t && z.id !== 'beach') { ind[i] = 1; any = 1; } }
     if (!any) continue;
     const m = boxBlur(ind, 2); for (let i = 0; i < N; i++) m[i] *= land1[i];
     L.push({ tile: t, m });
