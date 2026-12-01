@@ -164,7 +164,7 @@ const REGIONS = [
   { id: 'bamboo', name: '대나무 골', lv: '10~15', open: true },
   { id: 'deep', name: '깊은 대숲', lv: '15~20', open: true },
   { id: 'marsh', name: '안개 늪', lv: '20~25', open: true },
-  { id: 'cave', name: '뿔바위 산맥 던전', lv: '25~30' },
+  { id: 'dun1', name: '뿔바위 던전', lv: '25~30', open: true },
   { id: 'ship', name: '배 타고 새 섬으로', lv: '30~' },
 ];
 // 황금 몬스터: 일반 몬스터가 나올 때 1.5% 확률. HP 4배, 경험치 5배, 엽전 30배, 부적·방어구 확률 15배, 초록 물약 30%
