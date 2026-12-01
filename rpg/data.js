@@ -7,6 +7,7 @@ const CELL = 56;   // 한 칸 크기 (월드 픽셀)
 const WEAPONS = {
   dagger1: { name: '대나무 칼',     dmg: 3,  spd: 0.4, type: 'dagger', tier: 1 },
   sword1:  { name: '나무 대검',     dmg: 5,  spd: 0.6, type: 'sword',  tier: 1, two: true, price: 100 },   // 검사는 양손검이라 방패를 못 들어요
+  staff1:  { name: '나무 지팡이',   dmg: 4,  spd: 0.9,  type: 'staff', tier: 1, range: 4, two: true, price: 100 },   // 마법사: 궁수 사거리의 절반, 4칸 안 몬스터 머리 위로 번개 (장애물 상관없음)
   bow1:    { name: '나무 활',       dmg: 4,  spd: 0.75, type: 'bow',  tier: 1, range: 8, two: true, price: 100 },   // 8칸 떨어져서 쏴요
   club1:   { name: '나무 방망이',   dmg: 8,  spd: 0.9, type: 'club',   tier: 1, two: true },
   dagger2: { name: '무쇠 단도',     dmg: 5,  spd: 0.4, type: 'dagger', tier: 2 },
@@ -15,7 +16,7 @@ const WEAPONS = {
   sword3:  { name: '저승 대검',     dmg: 11, spd: 0.6, type: 'sword',  tier: 3, two: true },   // 안개 늪: 저승사자 꼭, 일반 몬스터 2% (방어구와 같음)
   bow3:    { name: '망령 활',       dmg: 7,  spd: 0.75, type: 'bow',   tier: 3, range: 8, two: true },
 };
-const WTYPE = { bow: '활', dagger: '단검', sword: '양손검', club: '방망이(양손)' };
+const WTYPE = { staff: '지팡이', bow: '활', dagger: '단검', sword: '양손검', club: '방망이(양손)' };
 
 // 방어구: 칸, 방어도(AC를 낮춤)
 const ARMORS = {
@@ -68,6 +69,12 @@ const SKILLS = { sword: [
   { k: 'w', name: '화살비', img: 'sk-bow-2', lv: 20, cost: 40, cd: 3, mult: 1.5, rain: 3, txt: '활이 닿는 둘레 몬스터 최대 3마리에게 하늘에서 화살이 쏟아져요 (데미지 1.5배)' },
   { k: 'e', name: '매의 눈', img: 'sk-bow-3', lv: 30, cost: 30, cd: 30, hawk: 15, crit: 40, txt: '15초 동안 치명타 확률 +40%' },
   { k: 'r', name: '천둥 화살', img: 'sk-bow-4', lv: 40, cost: 100, cd: 20, mult: 4, splash: 1, txt: '집중을 모두 모은 천둥 화살 (데미지 4배), 맞은 몬스터 둘레 한 칸도 절반 피해' },
+],
+  mage: [
+  { k: 'q', name: '낙뢰', img: 'sk-mage-1', lv: 10, cost: 20, cd: 3, mult: 1, around: 2, txt: '내 둘레 2칸 모든 몬스터에게 번개가 내리꽂혀요 (데미지 1배)' },
+  { k: 'w', name: '빙결', img: 'sk-mage-2', lv: 20, cost: 40, cd: 3, mult: 1.3, around: 2, txt: '내 둘레 2칸 모든 몬스터 발밑에서 얼음 기둥이 솟아요 (데미지 1.3배)' },
+  { k: 'e', name: '불바다', img: 'sk-mage-3', lv: 30, cost: 30, cd: 10, lava: 6, mult: .4, txt: '고른 몬스터나 마우스가 가리킨 곳(사거리 안)에 둘레 2칸 용암이 6초 동안 깔려요 (1초마다 데미지 0.4배)' },
+  { k: 'r', name: '유성 낙하', img: 'sk-mage-4', lv: 40, cost: 100, cd: 15, mult: 4, splash: 2, side: 1, txt: '고른 몬스터에게 커다란 유성이 떨어져요 (데미지 4배), 둘레 2칸은 1배' },
 ] };
 // 궁수 집중: 맞히면 +5, 치명타 +10, 가만히 서서 쏘면 두 배. 싸움이 끝나면 천천히 줄어요
 const FOCUS = { hit: 5, crit: 10, still: 2 };
@@ -146,9 +153,9 @@ const ZONES = [
     mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .015, a: .02, gear: .01, wpn: .005, bossWpn: 1, coin: [6, 11] } },   // 저승 방어구 1%·무기 0.5%, 저승사자는 둘 다 꼭 (2026-12-01 사용자)
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
-  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1, count: 150,
+  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1, count: 210,
     mons: [['cbat', 4], ['rockgob', 3], ['shroom', 3]], drop: { w: .04, a: .05, gear: 0, coin: [8, 13] } },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵). 던전은 부적 모으는 곳: 장비 안 떨어짐 (2026-12-01 사용자)
-  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2, count: 140,
+  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2, count: 200,
     mons: [['golem', 3], ['swolf', 4], ['shaman', 3]], drop: { w: .05, a: .06, gear: 0, coin: [10, 16] } },
   { id: 'dun3', name: '던전 쉼터', lv: '', tile: 'tile-cave', tier: 3, dun: 3 },   // 보스방 앞, 몬스터가 오지 않아요
   { id: 'dunboss', name: '뿔바위 대왕의 방', lv: '30~', tile: 'tile-cave', tier: 3, dun: 3, drop: { w: .02, a: .026, gear: 0, coin: [12, 18] } },

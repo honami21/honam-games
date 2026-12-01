@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ================= 그림 ================= */
 const IMG = {}, WHITE = {};
-const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
+const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'fx-mage-1', 'fx-mage-2', 'fx-mage-3', 'fx-mage-4', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
   ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']), 'm-hornking-up', 'm-hornking-slam', 'm-hornking-dash', 'm-hornking-roar',
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
@@ -79,8 +79,10 @@ const SND = (() => {
     get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('rpg-sfx', v ? 'on' : 'off'); } catch (e) {} if (!v && ac && ac.state === 'running') ac.suspend(); },
     unlock() { if (on) ctx(); },
     sleep() { if (ac && ac.state === 'running') ac.suspend(); },   // 효과음을 끄거나 창을 내리면 소리 장치를 놓아줘요 (다른 앱 음악이 끊기지 않게)
+    zap() { noise(.1, .45, 'highpass', 3000, 6000); tone('sawtooth', 1200, 200, .08, .15); },
     hit(type, crit) {
-      if (type === 'club') { tone('sine', 150, 45, .22, .9); noise(.16, .7, 'lowpass', 900, 200); }
+      if (type === 'bolt') { noise(.12, .5, 'bandpass', 4000, 1500); }
+      else if (type === 'club') { tone('sine', 150, 45, .22, .9); noise(.16, .7, 'lowpass', 900, 200); }
       else if (type === 'dagger') { noise(.07, .55, 'highpass', 2500, 5000); tone('triangle', 420, 180, .07, .35); }
       else { noise(.1, .6, 'bandpass', 1800, 700, .8); tone('sine', 230, 80, .13, .6); }
       if (crit) { tone('square', 880, 1320, .12, .22, .02); tone('sine', 1760, 1760, .25, .18, .04); noise(.12, .5, 'lowpass', 1200, 300); }
@@ -121,8 +123,8 @@ const SND = (() => {
 const SAVE_KEY = 'rpg-save';
 let P = null;   // 저장되는 캐릭터 정보
 function newChar(str, dex, con, cls, name) {
-  return { v: 1, name: name || '', cls: cls === 'bow' ? 'bow' : 'sword', lv: 1, exp: 0, hp: 30, str, dex, con, pts: 0, coins: 50, hunt: 0,
-    inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: cls === 'bow' ? 'bow1' : 'sword1', en: 0 }, armor: { g: 'a', k: 'armor1', en: 0 } },
+  return { v: 1, name: name || '', cls: cls === 'bow' || cls === 'mage' ? cls : 'sword', lv: 1, exp: 0, hp: 30, str, dex, con, pts: 0, coins: 50, hunt: 0,
+    inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: cls === 'bow' ? 'bow1' : cls === 'mage' ? 'staff1' : 'sword1', en: 0 }, armor: { g: 'a', k: 'armor1', en: 0 } },
     kills: 0, deaths: 0, t: Date.now() };
 }
 // 저장: 캐릭터 여러 명 { v: 2, chars: [캐릭터...], t } (예전 한 명 저장 v1도 읽어요)
@@ -239,6 +241,9 @@ function shortNum(n) { if (n < 10000) return n.toLocaleString(); if (n < 1e8) re
 /* ================= 능력치 계산 ================= */
 const W_OF = () => P.eq.weapon ? WEAPONS[P.eq.weapon.k] : null;
 const isBow = () => !!P && P.cls === 'bow';
+const isMage = () => !!P && P.cls === 'mage';
+const clsName = c => CLS_NAME[c] || '검사';
+const CLS_IMG = c => ({ bow: 'a', mage: 'mg' })[c] || 'p';
 const reach = () => { const w = W_OF(); return w && w.range || 1; };
 // 우두머리는 크게 그려져서 한 칸 떨어져서(2칸 거리) 싸워요
 const gapOf = u => (u && u.d && u.d.boss) ? 2 : 1;
@@ -252,15 +257,17 @@ function fightDist(px, py, m, mx = m.x, my = m.y) {
 }
 const SWORD_SPD = 1.2;   // 검사 이동·공격 속도 +20% (2026-11-29)
 const BOW_SPD = 1.15;   // 궁수 공격 속도 +15% (2026-11-30)
-const HERO = () => isBow() ? '궁수' : '검사';
-const isSword = () => !!P && !isBow() && (P.cls || 'sword') === 'sword';
-const mySkills = () => (P && SKILLS[isBow() ? 'bow' : (P.cls || 'sword')]) || [];
+const HERO = () => clsName(P && P.cls);
+const isSword = () => !!P && !isBow() && !isMage() && (P.cls || 'sword') === 'sword';
+const mySkills = () => (P && SKILLS[isBow() ? 'bow' : isMage() ? 'mage' : (P.cls || 'sword')]) || [];
 let rushT = 0, hawkT = 0, skCD = {}, skShow = 0, skName = '';
-const usesSp = () => isSword() || isBow();   // 용기(검사)·집중(궁수) 게이지를 쓰는 직업
+const usesSp = () => isSword() || isBow() || isMage();
+const wisPct = () => Math.max(0, ST('str') - 10) * 4;   // 마법사 지혜: 10 넘는 1점마다 정신력 +4%   // 용기(검사)·집중(궁수) 게이지를 쓰는 직업
 const spName = () => ({ sword: '용기', bow: '집중', mage: '정신력', tank: '분노' })[P.cls || 'sword'] || '용기';
 // 저승 세트: 입은 방어구 개수 (무기는 빼요)
 function setCount(id) { let n = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it && it.g === 'a' && GDEF(it).set === id) n++; } return n; }
-const myWType = () => isBow() ? 'bow' : 'sword';
+const myWType = () => isBow() ? 'bow' : isMage() ? 'staff' : 'sword';
+const canCast = (x, y, m) => cheb(x, y, m.x, m.y) <= reachTo(m);   // 마법사: 번개는 하늘에서 떨어져서 장애물 상관없이 사거리만 보면 돼요
 const spMul = it => !it ? 1 : it.en >= 10 ? 1.5 : it.en >= 9 ? 1.2 : 1;   // +9 무기 스킬 충전 1.2배, +10은 1.5배 (2026-12-01 사용자)
 function gainSp(n) { P.spMax = COURAGE.max; if (n > 0) n *= spMul(P.eq.weapon); P.sp = Math.min(COURAGE.max, (P.sp || 0) + n); }
 // 스킬 쓰기 (Q W E R)
@@ -271,6 +278,7 @@ function useSkill(i) {
   if ((skCD[s.k] || 0) > 0) return;   // 다시 쓰기 시간은 칸 위 숫자로만
   if ((P.sp || 0) < s.cost) { log(`${josa(spName(), '이가')} 모자라요 (${s.cost} 필요)`, 'warn'); return; }
   if (dead) return;
+  if (isMage()) { if (mageSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
   if (isBow()) { if (bowSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
   const p = player, near = m => m && m.kind === 'mon' && !m.dying && units.includes(m) && fightDist(p.x, p.y, m) <= reachTo(m) + 1;
   skName = s.name + '!'; (SND['sk' + s.k.toUpperCase()] || (() => {}))();
@@ -318,6 +326,44 @@ function bowSkill(s) {
   if (!inR(tgt)) { log('먼저 몬스터를 골라 활이 닿는 곳에서 쏘세요', 'warn'); return false; }
   faceTo(p, tgt); atkAnim = { t: 0, hit: true, m: tgt, type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
   shoot(tgt, s);
+}
+// 마법사 스킬: 지팡이를 들면 바로 (하늘·땅에서 나와서 장애물 상관없어요)
+function mageSkill(s) {
+  const p = player, ok = m => bowOK(m), raise = m => { if (m) faceTo(p, m); atkAnim = { t: 0, hit: true, m: m || tgt, type: 'staff', wind: .12 }; atkCD = Math.max(atkCD, .4); };
+  skName = s.name + '!';
+  if (s.around) {
+    const ms = units.filter(m => ok(m) && cheb(p.x, p.y, m.x, m.y) <= s.around);
+    if (!ms.length) { log('둘레 2칸에 몬스터가 없어요', 'warn'); return false; }
+    raise(ms[0]); SND.zap();
+    ms.forEach((m, j) => {
+      fx.push({ k: s.k === 'q' ? 'mgQ' : 'mgW', m, x: m.px, y: m.py + CELL * .32, t: -j * .04, d: s.k === 'q' ? .35 : .55 });
+      shots.push({ m, t: -j * .04, d: s.k === 'q' ? .05 : .15, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
+    });
+    shake.a = Math.max(shake.a, s.k === 'q' ? 5 : 7); shake.t = .25; return;
+  }
+  if (s.lava) {
+    let cx, cy;
+    if (ok(tgt) && cheb(p.x, p.y, tgt.x, tgt.y) <= reach() + 1) { cx = tgt.x; cy = tgt.y; }
+    else { const [wx, wy] = screenToWorld(pointer.x, pointer.y); cx = Math.floor(wx / CELL); cy = Math.floor(wy / CELL); }
+    const d = cheb(p.x, p.y, cx, cy), R = reach();
+    if (d > R) { cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }
+    raise(null); SND.zap();
+    fx.push({ k: 'lava', ground: 1, cx, cy, x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2, t: 0, d: s.lava, tick: .3, s });
+    return;
+  }
+  if (!ok(tgt) || cheb(p.x, p.y, tgt.x, tgt.y) > reach() + 1) { log('먼저 사거리 안의 몬스터를 골라 주세요', 'warn'); return false; }
+  raise(tgt); SND.zap();
+  fx.push({ k: 'mgR', m: tgt, x: tgt.px, y: tgt.py + CELL * .32, t: 0, d: .9 });
+  shots.push({ m: tgt, t: 0, d: .32, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
+}
+function mageSkillHit(sh) {
+  const s = sh.mg, m = sh.m; skName = s.name + '!';
+  if (s.splash) {
+    freeze = Math.max(freeze, .2); shake.a = Math.max(shake.a, 14); shake.t = .45; (SND.bwR2 || SND.zap)();
+    const around = units.filter(u => u !== m && bowOK(u) && cheb(u.x, u.y, m.x, m.y) <= s.splash);
+    doHit(m, 'bolt', s.mult, true); around.forEach(u => doHit(u, 'bolt', s.side || s.mult / 2, true)); return;
+  }
+  doHit(m, 'bolt', s.mult, true);
 }
 // 스킬 화살이 닿았을 때
 function bowSkillHit(sh) {
@@ -776,19 +822,19 @@ function finishLayers(L) {   // 땅 겹마다 칸 그림 + 어느 조각에 있�
 const DUN = {};   // 한 번 만든 층은 그대로 둬요 (몬스터·떨어진 물건도)
 let WORLD_M = null, linkArm = true;
 function buildDungeon(fl) {
-  const boss = fl === 3, CW = 7, NC = 12, W = boss ? 46 : NC * CW + 3, H = boss ? 48 : W, N = W * H, R = seeded(700 + fl);   // 3 = 쉼터 + 보스방
+  const boss = fl === 3, FL = 5, CW = 7, NC = 12, W = boss ? 46 : NC * CW + 3, H = boss ? 48 : W, N = W * H, R = seeded(700 + fl);   // 3 = 쉼터 + 보스방
   M = { dun: fl, w: W, h: H, block: new Uint8Array(N).fill(1), occ: new Int32Array(N), keep: new Uint8Array(N), water: new Uint8Array(N), zid: new Uint8Array(N), road: new Uint8Array(N),
     props: [], flats: [], npcs: [], zcells: {}, stream: new Uint8Array(N), links: [], units: [], drops: [] };
   const open = (x0, y0, x1, y1, v = 0) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x > 0 && y > 0 && x < W - 1 && y < H - 1) M.block[idx(x, y)] = v; };
-  const X0 = i => 3 + i * CW;   // 방 한 칸 = 바닥 4칸 + 벽 3칸
+  const X0 = i => 3 + i * CW;   // 방 한 칸 = 바닥 5칸 + 벽 2칸 (벽은 울퉁불퉁하게 1~3칸)
   const nb = new Map(), con = (k1, k2) => { if (!nb.has(k1)) nb.set(k1, new Set()); nb.get(k1).add(k2); };
   const edge = (a, b, c, d) => {   // 이웃한 두 방 사이 벽을 뚫어요
-    if (a === c) open(X0(a), X0(Math.min(b, d)) + 4, X0(a) + 3, X0(Math.min(b, d)) + 6); else open(X0(Math.min(a, c)) + 4, X0(b), X0(Math.min(a, c)) + 6, X0(b) + 3);
+    if (a === c) open(X0(a), X0(Math.min(b, d)) + FL, X0(a) + FL - 1, X0(Math.min(b, d)) + CW - 1); else open(X0(Math.min(a, c)) + FL, X0(b), X0(Math.min(a, c)) + CW - 1, X0(b) + FL - 1);
     con(b * NC + a, d * NC + c); con(d * NC + c, b * NC + a);
   };
   let far = 0; const pil = new Set();
   if (!boss) {
-  for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) open(X0(i), X0(j), X0(i) + 3, X0(j) + 3);
+  for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) open(X0(i), X0(j), X0(i) + FL - 1, X0(j) + FL - 1);
   // 1) 미로: 한 줄로 이어진 길을 만들고, 몇 군데 더 뚫어 돌아가는 길도 둬요
   const seen = new Uint8Array(NC * NC), st = [[0, 0]]; seen[0] = 1;
   while (st.length) {
@@ -798,9 +844,19 @@ function buildDungeon(fl) {
   }
   for (let k = 0; k < NC * NC * .12; k++) { const a = Math.floor(R() * (NC - 1)), b = Math.floor(R() * NC); if (R() < .5) edge(a, b, a + 1, b); else edge(b, a, b, a + 1); }
   // 넓은 방 몇 개 (2×2)
-  for (let k = 0; k < 4; k++) { const i = 1 + Math.floor(R() * (NC - 3)), j = 1 + Math.floor(R() * (NC - 3)); edge(i, j, i + 1, j); edge(i, j + 1, i + 1, j + 1); edge(i, j, i, j + 1); edge(i + 1, j, i + 1, j + 1); open(X0(i), X0(j), X0(i + 1) + 3, X0(j + 1) + 3); }
-  // 2) 벽 가장자리를 울퉁불퉁하게 (길은 막히지 않아요)
-  if (!boss) { const bump = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = idx(x, y); if (M.block[i]) continue; if ((M.block[i - 1] || M.block[i + 1] || M.block[i - W] || M.block[i + W]) && R() < .13) bump.push(i); } for (const i of bump) M.block[i] = 1; }
+  for (let k = 0; k < 4; k++) { const i = 1 + Math.floor(R() * (NC - 3)), j = 1 + Math.floor(R() * (NC - 3)); edge(i, j, i + 1, j); edge(i, j + 1, i + 1, j + 1); edge(i, j, i, j + 1); edge(i + 1, j, i + 1, j + 1); open(X0(i), X0(j), X0(i + 1) + FL - 1, X0(j + 1) + FL - 1); }
+  // 2) 벽 두께를 울퉁불퉁하게: 부드러운 물결 값으로 어디는 1칸, 어디는 3칸 (벽 가운데 줄 기준이라 구멍은 안 나요)
+  { const ph = [0, 0, 0, 0, 0, 0].map(() => R() * 6.28), Nz = (x, y, o) => (Math.sin(x * .33 + ph[o]) + Math.sin(y * .37 + ph[o + 1]) + Math.sin((x - y) * .21 + ph[o + 2])) / 3;
+    const fl0 = (x, y) => inMap(x, y) && !M.block[idx(x, y)], wl = (x, y) => !inMap(x, y) || M.block[idx(x, y)];
+    const thin = [], thick = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (M.block[idx(x, y)]) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (fl0(x - dx, y - dy) && wl(x + dx, y + dy) && fl0(x + 2 * dx, y + 2 * dy)) {
+          const v = Nz(x + dx / 2, y + dy / 2, 0); if ((dx + dy > 0) ? v > .3 : v < -.3) thin.push(idx(x, y));
+        }
+      } else if ((wl(x - 1, y) || wl(x + 1, y) || wl(x, y - 1) || wl(x, y + 1)) && Nz(x, y, 3) > .28) thick.push(idx(x, y));
+    }
+    for (const i of thin) M.block[i] = 0; for (const i of thick) M.block[i] = 1; }
   // 3) 계단: 들어온 곳(0,0)에서 미로로 가장 먼 방. 계단은 북쪽 벽에 붙여 벽 속으로 내려가는 입구처럼
   const dist = new Int16Array(NC * NC).fill(-1), q = [0]; dist[0] = 0;
   while (q.length) { const k = q.shift(); for (const n of nb.get(k) || []) if (dist[n] < 0) { dist[n] = dist[k] + 1; q.push(n); } }
@@ -816,8 +872,8 @@ function buildDungeon(fl) {
   }
   const stairs = (k, to, label) => { const i = k % NC, j = (k - i) / NC; stairsAt(X0(i), X0(j), to, label); };
   const stairsAt = (x0, y0, to, label) => {
-    open(x0, y0, x0 + 3, y0 + 3); open(x0 - 1, y0 - 1, x0 + 4, y0 - 1, 1);   // 계단 앞은 평평하게, 뒤는 벽
-    open(x0, y0, x0, y0 + 1, 1); open(x0 + 3, y0, x0 + 3, y0 + 1, 1);       // 해골 기둥 자리
+    open(x0, y0, x0 + 3, y0 + 3); open(x0 - 2, y0 - 3, x0 + 5, y0 - 1, 1);   // 계단 앞은 평평하게, 뒤는 두꺼운 벽 (벽이 얇아도 계단 둘레는 빽빽하게)
+    open(x0 - 2, y0, x0, y0 + 1, 1); open(x0 + 3, y0, x0 + 5, y0 + 1, 1);   // 해골 기둥 자리 + 그 양옆도 벽으로 빽빽하게
     keepClear(x0 - 1, y0 - 1, x0 + 4, y0 + 4);
     const im = IMG['cave-stairs'], w = PROPS['cave-stairs'].w, h = im ? w * im.height / im.width : w;
     const p = { kind: 'prop', name: 'cave-stairs', x: (x0 + 2) * CELL, y: (y0 + 2) * CELL - 4, w, h, fade: 1 }; M.props.push(p);
@@ -825,24 +881,30 @@ function buildDungeon(fl) {
   };
   if (boss) stairsAt(15, 36, 2, '2층으로');
   else { stairs(0, fl === 1 ? 'out' : fl - 1, fl === 1 ? '밖으로' : fl - 1 + '층으로'); stairs(far, fl + 1, fl === 2 ? '쉼터로' : fl + 1 + '층으로'); }
-  // 4) 바위 벽 그림: 벽 칸 위에 촘촘히 (그림이 벽 밖 길로 넘치지 않게 위쪽도 벽인 칸에만)
+  // 3-0) 벽 사이 한두 칸짜리 좁은 틈(갈라진 바닥)은 바위로 메워요 (빈 곳처럼 보이지 않게)
+  { const wb = (x, y) => !inMap(x, y) || M.block[idx(x, y)], kc = (x, y) => M.keep && M.keep[idx(x, y)];
+    for (let pass = 0; pass < 4; pass++) { const fill = [];
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { if (wb(x, y) || kc(x, y)) continue;
+        const h1 = wb(x - 1, y) && wb(x + 1, y), v1 = wb(x, y - 1) && wb(x, y + 1);
+        const h2 = wb(x - 1, y) && !wb(x + 1, y) && wb(x + 2, y), v2 = wb(x, y - 1) && !wb(x, y + 1) && wb(x, y + 2);
+        if (h1 || v1 || h2 || v2) fill.push(idx(x, y)); if (h2) fill.push(idx(x + 1, y)); if (v2) fill.push(idx(x, y + 1)); }
+      if (!fill.length) break; for (const i of fill) if (!M.keep[i]) M.block[i] = 1; } }
+  // 3-1) 길에서 닿지 않는 바닥 조각은 벽으로 메워요 (몬스터가 갇히지 않게)
+  { const s0 = idx(M.links[0].ax, M.links[0].ay), seen = new Uint8Array(N), q = [s0]; seen[s0] = 1;
+    while (q.length) { const i = q.pop(); for (const d of [1, -1, W, -W]) { const j = i + d; if (j >= 0 && j < N && !M.block[j] && !seen[j]) { seen[j] = 1; q.push(j); } } }
+    for (let i = 0; i < N; i++) if (!M.block[i] && !seen[i]) M.block[i] = 1; }
+  // 4) 바위 벽 그림: 벽 칸마다 작은 바위를 하나씩 (빈틈 없이, 벽 두께만큼만)
   const B = (x, y) => !inMap(x, y) || M.block[idx(x, y)];
-  const nearFloor = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (inMap(x + dx, y + dy) && !M.block[idx(x + dx, y + dy)]) return true; return false; };
-  const nearLink = (x, y) => M.links.some(l => x >= l.x0 - 3 && x <= l.x1 + 3 && y >= l.y - 4 && y <= l.y);
-  for (let y = 1; y < H; y += 2) for (let x = 0; x < W; x += 2) {
-    const cx = x + Math.floor(R() * 2), cy = y + Math.floor(R() * 2);
-    if (!B(cx, cy) || !B(cx, cy - 1) || !nearFloor(cx, cy) || nearLink(cx, cy) || pil.has(idx(cx, cy)) || pil.has(idx(cx, cy - 1))) continue;
-    const name = B(cx, cy - 2) && R() < .25 ? 'cave-wall-2' : 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.85 + R() * .3), h = im ? w * im.height / im.width : w;
-    M.props.push({ kind: 'prop', name, x: (cx + .5) * CELL + (R() - .5) * 18, y: (cy + 1) * CELL - 4, w, h, fade: 1, flip: R() < .5 });
-  }
-  // 4-1) 그림이 안 덮은 벽 칸(빈 바닥처럼 보이는 곳)은 작은 바위로 채워요
-  { const cov = new Uint8Array(N), mark = p => { const x0 = Math.ceil((p.x - p.w * .28) / CELL - .5), x1 = Math.floor((p.x + p.w * .28) / CELL - .5), y0 = Math.ceil((p.y - p.h * .55) / CELL - .5), y1 = Math.floor(p.y / CELL - .5);
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inMap(x, y)) cov[idx(x, y)] = 1; };
-    M.props.forEach(mark);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (!B(x, y) || cov[idx(x, y)] || !nearFloor(x, y) || nearLink(x, y) || pil.has(idx(x, y))) continue;
-      const name = 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.6 + R() * .15), h = im ? w * im.height / im.width : w;
-      const p = { kind: 'prop', name, x: (x + .5) * CELL + (R() - .5) * 10, y: (y + 1) * CELL - 2, w, h, fade: 1, flip: R() < .5 }; M.props.push(p); mark(p);
+  const nearFloor = (x, y, r = 2) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (inMap(x + dx, y + dy) && !M.block[idx(x + dx, y + dy)]) return true; return false; };
+  const nearLink = (x, y) => M.links.some(l => x >= l.x0 - 1 && x <= l.x1 + 1 && y >= l.y && y <= l.y + 1);   // 계단 그림 자리만 비워요 (뒤쪽 바위는 계단 그림 뒤에 깔려요)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!B(x, y) || !nearFloor(x, y, 4) || nearLink(x, y) || pil.has(idx(x, y))) continue;
+    const tall = B(x, y - 1) && B(x, y - 2) && R() < .2, name = tall ? 'cave-wall-2' : 'cave-wall-1', im = IMG[name];
+    const w = (tall ? CELL * 1.15 : CELL * 1.6) * (.9 + R() * .2), h = im ? w * im.height / im.width : w;
+    M.props.push({ kind: 'prop', name, x: (x + .5) * CELL + (R() - .5) * 8, y: (y + 1) * CELL - 2 + (R() - .5) * 6, w, h, fade: 1, flip: R() < .5 });
+    if (B(x, y + 1) && !pil.has(idx(x, y + 1)) && !nearLink(x, y + 1)) {   // 바위 사이(특히 두꺼운 곳 가운데)를 반 칸 바위로 메워요
+      const w2 = CELL * 1.5 * (.9 + R() * .2), im1 = IMG['cave-wall-1'], h2 = im1 ? w2 * im1.height / im1.width : w2;
+      M.props.push({ kind: 'prop', name: 'cave-wall-1', x: (x + .5) * CELL + (R() - .5) * 8, y: (y + 1.5) * CELL - 2, w: w2, h: h2, fade: 1, flip: R() < .5 });
     }
   }
   // 5) 지역·바닥 장식(해골과 촛불)
@@ -1213,9 +1275,9 @@ function playerThink(dt) {
   if (tgt) {
     const want = held || auto || pending > 0;
     if (!want) { tgt = null; return; }
-    if (isBow() ? canShoot(p.x, p.y, tgt) : fightDist(p.x, p.y, tgt) <= reachTo(tgt)) {
+    if (isMage() ? canCast(p.x, p.y, tgt) : isBow() ? canShoot(p.x, p.y, tgt) : fightDist(p.x, p.y, tgt) <= reachTo(tgt)) {
       if (settle()) { faceTo(p, tgt); if (atkCD <= 0 && !atkAnim) startAttack(tgt); }
-    } else if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, isBow() ? (x, y) => canShoot(x, y, tgt) : tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }   // 궁수: 장애물에 가리면 화살이 닿는 자리까지 돌아가요
+    } else if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, isMage() ? (x, y) => canCast(x, y, tgt) : isBow() ? (x, y) => canShoot(x, y, tgt) : tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }   // 궁수: 장애물에 가리면 화살이 닿는 자리까지 돌아가요
     return;
   }
   if (moveGoal) {
@@ -1233,7 +1295,7 @@ function faceTo(u, t) { if (t.x !== u.x) u.face = t.x > u.x ? 1 : -1; }
 // 공격: 휘두르기 준비 → 때리는 순간 판정 → 마무리
 function startAttack(m) {
   const w = W_OF(); const spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100);
-  atkCD = spd; atkAnim = { t: 0, hit: false, m, type: w ? w.type : 'sword', wind: w && w.type === 'bow' ? Math.min(.28, spd * .4) : Math.min(.09, spd * .25) };
+  atkCD = spd; atkAnim = { t: 0, hit: false, m, type: w ? w.type : 'sword', wind: w && w.type === 'staff' ? Math.min(.3, spd * .4) : w && w.type === 'bow' ? Math.min(.28, spd * .4) : Math.min(.09, spd * .25) };
   if (pending > 0) pending--;
 }
 // 화살: 활 시위를 놓으면 날아가서 닿을 때 맞아요
@@ -1249,11 +1311,25 @@ function updateShots(dt) {
     s.t += dt;
     if (s.sky) { if (bowOK(s.m)) { s.tx = s.m.px + s.ox; s.ty = s.m.py; s.x0 = s.tx - 30; s.y0 = s.ty - 420; } }
     else if (!s.m.dying && units.includes(s.m)) { s.tx = s.m.px; s.ty = s.m.py + CELL * .32 - s.m.d.h * .45; }
-    if (s.t >= s.d) { s.done = true; if (!s.m.dying && units.includes(s.m)) { if (s.sk) bowSkillHit(s); else if (!s.sky) { shotStill = s.still; doHit(s.m, 'dagger'); shotStill = false; } } }
+    if (s.t >= s.d) { s.done = true; if (!s.m.dying && units.includes(s.m)) { if (s.bolt) doHit(s.m, 'bolt'); else if (s.mg) mageSkillHit(s); else if (s.sk) bowSkillHit(s); else if (!s.sky) { shotStill = s.still; doHit(s.m, 'dagger'); shotStill = false; } } }
   }
   shots = shots.filter(s => !s.done);
 }
 let shotStill = false;
+let WBOLT = null;   // 번개 그림을 흰색으로 바꾼 것 (기본 공격용)
+function whiteBolt() {
+  if (WBOLT) return WBOLT; const im = IMG['magic-bolt']; if (!im) return null;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const v = Math.max(p[i], p[i + 1], p[i + 2]); p[i] = p[i + 1] = p[i + 2] = Math.min(255, v * 1.1); p[i + 3] = p[i + 3] * Math.min(1, v / 200); }
+  x.putImageData(d, 0, 0); return (WBOLT = c);
+}
+// 마법사 번개: 지팡이를 들면 몬스터 머리 위로 번개가 떨어져요 (조금 뒤에 맞음)
+function castBolt(m) {
+  fx.push({ k: 'zap', m, x: m.px + (m.ox || 0), y: m.py + CELL * .32, t: 0, d: .2 });
+  SND.zap();
+  shots.push({ m, t: 0, d: .06, bolt: 1, x0: 0, y0: 0, tx: 0, ty: 0 });
+}
 function drawShot(s) {
   if (s.t < 0) return;
   const k = Math.min(1, s.t / s.d), x = s.x0 + (s.tx - s.x0) * k, y = s.y0 + (s.ty - s.y0) * k - (s.sky ? 0 : Math.sin(k * Math.PI) * 10);
@@ -1274,11 +1350,12 @@ function drawShot(s) {
   }
   g.drawImage(im, -w / 2, -hh / 2, w, hh); g.restore();
 }
-function doHit(m, type, mult = 1) {
-  const att = playerAttacker(); if (mult > 1) att.hit += 100;   // 스킬은 거의 빗나가지 않아요
+function doHit(m, type, mult = 1, sk = mult !== 1) {
+  const att = playerAttacker(); if (sk) att.hit += 100;   // 스킬은 거의 빗나가지 않아요
   const r = rollAttack(att, { ac: m.d.ac, lv: m.d.lv });
-  if (mult > 1 && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
+  if (sk && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
   else if (!r.miss && !r.block && isSword()) gainSp(r.crit ? COURAGE.crit : COURAGE.hit);
+  else if (!r.miss && !r.block && isMage()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (!player.moving && !player.mv ? FOCUS.still : 1) * (1 + wisPct() / 100));   // 마법사 정신력: 궁수 집중과 같고, 지혜만큼 더 차요
   else if (!r.miss && !r.block && isBow()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (shotStill ? FOCUS.still : 1));   // 가만히 서서 쏘면 집중이 두 배
   const mx = m.px + (m.ox || 0), my = m.py + (m.oy || 0) - m.d.h * .45;
   const dir = Math.sign(m.px - player.px) || player.face;
@@ -1290,10 +1367,10 @@ function doHit(m, type, mult = 1) {
   const kill = m.hp <= 0;
   // 타격감: 히트 스톱 + 흔들림 + 번쩍임 + 밀림 + 찌그러짐 + 이펙트 + 숫자 + 소리
   freeze = Math.max(freeze, kill ? .15 : r.crit ? .12 : .06);
-  const amp = { dagger: 2, sword: 3, club: 5 }[type] * (r.crit ? 2 : 1) + (kill ? 2 : 0);
+  const amp = { dagger: 2, sword: 3, club: 5, bolt: 4 }[type] * (r.crit ? 2 : 1) + (kill ? 2 : 0);
   shake.a = Math.max(shake.a, amp); shake.t = r.crit ? .25 : .14;
-  m.flash = .08; m.kx = dir * (type === 'club' ? 12 : 7); m.ky = 0; m.sq = 1;
-  fx.push({ k: type, x: mx, y: my, dir, t: 0, d: type === 'club' ? .24 : type === 'sword' ? .16 : .12, crit: r.crit });
+  m.flash = type === 'bolt' ? .14 : .08; m.kx = type === 'bolt' ? 0 : dir * (type === 'club' ? 12 : 7); m.ky = 0; m.sq = 1;
+  if (type !== 'bolt') fx.push({ k: type, x: mx, y: my, dir, t: 0, d: type === 'club' ? .24 : type === 'sword' ? .16 : .12, crit: r.crit });
   fx.push({ k: 'spark', x: mx, y: my, t: 0, d: .3, n: r.crit ? 14 : 8, col: r.crit ? '#ffd23e' : '#fff6d0' });
   addNum(mx, my - 14, String(r.dmg), r.crit || r.skill ? 'crit' : 'hit', r.skill ? skName : '');
   SND.hit(type, r.crit || r.skill);
@@ -1624,7 +1701,7 @@ function useItem(ix) {
 }
 function equip(ix) {
   const it = P.inv[ix]; if (!it || !it.g) return;
-  if (it.g === 'w' && WEAPONS[it.k].type !== myWType()) { log(`${HERO()}는 ${isBow() ? '활' : '검'}만 쓸 수 있어요`, 'warn'); return; }
+  if (it.g === 'w' && WEAPONS[it.k].type !== myWType()) { log(`${HERO()}는 ${WTYPE[myWType()]}만 쓸 수 있어요`, 'warn'); return; }
   const slot = it.g === 'w' ? 'weapon' : GDEF(it).slot;
   if (slot === 'shield' && P.eq.weapon && WEAPONS[P.eq.weapon.k].two) { log(`${WTYPE[WEAPONS[P.eq.weapon.k].type]}${/bow|sword/.test(WEAPONS[P.eq.weapon.k].type) ? '은' : '는'} 양손 무기라 방패를 들 수 없어요`, 'warn'); return; }
   P.inv.splice(ix, 1);
@@ -1832,12 +1909,12 @@ function gearInfo(it) {
   if (it.i) { const d = ITEMS[it.i]; return `<b>${d.name}</b>` + (it.i === 'potion' ? `<br>HP ${d.heal} 회복` : it.i === 'haste' ? '<br>5분 동안 걷기와 공격이 빨라져요<br><span class="dim">여러 개 마시면 30분까지 쌓여요</span>' : it.i === 'ret' ? '<br>읽으면 마을로 돌아가요' : it.i === 'tele' ? '<br>지금 사냥터 안 아무 곳으로 순간이동해요' : it.i === 'rename' ? '<br>쓰면 아이디를 새로 바꿀 수 있어요' : `<br>${it.i === 'wscroll' ? '무기' : '방어구'}를 한 단계 강화해요`); }
   if (it.g === 'w') {
     const d = WEAPONS[it.k];
-    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : ''}<br>데미지 ${it.bl ? weaponRange(it)[0] : d.dmg + (it.en ? '+' + it.en : '')} · 한 대 ${d.spd}초` + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>스킬 충전 ${spMul(it)}배` : '') + blessInfo(it) + setInfo(d) +
+    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : d.type === 'staff' ? ' · 마법사용' : ''}<br>데미지 ${it.bl ? weaponRange(it)[0] : d.dmg + (it.en ? '+' + it.en : '')} · 한 대 ${d.spd}초` + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>스킬 충전 ${spMul(it)}배` : '') + blessInfo(it) + setInfo(d) +
       `<br><span class="dim">안전 강화 +${ENCH.w.safe}까지 · 최대 +${ENCH.w.max}</span>`;
   }
   if (it.g === 'c') {
     const c0 = ACCS[it.k], c = {}; for (const k in c0) c[k] = typeof c0[k] === 'number' ? bfmt(c0[k] * blm(it)) : c0[k];
-    const parts = [c.hp && `최대 HP +${c.hp}`, c.str && `힘 +${c.str}`, c.dex && `민첩 +${c.dex}`, c.con && `체력 +${c.con}`, c.hit && `명중 +${c.hit}%`, c.crit && `치명타 +${c.crit}%`, c.dmg && `데미지 +${c.dmg}`, c.regen && `회복 +${c.regen}`, c.ac && `방어도 ${c.ac}`, c.aspd && `공격 속도 +${c.aspd}%`, c.cdr && `스킬 대기 시간 -${c.cdr}초`, c.guard && `몬스터 3마리 이상에 둘러싸이면 받는 피해 -${c.guard}%`].filter(Boolean);
+    const parts = [c.hp && `최대 HP +${c.hp}`, c.str && `힘(마법사는 지혜) +${c.str}`, c.dex && `민첩 +${c.dex}`, c.con && `체력 +${c.con}`, c.hit && `명중 +${c.hit}%`, c.crit && `치명타 +${c.crit}%`, c.dmg && `데미지 +${c.dmg}`, c.regen && `회복 +${c.regen}`, c.ac && `방어도 ${c.ac}`, c.aspd && `공격 속도 +${c.aspd}%`, c.cdr && `스킬 대기 시간 -${c.cdr}초`, c.guard && `몬스터 3마리 이상에 둘러싸이면 받는 피해 -${c.guard}%`].filter(Boolean);
     return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}${blessInfo(it)}<br><span class="dim">강화할 수 없어요 · ${c.boss ? '뿔바위 대왕이 가끔 떨어뜨려요' : '우두머리가 가끔 떨어뜨려요'}</span>`;
   }
   const d = ARMORS[it.k];
@@ -1880,7 +1957,7 @@ function renderChar() {
   const row = (k, n, d) => `<div class="st"><span>${n}</span><b>${P[k]}${accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b>${P.pts > 0 ? `<button class="plus" data-st="${k}">+</button>` : ''}<em>${d}</em></div>`;
   $('char-body').innerHTML =
     `${P.name ? `<div class="nmline"><i class="nm" style="color:${nameColor(P.lv)}">${esc(P.name)}</i></div>` : ''}<div class="lvline">Lv ${P.lv} <span>${P.lv >= MAX_LV ? '최고 레벨' : `경험치 ${P.exp.toLocaleString()} / ${needExp(P.lv).toLocaleString()} (${(P.exp / needExp(P.lv) * 100).toFixed(1)}%)`}</span></div>` +
-    row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${maxHP()}`) +
+    (isMage() ? row('str', '지혜', `번개 데미지 ${sb >= 0 ? '+' : ''}${sb} · 정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${maxHP()}`) +
     (P.pts > 0 ? `<div class="ptsline">보너스 능력치 <b>${P.pts}</b>점을 찍을 수 있어요</div>` : '') +
     `<div class="sum"><div><span>공격</span><b>${a + sb}</b></div><div><span>AC</span><b>${playerAC()}</b></div><div><span>HP</span><b>${Math.max(0, Math.ceil(P.hp))}/${maxHP()}</b></div></div>` +
     `<div class="dim small">잡은 몬스터 ${P.kills.toLocaleString()} · 쓰러진 횟수 ${P.deaths}</div>`;
@@ -2028,6 +2105,7 @@ function resize() {
 const PSCALE = 92 / 300 * UK;   // 깨비샘 그림 크기
 // 프레임마다 몸 가운데 위치(그림 너비 비율): 검이 한쪽으로 뻗어도 몸이 흔들리지 않게
 const PANCHOR = { 'p-walk-0': .408, 'p-walk-1': .411, 'p-walk-2': .422, 'p-walk-3': .409, 'p-walk-4': .424, 'p-walk-5': .396, 'p-idle': .407, 'p-walk1': .534, 'p-walk2': .539, 'p-wind': .669, 'p-swing': .304, 'p-hurt': .438, 'p-dead': .494, 'p-win': .548,
+  'mg-idle': .444, 'mg-walk1': .41, 'mg-walk2': .444, 'mg-wind': .424, 'mg-swing': .478, 'mg-hurt': .55, 'mg-win': .434, 'mg-dead': .5, 'mg-walk-0': .431, 'mg-walk-1': .418, 'mg-walk-2': .428, 'mg-walk-3': .425, 'mg-walk-4': .442, 'mg-walk-5': .444,
   'a-walk-0': .479, 'a-walk-1': .489, 'a-walk-2': .494, 'a-walk-3': .477, 'a-walk-4': .472, 'a-walk-5': .482, 'a-idle': .49, 'a-walk1': .485, 'a-walk2': .484, 'a-wind': .407, 'a-swing': .451, 'a-hurt': .506, 'a-dead': .442, 'a-win': .493 };
 function drawSprite(name, x, y, h, flip, opts = {}) {
   let im = IMG[name]; if (!im) return;
@@ -2045,8 +2123,17 @@ function shadow(x, y, r) { g.fillStyle = 'rgba(20,30,10,.28)'; g.beginPath(); g.
 
 // 걷기 6장: 한 걸음 주기 (걸은 거리에 맞춰 넘겨요)
 const WALK = ['p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5'];
+const MGWALK = ['mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5'];
 const AWALK = ['a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5'];
 function playerFrame() {
+  if (isMage()) {
+    if (dead) return 'mg-dead';
+    if (hurtT > 0 && !atkAnim) return 'mg-hurt';
+    if (atkAnim) return atkAnim.t < atkAnim.wind ? 'mg-wind' : 'mg-swing';
+    if (player.moving) return MGWALK[Math.floor((player.dist || 0) / (CELL * .16)) % 6];
+    if (winT > 0) return 'mg-win';
+    return 'mg-idle';
+  }
   if (isBow()) {
     if (dead) return 'a-dead';
     if (hurtT > 0 && !atkAnim) return 'a-hurt';
@@ -2224,6 +2311,29 @@ function drawFx(f) {
       const R = f.r * CELL * (.85 + Math.min(1, k * 4) * .3);
       if (IMG['fx-boom']) { g.globalAlpha = k < .6 ? 1 : (1 - k) / .4; g.drawImage(IMG['fx-boom'], f.x - R, f.y - R, R * 2, R * 2); break; }
       g.globalAlpha = 1 - k; g.strokeStyle = '#ffb070'; g.lineWidth = 10 * (1 - k) + 2; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.stroke();
+      break;
+    }
+    case 'mgQ': case 'mgW': case 'mgR': {   // 마법사 스킬 그림
+      if (f.t < 0) break;
+      if (f.m && units.includes(f.m)) { f.x = f.m.px; f.y = f.m.py + CELL * .32; }
+      if (f.k === 'mgQ') { const im = IMG['fx-mage-1']; if (!im) break; const H = 260, W = H * im.width / im.height; g.globalAlpha = k < .15 ? 1 : (1 - k) / .85; g.drawImage(im, f.x - W / 2, f.y - H + 14, W, H); }
+      else if (f.k === 'mgW') { const im = IMG['fx-mage-2']; if (!im) break; const up = Math.min(1, k / .25), H = 150 * up, W = 150 * im.width / im.height; g.globalAlpha = k < .7 ? 1 : (1 - k) / .3; g.drawImage(im, 0, im.height * (1 - up), im.width, im.height * up, f.x - W / 2, f.y - H + 10, W, H); }
+      else { const im = IMG['fx-mage-4']; if (!im) break;
+        if (k < .35) { const kk = k / .35, sx = f.x + 220 * (1 - kk), sy = f.y - 480 * (1 - kk) - 20, s0 = IMG['sk-mage-4'] ? null : null; g.globalAlpha = 1; g.fillStyle = '#ffe36b'; g.shadowColor = '#c46bff'; g.shadowBlur = 30; g.beginPath(); g.arc(sx, sy, 16, 0, 7); g.fill(); g.shadowBlur = 0;
+          g.strokeStyle = 'rgba(200,110,255,.7)'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 90, sy - 190); g.stroke(); }
+        else { const kk = (k - .35) / .65, W = 200 + 140 * kk, H = W * im.height / im.width; g.globalAlpha = kk < .5 ? 1 : (1 - kk) / .5; g.drawImage(im, f.x - W / 2, f.y - H * .72, W, H); } }
+      break;
+    }
+    case 'lava': {   // 용암 바닥: 반지름 2칸
+      const im = IMG['fx-mage-3']; if (!im) break; const W = CELL * 5.2, H = W * .55;
+      g.globalAlpha = (f.t < .3 ? f.t / .3 : f.d - f.t < .6 ? (f.d - f.t) / .6 : 1) * (.85 + .15 * Math.sin(f.t * 6)); g.drawImage(im, f.x - W / 2, f.y - H / 2, W, H);
+      break;
+    }
+    case 'zap': {   // 기본 공격: 가늘고 짧은 흰 번개 (색은 스킬 몫이라 무채색, 바닥 충격파 없음)
+      if (f.m && units.includes(f.m)) { f.x = f.m.px + (f.m.ox || 0); f.y = f.m.py + CELL * .32; }
+      const im = whiteBolt(); if (!im) break;
+      const H = 230, W = H * im.width / im.height * .55, a = k < .2 ? 1 : (1 - k) / .8;
+      g.globalAlpha = Math.max(0, a); g.drawImage(im, f.x - W / 2, f.y - H + 6, W, H);
       break;
     }
     case 'dagger': {   // 빠른 베기 선 두 줄
@@ -2417,7 +2527,6 @@ function render() {
     g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
     const lx = VW / 2 + (player.px - cam.x) * zoom, ly = VH / 2 + (player.py - 20 - cam.y) * zoom, gr = g.createRadialGradient(lx, ly, 170 * zoom, lx, ly, Math.max(VW, VH) * .7);
     gr.addColorStop(0, 'rgba(10,3,14,0)'); gr.addColorStop(1, 'rgba(10,3,14,.8)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH); g.restore();
-    for (const l of M.links) nameTag(l.label, l.px, l.py, '#ffb4a8');
   } else if (M.dunTag) nameTag('뿔바위 던전', M.dunTag[0], M.dunTag[1], '#ffb4a8');
   for (const s of shots) drawShot(s);
   for (const f of fx) if (!f.ground) drawFx(f);
@@ -2661,7 +2770,7 @@ function closeIn(dt) {
   const k = Math.min(1, dt * 10);
   for (const u of units) {
     let o = null;
-    if (u === player) { if (tgt && tgt.kind === 'mon' && !tgt.dying && !u.moving && !isBow() && fightDist(u.x, u.y, tgt) <= gapOf(tgt)) o = tgt; }
+    if (u === player) { if (tgt && tgt.kind === 'mon' && !tgt.dying && !u.moving && !isBow() && !isMage() && fightDist(u.x, u.y, tgt) <= gapOf(tgt)) o = tgt; }
     // 싸움이 끝나면 그 자리에 그대로 서 있다가, 걷기 시작할 때 거기서부터 걸어가요 (제자리로 휙 돌아가지 않게)
     if (u === player && !o) {
       if (u.moving && (u.ox || u.oy)) {
@@ -2697,8 +2806,8 @@ function update(dt) {
   atkCD -= dt; hurtT -= dt; winT -= dt;
   if (atkAnim) {
     atkAnim.t += dt;
-    if (!atkAnim.hit && atkAnim.t >= atkAnim.wind) { atkAnim.hit = true; const m = atkAnim.m; if (!m.dying && units.includes(m) && (atkAnim.type === 'bow' ? cheb(player.x, player.y, m.x, m.y) : fightDist(player.x, player.y, m)) <= reachTo(m) + 1) { if (atkAnim.type === 'bow') shoot(m); else doHit(m, atkAnim.type); } }
-    if (atkAnim && atkAnim.type === 'bow' && atkAnim.t > atkAnim.wind + .22) atkAnim = null;
+    if (!atkAnim.hit && atkAnim.t >= atkAnim.wind) { atkAnim.hit = true; const m = atkAnim.m; if (!m.dying && units.includes(m) && (atkAnim.type === 'bow' || atkAnim.type === 'staff' ? cheb(player.x, player.y, m.x, m.y) : fightDist(player.x, player.y, m)) <= reachTo(m) + 1) { if (atkAnim.type === 'bow') shoot(m); else if (atkAnim.type === 'staff') castBolt(m); else doHit(m, atkAnim.type); } }
+    if (atkAnim && (atkAnim.type === 'bow' || atkAnim.type === 'staff') && atkAnim.t > atkAnim.wind + .22) atkAnim = null;
     if (atkAnim.t > atkAnim.wind + .16) atkAnim = null;
   }
   glideUpdate(player, dt);
@@ -2716,6 +2825,7 @@ function update(dt) {
   // 효과
   updateShots(dt);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.d);
+  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; for (const m of units.filter(u => bowOK(u) && cheb(u.x, u.y, f.cx, f.cy) <= 2)) doHit(m, 'bolt', f.s.mult, true); } }
   for (const f of fx) if (f.k === 'pool' && !dead) { f.tick -= dt; if (f.tick <= 0 && cheb(player.x, player.y, f.cx, f.cy) <= 1) { f.tick = .6; hurtPlayer(rnd(6, 10), 1); } }
   for (const n of nums) n.t += dt; nums = nums.filter(n => n.t < .9);
   for (const d of drops) d.t += dt; drops = drops.filter(d => d.t < d.life); autoLoot();
@@ -2768,7 +2878,7 @@ function renderSelect() {
   const all = loadAll(), out = [];
   for (let i = 0; i < MAX_CHARS; i++) {
     const c = all.chars[i];
-    if (c) { const bow = c.cls === 'bow'; out.push(`<div class="cslotw"><button class="cslot" data-slot="${i}" type="button"><img src="img/${bow ? 'a' : 'p'}-idle.png" alt=""><b>${c.name ? `<i class="nm" style="color:${nameColor(c.lv)}">${esc(c.name)}</i>` : (bow ? '궁수' : '검사')}</b><span>${bow ? '궁수' : '검사'} · Lv ${c.lv}</span></button><button class="sdel" data-del="${i}" type="button">지우기</button></div>`); }
+    if (c) { out.push(`<div class="cslotw"><button class="cslot" data-slot="${i}" type="button"><img src="img/${CLS_IMG(c.cls)}-idle.png" alt=""><b>${c.name ? `<i class="nm" style="color:${nameColor(c.lv)}">${esc(c.name)}</i>` : clsName(c.cls)}</b><span>${clsName(c.cls)} · Lv ${c.lv}</span></button><button class="sdel" data-del="${i}" type="button">지우기</button></div>`); }
     else if (i === all.chars.length) out.push(`<div class="cslotw"><button class="cslot empty" data-new type="button"><i>+</i><b>새 캐릭터</b></button></div>`);
     else out.push(`<div class="cslotw"><div class="cslot none"></div></div>`);
   }
@@ -2784,11 +2894,11 @@ function renderCreate() {
 // 예전 저장: 다른 무기는 엽전으로 바꾸고, 낀 무기 강화 단계는 나무 대검(나무 활)으로 옮겨요
 function migrateWeapons() {
   const w = P.eq.weapon;
-  const want = isBow() ? 'bow1' : 'sword1';
+  const want = myWType() + '1';
   if (w && (!WEAPONS[w.k] || WEAPONS[w.k].type !== myWType())) P.eq.weapon = { g: 'w', k: want, en: w ? w.en : 0 };
   let c = 0; P.inv = P.inv.filter(it => { if (it.g === 'w' && !(WEAPONS[it.k] && WEAPONS[it.k].set)) { c += sellOf(it); return false; } return true; });   // 저승 무기는 그대로 둬요
   if (c) { P.coins += c; log(`이제 ${HERO()}는 자기 무기만 써요. 가방의 다른 무기는 엽전 ${c}냥으로 바꿨어요`, 'sys'); }
-  if (P.eq.weapon && WEAPONS[P.eq.weapon.k].two && P.eq.shield) { P.inv.push(P.eq.shield); P.eq.shield = null; log(`${isBow() ? '활은' : '검사는 양손검이라'} 방패를 들 수 없어서 방패를 가방에 넣었어요`, 'sys'); }
+  if (P.eq.weapon && WEAPONS[P.eq.weapon.k].two && P.eq.shield) { P.inv.push(P.eq.shield); P.eq.shield = null; log(`${isBow() ? '활은' : isMage() ? '지팡이는' : '검사는 양손검이라'} 방패를 들 수 없어서 방패를 가방에 넣었어요`, 'sys'); }
 }
 function startGame() {
   loadStore();
@@ -3004,7 +3114,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
   $('db-no').addEventListener('click', () => { delArm = -1; $('delbox').classList.add('hidden'); });
   $('db-ok').addEventListener('click', () => {
     if (delArm < 0 || $('db-name').value.trim() !== delWho) return;
-    const all = loadAll(), c = all.chars[delArm]; if (!c || (c.name || (c.cls === 'bow' ? '궁수' : '검사')) !== delWho) return;
+    const all = loadAll(), c = all.chars[delArm]; if (!c || (c.name || clsName(c.cls)) !== delWho) return;
     all.chars.splice(delArm, 1); all.t = Date.now(); delArm = -1;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(all)); } catch (er) {}
     if (window.RPG_CLOUD && cloudCode()) cloudPut(cloudCode(), JSON.stringify(all), all.t).catch(() => {});
@@ -3014,7 +3124,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
     const del = e.target.closest('[data-del]');
     if (del) {
       const i = +del.dataset.del, c = loadAll().chars[i]; if (!c) return;
-      delArm = i; delWho = c.name || (c.cls === 'bow' ? '궁수' : '검사');
+      delArm = i; delWho = c.name || clsName(c.cls);
       $('db-who').textContent = delWho; $('db-name').value = ''; $('db-name').placeholder = delWho; $('db-ok').disabled = true;
       $('delbox').classList.remove('hidden'); $('db-name').focus(); SND.ui(); return;
     }
@@ -3051,7 +3161,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
     $('namebox').classList.add('hidden'); slot = nameSlot; P = all.chars[slot]; if (P.hp <= 0) P.hp = maxHP(); startGame(); save(true);
   });
   $('nb-no').addEventListener('click', () => { $('namebox').classList.add('hidden'); renaming = false; });
-  $('c-cls').addEventListener('click', e => { const b = e.target.closest('.cls'); if (!b) return; cCls = b.dataset.cls; document.querySelectorAll('.cls').forEach(x => x.classList.toggle('on', x === b)); SND.ui(); });
+  $('c-cls').addEventListener('click', e => { const b = e.target.closest('.cls'); if (!b) return; cCls = b.dataset.cls; document.querySelectorAll('.cls').forEach(x => x.classList.toggle('on', x === b)); $('c-str-l').textContent = cCls === 'mage' ? '지혜' : '힘'; $('c-str-d').textContent = cCls === 'mage' ? '번개가 세지고 정신력이 잘 차요' : '더 세게 때려요'; SND.ui(); });
   $('c-go').addEventListener('click', () => { const all = loadAll(); if (all.chars.length >= MAX_CHARS) return; slot = all.chars.length; const nm = $('c-name').value.trim(); if (nameError(nm)) return; P = newChar(cStats.str, cStats.dex, cStats.con, cCls, nm); P.hp = maxHP(); save(true); SND.unlock(); startGame(); });
   bindCode();
 }
