@@ -881,6 +881,14 @@ function buildDungeon(fl) {
   };
   if (boss) stairsAt(15, 36, 2, '2층으로');
   else { stairs(0, fl === 1 ? 'out' : fl - 1, fl === 1 ? '밖으로' : fl - 1 + '층으로'); stairs(far, fl + 1, fl === 2 ? '쉼터로' : fl + 1 + '층으로'); }
+  // 3-0) 벽 사이 한두 칸짜리 좁은 틈(갈라진 바닥)은 바위로 메워요 (빈 곳처럼 보이지 않게)
+  { const wb = (x, y) => !inMap(x, y) || M.block[idx(x, y)], kc = (x, y) => M.keep && M.keep[idx(x, y)];
+    for (let pass = 0; pass < 4; pass++) { const fill = [];
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { if (wb(x, y) || kc(x, y)) continue;
+        const h1 = wb(x - 1, y) && wb(x + 1, y), v1 = wb(x, y - 1) && wb(x, y + 1);
+        const h2 = wb(x - 1, y) && !wb(x + 1, y) && wb(x + 2, y), v2 = wb(x, y - 1) && !wb(x, y + 1) && wb(x, y + 2);
+        if (h1 || v1 || h2 || v2) fill.push(idx(x, y)); if (h2) fill.push(idx(x + 1, y)); if (v2) fill.push(idx(x, y + 1)); }
+      if (!fill.length) break; for (const i of fill) if (!M.keep[i]) M.block[i] = 1; } }
   // 3-1) 길에서 닿지 않는 바닥 조각은 벽으로 메워요 (몬스터가 갇히지 않게)
   { const s0 = idx(M.links[0].ax, M.links[0].ay), seen = new Uint8Array(N), q = [s0]; seen[s0] = 1;
     while (q.length) { const i = q.pop(); for (const d of [1, -1, W, -W]) { const j = i + d; if (j >= 0 && j < N && !M.block[j] && !seen[j]) { seen[j] = 1; q.push(j); } } }
