@@ -595,6 +595,7 @@ function buildWorld() {
     if (dun) {
       // 입구 앞마당: 아치 아래 두 칸 양옆 2칸씩, 아래로 5줄을 비우고 서쪽 들판까지 이어요
       const [dl, dr, dy0] = [M.dunDoor[0] - 2, M.dunDoor[1] + 2, M.dunDoor[2] + 1];
+      for (let x = M.dunDoor[0]; x <= M.dunDoor[1]; x++) M.block[idx(x, M.dunDoor[2])] = 0;   // 산 그림을 채우며 다시 막힌 입구 칸을 열어요
       for (let y = dy0; y <= dy0 + 4; y++) { for (let x = dl; x <= dr; x++) if (inMap(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; } for (let x = dl - 1, k = 0; k < 10 && inMap(x, y) && M.block[idx(x, y)]; x--, k++) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; } }
       const yardX = (dl + dr + 1) / 2 * CELL, yardW = (dr - dl + 1) / 2 * CELL;
       const front = q => q !== dun && q.name.startsWith('mt-') && ((q.y > dun.y - CELL * .8 && q.y < dun.y + 4.5 * CELL && Math.abs(q.x - dun.x) < dun.w * .5 + q.w * .2) || (q.y > dy0 * CELL && q.y - q.h * .8 < (dy0 + 5) * CELL && Math.abs(q.x - yardX) < yardW + q.w * .3));
