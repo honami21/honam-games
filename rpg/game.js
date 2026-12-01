@@ -170,7 +170,8 @@ function save(now) {
   }
 }
 /* ================= 창고: 한 계정(이어하기 코드)의 캐릭터들이 함께 써요 ================= */
-const STORE_MAX = 40;
+const STORE_MAX = 200, STORE_PAGE = 40;   // 창고는 40칸씩 쪽, 다 차면 쪽이 늘어나요 (최대 5쪽, 2026-12-01 사용자)
+let storePage = 0;
 let STORE = null;
 function loadStore() { const a = loadAll(); STORE = a.store && Array.isArray(a.store.items) ? a.store : { items: [], coins: 0 }; }
 // 여러 개 쌓인 물건(물약·주문서)은 몇 개 옮길지 물어봐요
@@ -224,7 +225,9 @@ function storeCoins(dir) {
 }
 function renderStore() {
   if (!STORE || !wins.includes('store')) return;
-  let h = ''; for (let i = 0; i < STORE_MAX; i++) h += slotHTML(STORE.items[i], `data-st="${i}"`);
+  const pages = Math.min(STORE_MAX / STORE_PAGE, Math.floor(STORE.items.length / STORE_PAGE) + 1); storePage = Math.min(storePage, pages - 1);
+  let h = ''; for (let i = storePage * STORE_PAGE; i < (storePage + 1) * STORE_PAGE; i++) h += slotHTML(STORE.items[i], `data-st="${i}"`);
+  $('store-pages').innerHTML = pages > 1 ? Array.from({ length: pages }, (_, k) => `<button type="button" data-pg="${k}" class="${k === storePage ? 'on' : ''}">${k + 1}</button>`).join('') : '';
   $('store-grid').innerHTML = h;
   $('store-coins').textContent = STORE.coins.toLocaleString();
   $('store-count').textContent = `${STORE.items.length} / ${STORE_MAX}`;
@@ -2946,6 +2949,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
   // 상점
   $('inv-sort').addEventListener('click', e => { e.stopPropagation(); sortInv(); });
   $('store-sort').addEventListener('click', e => { e.stopPropagation(); sortStore(); });
+  $('store-pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); storePage = +b.dataset.pg; SND.ui(); renderStore(); });
   $('inv-pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); invPage = +b.dataset.pg; SND.ui(); renderInv(); });
   document.querySelectorAll('#w-shop .tab').forEach(b => b.addEventListener('click', () => { shopTab = b.dataset.tab; sellArm = -1; renderShop(); }));
   $('shop-list').addEventListener('click', e => {

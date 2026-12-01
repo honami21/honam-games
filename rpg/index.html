@@ -224,6 +224,8 @@
   #qtybox.hidden { display:none; }
   #qty-sum { margin-top:6px; font-size:16px; color:#8a5a10; }
   #inv-foot { display:flex; align-items:center; justify-content:center; gap:10px; margin:8px -14px -16px; padding:8px 0 12px; position:sticky; bottom:-16px; background:var(--cream); border-radius:0 0 18px 18px; }   /* 가방이 길어도 맨 아래에 붙어 보여요 */
+  #store-pages { display:inline-flex; gap:4px; flex:none; } #store-pages:empty { display:none; }
+  #store-pages button { width:30px; height:30px; border-radius:12px; border:2px solid var(--line); background:#fff; font-family:Fredoka,sans-serif; font-size:15px; cursor:pointer; color:var(--ink); padding:0 0 2px; } #store-pages button.on { background:var(--sun); }
   #inv-pages { display:inline-flex; gap:6px; flex:none; }
   #inv-pages button { display:inline-flex; align-items:center; justify-content:center; padding:0 0 2px; line-height:1; width:34px; height:30px; border-radius:12px; border:2px solid var(--line); background:#fff; font-family:Fredoka,sans-serif; font-size:16px; cursor:pointer; color:var(--ink); }
   #inv-pages button.on { background:var(--sun); }
@@ -520,7 +522,7 @@
   <h3>복덩 할아버지 · 창고 <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="store-coins">0</span></span><button class="x" type="button">×</button></h3>
   <div class="dim small store-hint">가방이나 창고의 물건을 누르거나 끌면 옮겨져요 · 내 캐릭터들이 함께 써요 <b id="store-count"></b></div>
   <div id="store-grid"></div>
-  <div class="store-coin"><button class="sortb" id="store-sort" type="button" title="종류별로 정렬">정렬</button><input id="store-amt" type="number" min="0" inputmode="numeric" placeholder="엽전 (비우면 전부)"><button class="game-btn white small" id="store-in" type="button">맡기기</button><button class="game-btn sun small" id="store-out" type="button">찾기</button></div>
+  <div class="store-coin"><button class="sortb" id="store-sort" type="button" title="종류별로 정렬">정렬</button><span id="store-pages"></span><input id="store-amt" type="number" min="0" inputmode="numeric" placeholder="엽전 (비우면 전부)"><button class="game-btn white small" id="store-in" type="button">맡기기</button><button class="game-btn sun small" id="store-out" type="button">찾기</button></div>
 </div>
 <div id="qtybox" class="hidden"><div class="qb">
   <div id="qty-title"></div><div id="qty-sum"></div>
