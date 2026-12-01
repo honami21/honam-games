@@ -1736,10 +1736,13 @@ function enchantTarget(ref) {   // ref: {eq:slot} 또는 {inv:index}
   const s = P.inv.find(x => x.i === scroll); if (!s) return;
   s.n--; if (s.n <= 0) P.inv.splice(P.inv.indexOf(s), 1);
   const risky = it.en >= rule.safe;
-  const ok = !risky || Math.random() < enchRate(kind, it.en);
+  let res = 'ok';
+  if (risky) { const o = enchOdds(kind, it.en), r = Math.random() * 100; res = r < o[0] ? 'ok' : r < o[0] + o[1] ? 'none' : r < o[0] + o[1] + o[2] ? 'down' : 'break'; }
   dirty = true;
-  playEnchant(it, risky, ok, () => {
-    if (ok) { it.en++; log(`<b>${itemName(it)}</b> 강화 성공!`, 'item'); }
+  playEnchant(it, risky, res, () => {
+    if (res === 'ok') { it.en++; log(`<b>${itemName(it)}</b> 강화 성공!`, 'item'); }
+    else if (res === 'none') log(`<b>${itemName(it)}</b> 아무 일도 일어나지 않았어요`, 'sys');
+    else if (res === 'down') { it.en--; log(`<b>${josa(itemName(it), '이가')}</b> 한 단계 내려갔어요`, 'warn'); }
     else {
       log(`<b>${josa(itemName(it), '이가')}</b> 산산조각 났어요`, 'warn');
       if (ref.eq) P.eq[ref.eq] = null; else { const i = P.inv.indexOf(it); if (i >= 0) P.inv.splice(i, 1); }
@@ -1747,20 +1750,23 @@ function enchantTarget(ref) {   // ref: {eq:slot} 또는 {inv:index}
     save(); renderInv(); updateHUD();
   });
 }
-function playEnchant(it, risky, ok, done) {
+function playEnchant(it, risky, res, done) {
+  const ok = res === 'ok';
   enchanting = true;
   const ov = $('ench'), img = $('ench-img'), txt = $('ench-txt');
   img.src = 'img/' + gearImg(it) + '.png';
-  txt.innerHTML = esc(itemName(it)) + (risky ? `<small>성공 확률 ${Math.round(enchRate(it.g, it.en) * 100)}%</small>` : '');
+  txt.innerHTML = esc(itemName(it)) + (risky ? (o => `<small>성공 ${o[0]}% · 그대로 ${o[1]}% · 한 단계 내려감 ${o[2]}% · 깨짐 ${o[3]}%</small>`)(enchOdds(it.g, it.en)) : '');
   ov.className = 'on ' + (risky ? 'risky' : 'safe');
   const wait = risky ? 1500 : 350;
   if (risky) { SND.charge(1.4); let k = 0; const tk = setInterval(() => { SND.tick(); if (++k > 8) clearInterval(tk); }, 150); }
   setTimeout(() => {
-    ov.classList.add(ok ? 'ok' : 'fail');
+    ov.classList.add(ok ? 'ok' : res === 'break' ? 'fail' : 'meh');
     if (ok) { SND.ok(); txt.innerHTML = '<b class="good">+' + (it.en + 1) + ' 강화 성공!</b>'; }
+    else if (res === 'none') { SND.miss(); txt.innerHTML = '<b>아무 일도 일어나지 않았어요</b>'; }
+    else if (res === 'down') { SND.block(); txt.innerHTML = '<b class="bad">+' + (it.en - 1) + '로 한 단계 내려갔어요</b>'; shake.a = 4; shake.t = .2; }
     else { SND.fail(); txt.innerHTML = '<b class="bad">산산조각...</b>'; shake.a = 8; shake.t = .3; }
     done();
-    setTimeout(() => { ov.className = ''; enchanting = false; }, ok ? (risky ? 1300 : 700) : 1700);
+    setTimeout(() => { ov.className = ''; enchanting = false; }, ok ? (risky ? 1300 : 700) : res === 'break' ? 1700 : 1300);
   }, wait);
 }
 
