@@ -873,7 +873,7 @@ function buildDungeon(fl) {
   const stairs = (k, to, label) => { const i = k % NC, j = (k - i) / NC; stairsAt(X0(i), X0(j), to, label); };
   const stairsAt = (x0, y0, to, label) => {
     open(x0, y0, x0 + 3, y0 + 3); open(x0 - 2, y0 - 3, x0 + 5, y0 - 1, 1);   // 계단 앞은 평평하게, 뒤는 두꺼운 벽 (벽이 얇아도 계단 둘레는 빽빽하게)
-    open(x0, y0, x0, y0 + 1, 1); open(x0 + 3, y0, x0 + 3, y0 + 1, 1);       // 해골 기둥 자리
+    open(x0 - 2, y0, x0, y0 + 1, 1); open(x0 + 3, y0, x0 + 5, y0 + 1, 1);   // 해골 기둥 자리 + 그 양옆도 벽으로 빽빽하게
     keepClear(x0 - 1, y0 - 1, x0 + 4, y0 + 4);
     const im = IMG['cave-stairs'], w = PROPS['cave-stairs'].w, h = im ? w * im.height / im.width : w;
     const p = { kind: 'prop', name: 'cave-stairs', x: (x0 + 2) * CELL, y: (y0 + 2) * CELL - 4, w, h, fade: 1 }; M.props.push(p);
@@ -2527,7 +2527,6 @@ function render() {
     g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
     const lx = VW / 2 + (player.px - cam.x) * zoom, ly = VH / 2 + (player.py - 20 - cam.y) * zoom, gr = g.createRadialGradient(lx, ly, 170 * zoom, lx, ly, Math.max(VW, VH) * .7);
     gr.addColorStop(0, 'rgba(10,3,14,0)'); gr.addColorStop(1, 'rgba(10,3,14,.8)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH); g.restore();
-    for (const l of M.links) nameTag(l.label, l.px, l.py, '#ffb4a8');
   } else if (M.dunTag) nameTag('뿔바위 던전', M.dunTag[0], M.dunTag[1], '#ffb4a8');
   for (const s of shots) drawShot(s);
   for (const f of fx) if (!f.ground) drawFx(f);
