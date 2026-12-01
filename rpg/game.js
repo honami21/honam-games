@@ -12,7 +12,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 /* ================= 그림 ================= */
 const IMG = {}, WHITE = {};
 const IMG_LIST = ['fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
-  ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']),
+  ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']), 'm-hornking-up', 'm-hornking-slam', 'm-hornking-dash', 'm-hornking-roar',
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
 function loadImages() {
@@ -43,7 +43,7 @@ const UK = .5;
 /* ================= 배경 음악 (지역마다 바뀜) ================= */
 KBGM.init({ key: 'rpg', start: 'title', tracks: { title: 'audio/bgm-title.mp3', town: 'audio/bgm-town.mp3', field: 'audio/bgm-field.mp3', bamboo: 'audio/bgm-bamboo.mp3', boss: 'audio/bgm-boss.mp3?v=2' } });
 KBGM.full();
-const ZONE_BGM = { town: 'town', bamboo: 'bamboo', deep: 'bamboo', marsh: 'bamboo', dun1: 'bamboo', dun2: 'bamboo' };
+const ZONE_BGM = { town: 'town', bamboo: 'bamboo', deep: 'bamboo', marsh: 'bamboo', dun1: 'bamboo', dun2: 'bamboo', dun3: 'bamboo', dunboss: 'boss' };
 let bgmT = 0;
 function updateMusic(dt) {
   if ((bgmT -= dt) > 0) return; bgmT = .5;
@@ -768,7 +768,7 @@ function finishLayers(L) {   // 땅 겹마다 칸 그림 + 어느 조각에 있�
 const DUN = {};   // 한 번 만든 층은 그대로 둬요 (몬스터·떨어진 물건도)
 let WORLD_M = null, linkArm = true;
 function buildDungeon(fl) {
-  const CW = 7, NC = 12, W = NC * CW + 3, H = W, N = W * H, R = seeded(700 + fl);
+  const boss = fl === 3, CW = 7, NC = 12, W = boss ? 46 : NC * CW + 3, H = boss ? 48 : W, N = W * H, R = seeded(700 + fl);   // 3 = 쉼터 + 보스방
   M = { dun: fl, w: W, h: H, block: new Uint8Array(N).fill(1), occ: new Int32Array(N), keep: new Uint8Array(N), water: new Uint8Array(N), zid: new Uint8Array(N), road: new Uint8Array(N),
     props: [], flats: [], npcs: [], zcells: {}, stream: new Uint8Array(N), links: [], units: [], drops: [] };
   const open = (x0, y0, x1, y1, v = 0) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x > 0 && y > 0 && x < W - 1 && y < H - 1) M.block[idx(x, y)] = v; };
@@ -778,6 +778,8 @@ function buildDungeon(fl) {
     if (a === c) open(X0(a), X0(Math.min(b, d)) + 4, X0(a) + 3, X0(Math.min(b, d)) + 6); else open(X0(Math.min(a, c)) + 4, X0(b), X0(Math.min(a, c)) + 6, X0(b) + 3);
     con(b * NC + a, d * NC + c); con(d * NC + c, b * NC + a);
   };
+  let far = 0; const pil = new Set();
+  if (!boss) {
   for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) open(X0(i), X0(j), X0(i) + 3, X0(j) + 3);
   // 1) 미로: 한 줄로 이어진 길을 만들고, 몇 군데 더 뚫어 돌아가는 길도 둬요
   const seen = new Uint8Array(NC * NC), st = [[0, 0]]; seen[0] = 1;
@@ -790,14 +792,22 @@ function buildDungeon(fl) {
   // 넓은 방 몇 개 (2×2)
   for (let k = 0; k < 4; k++) { const i = 1 + Math.floor(R() * (NC - 3)), j = 1 + Math.floor(R() * (NC - 3)); edge(i, j, i + 1, j); edge(i, j + 1, i + 1, j + 1); edge(i, j, i, j + 1); edge(i + 1, j, i + 1, j + 1); open(X0(i), X0(j), X0(i + 1) + 3, X0(j + 1) + 3); }
   // 2) 벽 가장자리를 울퉁불퉁하게 (길은 막히지 않아요)
-  { const bump = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = idx(x, y); if (M.block[i]) continue; if ((M.block[i - 1] || M.block[i + 1] || M.block[i - W] || M.block[i + W]) && R() < .13) bump.push(i); } for (const i of bump) M.block[i] = 1; }
+  if (!boss) { const bump = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = idx(x, y); if (M.block[i]) continue; if ((M.block[i - 1] || M.block[i + 1] || M.block[i - W] || M.block[i + W]) && R() < .13) bump.push(i); } for (const i of bump) M.block[i] = 1; }
   // 3) 계단: 들어온 곳(0,0)에서 미로로 가장 먼 방. 계단은 북쪽 벽에 붙여 벽 속으로 내려가는 입구처럼
   const dist = new Int16Array(NC * NC).fill(-1), q = [0]; dist[0] = 0;
   while (q.length) { const k = q.shift(); for (const n of nb.get(k) || []) if (dist[n] < 0) { dist[n] = dist[k] + 1; q.push(n); } }
   const northShut = k => { const i = k % NC, j = (k - i) / NC; return j === 0 || !(nb.get(k) || new Set()).has(k - NC); };
-  let far = 0; for (let k = 0; k < NC * NC; k++) if (northShut(k) && dist[k] > dist[far]) far = k;
-  const stairs = (k, to, label) => {
-    const i = k % NC, j = (k - i) / NC, x0 = X0(i), y0 = X0(j);
+  for (let k = 0; k < NC * NC; k++) if (northShut(k) && dist[k] > dist[far]) far = k;
+  } else {
+    // 쉼터(아래) → 통로 → 둥근 보스방(위). 보스방엔 숨을 수 있는 바위 기둥 4개
+    open(14, 36, 31, 44); open(21, 27, 24, 35);
+    for (let y = 2; y < 29; y++) for (let x = 9; x < 37; x++) if ((x + .5 - 23) ** 2 + ((y + .5 - 15) * 1.05) ** 2 < 12.2 ** 2) open(x, y, x, y);
+    for (const [px, py] of [[15, 9], [29, 9], [15, 19], [29, 19]]) { open(px, py, px + 1, py + 1, 1); for (let y = py; y <= py + 1; y++) for (let x = px; x <= px + 1; x++) pil.add(idx(x, y));
+      const im = IMG['cave-wall-2'], w = 150, h = im ? w * im.height / im.width : w; M.props.push({ kind: 'prop', name: 'cave-wall-2', x: (px + 1) * CELL, y: (py + 2) * CELL - 2, w, h, fade: 1, flip: px > 20 }); }
+    M.bossDoor = { x0: 21, x1: 24, y: 27 };
+  }
+  const stairs = (k, to, label) => { const i = k % NC, j = (k - i) / NC; stairsAt(X0(i), X0(j), to, label); };
+  const stairsAt = (x0, y0, to, label) => {
     open(x0, y0, x0 + 3, y0 + 3); open(x0 - 1, y0 - 1, x0 + 4, y0 - 1, 1);   // 계단 앞은 평평하게, 뒤는 벽
     open(x0, y0, x0, y0 + 1, 1); open(x0 + 3, y0, x0 + 3, y0 + 1, 1);       // 해골 기둥 자리
     keepClear(x0 - 1, y0 - 1, x0 + 4, y0 + 4);
@@ -805,15 +815,15 @@ function buildDungeon(fl) {
     const p = { kind: 'prop', name: 'cave-stairs', x: (x0 + 2) * CELL, y: (y0 + 2) * CELL - 4, w, h, fade: 1 }; M.props.push(p);
     M.links.push({ x0: x0 + 1, x1: x0 + 2, y: y0, to, ax: x0 + 1, ay: y0 + 3, label, px: p.x, py: p.y - h - 6 });
   };
-  stairs(0, fl === 1 ? 'out' : fl - 1, fl === 1 ? '밖으로' : fl - 1 + '층으로');
-  if (fl < 2) stairs(far, fl + 1, fl + 1 + '층으로');
+  if (boss) stairsAt(15, 36, 2, '2층으로');
+  else { stairs(0, fl === 1 ? 'out' : fl - 1, fl === 1 ? '밖으로' : fl - 1 + '층으로'); stairs(far, fl + 1, fl === 2 ? '쉼터로' : fl + 1 + '층으로'); }
   // 4) 바위 벽 그림: 벽 칸 위에 촘촘히 (그림이 벽 밖 길로 넘치지 않게 위쪽도 벽인 칸에만)
   const B = (x, y) => !inMap(x, y) || M.block[idx(x, y)];
   const nearFloor = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (inMap(x + dx, y + dy) && !M.block[idx(x + dx, y + dy)]) return true; return false; };
   const nearLink = (x, y) => M.links.some(l => x >= l.x0 - 3 && x <= l.x1 + 3 && y >= l.y - 4 && y <= l.y);
   for (let y = 1; y < H; y += 2) for (let x = 0; x < W; x += 2) {
     const cx = x + Math.floor(R() * 2), cy = y + Math.floor(R() * 2);
-    if (!B(cx, cy) || !B(cx, cy - 1) || !nearFloor(cx, cy) || nearLink(cx, cy)) continue;
+    if (!B(cx, cy) || !B(cx, cy - 1) || !nearFloor(cx, cy) || nearLink(cx, cy) || pil.has(idx(cx, cy)) || pil.has(idx(cx, cy - 1))) continue;
     const name = B(cx, cy - 2) && R() < .25 ? 'cave-wall-2' : 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.85 + R() * .3), h = im ? w * im.height / im.width : w;
     M.props.push({ kind: 'prop', name, x: (cx + .5) * CELL + (R() - .5) * 18, y: (cy + 1) * CELL - 4, w, h, fade: 1, flip: R() < .5 });
   }
@@ -822,15 +832,17 @@ function buildDungeon(fl) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inMap(x, y)) cov[idx(x, y)] = 1; };
     M.props.forEach(mark);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (!B(x, y) || cov[idx(x, y)] || !nearFloor(x, y) || nearLink(x, y)) continue;
+      if (!B(x, y) || cov[idx(x, y)] || !nearFloor(x, y) || nearLink(x, y) || pil.has(idx(x, y))) continue;
       const name = 'cave-wall-1', im = IMG[name], w = PROPS[name].w * (.6 + R() * .15), h = im ? w * im.height / im.width : w;
       const p = { kind: 'prop', name, x: (x + .5) * CELL + (R() - .5) * 10, y: (y + 1) * CELL - 2, w, h, fade: 1, flip: R() < .5 }; M.props.push(p); mark(p);
     }
   }
   // 5) 지역·바닥 장식(해골과 촛불)
-  const zi = ZI['dun' + fl], cells = []; for (let i = 0; i < N; i++) if (!M.block[i]) { M.zid[i] = zi; cells.push(i); }
-  for (let n = 0, t = 0; n < 34 && t < 600; t++) { const c = cells[Math.floor(R() * cells.length)]; if (placeProp('cave-deco', c % W, (c - c % W) / W)) { M.props[M.props.length - 1].flip = R() < .5; n++; } }
-  M.zcells['dun' + fl] = cells.filter(i => !M.block[i]);
+  const zOf = i => boss ? (Math.floor(i / W) <= M.bossDoor.y ? 'dunboss' : 'dun3') : 'dun' + fl, cells = [];
+  for (let i = 0; i < N; i++) if (!M.block[i]) { M.zid[i] = ZI[zOf(i)]; cells.push(i); }
+  if (boss) { for (const [x, y] of [[29, 37], [30, 43], [17, 43]]) { placeProp('cave-deco', x, y, 1); M.props[M.props.length - 1].flip = x > 25; } }
+  else for (let n = 0, t = 0; n < 34 && t < 600; t++) { const c = cells[Math.floor(R() * cells.length)]; if (placeProp('cave-deco', c % W, (c - c % W) / W)) { M.props[M.props.length - 1].flip = R() < .5; n++; } }
+  for (const i of cells) if (!M.block[i]) (M.zcells[zOf(i)] = M.zcells[zOf(i)] || []).push(i);
   // 6) 바닥: 던전 돌바닥 + 벽 자리는 어두운 바위
   M.patterns = { 'tile-cave': IMG['tile-cave'] ? g.createPattern(IMG['tile-cave'], 'repeat') : null };
   const bl = new Float32Array(N); for (let i = 0; i < N; i++) bl[i] = M.block[i];
@@ -842,6 +854,7 @@ function buildDungeon(fl) {
 // 맵 바꾸기 (to: 'out' = 섬으로, 숫자 = 던전 층). 돌아오면 그 층 몬스터·물건은 그대로
 function swapMap(to) {
   const from = M.dun || 'out';
+  if (M.dun === 3) bossReset();
   M.occ[idx(player.x, player.y)] = 0; M.units = units.filter(u => u !== player); M.drops = drops; M.mini = miniBase;
   if (!M.dun) WORLD_M = M;
   if (to === 'out') M = WORLD_M; else M = DUN[to] || (DUN[to] = buildDungeon(to));
@@ -849,6 +862,7 @@ function swapMap(to) {
   if (M.mini) miniBase = M.mini; else buildMini();
   chunkCache.clear(); chunkJob = null; bigBase = null;
   units.push(player);
+  if (M.dun) for (const id in M.zcells) { const z = ZONE[id]; if (!z || !z.count) continue; let n = units.filter(u => u.kind === 'mon' && u.zone === z && !u.dying).length; for (let t = 0; n < z.count && t < z.count * 2; t++) if (spawnMonster(z)) n++; }   // 층에 들어오면 몬스터를 다시 채워요
   let spot;
   if (to === 'out') spot = findFree(M.dungeon[0], M.dungeon[1] + 3, 6);
   else { const l = M.links.find(q2 => q2.to === from) || M.links[0]; spot = findFree(l.ax, l.ay, 6); }
@@ -1263,6 +1277,7 @@ function doHit(m, type, mult = 1) {
   if (r.miss) { addNum(mx, my - 10, '빗나감', 'miss'); SND.miss(); fx.push({ k: 'whiff', x: mx - dir * 10, y: my, dir, t: 0, d: .18 }); return; }
   if (r.block) { addNum(mx, my - 10, '막음', 'block'); SND.block(); fx.push({ k: 'spark', x: mx - dir * 14, y: my, t: 0, d: .2, n: 5, col: '#bfe6ff' }); m.flash = .05; freeze = Math.max(freeze, .03); return; }
   if (m.d.undead && setCount('jeo') >= 5) r.dmg = Math.ceil(r.dmg * 1.2);   // 저승 세트 5개: 언데드에게 데미지 +20%
+  if (m.d.boss && bossAddsAlive()) r.dmg = Math.max(1, Math.ceil(r.dmg * .5));   // 부하가 있으면 대왕은 절반만 아파요
   m.hp -= r.dmg;
   const kill = m.hp <= 0;
   // 타격감: 히트 스톱 + 흔들림 + 번쩍임 + 밀림 + 찌그러짐 + 이펙트 + 숫자 + 소리
@@ -1285,14 +1300,16 @@ function killMonster(m) {
   gainExp(m.d.exp);
   log(`<b>${josa(m.d.name, '을를')}</b> 쓰러뜨렸어요 <span class="dim">경험치 +${m.d.exp}</span>`);
   dropLoot(m);
+  if (m.d.pool) fx.push({ k: 'pool', x: m.px, y: m.py + CELL * .3, cx: m.x, cy: m.y, t: 0, d: 6, tick: 0 });   // 독버섯: 밟으면 아픈 독 웅덩이
   const z = m.zone;
   if (m.d.rare) { banner(`${josa(m.d.name, '을를')} 잡았어요!`); SND.coin(); }
-  if (m.d.boss) { z.bossAlive = false; z.bossTimer = BOSS_AGAIN; banner(`${josa(m.d.name, '을를')} 물리쳤어요!`); }
+  if (m.d.boss && M.dun) { M.bossT = BOSS_AGAIN_DUN; banner(`${josa(m.d.name, '을를')} 물리쳤어요!<small>문이 열렸어요</small>`, 2.6); for (const u of units) if (u.add && !u.dying) u.angry = true; }
+  else if (m.d.boss) { z.bossAlive = false; z.bossTimer = BOSS_AGAIN; banner(`${josa(m.d.name, '을를')} 물리쳤어요!`); }
   else { const w = M; setTimeout(() => { if (M === w && units.filter(u => u.kind === 'mon' && u.zone === z && !u.d.boss && !u.dying).length < z.count) spawnMonster(z); }, 5000 + Math.random() * 4000); }
 }
 function dropLoot(m) {
   const dr = m.zone.drop, bag = [];
-  const c = m.d.boss ? rnd(dr.coin[0] * 20, dr.coin[1] * 20) : m.d.rare ? rnd(dr.coin[0] * RARE.coin, dr.coin[1] * RARE.coin) : (Math.random() < .7 ? rnd(dr.coin[0], dr.coin[1]) : 0);
+  const c = m.d.boss ? rnd(dr.coin[0] * (M.dun ? 40 : 20), dr.coin[1] * (M.dun ? 40 : 20)) : m.d.rare ? rnd(dr.coin[0] * RARE.coin, dr.coin[1] * RARE.coin) : (Math.random() < .7 ? rnd(dr.coin[0], dr.coin[1]) : 0);
   const rm = m.d.rare ? RARE.drop : 1;   // 황금 몬스터는 부적·방어구 확률이 크게 올라가요
   if (c) bag.push({ coin: c });
   const tier = m.zone.tier;
@@ -1302,7 +1319,7 @@ function dropLoot(m) {
     bag.push(gearOf());
     if (dr.bossWpn && Math.random() < dr.bossWpn) bag.push(wpnOf());
     if (Math.random() < ACC_DROP) { const pool = Object.keys(ACCS); if (pool.length) bag.push({ item: { g: 'c', k: pool[rnd(0, pool.length - 1)], en: 0 }, rare: 1 }); }
-    const n = rnd(3, 5); for (let i = 0; i < n; i++) bag.push({ item: { i: Math.random() < 1 / 3 ? 'wscroll' : 'ascroll', n: 1 }, rare: 1 });
+    const n = M.dun ? rnd(6, 10) : rnd(3, 5); for (let i = 0; i < n; i++) bag.push({ item: { i: Math.random() < 1 / 3 ? 'wscroll' : 'ascroll', n: 1 }, rare: 1 });
   } else {
     if (Math.random() < dr.w * rm) bag.push({ item: { i: 'wscroll', n: 1 }, rare: 1 });
     if (Math.random() < dr.a * rm) bag.push({ item: { i: 'ascroll', n: 1 }, rare: 1 });
@@ -1370,11 +1387,19 @@ function monThink(m, dt) {
   if (dist > ACTIVE_R) { m.angry = false; return; }   // 멀리 있는 몬스터는 쉬어요
   m.planT = (m.planT || 0) - dt;
   if (!dead && !curZone.town && (m.angry || (d.aggro && dist <= 4))) {
+    if (!m.angry && d.pack) for (const u of units) if (u.kind === 'mon' && u.d.pack && !u.dying && cheb(u.x, u.y, m.x, m.y) <= 6) u.angry = true;   // 늑대는 무리로 덤벼요
     m.angry = true;
+    if (d.boss && M.dun && bossThink(m, dt)) return;
+    if (d.heal) { m.healT = (m.healT ?? 3) - dt; if (m.healT <= 0) { m.healT = 5; const f = units.find(u => u.kind === 'mon' && u !== m && !u.dying && !u.d.boss && u.hp < u.d.hp * .8 && cheb(u.x, u.y, m.x, m.y) <= 5); if (f) { const h = Math.round(f.d.hp * .15); f.hp = Math.min(f.d.hp, f.hp + h); addNum(f.px, f.py - f.d.h, '+' + h, 'heal'); fx.push({ k: 'mheal', x: f.px, y: f.py, t: 0, d: .8 }); } } }
+    if (d.cast && dist <= d.cast && dist > 1 && arrowLOS(m.x, m.y, player.x, player.y)) {   // 주술 도깨비: 떨어져서 불꽃을 쏴요
+      m.glide = null;
+      if (m.atkT <= 0) { faceTo(m, player); m.atkT = 2; monCast(m); }
+      return;
+    }
     if (dist > 12) { m.angry = false; m.glide = null; }   // 싸움이 붙으면 구역을 넘어서라도 쫓아오고, 12칸 넘게 떨어져야 포기해요
     else if (fightDist(player.x, player.y, m) <= gapOf(m)) {
       m.glide = null;
-      if (m.atkT <= 0) { faceTo(m, player); monAttack(m); m.atkT = d.boss ? 1.5 : 1.3; }
+      if (m.atkT <= 0) { faceTo(m, player); monAttack(m); m.atkT = d.boss ? (m.ph === 3 ? 1 : 1.5) : d.slowHit ? 2 : 1.3; }
     } else if (m.planT <= 0 || !m.moving) { m.planT = .35 + Math.random() * .2; planGlide(m, player.x, player.y, d.boss ? (x, y) => fightDist(player.x, player.y, m, x, y) <= 2 : 1); }
     return;
   }
@@ -1386,6 +1411,136 @@ function monThink(m, dt) {
     const tx = m.px + Math.cos(a) * r * CELL, ty = m.py + Math.sin(a) * r * CELL, cx = Math.floor(tx / CELL), cy = Math.floor(ty / CELL);
     if (cheb(cx, cy, m.home[0], m.home[1]) <= 5 && losClear(m, m.px, m.py, tx, ty)) m.glide = [[tx, ty]];
   }
+}
+function monCast(m) {   // 날아가는 불꽃 (0.45초 뒤 맞아요)
+  const sx = m.px, sy = m.py - m.d.h * .7;
+  fx.push({ k: 'fireball', sx, sy, tx: player.px, ty: player.py - 30, t: 0, d: .45 });
+  setTimeout(() => {
+    if (dead || m.dying || !units.includes(m)) return;
+    const r = rollAttack({ lv: m.d.lv, dmg: m.d.dmg, crit: 0 }, { ac: playerAC(), lv: P.lv });
+    if (r.miss) { addNum(player.px, player.py - 36, '빗나감', 'miss'); return; }
+    hurtPlayer(Math.max(1, r.dmg), 3);
+  }, 450);
+}
+function hurtPlayer(dmg, shk = 2.5) {   // 몬스터 기술·바닥 공격이 캐릭터를 아프게 해요
+  if (dead) return;
+  P.hp -= dmg; hurtT = .18; idleT = 0; fightT = 0; if (isSword()) gainSp(COURAGE.hurt);
+  addNum(player.px, player.py - 36, String(dmg), 'hurt'); SND.hurt();
+  shake.a = Math.max(shake.a, shk); shake.t = .15;
+  $('hurtv').classList.remove('on'); void $('hurtv').offsetWidth; $('hurtv').classList.add('on');
+  if (P.hp <= 0) die();
+  updateHUD();
+}
+/* ================= 뿔바위 대왕 (던전 3층 보스) ================= */
+const BOSS_AGAIN_DUN = 15;   // 쓰러뜨리고 15초 뒤 다시 나와요
+const BSK = {   // 기술: 바닥에 빨간 표시 → 시간이 다 되면 그 자리를 때려요
+  slam:   { d: 1.5, dmg: [60, 80] },
+  charge: { d: 1.2, dmg: [50, 70] },
+  donut:  { d: 1.6, dmg: [70, 90] },
+  rocks:  { d: 1.2, dmg: [40, 55] },
+  quake:  { d: 3,   dmg: [140, 170] },
+};
+function bossAddsAlive() { return units.some(u => u.add && !u.dying); }
+function setPose(m, pose, sec) { m.pose = pose; m.poseT = sec; }
+function spawnBoss() {
+  const z = ZONE.dunboss, d = { ...MONS.hornking }, s = findFree(23, 15, 4);
+  const b = addUnit({ kind: 'mon', type: 'hornking', d, zone: z, x: s[0], y: s[1], hp: d.hp, step: d.step * 1.35, home: [s[0], s[1]], atkT: 0, wander: 3, flash: 0, kx: 0, ky: 0, sq: 0, dmgShow: 0, ph: 1, castT: 4 });
+  return b;
+}
+function setDoor(on) {
+  const D = M.bossDoor; M.doorShut = on;
+  for (let x = D.x0; x <= D.x1; x++) M.block[idx(x, D.y)] = on ? 1 : 0;
+  if (on) {
+    const im = IMG['cave-wall-1'], w = 250, h = im ? w * im.height / im.width : w;
+    M.doorProp = { kind: 'prop', name: 'cave-wall-1', x: (D.x0 + D.x1 + 1) / 2 * CELL, y: (D.y + 1) * CELL + 6, w, h, fade: 1 };
+    M.props.push(M.doorProp); SND.boss(); shake.a = 8; shake.t = .4;
+    banner('문이 바위로 막혔어요!<small>뿔바위 대왕을 쓰러뜨려야 열려요</small>', 2.4);
+  } else if (M.doorProp) { M.props = M.props.filter(p => p !== M.doorProp); M.doorProp = null; }
+}
+function bossFloorTick(dt) {   // 3층: 보스 나오기 + 싸움이 붙으면 문 닫기
+  let b = units.find(u => u.kind === 'mon' && u.d.boss && !u.dying);
+  if (!b) { M.bossT = (M.bossT ?? 0) - dt; if (M.bossT <= 0) b = spawnBoss(); }
+  const shut = !!(b && b.angry && !dead && player.y < M.bossDoor.y - 1);
+  if (shut !== !!M.doorShut) setDoor(shut);
+}
+function bossReset() {   // 층을 떠나면 대왕은 처음 모습으로 (부하는 사라져요)
+  for (const u of units.slice()) if (u.add || (u.kind === 'mon' && u.d.boss)) removeUnit(u);
+  if (M.doorShut) setDoor(false); M.bossT = 0;
+}
+function bossSummon(m) {
+  m.sumT = 45; setPose(m, 'roar', 1.2); SND.boss();
+  banner('바위 도깨비들이 대왕을 지켜요!<small>도깨비가 있는 동안 대왕이 덜 아파요</small>', 2.4);
+  for (let i = 0; i < 4; i++) {
+    const s = findFree(m.x + [-3, 3, -3, 3][i], m.y + [-2, -2, 2, 2][i], 4); if (!s) continue;
+    const d = MONS.rockgob;
+    addUnit({ kind: 'mon', type: 'rockgob', d, zone: ZONE.dunboss, x: s[0], y: s[1], hp: d.hp, step: d.step * 1.35, home: [s[0], s[1]], atkT: 1, wander: 1, flash: 0, kx: 0, ky: 0, sq: 0, dmgShow: 0, angry: true, add: 1 });
+    fx.push({ k: 'boom', x: s[0] * CELL + CELL / 2, y: s[1] * CELL + CELL / 2, r: 1, t: 0, d: .4 });
+  }
+}
+function bossThink(m, dt) {   // 기술을 쓰는 동안은 true (움직이지도, 평타도 안 해요)
+  const pct = m.hp / m.d.hp;
+  if (m.ph === 1 && pct < .7) { m.ph = 2; bossSummon(m); }
+  if (m.ph === 2 && pct < .4) { m.ph = 3; m.quakeT = 6; setPose(m, 'roar', 1.2); SND.boss(); banner('뿔바위 대왕이 화가 났어요!<small>공격이 더 빨라져요</small>', 2.2); }
+  m.fightT = (m.fightT || 0) + dt;
+  if (!m.enraged && m.fightT > 480) { m.enraged = 1; m.d = { ...m.d, dmg: [m.d.dmg[0] * 2, m.d.dmg[1] * 2] }; setPose(m, 'roar', 1.2); SND.boss(); banner('뿔바위 대왕이 미쳐 날뛰어요!<small>8분이 지나 공격이 두 배로 아파요</small>', 2.4); }
+  if (m.ph >= 2 && !bossAddsAlive()) { m.sumT = (m.sumT ?? 45) - dt; if (m.sumT <= 0) bossSummon(m); }
+  if (m.poseT > 0) m.poseT -= dt;
+  if (m.sk) {
+    const s = m.sk; s.t += dt; m.glide = null;
+    if (s.k === 'slam' || s.k === 'donut' || s.k === 'quake') { if (s.t < s.d - .25) { m.pose = 'up'; m.poseT = .3; } }
+    if (s.t >= s.d) { m.sk = null; bossHit(m, s); m.atkT = Math.max(m.atkT, .8); }
+    return true;
+  }
+  if (m.poseT > 0 && m.pose === 'roar') return true;
+  if (m.ph === 3) { m.quakeT -= dt; if (m.quakeT <= 0) { m.quakeT = 28; bossCast(m, 'quake'); return true; } }
+  m.castT -= dt;
+  if (m.castT <= 0 && cheb(m.x, m.y, player.x, player.y) <= 9) {
+    m.castT = [0, 6, 5, 4][m.ph] + Math.random() * 2;
+    const list = m.ph === 1 ? ['slam', 'charge'] : ['slam', 'charge', 'donut', 'rocks'];
+    bossCast(m, list[rnd(0, list.length - 1)]); return true;
+  }
+  return false;
+}
+function bossCast(m, k) {
+  faceTo(m, player); m.glide = null;
+  const s = { k, t: 0, d: BSK[k].d, parts: [] }, warn = o => { const f = { k: 'warn', ground: 1, t: 0, d: s.d, ...o }; fx.push(f); s.parts.push(f); };
+  if (k === 'slam') warn({ shape: 'circle', x: player.px, y: player.py, r: 1.8 });
+  else if (k === 'donut') warn({ shape: 'ring', x: m.px, y: m.py, r: 2.2, r2: 6 });
+  else if (k === 'rocks') {
+    warn({ shape: 'circle', x: player.px, y: player.py, r: .9 });
+    for (let i = 0, t = 0; i < 5 && t < 40; t++) { const x = player.x + rnd(-4, 4), y = player.y + rnd(-4, 4); if (blocked(x, y) || s.parts.some(p => Math.hypot(p.x - (x + .5) * CELL, p.y - (y + .5) * CELL) < CELL * 1.6)) continue; warn({ shape: 'circle', x: (x + .5) * CELL, y: (y + .5) * CELL, r: .9 }); i++; }
+    setPose(m, 'roar', .8);
+  } else if (k === 'charge') {
+    let dx = player.px - m.px, dy = player.py - m.py; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    let n = 0; for (let i = 1; i <= 8; i++) { const cx = Math.floor((m.px + dx * i * CELL) / CELL), cy = Math.floor((m.py + dy * i * CELL) / CELL); if (blocked(cx, cy)) break; n = i; }
+    s.dx = dx; s.dy = dy; s.n = n;
+    warn({ shape: 'line', x: m.px, y: m.py, x2: m.px + dx * n * CELL, y2: m.py + dy * n * CELL, w: 1.6 });
+    setPose(m, 'dash', s.d);
+  } else if (k === 'quake') {
+    warn({ shape: 'quake', x: m.px, y: m.py, r: 13 });
+    SND.boss(); banner('땅이 흔들려요! 기둥 뒤로 숨어요!', 2.8);
+  }
+  m.sk = s;
+}
+function bossHit(m, s) {
+  const pr = player.px, pq = player.py, mult = m.enraged ? 2 : 1;
+  let hit = false;
+  if (s.k === 'charge') {   // 줄을 따라 쾅 돌진
+    const ox = m.x, oy = m.y; let tx = m.x, ty = m.y;
+    for (let i = 1; i <= s.n; i++) { const cx = Math.floor((m.px + s.dx * i * CELL) / CELL), cy = Math.floor((m.py + s.dy * i * CELL) / CELL); if (blocked(cx, cy) || (M.occ[idx(cx, cy)] && M.occ[idx(cx, cy)] !== m.id && M.occ[idx(cx, cy)] !== player.id)) break; if (!M.occ[idx(cx, cy)]) { tx = cx; ty = cy; } }
+    const p = s.parts[0], vx = p.x2 - p.x, vy = p.y2 - p.y, LL = vx * vx + vy * vy || 1, k = clamp(((pr - p.x) * vx + (pq - p.y) * vy) / LL, 0, 1);
+    hit = Math.hypot(pr - (p.x + vx * k), pq - (p.y + vy * k)) <= p.w * CELL / 2 + 8;
+    if (tx !== ox || ty !== oy) { M.occ[idx(ox, oy)] = 0; m.x = tx; m.y = ty; M.occ[idx(tx, ty)] = m.id; m.mv = { fx: m.px, fy: m.py, t: 0, dur: .22 }; }
+    setPose(m, 'dash', .5);
+  } else if (s.k === 'quake') hit = arrowLOS(m.x, m.y, player.x, player.y);
+  else for (const p of s.parts) {
+    const dd = Math.hypot(pr - p.x, pq - p.y) / CELL;
+    if (p.shape === 'ring' ? dd >= p.r - .15 && dd <= p.r2 + .15 : dd <= p.r + .15) hit = true;
+  }
+  if (s.k !== 'charge') setPose(m, 'slam', .6);
+  for (const p of s.parts) if (p.shape !== 'line') fx.push({ k: 'boom', x: p.x, y: p.y, r: p.shape === 'quake' ? 6 : p.r2 || p.r, t: 0, d: .45 });
+  shake.a = Math.max(shake.a, s.k === 'quake' ? 14 : 8); shake.t = s.k === 'quake' ? .6 : .3; SND.hit('club', true);
+  if (hit) hurtPlayer(rnd(BSK[s.k].dmg[0], BSK[s.k].dmg[1]) * mult, 7);
 }
 function monAttack(m) {
   m.lunge = .2;
@@ -1964,13 +2119,14 @@ function drawMon(m) {
   const d = m.d; let x = m.px + m.kx + (m.ox || 0), y = m.py + CELL * .32 + m.ky + (m.oy || 0);
   if (m.lunge > 0) x += m.face * 5 * Math.sin((1 - m.lunge / .2) * Math.PI);
   shadow(x, y, d.h * .3);
-  const fr = 'm-' + m.type + '-' + ((m.moving ? m.walk : Math.floor(performance.now() / 600 + m.id)) % 2);
+  const pose = m.poseT > 0 && m.pose && !m.dying;
+  const fr = pose ? 'm-hornking-' + m.pose : 'm-' + m.type + '-' + ((m.moving ? m.walk : Math.floor(performance.now() / 600 + m.id)) % 2);
   const bob = m.moving ? 0 : Math.sin(performance.now() / 300 + m.id) * 1.5;
   const sq = m.sq;
   const opts = { flash: m.flash, sx: 1 + .14 * sq, sy: 1 - .12 * sq, gold: d.rare };
   if (d.rare && !m.dying) { const t = performance.now() / 400 + m.id; g.save(); g.globalAlpha = .5 + .25 * Math.sin(t); g.fillStyle = '#ffd84a'; g.beginPath(); g.ellipse(x, y, d.h * .55, d.h * .2, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
   if (m.dying) { const k = m.dying / .55; opts.rot = m.face * -1.4 * Math.min(1, k * 1.6); opts.alpha = k > .5 ? (Math.floor(k * 14) % 2 ? .25 : .9) : 1; }
-  drawSprite(fr, x, y + bob, d.h, m.face < 0, opts);
+  drawSprite(fr, x, y + bob, d.h * (pose ? 1.08 : 1), m.face < 0, opts);
   if (!m.dying && (m === tgt || m.dmgShow > 0 || d.boss || d.rare) && m.hp < d.hp) {
     const bw = d.boss ? 64 : 34, bx = x - bw / 2, by = y - d.h - 12;
     g.fillStyle = 'rgba(20,14,30,.75)'; g.fillRect(bx - 2, by - 2, bw + 4, 9);
@@ -2016,6 +2172,22 @@ function drawFx(f) {
   const k = f.t / f.d;
   g.save();
   switch (f.k) {
+    case 'warn': {   // 보스 기술 바닥 표시: 빨간 테두리 + 안쪽이 점점 차올라요
+      const R = (f.r || 0) * CELL, pulse = .5 + .5 * Math.sin(f.t * 14);
+      g.fillStyle = 'rgba(255,40,30,.22)'; g.strokeStyle = `rgba(255,${90 + pulse * 80},60,.95)`; g.lineWidth = 4;
+      if (f.shape === 'circle') { g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,60,30,.35)'; g.beginPath(); g.arc(f.x, f.y, R * k, 0, Math.PI * 2); g.fill(); }
+      else if (f.shape === 'ring') { const R2 = f.r2 * CELL; g.beginPath(); g.arc(f.x, f.y, R2, 0, Math.PI * 2); g.arc(f.x, f.y, R, 0, Math.PI * 2, true); g.fill('evenodd'); g.beginPath(); g.arc(f.x, f.y, R2, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = 'rgba(255,60,30,.35)'; g.beginPath(); g.arc(f.x, f.y, R + (R2 - R) * k, 0, Math.PI * 2); g.arc(f.x, f.y, R, 0, Math.PI * 2, true); g.fill('evenodd'); }
+      else if (f.shape === 'line') { const a = Math.atan2(f.y2 - f.y, f.x2 - f.x), L = Math.hypot(f.x2 - f.x, f.y2 - f.y), w = f.w * CELL; g.translate(f.x, f.y); g.rotate(a); g.fillRect(0, -w / 2, L, w); g.strokeRect(0, -w / 2, L, w); g.fillStyle = 'rgba(255,60,30,.35)'; g.fillRect(0, -w / 2, L * k, w); }
+      else if (f.shape === 'quake') { g.globalAlpha = .12 + pulse * .12; g.fillStyle = '#ff3020'; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'boom': {   // 쾅! 퍼지는 충격파와 돌 조각
+      const R = f.r * CELL * (.6 + k * .5); g.globalAlpha = 1 - k;
+      g.strokeStyle = '#ffb070'; g.lineWidth = 10 * (1 - k) + 2; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#6a5560'; for (let i = 0; i < 8; i++) { const a = i * .785 + f.r, rr = R * (.4 + .6 * k); g.fillRect(f.x + Math.cos(a) * rr - 4, f.y + Math.sin(a) * rr * .8 - 4 - Math.sin(k * Math.PI) * 30, 8, 8); }
+      break;
+    }
     case 'dagger': {   // 빠른 베기 선 두 줄
       g.strokeStyle = f.crit ? '#ffe46b' : '#fff'; g.lineCap = 'round';
       for (let i = 0; i < 2; i++) {
@@ -2112,6 +2284,22 @@ function drawFx(f) {
       g.globalAlpha = (1 - k) * .6; g.strokeStyle = '#dfe8ff'; g.lineWidth = 3;
       g.beginPath(); g.arc(f.x, f.y, 24 + k * 10, -1.2, 1.2); g.stroke(); break;
     }
+    case 'pool': {   // 보라 독 웅덩이 (보글보글)
+      const a = Math.min(1, f.t / .3) * Math.min(1, (f.d - f.t) / .8), tt = performance.now() / 300;
+      g.globalAlpha = .55 * a; g.fillStyle = '#9b3fd0'; g.beginPath(); g.ellipse(f.x, f.y, CELL * 1.45, CELL * .62, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = .5 * a; g.fillStyle = '#d58bff'; for (let i = 0; i < 4; i++) { const ox = Math.sin(tt + i * 2.1) * CELL * .9, oy = Math.cos(tt * .8 + i) * CELL * .3; g.beginPath(); g.arc(f.x + ox, f.y + oy, 4 + 2 * Math.sin(tt * 2 + i), 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'fireball': {
+      const x = f.sx + (f.tx - f.sx) * k, y = f.sy + (f.ty - f.sy) * k - Math.sin(k * Math.PI) * 30;
+      const gr = g.createRadialGradient(x, y, 0, x, y, 16); gr.addColorStop(0, '#fff0ff'); gr.addColorStop(.4, '#c35cff'); gr.addColorStop(1, 'rgba(120,20,200,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, 16, 0, Math.PI * 2); g.fill();
+      break;
+    }
+    case 'mheal': {
+      g.globalAlpha = 1 - k; g.strokeStyle = '#7dff9a'; g.lineWidth = 3; g.beginPath(); g.ellipse(f.x, f.y + CELL * .3, 20 + k * 20, 8 + k * 8, 0, 0, Math.PI * 2); g.stroke();
+      break;
+    }
     case 'pillar': {
       const a = k < .1 ? k / .1 : 1 - (k - .1) / .9;
       const gr = g.createLinearGradient(0, f.y - 160, 0, f.y);
@@ -2175,6 +2363,7 @@ function render() {
   const pk = player.py + CELL * .32;
   for (const e of list) { const o = e[1]; if (o.kind === 'mon' && o.d.boss && cheb(o.x, o.y, player.x, player.y) <= 5) e[0] = Math.min(e[0], pk - 1); }
   list.sort((a, b) => a[0] - b[0]);
+  for (const f of fx) if (f.ground) drawFx(f);   // 바닥 경고 표시는 캐릭터보다 아래에
   for (const [, o] of list) {
     if (o.kind === 'prop') drawProp(o);
     else if (o.kind === 'player') drawPlayer();
@@ -2188,7 +2377,7 @@ function render() {
     for (const l of M.links) nameTag(l.label, l.px, l.py, '#ffb4a8');
   } else if (M.dunTag) nameTag('뿔바위 던전', M.dunTag[0], M.dunTag[1], '#ffb4a8');
   for (const s of shots) drawShot(s);
-  for (const f of fx) drawFx(f);
+  for (const f of fx) if (!f.ground) drawFx(f);
   if (rushT > 0 && !dead) {   // 기합 중: 발밑에 붉은 기운 + 위로 솟는 불티
     const t = performance.now() / 1000, [x, y] = playerFeet();
     g.save(); g.globalAlpha = .35 + Math.sin(t * 8) * .1; g.fillStyle = '#ff5a1f'; g.beginPath(); g.ellipse(x, y, 34, 14, 0, 0, Math.PI * 2); g.fill();
@@ -2477,6 +2666,7 @@ function update(dt) {
   // 효과
   updateShots(dt);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.d);
+  for (const f of fx) if (f.k === 'pool' && !dead) { f.tick -= dt; if (f.tick <= 0 && cheb(player.x, player.y, f.cx, f.cy) <= 1) { f.tick = .6; hurtPlayer(rnd(6, 10), 1); } }
   for (const n of nums) n.t += dt; nums = nums.filter(n => n.t < .9);
   for (const d of drops) d.t += dt; drops = drops.filter(d => d.t < d.life); autoLoot();
   // 마우스 아래 몬스터
@@ -2497,6 +2687,7 @@ function update(dt) {
   checkNpcWin();
   // 사냥 시간·우두머리
   if (!dead) { setZone(zoneAt(player.x, player.y)); checkLinks(); }
+  if (M.dun === 3) bossFloorTick(dt);
   const Z = curZone;
   if (!Z.town && !dead) {
     if (isAdmin()) P.hunt = Math.max(P.hunt, HUNT_MS);
@@ -2861,4 +3052,4 @@ bindUI();
 loadImages().then(() => { document.body.classList.add('ready'); });
 setTimeout(pullCloud, 600);
 requestAnimationFrame(frame);
-window.__rpg = { get fx() { return fx; }, screenPos() { return [(player.px - cam.x) * zoom + VW / 2, (player.py - cam.y) * zoom + VH / 2]; }, get P() { return P; }, get M() { return M; }, get units() { return units; }, get player() { return player; }, get zone() { return curZone; }, enterWorld, teleport, talk, warpTo, goRegion, spawnMonster, gainExp, giveItem, rollAttack, playerAttacker, playerAC, w2s(x, y) { return [(x - cam.x) * zoom + VW / 2, (y - cam.y) * zoom + VH / 2]; }, get tgt() { return tgt; }, set tgt(v) { tgt = v; }, set auto(v) { auto = v; } };
+window.__rpg = { get fx() { return fx; }, screenPos() { return [(player.px - cam.x) * zoom + VW / 2, (player.py - cam.y) * zoom + VH / 2]; }, get P() { return P; }, get M() { return M; }, get units() { return units; }, get player() { return player; }, get zone() { return curZone; }, enterWorld, teleport, talk, warpTo, goRegion, spawnMonster, swapMap, killMonster, gainExp, giveItem, rollAttack, playerAttacker, playerAC, w2s(x, y) { return [(x - cam.x) * zoom + VW / 2, (y - cam.y) * zoom + VH / 2]; }, get tgt() { return tgt; }, set tgt(v) { tgt = v; }, set auto(v) { auto = v; } };

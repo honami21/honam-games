@@ -109,6 +109,14 @@ const MONS = {
   mongdal: { name: '몽달귀신',      lv: 22, hp: 200,  ac: -5, dmg: [11, 17], exp: 40,   h: 42,  aggro: 1, undead: 1, step: .5 },
   skel:    { name: '해골 병사',     lv: 24, hp: 240,  ac: -7, dmg: [13, 19], exp: 48,   h: 42,  aggro: 1, undead: 1, step: .5 },
   reaper:  { name: '저승사자',      lv: 28, hp: 4000, ac: -9, dmg: [20, 28], exp: 2500, h: 80, aggro: 1, step: .55, boss: 1, undead: 1 },
+  // 뿔바위 던전 (2026-12-01): 1층 박쥐·바위 도깨비·독버섯, 2층 골렘·그림자 늑대·주술 도깨비
+  cbat:    { name: '동굴 박쥐',     lv: 26, hp: 300,  ac: -6,  dmg: [16, 22], exp: 60,  h: 40, aggro: 1, step: .32 },
+  rockgob: { name: '바위 도깨비',   lv: 27, hp: 450,  ac: -12, dmg: [20, 26], exp: 85,  h: 48, aggro: 1, step: .62 },
+  shroom:  { name: '독버섯 정령',   lv: 26, hp: 350,  ac: -7,  dmg: [18, 24], exp: 70,  h: 40, aggro: 1, step: .5, pool: 1 },    // 죽으면 독 웅덩이
+  golem:   { name: '뿔바위 골렘',   lv: 29, hp: 650,  ac: -10, dmg: [28, 38], exp: 120, h: 66, aggro: 1, step: .68, slowHit: 1 }, // 느리지만 한 방이 셈
+  swolf:   { name: '그림자 늑대',   lv: 28, hp: 450,  ac: -8,  dmg: [22, 30], exp: 85,  h: 42, aggro: 1, step: .34, pack: 1 },   // 한 마리가 덤비면 둘레 늑대도 같이
+  shaman:  { name: '주술 도깨비',   lv: 30, hp: 400,  ac: -7,  dmg: [24, 32], exp: 90,  h: 48, aggro: 1, step: .5, cast: 4, heal: 1 }, // 4칸 밖에서 불꽃, 동료 고치기
+  hornking:{ name: '뿔바위 대왕',   lv: 35, hp: 25000, ac: -14, dmg: [30, 42], exp: 12000, h: 135, aggro: 1, step: .55, boss: 1 },
   general: { name: '대나무 장군',   lv: 22, hp: 2500, ac: -6, dmg: [15, 22], exp: 1500, h: 73, aggro: 1, step: .55, boss: 1 },
 };
 
@@ -130,8 +138,12 @@ const ZONES = [
     mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .015, a: .02, gear: .015, wpn: .01, bossWpn: 1, coin: [6, 11] } },   // 저승 방어구 1.5%·무기 1%, 저승사자는 둘 다 꼭 (2026-11-30 사용자)
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
-  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1 },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵)
-  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2 },
+  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1, count: 150,
+    mons: [['cbat', 4], ['rockgob', 3], ['shroom', 3]], drop: { w: .02, a: .026, gear: .01, wpn: .006, coin: [8, 13] } },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵)
+  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2, count: 140,
+    mons: [['golem', 3], ['swolf', 4], ['shaman', 3]], drop: { w: .024, a: .03, gear: .012, wpn: .008, coin: [10, 16] } },
+  { id: 'dun3', name: '던전 쉼터', lv: '', tile: 'tile-cave', tier: 3, dun: 3 },   // 보스방 앞, 몬스터가 오지 않아요
+  { id: 'dunboss', name: '뿔바위 대왕의 방', lv: '30~', tile: 'tile-cave', tier: 3, dun: 3, drop: { w: .02, a: .026, gear: 0, coin: [12, 18] } },
 ];
 const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
 // 산맥 등줄기, 고갯길, 던전 입구 (비율)
