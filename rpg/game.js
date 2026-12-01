@@ -620,8 +620,8 @@ function buildWorld() {
   const RN = cy - 3, RS = cy + 5;   // 건물 밑동 줄
   placeProp(TOWN_ART.shop, cx - 6, RN, 1);
   M.npcs.push({ kind: 'npc', role: 'shop', name: '꽃분 할머니', job: '잡화', img: 'npc-shop', x: cx - 6, y: RN + 1, h: 112 * UK });
-  placeProp('t-board', cx - 3, RN - 1, 1);
-  M.npcs.push({ kind: 'npc', role: 'board', name: '마을 게시판', hide: 1, x: cx - 3, y: RN - 1, h: 80, prop: M.props[M.props.length - 1] });
+  placeProp('t-board', cx, cy, 1);   // 게시판은 마을 정가운데 (2026-12-01 사용자)
+  M.npcs.push({ kind: 'npc', role: 'board', name: '마을 게시판', hide: 1, x: cx, y: cy, h: 80, prop: M.props[M.props.length - 1] });
   placeProp('t-portal', cx + 3, RN - 1, 1);
   M.npcs.push({ kind: 'npc', role: 'guide', name: '순간이동 문', hide: 1, x: cx + 3, y: RN - 1, h: 120, prop: M.props[M.props.length - 1] });
   placeProp('t-forge', cx + 6, RN, 1);
