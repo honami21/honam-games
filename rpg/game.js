@@ -1752,7 +1752,7 @@ function playerFrame() {
 }
 // 캐릭터 아이디: Lv1~9 흰색 → 10~29 점점 파랗게 → 30 완전 파랑, 35·40·45·50에 문장(동·은·금·빛나는 금)
 const NAME_BLUE = [47, 107, 255];
-const GLOW_COL = ['#7fd8ff', '#6dff8e', '#ff6ad5', '#ffd23e'];   // 무기 강화 빛: +7 하늘 · +8 초록 · +9 분홍 · +10 금
+const GLOW_COL = ['#5dff7a', '#4aa8ff', '#ff4a4a', '#ffd23e'];   // 무기 강화 빛: +7 초록 · +8 파랑 · +9 빨강 · +10 금 (2026-12-01 사용자)
 function nameColor(lv) {
   if (lv < 10) return '#ffffff';
   const t = Math.min(1, (lv - 9) / 21), a = [215, 236, 255];
