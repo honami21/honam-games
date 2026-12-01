@@ -627,13 +627,12 @@ function buildWorld() {
   M.npcs.push({ kind: 'npc', role: 'shop', name: '꽃분 할머니', job: '잡화', img: 'npc-shop', x: cx - 6, y: RN + 1, h: 112 * UK });
   placeProp('t-board', cx, cy, 1);   // 게시판은 마을 정가운데 (2026-12-01 사용자)
   M.npcs.push({ kind: 'npc', role: 'board', name: '마을 게시판', hide: 1, x: cx, y: cy, h: 80, prop: M.props[M.props.length - 1] });
-  placeProp('t-portal', cx + 3, RN - 1, 1);
-  M.npcs.push({ kind: 'npc', role: 'guide', name: '순간이동 문', hide: 1, x: cx + 3, y: RN - 1, h: 120, prop: M.props[M.props.length - 1] });
+  placeProp('t-portal', cx + 6, RS, 1);   // 순간이동 문은 예전 우물 자리 (2026-12-01 사용자)
+  M.npcs.push({ kind: 'npc', role: 'guide', name: '순간이동 문', hide: 1, x: cx + 6, y: RS, h: 120, prop: M.props[M.props.length - 1] });
   placeProp('t-forge', cx + 6, RN, 1);
   M.npcs.push({ kind: 'npc', role: 'smith', name: '쇠돌 아저씨', job: '대장간', img: 'npc-smith', x: cx + 7, y: RN + 1, h: 135 * UK, flip: 1 });
   placeProp(TOWN_ART.store, cx - 6, RS, 1);
   M.npcs.push({ kind: 'npc', role: 'store', name: '복덩 할아버지', job: '창고', img: TOWN_ART.keeper, x: cx - 3, y: RS - 1, h: 130 * UK });
-  placeProp('t-well-f', cx + 6, RS, 1); placeProp('t-jars-f', cx - 8, cy + 2, 1); placeProp('t-jars-f', cx + 8, cy + 2, 1);
   // 마을 문 장승 (길이 마을 밖으로 나가는 곳 양옆)
   buildTownWall(cx, cy);
   // 9) 사냥터 우두머리 + 갈림길 이정표 (마을로 돌아올 땐 마을 귀환 주문서)
@@ -1966,7 +1965,7 @@ function goRegion(id) {
     P.hunt = HUNT_MS; log('1포인트를 써서 사냥 시간 10분을 받았어요', 'sys');
   }
   closeWin('guide', true); SND.warp();
-  warpFade(() => { curZone = null; teleport(id); save(true); });
+  warpFade(() => { curZone = null; if (ZONE[id].dun) { if (M.dun) swapMap('out'); swapMap(ZONE[id].dun); } else teleport(id); save(true); });   // 던전은 1층 입구로
 }
 function warpFade(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 60); }, 260); }
 function goTown(msg) { if (inTown()) return; warpFade(() => { teleport('town'); if (msg) banner(msg, 2); save(true); }); }
