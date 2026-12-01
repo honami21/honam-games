@@ -130,6 +130,8 @@ const ZONES = [
     mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .015, a: .02, gear: .015, wpn: .01, bossWpn: 1, coin: [6, 11] } },   // 저승 방어구 1.5%·무기 1%, 저승사자는 둘 다 꼭 (2026-11-30 사용자)
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
+  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1 },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵)
+  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2 },
 ];
 const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
 // 산맥 등줄기, 고갯길, 던전 입구 (비율)
@@ -173,6 +175,7 @@ const PROPS = {
   'c-cave': { w: 190, fw: 3, fh: 1 }, 'c-drift': { w: 72, fw: 2, fh: 1 },
   'l-bridge': { w: 250, fw: 0, fh: 0, flat: 1 }, 'l-bridge2': { w: 300, fw: 0, fh: 0, flat: 1 }, 'mt-peak1': { w: 300, fw: 4, fh: 2 }, 'mt-peak2': { w: 300, fw: 4, fh: 1 }, 'mt-cliff': { w: 250, fw: 4, fh: 1 }, 'mt-pass': { w: 330, fw: 0, fh: 0 }, 'mt-dungeon': { w: 250, fw: 4, fh: 2 }, 'l-cliff': { w: 170, fw: 3, fh: 1 }, 'l-wall': { w: 84, fw: 2, fh: 1 },
   'l-sign': { w: 44, fw: 1, fh: 1 }, 'l-stones': { w: 215, fw: 0, fh: 0, flat: 1 }, 'l-pine': { w: 170, fw: 2, fh: 1, sx: 0.82 },
+  'cave-wall-1': { w: 210, fw: 0, fh: 0 }, 'cave-wall-2': { w: 118, fw: 0, fh: 0 }, 'cave-deco': { w: 96, fw: 2, fh: 1 }, 'cave-stairs': { w: 210, fw: 0, fh: 0 },   // 던전
   'l-pavilion': { w: 200, fw: 3, fh: 2 }, 'l-reed': { w: 58, fw: 1, fh: 1, sx: 0.7 },
 };
 
