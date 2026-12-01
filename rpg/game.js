@@ -2364,7 +2364,7 @@ function drawBig() {
   // 지역 이름
   x.font = `600 ${Math.round(W / 46)}px "Gowun Dodum",sans-serif`; x.textAlign = 'center'; x.lineWidth = 4; x.lineJoin = 'round';
   for (const z of ZONES) {
-    if (z.id === 'beach') continue; const cs = M.zcells[z.id]; if (!cs || !cs.length) continue;
+    if (z.id === 'beach' || M.dun) continue; const cs = M.zcells[z.id]; if (!cs || !cs.length) continue;
     let sx = 0, sy = 0; for (const i of cs) { sx += i % M.w; sy += Math.floor(i / M.w); }
     let lx = sx / cs.length, ly = sy / cs.length; if (z.at) [lx, ly] = [z.at[0] * M.w, z.at[1] * M.h - 6]; if (z.town) ly -= 10;
     const nm = z.name.replace('도깨비섬 ', ''), fs = Math.round(W / 46), tw = x.measureText(nm).width, bx = lx * sc - tw / 2 - fs * .5, by = ly * sc - fs * 1.05, bw = tw + fs, bh = fs * 1.45;
