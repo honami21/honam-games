@@ -1845,8 +1845,10 @@ function sortKey(it) {
   const d = GDEF(it), g = { w: 1, a: 2, c: 3 }[it.g] || 4;
   return [g, it.g === 'a' ? SLOTS.indexOf(d.slot) : it.g === 'c' ? (d.slot === 'neck' ? 0 : d.slot === 'ring' ? 1 : 2) : 0, -(d.tier || 0), -(it.en || 0)];
 }
+const bySort = (a, b) => { const x = sortKey(a), y = sortKey(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+function sortStore() { if (!STORE) return; STORE.items.sort(bySort); SND.ui(); dirty = true; save(); renderStore(); }   // 창고도 가방과 같은 순서로 정렬
 function sortInv() {
-  P.inv.sort((a, b) => { const x = sortKey(a), y = sortKey(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+  P.inv.sort(bySort);
   SND.ui(); dirty = true; renderInv();
 }
 function renderInv() {
@@ -2936,6 +2938,7 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
   });
   // 상점
   $('inv-sort').addEventListener('click', e => { e.stopPropagation(); sortInv(); });
+  $('store-sort').addEventListener('click', e => { e.stopPropagation(); sortStore(); });
   $('inv-pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); invPage = +b.dataset.pg; SND.ui(); renderInv(); });
   document.querySelectorAll('#w-shop .tab').forEach(b => b.addEventListener('click', () => { shopTab = b.dataset.tab; sellArm = -1; renderShop(); }));
   $('shop-list').addEventListener('click', e => {
