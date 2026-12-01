@@ -569,7 +569,10 @@ function buildWorld() {
   { const [qx, qy] = [Math.round(pX), Math.round(pY)];
     // 고갯길 그림은 넣지 않아요 (산을 빈틈없이 채운 뒤로 혼자 떠 보여서)
     const [dx0, dy0] = F(ISLE.dungeon); let ddx = Math.round(dx0), ddy = Math.round(dy0); while (ddx > 0 && mtnCore[idx(ddx - 1, ddy)]) ddx--;   // 산 서쪽 비탈
-    placeProp('mt-dungeon', ddx + 1, ddy, 1); M.dungeon = [ddx - 1, ddy + 1]; keepClear(ddx - 3, ddy - 1, ddx + 1, ddy + 3);
+    // 입구를 산 안쪽으로 4칸 넣고, 앞쪽은 골짜기처럼 파서 걸어 들어가게 해요 (둘레는 산이 감싸요)
+    const IN = 4; for (let y = ddy - 1; y <= ddy + 3; y++) for (let x = ddx - 1; x <= ddx + IN - 1; x++) if (inMap(x, y)) { const i = idx(x, y); mtnCore[i] = 0; M.block[i] = 0; }
+    ddx += IN;
+    placeProp('mt-dungeon', ddx + 1, ddy, 1); M.dungeon = [ddx - 1, ddy + 1]; keepClear(ddx - IN - 1, ddy - 1, ddx + 1, ddy + 3);
     const spots = []; for (let y = 1, ry = 0; y < H - 1; y += 3, ry++) for (let x = 1 + (ry % 2) * 2; x < W - 1; x += 4) { const i = idx(x, y); if (mtnCore[i] && !M.road[i] && !M.water[i] && !M.keep[i]) spots.push([x + Math.round((R() - .5) * 2), y]); }
     for (const [x, y] of spots) { const e = segD(x, y, ridge); placeProp(e < 7 ? (R() < .55 ? 'mt-peak1' : 'mt-peak2') : (R() < .5 ? 'mt-peak2' : 'mt-cliff'), x, y, 1); }
     // 못 지나가는 산 칸은 모두 산 그림으로 덮여야 해요 (빈 땅처럼 보이는데 막힌 곳이 없게)
