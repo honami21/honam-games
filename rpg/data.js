@@ -153,9 +153,9 @@ const ZONES = [
     mons: [['bonepup', 4], ['mongdal', 4], ['skel', 3]], drop: { w: .015, a: .02, gear: .01, wpn: .005, bossWpn: 1, coin: [6, 11] } },   // 저승 방어구 1%·무기 0.5%, 저승사자는 둘 다 꼭 (2026-12-01 사용자)
   { id: 'mtn', name: '뿔바위 산맥', lv: '', tile: 'tile-rock', tier: 2 },
   { id: 'beach', name: '도깨비섬 바닷가', lv: '', tile: 'tile-sand', tier: 1 },
-  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1, count: 240,
+  { id: 'dun1', name: '뿔바위 던전 1층', lv: '25~30', tile: 'tile-cave', tier: 3, dun: 1, count: 210,
     mons: [['cbat', 4], ['rockgob', 3], ['shroom', 3]], drop: { w: .04, a: .05, gear: 0, coin: [8, 13] } },   // 산맥 던전 입구로 들어가요 (섬 지도와 따로 있는 맵). 던전은 부적 모으는 곳: 장비 안 떨어짐 (2026-12-01 사용자)
-  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2, count: 220,
+  { id: 'dun2', name: '뿔바위 던전 2층', lv: '30~', tile: 'tile-cave', tier: 3, dun: 2, count: 200,
     mons: [['golem', 3], ['swolf', 4], ['shaman', 3]], drop: { w: .05, a: .06, gear: 0, coin: [10, 16] } },
   { id: 'dun3', name: '던전 쉼터', lv: '', tile: 'tile-cave', tier: 3, dun: 3 },   // 보스방 앞, 몬스터가 오지 않아요
   { id: 'dunboss', name: '뿔바위 대왕의 방', lv: '30~', tile: 'tile-cave', tier: 3, dun: 3, drop: { w: .02, a: .026, gear: 0, coin: [12, 18] } },

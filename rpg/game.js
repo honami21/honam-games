@@ -822,11 +822,11 @@ function finishLayers(L) {   // 땅 겹마다 칸 그림 + 어느 조각에 있�
 const DUN = {};   // 한 번 만든 층은 그대로 둬요 (몬스터·떨어진 물건도)
 let WORLD_M = null, linkArm = true;
 function buildDungeon(fl) {
-  const boss = fl === 3, FL = 6, CW = FL + 1, NC = 12, W = boss ? 46 : NC * CW + 3, H = boss ? 48 : W, N = W * H, R = seeded(700 + fl);   // 3 = 쉼터 + 보스방
+  const boss = fl === 3, FL = 5, CW = 7, NC = 12, W = boss ? 46 : NC * CW + 3, H = boss ? 48 : W, N = W * H, R = seeded(700 + fl);   // 3 = 쉼터 + 보스방
   M = { dun: fl, w: W, h: H, block: new Uint8Array(N).fill(1), occ: new Int32Array(N), keep: new Uint8Array(N), water: new Uint8Array(N), zid: new Uint8Array(N), road: new Uint8Array(N),
     props: [], flats: [], npcs: [], zcells: {}, stream: new Uint8Array(N), links: [], units: [], drops: [] };
   const open = (x0, y0, x1, y1, v = 0) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x > 0 && y > 0 && x < W - 1 && y < H - 1) M.block[idx(x, y)] = v; };
-  const X0 = i => 3 + i * CW;   // 방 한 칸 = 바닥 6칸 + 벽 1칸 (벽이 얇아 길이 넓어요)
+  const X0 = i => 3 + i * CW;   // 방 한 칸 = 바닥 5칸 + 벽 2칸 (벽은 울퉁불퉁하게 1~3칸)
   const nb = new Map(), con = (k1, k2) => { if (!nb.has(k1)) nb.set(k1, new Set()); nb.get(k1).add(k2); };
   const edge = (a, b, c, d) => {   // 이웃한 두 방 사이 벽을 뚫어요
     if (a === c) open(X0(a), X0(Math.min(b, d)) + FL, X0(a) + FL - 1, X0(Math.min(b, d)) + CW - 1); else open(X0(Math.min(a, c)) + FL, X0(b), X0(Math.min(a, c)) + CW - 1, X0(b) + FL - 1);
@@ -845,8 +845,18 @@ function buildDungeon(fl) {
   for (let k = 0; k < NC * NC * .12; k++) { const a = Math.floor(R() * (NC - 1)), b = Math.floor(R() * NC); if (R() < .5) edge(a, b, a + 1, b); else edge(b, a, b, a + 1); }
   // 넓은 방 몇 개 (2×2)
   for (let k = 0; k < 4; k++) { const i = 1 + Math.floor(R() * (NC - 3)), j = 1 + Math.floor(R() * (NC - 3)); edge(i, j, i + 1, j); edge(i, j + 1, i + 1, j + 1); edge(i, j, i, j + 1); edge(i + 1, j, i + 1, j + 1); open(X0(i), X0(j), X0(i + 1) + FL - 1, X0(j + 1) + FL - 1); }
-  // 2) 벽 가장자리를 울퉁불퉁하게 (길은 막히지 않아요)
-  if (!boss) { const bump = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = idx(x, y); if (M.block[i]) continue; if ((M.block[i - 1] || M.block[i + 1] || M.block[i - W] || M.block[i + W]) && R() < .04) bump.push(i); } for (const i of bump) M.block[i] = 1; }
+  // 2) 벽 두께를 울퉁불퉁하게: 부드러운 물결 값으로 어디는 1칸, 어디는 3칸 (벽 가운데 줄 기준이라 구멍은 안 나요)
+  { const ph = [0, 0, 0, 0, 0, 0].map(() => R() * 6.28), Nz = (x, y, o) => (Math.sin(x * .33 + ph[o]) + Math.sin(y * .37 + ph[o + 1]) + Math.sin((x - y) * .21 + ph[o + 2])) / 3;
+    const fl0 = (x, y) => inMap(x, y) && !M.block[idx(x, y)], wl = (x, y) => !inMap(x, y) || M.block[idx(x, y)];
+    const thin = [], thick = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (M.block[idx(x, y)]) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (fl0(x - dx, y - dy) && wl(x + dx, y + dy) && fl0(x + 2 * dx, y + 2 * dy)) {
+          const v = Nz(x + dx / 2, y + dy / 2, 0); if ((dx + dy > 0) ? v > .3 : v < -.3) thin.push(idx(x, y));
+        }
+      } else if ((wl(x - 1, y) || wl(x + 1, y) || wl(x, y - 1) || wl(x, y + 1)) && Nz(x, y, 3) > .28) thick.push(idx(x, y));
+    }
+    for (const i of thin) M.block[i] = 0; for (const i of thick) M.block[i] = 1; }
   // 3) 계단: 들어온 곳(0,0)에서 미로로 가장 먼 방. 계단은 북쪽 벽에 붙여 벽 속으로 내려가는 입구처럼
   const dist = new Int16Array(NC * NC).fill(-1), q = [0]; dist[0] = 0;
   while (q.length) { const k = q.shift(); for (const n of nb.get(k) || []) if (dist[n] < 0) { dist[n] = dist[k] + 1; q.push(n); } }
@@ -860,7 +870,7 @@ function buildDungeon(fl) {
       const im = IMG['cave-wall-2'], w = 150, h = im ? w * im.height / im.width : w; M.props.push({ kind: 'prop', name: 'cave-wall-2', x: (px + 1) * CELL, y: (py + 2) * CELL - 2, w, h, fade: 1, flip: px > 20 }); }
     M.bossDoor = { x0: 21, x1: 24, y: 27 };
   }
-  const stairs = (k, to, label) => { const i = k % NC, j = (k - i) / NC; stairsAt(X0(i) + 1, X0(j), to, label); };
+  const stairs = (k, to, label) => { const i = k % NC, j = (k - i) / NC; stairsAt(X0(i), X0(j), to, label); };
   const stairsAt = (x0, y0, to, label) => {
     open(x0, y0, x0 + 3, y0 + 3); open(x0 - 1, y0 - 1, x0 + 4, y0 - 1, 1);   // 계단 앞은 평평하게, 뒤는 벽
     open(x0, y0, x0, y0 + 1, 1); open(x0 + 3, y0, x0 + 3, y0 + 1, 1);       // 해골 기둥 자리
@@ -871,6 +881,10 @@ function buildDungeon(fl) {
   };
   if (boss) stairsAt(15, 36, 2, '2층으로');
   else { stairs(0, fl === 1 ? 'out' : fl - 1, fl === 1 ? '밖으로' : fl - 1 + '층으로'); stairs(far, fl + 1, fl === 2 ? '쉼터로' : fl + 1 + '층으로'); }
+  // 3-1) 길에서 닿지 않는 바닥 조각은 벽으로 메워요 (몬스터가 갇히지 않게)
+  { const s0 = idx(M.links[0].ax, M.links[0].ay), seen = new Uint8Array(N), q = [s0]; seen[s0] = 1;
+    while (q.length) { const i = q.pop(); for (const d of [1, -1, W, -W]) { const j = i + d; if (j >= 0 && j < N && !M.block[j] && !seen[j]) { seen[j] = 1; q.push(j); } } }
+    for (let i = 0; i < N; i++) if (!M.block[i] && !seen[i]) M.block[i] = 1; }
   // 4) 바위 벽 그림: 벽 칸마다 작은 바위를 하나씩 (빈틈 없이, 벽 두께만큼만)
   const B = (x, y) => !inMap(x, y) || M.block[idx(x, y)];
   const nearFloor = (x, y, r = 2) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (inMap(x + dx, y + dy) && !M.block[idx(x + dx, y + dy)]) return true; return false; };
