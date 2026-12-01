@@ -1321,7 +1321,7 @@ function dropLoot(m) {
   const gearOf = () => { const pool = [...Object.keys(ARMORS).filter(k => ARMORS[k].tier === tier).map(k => ({ g: 'a', k }))]; const it = pool[rnd(0, pool.length - 1)]; return { item: { g: it.g, k: it.k, en: 0 }, rare: 1 }; };
   const wpnOf = () => { const pool = Object.keys(WEAPONS).filter(k => WEAPONS[k].tier === tier && (k.startsWith('sword') || k.startsWith('bow'))); return { item: { g: 'w', k: pool[rnd(0, pool.length - 1)], en: 0 }, rare: 1 }; };   // 저승 무기는 직업 상관없이 랜덤 (창고로 다른 캐릭터에게 넘겨요)
   if (m.d.boss) {
-    bag.push(gearOf());
+    if (!M.dun) bag.push(gearOf());   // 던전은 부적 모으는 곳이라 대왕도 장비 대신 부적
     if (dr.bossWpn && Math.random() < dr.bossWpn) bag.push(wpnOf());
     if (Math.random() < ACC_DROP) { const pool = Object.keys(ACCS).filter(k => !ACCS[k].boss); if (pool.length) bag.push({ item: { g: 'c', k: pool[rnd(0, pool.length - 1)], en: 0 }, rare: 1 }); }
     for (const k in ACCS) if (ACCS[k].boss === m.type && Math.random() < HORN_ACC_DROP) bag.push({ item: { g: 'c', k, en: 0 }, rare: 1 });
