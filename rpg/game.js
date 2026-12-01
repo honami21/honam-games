@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ================= 그림 ================= */
 const IMG = {}, WHITE = {};
-const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
+const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'fx-mage-1', 'fx-mage-2', 'fx-mage-3', 'fx-mage-4', 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
   ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']), 'm-hornking-up', 'm-hornking-slam', 'm-hornking-dash', 'm-hornking-roar',
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
@@ -259,7 +259,7 @@ const SWORD_SPD = 1.2;   // 검사 이동·공격 속도 +20% (2026-11-29)
 const BOW_SPD = 1.15;   // 궁수 공격 속도 +15% (2026-11-30)
 const HERO = () => clsName(P && P.cls);
 const isSword = () => !!P && !isBow() && !isMage() && (P.cls || 'sword') === 'sword';
-const mySkills = () => (P && SKILLS[isBow() ? 'bow' : (P.cls || 'sword')]) || [];
+const mySkills = () => (P && SKILLS[isBow() ? 'bow' : isMage() ? 'mage' : (P.cls || 'sword')]) || [];
 let rushT = 0, hawkT = 0, skCD = {}, skShow = 0, skName = '';
 const usesSp = () => isSword() || isBow() || isMage();
 const wisPct = () => Math.max(0, ST('str') - 10) * 4;   // 마법사 지혜: 10 넘는 1점마다 정신력 +4%   // 용기(검사)·집중(궁수) 게이지를 쓰는 직업
@@ -278,6 +278,7 @@ function useSkill(i) {
   if ((skCD[s.k] || 0) > 0) return;   // 다시 쓰기 시간은 칸 위 숫자로만
   if ((P.sp || 0) < s.cost) { log(`${josa(spName(), '이가')} 모자라요 (${s.cost} 필요)`, 'warn'); return; }
   if (dead) return;
+  if (isMage()) { if (mageSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
   if (isBow()) { if (bowSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
   const p = player, near = m => m && m.kind === 'mon' && !m.dying && units.includes(m) && fightDist(p.x, p.y, m) <= reachTo(m) + 1;
   skName = s.name + '!'; (SND['sk' + s.k.toUpperCase()] || (() => {}))();
@@ -325,6 +326,44 @@ function bowSkill(s) {
   if (!inR(tgt)) { log('먼저 몬스터를 골라 활이 닿는 곳에서 쏘세요', 'warn'); return false; }
   faceTo(p, tgt); atkAnim = { t: 0, hit: true, m: tgt, type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
   shoot(tgt, s);
+}
+// 마법사 스킬: 지팡이를 들면 바로 (하늘·땅에서 나와서 장애물 상관없어요)
+function mageSkill(s) {
+  const p = player, ok = m => bowOK(m), raise = m => { if (m) faceTo(p, m); atkAnim = { t: 0, hit: true, m: m || tgt, type: 'staff', wind: .12 }; atkCD = Math.max(atkCD, .4); };
+  skName = s.name + '!';
+  if (s.around) {
+    const ms = units.filter(m => ok(m) && cheb(p.x, p.y, m.x, m.y) <= s.around);
+    if (!ms.length) { log('둘레 2칸에 몬스터가 없어요', 'warn'); return false; }
+    raise(ms[0]); SND.zap();
+    ms.forEach((m, j) => {
+      fx.push({ k: s.k === 'q' ? 'mgQ' : 'mgW', m, x: m.px, y: m.py + CELL * .32, t: -j * .04, d: s.k === 'q' ? .35 : .55 });
+      shots.push({ m, t: -j * .04, d: s.k === 'q' ? .05 : .15, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
+    });
+    shake.a = Math.max(shake.a, s.k === 'q' ? 5 : 7); shake.t = .25; return;
+  }
+  if (s.lava) {
+    let cx, cy;
+    if (ok(tgt) && cheb(p.x, p.y, tgt.x, tgt.y) <= reach() + 1) { cx = tgt.x; cy = tgt.y; }
+    else { const [wx, wy] = screenToWorld(pointer.x, pointer.y); cx = Math.floor(wx / CELL); cy = Math.floor(wy / CELL); }
+    const d = cheb(p.x, p.y, cx, cy), R = reach();
+    if (d > R) { cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }
+    raise(null); SND.zap();
+    fx.push({ k: 'lava', ground: 1, cx, cy, x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2, t: 0, d: s.lava, tick: .3, s });
+    return;
+  }
+  if (!ok(tgt) || cheb(p.x, p.y, tgt.x, tgt.y) > reach() + 1) { log('먼저 사거리 안의 몬스터를 골라 주세요', 'warn'); return false; }
+  raise(tgt); SND.zap();
+  fx.push({ k: 'mgR', m: tgt, x: tgt.px, y: tgt.py + CELL * .32, t: 0, d: .9 });
+  shots.push({ m: tgt, t: 0, d: .32, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
+}
+function mageSkillHit(sh) {
+  const s = sh.mg, m = sh.m; skName = s.name + '!';
+  if (s.splash) {
+    freeze = Math.max(freeze, .2); shake.a = Math.max(shake.a, 14); shake.t = .45; (SND.bwR2 || SND.zap)();
+    const around = units.filter(u => u !== m && bowOK(u) && cheb(u.x, u.y, m.x, m.y) <= s.splash);
+    doHit(m, 'bolt', s.mult, true); around.forEach(u => doHit(u, 'bolt', s.side || s.mult / 2, true)); return;
+  }
+  doHit(m, 'bolt', s.mult, true);
 }
 // 스킬 화살이 닿았을 때
 function bowSkillHit(sh) {
@@ -1256,7 +1295,7 @@ function updateShots(dt) {
     s.t += dt;
     if (s.sky) { if (bowOK(s.m)) { s.tx = s.m.px + s.ox; s.ty = s.m.py; s.x0 = s.tx - 30; s.y0 = s.ty - 420; } }
     else if (!s.m.dying && units.includes(s.m)) { s.tx = s.m.px; s.ty = s.m.py + CELL * .32 - s.m.d.h * .45; }
-    if (s.t >= s.d) { s.done = true; if (!s.m.dying && units.includes(s.m)) { if (s.bolt) doHit(s.m, 'bolt'); else if (s.sk) bowSkillHit(s); else if (!s.sky) { shotStill = s.still; doHit(s.m, 'dagger'); shotStill = false; } } }
+    if (s.t >= s.d) { s.done = true; if (!s.m.dying && units.includes(s.m)) { if (s.bolt) doHit(s.m, 'bolt'); else if (s.mg) mageSkillHit(s); else if (s.sk) bowSkillHit(s); else if (!s.sky) { shotStill = s.still; doHit(s.m, 'dagger'); shotStill = false; } } }
   }
   shots = shots.filter(s => !s.done);
 }
@@ -1295,10 +1334,10 @@ function drawShot(s) {
   }
   g.drawImage(im, -w / 2, -hh / 2, w, hh); g.restore();
 }
-function doHit(m, type, mult = 1) {
-  const att = playerAttacker(); if (mult > 1) att.hit += 100;   // 스킬은 거의 빗나가지 않아요
+function doHit(m, type, mult = 1, sk = mult !== 1) {
+  const att = playerAttacker(); if (sk) att.hit += 100;   // 스킬은 거의 빗나가지 않아요
   const r = rollAttack(att, { ac: m.d.ac, lv: m.d.lv });
-  if (mult > 1 && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
+  if (sk && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
   else if (!r.miss && !r.block && isSword()) gainSp(r.crit ? COURAGE.crit : COURAGE.hit);
   else if (!r.miss && !r.block && isMage()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (!player.moving && !player.mv ? FOCUS.still : 1) * (1 + wisPct() / 100));   // 마법사 정신력: 궁수 집중과 같고, 지혜만큼 더 차요
   else if (!r.miss && !r.block && isBow()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (shotStill ? FOCUS.still : 1));   // 가만히 서서 쏘면 집중이 두 배
@@ -2258,6 +2297,22 @@ function drawFx(f) {
       g.globalAlpha = 1 - k; g.strokeStyle = '#ffb070'; g.lineWidth = 10 * (1 - k) + 2; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.stroke();
       break;
     }
+    case 'mgQ': case 'mgW': case 'mgR': {   // 마법사 스킬 그림
+      if (f.t < 0) break;
+      if (f.m && units.includes(f.m)) { f.x = f.m.px; f.y = f.m.py + CELL * .32; }
+      if (f.k === 'mgQ') { const im = IMG['fx-mage-1']; if (!im) break; const H = 260, W = H * im.width / im.height; g.globalAlpha = k < .15 ? 1 : (1 - k) / .85; g.drawImage(im, f.x - W / 2, f.y - H + 14, W, H); }
+      else if (f.k === 'mgW') { const im = IMG['fx-mage-2']; if (!im) break; const up = Math.min(1, k / .25), H = 150 * up, W = 150 * im.width / im.height; g.globalAlpha = k < .7 ? 1 : (1 - k) / .3; g.drawImage(im, 0, im.height * (1 - up), im.width, im.height * up, f.x - W / 2, f.y - H + 10, W, H); }
+      else { const im = IMG['fx-mage-4']; if (!im) break;
+        if (k < .35) { const kk = k / .35, sx = f.x + 220 * (1 - kk), sy = f.y - 480 * (1 - kk) - 20, s0 = IMG['sk-mage-4'] ? null : null; g.globalAlpha = 1; g.fillStyle = '#ffe36b'; g.shadowColor = '#c46bff'; g.shadowBlur = 30; g.beginPath(); g.arc(sx, sy, 16, 0, 7); g.fill(); g.shadowBlur = 0;
+          g.strokeStyle = 'rgba(200,110,255,.7)'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 90, sy - 190); g.stroke(); }
+        else { const kk = (k - .35) / .65, W = 200 + 140 * kk, H = W * im.height / im.width; g.globalAlpha = kk < .5 ? 1 : (1 - kk) / .5; g.drawImage(im, f.x - W / 2, f.y - H * .72, W, H); } }
+      break;
+    }
+    case 'lava': {   // 용암 바닥: 반지름 2칸
+      const im = IMG['fx-mage-3']; if (!im) break; const W = CELL * 5.2, H = W * .55;
+      g.globalAlpha = (f.t < .3 ? f.t / .3 : f.d - f.t < .6 ? (f.d - f.t) / .6 : 1) * (.85 + .15 * Math.sin(f.t * 6)); g.drawImage(im, f.x - W / 2, f.y - H / 2, W, H);
+      break;
+    }
     case 'zap': {   // 기본 공격: 가늘고 짧은 흰 번개 (색은 스킬 몫이라 무채색, 바닥 충격파 없음)
       if (f.m && units.includes(f.m)) { f.x = f.m.px + (f.m.ox || 0); f.y = f.m.py + CELL * .32; }
       const im = whiteBolt(); if (!im) break;
@@ -2755,6 +2810,7 @@ function update(dt) {
   // 효과
   updateShots(dt);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.d);
+  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; for (const m of units.filter(u => bowOK(u) && cheb(u.x, u.y, f.cx, f.cy) <= 2)) doHit(m, 'bolt', f.s.mult, true); } }
   for (const f of fx) if (f.k === 'pool' && !dead) { f.tick -= dt; if (f.tick <= 0 && cheb(player.x, player.y, f.cx, f.cy) <= 1) { f.tick = .6; hurtPlayer(rnd(6, 10), 1); } }
   for (const n of nums) n.t += dt; nums = nums.filter(n => n.t < .9);
   for (const d of drops) d.t += dt; drops = drops.filter(d => d.t < d.life); autoLoot();

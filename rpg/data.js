@@ -69,6 +69,12 @@ const SKILLS = { sword: [
   { k: 'w', name: '화살비', img: 'sk-bow-2', lv: 20, cost: 40, cd: 3, mult: 1.5, rain: 3, txt: '활이 닿는 둘레 몬스터 최대 3마리에게 하늘에서 화살이 쏟아져요 (데미지 1.5배)' },
   { k: 'e', name: '매의 눈', img: 'sk-bow-3', lv: 30, cost: 30, cd: 30, hawk: 15, crit: 40, txt: '15초 동안 치명타 확률 +40%' },
   { k: 'r', name: '천둥 화살', img: 'sk-bow-4', lv: 40, cost: 100, cd: 20, mult: 4, splash: 1, txt: '집중을 모두 모은 천둥 화살 (데미지 4배), 맞은 몬스터 둘레 한 칸도 절반 피해' },
+],
+  mage: [
+  { k: 'q', name: '낙뢰', img: 'sk-mage-1', lv: 10, cost: 20, cd: 3, mult: 1, around: 2, txt: '내 둘레 2칸 모든 몬스터에게 번개가 내리꽂혀요 (데미지 1배)' },
+  { k: 'w', name: '빙결', img: 'sk-mage-2', lv: 20, cost: 40, cd: 3, mult: 1.3, around: 2, txt: '내 둘레 2칸 모든 몬스터 발밑에서 얼음 기둥이 솟아요 (데미지 1.3배)' },
+  { k: 'e', name: '불바다', img: 'sk-mage-3', lv: 30, cost: 30, cd: 10, lava: 6, mult: .4, txt: '고른 몬스터나 마우스가 가리킨 곳(사거리 안)에 둘레 2칸 용암이 6초 동안 깔려요 (1초마다 데미지 0.4배)' },
+  { k: 'r', name: '유성 낙하', img: 'sk-mage-4', lv: 40, cost: 100, cd: 15, mult: 4, splash: 2, side: 1, txt: '고른 몬스터에게 커다란 유성이 떨어져요 (데미지 4배), 둘레 2칸은 1배' },
 ] };
 // 궁수 집중: 맞히면 +5, 치명타 +10, 가만히 서서 쏘면 두 배. 싸움이 끝나면 천천히 줄어요
 const FOCUS = { hit: 5, crit: 10, still: 2 };
