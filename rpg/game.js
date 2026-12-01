@@ -577,7 +577,7 @@ function buildWorld() {
     for (const [x, y] of spots) { const e = segD(x, y, ridge); placeProp(e < 7 ? (R() < .55 ? 'mt-peak1' : 'mt-peak2') : (R() < .5 ? 'mt-peak2' : 'mt-cliff'), x, y, 1); }
     // 못 지나가는 산 칸은 모두 산 그림으로 덮여야 해요 (빈 땅처럼 보이는데 막힌 곳이 없게)
     const mts = M.props.filter(q => q.name.startsWith('mt-') && q.name !== 'mt-pass');
-    const covered = (cx2, cy2) => { const px = (cx2 + .5) * CELL, py = (cy2 + .5) * CELL; return mts.some(q => Math.abs(q.x - px) < q.w * .36 && py <= q.y + 4 && py >= q.y - q.h * .62); };
+    const covered = (cx2, cy2) => { const px = (cx2 + .5) * CELL, py = (cy2 + .5) * CELL; return mts.some(q => Math.abs(q.x - px) < q.w * .3 && py <= q.y + 4 && py >= q.y - q.h * .42); };
     for (let y = H - 2; y > 0; y--) for (let x = 1; x < W - 1; x++) {
       const i = idx(x, y); if (!M.block[i] || !mtnCore[i] || M.water[i] || covered(x, y)) continue;
       const nm = segD(x, y, ridge) < 7 ? 'mt-peak1' : (R() < .6 ? 'mt-peak2' : 'mt-cliff');
