@@ -49,6 +49,10 @@ const ACCS = {
   ring_mage:  { name: '지혜의 반지',     slot: 'ring', cls: 'mage',  tier: 2, hit: 5, regen: 2 },
   neck_tank:  { name: '든든 목걸이',     slot: 'neck', cls: 'tank',  tier: 2, ac: 2 },
   ring_tank:  { name: '분노의 반지',     slot: 'ring', cls: 'tank',  tier: 2, con: 1, regen: 3 },
+  // 뿔바위 대왕만 떨어뜨려요 (하나씩 5%)
+  neck_horn:  { name: '뿔바위 대왕의 목걸이', slot: 'neck', tier: 3, dmg: 3, hit: 5, guard: 10, boss: 'hornking' },
+  ring_horn:  { name: '용암 심장 반지',   slot: 'ring', tier: 3, crit: 10, aspd: 10, boss: 'hornking' },
+  ear_horn:   { name: '대왕의 뿔 귀걸이', slot: 'ear',  tier: 3, ac: 5, cdr: 1, boss: 'hornking' },
 };
 const CLS_NAME = { sword: '검사', bow: '궁수', mage: '마법사', tank: '전사' };
 // 검사 스킬 (용기 사용, 레벨이 되면 하나씩 열려요). 용기: 때리면 +5, 치명타 +10, 맞으면 +3, 싸움이 끝나면 1초에 3씩 줄어요
@@ -69,9 +73,9 @@ const SKILLS = { sword: [
 const FOCUS = { hit: 5, crit: 10, still: 2 };
 // 세트 효과: 같은 세트 방어구를 많이 입을수록 효과가 늘어요 (무기는 빼고 5개)
 const SETS = { jeo: { name: '저승 세트', n: 5, fx: [[2, 'AC 2 좋아짐'], [3, '치명타 확률 +3%'], [4, '명중 +10%'], [5, '언데드 몬스터에게 데미지 +20%']] } };
-const ACC_DROP = 0.1;   // 우두머리를 잡으면 10% 확률로 8개 중 하나
-const SLOTS = ['weapon', 'helm', 'armor', 'cloak', 'glove', 'boots', 'shield', 'neck', 'ring'];
-const SLOT_NAME = { weapon: '무기', helm: '투구', armor: '갑옷', cloak: '망토', glove: '장갑', boots: '신발', shield: '방패', neck: '목걸이', ring: '반지' };
+const ACC_DROP = 0.1, HORN_ACC_DROP = .05;   // 우두머리를 잡으면 10% 확률로 8개 중 하나
+const SLOTS = ['weapon', 'helm', 'armor', 'cloak', 'glove', 'boots', 'shield', 'neck', 'ring', 'ear'];
+const SLOT_NAME = { weapon: '무기', helm: '투구', armor: '갑옷', cloak: '망토', glove: '장갑', boots: '신발', shield: '방패', neck: '목걸이', ring: '반지', ear: '귀걸이' };
 
 // 쌓이는 아이템
 const ITEMS = {
