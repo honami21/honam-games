@@ -579,7 +579,7 @@ function buildWorld() {
     // 입구를 산 안쪽으로 4칸 넣고, 앞쪽은 골짜기처럼 파서 걸어 들어가게 해요 (둘레는 산이 감싸요)
     const IN = 4; for (let y = ddy - 1; y <= ddy + 3; y++) for (let x = ddx - 1; x <= ddx + IN - 1; x++) if (inMap(x, y)) { const i = idx(x, y); mtnCore[i] = 0; M.block[i] = 0; }
     ddx += IN;
-    placeProp('mt-dungeon', ddx + 1, ddy, 1); M.dungeon = [ddx - 1, ddy + 1]; keepClear(ddx - IN - 1, ddy - 1, ddx + 1, ddy + 3);
+    placeProp('mt-dungeon', ddx + 1, ddy, 1); M.dungeon = [ddx, ddy + 1]; M.dunDoor = [ddx, ddx + 1, ddy]; for (const x of [ddx, ddx + 1]) { M.block[idx(x, ddy)] = 0; mtnCore[idx(x, ddy)] = 0; }   // 입구 아치 안 두 칸은 걸어 들어갈 수 있어요 keepClear(ddx - IN - 1, ddy - 1, ddx + 1, ddy + 3);
     const spots = []; for (let y = 1, ry = 0; y < H - 1; y += 3, ry++) for (let x = 1 + (ry % 2) * 2; x < W - 1; x += 4) { const i = idx(x, y); if (mtnCore[i] && !M.road[i] && !M.water[i] && !M.keep[i]) spots.push([x + Math.round((R() - .5) * 2), y]); }
     for (const [x, y] of spots) { const e = segD(x, y, ridge); placeProp(e < 7 ? (R() < .55 ? 'mt-peak1' : 'mt-peak2') : (R() < .5 ? 'mt-peak2' : 'mt-cliff'), x, y, 1); }
     // 못 지나가는 산 칸은 모두 산 그림으로 덮여야 해요 (빈 땅처럼 보이는데 막힌 곳이 없게)
@@ -593,10 +593,14 @@ function buildWorld() {
     // 던전 입구 아래(앞)를 가리는 산은 치워서 입구 앞마당이 보이게 해요
     const dun = M.props.find(q => q.name === 'mt-dungeon'); if (dun) M.dunTag = [dun.x, dun.y - dun.h + 30];
     if (dun) {
-      const front = q => q !== dun && q.name.startsWith('mt-') && q.y > dun.y && q.y < dun.y + 4.5 * CELL && Math.abs(q.x - dun.x) < dun.w * .5 + q.w * .2;
+      // 입구 앞마당: 아치 아래 두 칸 양옆 2칸씩, 아래로 5줄을 비우고 서쪽 들판까지 이어요
+      const [dl, dr, dy0] = [M.dunDoor[0] - 2, M.dunDoor[1] + 2, M.dunDoor[2] + 1];
+      for (let y = dy0; y <= dy0 + 4; y++) { for (let x = dl; x <= dr; x++) if (inMap(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; } for (let x = dl - 1, k = 0; k < 10 && inMap(x, y) && M.block[idx(x, y)]; x--, k++) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; } }
+      const yardX = (dl + dr + 1) / 2 * CELL, yardW = (dr - dl + 1) / 2 * CELL;
+      const front = q => q !== dun && q.name.startsWith('mt-') && ((q.y > dun.y - CELL * .8 && q.y < dun.y + 4.5 * CELL && Math.abs(q.x - dun.x) < dun.w * .5 + q.w * .2) || (q.y > dy0 * CELL && q.y - q.h * .8 < (dy0 + 5) * CELL && Math.abs(q.x - yardX) < yardW + q.w * .3));
       M.props = M.props.filter(q => !front(q)); for (let k = mts.length - 1; k >= 0; k--) if (front(mts[k])) mts.splice(k, 1);
       const cx0 = Math.floor((dun.x - dun.w * .5) / CELL), cx1 = Math.ceil((dun.x + dun.w * .5) / CELL), cy0 = Math.ceil(dun.y / CELL);
-      for (let y = cy0; y < cy0 + 5; y++) for (let x = cx0; x <= cx1; x++) if (inMap(x, y) && mtnCore[idx(x, y)] && !covered(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; }
+      for (let y = cy0; y < cy0 + 10; y++) for (let x = Math.min(cx0, dl - 3); x <= Math.max(cx1, dr + 3); x++) if (inMap(x, y) && mtnCore[idx(x, y)] && !covered(x, y)) { M.block[idx(x, y)] = 0; mtnCore[idx(x, y)] = 0; }
     }
   }
   // 9) 선착장: 서쪽 바닷가에서 바다로 (나중에 배를 타고 새 섬으로)
@@ -856,7 +860,7 @@ function swapMap(to) {
 // 던전 입구·계단을 밟으면 들어가요
 function checkLinks() {
   let hit = null;
-  if (!M.dun) { const d = M.dungeon; if (d && player.y >= d[1] - 1 && player.y <= d[1] && Math.abs(player.x - d[0]) <= 1) hit = 1; }
+  if (!M.dun) { const d = M.dunDoor; if (d && player.y === d[2] && player.x >= d[0] && player.x <= d[1]) hit = 1; }   // 입구 아치 바로 아래 칸을 밟아야 들어가요
   else for (const l of M.links) if (player.y === l.y && player.x >= l.x0 && player.x <= l.x1) hit = l.to;
   if (hit == null) { linkArm = true; return; }
   if (!linkArm) return; linkArm = false;
