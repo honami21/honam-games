@@ -363,22 +363,25 @@ function renderSkills() {
   });
 }
 // 장신구가 더해 주는 능력치
-function accBonus(k) { let v = 0; for (const s of ['neck', 'ring', 'ear']) { const it = P.eq[s]; if (it && it.g === 'c') v += ACCS[it.k][k] || 0; } return v; }
+const blm = it => it && it.bl ? BLESS.mul : 1;   // 축복받은 장비는 모든 능력치 1.2배
+const bfmt = v => String(Math.round(v * 10) / 10);
+function accBonus(k) { let v = 0; for (const s of ['neck', 'ring', 'ear']) { const it = P.eq[s]; if (it && it.g === 'c') v += (ACCS[it.k][k] || 0) * blm(it); } return v; }
 const ST = k => P[k] + accBonus(k);
 function maxHP() { return 30 + (P.lv - 1) * 8 + (ST('con') - 10) * (P.lv + 2) + accBonus('hp'); }
 function playerAC() {
-  let ac = 10;
-  for (const s of SLOTS) { const it = P.eq[s]; if (it && it.g === 'a') ac -= ARMORS[it.k].ac + it.en; else if (it && it.g === 'c') ac -= ACCS[it.k].ac || 0; }
+  let ac = 10, gear = 0;
+  for (const s of SLOTS) { const it = P.eq[s]; if (it && it.g === 'a') gear += (ARMORS[it.k].ac + it.en) * blm(it); else if (it && it.g === 'c') gear += (ACCS[it.k].ac || 0) * blm(it); }
+  ac -= Math.round(gear);
   return ac - Math.floor((ST('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0);
 }
 const strBonus = () => Math.floor((ST('str') - 10) / 2) + accBonus('dmg');
-const wpnHit = it => it ? ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0 : 0;   // 무기 강화 단계마다 명중이 올라요
+const wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * blm(it)) : 0;   // 무기 강화 단계마다 명중이 올라요
 const hitBonus = () => (ST('dex') - 10) * 2 + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
 const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') + (hawkT > 0 ? SKILLS.bow[2].crit : 0) + (setCount('jeo') >= 3 ? 3 : 0);
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
   if (!it) return [1, 2];
   const base = WEAPONS[it.k].dmg + it.en;
-  return [base, base + (it.en >= 7 ? 2 * (it.en - 6) : 0)];
+  const m = blm(it); return [Math.round(base * m), Math.round((base + (it.en >= 7 ? 2 * (it.en - 6) : 0)) * m)];
 }
 function regenAmt() { return accBonus('regen') + 1 + Math.floor(P.lv / 5) + Math.max(0, Math.floor((ST('con') - 10) / 2)); }
 
@@ -1337,6 +1340,7 @@ function dropLoot(m) {
     if (Math.random() < .02) bag.push({ item: { i: 'tele', n: 1 } });
   }
   bag.forEach((b, i) => {
+    if (b.item && b.item.g && Math.random() < BLESS.rate) b.item.bl = 1;   // 떨어진 장비 중 1%는 축복받은 장비
     const spot = i === 0 ? [m.x, m.y] : (findDropSpot(m.x, m.y) || [m.x, m.y]);
     drops.push(Object.assign(b, { x: spot[0], y: spot[1], t: 0, life: 90, fx: m.px, fy: m.py - 20 }));
     if (b.rare) fx.push({ k: 'pillar', x: spot[0] * CELL + CELL / 2, y: spot[1] * CELL + CELL / 2, t: 0, d: 3.5 });
@@ -1557,7 +1561,7 @@ function monAttack(m) {
     if (r.miss) { addNum(px, py, '빗나감', 'miss'); return; }
     // 막기는 전사(탱커)가 방패를 들었을 때만: 방패마다 막을 확률. 막으면 분노가 차요(분노는 스킬과 함께 쓸 예정)
     const sh = P.cls === 'tank' && P.eq.shield ? ARMORS[P.eq.shield.k] : null;
-    if (sh && Math.random() * 100 < (sh.blk || 0)) { addNum(px, py, '막음', 'block'); SND.block(); P.rage = Math.min(100, (P.rage || 0) + 10); return; }
+    if (sh && Math.random() * 100 < (sh.blk || 0) * blm(P.eq.shield)) { addNum(px, py, '막음', 'block'); SND.block(); P.rage = Math.min(100, (P.rage || 0) + 10); return; }
     if (accBonus('guard') && units.filter(u => u.kind === 'mon' && !u.dying && u.angry && cheb(u.x, u.y, player.x, player.y) <= 2).length >= 3) r.dmg = Math.max(1, Math.round(r.dmg * (1 - accBonus('guard') / 100)));   // 대왕의 목걸이: 둘러싸이면 덜 아파요
     if (r.block) r.dmg = 1;   // 다른 직업은 방어도로 0이 되어도 1은 들어와요
     P.hp -= r.dmg; hurtT = .18; idleT = 0; fightT = 0; if (isSword()) gainSp(COURAGE.hurt);
@@ -1599,12 +1603,12 @@ let invPage = 0;
 function itemName(it) {
   if (it.i) return ITEMS[it.i].name + (it.n > 1 ? ' ' + it.n + '개' : '');
   const d = GDEF(it);
-  return (it.en ? '+' + it.en + ' ' : '') + d.name;
+  return (it.en ? '+' + it.en + ' ' : '') + (it.bl ? '축복받은 ' : '') + d.name;
 }
 function giveItem(it) {
   if (it.i) { const s = P.inv.find(x => x.i === it.i); if (s) { s.n += it.n || 1; return true; } }
   if (P.inv.length >= INV_MAX) return false;
-  P.inv.push(it.i ? { i: it.i, n: it.n || 1 } : { g: it.g, k: it.k, en: it.en || 0 });
+  P.inv.push(it.i ? { i: it.i, n: it.n || 1 } : Object.assign({ g: it.g, k: it.k, en: it.en || 0 }, it.bl ? { bl: 1 } : {}));
   if (wins.includes('inv')) renderInv();
   return true;
 }
@@ -1828,16 +1832,18 @@ function gearInfo(it) {
   if (it.i) { const d = ITEMS[it.i]; return `<b>${d.name}</b>` + (it.i === 'potion' ? `<br>HP ${d.heal} 회복` : it.i === 'haste' ? '<br>5분 동안 걷기와 공격이 빨라져요<br><span class="dim">여러 개 마시면 30분까지 쌓여요</span>' : it.i === 'ret' ? '<br>읽으면 마을로 돌아가요' : it.i === 'tele' ? '<br>지금 사냥터 안 아무 곳으로 순간이동해요' : it.i === 'rename' ? '<br>쓰면 아이디를 새로 바꿀 수 있어요' : `<br>${it.i === 'wscroll' ? '무기' : '방어구'}를 한 단계 강화해요`); }
   if (it.g === 'w') {
     const d = WEAPONS[it.k];
-    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : ''}<br>데미지 ${d.dmg}${it.en ? '+' + it.en : ''} · 한 대 ${d.spd}초` + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>스킬 충전 ${spMul(it)}배` : '') + setInfo(d) +
+    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : ''}<br>데미지 ${it.bl ? weaponRange(it)[0] : d.dmg + (it.en ? '+' + it.en : '')} · 한 대 ${d.spd}초` + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>스킬 충전 ${spMul(it)}배` : '') + blessInfo(it) + setInfo(d) +
       `<br><span class="dim">안전 강화 +${ENCH.w.safe}까지 · 최대 +${ENCH.w.max}</span>`;
   }
   if (it.g === 'c') {
-    const c = ACCS[it.k], parts = [c.hp && `최대 HP +${c.hp}`, c.str && `힘 +${c.str}`, c.dex && `민첩 +${c.dex}`, c.con && `체력 +${c.con}`, c.hit && `명중 +${c.hit}%`, c.crit && `치명타 +${c.crit}%`, c.dmg && `데미지 +${c.dmg}`, c.regen && `회복 +${c.regen}`, c.ac && `방어도 ${c.ac}`, c.aspd && `공격 속도 +${c.aspd}%`, c.cdr && `스킬 대기 시간 -${c.cdr}초`, c.guard && `몬스터 3마리 이상에 둘러싸이면 받는 피해 -${c.guard}%`].filter(Boolean);
-    return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}<br><span class="dim">강화할 수 없어요 · ${c.boss ? '뿔바위 대왕이 가끔 떨어뜨려요' : '우두머리가 가끔 떨어뜨려요'}</span>`;
+    const c0 = ACCS[it.k], c = {}; for (const k in c0) c[k] = typeof c0[k] === 'number' ? bfmt(c0[k] * blm(it)) : c0[k];
+    const parts = [c.hp && `최대 HP +${c.hp}`, c.str && `힘 +${c.str}`, c.dex && `민첩 +${c.dex}`, c.con && `체력 +${c.con}`, c.hit && `명중 +${c.hit}%`, c.crit && `치명타 +${c.crit}%`, c.dmg && `데미지 +${c.dmg}`, c.regen && `회복 +${c.regen}`, c.ac && `방어도 ${c.ac}`, c.aspd && `공격 속도 +${c.aspd}%`, c.cdr && `스킬 대기 시간 -${c.cdr}초`, c.guard && `몬스터 3마리 이상에 둘러싸이면 받는 피해 -${c.guard}%`].filter(Boolean);
+    return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}${blessInfo(it)}<br><span class="dim">강화할 수 없어요 · ${c.boss ? '뿔바위 대왕이 가끔 떨어뜨려요' : '우두머리가 가끔 떨어뜨려요'}</span>`;
   }
   const d = ARMORS[it.k];
-  return `<b>${itemName(it)}</b><br>${SLOT_NAME[d.slot]} · ${d.tier}단계<br>방어도 ${d.ac}${it.en ? '+' + it.en : ''}${d.blk ? `<br>막기 ${d.blk}% <span class="dim">(전사만)</span>` : ''}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
+  return `<b>${itemName(it)}</b><br>${SLOT_NAME[d.slot]} · ${d.tier}단계<br>방어도 ${it.bl ? bfmt((d.ac + it.en) * blm(it)) : d.ac + (it.en ? '+' + it.en : '')}${d.blk ? `<br>막기 ${bfmt(d.blk * blm(it))}% <span class="dim">(전사만)</span>` : ''}${blessInfo(it)}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
 }
+function blessInfo(it) { return it.bl ? `<br><b style="color:#ffd84a">축복받은 장비 · 모든 능력치 1.2배</b>` : ''; }
 function setInfo(d) {
   const S = d.set && SETS[d.set]; if (!S) return '';
   const n = setCount(d.set);
@@ -1845,7 +1851,7 @@ function setInfo(d) {
 }
 function slotHTML(it, attrs) {
   if (!it) return `<div class="slot empty" ${attrs}></div>`;
-  return `<div class="slot ${it.en >= 7 || (it.g === 'a' && it.en >= 5) ? 'hot' : ''}" ${attrs}><img src="img/${gearImg(it)}.png" alt="">` +
+  return `<div class="slot ${it.en >= 7 || (it.g === 'a' && it.en >= 5) ? 'hot' : ''}${it.bl ? ' bless' : ''}" ${attrs}><img src="img/${gearImg(it)}.png" alt="">` +
     (it.en ? `<i class="en">+${it.en}</i>` : '') + (it.n > 1 ? `<i class="cnt">${it.n}</i>` : '') + `</div>`;
 }
 // 가방 정렬: 물약 → 주문서 → 강화 부적 → 무기 → 방어구(칸 순서) → 장신구, 같은 종류는 좋은 것(단계·강화) 먼저
@@ -2181,7 +2187,10 @@ function drawDrop(d) {
   else if (!d.stay && d.t > FLY_AT(d)) { const k = Math.min(1, (d.t - FLY_AT(d)) / FLY_T), e = k * k; px = x + (player.px - x) * e; py = y + (player.py - 24 - y) * e - Math.sin(k * Math.PI) * 30; }
   const name = d.coin ? (d.coin >= 10 ? 'i-coins' : 'i-coin') : gearImg(d.item);
   const blink = d.life - d.t < 10 && Math.floor(d.t * 6) % 2;
-  if (!blink) drawSprite(name, px, py + 6, d.coin ? 22 : 30, false);
+  if (blink) return;
+  if (d.item && d.item.bl) { g.save(); g.shadowColor = '#ffe95a'; g.shadowBlur = 14 + Math.sin(performance.now() / 200) * 6; drawSprite(name, px, py + 6, 30, false); drawSprite(name, px, py + 6, 30, false); g.restore();   // 축복받은 장비: 금빛이 숨 쉬듯
+    const t = performance.now() / 1000; g.fillStyle = '#fff6b0'; for (let k = 0; k < 3; k++) { const a = t * 2 + k * 2.1, r = 18; g.globalAlpha = .5 + .5 * Math.sin(t * 5 + k); g.beginPath(); g.arc(px + Math.cos(a) * r, py - 8 + Math.sin(a) * r * .6, 2.2, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  else drawSprite(name, px, py + 6, d.coin ? 22 : 30, false);
 }
 function fxImg(n, x, y, w, ax = .5, ay = .5, flip = false) {   // 이펙트 그림 한 장 (ax, ay = 그림에서 x, y에 놓일 자리)
   const im = IMG[n]; if (!im) return false;
