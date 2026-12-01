@@ -1801,8 +1801,20 @@ function drawPlayer() {
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (player.moving && !atkAnim && !dead) g.rotate(.03);   // 걸을 때 살짝 앞으로 기울어요
   if (it && it.en >= 7 && !dead) { g.shadowColor = GLOW_COL[Math.min(it.en, 10) - 7]; g.shadowBlur = 8 + (it.en - 7) * 4; }   // 높게 강화한 검은 빛나요
+  const ten = it && it.en >= 10 && !dead, tn = performance.now() / 1000;
+  if (ten) { g.shadowColor = '#ffe95a'; g.shadowBlur = 26 + Math.sin(tn * 4) * 8; g.drawImage(im, -ax, -h, w, h); g.drawImage(im, -ax, -h, w, h); }   // +10: 금빛을 두 번 겹쳐 더 진하게, 숨 쉬듯 커졌다 작아져요
   g.drawImage(im, -ax, -h, w, h);
   g.shadowBlur = 0;
+  if (ten) {   // +10: 반짝이 별이 몸 둘레를 돌며 올라가요
+    g.save(); g.fillStyle = '#fff3b0'; g.shadowColor = '#ffd23e'; g.shadowBlur = 8;
+    for (let i = 0; i < 8; i++) {
+      const p = (tn * .5 + i / 8) % 1, ang = tn * 1.6 + i * .785, r = w * .48;
+      const sx = Math.cos(ang) * r, sy = -h * (.1 + p * .8), k = (1 - p) * 7 * UK * (.7 + .3 * Math.sin(tn * 9 + i));
+      g.globalAlpha = Math.min(1, (1 - p) * 1.6);
+      g.beginPath(); g.moveTo(sx, sy - k * 2); g.lineTo(sx + k * .5, sy - k * .5); g.lineTo(sx + k * 2, sy); g.lineTo(sx + k * .5, sy + k * .5); g.lineTo(sx, sy + k * 2); g.lineTo(sx - k * .5, sy + k * .5); g.lineTo(sx - k * 2, sy); g.lineTo(sx - k * .5, sy - k * .5); g.fill();
+    }
+    g.restore();
+  }
   // 휘두르는 잔상
   if (atkAnim && fr === 'p-swing' && atkAnim.t - atkAnim.wind < .1) {
     const a = 1 - (atkAnim.t - atkAnim.wind) / .1;
