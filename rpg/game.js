@@ -1959,15 +1959,24 @@ function renderInv() {
   $('inv-grid').innerHTML = h;
   $('inv-coins').textContent = P.coins.toLocaleString();
 }
-function renderChar() {
+function renderChar() {   // 능력치 창: 보통 RPG 상태창처럼 (초상화·바·기본/전투 능력치) (2026-12-02 사용자)
   const [a] = weaponRange(P.eq.weapon), sb = strBonus();   // +7부터 붙는 덤 데미지는 숨은 능력치라 보이지 않아요
-  const row = (k, n, d) => `<div class="st"><span>${n}</span><b>${P[k]}${accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b>${P.pts > 0 ? `<button class="plus" data-st="${k}">+</button>` : ''}<em>${d}</em></div>`;
+  const bar = (cls, nm, v, m, t) => `<div class="cbar ${cls}"><em>${nm}</em><div class="tr"><i style="width:${m ? clamp(v / m * 100, 0, 100) : 0}%"></i><span>${t}</span></div></div>`;
+  const row = (k, n, d) => `<div class="cst"><span class="k">${n}</span><b>${P[k]}${accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b><em>${d}</em>${P.pts > 0 ? `<button class="plus" data-st="${k}" type="button">+</button>` : ''}</div>`;
+  const cell = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
+  const hp = Math.max(0, Math.ceil(P.hp)), mx = maxHP(), top = P.lv >= MAX_LV;
   $('char-body').innerHTML =
-    `${P.name ? `<div class="nmline"><i class="nm" style="color:${nameColor(P.lv)}">${esc(P.name)}</i></div>` : ''}<div class="lvline">Lv ${P.lv} <span>${P.lv >= MAX_LV ? '최고 레벨' : `경험치 ${P.exp.toLocaleString()} / ${needExp(P.lv).toLocaleString()} (${(P.exp / needExp(P.lv) * 100).toFixed(1)}%)`}</span></div>` +
-    (isMage() ? row('str', '지혜', `번개 데미지 ${sb >= 0 ? '+' : ''}${sb} · 정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${maxHP()}`) +
-    (P.pts > 0 ? `<div class="ptsline">보너스 능력치 <b>${P.pts}</b>점을 찍을 수 있어요</div>` : '') +
-    `<div class="sum"><div><span>공격</span><b>${a + sb}</b></div><div><span>AC</span><b>${playerAC()}</b></div><div><span>HP</span><b>${Math.max(0, Math.ceil(P.hp))}/${maxHP()}</b></div></div>` +
-    `<div class="dim small">잡은 몬스터 ${P.kills.toLocaleString()} · 쓰러진 횟수 ${P.deaths}</div>`;
+    `<div class="chead"><div class="cpor"><img src="img/${CLS_IMG(P.cls)}-idle.png" alt=""></div><div class="cinfo">` +
+      `<div class="cname">${esc(P.name || clsName(P.cls))}</div><div class="ccls">${clsName(P.cls)} · Lv ${P.lv}</div>` +
+      bar('hp', 'HP', hp, mx, `${hp} / ${mx}`) +
+      (usesSp() ? bar('sp ' + (P.cls || 'sword'), spName(), P.sp || 0, P.spMax || 0, `${Math.floor(P.sp || 0)} / ${P.spMax || 0}`) : '') +
+      bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`) +
+    `</div></div>` +
+    `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 점수 <b>${P.pts}</b></span>` : ''}</div>` +
+    (isMage() ? row('str', '지혜', `번개 데미지 ${sb >= 0 ? '+' : ''}${sb} · 정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${mx}`) +
+    `</div><div class="ccol"><div class="csec">전투 능력치</div>` +
+    `<div class="cgrid">${cell('공격', a + sb)}${cell('AC', playerAC())}${cell('명중', '+' + hitBonus() + '%')}${cell('치명타', critRate() + '%')}</div></div></div>` +
+    `<div class="crec">잡은 몬스터 <b>${P.kills.toLocaleString()}</b><i></i>쓰러진 횟수 <b>${P.deaths}</b></div>`;
   $('b-char').classList.toggle('alert', P.pts > 0);
 }
 // 할머니: 물약·주문서, 대장장이: 기본 무기(내 직업 것)·기본 방어구
