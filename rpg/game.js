@@ -345,7 +345,7 @@ function mageSkill(s) {
     if (!ms.length) { log('둘레 2칸에 몬스터가 없어요', 'warn'); return false; }
     raise(ms[0]); SND.zap();
     ms.forEach((m, j) => {
-      const lag = s.k === 'q' ? 0 : -j * .04;   // 낙뢰는 한꺼번에 '빡' (2026-12-02 사용자)
+      const lag = -(j % 3) * .08;   // 낙뢰·빙결 모두 '빠바박' 3번에 나눠 떨어져요 (몬스터가 3마리보다 적으면 그 수만큼, 2026-12-02 사용자)
       fx.push({ k: s.k === 'q' ? 'mgQ' : 'mgW', m, x: m.px, y: m.py + CELL * .32, t: lag, d: s.k === 'q' ? .35 : .55 });
       shots.push({ m, t: lag, d: s.k === 'q' ? .05 : .15, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
     });
