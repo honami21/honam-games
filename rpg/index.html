@@ -286,22 +286,23 @@
   .cslot.none { height:150px; box-sizing:border-box; border:3px dashed var(--ink2); opacity:.25; cursor:default; background:transparent; }
   .sdel { background:none; border:0; font:inherit; font-size:13px; color:var(--ink2); opacity:.7; cursor:pointer; text-decoration:underline; }
   #b-switch { margin-top:10px; }
-  /* 능력치 창: 캐릭터 선택과 같은 틀, 보통 RPG 상태창 배치 (2026-12-02 사용자) */
-  #w-char { width:min(400px,calc(100% - 32px)); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 24px 20px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
-  #w-char h3 { position:relative; justify-content:center; margin:10px 0 8px; }
+  /* 능력치 창: 가방 창과 같은 크기의 세로 창 (2026-12-02 사용자 스케치) — 높이는 fitWin()이 가방 높이에 맞춰요 */
+  #w-char { width:min(410px,calc(100% - 32px)); display:flex; flex-direction:column; background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-char.hidden { display:none; }
+  #w-char h3 { position:relative; justify-content:center; margin:10px 0 10px; font-size:0; flex:none; }
   #w-char h3 .sp { display:none; }
-  #w-char h3::before { content:'능력치'; display:flex; align-items:center; justify-content:center; width:170px; aspect-ratio:720/232; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:21px; padding-top:.05em; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
-  #w-char h3 { font-size:0; }
+  #w-char h3::before { content:'능력치'; display:flex; align-items:center; justify-content:center; width:150px; aspect-ratio:720/232; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:20px; padding-top:.05em; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
   #w-char h3 .x { position:absolute; right:-6px; top:50%; transform:translateY(-50%); width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }
   #w-char h3 .x::before, #w-char h3 .x::after { background:#ffe9a8; }
-  #w-char .chead { display:flex; gap:12px; align-items:stretch; }
-  #w-char .cpor { flex:none; width:90px; min-height:122px; align-self:stretch; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; display:flex; align-items:center; justify-content:center; }
-  #w-char .cpor img { height:74px; width:auto; max-width:76px; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+  #w-char #char-body { flex:1; display:flex; flex-direction:column; min-height:0; }
+  #w-char .chead { display:flex; gap:12px; align-items:stretch; flex:none; }
+  #w-char .cpor { flex:none; width:86px; min-height:116px; align-self:stretch; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; display:flex; align-items:center; justify-content:center; }
+  #w-char .cpor img { height:70px; width:auto; max-width:72px; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
   #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:4px 0; }   /* 초상화 위·아래 끝에 맞춰 나란히 */
-  #w-char .cname { font-size:22px; line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  #w-char .ccls { font-size:14px; color:#d9c8f0; margin-bottom:2px; }
+  #w-char .cname { font-size:20px; line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #w-char .cname small { font-size:13px; color:#d9c8f0; text-shadow:none; margin-left:6px; }
   #w-char .cbar { display:flex; align-items:center; gap:6px; }
-  #w-char .cbar em { flex:none; width:44px; font-style:normal; font-size:12px; color:#e9dcff; text-align:right; }
+  #w-char .cbar em { flex:none; width:40px; font-style:normal; font-size:12px; color:#e9dcff; text-align:right; }
   #w-char .cbar .tr { position:relative; flex:1; height:18px; border-radius:8px; background:#1d0f2b; border:1.5px solid #b8893a; overflow:hidden; }
   #w-char .cbar .tr i { position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:linear-gradient(#ff7a7a,#c9283a); }
   #w-char .cbar.sp .tr i { background:linear-gradient(#ffd66b,#e08a1a); }
@@ -309,41 +310,22 @@
   #w-char .cbar.sp.mage .tr i { background:linear-gradient(#8fc8ff,#3a5fd0); }
   #w-char .cbar.xp .tr i { background:linear-gradient(#f5e27a,#b89a1c); }
   #w-char .cbar .tr span { position:relative; display:block; text-align:center; font-family:Fredoka,sans-serif; font-size:12px; line-height:15px; color:#fff; text-shadow:0 1px 1px #000; }
-  #w-char .csec { display:flex; align-items:center; gap:8px; margin:12px 0 4px; padding-bottom:3px; font-size:16px; color:#ffe9a8; border-bottom:1.5px solid rgba(217,169,74,.55); }
-  #w-char .csec .pts { margin-left:auto; font-size:13px; color:#ffb3c1; } #w-char .csec .pts b { font-family:Fredoka,sans-serif; font-size:16px; color:#fff; }
-  #w-char .cst { display:grid; grid-template-columns:44px 48px 1fr auto; align-items:center; gap:6px; min-height:38px; padding:2px 8px; margin-top:4px; border-radius:10px; background:rgba(20,8,34,.55); }
-  #w-char .cst .k { font-size:16px; color:#e9dcff; }
-  #w-char .cst b { font-family:Fredoka,sans-serif; font-size:21px; color:#fff; } #w-char .cst b small { font-size:13px; color:#9ff07a; }
-  #w-char .cst em { font-style:normal; font-size:12.5px; color:#cbb8e6; }
-  #w-char .cst .plus { width:30px; height:30px; border-radius:50%; border:2px solid #b8893a; background:#ffd66b; font-family:Fredoka,sans-serif; font-size:19px; line-height:1; cursor:pointer; color:#4a1020; padding:0; }
-  #w-char .cgrid { margin-top:4px; padding:4px 0; border-radius:10px; background:rgba(20,8,34,.55); }
-  #w-char .cgrid div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 12px; }
+  #w-char .ccols { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:0; margin-top:12px; min-height:0; }
+  #w-char .ccol { display:flex; flex-direction:column; min-width:0; padding:0 8px; }
+  #w-char .ccol:first-child { padding-left:0; border-right:1.5px solid rgba(217,169,74,.55); }
+  #w-char .ccol:last-child { padding-right:0; }
+  #w-char .csec { display:flex; align-items:center; gap:6px; margin:0 0 6px; padding-bottom:4px; font-size:16px; color:#ffe9a8; border-bottom:1.5px solid rgba(217,169,74,.55); }
+  #w-char .csec .pts { margin-left:auto; font-size:12px; color:#ffb3c1; } #w-char .csec .pts b { font-family:Fredoka,sans-serif; font-size:14px; color:#fff; }
+  #w-char .cst { display:flex; align-items:center; gap:6px; min-height:36px; padding:2px 8px; margin-bottom:5px; border-radius:10px; background:rgba(20,8,34,.55); }
+  #w-char .cst .k { flex:1; font-size:15px; color:#e9dcff; }
+  #w-char .cst b { font-family:Fredoka,sans-serif; font-size:19px; color:#fff; white-space:nowrap; } #w-char .cst b small { font-size:12px; color:#9ff07a; }
+  #w-char .cst .plus { flex:none; width:26px; height:26px; border-radius:50%; border:2px solid #b8893a; background:#ffd66b; font-family:Fredoka,sans-serif; font-size:17px; line-height:1; cursor:pointer; color:#4a1020; padding:0; }
+  #w-char .cgrid { padding:2px 0; border-radius:10px; background:rgba(20,8,34,.55); }
+  #w-char .cgrid div { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:4px 8px; }
   #w-char .cgrid div + div { border-top:1px solid rgba(217,169,74,.15); }
-  #w-char .cgrid span { font-size:14px; color:#e9dcff; } #w-char .cgrid b { font-family:Fredoka,sans-serif; font-size:15px; color:#fff; white-space:nowrap; }
-  #w-char .crec { margin-top:10px; text-align:center; font-size:13px; color:#cbb8e6; } #w-char .crec b { color:#fff; font-family:Fredoka,sans-serif; } #w-char .crec i { display:inline-block; width:1px; height:10px; background:#8a6fae; margin:0 10px; }
-  #w-char #b-switch { display:block; margin:10px auto 0; min-width:150px; padding:8px 22px; border:0; border-radius:0; box-shadow:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; font-family:'Do Hyeon',sans-serif; font-size:16px; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; }
-  @media (min-width:761px) {   /* PC: 기본·전투 능력치를 두 칸으로 나란히 */
-    #w-char { width:min(620px,calc(100% - 32px)); }
-    #w-char .ccols { display:grid; grid-template-columns:1.45fr 1fr; gap:14px; }
-    #w-char .crec { text-align:left; margin-top:8px; line-height:34px; padding-left:4px; }
-    #w-char .cst { min-height:34px; } #w-char .csec { margin-top:8px; } #w-char { padding-bottom:16px; }
-    #w-char #b-switch { margin:-38px 4px 0 auto; }
-  }
+  #w-char .cgrid span { font-size:12.5px; color:#e9dcff; white-space:nowrap; } #w-char .cgrid b { font-family:Fredoka,sans-serif; font-size:13.5px; color:#fff; white-space:nowrap; }
   #w-char, #w-inv { max-height:none !important; overflow:visible; }   /* 스크롤 없이 fitWin()으로 화면에 맞춰 줄여요 */
-  @media (max-width:600px) {   /* 휴대폰: 조금 더 촘촘하게 */
-    #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; }
-    #w-char h3::before { width:150px; font-size:19px; }
-    #w-char .cpor { width:78px; min-height:100px; } #w-char .cpor img { height:64px; }
-    #w-char .cname { font-size:18px; } #w-char .ccls { font-size:12px; margin-bottom:0; } #w-char .cinfo { gap:2px; }
-    #w-char .cbar .tr { height:16px; } #w-char .cbar .tr span { font-size:11px; line-height:13px; }
-    #w-char .csec { margin:8px 0 3px; font-size:15px; }
-    #w-char .cst { min-height:32px; margin-top:3px; grid-template-columns:40px 40px 1fr auto; } #w-char .cst b { font-size:18px; } #w-char .cst .k { font-size:15px; } #w-char .cst em { font-size:12px; }
-    #w-char .cst .plus { width:26px; height:26px; font-size:17px; }
-    #w-char .cgrid { display:grid; grid-template-columns:1fr 1fr; column-gap:0; }
-    #w-char .cgrid div { padding:3px 8px; } #w-char .cgrid div + div { border-top:0; } #w-char .cgrid div:nth-child(n+3) { border-top:1px solid rgba(217,169,74,.15); } #w-char .cgrid div:nth-child(odd) { border-right:1px solid rgba(217,169,74,.15); }
-    #w-char .cgrid span { font-size:12px; } #w-char .cgrid b { font-size:13px; }
-    #w-char .crec { margin-top:6px; } #w-char #b-switch { margin-top:6px; padding:6px 20px; font-size:15px; }
-  }
+  @media (max-width:600px) { #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; } }
   /* 가방 창: 능력치 창과 같은 틀 (2026-12-02 사용자) */
   #w-inv { width:min(410px,calc(100% - 32px)); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
   #w-inv h3 { position:relative; justify-content:center; margin:10px 0 6px; font-size:0; }
@@ -371,7 +353,6 @@
   #w-inv #inv-pages button.on { filter:none; color:#fff; }
   #w-inv #inv-pages button.full:not(.on) { background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; }
   @media (max-width:600px) { #w-inv { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; } }
-  #w-char #b-switch:hover { filter:brightness(1.15); }
 
   /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */
   #select > .panel { width:min(860px,100%); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 64px stretch; padding:34px 34px 28px; }
@@ -613,7 +594,6 @@
 <div class="win hidden" id="w-char">
   <h3>능력치 <span class="sp"></span><button class="x" type="button">×</button></h3>
   <div id="char-body"></div>
-  <button class="game-btn white small" id="b-switch" type="button">캐릭터 선택으로</button>
 </div>
 <div class="win hidden" id="w-shop">
   <div id="buyq" class="hidden"><div class="bq-box">

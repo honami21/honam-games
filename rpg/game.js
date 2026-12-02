@@ -430,7 +430,7 @@ const strBonus = () => Math.floor((ST('str') - 10) / 2) + accBonus('dmg');
 const wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * blm(it)) : 0;   // 무기 강화 단계마다 명중이 올라요
 const hitBonus = () => (ST('dex') - 10) * 2 + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
 const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') + (hawkT > 0 ? SKILLS.bow[2].crit : 0) + (setCount('jeo') >= 3 ? 3 : 0);
-const critMul = () => 1.5 + accBonus('critdmg') / 100;   // 치명타 데미지 배수 (장신구 critdmg로 올릴 수 있게)
+const critMul = () => 1.5 + accBonus('critdmg') / 100;   // 치명타 데미지 배수 (보이기는 150%처럼 %로, 장신구 critdmg로 올릴 수 있게)
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
   if (!it) return [1, 2];
   const base = WEAPONS[it.k].dmg + it.en;
@@ -1893,10 +1893,18 @@ document.querySelectorAll('.win').forEach(el => {
     h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   });
 });
+function bagH() {   // 가방 창 원래 높이 (닫혀 있으면 잠깐 숨긴 채 재요)
+  const b = $('w-inv'), hid = b.classList.contains('hidden'), tf = b.style.transform;
+  if (hid) { b.style.visibility = 'hidden'; b.classList.remove('hidden'); if (!b.querySelector('.slot')) renderInv(); }
+  b.style.transform = ''; const h = b.offsetHeight; b.style.transform = tf;
+  if (hid) { b.classList.add('hidden'); b.style.visibility = ''; }
+  return h;
+}
 // 능력치·가방 창은 스크롤 없이 아래 정보창 위 게임 화면에 딱 맞게 줄여요 (2026-12-02 사용자)
 function fitWin(el) {
   if (!el || el.classList.contains('hidden')) return;
   el.style.transform = '';
+  if (el.id === 'w-char') el.style.height = bagH() + 'px';   // 능력치 창은 가방 창과 똑같은 크기
   const top = el.getBoundingClientRect().top, bt = $('bar').getBoundingClientRect().top;
   const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
   el.style.transformOrigin = 'top center';
@@ -1975,8 +1983,8 @@ function renderInv() {
 function detailStats(a, b, sb, mx) {
   const w = W_OF(), spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100);
   const mv = (hasted() ? 1 / HASTE : 1) * (isSword() ? SWORD_SPD : 1), sh = P.cls === 'tank' && P.eq.shield ? ARMORS[P.eq.shield.k] : null;
-  const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${a + sb}~${b + sb}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${bfmt(critMul())}배`], ['AC', playerAC()], ['최대 HP', mx],
-    ['HP 회복', `${regenAmt()} / 2초`], ['공격 속도', `1초에 ${(1 / spd).toFixed(2)}번`], ['이동 속도', mv > 1 ? `+${Math.round((mv - 1) * 100)}%` : '보통']];
+  const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${a + sb}~${b + sb}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', playerAC()], ['최대 HP', mx],
+    ['HP 회복', `${regenAmt()} / 2초`], ['공격 속도', `초당 ${(1 / spd).toFixed(2)}회`], ['이동 속도', mv > 1 ? `+${Math.round((mv - 1) * 100)}%` : '보통']];
   if (isMage()) r.push(['정신력 충전', `+${wisPct()}%`]);
   if (sh && sh.blk) r.push(['막기', `${bfmt(sh.blk * blm(P.eq.shield))}%`]);
   if (accBonus('cdr')) r.push(['스킬 다시 쓰기', `-${bfmt(accBonus('cdr'))}초`]);
@@ -1984,24 +1992,23 @@ function detailStats(a, b, sb, mx) {
   if (setCount('jeo') >= 5) r.push(['언데드 데미지', '+20%']);
   return r;
 }
-function renderChar() {   // 능력치 창: 보통 RPG 상태창처럼 (초상화·바·기본/전투 능력치) (2026-12-02 사용자)
+function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 창 — 위 초상화+바, 아래 기본|세부 능력치 두 칸 (2026-12-02 사용자 스케치)
   const [a, b2] = weaponRange(P.eq.weapon), sb = strBonus();
   const bar = (cls, nm, v, m, t) => `<div class="cbar ${cls}"><em>${nm}</em><div class="tr"><i style="width:${m ? clamp(v / m * 100, 0, 100) : 0}%"></i><span>${t}</span></div></div>`;
-  const row = (k, n, d) => `<div class="cst"><span class="k">${n}</span><b>${P[k]}${accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b><em>${d}</em>${P.pts > 0 ? `<button class="plus" data-st="${k}" type="button">+</button>` : ''}</div>`;
+  const row = (k, n) => `<div class="cst"><span class="k">${n}</span><b>${k === 'lv' ? P.lv : P[k]}${k !== 'lv' && accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b>${k !== 'lv' && P.pts > 0 ? `<button class="plus" data-st="${k}" type="button">+</button>` : ''}</div>`;
   const cell = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
   const hp = Math.max(0, Math.ceil(P.hp)), mx = maxHP(), top = P.lv >= MAX_LV;
   $('char-body').innerHTML =
     `<div class="chead"><div class="cpor"><img src="img/${CLS_IMG(P.cls)}-idle.png" alt=""></div><div class="cinfo">` +
-      `<div class="cname">${esc(P.name || clsName(P.cls))}</div><div class="ccls">${clsName(P.cls)} · Lv ${P.lv}</div>` +
+      `<div class="cname">${esc(P.name || clsName(P.cls))}<small>${clsName(P.cls)}</small></div>` +
       bar('hp', 'HP', hp, mx, `${hp} / ${mx}`) +
       (usesSp() ? bar('sp ' + (P.cls || 'sword'), spName(), P.sp || 0, P.spMax || 0, `${Math.floor(P.sp || 0)} / ${P.spMax || 0}`) : '') +
       bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`) +
     `</div></div>` +
-    `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 점수 <b>${P.pts}</b></span>` : ''}</div>` +
-    (isMage() ? row('str', '지혜', `번개 데미지 ${sb >= 0 ? '+' : ''}${sb} · 정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${mx}`) +
+    `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 <b>${P.pts}</b></span>` : ''}</div>` +
+    row('lv', '레벨') + row('str', isMage() ? '지혜' : '힘') + row('dex', '민첩') + row('con', '체력') +
     `</div><div class="ccol"><div class="csec">세부 능력치</div>` +
-    `<div class="cgrid">${detailStats(a, b2, sb, mx).map(([n, v]) => cell(n, v)).join('')}</div></div></div>` +
-    `<div class="crec">잡은 몬스터 <b>${P.kills.toLocaleString()}</b><i></i>쓰러진 횟수 <b>${P.deaths}</b></div>`;
+    `<div class="cgrid">${detailStats(a, b2, sb, mx).map(([n, v]) => cell(n, v)).join('')}</div></div></div>`;
   $('b-char').classList.toggle('alert', P.pts > 0);
   fitWin($('w-char'));
 }
@@ -3021,7 +3028,7 @@ function bindUI() {
     if (e.target.id === 'bq-ok') doBuy(); if (e.target.id === 'bq-no') closeBuy();
   });
 
-  $('b-switch').addEventListener('click', () => { save(true); $('b-switch').disabled = true; setTimeout(() => location.reload(), 700); });
+  if ($('b-switch')) $('b-switch').addEventListener('click', () => { save(true); $('b-switch').disabled = true; setTimeout(() => location.reload(), 700); });   // 캐릭터 선택 버튼은 나중에 설정 메뉴로 옮겨요 (2026-12-02 능력치 창에서 뺌)
   $('w-guide').addEventListener('click', e => {
     if (e.target.id === 'adm-open') { $('adm-row').classList.remove('hidden'); $('adm-code').value = ''; $('adm-msg').textContent = ''; $('adm-code').focus(); }
     if (e.target.id === 'adm-off') { try { localStorage.removeItem('rpg-admin'); } catch (er) {} P.hunt = 0; log('관리자 모드를 껐어요', 'sys'); renderGuide(); }
