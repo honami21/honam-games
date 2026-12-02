@@ -1959,8 +1959,21 @@ function renderInv() {
   $('inv-grid').innerHTML = h;
   $('inv-coins').textContent = P.coins.toLocaleString();
 }
+// 세부 능력치: 능력치·장비·장신구·세트·버프를 모두 합친 값 (2026-12-02 사용자)
+function detailStats(a, b, sb, mx) {
+  const w = W_OF(), spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100);
+  const mv = (hasted() ? 1 / HASTE : 1) * (isSword() ? SWORD_SPD : 1), sh = P.cls === 'tank' && P.eq.shield ? ARMORS[P.eq.shield.k] : null;
+  const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${a + sb}~${b + sb}`], ['명중', `+${hitBonus()}%`], ['치명타', `${critRate()}% (1.5배)`], ['AC', playerAC()], ['최대 HP', mx],
+    ['HP 회복', `${regenAmt()} / 2초`], ['공격 속도', `1초에 ${(1 / spd).toFixed(2)}번`], ['이동 속도', mv > 1 ? `+${Math.round((mv - 1) * 100)}%` : '보통']];
+  if (isMage()) r.push(['정신력 충전', `+${wisPct()}%`]);
+  if (sh && sh.blk) r.push(['막기', `${bfmt(sh.blk * blm(P.eq.shield))}%`]);
+  if (accBonus('cdr')) r.push(['스킬 다시 쓰기', `-${bfmt(accBonus('cdr'))}초`]);
+  if (accBonus('guard')) r.push(['둘러싸이면 피해', `-${bfmt(accBonus('guard'))}%`]);
+  if (setCount('jeo') >= 5) r.push(['언데드 데미지', '+20%']);
+  return r;
+}
 function renderChar() {   // 능력치 창: 보통 RPG 상태창처럼 (초상화·바·기본/전투 능력치) (2026-12-02 사용자)
-  const [a] = weaponRange(P.eq.weapon), sb = strBonus();   // +7부터 붙는 덤 데미지는 숨은 능력치라 보이지 않아요
+  const [a, b2] = weaponRange(P.eq.weapon), sb = strBonus();
   const bar = (cls, nm, v, m, t) => `<div class="cbar ${cls}"><em>${nm}</em><div class="tr"><i style="width:${m ? clamp(v / m * 100, 0, 100) : 0}%"></i><span>${t}</span></div></div>`;
   const row = (k, n, d) => `<div class="cst"><span class="k">${n}</span><b>${P[k]}${accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b><em>${d}</em>${P.pts > 0 ? `<button class="plus" data-st="${k}" type="button">+</button>` : ''}</div>`;
   const cell = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
@@ -1974,8 +1987,8 @@ function renderChar() {   // 능력치 창: 보통 RPG 상태창처럼 (초상�
     `</div></div>` +
     `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 점수 <b>${P.pts}</b></span>` : ''}</div>` +
     (isMage() ? row('str', '지혜', `번개 데미지 ${sb >= 0 ? '+' : ''}${sb} · 정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) + row('dex', '민첩', `명중 +${hitBonus()}% · 치명타 ${critRate()}%`) + row('con', '체력', `최대 HP ${mx}`) +
-    `</div><div class="ccol"><div class="csec">전투 능력치</div>` +
-    `<div class="cgrid">${cell('공격', a + sb)}${cell('AC', playerAC())}${cell('명중', '+' + hitBonus() + '%')}${cell('치명타', critRate() + '%')}</div></div></div>` +
+    `</div><div class="ccol"><div class="csec">세부 능력치</div>` +
+    `<div class="cgrid">${detailStats(a, b2, sb, mx).map(([n, v]) => cell(n, v)).join('')}</div></div></div>` +
     `<div class="crec">잡은 몬스터 <b>${P.kills.toLocaleString()}</b><i></i>쓰러진 횟수 <b>${P.deaths}</b></div>`;
   $('b-char').classList.toggle('alert', P.pts > 0);
 }

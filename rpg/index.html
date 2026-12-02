@@ -316,21 +316,20 @@
   #w-char .cst b { font-family:Fredoka,sans-serif; font-size:21px; color:#fff; } #w-char .cst b small { font-size:13px; color:#9ff07a; }
   #w-char .cst em { font-style:normal; font-size:12.5px; color:#cbb8e6; }
   #w-char .cst .plus { width:30px; height:30px; border-radius:50%; border:2px solid #b8893a; background:#ffd66b; font-family:Fredoka,sans-serif; font-size:19px; line-height:1; cursor:pointer; color:#4a1020; padding:0; }
-  #w-char .cgrid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
-  #w-char .cgrid div { display:flex; align-items:center; justify-content:space-between; padding:6px 10px; border-radius:10px; background:rgba(20,8,34,.55); }
-  #w-char .cgrid span { font-size:14px; color:#e9dcff; } #w-char .cgrid b { font-family:Fredoka,sans-serif; font-size:19px; color:#fff; }
+  #w-char .cgrid { margin-top:4px; padding:4px 0; border-radius:10px; background:rgba(20,8,34,.55); }
+  #w-char .cgrid div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 12px; }
+  #w-char .cgrid div + div { border-top:1px solid rgba(217,169,74,.15); }
+  #w-char .cgrid span { font-size:14px; color:#e9dcff; } #w-char .cgrid b { font-family:Fredoka,sans-serif; font-size:15px; color:#fff; white-space:nowrap; }
   #w-char .crec { margin-top:10px; text-align:center; font-size:13px; color:#cbb8e6; } #w-char .crec b { color:#fff; font-family:Fredoka,sans-serif; } #w-char .crec i { display:inline-block; width:1px; height:10px; background:#8a6fae; margin:0 10px; }
   #w-char #b-switch { display:block; margin:10px auto 0; min-width:150px; padding:8px 22px; border:0; border-radius:0; box-shadow:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; font-family:'Do Hyeon',sans-serif; font-size:16px; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; }
   @media (min-width:761px) {   /* PC: 기본·전투 능력치를 두 칸으로 나란히 */
     #w-char { width:min(620px,calc(100% - 32px)); }
     #w-char .ccols { display:grid; grid-template-columns:1.45fr 1fr; gap:14px; }
-    #w-char .cgrid { grid-template-columns:1fr; gap:4px; }
-    #w-char .cgrid div { min-height:29px; padding:3px 10px; }
     #w-char .crec { text-align:left; margin-top:8px; line-height:34px; padding-left:4px; }
     #w-char .cst { min-height:34px; } #w-char .csec { margin-top:8px; } #w-char { padding-bottom:16px; }
-    #w-char .cgrid div { min-height:27px; }
-    #w-char #b-switch { position:absolute; right:30px; bottom:16px; margin:0; }
+    #w-char #b-switch { margin:-38px 4px 0 auto; }
   }
+  @media (max-width:600px) { #w-char { max-height:calc(100% - 245px); width:calc(100% - 16px); border-image-width:36px; padding:18px 18px 16px; } }   /* 휴대폰: 아래 바를 가리지 않게 */
   #w-char #b-switch:hover { filter:brightness(1.15); }
 
   /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */
