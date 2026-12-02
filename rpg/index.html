@@ -295,16 +295,16 @@
   #select .cslot { width:100%; height:auto; aspect-ratio:480/651; border:0; border-radius:0; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; padding:19% 8% 19%; gap:3px; min-height:0; overflow:hidden; justify-content:center; transition:transform .12s; }
   #select .cslot:hover { background-image:url(img/ui-card-on.png?v=1); transform:translateY(-3px); }
   #select .cslot img { height:64%; width:auto; max-width:80%; flex:none; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
-  #select .cslot b { font-size:clamp(16px,1.9vw,20px); line-height:1.1; } #select .cslot b .nm { -webkit-text-stroke:3px #fff6e0; paint-order:stroke fill; }
+  #select .cslot b { font-size:clamp(17px,2vw,21px); line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.6); } #select .cslot b .nm { color:#ffe9a8 !important; }   /* 아이디는 제목과 같은 글씨·색 (2026-12-02 사용자) */
   #select .cslot span { color:#e9dcff; font-size:clamp(12px,1.4vw,15px); }
   #select .cslot.empty { background-image:url(img/ui-card-empty.png?v=1); opacity:1; justify-content:flex-end; padding-bottom:24%; }
   #select .cslot.empty:hover { filter:brightness(1.15); }
   #select .cslot.empty i { display:none; }
   #select .cslot.empty b { color:#ffe9a8; }
   #select .cslot.none { border:0; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; opacity:.3; filter:grayscale(.6); }
-  #select .sdel { width:clamp(64px,7vw,84px); aspect-ratio:360/173; background:url(img/btn-del.png?v=1) center/contain no-repeat; font-size:0; color:transparent; opacity:.85; text-decoration:none; margin-top:2px; }
-  #select .sdel:hover { opacity:1; transform:scale(1.05); }
-  #select #s-back { width:clamp(110px,12vw,140px); aspect-ratio:420/202; padding:0; border:0; border-radius:0; background:url(img/btn-back.png?v=1) center/contain no-repeat; font-size:0; color:transparent; }
+  #select .sdel { padding:4px 12px; min-width:64px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; border:0; font-family:'Do Hyeon',sans-serif; font-size:14px; color:#ffe9a8; text-decoration:none; opacity:.9; text-shadow:0 1px 0 #4a1020; margin-top:4px; }
+  #select .sdel:hover { opacity:1; filter:brightness(1.15); }
+  #select #s-back { min-width:120px; padding:9px 26px; border:0; border-radius:0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; font-family:'Do Hyeon',sans-serif; font-size:20px; color:#ffe9a8; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }   /* 글자는 제목과 같은 글씨·색 */
   #select #s-back:hover { transform:translateY(-2px) scale(1.03); }
   @media (max-width:640px) { #select #sel-list { grid-template-columns:repeat(2,1fr); } #select > .panel { border-image-width:46px; padding:26px 22px 20px; } }
   #shop-list { display:flex; flex-direction:column; gap:6px; }
