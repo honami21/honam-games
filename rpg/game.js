@@ -2922,7 +2922,7 @@ function startGame() {
   $('hud').classList.remove('hidden'); resize();
   enterWorld();
   updateHUD();
-  log('깨비샘의 도깨비 대모험에 온 걸 환영해요!', 'sys');
+  log('도깨비전에 온 걸 환영해요!', 'sys');
   if (P.hunt > 0) log(`남은 사냥 시간 ${fmtTime(P.hunt)} · 마을 순간이동 문을 눌러 사냥터로 가요`, 'sys');
 }
 
