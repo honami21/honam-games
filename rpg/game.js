@@ -2780,7 +2780,7 @@ function buildBig() {
 function fitBig() {   // 큰 지도는 아래 정보창을 가리지 않는 크기로
   const bar = $('bar'), r = bar && bar.offsetParent ? bar.getBoundingClientRect() : null, bottom = r && r.height ? Math.max(0, innerHeight - r.top) : 0;
   $('bigmap').style.bottom = bottom + 'px';
-  const aw = innerWidth * .9 - 30, ah = innerHeight - bottom - 120, k = Math.min(aw / M.w, ah / M.h), bc = $('bigcv');
+  const aw = innerWidth * .9 - 70, ah = innerHeight - bottom - 175, k = Math.min(aw / M.w, ah / M.h), bc = $('bigcv');
   bc.style.width = Math.max(120, Math.floor(M.w * k)) + 'px'; bc.style.height = Math.max(120, Math.floor(M.h * k)) + 'px';
 }
 function drawBig() {
