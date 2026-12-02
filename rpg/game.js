@@ -1903,6 +1903,18 @@ function bagH() {   // 가방 창 원래 높이 (닫혀 있으면 잠깐 숨긴 
   return h;
 }
 // 능력치·가방 창은 스크롤 없이 아래 정보창 위 게임 화면에 딱 맞게 줄여요 (2026-12-02 사용자)
+// 그림의 투명한 둘레를 잘라내요: 보이는 부분 기준으로 정가운데에 놓으려고 (능력치 창 초상화)
+const TRIM = {};
+function trimSrc(src) {
+  if (TRIM[src]) return TRIM[src];
+  const im = new Image(); im.onload = () => { try {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let l = c.width, t = c.height, r = -1, b = -1;
+    for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (d[(y * c.width + i) * 4 + 3] > 24) { if (i < l) l = i; if (i > r) r = i; if (y < t) t = y; if (y > b) b = y; }
+    if (r < 0) return; const o = document.createElement('canvas'); o.width = r - l + 1; o.height = b - t + 1; o.getContext('2d').drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
+    TRIM[src] = o.toDataURL(); document.querySelectorAll('#w-char .cpor img').forEach(e => { if (e.getAttribute('src') === src) e.src = TRIM[src]; });
+  } catch (e) {} }; im.src = src; return src;
+}
 function fitWin(el, re) {
   if (!el || el.classList.contains('hidden')) return;
   // 크기는 창을 열 때·화면 크기가 바뀔 때만 정해요. 다시 그릴 때마다 지금 위치로 재면 정보창 쪽으로 끌 때 혼자 작아져요 (2026-12-02 사용자)
@@ -2012,7 +2024,7 @@ function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 �
   const cell = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
   const hp = Math.max(0, Math.ceil(P.hp)), mx = maxHP(), top = P.lv >= MAX_LV;
   $('char-body').innerHTML =
-    `<div class="chead"><div class="cpor"><img src="img/${CLS_IMG(P.cls)}-idle.png" alt=""></div><div class="cinfo">` +
+    `<div class="chead"><div class="cpor"><img src="${trimSrc(`img/${CLS_IMG(P.cls)}-idle.png`)}" alt=""></div><div class="cinfo">` +
       bar('hp', 'HP', hp, mx, `${hp} / ${mx}`) +
       (usesSp() ? bar('sp ' + (P.cls || 'sword'), spName(), P.sp || 0, P.spMax || 0, `${Math.floor(P.sp || 0)} / ${P.spMax || 0}`) : '') +
       bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`) +
