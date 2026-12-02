@@ -389,6 +389,17 @@
   #w-guide .reg.lock { background:none; color:#b8acc8; filter:grayscale(.8) brightness(.75); } #w-guide .reg.lock span { color:#b8acc8; }
   #w-guide #guide-time { text-align:center; } #w-guide #guide-time b { color:#ffd86b; }
   #w-guide #guide-admin .lnk { color:#cbb8e6; }
+  /* 수량 창(사기·옮기기)도 가방과 같은 틀 (2026-12-02 사용자) */
+  #qtybox .qb, .bq-box { background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:30px 30px 28px; color:#f3e9ff; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); box-shadow:none; }
+  #qtybox .qb { width:min(380px, calc(100% - 24px)); font-family:'Do Hyeon',sans-serif; } .bq-box { width:min(360px, calc(100% - 24px)); }
+  #qty-title, .bq-box > b { color:#ffe9a8; font-family:'Do Hyeon',sans-serif; text-shadow:0 1px 0 #4a1020; }
+  #qty-sum, .bq-sum { color:#ffe9a8; } #bq-n { color:#fff; } .bq-box .dim { color:#cbb8e6; }
+  #qtybox button, .bq-row .rb, .bq-box .btns .game-btn { height:34px; padding:1px 10px 0; border:0; border-radius:0; box-shadow:none; transform:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:15px; text-shadow:0 1px 0 #4a1020; cursor:pointer; }
+  #qtybox button:hover, .bq-row .rb:hover, .bq-box .btns .game-btn:hover { filter:brightness(1.2); }
+  #qtybox button.ok, #bq-ok { color:#fff; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; }
+  .bq-box .btns .game-btn { min-width:90px; }
+  #qtybox input { height:34px; border:1.5px solid #b8893a; border-radius:8px; background:#1d0f2b; color:#ffe9a8; }
+  @media (max-width:600px) { #qtybox .qb, .bq-box { border-image-width:36px; padding:24px 20px 22px; } .bq-row .rb { min-width:0; padding:1px 8px 0; } }
   @media (max-width:600px) { #w-store, #w-shop, #w-guide { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 16px; } #w-store h3 .x, #w-shop h3 .x, #w-guide h3 .x { top:20px; right:20px; } }
 
   /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */
