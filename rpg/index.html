@@ -414,7 +414,7 @@
   #ench-txt .good { font-weight:normal; color:#ffe46b; font-size:34px; } #ench-txt .bad { font-weight:normal; color:#ff8080; font-size:34px; }
 
   /* 컴퓨터: 리니지처럼 화면 아래를 꽉 채우는 정보창 (왼쪽 상태 · 가운데 알림 기록 · 오른쪽 단축키와 메뉴) */
-  .pstat, .pbtns, .pmenu { display:contents; } #plog { display:none; } .brk { display:none; }
+  .pstat, .pbtns, .pmenu { display:contents; } #plogw, #plog { display:none; } .brk { display:none; }
   .bbtn.sk .nm { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:#ffe9a8; text-shadow:0 1px 2px #000; pointer-events:none; }
   .bbtn.sk.lock img { opacity:.3; filter:grayscale(1); } .bbtn.sk.low img { opacity:.45; }
   .bbtn.sk .cd { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:Fredoka,sans-serif; font-size:22px; color:#fff; text-shadow:0 1px 3px #000; pointer-events:none; }
@@ -447,7 +447,9 @@
     #bar .pmenu .bbtn { flex:1; width:auto; height:48px; padding:4px 0 2px; gap:1px; border-image-width:8px; font-size:10px; }
     #bar .pmenu .bbtn kbd { display:none; } #bar .pmenu .bbtn svg { width:18px; height:18px; }
     #bar .bbtn.qs img { width:34px; height:34px; } #bar .bbtn.sk img { width:48px; height:48px; }
-    #plog { display:flex; flex-direction:column; flex:1; min-width:180px; overflow-y:auto; padding:16px 22px; border-radius:0; background:none; border:0 solid transparent; border-image:url(img/ui-slot.png?v=3) 58 fill / 17px stretch; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
+    /* 틀은 바깥 칸(#plogw)에, 글은 안쪽(#plog)에서만 넘겨요: 위로 밀린 줄이 틀 위에 겹쳐 보이지 않게 (2026-12-02 사용자) */
+    #plogw { display:flex; flex:1; min-width:180px; min-height:0; padding:16px 22px; border:0 solid transparent; border-image:url(img/ui-slot.png?v=3) 58 fill / 17px stretch; }
+    #plog { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
     #plog .ln { font-size:15px; line-height:1.45; color:#f1ecff; word-break:keep-all; }
     #plog .ln:first-child { margin-top:auto; }
     #plog b { font-weight:normal; color:#ffe27a; } #plog .warn { color:#ffb3b3; } #plog .item b { color:#9fffb4; } #plog .boss { color:#ffcf5a; } #plog .sys { color:#cfe6ff; } #plog .dim { color:#b8b0cc; }
@@ -571,7 +573,7 @@
     <button class="bbtn" id="b-snd" type="button" title="효과음 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>소리</button>
     </div>
     </div>
-    <div id="plog"></div>
+    <div id="plogw"><div id="plog"></div></div>
     <div id="pmini"></div>
     <div class="pbtns">
     <button class="bbtn qs" data-k="0" type="button"><kbd>1</kbd><img alt=""><span class="n"></span><span class="bt"></span></button>
