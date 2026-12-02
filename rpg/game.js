@@ -1901,24 +1901,30 @@ function bagH() {   // 가방 창 원래 높이 (닫혀 있으면 잠깐 숨긴 
   return h;
 }
 // 능력치·가방 창은 스크롤 없이 아래 정보창 위 게임 화면에 딱 맞게 줄여요 (2026-12-02 사용자)
-function fitWin(el) {
+function fitWin(el, re) {
   if (!el || el.classList.contains('hidden')) return;
+  // 크기는 창을 열 때·화면 크기가 바뀔 때만 정해요. 다시 그릴 때마다 지금 위치로 재면 정보창 쪽으로 끌 때 혼자 작아져요 (2026-12-02 사용자)
+  if (!re && el.dataset.sc) { const c = +el.dataset.sc; el.style.transformOrigin = 'top center'; el.style.transform = Math.abs(c - 1) > .001 ? `scale(${c})` : ''; return; }
   el.style.transform = '';
   // 능력치 창은 가방과 너비만 같고, 높이는 내용만큼 (아래 빈자리 자름, 2026-12-02 사용자)
   const top = el.getBoundingClientRect().top, bt = $('bar').getBoundingClientRect().top;
   const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
   el.style.transformOrigin = 'top center';
   const big = innerWidth > 760 ? 1.25 : 1;   // PC에서는 능력치·가방 창을 1.25배 크게 (2026-12-02 사용자: 작아서 눈이 아파요)
-  const sc = Math.max(.5, Math.min(big, avail / h));
+  let sc = Math.max(.5, Math.min(big, avail / h));
+  // 아래 정보창에 막혀 덜 커지면 창을 위로 올려서 키워요 (2026-12-02 사용자: 가방을 더 크게)
+  const T = parseFloat(el.style.top), floor = (bt > top + 120 ? bt : innerHeight) - 8;
+  if (sc < big && !isNaN(T)) { sc = Math.max(.5, Math.min(big, (floor - 8) / h)); el.style.top = Math.max(8, Math.min(T, floor - sc * h)) + 'px'; }
+  el.dataset.sc = sc.toFixed(3);
   if (Math.abs(sc - 1) > .001) el.style.transform = `scale(${sc.toFixed(3)})`;
   const r = el.getBoundingClientRect(), L = parseFloat(el.style.left);   // 커져서 화면 밖으로 나가면 안쪽으로 밀어요
   if (!isNaN(L)) { if (r.right > innerWidth - 8) el.style.left = (L - (r.right - innerWidth + 8)) + 'px'; else if (r.left < 8) el.style.left = (L + 8 - r.left) + 'px'; }
 }
-addEventListener('resize', () => { fitWin($('w-char')); fitWin($('w-inv')); });
+addEventListener('resize', () => { fitWin($('w-char'), true); fitWin($('w-inv'), true); });
 function focusWin(w) { const el = $('w-' + w); el.style.zIndex = ++winZ; wins = wins.filter(n => n !== w); wins.push(w); }
 function openWin(w) {
   if (wins.includes(w)) { closeWin(w); return; }
-  const el = $('w-' + w); el.classList.remove('hidden'); focusWin(w); placeWin(el); SND.ui();
+  const el = $('w-' + w); delete el.dataset.sc; el.classList.remove('hidden'); focusWin(w); placeWin(el); SND.ui();
   if (w === 'inv') renderInv(); if (w === 'char') renderChar(); if (w === 'shop') { closeBuy(); renderShop(); } if (w === 'guide') renderGuide(); if (w === 'store') renderStore(); if (w === 'gate') renderGate();
   document.body.classList.add('win-open'); document.body.classList.toggle('storing', wins.includes('store'));
 }
