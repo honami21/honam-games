@@ -124,7 +124,7 @@ const SAVE_KEY = 'rpg-save';
 let P = null;   // 저장되는 캐릭터 정보
 function newChar(str, dex, con, cls, name) {
   return { v: 1, name: name || '', cls: cls === 'bow' || cls === 'mage' ? cls : 'sword', lv: 1, exp: 0, hp: 30, str, dex, con, pts: 0, coins: 50, hunt: 0,
-    inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: cls === 'bow' ? 'bow1' : cls === 'mage' ? 'staff1' : 'sword1', en: 0 }, armor: { g: 'a', k: 'armor1', en: 0 } },
+    inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: cls === 'bow' ? 'bow1' : cls === 'mage' ? 'staff1' : 'sword1', en: 0 }, armor: { g: 'a', k: cls === 'bow' || cls === 'mage' ? 'robe1' : 'armor1', en: 0 } },
     kills: 0, deaths: 0, t: Date.now() };
 }
 // 저장: 캐릭터 여러 명 { v: 2, chars: [캐릭터...], t } (예전 한 명 저장 v1도 읽어요)
@@ -242,6 +242,9 @@ function shortNum(n) { if (n < 10000) return n.toLocaleString(); if (n < 1e8) re
 const W_OF = () => P.eq.weapon ? WEAPONS[P.eq.weapon.k] : null;
 const isBow = () => !!P && P.cls === 'bow';
 const isMage = () => !!P && P.cls === 'mage';
+const isRanged = () => isBow() || isMage();   // 궁수·마법사는 천 방어구만 (2026-12-02 사용자)
+const canWear = it => it.g !== 'a' || ARMORS[it.k].slot === 'shield' || !!ARMORS[it.k].cloth === isRanged();
+const slotLabel = s => (isRanged() && CLOTH_SLOT_NAME[s]) || SLOT_NAME[s];
 const clsName = c => CLS_NAME[c] || '검사';
 const CLS_IMG = c => ({ bow: 'a', mage: 'mg' })[c] || 'p';
 const reach = () => { const w = W_OF(); return w && w.range || 1; };
@@ -1702,6 +1705,7 @@ function useItem(ix) {
 function equip(ix) {
   const it = P.inv[ix]; if (!it || !it.g) return;
   if (it.g === 'w' && WEAPONS[it.k].type !== myWType()) { log(`${HERO()}는 ${WTYPE[myWType()]}만 쓸 수 있어요`, 'warn'); return; }
+  if (!canWear(it)) { log(isRanged() ? `${HERO()}는 천 방어구만 입을 수 있어요` : `${HERO()}는 천 방어구를 입을 수 없어요`, 'warn'); return; }
   const slot = it.g === 'w' ? 'weapon' : GDEF(it).slot;
   if (slot === 'shield' && P.eq.weapon && WEAPONS[P.eq.weapon.k].two) { log(`${WTYPE[WEAPONS[P.eq.weapon.k].type]}${/bow|sword/.test(WEAPONS[P.eq.weapon.k].type) ? '은' : '는'} 양손 무기라 방패를 들 수 없어요`, 'warn'); return; }
   P.inv.splice(ix, 1);
@@ -1918,7 +1922,7 @@ function gearInfo(it) {
     return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}${blessInfo(it)}<br><span class="dim">강화할 수 없어요 · ${c.boss ? '뿔바위 대왕이 가끔 떨어뜨려요' : '우두머리가 가끔 떨어뜨려요'}</span>`;
   }
   const d = ARMORS[it.k];
-  return `<b>${itemName(it)}</b><br>${SLOT_NAME[d.slot]} · ${d.tier}단계<br>방어도 ${it.bl ? bfmt((d.ac + it.en) * blm(it)) : d.ac + (it.en ? '+' + it.en : '')}${d.blk ? `<br>막기 ${bfmt(d.blk * blm(it))}% <span class="dim">(전사만)</span>` : ''}${blessInfo(it)}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
+  return `<b>${itemName(it)}</b><br>${d.cloth ? (CLOTH_SLOT_NAME[d.slot] || SLOT_NAME[d.slot]) : SLOT_NAME[d.slot]} · ${d.tier}단계${d.slot === 'shield' ? '' : d.cloth ? ' · 궁수·마법사용' : ' · 검사·전사용'}<br>방어도 ${it.bl ? bfmt((d.ac + it.en) * blm(it)) : d.ac + (it.en ? '+' + it.en : '')}${d.blk ? `<br>막기 ${bfmt(d.blk * blm(it))}% <span class="dim">(전사만)</span>` : ''}${blessInfo(it)}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
 }
 function blessInfo(it) { return it.bl ? `<br><b style="color:#ffd84a">축복받은 장비 · 모든 능력치 1.2배</b>` : ''; }
 function setInfo(d) {
@@ -1946,7 +1950,7 @@ function sortInv() {
 }
 function renderInv() {
   $('inv-hint').innerHTML = '<span class="dim">물약·주문서를 아래 1~4 칸으로 끌어다 놓으면 단축키가 돼요</span>';
-  $('eq-grid').innerHTML = SLOTS.map(s => `<div class="eqc"><span>${SLOT_NAME[s]}</span>${slotHTML(P.eq[s], `data-eq="${s}"`)}</div>`).join('');
+  $('eq-grid').innerHTML = SLOTS.map(s => `<div class="eqc"><span>${slotLabel(s)}</span>${slotHTML(P.eq[s], `data-eq="${s}"`)}</div>`).join('');
   let h = ''; const o = invPage * INV_PAGE; for (let i = o; i < o + INV_PAGE; i++) h += slotHTML(P.inv[i], `data-inv="${i}"`);
   document.querySelectorAll('#inv-pages button').forEach(b => { const pg = +b.dataset.pg; b.classList.toggle('on', pg === invPage); b.classList.toggle('full', P.inv.length > pg * INV_PAGE); });
   $('inv-grid').innerHTML = h;
@@ -1977,7 +1981,7 @@ function sellOf(it) {
   return Math.round(({ 1: 12, 2: 70, 3: 300 }[d.tier] || 70) * (1 + it.en * .5) * (it.g === 'w' ? 1.5 : 1));
 }
 function renderShop() {   // 대장간은 내 직업 기본 무기도 팔아요
-  SHOP_LIST = shopWho === 'smith' ? [{ g: 'w', k: myWType() + '1' }, ...SHOPS.smith.list] : SHOPS[shopWho].list; $('shop-name').textContent = SHOPS[shopWho].name;
+  SHOP_LIST = shopWho === 'smith' ? [{ g: 'w', k: myWType() + '1' }, ...SHOPS.smith.list.filter(canWear)] : SHOPS[shopWho].list; $('shop-name').textContent = SHOPS[shopWho].name;
   $('shop-coins').textContent = P.coins.toLocaleString();
   document.querySelectorAll('#w-shop .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
   $('tab-melt').style.display = shopWho === 'smith' ? '' : 'none'; if (shopTab === 'melt' && shopWho !== 'smith') shopTab = 'buy';
@@ -2900,9 +2904,19 @@ function migrateWeapons() {
   if (c) { P.coins += c; log(`이제 ${HERO()}는 자기 무기만 써요. 가방의 다른 무기는 엽전 ${c}냥으로 바꿨어요`, 'sys'); }
   if (P.eq.weapon && WEAPONS[P.eq.weapon.k].two && P.eq.shield) { P.inv.push(P.eq.shield); P.eq.shield = null; log(`${isBow() ? '활은' : isMage() ? '지팡이는' : '검사는 양손검이라'} 방패를 들 수 없어서 방패를 가방에 넣었어요`, 'sys'); }
 }
+// 궁수·마법사가 입고 있던 근접 방어구는 같은 단계 천 방어구로 한 번 바꿔 줘요 (강화·축복 그대로, 가방·창고는 그대로)
+function migrateCloth() {
+  if (P.clothV || !isRanged()) return;
+  let n = 0;
+  for (const s in CLOTH_OF) { const it = P.eq[s]; if (!it || it.g !== 'a' || ARMORS[it.k].cloth) continue;
+    const k = CLOTH_OF[s] + ARMORS[it.k].tier; if (ARMORS[k]) { it.k = k; n++; } }
+  P.clothV = 1;
+  if (n) log(`이제 ${HERO()}는 천 방어구를 입어요. 입고 있던 방어구 ${n}개를 같은 단계 천 방어구로 바꿨어요 (강화는 그대로)`, 'sys');
+}
 function startGame() {
   loadStore();
   migrateWeapons();
+  migrateCloth();
   $('title').classList.add('hidden'); $('create').classList.add('hidden'); $('select').classList.add('hidden');
   document.body.classList.add('playing');
   $('hud').classList.remove('hidden'); resize();

@@ -39,7 +39,26 @@ const ARMORS = {
   glove3:  { name: '뼈마디 장갑',     slot: 'glove',  ac: 2, tier: 3, set: 'jeo' },
   boots3:  { name: '저승 짚신',       slot: 'boots',  ac: 2, tier: 3, set: 'jeo' },
   shield3: { name: '해골 방패',       slot: 'shield', ac: 3, tier: 3, blk: 20 },   // 세트에는 안 들어가요
+  // 천 방어구: 궁수·마법사 전용 (근접 방어구는 못 입어요). 방어도는 근접 장비보다 낮아요 (2026-12-02 사용자)
+  hood1:  { name: '무명 두건',       slot: 'helm',  ac: 1, tier: 1, cloth: 1, price: 30 },
+  robe1:  { name: '무명 로브',       slot: 'armor', ac: 1, tier: 1, cloth: 1, price: 60 },
+  shawl1: { name: '얇은 천 망토',    slot: 'cloak', ac: 1, tier: 1, cloth: 1, price: 30 },
+  mitt1:  { name: '실 장갑',         slot: 'glove', ac: 1, tier: 1, cloth: 1, price: 30 },
+  shoe1:  { name: '헝겊 신',         slot: 'boots', ac: 1, tier: 1, cloth: 1, price: 30 },
+  hood2:  { name: '비단 두건',       slot: 'helm',  ac: 1, tier: 2, cloth: 1 },
+  robe2:  { name: '비단 로브',       slot: 'armor', ac: 2, tier: 2, cloth: 1 },
+  shawl2: { name: '비단 날개 망토',  slot: 'cloak', ac: 1, tier: 2, cloth: 1 },
+  mitt2:  { name: '비단 장갑',       slot: 'glove', ac: 1, tier: 2, cloth: 1 },
+  shoe2:  { name: '비단 신',         slot: 'boots', ac: 1, tier: 2, cloth: 1 },
+  hood3:  { name: '저승 두건',       slot: 'helm',  ac: 2, tier: 3, cloth: 1, set: 'jeo' },
+  robe3:  { name: '저승 로브',       slot: 'armor', ac: 3, tier: 3, cloth: 1, set: 'jeo' },
+  shawl3: { name: '저승 날개 망토',  slot: 'cloak', ac: 2, tier: 3, cloth: 1, set: 'jeo' },
+  mitt3:  { name: '저승 장갑',       slot: 'glove', ac: 1, tier: 3, cloth: 1, set: 'jeo' },
+  shoe3:  { name: '저승 꽃신',       slot: 'boots', ac: 1, tier: 3, cloth: 1, set: 'jeo' },
 };
+// 근접 방어구 → 같은 단계 천 방어구 (궁수·마법사가 입고 있던 것을 한 번 바꿔 줘요)
+const CLOTH_OF = { helm: 'hood', armor: 'robe', cloak: 'shawl', glove: 'mitt', boots: 'shoe' };
+const CLOTH_SLOT_NAME = { helm: '두건', armor: '로브' };
 // 장신구: 직업마다 목걸이·반지 하나씩 (모두 8개). 강화할 수 없고, 어느 우두머리든 적은 확률로 떨어뜨려요 (창고로 다른 캐릭터에게 줄 수 있어요)
 // 능력: str·dex·con, hit(명중 %), crit(치명타 %), dmg(데미지 +), regen(회복 +), ac(방어도)
 const ACCS = {
