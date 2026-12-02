@@ -287,7 +287,7 @@
   .sdel { background:none; border:0; font:inherit; font-size:13px; color:var(--ink2); opacity:.7; cursor:pointer; text-decoration:underline; }
   #b-switch { margin-top:10px; }
   /* 능력치 창: 가방 창과 같은 크기의 세로 창 (2026-12-02 사용자 스케치) — 높이는 fitWin()이 가방 높이에 맞춰요 */
-  #w-char { width:min(410px,calc(100% - 32px)); display:flex; flex-direction:column; background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 30px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-char { width:min(410px,calc(100% - 32px)); display:flex; flex-direction:column; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 30px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
   #w-char.hidden { display:none; }
   #w-char h3 { position:static; justify-content:center; margin:6px 0 10px; font-size:0; flex:none; }
   #w-char h3 .sp { display:none; }
@@ -327,10 +327,10 @@
   #w-char .cgrid div { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:4px 8px; }
   #w-char .cgrid div + div { border-top:1px solid rgba(217,169,74,.15); }
   #w-char .cgrid span { font-size:12.5px; color:#e9dcff; white-space:nowrap; } #w-char .cgrid b { font-family:Fredoka,sans-serif; font-size:13.5px; color:#fff; white-space:nowrap; }
-  #w-char, #w-inv { max-height:none !important; overflow:visible; }   /* 스크롤 없이 fitWin()으로 화면에 맞춰 줄여요 */
+  #w-char, #w-inv { max-height:none !important; overflow:visible; }   /* 스크롤 없이 fitWin()으로 화면에 맞춰 줄여요. 틀 그림 조각 사이 틈으로 땅이 비쳐 선처럼 보여서 안쪽에 같은 보라색을 깔아요 (2026-12-02 사용자) */
   @media (max-width:600px) { #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 26px; } }
   /* 가방 창: 능력치 창과 같은 틀 (2026-12-02 사용자) */
-  #w-inv { width:min(410px,calc(100% - 32px)); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-inv { width:min(410px,calc(100% - 32px)); background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
   #w-inv h3 { position:static; justify-content:center; margin:6px 0 10px; font-size:0; flex:none; }
   #w-inv h3 .sp { display:none; }
   #w-inv h3::before { content:'가방'; display:flex; align-items:center; justify-content:center; width:128px; aspect-ratio:600/127; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:16px; line-height:1; letter-spacing:1.3em; padding:1px 0 0 1.3em; text-shadow:0 2px 0 #4a1020; }   /* 정렬 버튼과 같은 틀, 글자 띄어 쓰고 정가운데 (2026-12-02 사용자) */
@@ -359,7 +359,7 @@
   body.storing #w-inv h3 { font-size:0; }
 
   /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */
-  #select > .panel { width:min(860px,100%); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 64px stretch; padding:34px 34px 28px; }
+  #select > .panel { width:min(860px,100%); background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 64px stretch; padding:34px 34px 28px; }
   #select h2 { display:block; width:min(320px,80%); aspect-ratio:720/232; margin:-6px auto 10px; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:clamp(20px,2.6vw,26px); line-height:1; padding-top:.2em; display:flex; align-items:center; justify-content:center; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
   #select #sel-list { grid-template-columns:repeat(4,1fr); gap:12px; margin:6px 0 10px; }
   #select .cslotw { align-items:center; gap:2px; }
