@@ -287,7 +287,7 @@
   .sdel { background:none; border:0; font:inherit; font-size:13px; color:var(--ink2); opacity:.7; cursor:pointer; text-decoration:underline; }
   #b-switch { margin-top:10px; }
   /* 능력치 창: 가방 창과 같은 크기의 세로 창 (2026-12-02 사용자 스케치) — 높이는 fitWin()이 가방 높이에 맞춰요 */
-  #w-char { width:min(410px,calc(100% - 32px)); display:flex; flex-direction:column; background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-char { width:min(410px,calc(100% - 32px)); display:flex; flex-direction:column; background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 30px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
   #w-char.hidden { display:none; }
   #w-char h3 { position:static; justify-content:center; margin:6px 0 10px; font-size:0; flex:none; }
   #w-char h3 .sp { display:none; }
@@ -328,7 +328,7 @@
   #w-char .cgrid div + div { border-top:1px solid rgba(217,169,74,.15); }
   #w-char .cgrid span { font-size:12.5px; color:#e9dcff; white-space:nowrap; } #w-char .cgrid b { font-family:Fredoka,sans-serif; font-size:13.5px; color:#fff; white-space:nowrap; }
   #w-char, #w-inv { max-height:none !important; overflow:visible; }   /* 스크롤 없이 fitWin()으로 화면에 맞춰 줄여요 */
-  @media (max-width:600px) { #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; } }
+  @media (max-width:600px) { #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 26px; } }
   /* 가방 창: 능력치 창과 같은 틀 (2026-12-02 사용자) */
   #w-inv { width:min(410px,calc(100% - 32px)); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
   #w-inv h3 { position:static; justify-content:center; margin:6px 0 10px; font-size:0; flex:none; }

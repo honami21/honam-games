@@ -1904,7 +1904,7 @@ function bagH() {   // 가방 창 원래 높이 (닫혀 있으면 잠깐 숨긴 
 function fitWin(el) {
   if (!el || el.classList.contains('hidden')) return;
   el.style.transform = '';
-  if (el.id === 'w-char') el.style.height = bagH() + 'px';   // 능력치 창은 가방 창과 똑같은 크기
+  // 능력치 창은 가방과 너비만 같고, 높이는 내용만큼 (아래 빈자리 자름, 2026-12-02 사용자)
   const top = el.getBoundingClientRect().top, bt = $('bar').getBoundingClientRect().top;
   const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
   el.style.transformOrigin = 'top center';
