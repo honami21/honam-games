@@ -287,7 +287,7 @@
   .sdel { background:none; border:0; font:inherit; font-size:13px; color:var(--ink2); opacity:.7; cursor:pointer; text-decoration:underline; }
   #b-switch { margin-top:10px; }
   /* 능력치 창: 가방 창과 같은 크기의 세로 창 (2026-12-02 사용자 스케치) — 높이는 fitWin()이 가방 높이에 맞춰요 */
-  #w-char { width:min(410px,calc(100% - 32px)); display:flex; flex-direction:column; background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-char { width:min(410px,calc(100% - 32px)); display:flex; flex-direction:column; background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 30px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
   #w-char.hidden { display:none; }
   #w-char h3 { position:static; justify-content:center; margin:6px 0 10px; font-size:0; flex:none; }
   #w-char h3 .sp { display:none; }
@@ -298,18 +298,19 @@
   #w-char .chead { display:flex; gap:12px; align-items:stretch; flex:none; }
   #w-char .cpor { flex:none; width:86px; min-height:116px; align-self:stretch; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; display:flex; align-items:center; justify-content:center; }
   #w-char .cpor img { height:70px; width:auto; max-width:72px; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
-  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:4px 0; }   /* 초상화 위·아래 끝에 맞춰 나란히 */
+  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:14px 0 18px; }   /* 바 세 개를 캐릭터 그림 칸 안쪽 위·아래에 딱 맞게 (2026-12-02 사용자) */   /* 초상화 위·아래 끝에 맞춰 나란히 */
   #w-char .cname { font-size:20px; line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #w-char .cname small { font-size:13px; color:#d9c8f0; text-shadow:none; margin-left:6px; }
   #w-char .cbar { display:flex; align-items:center; gap:6px; }
   #w-char .cbar em { flex:none; width:40px; font-style:normal; font-size:12px; color:#e9dcff; text-align:right; }
-  #w-char .cbar .tr { position:relative; flex:1; height:18px; border-radius:8px; background:#1d0f2b; border:1.5px solid #b8893a; overflow:hidden; }
+  #w-char .cbar .tr { position:relative; flex:1; height:22px; border-radius:8px; background:#1d0f2b; border:1.5px solid #b8893a; overflow:hidden; }
   #w-char .cbar .tr i { position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:linear-gradient(#ff7a7a,#c9283a); }
   #w-char .cbar.sp .tr i { background:linear-gradient(#ffd66b,#e08a1a); }
   #w-char .cbar.sp.bow .tr i { background:linear-gradient(#9ff07a,#3a9a2a); }
   #w-char .cbar.sp.mage .tr i { background:linear-gradient(#8fc8ff,#3a5fd0); }
   #w-char .cbar.xp .tr i { background:linear-gradient(#f5e27a,#b89a1c); }
-  #w-char .cbar .tr span { position:relative; display:block; text-align:center; font-family:Fredoka,sans-serif; font-size:12px; line-height:15px; color:#fff; text-shadow:0 1px 1px #000; }
+  #w-char .cbar .tr span { position:relative; display:block; text-align:center; font-family:Fredoka,sans-serif; font-size:12.5px; line-height:19px; color:#fff; text-shadow:0 1px 1px #000; }
+  #w-char .cbar.xp { cursor:help; }
   #w-char .ccols { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:0; margin-top:12px; min-height:0; }
   #w-char .ccol { display:flex; flex-direction:column; min-width:0; padding:0 8px; }
   #w-char .ccol:first-child { padding-left:0; border-right:1.5px solid rgba(217,169,74,.55); }
@@ -319,7 +320,7 @@
   #w-char .cst { display:flex; align-items:center; gap:6px; min-height:42px; padding:3px 8px; margin-bottom:5px; border-radius:10px; background:rgba(20,8,34,.55); }
   #w-char .cst .k { flex:none; width:30px; font-size:15px; color:#e9dcff; }
   #w-char .cst b { flex:none; min-width:26px; text-align:right; }
-  #w-char .cst em { flex:1; min-width:0; font-style:normal; font-size:11px; line-height:1.3; color:#cbb8e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }   /* 레벨·능력치마다 오르는 것 (2026-12-02 사용자) */
+  #w-char .cst em { flex:1; min-width:0; font-style:normal; font-size:11px; line-height:1.3; color:#cbb8e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }   /* 레벨·능력치마다 오르는 것 (2026-12-02 사용자) */
   #w-char .cst b { font-family:Fredoka,sans-serif; font-size:19px; color:#fff; white-space:nowrap; } #w-char .cst b small { font-size:12px; color:#9ff07a; }
   #w-char .cst .plus { flex:none; width:26px; height:26px; border-radius:50%; border:2px solid #b8893a; background:#ffd66b; font-family:Fredoka,sans-serif; font-size:17px; line-height:1; cursor:pointer; color:#4a1020; padding:0; }
   #w-char .cgrid { padding:2px 0; border-radius:10px; background:rgba(20,8,34,.55); }
@@ -327,7 +328,7 @@
   #w-char .cgrid div + div { border-top:1px solid rgba(217,169,74,.15); }
   #w-char .cgrid span { font-size:12.5px; color:#e9dcff; white-space:nowrap; } #w-char .cgrid b { font-family:Fredoka,sans-serif; font-size:13.5px; color:#fff; white-space:nowrap; }
   #w-char, #w-inv { max-height:none !important; overflow:visible; }   /* 스크롤 없이 fitWin()으로 화면에 맞춰 줄여요 */
-  @media (max-width:600px) { #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; } }
+  @media (max-width:600px) { #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 26px; } }
   /* 가방 창: 능력치 창과 같은 틀 (2026-12-02 사용자) */
   #w-inv { width:min(410px,calc(100% - 32px)); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
   #w-inv h3 { position:static; justify-content:center; margin:6px 0 10px; font-size:0; flex:none; }
