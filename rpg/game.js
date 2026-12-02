@@ -430,6 +430,7 @@ const strBonus = () => Math.floor((ST('str') - 10) / 2) + accBonus('dmg');
 const wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * blm(it)) : 0;   // 무기 강화 단계마다 명중이 올라요
 const hitBonus = () => (ST('dex') - 10) * 2 + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
 const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') + (hawkT > 0 ? SKILLS.bow[2].crit : 0) + (setCount('jeo') >= 3 ? 3 : 0);
+const critMul = () => 1.5 + accBonus('critdmg') / 100;   // 치명타 데미지 배수 (장신구 critdmg로 올릴 수 있게)
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
   if (!it) return [1, 2];
   const base = WEAPONS[it.k].dmg + it.en;
@@ -444,7 +445,7 @@ function rollAttack(att, def) {
   if (Math.random() * 100 >= hit) return { miss: true, dmg: 0 };
   let dmg = rnd(att.dmg[0], att.dmg[1]) + (att.plus || 0);
   const crit = att.crit > 0 && Math.random() * 100 < att.crit;
-  if (crit) dmg = Math.floor(dmg * 1.5);
+  if (crit) dmg = Math.floor(dmg * (att.pc ? critMul() : 1.5));
   if (def.ac < 0) { const n = -def.ac; dmg -= Math.ceil(n / 2) + rnd(0, Math.floor(n / 2)); }
   dmg = Math.max(0, dmg);
   return { dmg, crit, block: dmg === 0 };
@@ -1963,7 +1964,7 @@ function renderInv() {
 function detailStats(a, b, sb, mx) {
   const w = W_OF(), spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100);
   const mv = (hasted() ? 1 / HASTE : 1) * (isSword() ? SWORD_SPD : 1), sh = P.cls === 'tank' && P.eq.shield ? ARMORS[P.eq.shield.k] : null;
-  const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${a + sb}~${b + sb}`], ['명중', `+${hitBonus()}%`], ['치명타', `${critRate()}% (1.5배)`], ['AC', playerAC()], ['최대 HP', mx],
+  const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${a + sb}~${b + sb}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${bfmt(critMul())}배`], ['AC', playerAC()], ['최대 HP', mx],
     ['HP 회복', `${regenAmt()} / 2초`], ['공격 속도', `1초에 ${(1 / spd).toFixed(2)}번`], ['이동 속도', mv > 1 ? `+${Math.round((mv - 1) * 100)}%` : '보통']];
   if (isMage()) r.push(['정신력 충전', `+${wisPct()}%`]);
   if (sh && sh.blk) r.push(['막기', `${bfmt(sh.blk * blm(P.eq.shield))}%`]);
