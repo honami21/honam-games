@@ -236,6 +236,7 @@ function renderStore() {
   $('store-grid').innerHTML = h;
   $('store-coins').textContent = STORE.coins.toLocaleString();
   $('store-count').textContent = `${STORE.items.length} / ${STORE_MAX}`;
+  fitWin($('w-store'));
 }
 function cloudCode() { try { return localStorage.getItem('rpg-save-code') || ''; } catch (e) { return ''; } }
 
@@ -1923,6 +1924,7 @@ function fitWin(el, re) {
   // 크기는 창을 열 때·화면 크기가 바뀔 때만 정해요. 다시 그릴 때마다 지금 위치로 재면 정보창 쪽으로 끌 때 혼자 작아져요 (2026-12-02 사용자)
   if (!re && el.dataset.sc) { const c = +el.dataset.sc; el.style.transformOrigin = 'top center'; el.style.transform = Math.abs(c - 1) > .001 ? `scale(${c})` : ''; return; }
   el.style.transform = '';
+  if (el.id === 'w-store' && wins.includes('store') && wins.includes('inv') && innerWidth <= 600) { el.dataset.sc = '1'; return; }   // 휴대폰 창고는 위쪽 절반에 고정 (안쪽 칸만 넘겨 봐요)
   // 능력치 창은 가방과 너비만 같고, 높이는 내용만큼 (아래 빈자리 자름, 2026-12-02 사용자)
   const top = el.getBoundingClientRect().top, bt = $('bar').getBoundingClientRect().top;
   const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
@@ -1937,7 +1939,7 @@ function fitWin(el, re) {
   const r = el.getBoundingClientRect(), L = parseFloat(el.style.left);   // 커져서 화면 밖으로 나가면 안쪽으로 밀어요
   if (!isNaN(L)) { if (r.right > innerWidth - 8) el.style.left = (L - (r.right - innerWidth + 8)) + 'px'; else if (r.left < 8) el.style.left = (L + 8 - r.left) + 'px'; }
 }
-addEventListener('resize', () => { fitWin($('w-char'), true); fitWin($('w-inv'), true); });
+addEventListener('resize', () => ['w-char', 'w-inv', 'w-store', 'w-shop', 'w-guide'].forEach(i => fitWin($(i), true)));
 function focusWin(w) { const el = $('w-' + w); el.style.zIndex = ++winZ; wins = wins.filter(n => n !== w); wins.push(w); }
 function openWin(w) {
   if (wins.includes(w)) { closeWin(w); return; }
@@ -2073,6 +2075,7 @@ function renderShop() {   // 대장간은 내 직업 기본 무기도 팔아요
     h = list.length ? list.map(([it, i]) => `<button class="shop-it" data-sell="${i}"><img src="img/${gearImg(it)}.png" alt=""><span>${esc(itemName(it))}</span><b>${sellOf(it)}${it.n > 1 ? ' /개' : ''}</b></button>`).join('') : '<p class="dim">팔 물건이 없어요</p>';
   }
   const box = $('shop-list'); if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }   // 바뀐 게 있을 때만 다시 그려요 (반짝임 방지)
+  fitWin($('w-shop'));
 }
 let sellArm = -1, buyIx = -1, buyN = 1;
 function buyMax(it) {
@@ -2131,6 +2134,7 @@ function renderGuide() {
   if (isAdmin()) { $('guide-time').innerHTML = '사냥 시간 <b>무한</b>'; } else
   $('guide-time').innerHTML = left > 0 ? `남은 사냥 시간 <b>${fmtTime(left)}</b>` : `사냥 시간이 없어요 · 1포인트 = 10분` + (k ? ` <span class="dim">(내 포인트 ${k.pts}점)</span>` : '');
   $('guide-list').innerHTML = REGIONS.map(r => `<button class="reg ${r.open ? '' : 'lock'}" data-reg="${r.id}" ${r.open ? '' : 'disabled'}><b>${r.name}</b><span>${!r.open ? '준비 중' : r.lv ? '권장 Lv ' + r.lv : '상점·쉬는 곳'}</span></button>`).join('');
+  fitWin($('w-guide'));
 }
 function fmtTime(ms) { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function goRegion(id) {

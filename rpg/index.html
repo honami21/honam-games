@@ -359,6 +359,38 @@
   @media (max-width:600px) { #w-inv { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; } #w-char h3 .x, #w-inv h3 .x { top:20px; right:20px; } #w-inv h3 .coins { top:24px; left:24px; } #w-char .cst { gap:4px; padding:3px 6px; } #w-char .cst .k { width:28px; font-size:14px; } #w-char .cst b { font-size:17px; } #w-char .cst em { font-size:10.5px; } }
   body.storing #w-inv h3 { font-size:0; }
 
+  /* 창고·상점·대장간·순간이동 창: 가방과 같은 사용자 그림 틀 (2026-12-02 사용자). 줄은 ui-dock 금테, 버튼은 btn-blank */
+  #w-store, #w-shop, #w-guide { width:min(410px,calc(100% - 32px)); max-height:none !important; overflow:visible; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 20px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-store h3, #w-shop h3, #w-guide h3 { position:static; flex-direction:column; justify-content:center; align-items:center; gap:6px; margin:6px 0 10px; }
+  #w-store h3 .sp, #w-shop h3 .sp, #w-guide h3 .sp { display:none; }
+  #w-store .ttl, #w-shop .ttl, #w-guide .ttl { display:flex; align-items:center; justify-content:center; min-width:150px; height:34px; padding:1px 30px 0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:16px; line-height:1; white-space:nowrap; text-shadow:0 2px 0 #4a1020; }
+  #w-store h3 .x, #w-shop h3 .x, #w-guide h3 .x { position:absolute; right:26px; top:26px; transform:none; width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }
+  #w-store h3 .x::before, #w-store h3 .x::after, #w-shop h3 .x::before, #w-shop h3 .x::after, #w-guide h3 .x::before, #w-guide h3 .x::after { background:#ffe9a8; }
+  #w-store h3 .coins, #w-shop h3 .coins { font-size:15px; color:#ffe9a8; text-shadow:0 1px 0 #4a1020; } #w-store h3 .coins img, #w-shop h3 .coins img { width:18px; height:18px; }
+  #w-store .dim, #w-shop .dim, #w-guide .dim { color:#cbb8e6; }
+  #w-store .store-hint { text-align:center; word-break:keep-all; } #w-store .store-hint b { color:#ffe9a8; }
+  #w-store .slot { border:0; border-radius:8px; background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; }
+  #w-store .slot:not(.empty):hover { background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; filter:brightness(1.25); }
+  #w-store .slot img { width:74%; height:74%; }
+  #w-store .slot .cnt { right:5px; bottom:3px; color:#fff; text-shadow:0 1px 2px #000, 0 0 3px #000; }
+  #w-store .slot.bless { background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; } #w-store .slot.bless::after { inset:3px; border-radius:8px; }
+  #w-store .slot.hot { box-shadow:none; filter:drop-shadow(0 0 5px #ff6ad5); }
+  #w-store .sortb, #w-store #store-pages button, #w-store .store-coin .game-btn, #w-shop .tab { height:30px; border:0; border-radius:0; box-shadow:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:15px; text-shadow:0 1px 0 #4a1020; padding:1px 14px 0; }
+  #w-store .sortb { min-width:64px; } #w-store .store-coin .game-btn { min-width:70px; transform:none; }
+  #w-store #store-pages button { width:auto; min-width:40px; filter:brightness(.75); } #w-store #store-pages button.on { filter:none; color:#fff; }
+  #w-store .store-coin input { height:30px; border:1.5px solid #b8893a; border-radius:8px; background:#1d0f2b; color:#ffe9a8; font-size:14px; }
+  #w-store .store-coin input::placeholder { color:#9a86b8; }
+  #w-shop .tabs { gap:8px; } #w-shop .tab { flex:1; height:34px; filter:brightness(.7); } #w-shop .tab.on { filter:none; color:#fff; }
+  #shop-list { max-height:min(440px, calc(100vh - 360px)); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
+  #w-shop .shop-it, #w-guide .reg { border:0 solid transparent; border-radius:0; background:none; border-image:url(img/ui-dock.png?v=3) 16 fill / 8px stretch; color:#f3e9ff; }
+  #w-shop .shop-it { padding:6px 14px; } #w-shop .shop-it b { color:#ffd86b; }
+  #w-shop .shop-it:hover:not(:disabled), #w-guide .reg:hover:not(:disabled) { border-color:transparent; filter:brightness(1.2); }
+  #w-guide .reg { padding:12px 18px; font-size:18px; } #w-guide .reg span { color:#ffd86b; }
+  #w-guide .reg.lock { background:none; color:#b8acc8; filter:grayscale(.8) brightness(.75); } #w-guide .reg.lock span { color:#b8acc8; }
+  #w-guide #guide-time { text-align:center; } #w-guide #guide-time b { color:#ffd86b; }
+  #w-guide #guide-admin .lnk { color:#cbb8e6; }
+  @media (max-width:600px) { #w-store, #w-shop, #w-guide { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 16px; } #w-store h3 .x, #w-shop h3 .x, #w-guide h3 .x { top:20px; right:20px; } }
+
   /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */
   #select > .panel { width:min(860px,100%); background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 64px stretch; padding:34px 34px 28px; }
   #select h2 { display:block; width:min(320px,80%); aspect-ratio:720/232; margin:-6px auto 10px; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:clamp(20px,2.6vw,26px); line-height:1; padding-top:.2em; display:flex; align-items:center; justify-content:center; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
@@ -414,7 +446,7 @@
   #ench-txt .good { font-weight:normal; color:#ffe46b; font-size:34px; } #ench-txt .bad { font-weight:normal; color:#ff8080; font-size:34px; }
 
   /* 컴퓨터: 리니지처럼 화면 아래를 꽉 채우는 정보창 (왼쪽 상태 · 가운데 알림 기록 · 오른쪽 단축키와 메뉴) */
-  .pstat, .pbtns, .pmenu { display:contents; } #plog { display:none; } .brk { display:none; }
+  .pstat, .pbtns, .pmenu { display:contents; } #plogw, #plog { display:none; } .brk { display:none; }
   .bbtn.sk .nm { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:#ffe9a8; text-shadow:0 1px 2px #000; pointer-events:none; }
   .bbtn.sk.lock img { opacity:.3; filter:grayscale(1); } .bbtn.sk.low img { opacity:.45; }
   .bbtn.sk .cd { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:Fredoka,sans-serif; font-size:22px; color:#fff; text-shadow:0 1px 3px #000; pointer-events:none; }
@@ -447,7 +479,9 @@
     #bar .pmenu .bbtn { flex:1; width:auto; height:48px; padding:4px 0 2px; gap:1px; border-image-width:8px; font-size:10px; }
     #bar .pmenu .bbtn kbd { display:none; } #bar .pmenu .bbtn svg { width:18px; height:18px; }
     #bar .bbtn.qs img { width:34px; height:34px; } #bar .bbtn.sk img { width:48px; height:48px; }
-    #plog { display:flex; flex-direction:column; flex:1; min-width:180px; overflow-y:auto; padding:16px 22px; border-radius:0; background:none; border:0 solid transparent; border-image:url(img/ui-slot.png?v=3) 58 fill / 17px stretch; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
+    /* 틀은 바깥 칸(#plogw)에, 글은 안쪽(#plog)에서만 넘겨요: 위로 밀린 줄이 틀 위에 겹쳐 보이지 않게 (2026-12-02 사용자) */
+    #plogw { display:flex; flex:1; min-width:180px; min-height:0; padding:16px 22px; border:0 solid transparent; border-image:url(img/ui-slot.png?v=3) 58 fill / 17px stretch; }
+    #plog { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
     #plog .ln { font-size:15px; line-height:1.45; color:#f1ecff; word-break:keep-all; }
     #plog .ln:first-child { margin-top:auto; }
     #plog b { font-weight:normal; color:#ffe27a; } #plog .warn { color:#ffb3b3; } #plog .item b { color:#9fffb4; } #plog .boss { color:#ffcf5a; } #plog .sys { color:#cfe6ff; } #plog .dim { color:#b8b0cc; }
@@ -485,9 +519,11 @@
   /* 휴대폰 가로: 창은 오른쪽에 좁게 */
   /* 휴대폰 세로: 창고를 열면 위쪽은 창고, 아래쪽은 가방으로 나눠 보여요 */
   @media (max-width:600px) {
-    body.storing #w-store { left:8px !important; right:8px !important; top:52px !important; width:auto !important; max-height:calc(42% - 52px); padding:10px 12px; }
-    body.storing #w-inv { left:8px !important; right:8px !important; top:42% !important; width:auto !important; max-height:calc(58% - var(--barh, 140px) - 24px); padding:10px 12px; }
-    body.storing #w-store h3, body.storing #w-inv h3 { font-size:19px; margin-bottom:6px; }
+    body.storing #w-store { left:8px !important; right:8px !important; top:48px !important; width:auto !important; height:calc(42% - 54px); display:flex; flex-direction:column; transform:none !important; }
+    body.storing #w-store h3 { margin:2px 0 4px; gap:2px; } body.storing #w-store .ttl { height:28px; font-size:14px; } body.storing #w-store .store-hint { display:none; }
+    body.storing #w-store #store-grid { flex:1; min-height:0; overflow-y:auto; margin:4px 0 6px; }
+    body.storing #w-inv { left:8px !important; right:8px !important; top:42% !important; width:auto !important; }
+    
     #w-store .store-hint { font-size:12px; } #store-grid { gap:3px; margin:6px 0 8px; }
   }
   @media (max-height:520px) and (min-width:601px) {   /* 휴대폰 가로: 단축키·스킬·메뉴 12칸이 한 줄에 들어가게 */
@@ -571,7 +607,7 @@
     <button class="bbtn" id="b-snd" type="button" title="효과음 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>소리</button>
     </div>
     </div>
-    <div id="plog"></div>
+    <div id="plogw"><div id="plog"></div></div>
     <div id="pmini"></div>
     <div class="pbtns">
     <button class="bbtn qs" data-k="0" type="button"><kbd>1</kbd><img alt=""><span class="n"></span><span class="bt"></span></button>
@@ -609,12 +645,12 @@
     <div class="dim small" id="bq-msg"></div>
     <div class="btns"><button class="game-btn white small" id="bq-no" type="button">취소</button><button class="game-btn sun small" id="bq-ok" type="button">사기</button></div>
   </div></div>
-  <h3><span id="shop-name">꽃분 할머니 · 잡화</span> <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="shop-coins">0</span></span><button class="x" type="button">×</button></h3>
+  <h3><span id="shop-name" class="ttl">꽃분 할머니 · 잡화</span> <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="shop-coins">0</span></span><button class="x" type="button">×</button></h3>
   <div class="tabs"><button class="tab on" data-tab="buy" type="button">사기</button><button class="tab" data-tab="sell" type="button">팔기</button><button class="tab" data-tab="melt" type="button" id="tab-melt">녹이기</button></div>
   <div id="shop-list"></div>
 </div>
 <div class="win hidden" id="w-store">
-  <h3>복덩 할아버지 · 창고 <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="store-coins">0</span></span><button class="x" type="button">×</button></h3>
+  <h3><span class="ttl">복덩 할아버지 · 창고</span> <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="store-coins">0</span></span><button class="x" type="button">×</button></h3>
   <div class="dim small store-hint">가방이나 창고의 물건을 누르거나 끌면 옮겨져요 · 내 캐릭터들이 함께 써요 <b id="store-count"></b></div>
   <div id="store-grid"></div>
   <div class="store-coin"><button class="sortb" id="store-sort" type="button" title="종류별로 정렬">정렬</button><span id="store-pages"></span><input id="store-amt" type="number" min="0" inputmode="numeric" placeholder="엽전 (비우면 전부)"><button class="game-btn white small" id="store-in" type="button">맡기기</button><button class="game-btn sun small" id="store-out" type="button">찾기</button></div>
@@ -625,7 +661,7 @@
   <div class="qrow"><button type="button" data-q="all" id="qty-all">전부</button><button type="button" class="ok" data-q="ok" id="qty-ok">옮기기</button><button type="button" data-q="no">취소</button></div>
 </div></div>
 <div class="win hidden" id="w-guide">
-  <h3>순간이동 문 <span class="sp"></span><button class="x" type="button">×</button></h3>
+  <h3><span class="ttl">순간이동 문</span> <span class="sp"></span><button class="x" type="button">×</button></h3>
   <div id="guide-time"></div>
   <div id="guide-list"></div>
   <div id="guide-admin"></div>
