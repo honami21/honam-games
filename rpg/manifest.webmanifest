@@ -1,6 +1,6 @@
 {
-  "name": "깨비샘의 도깨비 대모험",
-  "short_name": "도깨비 대모험",
+  "name": "도깨비전",
+  "short_name": "도깨비전",
   "start_url": "/rpg/",
   "scope": "/rpg/",
   "display": "standalone",
