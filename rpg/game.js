@@ -1995,7 +1995,8 @@ function detailStats(a, b, sb, mx) {
 function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 창 — 위 초상화+바, 아래 기본|세부 능력치 두 칸 (2026-12-02 사용자 스케치)
   const [a, b2] = weaponRange(P.eq.weapon), sb = strBonus();
   const bar = (cls, nm, v, m, t) => `<div class="cbar ${cls}"><em>${nm}</em><div class="tr"><i style="width:${m ? clamp(v / m * 100, 0, 100) : 0}%"></i><span>${t}</span></div></div>`;
-  const row = (k, n) => `<div class="cst"><span class="k">${n}</span><b>${k === 'lv' ? P.lv : P[k]}${k !== 'lv' && accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b>${k !== 'lv' && P.pts > 0 ? `<button class="plus" data-st="${k}" type="button">+</button>` : ''}</div>`;
+  const row = (k, n, d) => `<div class="cst"><span class="k">${n}</span><b>${k === 'lv' ? P.lv : P[k]}${k !== 'lv' && accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b><em>${d}</em>${k !== 'lv' && P.pts > 0 ? `<button class="plus" data-st="${k}" type="button">+</button>` : ''}</div>`;
+  const conHP = (ST('con') - 10) * (P.lv + 2), conRg = Math.max(0, Math.floor((ST('con') - 10) / 2));
   const cell = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
   const hp = Math.max(0, Math.ceil(P.hp)), mx = maxHP(), top = P.lv >= MAX_LV;
   $('char-body').innerHTML =
@@ -2006,7 +2007,10 @@ function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 �
       bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`) +
     `</div></div>` +
     `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 <b>${P.pts}</b></span>` : ''}</div>` +
-    row('lv', '레벨') + row('str', isMage() ? '지혜' : '힘') + row('dex', '민첩') + row('con', '체력') +
+    row('lv', '레벨', `최대 HP +${(P.lv - 1) * 8}<br>HP 회복 +${Math.floor(P.lv / 5)}`) +
+    (isMage() ? row('str', '지혜', `번개 ${sb >= 0 ? '+' : ''}${sb}<br>정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) +
+    row('dex', '민첩', `명중 +${(ST('dex') - 10) * 2}%<br>치명타 +${Math.floor((ST('dex') - 10) / 2)}%`) +
+    row('con', '체력', `최대 HP ${conHP >= 0 ? '+' : ''}${conHP}${conRg ? `<br>HP 회복 +${conRg}` : ''}`) +
     `</div><div class="ccol"><div class="csec">세부 능력치</div>` +
     `<div class="cgrid">${detailStats(a, b2, sb, mx).map(([n, v]) => cell(n, v)).join('')}</div></div></div>`;
   $('b-char').classList.toggle('alert', P.pts > 0);
