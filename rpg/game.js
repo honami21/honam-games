@@ -2148,7 +2148,7 @@ function updateHUD() {
   $('xpfill').style.width = (P.lv >= MAX_LV ? 100 : P.exp / needExp(P.lv) * 100) + '%';
   $('xptxt').textContent = P.lv >= MAX_LV ? '최고 레벨' : (P.exp / needExp(P.lv) * 100).toFixed(1) + '%';
   $('lv').textContent = P.lv;
-  $('coins').textContent = shortNum(P.coins); $('coins').parentNode.title = P.coins.toLocaleString() + '냥';
+  $('coins').textContent = P.coins.toLocaleString();   // 줄이지 않고 다 써요 (2026-12-02 사용자) $('coins').parentNode.title = P.coins.toLocaleString() + '냥';
   renderQuick();
   $('acv').textContent = playerAC();
 
@@ -2157,14 +2157,15 @@ function updateHUD() {
 }
 
 /* ================= 그리기 ================= */
+let BL = 0;   // 정보창 뒤로 더 그리는 높이
 function resize() {
   VW = innerWidth; { const b = document.getElementById('bar'); if (b) document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px'); }
   const dk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock')) || 0;   // 컴퓨터는 아래 정보창만큼 뺀 높이
   let mob = 0; if (!dk && document.body.classList.contains('playing')) { const b = document.getElementById('bar'); if (b && b.offsetParent) mob = Math.max(0, Math.round(innerHeight - b.getBoundingClientRect().top)); }   // 휴대폰도 정보창 위 화면만 그려요 (캐릭터가 그 가운데에)
-  VH = innerHeight - (dk || mob); cv.style.height = VH + 'px';
+  VH = innerHeight - (dk || mob); BL = dk || mob; cv.style.height = (VH + BL) + 'px';   // 정보창 뒤까지 그려서 둥근 모서리 뒤로 땅이 보이게 (2026-12-02 사용자)
   // 큰 화면에선 그리는 점 수를 약 220만 개로 제한해요 (모니터가 커도 부드럽게)
   DPR = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.2e6 / (VW * VH)));
-  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  cv.width = Math.round(VW * DPR); cv.height = Math.round((VH + BL) * DPR);
   zoom = clamp(Math.min(VW / (CELL * 17), VH / (CELL * 10.2)), .65, 1.6);
 }
 const PSCALE = 92 / 300 * UK;   // 깨비샘 그림 크기
@@ -2550,13 +2551,13 @@ function drawNum(n) {
 
 function render() {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  g.fillStyle = '#1d2a1a'; g.fillRect(0, 0, VW, VH);
+  g.fillStyle = '#1d2a1a'; g.fillRect(0, 0, VW, VH + BL);
   if (!M) return;
   let sx = 0, sy = 0;
   if (shake.t > 0) { sx = (Math.random() * 2 - 1) * shake.a; sy = (Math.random() * 2 - 1) * shake.a; }
   g.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (VW / 2 - (cam.x + sx) * zoom), DPR * (VH / 2 - (cam.y + sy) * zoom));
   // 땅
-  const vx0 = cam.x - VW / 2 / zoom - 20, vx1 = cam.x + VW / 2 / zoom + 20, vy0 = cam.y - VH / 2 / zoom - 20, vy1 = cam.y + VH / 2 / zoom + 20;
+  const vx0 = cam.x - VW / 2 / zoom - 20, vx1 = cam.x + VW / 2 / zoom + 20, vy0 = cam.y - VH / 2 / zoom - 20, vy1 = cam.y + (VH / 2 + BL) / zoom + 20;
   drawGround(vx0, vx1, vy0, vy1);
   // 맵 밖은 어둡게
   g.fillStyle = 'rgba(10,18,8,.55)'; g.fillRect(0, 0, M.w * CELL, CELL * .5); g.fillRect(0, M.h * CELL - CELL * .5, M.w * CELL, CELL * .5);
@@ -2591,7 +2592,7 @@ function render() {
   if (M.dun) {   // 던전: 내 둘레만 밝고 멀수록 어둡게
     g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
     const lx = VW / 2 + (player.px - cam.x) * zoom, ly = VH / 2 + (player.py - 20 - cam.y) * zoom, gr = g.createRadialGradient(lx, ly, 170 * zoom, lx, ly, Math.max(VW, VH) * .7);
-    gr.addColorStop(0, 'rgba(10,3,14,0)'); gr.addColorStop(1, 'rgba(10,3,14,.8)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH); g.restore();
+    gr.addColorStop(0, 'rgba(10,3,14,0)'); gr.addColorStop(1, 'rgba(10,3,14,.8)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH + BL); g.restore();
   } else if (M.dunTag) nameTag('뿔바위 던전', M.dunTag[0], M.dunTag[1], '#ffb4a8');
   for (const s of shots) drawShot(s);
   for (const f of fx) if (!f.ground) drawFx(f);
