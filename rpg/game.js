@@ -133,6 +133,9 @@ let slot = 0;
 // 예전 장신구(우두머리별)는 직업별 장신구로 바꿔요
 function fixAcc(it, cls) { if (it && it.g === 'c' && !ACCS[it.k]) it.k = (/^ring/.test(it.k) ? 'ring_' : 'neck_') + (CLS_NAME[cls] ? cls : 'sword'); return it; }
 function fixAccs(d) {
+  const oc = it => { if (it && it.g === 'a' && OLD_CLOTH[it.k]) it.k = OLD_CLOTH[it.k]; };
+  for (const c of d.chars) { if (!c) continue; for (const k in c.eq || {}) oc(c.eq[k]); (c.inv || []).forEach(oc); }
+  if (d.store && d.store.items) d.store.items.forEach(oc);
   for (const c of d.chars) { if (!c) continue; for (const k in c.eq || {}) fixAcc(c.eq[k], c.cls); (c.inv || []).forEach(it => fixAcc(it, c.cls)); }
   if (d.store && d.store.items) d.store.items.forEach(it => fixAcc(it, 'sword'));
   return d;
@@ -243,7 +246,7 @@ const W_OF = () => P.eq.weapon ? WEAPONS[P.eq.weapon.k] : null;
 const isBow = () => !!P && P.cls === 'bow';
 const isMage = () => !!P && P.cls === 'mage';
 const isRanged = () => isBow() || isMage();   // 궁수·마법사는 천 방어구만 (2026-12-02 사용자)
-const canWear = it => it.g !== 'a' || ARMORS[it.k].slot === 'shield' || !!ARMORS[it.k].cloth === isRanged();
+const canWear = it => it.g !== 'a' || ARMORS[it.k].slot === 'shield' || ANY_SLOT[ARMORS[it.k].slot] || !!ARMORS[it.k].cloth === isRanged();
 const slotLabel = s => (isRanged() && CLOTH_SLOT_NAME[s]) || SLOT_NAME[s];
 const clsName = c => CLS_NAME[c] || '검사';
 const CLS_IMG = c => ({ bow: 'a', mage: 'mg' })[c] || 'p';
@@ -1968,7 +1971,7 @@ function gearInfo(it) {
     return `<b>${itemName(it)}</b><br>${SLOT_NAME[c.slot]} · 모든 직업<br>${parts.join(' · ')}${blessInfo(it)}<br><span class="dim">강화할 수 없어요 · ${c.boss ? '뿔바위 대왕이 가끔 떨어뜨려요' : '우두머리가 가끔 떨어뜨려요'}</span>`;
   }
   const d = ARMORS[it.k];
-  return `<b>${itemName(it)}</b><br>${d.cloth ? (CLOTH_SLOT_NAME[d.slot] || SLOT_NAME[d.slot]) : SLOT_NAME[d.slot]} · ${d.tier}단계${d.slot === 'shield' ? '' : d.cloth ? ' · 궁수·마법사용' : ' · 검사·전사용'}<br>방어도 ${it.bl ? bfmt((d.ac + it.en) * blm(it)) : d.ac + (it.en ? '+' + it.en : '')}${d.blk ? `<br>막기 ${bfmt(d.blk * blm(it))}% <span class="dim">(전사만)</span>` : ''}${blessInfo(it)}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
+  return `<b>${itemName(it)}</b><br>${d.cloth ? (CLOTH_SLOT_NAME[d.slot] || SLOT_NAME[d.slot]) : SLOT_NAME[d.slot]} · ${d.tier}단계${d.slot === 'shield' ? '' : ANY_SLOT[d.slot] ? ' · 모든 직업' : d.cloth ? ' · 궁수·마법사용' : ' · 검사·전사용'}<br>방어도 ${it.bl ? bfmt((d.ac + it.en) * blm(it)) : d.ac + (it.en ? '+' + it.en : '')}${d.blk ? `<br>막기 ${bfmt(d.blk * blm(it))}% <span class="dim">(전사만)</span>` : ''}${blessInfo(it)}${setInfo(d)}<br><span class="dim">안전 강화 +${ENCH.a.safe}까지 · 최대 +${ENCH.a.max}</span>`;
 }
 function blessInfo(it) { return it.bl ? `<br><b style="color:#ffd84a">축복받은 장비 · 모든 능력치 1.2배</b>` : ''; }
 function setInfo(d) {
