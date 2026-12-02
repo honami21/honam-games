@@ -16,7 +16,7 @@ const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', '
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
 function loadImages() {
-  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=6'; }));
+  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=7'; }));
   ['tile-town', 'tile-field', 'tile-bamboo', 'tile-sand', 'tile-paddy', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-sea', 'tile-cave', 'world-map'].forEach(n => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.jpg?v=4'; })));
   return Promise.all(jobs);
 }
@@ -404,7 +404,7 @@ function renderSkills() {
   document.querySelectorAll('.bbtn.sk').forEach((b, i) => {
     const s = ss[i], cd = s ? Math.ceil(skCD[s.k] || 0) : 0, lock = !s || P.lv < s.lv;
     b.classList.toggle('lock', lock); b.classList.toggle('low', !lock && (P.sp || 0) < s.cost);
-    const im = b.querySelector('img'), src = s ? `img/${s.img}.png?v=6` : '';
+    const im = b.querySelector('img'), src = s ? `img/${s.img}.png?v=7` : '';
     if (im.getAttribute('src') !== src) { if (src) im.setAttribute('src', src); else im.removeAttribute('src'); }
     b.querySelector('.nm').textContent = s && lock ? 'Lv ' + s.lv : '';
     b.querySelector('.cd').textContent = cd > 0 ? cd : '';
@@ -1770,7 +1770,7 @@ function renderBuffs() {
   const box = $('buffs'); if (!box) return;
   const on = BUFFS.filter(b => b.left() > 0);
   const key = on.map(b => b.id).join();
-  if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = on.map(b => `<div class="bf" data-b="${b.id}"><img src="img/${b.img}.png?v=5" alt=""><span></span></div>`).join(''); }
+  if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = on.map(b => `<div class="bf" data-b="${b.id}"><img src="img/${b.img}.png?v=6" alt=""><span></span></div>`).join(''); }
   for (const b of on) { const el = box.querySelector(`[data-b="${b.id}"]`), t = b.left(); el.querySelector('span').textContent = fmtTime(t); el.style.setProperty('--p', (360 * clamp(1 - t / b.max(), 0, 1)).toFixed(1) + 'deg'); el.classList.toggle('end', t < 10000); }
 }
 function updateHaste() { renderQuick(); renderBuffs(); }
@@ -2109,7 +2109,7 @@ function resize() {
 const PSCALE = 92 / 300 * UK;   // 깨비샘 그림 크기
 // 프레임마다 몸 가운데 위치(그림 너비 비율): 검이 한쪽으로 뻗어도 몸이 흔들리지 않게
 const PANCHOR = { 'p-walk-0': .408, 'p-walk-1': .411, 'p-walk-2': .422, 'p-walk-3': .409, 'p-walk-4': .424, 'p-walk-5': .396, 'p-idle': .407, 'p-walk1': .534, 'p-walk2': .539, 'p-wind': .669, 'p-swing': .304, 'p-hurt': .438, 'p-dead': .494, 'p-win': .548,
-  'mg-idle': .444, 'mg-walk1': .41, 'mg-walk2': .444, 'mg-wind': .424, 'mg-swing': .478, 'mg-hurt': .55, 'mg-win': .434, 'mg-dead': .5, 'mg-walk-0': .431, 'mg-walk-1': .418, 'mg-walk-2': .428, 'mg-walk-3': .425, 'mg-walk-4': .442, 'mg-walk-5': .444,
+  'mg-idle': .469, 'mg-walk1': .476, 'mg-walk2': .464, 'mg-wind': .426, 'mg-swing': .438, 'mg-hurt': .504, 'mg-win': .492, 'mg-dead': .492, 'mg-walk-0': .489, 'mg-walk-1': .467, 'mg-walk-2': .488, 'mg-walk-3': .472, 'mg-walk-4': .465, 'mg-walk-5': .484,
   'a-walk-0': .479, 'a-walk-1': .489, 'a-walk-2': .494, 'a-walk-3': .477, 'a-walk-4': .472, 'a-walk-5': .482, 'a-idle': .49, 'a-walk1': .485, 'a-walk2': .484, 'a-wind': .407, 'a-swing': .451, 'a-hurt': .506, 'a-dead': .442, 'a-win': .493 };
 function drawSprite(name, x, y, h, flip, opts = {}) {
   let im = IMG[name]; if (!im) return;
