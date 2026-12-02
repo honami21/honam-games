@@ -1994,17 +1994,16 @@ function detailStats(a, b, sb, mx) {
 }
 function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 창 — 위 초상화+바, 아래 기본|세부 능력치 두 칸 (2026-12-02 사용자 스케치)
   const [a, b2] = weaponRange(P.eq.weapon), sb = strBonus();
-  const bar = (cls, nm, v, m, t) => `<div class="cbar ${cls}"><em>${nm}</em><div class="tr"><i style="width:${m ? clamp(v / m * 100, 0, 100) : 0}%"></i><span>${t}</span></div></div>`;
+  const bar = (cls, nm, v, m, t, tip) => `<div class="cbar ${cls}"${tip ? ` title="${tip}"` : ''}><em>${nm}</em><div class="tr"><i style="width:${m ? clamp(v / m * 100, 0, 100) : 0}%"></i><span>${t}</span></div></div>`;
   const row = (k, n, d) => `<div class="cst"><span class="k">${n}</span><b>${k === 'lv' ? P.lv : P[k]}${k !== 'lv' && accBonus(k) ? `<small> +${accBonus(k)}</small>` : ''}</b><em>${d}</em>${k !== 'lv' && P.pts > 0 ? `<button class="plus" data-st="${k}" type="button">+</button>` : ''}</div>`;
   const conHP = (ST('con') - 10) * (P.lv + 2), conRg = Math.max(0, Math.floor((ST('con') - 10) / 2));
   const cell = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
   const hp = Math.max(0, Math.ceil(P.hp)), mx = maxHP(), top = P.lv >= MAX_LV;
   $('char-body').innerHTML =
     `<div class="chead"><div class="cpor"><img src="img/${CLS_IMG(P.cls)}-idle.png" alt=""></div><div class="cinfo">` +
-      `<div class="cname">${esc(P.name || clsName(P.cls))}<small>${clsName(P.cls)}</small></div>` +
       bar('hp', 'HP', hp, mx, `${hp} / ${mx}`) +
       (usesSp() ? bar('sp ' + (P.cls || 'sword'), spName(), P.sp || 0, P.spMax || 0, `${Math.floor(P.sp || 0)} / ${P.spMax || 0}`) : '') +
-      bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`) +
+      bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`, top ? '' : `경험치 ${P.exp.toLocaleString()} / ${needExp(P.lv).toLocaleString()}`) +
     `</div></div>` +
     `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 <b>${P.pts}</b></span>` : ''}</div>` +
     row('lv', '레벨', `최대 HP +${(P.lv - 1) * 8}<br>HP 회복 +${Math.floor(P.lv / 5)}`) +

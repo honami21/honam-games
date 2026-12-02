@@ -298,18 +298,19 @@
   #w-char .chead { display:flex; gap:12px; align-items:stretch; flex:none; }
   #w-char .cpor { flex:none; width:86px; min-height:116px; align-self:stretch; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; display:flex; align-items:center; justify-content:center; }
   #w-char .cpor img { height:70px; width:auto; max-width:72px; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
-  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:4px 0; }   /* 초상화 위·아래 끝에 맞춰 나란히 */
+  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:14px 0 18px; }   /* 바 세 개를 캐릭터 그림 칸 안쪽 위·아래에 딱 맞게 (2026-12-02 사용자) */   /* 초상화 위·아래 끝에 맞춰 나란히 */
   #w-char .cname { font-size:20px; line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #w-char .cname small { font-size:13px; color:#d9c8f0; text-shadow:none; margin-left:6px; }
   #w-char .cbar { display:flex; align-items:center; gap:6px; }
   #w-char .cbar em { flex:none; width:40px; font-style:normal; font-size:12px; color:#e9dcff; text-align:right; }
-  #w-char .cbar .tr { position:relative; flex:1; height:18px; border-radius:8px; background:#1d0f2b; border:1.5px solid #b8893a; overflow:hidden; }
+  #w-char .cbar .tr { position:relative; flex:1; height:22px; border-radius:8px; background:#1d0f2b; border:1.5px solid #b8893a; overflow:hidden; }
   #w-char .cbar .tr i { position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:linear-gradient(#ff7a7a,#c9283a); }
   #w-char .cbar.sp .tr i { background:linear-gradient(#ffd66b,#e08a1a); }
   #w-char .cbar.sp.bow .tr i { background:linear-gradient(#9ff07a,#3a9a2a); }
   #w-char .cbar.sp.mage .tr i { background:linear-gradient(#8fc8ff,#3a5fd0); }
   #w-char .cbar.xp .tr i { background:linear-gradient(#f5e27a,#b89a1c); }
-  #w-char .cbar .tr span { position:relative; display:block; text-align:center; font-family:Fredoka,sans-serif; font-size:12px; line-height:15px; color:#fff; text-shadow:0 1px 1px #000; }
+  #w-char .cbar .tr span { position:relative; display:block; text-align:center; font-family:Fredoka,sans-serif; font-size:12.5px; line-height:19px; color:#fff; text-shadow:0 1px 1px #000; }
+  #w-char .cbar.xp { cursor:help; }
   #w-char .ccols { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:0; margin-top:12px; min-height:0; }
   #w-char .ccol { display:flex; flex-direction:column; min-width:0; padding:0 8px; }
   #w-char .ccol:first-child { padding-left:0; border-right:1.5px solid rgba(217,169,74,.55); }
