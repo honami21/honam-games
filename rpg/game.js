@@ -251,6 +251,8 @@ const reach = () => { const w = W_OF(); return w && w.range || 1; };
 // 우두머리는 크게 그려져서 한 칸 떨어져서(2칸 거리) 싸워요
 const gapOf = u => (u && u.d && u.d.boss) ? 2 : 1;
 const reachTo = u => Math.max(reach(), gapOf(u));
+// 둘레 몇 칸 스킬: 우두머리는 몸이 커서 한 칸 더 멀리 있어도 맞아요 (2026-12-02 사용자 제보)
+const bodyDist = (x, y, m) => Math.max(0, cheb(x, y, m.x, m.y) - (gapOf(m) - 1));
 // 캐릭터(px,py)와 몬스터 m(mx,my) 사이 싸움 거리.
 // 우두머리는 그림이 커서 옆(왼쪽·오른쪽)으로 세 칸, 같은 줄이나 한 줄 아래에서만 싸워요 (2를 돌려줌). 다른 자리는 더 먼 것으로 쳐요
 function fightDist(px, py, m, mx = m.x, my = m.y) {
@@ -335,7 +337,7 @@ function mageSkill(s) {
   const p = player, ok = m => bowOK(m), raise = m => { if (m) faceTo(p, m); atkAnim = { t: 0, hit: true, m: m || tgt, type: 'staff', wind: .12 }; atkCD = Math.max(atkCD, .4); };
   skName = s.name + '!';
   if (s.around) {
-    const ms = units.filter(m => ok(m) && cheb(p.x, p.y, m.x, m.y) <= s.around);
+    const ms = units.filter(m => ok(m) && bodyDist(p.x, p.y, m) <= s.around);
     if (!ms.length) { log('둘레 2칸에 몬스터가 없어요', 'warn'); return false; }
     raise(ms[0]); SND.zap();
     ms.forEach((m, j) => {
@@ -363,7 +365,7 @@ function mageSkillHit(sh) {
   const s = sh.mg, m = sh.m; skName = s.name + '!';
   if (s.splash) {
     freeze = Math.max(freeze, .2); shake.a = Math.max(shake.a, 14); shake.t = .45; (SND.bwR2 || SND.zap)();
-    const around = units.filter(u => u !== m && bowOK(u) && cheb(u.x, u.y, m.x, m.y) <= s.splash);
+    const around = units.filter(u => u !== m && bowOK(u) && bodyDist(m.x, m.y, u) <= s.splash);
     doHit(m, 'bolt', s.mult, true); around.forEach(u => doHit(u, 'bolt', s.side || s.mult / 2, true)); return;
   }
   doHit(m, 'bolt', s.mult, true);
@@ -375,7 +377,7 @@ function bowSkillHit(sh) {
   if (s.rain) { fx.push({ k: 'spark', x: mx, y: m.py, t: 0, d: .3, n: 10, col: '#9fe0ff' }); doHit(m, 'dagger', s.mult); return; }
   if (s.splash) {
     fx.push({ k: 'bwR', x: mx, y: my, t: 0, d: .7 }); freeze = Math.max(freeze, .2); shake.a = Math.max(shake.a, 14); shake.t = .45; SND.bwR2();
-    const around = units.filter(u => u !== m && bowOK(u) && cheb(u.x, u.y, m.x, m.y) <= s.splash);
+    const around = units.filter(u => u !== m && bowOK(u) && bodyDist(m.x, m.y, u) <= s.splash);
     doHit(m, 'club', s.mult); around.forEach(u => doHit(u, 'dagger', s.mult / 2));
     return;
   }
@@ -2829,7 +2831,7 @@ function update(dt) {
   // 효과
   updateShots(dt);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.d);
-  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; for (const m of units.filter(u => bowOK(u) && cheb(u.x, u.y, f.cx, f.cy) <= 2)) doHit(m, 'bolt', f.s.mult, true); } }
+  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; for (const m of units.filter(u => bowOK(u) && bodyDist(f.cx, f.cy, u) <= 2)) doHit(m, 'bolt', f.s.mult, true); } }
   for (const f of fx) if (f.k === 'pool' && !dead) { f.tick -= dt; if (f.tick <= 0 && cheb(player.x, player.y, f.cx, f.cy) <= 1) { f.tick = .6; hurtPlayer(rnd(6, 10), 1); } }
   for (const n of nums) n.t += dt; nums = nums.filter(n => n.t < .9);
   for (const d of drops) d.t += dt; drops = drops.filter(d => d.t < d.life); autoLoot();
