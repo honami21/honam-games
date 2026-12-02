@@ -295,9 +295,9 @@
   #w-char h3 .x { position:absolute; right:-6px; top:50%; transform:translateY(-50%); width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }
   #w-char h3 .x::before, #w-char h3 .x::after { background:#ffe9a8; }
   #w-char .chead { display:flex; gap:12px; align-items:stretch; }
-  #w-char .cpor { flex:none; width:90px; height:122px; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; display:flex; align-items:center; justify-content:center; }
+  #w-char .cpor { flex:none; width:90px; min-height:122px; align-self:stretch; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; display:flex; align-items:center; justify-content:center; }
   #w-char .cpor img { height:74px; width:auto; max-width:76px; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
-  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:5px; }
+  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:4px 0; }   /* 초상화 위·아래 끝에 맞춰 나란히 */
   #w-char .cname { font-size:22px; line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #w-char .ccls { font-size:14px; color:#d9c8f0; margin-bottom:2px; }
   #w-char .cbar { display:flex; align-items:center; gap:6px; }
@@ -333,8 +333,8 @@
   @media (max-width:600px) {   /* 휴대폰: 조금 더 촘촘하게 */
     #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; }
     #w-char h3::before { width:150px; font-size:19px; }
-    #w-char .cpor { width:70px; height:95px; } #w-char .cpor img { height:58px; }
-    #w-char .cname { font-size:19px; } #w-char .ccls { font-size:13px; } #w-char .cinfo { gap:4px; }
+    #w-char .cpor { width:78px; min-height:100px; } #w-char .cpor img { height:64px; }
+    #w-char .cname { font-size:18px; } #w-char .ccls { font-size:12px; margin-bottom:0; } #w-char .cinfo { gap:2px; }
     #w-char .cbar .tr { height:16px; } #w-char .cbar .tr span { font-size:11px; line-height:13px; }
     #w-char .csec { margin:8px 0 3px; font-size:15px; }
     #w-char .cst { min-height:32px; margin-top:3px; grid-template-columns:40px 40px 1fr auto; } #w-char .cst b { font-size:18px; } #w-char .cst .k { font-size:15px; } #w-char .cst em { font-size:12px; }
