@@ -296,7 +296,7 @@
   #w-char h3 .x::before, #w-char h3 .x::after { background:#ffe9a8; }
   #w-char #char-body { flex:1; display:flex; flex-direction:column; min-height:0; }
   #w-char .chead { display:flex; gap:12px; align-items:stretch; flex:none; }
-  #w-char .cpor { flex:none; width:86px; min-height:116px; align-self:stretch; display:flex; align-items:center; justify-content:center; }   /* 틀 없이 캐릭터만 정가운데 (2026-12-02 사용자) */
+  #w-char .cpor { flex:none; width:86px; box-sizing:border-box; padding-left:11px; min-height:116px; align-self:stretch; display:flex; align-items:center; justify-content:center; }   /* 틀 없이 캐릭터만 정가운데 (2026-12-02 사용자) */
   #w-char .cpor img { max-height:96px; max-width:80px; width:auto; height:auto; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
   #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:9px 0 13px; }   /* 바 세 개를 캐릭터 그림 칸 안쪽 위·아래에 딱 맞게 (2026-12-02 사용자) */   /* 초상화 위·아래 끝에 맞춰 나란히 */
   #w-char .cname { font-size:20px; line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
