@@ -1189,10 +1189,12 @@ function unitAt(wx, wy, kinds) {
   return best;
 }
 function onDown(e) {
-  if (e.button !== undefined && e.button !== 0) return;
+  const rc = e.button === 2;   // 오른쪽 클릭 = 쉬프트+클릭과 같음 (2026-12-02 사용자)
+  if (e.button !== undefined && e.button !== 0 && !rc) return;
   SND.unlock();
   if (!P || dead || !M) return;
   const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+  if (rc) { const m = unitAt(wx, wy, ['mon']); if (m && tgt && tgt.kind === 'mon' && auto && m !== tgt) toggleQueue(m); return; }
   pointer.down = true; pointer.x = e.clientX; pointer.y = e.clientY;
   touchPick = e.pointerType === 'touch';
   if (enchantPick) { cancelEnchant(); }
@@ -2987,6 +2989,7 @@ function startGame() {
 
 function bindUI() {
   cv.addEventListener('pointerdown', onDown);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('pointermove', onMove);
   addEventListener('pointerup', onUp);
   addEventListener('pointercancel', onUp);
