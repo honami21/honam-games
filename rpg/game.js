@@ -1908,7 +1908,11 @@ function fitWin(el) {
   const top = el.getBoundingClientRect().top, bt = $('bar').getBoundingClientRect().top;
   const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
   el.style.transformOrigin = 'top center';
-  if (h > avail) el.style.transform = `scale(${Math.max(.5, avail / h).toFixed(3)})`;
+  const big = innerWidth > 760 ? 1.25 : 1;   // PC에서는 능력치·가방 창을 1.25배 크게 (2026-12-02 사용자: 작아서 눈이 아파요)
+  const sc = Math.max(.5, Math.min(big, avail / h));
+  if (Math.abs(sc - 1) > .001) el.style.transform = `scale(${sc.toFixed(3)})`;
+  const r = el.getBoundingClientRect(), L = parseFloat(el.style.left);   // 커져서 화면 밖으로 나가면 안쪽으로 밀어요
+  if (!isNaN(L)) { if (r.right > innerWidth - 8) el.style.left = (L - (r.right - innerWidth + 8)) + 'px'; else if (r.left < 8) el.style.left = (L + 8 - r.left) + 'px'; }
 }
 addEventListener('resize', () => { fitWin($('w-char')); fitWin($('w-inv')); });
 function focusWin(w) { const el = $('w-' + w); el.style.zIndex = ++winZ; wins = wins.filter(n => n !== w); wins.push(w); }
@@ -2003,7 +2007,8 @@ function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 �
     `<div class="chead"><div class="cpor"><img src="img/${CLS_IMG(P.cls)}-idle.png" alt=""></div><div class="cinfo">` +
       bar('hp', 'HP', hp, mx, `${hp} / ${mx}`) +
       (usesSp() ? bar('sp ' + (P.cls || 'sword'), spName(), P.sp || 0, P.spMax || 0, `${Math.floor(P.sp || 0)} / ${P.spMax || 0}`) : '') +
-      bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`, top ? '' : `경험치 ${P.exp.toLocaleString()} / ${needExp(P.lv).toLocaleString()}`) +
+      bar('xp', 'EXP', top ? 1 : P.exp, top ? 1 : needExp(P.lv), top ? '최고 레벨' : `${(P.exp / needExp(P.lv) * 100).toFixed(1)}%`) +
+      `<div class="cxp"><em></em><span>${top ? '' : `${P.exp.toLocaleString()} / ${needExp(P.lv).toLocaleString()}`}</span></div>` +
     `</div></div>` +
     `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 <b>${P.pts}</b></span>` : ''}</div>` +
     row('lv', '레벨', `최대 HP +${(P.lv - 1) * 8}<br>HP 회복 +${Math.floor(P.lv / 5)}`) +

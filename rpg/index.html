@@ -298,7 +298,7 @@
   #w-char .chead { display:flex; gap:12px; align-items:stretch; flex:none; }
   #w-char .cpor { flex:none; width:86px; min-height:116px; align-self:stretch; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; display:flex; align-items:center; justify-content:center; }
   #w-char .cpor img { height:70px; width:auto; max-width:72px; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
-  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:14px 0 18px; }   /* 바 세 개를 캐릭터 그림 칸 안쪽 위·아래에 딱 맞게 (2026-12-02 사용자) */   /* 초상화 위·아래 끝에 맞춰 나란히 */
+  #w-char .cinfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; padding:9px 0 13px; }   /* 바 세 개를 캐릭터 그림 칸 안쪽 위·아래에 딱 맞게 (2026-12-02 사용자) */   /* 초상화 위·아래 끝에 맞춰 나란히 */
   #w-char .cname { font-size:20px; line-height:1.1; color:#ffe9a8; text-shadow:0 2px 0 #4a1020; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #w-char .cname small { font-size:13px; color:#d9c8f0; text-shadow:none; margin-left:6px; }
   #w-char .cbar { display:flex; align-items:center; gap:6px; }
@@ -310,7 +310,7 @@
   #w-char .cbar.sp.mage .tr i { background:linear-gradient(#8fc8ff,#3a5fd0); }
   #w-char .cbar.xp .tr i { background:linear-gradient(#f5e27a,#b89a1c); }
   #w-char .cbar .tr span { position:relative; display:block; text-align:center; font-family:Fredoka,sans-serif; font-size:12.5px; line-height:19px; color:#fff; text-shadow:0 1px 1px #000; }
-  #w-char .cbar.xp { cursor:help; }
+  #w-char .cxp { display:flex; gap:6px; margin-top:-2px; } #w-char .cxp em { flex:none; width:40px; } #w-char .cxp span { flex:1; text-align:center; font-family:Fredoka,sans-serif; font-size:12px; line-height:1; color:#fff; text-shadow:0 1px 1px #000; }   /* 경험치 실제 수치 (2026-12-02 사용자) */
   #w-char .ccols { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:0; margin-top:12px; min-height:0; }
   #w-char .ccol { display:flex; flex-direction:column; min-width:0; padding:0 8px; }
   #w-char .ccol:first-child { padding-left:0; border-right:1.5px solid rgba(217,169,74,.55); }
