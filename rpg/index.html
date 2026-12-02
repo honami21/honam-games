@@ -329,7 +329,48 @@
     #w-char .cst { min-height:34px; } #w-char .csec { margin-top:8px; } #w-char { padding-bottom:16px; }
     #w-char #b-switch { margin:-38px 4px 0 auto; }
   }
-  @media (max-width:600px) { #w-char { max-height:calc(100% - 245px); width:calc(100% - 16px); border-image-width:36px; padding:18px 18px 16px; } }   /* 휴대폰: 아래 바를 가리지 않게 */
+  #w-char, #w-inv { max-height:none !important; overflow:visible; }   /* 스크롤 없이 fitWin()으로 화면에 맞춰 줄여요 */
+  @media (max-width:600px) {   /* 휴대폰: 조금 더 촘촘하게 */
+    #w-char { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; }
+    #w-char h3::before { width:150px; font-size:19px; }
+    #w-char .cpor { width:70px; height:95px; } #w-char .cpor img { height:58px; }
+    #w-char .cname { font-size:19px; } #w-char .ccls { font-size:13px; } #w-char .cinfo { gap:4px; }
+    #w-char .cbar .tr { height:16px; } #w-char .cbar .tr span { font-size:11px; line-height:13px; }
+    #w-char .csec { margin:8px 0 3px; font-size:15px; }
+    #w-char .cst { min-height:32px; margin-top:3px; grid-template-columns:40px 40px 1fr auto; } #w-char .cst b { font-size:18px; } #w-char .cst .k { font-size:15px; } #w-char .cst em { font-size:12px; }
+    #w-char .cst .plus { width:26px; height:26px; font-size:17px; }
+    #w-char .cgrid { display:grid; grid-template-columns:1fr 1fr; column-gap:0; }
+    #w-char .cgrid div { padding:3px 8px; } #w-char .cgrid div + div { border-top:0; } #w-char .cgrid div:nth-child(n+3) { border-top:1px solid rgba(217,169,74,.15); } #w-char .cgrid div:nth-child(odd) { border-right:1px solid rgba(217,169,74,.15); }
+    #w-char .cgrid span { font-size:12px; } #w-char .cgrid b { font-size:13px; }
+    #w-char .crec { margin-top:6px; } #w-char #b-switch { margin-top:6px; padding:6px 20px; font-size:15px; }
+  }
+  /* 가방 창: 능력치 창과 같은 틀 (2026-12-02 사용자) */
+  #w-inv { width:min(410px,calc(100% - 32px)); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 18px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-inv h3 { position:relative; justify-content:center; margin:-4px 0 6px; font-size:0; }
+  #w-inv h3 .sp { display:none; }
+  #w-inv h3::before { content:'가방'; display:flex; align-items:center; justify-content:center; width:150px; aspect-ratio:720/232; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:20px; padding-top:.15em; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
+  #w-inv h3 .coins { position:absolute; left:0; top:50%; transform:translateY(-50%); font-size:16px; color:#ffe9a8; text-shadow:0 1px 0 #4a1020; }
+  #w-inv h3 .x { position:absolute; right:-6px; top:50%; transform:translateY(-50%); width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }
+  #w-inv h3 .x::before, #w-inv h3 .x::after { background:#ffe9a8; }
+  #w-inv .eqc { color:#e9dcff; font-size:12px; }
+  #w-inv #eq-grid { gap:4px 6px; margin-bottom:6px; }
+  #w-inv #inv-grid { gap:4px; }
+  #w-inv .slot { border:0; border-radius:8px; background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; }
+  #w-inv .slot:not(.empty):hover { background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; filter:brightness(1.25); }
+  #w-inv .slot img { width:74%; height:74%; }
+  #w-inv .slot .cnt { right:7px; bottom:5px; color:#fff; text-shadow:0 1px 2px #000, 0 0 3px #000; }
+  #w-inv .slot .en { left:6px; top:5px; }
+  #w-inv .slot.bless { background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; }
+  #w-inv .slot.bless::after { inset:3px; border-radius:8px; }
+  #w-inv .slot.hot { box-shadow:none; filter:drop-shadow(0 0 5px #ff6ad5); }
+  #w-inv #inv-hint { font-size:13px; min-height:18px; margin:2px 0 4px; } #w-inv #inv-hint .dim { color:#cbb8e6; }
+  #w-inv #inv-foot { position:static; margin:8px 0 0; padding:0; background:none; border-radius:0; }
+  #w-inv .sortb, #w-inv #inv-pages button { height:30px; border:0; border-radius:0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; text-shadow:0 1px 0 #4a1020; }
+  #w-inv .sortb { min-width:76px; padding:2px 16px 0; }
+  #w-inv #inv-pages button { width:auto; min-width:44px; padding:0 12px 1px; font-family:'Do Hyeon',sans-serif; filter:brightness(.75); }
+  #w-inv #inv-pages button.on { filter:none; color:#fff; }
+  #w-inv #inv-pages button.full:not(.on) { background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; }
+  @media (max-width:600px) { #w-inv { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 14px; } }
   #w-char #b-switch:hover { filter:brightness(1.15); }
 
   /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */

@@ -1893,6 +1893,16 @@ document.querySelectorAll('.win').forEach(el => {
     h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   });
 });
+// 능력치·가방 창은 스크롤 없이 아래 정보창 위 게임 화면에 딱 맞게 줄여요 (2026-12-02 사용자)
+function fitWin(el) {
+  if (!el || el.classList.contains('hidden')) return;
+  el.style.transform = '';
+  const top = el.getBoundingClientRect().top, bt = $('bar').getBoundingClientRect().top;
+  const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
+  el.style.transformOrigin = 'top center';
+  if (h > avail) el.style.transform = `scale(${Math.max(.5, avail / h).toFixed(3)})`;
+}
+addEventListener('resize', () => { fitWin($('w-char')); fitWin($('w-inv')); });
 function focusWin(w) { const el = $('w-' + w); el.style.zIndex = ++winZ; wins = wins.filter(n => n !== w); wins.push(w); }
 function openWin(w) {
   if (wins.includes(w)) { closeWin(w); return; }
@@ -1959,6 +1969,7 @@ function renderInv() {
   document.querySelectorAll('#inv-pages button').forEach(b => { const pg = +b.dataset.pg; b.classList.toggle('on', pg === invPage); b.classList.toggle('full', P.inv.length > pg * INV_PAGE); });
   $('inv-grid').innerHTML = h;
   $('inv-coins').textContent = P.coins.toLocaleString();
+  fitWin($('w-inv'));
 }
 // 세부 능력치: 능력치·장비·장신구·세트·버프를 모두 합친 값 (2026-12-02 사용자)
 function detailStats(a, b, sb, mx) {
@@ -1992,6 +2003,7 @@ function renderChar() {   // 능력치 창: 보통 RPG 상태창처럼 (초상�
     `<div class="cgrid">${detailStats(a, b2, sb, mx).map(([n, v]) => cell(n, v)).join('')}</div></div></div>` +
     `<div class="crec">잡은 몬스터 <b>${P.kills.toLocaleString()}</b><i></i>쓰러진 횟수 <b>${P.deaths}</b></div>`;
   $('b-char').classList.toggle('alert', P.pts > 0);
+  fitWin($('w-char'));
 }
 // 할머니: 물약·주문서, 대장장이: 기본 무기(내 직업 것)·기본 방어구
 const SHOPS = { shop: { name: '꽃분 할머니 · 잡화', list: [{ i: 'potion' }, { i: 'haste' }, { i: 'ret' }, { i: 'tele' }, { i: 'rename' }] },
