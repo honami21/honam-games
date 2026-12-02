@@ -1911,7 +1911,10 @@ function fitWin(el, re) {
   const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
   el.style.transformOrigin = 'top center';
   const big = innerWidth > 760 ? 1.25 : 1;   // PC에서는 능력치·가방 창을 1.25배 크게 (2026-12-02 사용자: 작아서 눈이 아파요)
-  const sc = Math.max(.5, Math.min(big, avail / h));
+  let sc = Math.max(.5, Math.min(big, avail / h));
+  // 아래 정보창에 막혀 덜 커지면 창을 위로 올려서 키워요 (2026-12-02 사용자: 가방을 더 크게)
+  const T = parseFloat(el.style.top), floor = (bt > top + 120 ? bt : innerHeight) - 8;
+  if (sc < big && !isNaN(T)) { sc = Math.max(.5, Math.min(big, (floor - 8) / h)); el.style.top = Math.max(8, Math.min(T, floor - sc * h)) + 'px'; }
   el.dataset.sc = sc.toFixed(3);
   if (Math.abs(sc - 1) > .001) el.style.transform = `scale(${sc.toFixed(3)})`;
   const r = el.getBoundingClientRect(), L = parseFloat(el.style.left);   // 커져서 화면 밖으로 나가면 안쪽으로 밀어요
