@@ -3,53 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<link rel="apple-touch-icon" href="/icons/icon-180.png"/>
-<link rel="icon" type="image/png" href="/icons/icon-192.png"/>
-<link rel="manifest" href="/manifest.webmanifest"/>
-<meta name="apple-mobile-web-app-title" content="깨비샘과 쉬는 시간"/>
+<link rel="apple-touch-icon" href="icon-180.png"/>
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<meta name="apple-mobile-web-app-title" content="도깨비전"/>
 <meta name="theme-color" content="#1d2a1a"/>
-<title>깨비샘의 도깨비 대모험 - 깨비샘과 쉬는 시간</title>
+<title>도깨비전 - 깨비샘과 쉬는 시간</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Do+Hyeon&display=swap" rel="stylesheet">
 <style>
   :root{
     --cream:#fff6ec; --cream2:#f1e2d2; --edge:#ecc9b0; --ink:#2c2950; --ink2:#6f6585; --line:#3a2b33;
     --coral:#ee5a6f; --coral-d:#c8455a; --sun:#ffd25e; --mint:#7ccf74; --sky:#9fd4ff; --night:#1d2a1a;
   }
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-  html, body { width:100%; height:100%; overflow:hidden; background:var(--night); font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:var(--ink); }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--night); font-family:'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:var(--ink); }
+  body.playing { background:#1b1422; }   /* 휴대폰 정보창 아래 빈칸 */
   body { -webkit-user-select:none; user-select:none; touch-action:none; }
   .hidden { display:none !important; }
-  #cv { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #cv { position:fixed; inset:0; width:100%; height:calc(100% - var(--dock, 0px)); display:block; }
   .dim { color:var(--ink2); }
   .bad { color:var(--coral-d); }
 
   /* 상단 바 (쉬는 시간 / 전체화면) */
   .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:60;display:flex;justify-content:space-between;pointer-events:none}
   .topbar a,.topbar button{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;border:2px solid var(--edge);border-radius:20px;padding:6px 13px;
-    font-family:'Jua',sans-serif;font-size:16px;color:var(--ink);background:rgba(255,248,238,.94);text-decoration:none;cursor:pointer}
+    font-family:'Do Hyeon',sans-serif;font-size:16px;color:var(--ink);background:rgba(255,248,238,.94);text-decoration:none;cursor:pointer}
   .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   body.playing .topbar{opacity:.6}
   body.playing .topbar:hover{opacity:1}
+  body.playing #home-link{display:none}   /* 게임 안에서는 쉬는 시간 버튼을 숨겨요 */
 
   /* 시작 화면 */
   .screen { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
     padding:max(70px,8vh) 16px max(30px,7vh); background:linear-gradient(rgba(10,6,30,.05), rgba(10,6,30,0) 45%, rgba(10,6,30,.5)), url(img/start-bg.jpg?v=1) center/cover no-repeat #2a1d40; }
-  #logo { width:min(900px,92vw); max-height:30vh; object-fit:contain; filter:drop-shadow(0 6px 12px rgba(20,10,40,.6)); animation:float 3.2s ease-in-out infinite; }
+  #title .tbtns { margin-bottom:12vh; }   /* 컴퓨터: 버튼을 조금 위로 (휴대폰 세로는 아래 줄) */
+  @media (orientation:portrait) and (max-width:820px) { .screen #logo { margin-top:13vh; } #title .tbtns { margin-bottom:17vh; } .screen { background-image:linear-gradient(rgba(10,6,30,.05), rgba(10,6,30,0) 45%, rgba(10,6,30,.5)), url(img/start-bg-m.jpg?v=1); } }   /* 휴대폰 세로: 세로 배경 */
+  #logo { width:min(640px,88vw); max-height:40vh; margin-top:2vh; object-fit:contain; filter:drop-shadow(0 6px 12px rgba(20,10,40,.6)); animation:float 3.2s ease-in-out infinite; }
   @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
   .tbtns { display:flex; flex-direction:column; align-items:center; gap:12px; }
   .game-btn { padding:11px 26px; font-size:clamp(17px,2.4vw,22px); border-radius:40px; border:3px solid var(--line); color:var(--ink); background:var(--coral);
-    cursor:pointer; min-width:160px; font-family:'Jua',sans-serif; transition:transform .08s; }
+    cursor:pointer; min-width:160px; font-family:'Do Hyeon',sans-serif; transition:transform .08s; }
   .game-btn:active { transform:scale(.97); }
-  .game-btn.sun { background:var(--sun); } .game-btn.white { background:#fff; } .game-btn.sky { background:var(--sky); }
+  .game-btn.red { background:#ff8f8f; }   .game-btn.sun { background:var(--sun); } .game-btn.white { background:#fff; } .game-btn.sky { background:var(--sky); }
   .game-btn.small { padding:7px 16px; font-size:16px; min-width:0; }
   .game-btn:disabled { opacity:.45; cursor:not-allowed; }
   #t-new.big, #t-continue { font-size:clamp(24px,3.6vw,34px); padding:14px 50px; }
 
   .panel { background:var(--cream); border:4px solid var(--line); border-radius:26px; padding:20px 22px; width:min(460px,100%); text-align:center; }
   .panel h2 { font-weight:normal; font-size:28px; color:var(--coral-d); margin-bottom:10px; }
-  #create, #select { justify-content:center; }
-  #t-new { font-size:clamp(24px,3.6vw,34px); padding:14px 50px; }
+  #create, #select, #namebox, #delbox { justify-content:flex-start !important; overflow-y:auto; } #create > .panel, #select > .panel, #namebox > .panel, #delbox > .panel { margin:auto 0; flex:none; }   /* 화면이 낮으면 스크롤 */
+  /* 시작 화면 부적 버튼 (그림 틀 + 글자) */
+  .fbtn { border:0; background:center/100% 100% no-repeat; font-family:'Do Hyeon',sans-serif; color:#5a2414; cursor:pointer; padding:0; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+    filter:drop-shadow(0 4px 8px rgba(20,10,40,.45)); transition:transform .12s, filter .12s; }
+  .fbtn:hover { transform:translateY(-2px) scale(1.03); filter:drop-shadow(0 6px 12px rgba(20,10,40,.5)) brightness(1.06); }
+  .fbtn:active { transform:scale(.97); }
+  .fbtn.start { background-image:url(img/btn-start.png?v=2); width:clamp(250px,30vw,380px); aspect-ratio:720/206; }   /* 글자까지 그림 (START) */
+  .fbtn.sub { background-image:url(img/btn-sub.png?v=2); width:clamp(190px,22vw,280px); aspect-ratio:720/179; }   /* 글자까지 그림 (CODE) */
+  /* © 깨비샘: 바닥에서 조금 띄우기 */
+  #kcredit:not(.play) { bottom:calc(16px + env(safe-area-inset-bottom,0px)) !important; }
+  #kcredit.inline { padding-bottom:calc(18px + env(safe-area-inset-bottom,0px)) !important; }
   #c-cls { display:flex; gap:12px; justify-content:center; margin:4px 0 10px; }
   .cls { flex:1; max-width:170px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 6px; border:3px solid var(--ink2); border-radius:14px; background:#fff; cursor:pointer; font:inherit; opacity:.6; }
   .cls.on { opacity:1; border-color:var(--coral-d); background:#fff3e6; }
@@ -59,25 +74,48 @@
   .cst b { font-family:Fredoka,sans-serif; font-size:26px; text-align:center; }
   .cst em { font-style:normal; font-size:14px; color:var(--ink2); word-break:keep-all; }
   .rb { width:44px; height:44px; border-radius:50%; border:3px solid var(--line); background:var(--sun); font-family:Fredoka,sans-serif; font-size:24px; line-height:1; cursor:pointer; color:var(--ink); }
+  .cname { margin:8px 0 2px; } .cname input { width:min(240px,100%); font:inherit; font-size:20px; text-align:center; padding:6px 10px; border:3px solid var(--ink2); border-radius:14px; background:#fff; }
+  .cname .small { min-height:18px; color:var(--coral-d); }
+  #namebox, #delbox { justify-content:center; z-index:45; } #delbox .btns { display:flex; gap:10px; justify-content:center; margin-top:10px; } #db-ok:disabled { opacity:.4; cursor:default; } #namebox .btns { display:flex; gap:10px; justify-content:center; margin-top:10px; }
+  .nm { font-style:normal; -webkit-text-stroke:1px rgba(15,12,35,.9); paint-order:stroke fill; text-shadow:0 1px 0 rgba(15,12,35,.9), 0 0 2px rgba(15,12,35,.9); }
+  .nmline { font-size:22px; margin-bottom:4px; text-align:center; }
   .cleft { margin:10px 0 4px; font-size:18px; } .cleft b { font-family:Fredoka,sans-serif; color:var(--coral-d); font-size:24px; }
   .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
 
   #codebox { position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; background:rgba(10,8,30,.6); padding:16px; }
   #code-show { font-family:Fredoka,sans-serif; font-size:40px; letter-spacing:6px; margin:6px 0 12px; color:var(--ink); }
   #code-input { width:100%; font-family:Fredoka,sans-serif; font-size:24px; text-align:center; letter-spacing:5px; padding:8px; border:3px solid var(--line); border-radius:14px; text-transform:uppercase; }
+  #syncbox { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; background:rgba(10,8,30,.75); padding:16px; text-align:center; } #syncbox .btns { margin-top:12px; }
   #code-msg { min-height:22px; font-size:15px; margin-top:8px; word-break:keep-all; }
   .small { font-size:14px; }
 
   /* 게임 중 화면 정보 */
   #hud { position:fixed; inset:0; pointer-events:none; z-index:20; }
-  #topinfo { position:absolute; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
+  /* 미니맵 (둥근 금테, 위에 지역 이름 띠) */
+  #miniwrap { position:absolute; top:58px; right:12px; width:216px; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none; }
+  #topinfo { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:4px 12px 2px; border-radius:12px;
+    background:linear-gradient(#2b2338,#16111f); border:2px solid #c9a24a; box-shadow:0 2px 8px rgba(0,0,0,.45); }
+  #topinfo .chip { background:none; padding:0; border-radius:0; font-size:17px; }
+  #mapname { color:#ffd86b; overflow:hidden; text-overflow:ellipsis; }
+  #miniring { position:relative; width:200px; height:200px; pointer-events:auto; }
+  #m-tog { display:none; }
+  #mini { width:100%; height:100%; display:block; cursor:pointer; border-radius:50%; }
+  .mbtn { position:absolute; border:2px solid #c9a24a; background:linear-gradient(#3a2f4a,#1d1628); color:#ffe9a8; font-family:inherit; cursor:pointer;
+    border-radius:50%; width:30px; height:30px; font-size:20px; line-height:1; padding:0; box-shadow:0 2px 5px rgba(0,0,0,.5); }
+  #m-in { right:-2px; bottom:34px; } #m-out { right:24px; bottom:4px; }
+  #m-big { left:-2px; bottom:4px; width:auto; height:28px; border-radius:14px; padding:2px 9px 0; font-size:14px; }
+  #bigmap { position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(8,5,18,.55); pointer-events:auto; }
+  #bigmap.hidden { display:none; }
+  .bm-box { position:relative; padding:12px; border-radius:18px; background:linear-gradient(#2b2338,#16111f); border:3px solid #c9a24a; box-shadow:0 8px 30px rgba(0,0,0,.6); }
+  .bm-title { text-align:center; color:#ffd86b; font-size:20px; margin:-2px 0 8px; }
+  #bigcv { display:block; border-radius:10px; cursor:pointer; }   /* 크기는 fitBig()이 정해요 */
+  #bm-x { position:static; display:block; margin:10px auto 0; width:auto; height:32px; border-radius:16px; padding:2px 16px 0; font-size:16px; }
   .chip { background:rgba(20,14,40,.68); color:#fff; border-radius:16px; padding:5px 14px 3px; font-size:18px; white-space:nowrap; }
-  #htimeC { font-family:Fredoka,sans-serif; }
+  #htimeC { font-family:inherit; color:#fff3d0; }   /* 지역 이름과 같은 글꼴·크기 */
   #htime.low { color:#ff8f8f; }
   body.in-town #htimeC { display:none; }
-  #mini { position:absolute; top:58px; right:12px; width:224px; height:190px; border:3px solid rgba(255,246,236,.9); border-radius:10px; background:#203018;
-    pointer-events:auto; cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,.35); image-rendering:auto; }
-  body.win-open #mini { display:none; }
+  body.win-open #miniwrap { display:none; }
+  @media (min-width:761px) and (min-height:521px) { body.win-open #miniwrap { display:flex; } }
   #w-gate { text-align:center; }
   #w-gate .gate-t { font-size:18px; margin:6px 0 14px; word-break:keep-all; line-height:1.5; }
   #w-gate .game-btn { margin-bottom:8px; }
@@ -89,23 +127,45 @@
   #bar.drop::after { content:'놓으면 자동 공격'; position:absolute; left:50%; top:-36px; transform:translateX(-50%); background:#ffcf3e; border:3px solid var(--line); border-radius:999px; padding:3px 14px 1px; font-size:16px; white-space:nowrap; }
   #lvbox { width:54px; height:54px; flex:none; border-radius:50%; background:var(--sun); border:3px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
   #lvbox small { font-size:11px; } #lv { font-family:Fredoka,sans-serif; font-size:22px; }
+  /* 레벨: 단축키 칸과 같은 금테 그림, 한 줄로 "Lv 12" */
+  #bar #lvbox { flex-direction:row; align-items:center; justify-content:center; gap:6px; border-radius:0; background:none; border:0; color:#c9a24a; line-height:1; padding:0 4px; box-sizing:border-box; }   /* 테두리 없이 한 줄 "Lv 12" */
+  #bar #lvbox small { color:#c9a24a; } #bar #lv { color:#ffe9a8; text-shadow:0 1px 2px #000; font-weight:600; }
   .bars { flex:1; display:flex; flex-direction:column; gap:5px; min-width:120px; }
   .gauge { position:relative; height:20px; border-radius:10px; background:#3a2b33; overflow:hidden; border:2px solid var(--line); }
   .gauge.xp { height:14px; }
   .gauge i { position:absolute; inset:0 auto 0 0; display:block; transition:width .15s; }
-  #hpfill { background:linear-gradient(#ff7b7b,#e0414f); } #xpfill { background:linear-gradient(#ffe27a,#f0b21c); }
+  #hpfill { background:linear-gradient(#ff7b7b,#e0414f); }
+  #spfill { background:linear-gradient(#c9a0ff,#7a3fd0); width:0; }   /* 직업 게이지: 검사 용기 · 궁수 집중 · 마법사 정신력 · 탱커 분노 */
+  #spfill.bow { background:linear-gradient(#9ff0b8,#2fae62); } #spfill.mage { background:linear-gradient(#9ec9ff,#3a6fe0); } #spfill.tank { background:linear-gradient(#ff8a8a,#a3242f); } #xpfill { background:linear-gradient(#ffe27a,#f0b21c); }
   .gauge span { position:absolute; inset:0; text-align:center; color:#fff; font-family:Fredoka,sans-serif; font-size:14px; line-height:16px; text-shadow:0 1px 2px #000; }
   .gauge.xp span { font-size:11px; line-height:11px; }
+  .gauge em { position:absolute; left:10px; top:0; bottom:0; display:flex; align-items:center; font-style:normal; color:#fff; font-size:12px; text-shadow:0 1px 2px #000; z-index:1; }   /* 이름은 왼쪽, 숫자는 가운데 */
+  .gauge span { z-index:1; } .gauge.xp em { display:none; }
+  #xptxt { display:none; }   /* 경험치 %는 능력치 창(C)에서만 */
   .stat { display:flex; flex-direction:column; align-items:center; font-size:12px; color:var(--ink2); line-height:1.1; min-width:44px; }
   .stat b { font-family:Fredoka,sans-serif; font-size:19px; color:var(--ink); font-weight:600; }
   .stat img { width:22px; height:22px; }
+  .stat.coinstat { min-width:64px; } .stat.coinstat b { white-space:nowrap; }
   .bbtn { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:56px; height:54px; border:3px solid var(--line); border-radius:16px; background:#fff;
-    font-family:'Jua',sans-serif; font-size:13px; color:var(--ink); cursor:pointer; padding:2px 6px; }
+    font-family:'Do Hyeon',sans-serif; font-size:13px; color:var(--ink); cursor:pointer; padding:2px 6px; }
   .bbtn:hover { background:#fff3d6; }
   .bbtn img { width:28px; height:28px; object-fit:contain; }
   .bbtn svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
   .bbtn kbd { position:absolute; left:4px; top:2px; font-family:Fredoka,sans-serif; font-size:11px; color:var(--ink2); }
-  #b-haste.on { background:#d9f7c8; border-color:#3e8f2e; }
+  #w-board .board { max-height:min(60vh,520px); overflow:auto; padding-right:6px; }
+  #w-board h4 { margin:12px 0 2px; font-size:17px; color:var(--ink); }
+  #w-board h4:first-child { margin-top:0; }
+  #w-board p { margin:0; line-height:1.55; word-break:keep-all; }
+  .bbtn.qs.on { background:#d9f7c8; border-color:#3e8f2e; }
+  .bbtn.qs.empty img { visibility:hidden; }
+  .bbtn.qs.empty .n { display:none; }
+  .bbtn.qs.zero img { opacity:.35; }
+  .bbtn.qs.over { background:var(--sun); transform:scale(1.08); }
+  .bbtn.qs, #inv-grid .slot { touch-action:none; }
+  .bbtn.qs img, .bbtn.qs span, #inv-grid .slot img { pointer-events:none; -webkit-user-drag:none; user-select:none; }
+  #qghost { position:fixed; z-index:9999; width:44px; height:44px; object-fit:contain; transform:translate(-50%,-60%); pointer-events:none; filter:drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+  body.qdrag, body.qdrag * { cursor:grabbing !important; }
+  #inv-hint .qhint { color:#b5541a; }
   .bbtn .bt { position:absolute; left:0; right:0; top:-18px; text-align:center; font-family:Fredoka,sans-serif; font-size:12px; color:#2f7a22; text-shadow:0 0 3px #fff,0 0 3px #fff; }
   #guide-admin { margin-top:10px; text-align:right; font-size:13px; }
   #guide-admin .lnk { background:none; border:0; color:var(--ink2); opacity:.6; font:inherit; cursor:pointer; text-decoration:underline; padding:2px 4px; }
@@ -117,11 +177,20 @@
   @keyframes pulse { 50% { transform:scale(1.07); } }
   #b-snd.off svg .w { display:none; }
   #b-snd.off { opacity:.55; }
-  #b-town { background:var(--sky); }
 
-  #log { position:absolute; left:14px; bottom:96px; width:min(420px,60vw); display:flex; flex-direction:column; gap:2px; }
-  #log .ln { font-size:15px; color:#fff; text-shadow:0 1px 2px #000, 0 0 6px rgba(0,0,0,.6); transition:opacity 1.2s; word-break:keep-all; }
-  #log .ln.old { opacity:0; }
+
+  /* 게임 알림: 화면 가운데 아래에서 올라오다가 흐려져요 (캐릭터까지는 안 올라가게 4줄까지만) */
+  #buffs { position:absolute; left:14px; bottom:calc(100% + 20px); display:flex; gap:8px; pointer-events:none; }
+  #buffs .bf { position:relative; width:46px; height:46px; background:rgba(255,246,236,.95); border:3px solid var(--line); border-radius:12px; display:flex; align-items:center; justify-content:center; animation:logIn .25s ease-out; }
+  #buffs .bf img { width:34px; height:34px; object-fit:contain; }
+  #buffs .bf::after { content:''; position:absolute; inset:0; border-radius:9px; background:conic-gradient(rgba(20,12,40,.6) var(--p,0deg), transparent 0); pointer-events:none; }
+  #buffs .bf span { position:absolute; z-index:1; left:50%; bottom:-11px; transform:translateX(-50%); background:var(--line); color:#fff; border-radius:999px; padding:1px 6px 0; font-size:12px; white-space:nowrap; }
+  #buffs .bf.end { animation:bfBlink .5s steps(2) infinite; }
+  @keyframes bfBlink { 50% { opacity:.35; } }
+  #log { position:absolute; left:50%; transform:translateX(-50%); bottom:96px; width:min(520px,80vw); display:flex; flex-direction:column; align-items:center; gap:2px; pointer-events:none; }
+  #log .ln { font-size:15px; color:#fff; text-align:center; text-shadow:0 1px 2px #000, 0 0 6px rgba(0,0,0,.6); transition:opacity 1s, transform 1s; word-break:keep-all; animation:logIn .25s ease-out; }
+  @keyframes logIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  #log .ln.old { opacity:0; transform:translateY(-8px); }
   #log b { font-weight:normal; color:#ffe27a; }
   #log .warn { color:#ffb3b3; } #log .item b { color:#9fffb4; } #log .boss { color:#ffcf5a; } #log .sys { color:#cfe6ff; }
   #log .dim { color:#d8d2e8; }
@@ -141,10 +210,34 @@
     background:var(--cream); border:3px solid var(--line); border-radius:20px; padding:14px 14px 16px; box-shadow:0 12px 28px rgba(10,8,30,.45); }
   .win h3 { font-weight:normal; font-size:22px; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
   .win h3 .sp { flex:1; }
-  .win .x { width:34px; height:34px; border-radius:50%; border:2px solid var(--line); background:#fff; font-size:20px; line-height:1; cursor:pointer; font-family:Fredoka,sans-serif; color:var(--ink); }
+  .win h3.grab { cursor:grab; touch-action:none; user-select:none; } .win h3.grab:active { cursor:grabbing; }
+  .sortb { display:inline-flex; align-items:center; justify-content:center; height:30px; line-height:1; padding:2px 14px 0; border-radius:14px; border:2px solid var(--line); background:#fff; font-family:'Do Hyeon',sans-serif; font-size:15px; color:var(--ink); cursor:pointer; flex:none; }
+  .win .x::before, .win .x::after { content:''; position:absolute; left:50%; top:50%; width:14px; height:2.6px; border-radius:2px; background:var(--ink); transform:translate(-50%,-50%) rotate(45deg); }   /* x는 선 두 개로 그려 정가운데 */
+  .win .x::after { transform:translate(-50%,-50%) rotate(-45deg); }
+  .sortb:hover { background:#fff3d6; }
+  .win .x { position:relative; display:inline-flex; align-items:center; justify-content:center; padding:0; font-size:0 !important; color:var(--ink); flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--line); background:#fff; font-size:20px; line-height:1; cursor:pointer; font-family:Fredoka,sans-serif; color:var(--ink); }
   .coins { display:inline-flex; align-items:center; gap:4px; font-family:Fredoka,sans-serif; font-size:17px; }
   .coins img { width:22px; height:22px; }
-  #eq-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-bottom:10px; }
+  #store-grid { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; margin:8px 0 10px; }
+  .store-hint b { font-weight:normal; color:var(--ink); margin-left:4px; }
+  #qtybox { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); pointer-events:auto; }
+  #qtybox.hidden { display:none; }
+  #qty-sum { margin-top:6px; font-size:16px; color:#8a5a10; }
+  #inv-foot { display:flex; align-items:center; justify-content:center; gap:10px; margin:8px -14px -16px; padding:8px 0 12px; position:sticky; bottom:-16px; background:var(--cream); border-radius:0 0 18px 18px; }   /* 가방이 길어도 맨 아래에 붙어 보여요 */
+  #store-pages { display:inline-flex; gap:4px; flex:none; } #store-pages:empty { display:none; }
+  #store-pages button { width:30px; height:30px; border-radius:12px; border:2px solid var(--line); background:#fff; font-family:Fredoka,sans-serif; font-size:15px; cursor:pointer; color:var(--ink); padding:0 0 2px; } #store-pages button.on { background:var(--sun); }
+  #inv-pages { display:inline-flex; gap:6px; flex:none; }
+  #inv-pages button { display:inline-flex; align-items:center; justify-content:center; padding:0 0 2px; line-height:1; width:34px; height:30px; border-radius:12px; border:2px solid var(--line); background:#fff; font-family:Fredoka,sans-serif; font-size:16px; cursor:pointer; color:var(--ink); }
+  #inv-pages button.on { background:var(--sun); }
+  #inv-pages button.full:not(.on) { background:#ffe1d6; }
+  #qtybox .qb { background:#fffaf0; border:3px solid var(--line); border-radius:18px; padding:16px; width:min(340px, calc(100% - 32px)); text-align:center; font-size:18px; }
+  #qtybox .qrow { display:flex; gap:6px; justify-content:center; margin-top:12px; }
+  #qtybox button { flex:1; font:inherit; font-size:16px; padding:8px 0 6px; border:2px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; }
+  #qtybox button.ok { background:var(--sun); }
+  #qtybox input { width:70px; flex:none; font:inherit; font-size:18px; text-align:center; border:2px solid var(--line); border-radius:12px; }
+  .store-coin { display:flex; gap:6px; align-items:center; }
+  .store-coin input { flex:1; min-width:0; font:inherit; font-size:15px; padding:6px 10px; border:2px solid var(--line); border-radius:12px; background:#fff; }
+  #eq-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:10px; }
   .eqc { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; color:var(--ink2); }
   #inv-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; }
   .slot { position:relative; aspect-ratio:1; width:100%; border-radius:12px; background:#f3e4d3; border:2px solid #d9bfa6; display:flex; align-items:center; justify-content:center; cursor:pointer; }
@@ -153,6 +246,10 @@
   .slot img { width:82%; height:82%; object-fit:contain; pointer-events:none; }
   .slot .en { position:absolute; left:2px; top:1px; font-style:normal; font-family:Fredoka,sans-serif; font-size:13px; color:#fff; background:#5a3fc0; border-radius:6px; padding:0 4px; line-height:1.35; }
   .slot.hot { box-shadow:0 0 0 2px #ff6ad5, 0 0 10px #ff6ad5; }
+  .slot.bless { background:radial-gradient(circle, #fff3b8 0%, #f3e4d3 70%); border-color:#e8b83a; }
+  .slot.bless::after { content:''; position:absolute; inset:-2px; border-radius:12px; pointer-events:none; box-shadow:0 0 0 2px #ffd84a, 0 0 12px #ffd84a; animation:bless 1.6s ease-in-out infinite; }
+  .slot.bless img { filter:drop-shadow(0 0 4px #ffe066); }
+  @keyframes bless { 50% { box-shadow:0 0 0 2px #fff1a0, 0 0 20px #ffd84a; } }
   .slot .cnt { position:absolute; right:3px; bottom:1px; font-style:normal; font-family:Fredoka,sans-serif; font-size:13px; color:var(--ink); }
   #inv-hint { min-height:22px; text-align:center; color:var(--coral-d); font-size:16px; margin:4px 0; }
   body.picking .slot:not(.empty) { animation:wob .6s ease-in-out infinite; }
@@ -171,7 +268,7 @@
   .sum span { display:block; font-size:13px; color:var(--ink2); } .sum b { font-family:Fredoka,sans-serif; font-size:20px; }
 
   .tabs { display:flex; gap:6px; margin-bottom:10px; }
-  .tab { flex:1; padding:7px; border-radius:14px; border:2px solid var(--line); background:#fff; font-family:'Jua',sans-serif; font-size:17px; cursor:pointer; color:var(--ink); }
+  .tab { flex:1; padding:7px; border-radius:14px; border:2px solid var(--line); background:#fff; font-family:'Do Hyeon',sans-serif; font-size:17px; cursor:pointer; color:var(--ink); }
   .tab.on { background:var(--sun); }
   #buyq { position:fixed; inset:0; z-index:60; background:rgba(40,30,20,.35); display:flex; align-items:center; justify-content:center; }
   .bq-box { background:var(--cream); border:3px solid var(--line); border-radius:18px; padding:14px 16px; width:min(320px,92%); text-align:center; }
@@ -191,14 +288,14 @@
   .sdel { background:none; border:0; font:inherit; font-size:13px; color:var(--ink2); opacity:.7; cursor:pointer; text-decoration:underline; }
   #b-switch { margin-top:10px; }
   #shop-list { display:flex; flex-direction:column; gap:6px; }
-  .shop-it { display:flex; align-items:center; gap:10px; padding:5px 10px; border-radius:14px; border:2px solid #e2cbb4; background:#fff; font-family:'Jua',sans-serif; font-size:16px; color:var(--ink); cursor:pointer; text-align:left; }
+  .shop-it { display:flex; align-items:center; gap:10px; padding:5px 10px; border-radius:14px; border:2px solid #e2cbb4; background:#fff; font-family:'Do Hyeon',sans-serif; font-size:16px; color:var(--ink); cursor:pointer; text-align:left; }
   .shop-it:hover:not(:disabled) { border-color:var(--coral); }
   .shop-it:disabled { opacity:.45; cursor:not-allowed; }
   .shop-it img { width:36px; height:36px; object-fit:contain; }
   .shop-it span { flex:1; } .shop-it b { font-family:Fredoka,sans-serif; font-weight:600; color:#b07a10; }
   #guide-time { margin-bottom:10px; font-size:16px; word-break:keep-all; } #guide-time b { font-family:Fredoka,sans-serif; font-size:20px; color:var(--coral-d); }
   #guide-list { display:flex; flex-direction:column; gap:7px; }
-  .reg { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:16px; border:3px solid var(--line); background:var(--mint); font-family:'Jua',sans-serif; font-size:19px; color:var(--ink); cursor:pointer; }
+  .reg { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:16px; border:3px solid var(--line); background:var(--mint); font-family:'Do Hyeon',sans-serif; font-size:19px; color:var(--ink); cursor:pointer; }
   .reg b { font-weight:normal; } .reg span { font-size:14px; }
   .reg.lock { background:#e6dccf; border-color:#b9a99a; color:#8d8275; cursor:not-allowed; }
 
@@ -224,14 +321,104 @@
   #ench-txt small { display:block; font-size:16px; color:#ffd9a0; margin-top:4px; }
   #ench-txt .good { font-weight:normal; color:#ffe46b; font-size:34px; } #ench-txt .bad { font-weight:normal; color:#ff8080; font-size:34px; }
 
+  /* 컴퓨터: 리니지처럼 화면 아래를 꽉 채우는 정보창 (왼쪽 상태 · 가운데 알림 기록 · 오른쪽 단축키와 메뉴) */
+  .pstat, .pbtns, .pmenu { display:contents; } #plog { display:none; } .brk { display:none; }
+  .bbtn.sk .nm { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:#ffe9a8; text-shadow:0 1px 2px #000; pointer-events:none; }
+  .bbtn.sk.lock img { opacity:.3; filter:grayscale(1); } .bbtn.sk.low img { opacity:.45; }
+  .bbtn.sk .cd { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:Fredoka,sans-serif; font-size:22px; color:#fff; text-shadow:0 1px 3px #000; pointer-events:none; }
+  @media (min-width:761px) and (min-height:521px) {
+    :root { --dock:200px; }
+    #bar { left:0; right:0; bottom:14px; transform:none; width:auto; height:calc(var(--dock) - 14px); border-radius:0; border:0 solid transparent; padding:16px 92px 14px; gap:14px; align-items:stretch;
+      background:#2a1c3c; box-shadow:0 -4px 14px rgba(0,0,0,.45);
+      border-image:url(img/ui-dock.png?v=2) 12 130 14 130 fill / 8px 90px 10px 90px stretch; }   /* 금테·단청 틀 그림 (양 끝 장식, 가운데는 늘어남) */
+    #bar.drop { background:linear-gradient(#5a4a1a,#2e2410); }
+    #bar .pstat { display:flex; flex-wrap:wrap; align-content:center; gap:8px 10px; width:min(290px, 26vw); flex:none; margin-left:14px; }   /* 왼쪽 문양과 조금 띄워요 */
+    #bar #lvbox { width:auto; min-width:78px; height:50px; } #bar #lv { font-size:28px; } #bar #lvbox small { font-size:17px; }
+    #bar .bars { flex:1 1 calc(100% - 92px); gap:6px; }
+    #bar .gauge { height:24px; border-color:#0d0a14; } #bar .gauge span { font-size:15px; line-height:20px; }
+    #bar .gauge em { font-size:14px; left:12px; }
+    /* 경험치: 리니지처럼 화면 맨 아래 전체 너비 */
+    #bar .gauge.xp { position:fixed; left:0; right:0; bottom:0; height:14px; border:0; border-top:2px solid #0d0a14; border-radius:0; background:#241b2c; }
+    #bar .gauge.xp span { font-size:11px; line-height:12px; }
+    #pmini { flex:none; width:196px; }
+    #miniwrap { top:auto; right:calc(92px + 318px + 14px); bottom:calc(14px + 14px); width:196px; z-index:2; }
+    #miniring { width:196px; height:calc(var(--dock) - 14px - 30px); }
+    #mini { border-radius:6px; border:2px solid #c9a24a; box-sizing:border-box; box-shadow:inset 0 0 8px rgba(0,0,0,.5); }
+    #topinfo { position:fixed; top:12px; left:50%; right:auto; transform:translateX(-50%); width:auto; min-width:0; justify-content:center; gap:12px; padding:5px 20px 3px; background:rgba(22,16,34,.55); border-color:rgba(201,162,74,.7); box-shadow:none; backdrop-filter:blur(2px); }   /* 지역 이름: 화면 가운데 위 */
+    #topinfo .chip { text-align:center; font-size:19px; }
+    .mbtn { width:22px; height:22px; font-size:15px; border-width:1px; } #m-in { right:4px; top:4px; bottom:auto; } #m-out { right:4px; top:28px; bottom:auto; }
+    #m-big { left:4px; top:4px; bottom:auto; height:20px; font-size:11px; padding:1px 6px 0; }
+    #bar .stat { flex-direction:row; align-items:center; gap:7px; padding:3px 12px 2px; border-radius:10px; background:rgba(255,255,255,.07); border:1px solid rgba(201,162,74,.6); color:#c9b98a; font-size:14px; }
+    #bar .stat b { color:#ffe9a8; font-size:19px; } #bar .stat img { width:20px; height:20px; }
+    #bar .pmenu { display:flex; gap:6px; flex:1 1 100%; }
+    #bar .pmenu .bbtn { flex:none; width:48px; height:48px; padding:4px 0 2px; gap:1px; border-image-width:8px; font-size:10px; }
+    #bar .pmenu .bbtn kbd { display:none; } #bar .pmenu .bbtn svg { width:18px; height:18px; }
+    #bar .bbtn.qs img { width:34px; height:34px; } #bar .bbtn.sk img { width:48px; height:48px; }
+    #plog { display:flex; flex-direction:column; flex:1; min-width:180px; overflow-y:auto; padding:6px 12px; border-radius:10px; background:rgba(0,0,0,.35); border:2px solid #4a3d24; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
+    #plog .ln { font-size:15px; line-height:1.45; color:#f1ecff; word-break:keep-all; }
+    #plog .ln:first-child { margin-top:auto; }
+    #plog b { font-weight:normal; color:#ffe27a; } #plog .warn { color:#ffb3b3; } #plog .item b { color:#9fffb4; } #plog .boss { color:#ffcf5a; } #plog .sys { color:#cfe6ff; } #plog .dim { color:#b8b0cc; }
+    #log { display:none; }
+    #bar .pbtns { display:grid; grid-template-columns:repeat(4, 75px); grid-auto-rows:75px; align-content:center; gap:6px; flex:none; }
+    #bar .bbtn { width:auto; min-width:0; height:auto; border:0 solid transparent; border-radius:12px; background:none; border-image:url(img/ui-slot.png?v=2) 36 fill / 10px stretch; color:#ffe9a8; font-size:13px; }
+    #bar .bbtn:hover { filter:brightness(1.25); }
+    #bar .bbtn kbd { color:#c9a24a; left:10px; top:7px; } #bar .bbtn .n { color:#fff; text-shadow:0 1px 2px #000; right:10px; bottom:7px; font-size:12px; }   /* 금테 안쪽으로 */
+    #bar .bbtn { padding:10px 8px; gap:0; } #bar .bbtn img { width:26px; height:26px; } #bar .bbtn svg { width:20px; height:20px; }
+    .win { max-height:calc(100% - var(--dock) - 80px); }
+  }
   @media (max-width:760px), (max-height:520px) {
     .topbar a .t, .topbar button .t { display:none; }
     .bbtn { min-width:44px; height:46px; font-size:0; } .bbtn kbd { display:none; }
-    #lvbox { width:44px; height:44px; } .stat { min-width:34px; } .stat.hide-s { display:none; }
+    #lvbox { width:auto; min-width:60px; height:44px; } .stat { min-width:34px; } .stat.hide-s { display:none; }
     #log { bottom:84px; } #log .ln { font-size:13px; }
     .win { top:52px; right:8px; width:calc(100% - 16px); max-height:calc(100% - 140px); }
-    #mini { top:52px; right:8px; width:140px; height:119px; }
+    #miniwrap { top:52px; right:8px; width:150px; } #miniring { width:136px; height:136px; } #topinfo .chip { font-size:14px; } #topinfo { padding:3px 8px 1px; }
+    .mbtn { width:26px; height:26px; font-size:17px; } #m-big { height:24px; font-size:12px; padding:2px 7px 0; }
+    #m-tog { position:static; display:inline-flex; align-items:center; justify-content:center; align-self:flex-end; width:auto; height:24px; font-size:12px; padding:2px 8px 0; pointer-events:auto; }
+    body.mini-off #miniring { display:none; }
   }
+  /* 휴대폰 세로: 아래 바를 두 줄로 (윗줄 레벨·HP·AC, 아랫줄 단축키·가방·능력치·소리·음악) */
+  @media (max-width:600px) {
+    #bar { flex-wrap:wrap; gap:6px; padding:6px 8px; bottom:max(8px, env(safe-area-inset-bottom)); border-radius:18px; }
+    #bar .bars { flex:1 1 calc(100% - 110px); }
+    #bar .bbtn { flex:0 0 calc((100% - 30px) / 6); min-width:0; height:46px; padding:2px; border-radius:12px; margin:0; }   /* 두 줄 6칸이 위아래로 딱 맞게 */
+    #bar #pmini { display:none; }   /* 빈 칸이 줄 앞에 틈을 만들지 않게 */
+    #bar .bbtn.qs { order:2; } #bar #b-inv, #bar #b-char { order:3; } #bar .brk { display:block; order:4; flex:0 0 100%; height:0; } #bar .bbtn.sk { order:5; } #bar #b-snd, #bar .pmenu .bbtn.kbgm-btn { order:6; }
+    #bar .bbtn.sk img { width:30px; height:30px; }
+    #bar .bbtn img { width:24px; height:24px; } #bar .bbtn svg { width:20px; height:20px; }
+    #log { bottom:124px; }
+    .win { max-height:calc(100% - 190px); }
+  }
+  /* 휴대폰 가로: 창은 오른쪽에 좁게 */
+  /* 휴대폰 세로: 창고를 열면 위쪽은 창고, 아래쪽은 가방으로 나눠 보여요 */
+  @media (max-width:600px) {
+    body.storing #w-store { left:8px !important; right:8px !important; top:52px !important; width:auto !important; max-height:calc(42% - 52px); padding:10px 12px; }
+    body.storing #w-inv { left:8px !important; right:8px !important; top:42% !important; width:auto !important; max-height:calc(58% - var(--barh, 140px) - 24px); padding:10px 12px; }
+    body.storing #w-store h3, body.storing #w-inv h3 { font-size:19px; margin-bottom:6px; }
+    #w-store .store-hint { font-size:12px; } #store-grid { gap:3px; margin:6px 0 8px; }
+  }
+  @media (max-height:520px) and (min-width:601px) {   /* 휴대폰 가로: 단축키·스킬·메뉴 12칸이 한 줄에 들어가게 */
+    #bar { gap:5px; } #bar .bars { flex:0 1 150px; min-width:0; } #bar .bbtn { flex:1 1 0; min-width:0; max-width:60px; padding:2px; } #bar .bbtn img { width:24px; height:24px; } #bar .bbtn svg { width:18px; height:18px; }
+  }
+  @media (max-height:520px) and (min-width:601px) { .win { width:min(380px, 50vw); max-height:calc(100% - 130px); } }
+  #inv-grid .slot, .bbtn.qs { touch-action:none; }
+  .slot, .bbtn { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }   /* 꾹 눌러 설명 볼 때 복사 메뉴가 안 뜨게 */
+  /* 휴대폰: 컴퓨터와 같은 금테·단청 정보창 (두 줄), 경험치는 맨 아래 전체 너비, 지역 이름은 가운데 위 */
+  @media (max-width:760px), (max-height:520px) {
+    #bar { left:0; right:0; transform:none; width:auto; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); border-radius:0; border:0 solid transparent; padding:9px 30px 8px;
+      background:#2a1c3c; border-image:url(img/ui-dock.png?v=2) 12 130 14 130 fill / 5px 34px 6px 34px stretch; }
+    #bar.drop { filter:brightness(1.3); }
+    #bar .bbtn { border:0 solid transparent; background:none; border-image:url(img/ui-slot.png?v=2) 36 fill / 7px stretch; color:#ffe9a8; }
+    #bar .bbtn .n { color:#fff; text-shadow:0 1px 2px #000; right:6px; bottom:4px; }
+    #bar .gauge { border-color:#0d0a14; }
+    #bar .stat { color:#c9b98a; } #bar .stat b { color:#ffe9a8; }
+    #bar .gauge.xp { position:fixed; left:0; right:0; bottom:env(safe-area-inset-bottom, 0px); height:8px; border:0; border-radius:0; background:#241b2c; }
+    #topinfo { position:fixed; top:10px; left:50%; right:auto; transform:translateX(-50%); width:auto; justify-content:center; padding:3px 14px 1px; background:rgba(22,16,34,.55); border-color:rgba(201,162,74,.7); box-shadow:none; }
+    #miniwrap { top:48px; }
+    #m-tog { position:fixed; top:10px; right:8px; left:auto; align-self:auto; height:auto; width:auto; padding:3px 12px 1px; border-radius:12px; border:2px solid rgba(201,162,74,.7); background:rgba(22,16,34,.55); box-shadow:none; color:#ffd86b; font-size:14px; line-height:1.4; z-index:3; }   /* 지역 이름 상자와 같은 줄·같은 모양 */
+    #bar .pmenu .bbtn { order:1; }   /* 휴대폰: 가방·능력치·소리·음악은 단축키 뒤에 */
+    #log { bottom:calc(var(--barh, 110px) + 20px + env(safe-area-inset-bottom, 0px)); }   /* 알림 글은 정보창 바로 위에 */
+  }   /* 휴대폰에서 아이템을 단축키 칸으로 끌어 놓을 수 있게 */
 </style>
 <script src="../points.js"></script>
 </head>
@@ -265,34 +452,58 @@
 <div id="hurtv"></div>
 
 <div id="hud" class="hidden">
-  <div id="topinfo"><span class="chip" id="mapname">도깨비 마을</span><span class="chip" id="htimeC">사냥 <span id="htime">10:00</span></span></div>
-  <canvas id="mini" title="누르면 그곳으로 걸어가요"></canvas>
+  <div id="miniwrap">
+    <div id="topinfo"><span class="chip" id="mapname">도깨비 마을</span><span class="chip" id="htimeC">사냥 <span id="htime">10:00</span></span></div>
+    <button class="mbtn" id="m-tog" type="button">미니맵 끄기</button>
+    <div id="miniring"><canvas id="mini" title="누르면 그곳으로 걸어가요"></canvas>
+      <button class="mbtn" id="m-in" type="button" title="크게">+</button><button class="mbtn" id="m-out" type="button" title="작게">−</button><button class="mbtn" id="m-big" type="button" title="섬 지도 (M)">지도</button></div>
+  </div>
+  <div id="bigmap" class="hidden"><div class="bm-box"><div class="bm-title">도깨비섬</div><canvas id="bigcv"></canvas><button class="mbtn" id="bm-x" type="button">닫기</button></div></div>
   <div id="log"></div>
   <div id="bar">
+    <div id="buffs"></div>
+    <div class="pstat">
     <div id="lvbox"><small>Lv</small><span id="lv">1</span></div>
     <div class="bars">
-      <div class="gauge"><i id="hpfill"></i><span id="hptxt">30 / 30</span></div>
+      <div class="gauge"><i id="hpfill"></i><em>HP</em><span id="hptxt">30 / 30</span></div>
+      <div class="gauge sp"><i id="spfill"></i><em id="spname">용기</em><span id="sptxt">0 / 0</span></div>
       <div class="gauge xp"><i id="xpfill"></i><span id="xptxt">0%</span></div>
     </div>
     <div class="stat"><span>AC</span><b id="acv">10</b></div>
-    <div class="stat hide-s"><img src="img/i-coin.png" alt=""><b id="coins">0</b></div>
-    <button class="bbtn" id="b-pot" type="button" title="빨간 물약 (1)"><kbd>1</kbd><img src="img/i-potion.png" alt=""><span class="n" id="potn">0</span></button>
-    <button class="bbtn" id="b-haste" type="button" title="초록 물약 (2)"><kbd>2</kbd><img src="img/i-haste.png" alt=""><span class="n" id="hasten">0</span><span class="bt" id="hastet"></span></button>
+    <div class="stat hide-s coinstat"><img src="img/i-coin.png" alt=""><b id="coins">0</b></div>
+    <div class="pmenu">
+    <i class="brk"></i>
     <button class="bbtn" id="b-inv" type="button" title="가방 (I)"><kbd>I</kbd><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>가방</button>
     <button class="bbtn" id="b-char" type="button" title="능력치 (C)"><kbd>C</kbd><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>능력치</button>
-    <button class="bbtn hidden" id="b-town" type="button" title="마을로 돌아가기"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>마을로</button>
+
     <button class="bbtn" id="b-snd" type="button" title="효과음 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>소리</button>
+    </div>
+    </div>
+    <div id="plog"></div>
+    <div id="pmini"></div>
+    <div class="pbtns">
+    <button class="bbtn qs" data-k="0" type="button"><kbd>1</kbd><img alt=""><span class="n"></span><span class="bt"></span></button>
+    <button class="bbtn qs" data-k="1" type="button"><kbd>2</kbd><img alt=""><span class="n"></span><span class="bt"></span></button>
+    <button class="bbtn qs" data-k="2" type="button"><kbd>3</kbd><img alt=""><span class="n"></span><span class="bt"></span></button>
+    <button class="bbtn qs" data-k="3" type="button"><kbd>4</kbd><img alt=""><span class="n"></span><span class="bt"></span></button>
+    <button class="bbtn sk" type="button" title="스킬 (Q)"><kbd>Q</kbd><img alt="" onerror="this.style.display='none'" onload="this.style.display=''"><span class="nm"></span><span class="cd"></span></button>
+    <button class="bbtn sk" type="button" title="스킬 (W)"><kbd>W</kbd><img alt="" onerror="this.style.display='none'" onload="this.style.display=''"><span class="nm"></span><span class="cd"></span></button>
+    <button class="bbtn sk" type="button" title="스킬 (E)"><kbd>E</kbd><img alt="" onerror="this.style.display='none'" onload="this.style.display=''"><span class="nm"></span><span class="cd"></span></button>
+    <button class="bbtn sk" type="button" title="스킬 (R)"><kbd>R</kbd><img alt="" onerror="this.style.display='none'" onload="this.style.display=''"><span class="nm"></span><span class="cd"></span></button>
+    </div>
   </div>
 </div>
 <div id="banner"></div>
 <div id="fade"></div>
 <div id="tip" class="hidden"></div>
+<img id="qghost" class="hidden" alt="">
 
 <div class="win hidden" id="w-inv">
   <h3>가방 <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="inv-coins">0</span></span><button class="x" type="button">×</button></h3>
   <div id="eq-grid"></div>
   <div id="inv-hint"></div>
   <div id="inv-grid"></div>
+  <div id="inv-foot"><button class="sortb" id="inv-sort" type="button" title="종류별로 정렬">정렬</button><span id="inv-pages"><button type="button" data-pg="0">1</button><button type="button" data-pg="1">2</button></span></div>
 </div>
 <div class="win hidden" id="w-char">
   <h3>능력치 <span class="sp"></span><button class="x" type="button">×</button></h3>
@@ -307,18 +518,56 @@
     <div class="dim small" id="bq-msg"></div>
     <div class="btns"><button class="game-btn white small" id="bq-no" type="button">취소</button><button class="game-btn sun small" id="bq-ok" type="button">사기</button></div>
   </div></div>
-  <h3>상점 할머니 <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="shop-coins">0</span></span><button class="x" type="button">×</button></h3>
-  <div class="tabs"><button class="tab on" data-tab="buy" type="button">사기</button><button class="tab" data-tab="sell" type="button">팔기</button></div>
+  <h3><span id="shop-name">꽃분 할머니 · 잡화</span> <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="shop-coins">0</span></span><button class="x" type="button">×</button></h3>
+  <div class="tabs"><button class="tab on" data-tab="buy" type="button">사기</button><button class="tab" data-tab="sell" type="button">팔기</button><button class="tab" data-tab="melt" type="button" id="tab-melt">녹이기</button></div>
   <div id="shop-list"></div>
 </div>
+<div class="win hidden" id="w-store">
+  <h3>복덩 할아버지 · 창고 <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="store-coins">0</span></span><button class="x" type="button">×</button></h3>
+  <div class="dim small store-hint">가방이나 창고의 물건을 누르거나 끌면 옮겨져요 · 내 캐릭터들이 함께 써요 <b id="store-count"></b></div>
+  <div id="store-grid"></div>
+  <div class="store-coin"><button class="sortb" id="store-sort" type="button" title="종류별로 정렬">정렬</button><span id="store-pages"></span><input id="store-amt" type="number" min="0" inputmode="numeric" placeholder="엽전 (비우면 전부)"><button class="game-btn white small" id="store-in" type="button">맡기기</button><button class="game-btn sun small" id="store-out" type="button">찾기</button></div>
+</div>
+<div id="qtybox" class="hidden"><div class="qb">
+  <div id="qty-title"></div><div id="qty-sum"></div>
+  <div class="qrow" id="qty-pick"><button type="button" data-q="-10">-10</button><button type="button" data-q="-1">-1</button><input id="qty-n" type="number" min="1" inputmode="numeric"><button type="button" data-q="1">+1</button><button type="button" data-q="10">+10</button></div>
+  <div class="qrow"><button type="button" data-q="all" id="qty-all">전부</button><button type="button" class="ok" data-q="ok" id="qty-ok">옮기기</button><button type="button" data-q="no">취소</button></div>
+</div></div>
 <div class="win hidden" id="w-guide">
-  <h3>길 안내 부엉이 도사 <span class="sp"></span><button class="x" type="button">×</button></h3>
+  <h3>순간이동 문 <span class="sp"></span><button class="x" type="button">×</button></h3>
   <div id="guide-time"></div>
   <div id="guide-list"></div>
   <div id="guide-admin"></div>
   <div id="adm-row" class="hidden"><input id="adm-code" type="password" placeholder="관리자 코드" autocomplete="off"><button class="game-btn" id="adm-go" type="button">확인</button><span class="dim small" id="adm-msg"></span></div>
 </div>
 
+<div class="win hidden" id="w-board">
+  <h3>마을 게시판 <span class="sp"></span><button class="x" type="button">×</button></h3>
+  <div class="board">
+    <h4>움직이기</h4>
+    <p>땅을 누르면 그곳으로 걸어가요. 꾹 누르고 있으면 계속 따라가요. 미니맵을 눌러도 그곳으로 걸어가요.</p>
+    <h4>사냥하기</h4>
+    <p>몬스터를 한 번 누르면 쓰러질 때까지 알아서 공격해요. 쓰러뜨리면 경험치와 엽전, 아이템이 나와요. 가끔 나오는 황금 몬스터는 보물을 많이 떨어뜨려요. 마법사는 4칸 안 몬스터 머리 위로 번개를 내리쳐요. 하늘에서 떨어져서 바위나 나무에 가려도 맞아요.</p>
+    <h4>사냥터 가기</h4>
+    <p>마을의 순간이동 문을 누르면 사냥터와 뿔바위 던전을 고를 수 있어요. 사냥 시간은 1포인트에 10분이고, 마을 안에서는 줄지 않아요.</p>
+    <h4>스킬</h4>
+    <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중이 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 마법사 스킬은 낙뢰·빙결(둘레 2칸 모두), 불바다(고른 곳에 용암), 유성 낙하(큰 한 방, 둘레 2칸도)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 싸우면 차고, 쉬면 천천히 줄어요.</p>
+    <h4>단축키</h4>
+    <p><b>1~4</b> 물약·주문서를 아래 칸으로 끌어다 놓아 정해요<br><b>I</b> 가방 · <b>C</b> 능력치 · <b>M</b> 큰 지도</p>
+    <h4>마을 사람들</h4>
+    <p>꽃분 할머니(잡화): 물약, 주문서, 새 이름표<br>쇠돌 아저씨(대장간): 기본 무기·방어구, 강화 장비 녹이기(강화 단계만큼 부적을 돌려받아요)<br>복덩 할아버지(창고): 내 캐릭터들이 물건과 엽전을 함께 써요. 가방·창고 모두 정렬 버튼이 있어요.</p>
+    <h4>강화</h4>
+    <p>강화 부적을 누르고 장비를 고르면 한 단계 강해져요. 무기는 +6, 방어구는 +4까지 안전해요. 그 위로는 성공, 그대로, 한 단계 내려감, 깨짐 네 가지 중 하나가 나오고, 확률은 강화할 때 화면에 보여요. +9 무기는 스킬 충전 1.2배, +10 무기는 1.5배예요. 몬스터가 떨어뜨린 장비 가운데 아주 드물게(1%) 금빛으로 빛나는 축복받은 장비가 나와요. 숨은 능력치까지 모든 능력치가 1.2배예요.</p>
+    <h4>장신구와 세트</h4>
+    <p>목걸이·반지는 사냥터 우두머리가 가끔 떨어뜨려요. 뿔바위 대왕은 목걸이·반지·귀걸이를 떨어뜨려요. 안개 늪의 저승 방어구는 많이 입을수록 세트 효과가 커져요.</p>
+    <h4>방어구</h4>
+    <p>검사·전사는 단단한 방어구(투구·갑옷 등), 궁수·마법사는 가벼운 천 방어구(두건·로브·망토·장갑·신발)만 입어요. 천 방어구는 방어도가 낮은 대신 멀리서 싸울 수 있어요. 1단계는 대장간에서 팔고, 2단계는 대나무 골·깊은 대숲, 3단계 저승 천 방어구는 안개 늪·던전에서 나와요(저승 세트로 쳐요).</p>
+    <h4>뿔바위 던전</h4>
+    <p>1·2층은 미로, 3층에는 쉼터와 뿔바위 대왕의 방이 있어요. 대왕과 싸우면 문이 막혀요. 바닥에 빨간 표시가 뜨면 피하고, 땅이 흔들리면 바위 기둥 뒤로 숨어요. 던전은 강화 부적을 모으는 곳이에요. 부적이 사냥터보다 2~3배 잘 나와요(1층 무기 4%·방어구 5%, 2층 무기 5%·방어구 6%). 저승 장비도 안개 늪과 같은 확률로 나와요.</p>
+    <h4>쓰러지면</h4>
+    <p>마을에서 다시 일어나고, 경험치가 조금 줄어요. HP가 낮으면 물약을 꼭 마셔요.</p>
+  </div>
+</div>
 <div class="win hidden" id="w-gate">
   <h3>마을 문 <span class="sp"></span><button class="x" type="button">×</button></h3>
   <p class="gate-t">사냥 시간이 없어요.<br>1포인트를 쓰면 10분 동안 사냥할 수 있어요.</p>
@@ -330,10 +579,10 @@
 <div id="ench"><div class="glow"><img id="ench-img" alt=""></div><div id="ench-txt"></div></div>
 
 <div class="screen" id="title">
-  <img id="logo" src="img/logo.png?v=1" alt="깨비샘의 도깨비 대모험">
+  <img id="logo" src="img/logo.png?v=3" alt="도깨비전">
   <div class="tbtns">
-    <button class="game-btn sun" id="t-new" type="button">시작하기</button>
-    <button class="game-btn white small" id="t-code" type="button">이어하기 코드</button>
+    <button class="fbtn start" id="t-new" type="button" aria-label="모험 떠나기" title="모험 떠나기"></button>
+    <button class="fbtn sub" id="t-code" type="button" aria-label="이어하기 코드" title="이어하기 코드"></button>
   </div>
 </div>
 
@@ -345,14 +594,33 @@
   </div>
 </div>
 
+<div class="screen hidden" id="delbox">
+  <div class="panel">
+    <h2>캐릭터 지우기</h2>
+    <p class="dim small">지운 캐릭터는 되살릴 수 없어요. 지우려면 아래 칸에 <b id="db-who"></b> 라고 써 주세요.</p>
+    <div class="cname"><input id="db-name" maxlength="8" autocomplete="off"></div>
+    <div class="btns"><button class="game-btn white small" id="db-no" type="button">뒤로</button><button class="game-btn red small" id="db-ok" type="button" disabled>지우기</button></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="namebox">
+  <div class="panel">
+    <h2 id="nb-h">아이디 정하기</h2>
+    <p class="dim small" id="nb-p">이 캐릭터의 아이디를 정해 주세요. 한 번 정하면 바꿀 수 없어요.</p>
+    <div class="cname"><input id="nb-name" maxlength="8" placeholder="아이디 (2~8글자)" autocomplete="off"><div class="dim small bad" id="nb-msg"></div></div>
+    <div class="btns"><button class="game-btn white small" id="nb-no" type="button">뒤로</button><button class="game-btn sun small" id="nb-ok" type="button">정하기</button></div>
+  </div>
+</div>
+
 <div class="screen hidden" id="create">
   <div class="panel">
     <h2>캐릭터 고르기</h2>
-    <div id="c-cls"><button class="cls on" data-cls="sword" type="button"><img src="img/p-idle.png" alt=""><b>깨비샘</b><em>검 · 가까이서 세게</em></button><button class="cls" data-cls="bow" type="button"><img src="img/a-idle.png" alt=""><b>깨순이</b><em>활 · 멀리서 쏘기</em></button></div>
+    <div id="c-cls"><button class="cls on" data-cls="sword" type="button"><img src="img/p-idle.png?v=2" alt=""><b>검사</b><em>양손검 · 가까이서 세게</em></button><button class="cls" data-cls="bow" type="button"><img src="img/a-idle.png" alt=""><b>궁수</b><em>활 · 멀리서 쏘기</em></button><button class="cls" data-cls="mage" type="button"><img src="img/mg-idle.png" alt=""><b>마법사</b><em>지팡이 · 하늘에서 번개</em></button></div>
     <h2 class="h2s">능력치 정하기</h2>
-    <div class="cst"><span>힘</span><button class="rb" data-c="str:-" type="button">-</button><b id="c-str">10</b><button class="rb" data-c="str:+" type="button">+</button><em>더 세게 때려요</em></div>
+    <div class="cst"><span id="c-str-l">힘</span><button class="rb" data-c="str:-" type="button">-</button><b id="c-str">10</b><button class="rb" data-c="str:+" type="button">+</button><em id="c-str-d">더 세게 때려요</em></div>
     <div class="cst"><span>민첩</span><button class="rb" data-c="dex:-" type="button">-</button><b id="c-dex">10</b><button class="rb" data-c="dex:+" type="button">+</button><em>잘 맞히고 치명타</em></div>
     <div class="cst"><span>체력</span><button class="rb" data-c="con:-" type="button">-</button><b id="c-con">10</b><button class="rb" data-c="con:+" type="button">+</button><em>HP가 많아요</em></div>
+    <div class="cname"><input id="c-name" maxlength="8" placeholder="아이디 (2~8글자)" autocomplete="off"><div class="dim small" id="c-name-msg"></div></div>
     <div class="cleft">남은 점수 <b id="c-left">5</b></div>
     <div class="btns"><button class="game-btn white small" id="c-back" type="button">뒤로</button><button class="game-btn sun" id="c-go" type="button" disabled>모험 시작</button></div>
   </div>
@@ -366,6 +634,14 @@
     <input id="code-input" maxlength="8" placeholder="다른 기기의 코드" autocomplete="off">
     <div id="code-msg"></div>
     <div class="btns"><button class="game-btn white small" id="code-close" type="button">닫기</button><button class="game-btn sun small" id="code-load" type="button">불러오기</button></div>
+  </div>
+</div>
+
+<div id="syncbox" class="hidden">
+  <div class="panel">
+    <h2>다른 기기의 기록이 있어요</h2>
+    <p class="dim small">다른 기기에서 더 나중에 한 기록을 찾았어요. 그 기록으로 이어서 할게요.</p>
+    <div class="btns"><button class="game-btn sun small" id="sync-go" type="button">이어서 하기</button></div>
   </div>
 </div>
 
