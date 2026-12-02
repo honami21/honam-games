@@ -286,6 +286,27 @@
   .cslot.none { height:150px; box-sizing:border-box; border:3px dashed var(--ink2); opacity:.25; cursor:default; background:transparent; }
   .sdel { background:none; border:0; font:inherit; font-size:13px; color:var(--ink2); opacity:.7; cursor:pointer; text-decoration:underline; }
   #b-switch { margin-top:10px; }
+
+  /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */
+  #select > .panel { width:min(860px,100%); background:none; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 64px stretch; padding:34px 34px 28px; }
+  #select h2 { display:block; width:min(320px,80%); aspect-ratio:720/232; margin:-6px auto 10px; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:clamp(20px,2.6vw,26px); line-height:1; padding-top:.2em; display:flex; align-items:center; justify-content:center; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
+  #select #sel-list { grid-template-columns:repeat(4,1fr); gap:12px; margin:6px 0 10px; }
+  #select .cslotw { align-items:center; gap:2px; }
+  #select .cslot { width:100%; height:auto; aspect-ratio:480/651; border:0; border-radius:0; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; padding:19% 8% 19%; gap:3px; min-height:0; overflow:hidden; justify-content:center; transition:transform .12s; }
+  #select .cslot:hover { background-image:url(img/ui-card-on.png?v=1); transform:translateY(-3px); }
+  #select .cslot img { height:64%; width:auto; max-width:80%; flex:none; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+  #select .cslot b { font-size:clamp(16px,1.9vw,20px); line-height:1.1; } #select .cslot b .nm { -webkit-text-stroke:3px #fff6e0; paint-order:stroke fill; }
+  #select .cslot span { color:#e9dcff; font-size:clamp(12px,1.4vw,15px); }
+  #select .cslot.empty { background-image:url(img/ui-card-empty.png?v=1); opacity:1; justify-content:flex-end; padding-bottom:24%; }
+  #select .cslot.empty:hover { filter:brightness(1.15); }
+  #select .cslot.empty i { display:none; }
+  #select .cslot.empty b { color:#ffe9a8; }
+  #select .cslot.none { border:0; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; opacity:.3; filter:grayscale(.6); }
+  #select .sdel { width:clamp(64px,7vw,84px); aspect-ratio:360/173; background:url(img/btn-del.png?v=1) center/contain no-repeat; font-size:0; color:transparent; opacity:.85; text-decoration:none; margin-top:2px; }
+  #select .sdel:hover { opacity:1; transform:scale(1.05); }
+  #select #s-back { width:clamp(110px,12vw,140px); aspect-ratio:420/202; padding:0; border:0; border-radius:0; background:url(img/btn-back.png?v=1) center/contain no-repeat; font-size:0; color:transparent; }
+  #select #s-back:hover { transform:translateY(-2px) scale(1.03); }
+  @media (max-width:640px) { #select #sel-list { grid-template-columns:repeat(2,1fr); } #select > .panel { border-image-width:46px; padding:26px 22px 20px; } }
   #shop-list { display:flex; flex-direction:column; gap:6px; }
   .shop-it { display:flex; align-items:center; gap:10px; padding:5px 10px; border-radius:14px; border:2px solid #e2cbb4; background:#fff; font-family:'Do Hyeon',sans-serif; font-size:16px; color:var(--ink); cursor:pointer; text-align:left; }
   .shop-it:hover:not(:disabled) { border-color:var(--coral); }
@@ -588,7 +609,7 @@
   <div class="panel">
     <h2>캐릭터 선택</h2>
     <div id="sel-list"></div>
-    <div class="btns"><button class="game-btn white small" id="s-back" type="button">뒤로</button></div>
+    <div class="btns"><button class="game-btn white small" id="s-back" type="button" aria-label="뒤로">뒤로</button></div>
   </div>
 </div>
 
