@@ -939,7 +939,10 @@ async function fbLoad() {
     messagingSenderId: '251087835017',
     appId: '1:251087835017:web:ef601265c56affe8ca1b58'
   });
-  FB = Object.assign({ db: F.getFirestore(app) }, F);
+  // 휴대폰·학교 와이파이에서는 '계속 열어 두는 연결'이 중간에 막혀 소식이 몇 초씩 늦게 오기도 해요.
+  // 그래서 짧게 묻고 바로 답받는 방식(롱 폴링)으로 고정해요. 조금 수수하지만 어디서나 끊김 없이 와요.
+  let db; try { db = F.initializeFirestore(app, { experimentalForceLongPolling: true }); } catch (e) { db = F.getFirestore(app); }
+  FB = Object.assign({ db }, F);
   return FB;
 }
 function errText(e) {
@@ -1129,9 +1132,9 @@ async function checkRoom() {
 setInterval(() => {
   if (mode !== 'online' || !ref || document.hidden) return;
   if (qn && sendAt && Date.now() - sendAt > 5000) { kickNet(true); return; }
-  const quiet = room && room.status === 'playing' ? 7000 : 15000;
+  const quiet = room && room.status === 'playing' ? 3500 : 15000;
   if (Date.now() - lastSnap > quiet) { lastSnap = Date.now(); checkRoom(); }
-}, 2000);
+}, 1000);
 async function wakeNet() { if (mode !== 'online' || !ref || document.hidden) return; await kickNet(); checkRoom(); }
 addEventListener('visibilitychange', wakeNet);
 addEventListener('pageshow', wakeNet);
