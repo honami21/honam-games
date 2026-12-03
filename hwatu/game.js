@@ -379,7 +379,10 @@ function fly(id, from, to, opt = {}) {
       k[1].transform += ' scaleX(.05)';
     }
     const an = el.animate(k, { duration: dur, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
-    an.onfinish = () => { res(el); if (!opt.keep) el.remove(); };
+    let fin = false;
+    const done = () => { if (fin) return; fin = true; res(el); if (!opt.keep) el.remove(); };
+    an.onfinish = done; an.oncancel = done;
+    setTimeout(done, dur + 400);   // 움직임이 끝났다는 신호가 안 와도 판이 멈추지 않게
   });
 }
 function slam(at, power = 1, shakeEl) {
@@ -900,7 +903,7 @@ function leaveLocal() {
   clearTimeout(aiT);
   if (window.SD) window.SD.reset();
   if (unsub) { unsub(); unsub = null; }
-  mode = null; g = null; pendingG = null; room = null; ref = null; code = ''; sstore('hwatu-room', null);
+  mode = null; g = null; pendingG = null; room = null; ref = null; code = ''; qn = 0; sendAt = 0; sstore('hwatu-room', null);
   hideModals(); show('startScreen');
 }
 function confirmBox(title, text, yes, fn) {
@@ -1018,6 +1021,7 @@ async function enterRoom(c) {
 function onRoom(snap) {
   if (!snap.exists()) { toast('방이 사라졌어요.', 2500); leaveLocal(); return; }
   const prev = room;
+  lastSnap = Date.now();
   room = snap.data();
   if (room.status === 'closed') { toast('방이 닫혔어요.', 2500); leaveLocal(); return; }
   const ms = room.members || [];
@@ -1099,6 +1103,39 @@ async function backToLobby() {
 // 서버가 거절하면(순서가 어긋나면) 서버 상태로 되돌려요.
 // Firestore 규칙이 "판 번호(seq)가 1씩만 올라가야 저장"을 지켜 줘요.
 let sendQ = Promise.resolve();
+// ---------- 연결 지킴이 ----------
+// 휴대폰은 화면이 꺼지거나 와이파이·데이터가 바뀌면 연결이 조용히 끊긴 채로 남기도 해요.
+// 그러면 내 수가 안 가거나 상대 수가 안 와서 서로 "상대 차례"로 멈춰요.
+// 그래서 보낸 수가 오래 안 가거나 소식이 한동안 없으면, 연결을 새로 잡고 서버에서 직접 확인해요.
+let qn = 0, sendAt = 0, lastSnap = 0, kickAt = 0, checking = false;
+async function kickNet(say) {
+  if (Date.now() - kickAt < 8000) return;
+  kickAt = Date.now();
+  if (say) toast('연결을 다시 잡는 중이에요', 1800);
+  try { const F = await fb(); await F.disableNetwork(F.db); await F.enableNetwork(F.db); } catch (e) { console.error(e); }
+}
+async function checkRoom() {
+  if (mode !== 'online' || !ref || checking) return;
+  checking = true;
+  const rf = ref;
+  try {
+    const F = await fb();
+    const s = await Promise.race([F.getDocFromServer(rf), sleep(5000).then(() => null)]);
+    if (!s) kickNet();
+    else if (rf === ref && !qn) onRoom(s);   // 내가 보내는 중이면 내 화면이 더 새것이라 건드리지 않아요
+  } catch (e) { kickNet(); }
+  checking = false;
+}
+setInterval(() => {
+  if (mode !== 'online' || !ref || document.hidden) return;
+  if (qn && sendAt && Date.now() - sendAt > 5000) { kickNet(true); return; }
+  const quiet = room && room.status === 'playing' ? 7000 : 15000;
+  if (Date.now() - lastSnap > quiet) { lastSnap = Date.now(); checkRoom(); }
+}, 2000);
+async function wakeNet() { if (mode !== 'online' || !ref || document.hidden) return; await kickNet(); checkRoom(); }
+addEventListener('visibilitychange', wakeNet);
+addEventListener('pageshow', wakeNet);
+addEventListener('online', wakeNet);
 async function onlineAct(a) {
   const base = latest();
   if (!base || !ref) return 'nog';
@@ -1109,17 +1146,23 @@ async function onlineAct(a) {
   if (err) return err;
   receive(ng);
   const rf = ref, snap = clone(ng);
+  qn++;
   sendQ = sendQ.then(async () => {
+    sendAt = Date.now();
     try { const F = await fb(); await F.updateDoc(rf, { g: snap, updatedAt: F.serverTimestamp() }); }
     catch (e) { console.error(e); if (rf === ref) { toast(String(e && e.code || '').includes('permission') ? '순서가 엇갈려서 다시 맞췄어요.' : '보내지 못했어요. ' + errText(e), 2000); resync(); } }
+    qn = Math.max(0, qn - 1); sendAt = 0;
   });
   return null;
 }
 function pushG(ng) {   // 섯다 방 대결이 쓰는 저장 (내 화면은 이미 바뀐 뒤)
   const rf = ref, snap = clone(ng);
+  qn++;
   sendQ = sendQ.then(async () => {
+    sendAt = Date.now();
     try { const F = await fb(); await F.updateDoc(rf, { g: snap, updatedAt: F.serverTimestamp() }); }
     catch (e) { console.error(e); if (rf === ref) { toast(String(e && e.code || '').includes('permission') ? '순서가 엇갈려서 다시 맞췄어요.' : '보내지 못했어요. ' + errText(e), 2000); resync(); } }
+    qn = Math.max(0, qn - 1); sendAt = 0;
   });
 }
 async function resync() {
