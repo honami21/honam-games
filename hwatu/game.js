@@ -158,6 +158,17 @@ const nm = (i, st = g) => i === meIdx(st) ? '나' : st.players[i].name;
 const nmS = (i, st = g) => i === meIdx(st) ? '내가' : st.players[i].name + (st.players[i].ai ? '이' : '님이');
 
 const IMG = id => `img/m${String(MON(id)).padStart(2, '0')}-${(id & 3) + 1}.webp`;
+// 화투 그림을 미리 받아서 풀어 둬요 (처음 나오는 카드에서 멈칫하지 않게)
+const PRE = [];
+function preloadCards() {
+  const list = ['img/card-back.webp']; for (let id = 0; id < 48; id++) list.push(IMG(id));
+  list.forEach((src, k) => setTimeout(() => { const im = new Image(); im.src = src; PRE.push(im); if (im.decode) im.decode().catch(() => {}); }, 300 + k * 25));
+}
+preloadCards();
+// 내용이 그대로면 다시 만들지 않아요 (화면을 통째로 새로 그리는 일을 줄여요)
+function setH(el, h) { if (el._h === h) return; el._h = h; el.innerHTML = h; }
+function touched(c) { for (let e = c; e; e = e.parentElement) if (e._h != null) { e._h = null; return; } }
+function unghost(c, cls) { c.classList.remove('ghost'); if (cls) c.classList.add(cls); touched(c); }
 const cardH = (id, cls = '') => `<i class="ht ${cls}" data-id="${id}" style="background-image:url(${IMG(id)})"></i>`;
 const backH = (cls = '') => `<i class="ht back ${cls}"></i>`;
 function avatarHTML(i, st) {
@@ -201,9 +212,11 @@ function layout() {
   let hw = Math.min(84, (w - 40) / (perRow * 1.1), h * (rows === 2 ? .085 : .13));
   let fw = Math.min(86, w / (phone ? 9.5 : 14), h / (phone ? 12 : 9));
   let cw = Math.min(42, w / (phone ? 16 : 32), h / 20);
-  rs.setProperty('--hw', Math.floor(hw) + 'px');
-  rs.setProperty('--fw', Math.floor(fw) + 'px');
-  rs.setProperty('--cw', Math.floor(cw) + 'px');
+  const key = [Math.floor(hw), Math.floor(fw), Math.floor(cw)].join();
+  if (layout.k !== key) { layout.k = key;
+    rs.setProperty('--hw', Math.floor(hw) + 'px');
+    rs.setProperty('--fw', Math.floor(fw) + 'px');
+    rs.setProperty('--cw', Math.floor(cw) + 'px'); }
   document.querySelectorAll('.seat').forEach(s => s.style.setProperty('--cw', Math.floor(cw * (n === 3 || phone ? .78 : .9)) + 'px'));
 }
 addEventListener('resize', layout);
@@ -236,14 +249,14 @@ function render(view) {
   // 상대 자리
   const order = []; for (let k = 1; k <= st.n; k++) { const i = (Math.max(me, 0) + k) % st.n; if (i !== me) order.push(i); }
   if (watch) { order.length = 0; for (let i = 0; i < st.n; i++) order.push(i); }
-  $('opps').innerHTML = order.map(i => {
+  setH($('opps'), order.map(i => {
     const p = st.players[i];
     const s = scoreOf(p.caps).total;
     return `<div class="seat ${st.turn === i && st.phase !== 'end' ? 'turn' : ''}" data-i="${i}">
       <div class="top">${avatarHTML(i, st)}<span class="nm">${esc(p.name)}</span>${goTag(p)}${shakeTag(p)}<span class="pt ${s >= st.goal ? 'hot' : ''}">${s}점</span>
       <span class="hn">${backH()}<b>${p.hand.length}</b></span></div>
       <div class="caps">${capsHTML(p.caps, v.got && v.who === i ? v.got : null)}</div></div>`;
-  }).join('');
+  }).join(''));
   // 바닥
   let floor = v.floor || st.floor.slice();
   const fresh = new Set(v.fresh || []);
@@ -255,10 +268,10 @@ function render(view) {
   const meP0 = me >= 0 ? st.players[me] : null;
   const myTurnF = meP0 && st.turn === me && st.phase === 'play' && !animating && !v.floor;
   const handM = new Set(myTurnF ? meP0.hand.map(MON) : []);
-  $('floor').innerHTML = Object.keys(groups).sort((a, b) => a - b).map(m =>
-    `<span class="fg ${+m === hlM ? 'hl' : ''}" data-m="${m}">${groups[m].map(id => cardH(id, (ghostSet.has(id) ? 'ghost ' : fresh.has(id) ? 'new ' : '') + (pickSet.has(id) ? 'pickable' : '') + (handM.has(+m) ? ' eat' : ''))).join('')}</span>`).join('');
+  setH($('floor'), Object.keys(groups).sort((a, b) => a - b).map(m =>
+    `<span class="fg ${+m === hlM ? 'hl' : ''}" data-m="${m}">${groups[m].map(id => cardH(id, (ghostSet.has(id) ? 'ghost ' : fresh.has(id) ? 'new ' : '') + (pickSet.has(id) ? 'pickable' : '') + (handM.has(+m) ? ' eat' : ''))).join('')}</span>`).join(''));
   const dn = v.deckN != null ? v.deckN : st.deck.length;
-  $('deckStack').innerHTML = dn ? backH() + (dn > 1 ? backH() : '') + (dn > 2 ? backH() : '') : '';
+  setH($('deckStack'), dn ? backH() + (dn > 1 ? backH() : '') + (dn > 2 ? backH() : '') : '');
   $('deckN').textContent = dn ? `${dn}장` : '';
   const myP = me >= 0 ? st.players[me] : null;
   const canFlip = myP && st.turn === me && st.phase === 'play' && myP.dummy > 0 && !animating && !v.floor;
@@ -271,17 +284,17 @@ function render(view) {
     $('meName').textContent = myP.name;
     const s = scoreOf(myP.caps).total;
     $('meSp').innerHTML = `${goTag(myP)}${shakeTag(myP)}<span class="pt ${s >= st.goal ? 'hot' : ''}">${s}점</span><span class="coinchip" id="meCoin">${YP}${fmt(shownCoin != null ? shownCoin : coin)}냥</span>`;
-    $('meCaps').innerHTML = capsHTML(myP.caps, v.got && v.who === me ? v.got : null);
+    setH($('meCaps'), capsHTML(myP.caps, v.got && v.who === me ? v.got : null));
     const hide = new Set(v.hide || []);
     const myTurn = st.turn === me && st.phase === 'play' && !animating && !v.floor;
     $('hand').classList.toggle('dim', myTurn);
-    $('hand').innerHTML = myP.hand.filter(id => !hide.has(id)).map((id, k) => {
+    setH($('hand'), myP.hand.filter(id => !hide.has(id)).map((id, k) => {
       const m = MON(id), has = st.floor.some(x => MON(x) === m);
       let mk = '';
       if (myTurn && canBomb(st, myP, m)) mk = '<span class="mk">폭탄</span>';
       else if (myTurn && canShake(st, myP, id)) mk = '<span class="mk">흔들기</span>';
       return `<i class="ht ${has && myTurn ? 'can' : ''} ${myTurn && !has ? '' : ''} ${id === sel ? 'sel' : ''}" data-id="${id}" style="background-image:url(${IMG(id)})">${myTurn && k < 10 ? `<span class="kn">${(k + 1) % 10}</span>` : ''}${mk}</i>`;
-    }).join('');
+    }).join(''));
     $('hand').classList.remove('watch');
   } else { $('me').classList.add('hidden'); }
   renderStatus(v);
@@ -408,12 +421,12 @@ async function animate(old, ng) {
     render({ ghost: ids });
     if (pd.hc != null) {
       const tgt = qCard($('floor'), pd.hc);
-      if (tgt && from) { beep('swoosh'); await fly(pd.hc, from, rectOf(tgt)); tgt.classList.remove('ghost'); beep('match'); slam(rectOf(tgt)); }
+      if (tgt && from) { beep('swoosh'); await fly(pd.hc, from, rectOf(tgt)); unghost(tgt); beep('match'); slam(rectOf(tgt)); }
     }
     if (pd.f != null) {
       await sleep(200);
       const tgt = qCard($('floor'), pd.f);
-      if (tgt) { beep('flip'); await fly(pd.f, rectOf($('deckWrap')), rectOf(tgt), { back: true, flipAt: .5, dur: 420 }); tgt.classList.remove('ghost'); beep('match'); slam(rectOf(tgt)); }
+      if (tgt) { beep('flip'); await fly(pd.f, rectOf($('deckWrap')), rectOf(tgt), { back: true, flipAt: .5, dur: 420 }); unghost(tgt); beep('match'); slam(rectOf(tgt)); }
     }
     render();
     return;
@@ -435,7 +448,7 @@ async function animate(old, ng) {
     floor = floor.concat(played);
     render({ floor, ghost: played, hide, deckN });
     beep('swoosh');
-    await Promise.all(played.map((id, k) => sleep(k * 70).then(() => { const t = qCard($('floor'), id); return t ? fly(id, froms[k], rectOf(t), { big: true }).then(() => t.classList.remove('ghost')) : null; })));
+    await Promise.all(played.map((id, k) => sleep(k * 70).then(() => { const t = qCard($('floor'), id); return t ? fly(id, froms[k], rectOf(t), { big: true }).then(() => unghost(t)) : null; })));
     const at = qCard($('floor'), played[played.length - 1]);
     if (ev.bomb) { beep('bomb'); flash('red'); if (at) slam(rectOf(at), 2.2); bigPop('폭탄!', 'red', '', 'bomb'); await sleep(850); }
     else { beep(matched ? 'match' : 'tak'); if (at) { slam(rectOf(at), matched ? 1.2 : 1); if (matched) sparkle(rectOf(at), 6); } await sleep(260); }
@@ -448,7 +461,7 @@ async function animate(old, ng) {
     render({ floor, ghost: [ev.f], hide, deckN });
     beep('flip');
     const t = qCard($('floor'), ev.f);
-    if (t) { await fly(ev.f, from, rectOf(t), { back: true, flipAt: .45, dur: 430, rot: 0, arc: -30 }); t.classList.remove('ghost'); }
+    if (t) { await fly(ev.f, from, rectOf(t), { back: true, flipAt: .45, dur: 430, rot: 0, arc: -30 }); unghost(t); }
     beep(matched ? 'match' : 'tak'); if (t) { slam(rectOf(t), matched ? 1.2 : .8); if (matched) sparkle(rectOf(t), 6); }
     await sleep(330);
   }
@@ -474,7 +487,7 @@ async function animate(old, ng) {
     await Promise.all(moving.map((id, k) => sleep(k * 55).then(() => {
       const t = capRoot && qCard(capRoot, id);
       if (!t) return null;
-      return fly(id, fromR[id], rectOf(t), { dur: 360, rot: 0 }).then(() => { t.classList.remove('ghost'); t.classList.add('got'); });
+      return fly(id, fromR[id], rectOf(t), { dur: 360, rot: 0 }).then(() => { unghost(t, 'got'); });
     })));
     if (ev.stole.length) { beep('steal'); if (!tags.length && !ev.bomb) toast('피를 한 장씩 가져와요', 1200); }
     const last = capRoot && qCard(capRoot, moving[moving.length - 1]);
@@ -526,7 +539,7 @@ $('hand').addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.on) { if (Math.hypot(dx, dy) < 12) return; drag.on = true; drag.c.classList.add('dragging'); }
+  if (!drag.on) { if (Math.hypot(dx, dy) < 12) return; drag.on = true; drag.c.classList.add('dragging'); touched(drag.c); }
   e.preventDefault();
   drag.c.style.transform = `translate(${dx}px,${dy}px) scale(1.12) rotate(${Math.max(-12, Math.min(12, dx / 12))}deg)`;
   const top = $('hand').getBoundingClientRect().top;
