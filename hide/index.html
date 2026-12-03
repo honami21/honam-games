@@ -473,31 +473,39 @@ const seekMat = new THREE.MeshLambertMaterial({ map: seekSkin.t });
 
 // ===== 캐릭터 (상자 모양) =====
 const eyeM = new THREE.MeshBasicMaterial({ color: 0x1b1840 }), hornM = new THREE.MeshLambertMaterial({ color: 0xfff1c9 });
-function partGeo(w, h, d, part) {
-  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) { const f = (i / 4) | 0; uv.setXY(i, (f + 0.01 + uv.getX(i) * 0.98) / 6, (5 - part + 0.01 + uv.getY(i) * 0.98) / 6); }
+// 둥근 피규어: 부위마다 몸 그림의 한 줄(가로 60칸이 몸을 한 바퀴 감쌈)을 써요
+function wrapUV(g, part, va = 0, vb = 1) {
+  g.rotateY(Math.PI);   // 이음매를 등 쪽으로
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.004 + uv.getX(i) * 0.992, (5 - part + 0.02 + (va + uv.getY(i) * (vb - va)) * 0.96) / 6);
   return g;
 }
 function makeChar(id) {
-  const g = new THREE.Group(), inner = new THREE.Group(), parts = [];
-  g.add(inner);
+  const g = new THREE.Group(), inner = new THREE.Group(), spine = new THREE.Group(), parts = [];
+  g.add(inner); spine.position.y = 0.64; inner.add(spine);
   const skin = skinFor(id), mat = new THREE.MeshLambertMaterial({ map: skin.t });
-  const part = (w, h, d, x, y, z, parent = inner) => { const m = new THREE.Mesh(partGeo(w, h, d, parts.length), mat); m.position.set(x, y, z); parent.add(m); parts.push(m); return m; };
-  const pivot = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); inner.add(p); return p; };
-  part(0.5, 0.46, 0.46, 0, 1.53, 0);                 // 0 머리
-  part(0.6, 0.62, 0.36, 0, 0.99, 0);                 // 1 몸
-  const aL = pivot(-0.39, 1.27), aR = pivot(0.39, 1.27), lL = pivot(-0.15, 0.68), lR = pivot(0.15, 0.68);
-  part(0.17, 0.56, 0.2, 0, -0.27, 0, aL); part(0.17, 0.56, 0.2, 0, -0.27, 0, aR);
-  part(0.24, 0.68, 0.26, 0, -0.34, 0, lL); part(0.24, 0.68, 0.26, 0, -0.34, 0, lR);
+  const add = (geo, part, parent, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.part = part; parent.add(m); parts.push(m); return m; };
+  const pivot = (parent, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); parent.add(p); return p; };
+  const head = add(wrapUV(new THREE.SphereGeometry(0.26, 20, 14), 0), 0, spine, 0, 0.93, 0);
+  add(wrapUV(new THREE.CapsuleGeometry(0.235, 0.26, 6, 18), 1), 1, spine, 0, 0.33, 0).scale.set(1.08, 1, 0.86);
+  // 뾰족 귀 (머리 색을 따라감)
+  [-1, 1].forEach(sx => { const e = add(wrapUV(new THREE.ConeGeometry(0.07, 0.2, 8), 0, 0.35, 0.65), 0, head, sx * 0.25, 0.08, 0); e.rotation.z = -sx * 1.05; });
+  const limb = (part, parent, x, y, r, len) => {
+    const a = pivot(parent, x, y); add(wrapUV(new THREE.CapsuleGeometry(r, len, 5, 12), part, 0.5, 1), part, a, 0, -(len / 2 + r * 0.6), 0);
+    const b = pivot(a, 0, -(len + r * 1.2)); add(wrapUV(new THREE.CapsuleGeometry(r * 0.95, len, 5, 12), part, 0, 0.5), part, b, 0, -(len / 2 + r * 0.6), 0);
+    return [a, b];
+  };
+  const [aL, eL] = limb(2, spine, -0.33, 0.56, 0.085, 0.17), [aR, eR] = limb(3, spine, 0.33, 0.56, 0.085, 0.17);
+  const [lL, kL] = limb(4, inner, -0.13, 0.66, 0.115, 0.19), [lR, kR] = limb(5, inner, 0.13, 0.66, 0.115, 0.19);
   const eyes = new THREE.Group();
-  [-0.11, 0.11].forEach(x => { const e = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.02), eyeM); e.position.set(x, 1.57, 0.235); eyes.add(e); });
-  inner.add(eyes);
+  [-0.1, 0.1].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), eyeM); e.scale.set(1, 1.3, 0.4); e.position.set(x, 0.96, 0.245); eyes.add(e); });
+  spine.add(eyes);
   const horns = new THREE.Group();
-  [-0.15, 0.15].forEach(x => { const h = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 6), hornM); h.position.set(x, 1.85, 0); horns.add(h); });
-  inner.add(horns);
-  const tag = makeTag(); tag.position.y = 2.25; g.add(tag);
+  [-0.13, 0.13].forEach(x => { const h = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), hornM); h.position.set(x, 1.24, 0); horns.add(h); });
+  spine.add(horns);
+  const tag = makeTag(); tag.position.y = 2.2; g.add(tag);
   scene.add(g);
-  return { g, inner, parts, mat, skin, limbs: [aL, aR, lL, lR], eyes, horns, tag, walk: 0, base: 1 };
+  return { g, inner, spine, parts, mat, skin, J: { aL, aR, eL, eR, lL, lR, kL, kR }, eyes, horns, tag, walk: 0, base: 1 };
 }
 function makeTag() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
@@ -682,7 +690,7 @@ function updateUI() {
   updateFig();
 }
 function updateFig() {
-  [...$('fig').children].forEach((b, i) => b.style.background = hex(mySkin.px[(i * CELL + 5) * SKIN + 4 * CELL + 5]));
+  [...$('fig').children].forEach((b, i) => b.style.background = hex(mySkin.px[(i * CELL + 5) * SKIN + SKIN / 2]));
   $('cur').style.background = hex(S.cur);
   $('recent').innerHTML = '';
   S.recent.forEach(c => { const s = document.createElement('span'); s.style.background = hex(c); s.onclick = () => setCur(c, false); $('recent').appendChild(s); });
@@ -755,11 +763,11 @@ function flushPx() {
 }
 function brushAt(hit) {
   const x = Math.min(SKIN - 1, Math.floor(hit.uv.x * SKIN)), y = Math.min(SKIN - 1, Math.floor((1 - hit.uv.y) * SKIN));
-  const cx = Math.floor(x / CELL) * CELL, cy = Math.floor(y / CELL) * CELL, b = S.brush, o = (b - 1) >> 1;
+  const cy = Math.floor(y / CELL) * CELL, b = S.brush, o = (b - 1) >> 1;
   let any = false;
   for (let j = 0; j < b; j++) for (let i = 0; i < b; i++) {
-    const px = x - o + i, py = y - o + j;
-    if (px < cx || px >= cx + CELL || py < cy || py >= cy + CELL) continue;
+    const px = (x - o + i + SKIN) % SKIN, py = y - o + j;
+    if (py < cy || py >= cy + CELL) continue;
     const k = py * SKIN + px;
     if (mySkin.px[k] !== S.cur) { skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; }
   }
@@ -779,7 +787,19 @@ $('whBtn').onclick = () => whistle();
 ['paint', 'lobby', 'joy', 'jumpBtn', 'catchBtn'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
 // ===== 포즈 · 휘파람 =====
-const POSES = 5;   // 0 서기, 1 팔 벌리기, 2 만세, 3 앉기, 4 눕기
+// 포즈: [몸 높이, 몸 눕힘, 허리 숙임, 어깨 앞뒤, 어깨 벌림, 팔꿈치 앞뒤, 팔꿈치 벌림, 다리 앞뒤, 다리 벌림, 무릎]
+const POSE = [
+  [0, 0, 0, 0, 0.12, 0, 0, 0, 0.04, 0],                    // 0 서기
+  [0, 0, 0, 0, 2.2, 0, 0, 0, 0.5, 0],                      // 1 별
+  [0, 0, 0, 0, 1.45, 0, 1.5, 0, 0.04, 0],                  // 2 손 들기
+  [0, 0, 0, 0, 2.55, 0, 1.0, 0, 0.04, 0],                  // 3 머리 위 동그라미
+  [-0.03, 0, 1.15, -1.3, 0.1, -0.5, 0, 0, 0.04, 0.15],     // 4 숙이기
+  [-0.36, 0, 0, 0, 0.14, 0, 0, 0, 0.1, 2.5],               // 5 무릎 꿇기
+  [0.22, -1.5708, 0, 0, 0.14, 0, 0, 0, 0.04, 0],           // 6 눕기
+  [-0.5, 0, 1.45, -0.6, 0.1, -2.2, 0, -2.4, 0.06, 2.5],    // 7 웅크리기
+  [-0.3, 0, 0.35, -1.0, 0.1, -2.0, 0, -1.9, 0.06, 2.4],    // 8 쪼그려 안기
+];
+const POSES = POSE.length;
 function nextPose() { if (!canPaint()) return; me.pose = (me.pose + 1) % POSES; SFX.pick(); }
 function whistle() {
   if (!canPaint() || performance.now() < me.wAt) return;
@@ -983,13 +1003,13 @@ function step(dt) {
 const camT = new THREE.Vector3(), camP = new THREE.Vector3(), camRay = new THREE.Raycaster();
 function animChar(ch, moving, dt, still, pose) {
   ch.walk = moving ? ch.walk + dt * 11 : ch.walk * Math.max(0, 1 - dt * 10);
-  const s = Math.sin(ch.walk) * (moving ? 0.7 : 0), k = Math.min(1, dt * 14);
-  let ax = 0, az = 0, lx = 0, iy = 0, irx = 0;
-  if (pose === 1) az = 1.45; else if (pose === 2) az = 3.0; else if (pose === 3) { lx = -1.5; iy = -0.55; } else if (pose === 4) { irx = -Math.PI / 2; iy = 0.2; }
-  const L = ch.limbs, to = (o, key, v) => { o[key] += (v - o[key]) * k; };
-  to(L[0].rotation, 'x', ax + s); to(L[1].rotation, 'x', ax - s); to(L[0].rotation, 'z', -az); to(L[1].rotation, 'z', az);
-  to(L[2].rotation, 'x', lx - s); to(L[3].rotation, 'x', lx + s);
-  to(ch.inner.position, 'y', iy); to(ch.inner.rotation, 'x', irx);
+  const s = Math.sin(ch.walk) * (moving ? 0.7 : 0), k = Math.min(1, dt * 14), P = POSE[pose] || POSE[0], J = ch.J;
+  const to = (o, key, v) => { o[key] += (v - o[key]) * k; };
+  to(ch.inner.position, 'y', P[0]); to(ch.inner.rotation, 'x', P[1]); to(ch.spine.rotation, 'x', P[2]);
+  to(J.aL.rotation, 'x', P[3] + s); to(J.aR.rotation, 'x', P[3] - s); to(J.aL.rotation, 'z', -P[4]); to(J.aR.rotation, 'z', P[4]);
+  to(J.eL.rotation, 'x', P[5] - Math.abs(s) * 0.4); to(J.eR.rotation, 'x', P[5] - Math.abs(s) * 0.4); to(J.eL.rotation, 'z', -P[6]); to(J.eR.rotation, 'z', P[6]);
+  to(J.lL.rotation, 'x', P[7] - s); to(J.lR.rotation, 'x', P[7] + s); to(J.lL.rotation, 'z', -P[8]); to(J.lR.rotation, 'z', P[8]);
+  to(J.kL.rotation, 'x', P[9] + Math.max(0, s) * 0.8); to(J.kR.rotation, 'x', P[9] + Math.max(0, -s) * 0.8);
   ch.eyes.visible = still < 0.8;   // 가만히 있으면 눈을 감아요
 }
 let last = performance.now(), sendT = 0, intro = 0;
@@ -1033,7 +1053,7 @@ function frame(now) {
   // 카메라
   if (playing) {
     if (keys.KeyQ) yaw += dt * 2.2; if (keys.KeyE) yaw -= dt * 2.2;
-    const tall = S.role === 'seek' ? SEEK_SCALE : 1, low = S.role === 'hide' && me.pose >= 3 ? 0.7 : 0;
+    const tall = S.role === 'seek' ? SEEK_SCALE : 1, low = S.role === 'hide' && me.pose >= 5 ? 0.7 : 0;
     camT.set(me.pos.x, me.pos.y + (1.45 - low) * tall, me.pos.z);
     const cp = Math.cos(pitch);
     v3.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
