@@ -1,0 +1,203 @@
+// 깨비샘과 쉬는 시간 · 실시간 대전 서버
+// /hide/1234 로 웹소켓을 열면 방 번호 1234 의 HideRoom(Durable Object)으로 이어 줘요.
+
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const m = url.pathname.match(/^\/hide\/(\d{4})$/);
+    if (m) {
+      const origin = req.headers.get('Origin') || '';
+      if (origin && !ORIGINS.some(r => r.test(origin))) return new Response('forbidden', { status: 403 });
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
+      return env.HIDE.get(env.HIDE.idFromName(m[1])).fetch(req);
+    }
+    return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*' } });
+  }
+};
+
+// ===== 색칠 숨바꼭질 방 =====
+const MAX_PLAYERS = 12;
+const HIDE_SEC = 50;          // 숨는 시간 (술래는 눈 가림)
+const SEEK_SEC = 180;         // 찾는 시간
+const END_SEC = 10;           // 결과 보여 주는 시간
+const CATCH_DIST = 5;         // 잡을 수 있는 거리 (m)
+const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
+const PARTS = 6;
+
+const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+export class HideRoom {
+  constructor(state, env) {
+    this.state = state;
+    this.players = new Map();   // id -> player
+    this.phase = 'lobby';
+    this.endsAt = 0;
+    this.seekers = 1;
+    this.round = 0;
+    this.result = null;
+    this.timer = null;
+    this.code = '';
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    this.code = url.pathname.split('/').pop();
+    const pair = new WebSocketPair();
+    const ws = pair[1];
+    ws.accept();
+    ws.addEventListener('message', e => { try { this.onMsg(ws, e.data); } catch (err) { /* 잘못된 메시지는 버림 */ } });
+    const bye = () => this.onClose(ws);
+    ws.addEventListener('close', bye);
+    ws.addEventListener('error', bye);
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
+  all(o, except) {
+    const s = JSON.stringify(o);
+    for (const p of this.players.values()) if (p.ws && p !== except) { try { p.ws.send(s); } catch (e) {} }
+  }
+  host() { for (const p of this.players.values()) if (p.host) return p; return null; }
+  pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws, c: p.c }; }
+  full() {
+    return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), seekers: this.seekers,
+      round: this.round, result: this.result, players: [...this.players.values()].map(p => this.pick(p)) };
+  }
+  sendFull() { this.all(this.full()); }
+
+  onMsg(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 2000) return;
+    const m = JSON.parse(raw);
+    const me = ws._pid ? this.players.get(ws._pid) : null;
+    if (m.t === 'hello') return this.hello(ws, m);
+    if (!me) return;
+    me.seen = Date.now();
+    switch (m.t) {
+      case 'p':
+        me.x = num(m.x, 200); me.y = num(m.y, 50); me.z = num(m.z, 200); me.r = num(m.r, 10); me.m = m.m ? 1 : 0;
+        break;
+      case 'paint':
+        if (!Array.isArray(m.c) || m.c.length !== PARTS) return;
+        me.c = m.c.map(v => (v >>> 0) & 0xffffff);
+        this.all({ t: 'paint', id: me.id, c: me.c }, me);
+        break;
+      case 'opt':
+        if (!me.host || this.phase !== 'lobby') return;
+        if (m.seekers === 1 || m.seekers === 2) this.seekers = m.seekers;
+        this.sendFull();
+        break;
+      case 'start':
+        if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
+        this.start();
+        break;
+      case 'catch': this.tryCatch(me, this.players.get(String(m.id))); break;
+      case 'ping': this.send(ws, { t: 'pong', now: Date.now(), k: m.k }); break;
+    }
+  }
+
+  hello(ws, m) {
+    let p = m.pid && this.players.get(String(m.pid));
+    if (p) {                                   // 다시 연결
+      if (p.ws && p.ws !== ws) { try { p.ws.close(4000, 'replaced'); } catch (e) {} }
+      p.ws = ws; p.name = clean(m.name) || p.name;
+    } else {
+      const live = [...this.players.values()];
+      if (m.create && live.length) return this.reject(ws, 'taken');
+      if (!m.create && !live.length) return this.reject(ws, 'none');
+      if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
+      let name = clean(m.name) || '친구';
+      const names = new Set(live.map(q => q.name));
+      for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
+      p = { id: rid(), name, ws, host: !live.length, role: this.phase === 'lobby' ? 'hide' : 'watch', found: false,
+        c: null, x: 0, y: 0, z: 0, r: 0, m: 0 };
+      if (Array.isArray(m.c) && m.c.length === PARTS) p.c = m.c.map(v => (v >>> 0) & 0xffffff);
+      this.players.set(p.id, p);
+    }
+    p.seen = Date.now(); p.awayAt = 0;
+    ws._pid = p.id;
+    this.send(ws, { t: 'welcome', you: p.id });
+    this.sendFull();
+    this.loop();
+  }
+
+  reject(ws, why) { this.send(ws, { t: 'err', why }); try { ws.close(4001, why); } catch (e) {} }
+
+  onClose(ws) {
+    const p = ws._pid && this.players.get(ws._pid);
+    if (!p || p.ws !== ws) return;
+    p.ws = null; p.awayAt = Date.now();
+    this.sendFull();
+  }
+
+  start() {
+    const list = [...this.players.values()].filter(p => p.ws);
+    if (list.length < 2) return;
+    for (const p of this.players.values()) { p.role = 'hide'; p.found = false; p.by = ''; }
+    const n = Math.min(this.seekers, list.length - 1);
+    const pool = list.slice();
+    for (let i = 0; i < n; i++) pool.splice(Math.floor(Math.random() * pool.length), 1)[0].role = 'seek';
+    this.round++;
+    this.result = null;
+    this.setPhase('hide', HIDE_SEC);
+  }
+
+  setPhase(ph, sec) {
+    this.phase = ph;
+    this.endsAt = sec ? Date.now() + sec * 1000 : 0;
+    this.sendFull();
+  }
+
+  tryCatch(me, tg) {
+    if (this.phase !== 'seek' || !tg || me.role !== 'seek' || tg.role !== 'hide' || tg.found) return;
+    const d = Math.hypot(me.x - tg.x, me.y - tg.y, me.z - tg.z);
+    if (d > CATCH_DIST + 1.5) return;
+    tg.found = true; tg.by = me.name; tg.role = 'seek';   // 잡히면 술래 편이 되어 같이 찾아요
+    this.all({ t: 'caught', id: tg.id, by: me.id });
+    this.checkEnd();
+    this.sendFull();
+  }
+
+  hidersLeft() { return [...this.players.values()].filter(p => p.role === 'hide' && !p.found); }
+
+  checkEnd() {
+    if (this.phase !== 'seek' && this.phase !== 'hide') return;
+    const left = this.hidersLeft();
+    const seekers = [...this.players.values()].filter(p => p.role === 'seek' && p.ws);
+    if (!left.length) this.finish('seek');
+    else if (!seekers.length) this.finish('hide');
+  }
+
+  finish(win) {
+    this.result = { win, left: this.hidersLeft().map(p => p.id) };
+    this.setPhase('end', END_SEC);
+  }
+
+  loop() {
+    if (this.timer) return;
+    this.timer = setInterval(() => this.tick(), 100);
+  }
+
+  tick() {
+    const now = Date.now();
+    let changed = false;
+    for (const p of [...this.players.values()]) {
+      if (!p.ws && now - p.awayAt > AWAY_KEEP) { this.players.delete(p.id); changed = true; }
+    }
+    if (!this.players.size) { clearInterval(this.timer); this.timer = null; this.phase = 'lobby'; return; }
+    if (!this.host()) { const first = [...this.players.values()].find(p => p.ws) || this.players.values().next().value; first.host = true; changed = true; }
+    if (this.endsAt && now >= this.endsAt) {
+      if (this.phase === 'hide') this.setPhase('seek', SEEK_SEC);
+      else if (this.phase === 'seek') this.finish('hide');
+      else if (this.phase === 'end') { for (const p of this.players.values()) { p.role = 'hide'; p.found = false; } this.setPhase('lobby', 0); }
+      changed = false;
+    }
+    if (changed) { this.checkEnd(); this.sendFull(); }
+    const snap = [];
+    for (const p of this.players.values()) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.m]);
+    this.all({ t: 's', p: snap });
+  }
+}

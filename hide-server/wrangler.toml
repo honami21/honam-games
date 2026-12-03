@@ -1,0 +1,14 @@
+# 깨비샘과 쉬는 시간 · 실시간 대전 서버 (Cloudflare Worker + Durable Objects)
+# GitHub Actions(.github/workflows/realtime-server.yml)가 자동으로 올립니다.
+name = "honam-realtime"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "HIDE"
+class_name = "HideRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HideRoom"]
