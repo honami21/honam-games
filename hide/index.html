@@ -115,6 +115,10 @@
   #joy { position:fixed; left:22px; bottom:22px; width:120px; height:120px; border-radius:50%; background:rgba(255,246,236,.35); border:3px solid rgba(44,41,80,.55); z-index:13; touch-action:none; }
   #knob { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px 0 0 -27px; border-radius:50%; background:rgba(255,246,236,.95); border:3px solid var(--ink); }
   #jumpBtn { position:fixed; right:24px; bottom:30px; z-index:13; width:66px; height:66px; border-radius:50%; border:3px solid var(--ink); background:rgba(255,246,236,.92); display:flex; align-items:center; justify-content:center; touch-action:none; }
+  #catchBtn { position:fixed; right:22px; bottom:108px; z-index:13; width:84px; height:84px; border-radius:50%; border:3px solid var(--ink); background:var(--coral); color:#fff; font-size:22px; touch-action:none; }
+  #catchBtn:active { transform:scale(.93); }
+  #aim { position:fixed; left:50%; top:38%; width:30px; height:30px; margin:-15px 0 0 -15px; z-index:12; pointer-events:none; border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); }
+  #aim::after { content:''; position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px var(--ink); }
   #jumpBtn svg { width:30px; height:30px; fill:none; stroke:var(--ink); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
 
   /* 결과 */
@@ -140,6 +144,7 @@
     .fig { transform:scale(.82); margin:-9px -7px; }
     #allBtn { font-size:13px; padding:3px 8px; }
   }
+  @media (max-width:620px){ #hud { top:44px; } #lobby { top:82px; } }
 </style>
 </head>
 <body>
@@ -199,6 +204,8 @@
 </div>
 
 <div id="joy" class="hidden"><div id="knob"></div></div>
+<button id="catchBtn" class="hidden" type="button">잡기</button>
+<div id="aim" class="hidden"></div>
 <div id="jumpBtn" class="hidden"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg></div>
 
 <div id="blind" class="hidden"><div class="t1">나는 술래</div><div class="t2" id="blindNum">0</div><div class="t3">친구들이 숨고 있어요</div></div>
@@ -563,7 +570,7 @@ function onPhase(prev) {
     }
     SFX.bell();
   } else if (S.phase === 'seek') {
-    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? '수상한 곳을 눌러 잡아요' : '');
+    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '가운데 동그라미를 맞추고 잡기 버튼' : '수상한 곳을 눌러 잡아요') : '');
     SFX.bell();
   } else if (S.phase === 'end') {
     showResult(); KBGM.calm(); KBGM.jingle();
@@ -617,6 +624,8 @@ function updateUI() {
     $('startBtn').disabled = n < 2;
     $('lobbyHint').textContent = host ? (n < 2 ? '친구가 들어오면 시작할 수 있어요 (최대 12명)' : n + '명 모였어요') : '방장이 시작하기를 기다려요 · ' + n + '명';
   }
+  const aiming = TOUCH && S.role === 'seek' && S.phase === 'seek';
+  $('catchBtn').classList.toggle('hidden', !aiming); $('aim').classList.toggle('hidden', !aiming);
   const hider = S.role === 'hide' && (S.phase === 'hide' || S.phase === 'seek' || lobby);
   $('paint').classList.toggle('hidden', !hider);
   $('roleTag').textContent = S.role === 'seek' ? '술래' : S.role === 'hide' ? '숨는 사람' : '구경';
@@ -695,7 +704,7 @@ function paintPart(i) {
 }
 $('fig').onclick = e => { const i = e.target.dataset.p; if (i !== undefined) paintPart(+i); };
 $('allBtn').onclick = () => paintPart(-1);
-['paint', 'lobby', 'joy', 'jumpBtn'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+['paint', 'lobby', 'joy', 'jumpBtn', 'catchBtn'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
 // ===== 조작 =====
 const keys = {};
@@ -741,12 +750,15 @@ canvas.addEventListener('wheel', e => { camDist = Math.max(2.5, Math.min(9, camD
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-function tap(x, y) {
+// 휴대폰 술래는 화면을 눌러도 잡지 않고, 가운데 조준점 + 잡기 버튼으로만 잡아요 (실수 방지)
+$('catchBtn').addEventListener('pointerdown', e => { e.preventDefault(); tap(innerWidth / 2, innerHeight * 0.38, true); });
+function tap(x, y, fromBtn) {
   if (!S.me || S.phase === 'end') return;
+  if (TOUCH && S.role === 'seek' && !fromBtn) return;
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const targets = statics.slice();
-  for (const [id, ch] of chars) if (ch.g.visible) targets.push(...ch.parts);
+  for (const [id, ch] of chars) if (ch.g.visible && !(id === S.me && S.role === 'seek')) targets.push(...ch.parts);
   const hit = ray.intersectObjects(targets, false)[0];
   if (!hit) return;
   const owner = [...chars].find(([id, ch]) => ch.parts.includes(hit.object));
