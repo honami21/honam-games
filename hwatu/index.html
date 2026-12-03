@@ -298,11 +298,14 @@
   #hand .ht.can { transform:translateY(-12px) scale(1.06); z-index:1; }
   #hand .ht.can:hover { transform:translateY(-16px) scale(1.08); }
   #hand .ht.sel { transform:translateY(-18px) scale(1.1); z-index:2; }
-  #floor .ht.eat { box-shadow:0 0 0 3px var(--sun), 0 0 14px 4px rgba(255,214,77,.85); animation:canGlow 1.4s ease-in-out infinite; }
+  /* 반짝임: 빛은 따로 둔 층의 진하기만 바꿔요 (그림자를 매번 다시 그리지 않아 가벼워요) */
+  #floor .ht.eat, #hand .ht.can { box-shadow:0 0 0 3px var(--sun); filter:none; }
+  #floor .ht.eat::before, #hand .ht.can::before { content:''; position:absolute; inset:0; pointer-events:none; box-shadow:0 0 16px 6px rgba(255,214,77,.95); animation:canGlow 1.4s ease-in-out infinite; will-change:opacity; }
   #floor .ht.eat::after { content:''; position:absolute; left:calc(50% - 7px); top:-14px; border:7px solid transparent; border-top:9px solid var(--sun); filter:drop-shadow(0 1px 0 var(--ink)); animation:bob 1s ease-in-out infinite; }
-  #hand .ht.can { box-shadow:0 0 0 3px var(--sun), 0 0 14px 4px rgba(255,214,77,.85); animation:canGlow 1.4s ease-in-out infinite; }
-  @keyframes canGlow { 0%,100%{ box-shadow:0 0 0 3px var(--sun), 0 0 8px 2px rgba(255,214,77,.6) } 50%{ box-shadow:0 0 0 3px var(--sun), 0 0 18px 7px rgba(255,214,77,.95) } }
+  @keyframes canGlow { 0%,100%{ opacity:.4 } 50%{ opacity:1 } }
   #hand .ht.sel { box-shadow:0 0 0 4px var(--coral), 0 0 16px 4px rgba(255,95,109,.7); animation:none; }
+  #hand .ht.sel::before { display:none; }
+  #hand .ht.dragging::before { display:none; }
   #hand .ht .kn { position:absolute; left:3px; top:3px; min-width:18px; height:18px; border-radius:9px; background:var(--ink); color:#fff; font-size:13px; line-height:18px; text-align:center; padding:0 3px; opacity:.85; pointer-events:none; }
   #hand.dim .ht:not(.can) { filter:brightness(.82); }
   @media (hover:none) { #hand .ht .kn { display:none; } }
