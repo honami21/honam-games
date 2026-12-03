@@ -842,7 +842,7 @@ function shoot(x, y) {
   const now = performance.now(); if (now < me.shotAt) return;
   me.shotAt = now + 600;
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera); ray.far = 80;
+  ray.setFromCamera(ndc, camera); ray.near = camera.near; ray.far = 80;
   const targets = statics.slice();
   for (const [id, ch] of chars) { const p = S.players.get(id); if (ch.g.visible && p && p.role === 'hide') targets.push(...ch.parts); }
   const hit = ray.intersectObjects(targets, false)[0];
@@ -899,7 +899,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function hitMine(x, y) {
   const ch = chars.get(S.me); if (!ch || !canPaint()) return null;
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera); ray.far = 30;
+  ray.setFromCamera(ndc, camera); ray.near = camera.near; ray.far = 30;
   return ray.intersectObjects(ch.parts, false)[0] || null;
 }
 const drags = new Map(); let pinch = 0;
@@ -935,7 +935,7 @@ function tap(x, y) {
   if (S.role === 'seek') { if (!TOUCH && S.phase === 'seek') shoot(x, y); return; }
   if (!canPaint()) return;
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera); ray.far = 80;
+  ray.setFromCamera(ndc, camera); ray.near = camera.near; ray.far = 80;
   const targets = statics.slice();
   for (const [id, ch] of chars) if (ch.g.visible && id !== S.me) targets.push(...ch.parts);
   const hit = ray.intersectObjects(targets, false)[0];
@@ -1058,9 +1058,12 @@ function frame(now) {
     let dist = camDist;
     camRay.set(camT, v3); camRay.far = camDist;
     const h = camRay.intersectObjects(statics, false)[0];
-    if (h) dist = Math.max(0.6, h.distance - 0.25);
+    // 숨는 사람: 벽에 막혀도 카메라를 당기지 않고, 사이에 낀 벽을 잘라 내어 내 몸 전체를 보고 칠할 수 있게 해요
+    let near = 0.1;
+    if (h) { if (S.role === 'hide') near = Math.max(0.1, camDist - h.distance + 0.12); else dist = Math.max(0.6, h.distance - 0.25); }
+    if (Math.abs(camera.near - near) > 0.001) { camera.near = near; camera.updateProjectionMatrix(); }
     camP.copy(camT).addScaledVector(v3, dist);
-    if (camP.y < 0.25) camP.y = 0.25;
+    if (camP.y < 0.25 && near <= 0.1) camP.y = 0.25;
     camera.position.copy(camP); camera.lookAt(camT);
   } else {
     intro += dt * 0.08;
