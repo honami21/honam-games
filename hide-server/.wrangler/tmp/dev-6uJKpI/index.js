@@ -278,8 +278,6 @@ var HideRoom = class {
       this.checkEnd();
       this.sendFull();
     }
-    if (this.phase === "lobby" && this.players.size) {
-    }
     const snap = [];
     for (const p of this.players.values()) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.m]);
     this.all({ t: "s", p: snap });

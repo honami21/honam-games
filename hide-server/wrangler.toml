@@ -4,6 +4,7 @@ name = "honam-realtime"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
+account_id = "965b43c97cc5a22617856908f510d050"
 
 [[durable_objects.bindings]]
 name = "HIDE"
