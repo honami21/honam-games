@@ -239,7 +239,7 @@ const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const QS = new URLSearchParams(location.search);
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam-realtime.SUBDOMAIN.workers.dev');
+const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam-realtime.honami21.workers.dev');
 const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
 
 const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
