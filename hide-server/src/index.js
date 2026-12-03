@@ -22,9 +22,16 @@ const MAX_PLAYERS = 12;
 const HIDE_SEC = 50;          // 숨는 시간 (술래는 눈 가림)
 const SEEK_SEC = 180;         // 찾는 시간
 const END_SEC = 10;           // 결과 보여 주는 시간
-const CATCH_DIST = 5;         // 잡을 수 있는 거리 (m)
+const SHOT_DIST = 70;         // 페인트 총이 닿는 거리 (m)
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const PARTS = 6;
+const SKIN = 60;              // 몸 그림: 가로세로 60칸 (부위 6줄 x 면 6칸, 한 면 10x10)
+const CELL = 10;
+const SKIN_PX = SKIN * SKIN;
+
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = str => { const s = atob(str); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+const whiteSkin = () => new Uint8Array(SKIN_PX * 3).fill(255);
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
@@ -62,7 +69,7 @@ export class HideRoom {
     for (const p of this.players.values()) if (p.ws && p !== except) { try { p.ws.send(s); } catch (e) {} }
   }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws, c: p.c }; }
+  pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), seekers: this.seekers,
       round: this.round, result: this.result, players: [...this.players.values()].map(p => this.pick(p)) };
@@ -70,7 +77,7 @@ export class HideRoom {
   sendFull() { this.all(this.full()); }
 
   onMsg(ws, raw) {
-    if (typeof raw !== 'string' || raw.length > 2000) return;
+    if (typeof raw !== 'string' || raw.length > 20000) return;
     const m = JSON.parse(raw);
     const me = ws._pid ? this.players.get(ws._pid) : null;
     if (m.t === 'hello') return this.hello(ws, m);
@@ -78,13 +85,40 @@ export class HideRoom {
     me.seen = Date.now();
     switch (m.t) {
       case 'p':
-        me.x = num(m.x, 200); me.y = num(m.y, 50); me.z = num(m.z, 200); me.r = num(m.r, 10); me.m = m.m ? 1 : 0;
+        me.x = num(m.x, 200); me.y = num(m.y, 50); me.z = num(m.z, 200); me.r = num(m.r, 10); me.m = m.m ? 1 : 0; me.o = Math.max(0, Math.min(9, m.o | 0));
         break;
-      case 'paint':
-        if (!Array.isArray(m.c) || m.c.length !== PARTS) return;
-        me.c = m.c.map(v => (v >>> 0) & 0xffffff);
-        this.all({ t: 'paint', id: me.id, c: me.c }, me);
+      case 'px': {                              // 붓질: [칸 번호, 색, 칸 번호, 색 ...]
+        if (!Array.isArray(m.d) || m.d.length > 1200 || m.d.length % 2) return;
+        const d = [];
+        for (let i = 0; i < m.d.length; i += 2) {
+          const k = m.d[i] | 0, c = (m.d[i + 1] >>> 0) & 0xffffff;
+          if (k < 0 || k >= SKIN_PX) continue;
+          me.skin[k * 3] = c >> 16; me.skin[k * 3 + 1] = (c >> 8) & 255; me.skin[k * 3 + 2] = c & 255; d.push(k, c);
+        }
+        if (d.length) this.all({ t: 'px', id: me.id, d }, me);
         break;
+      }
+      case 'fill': {                            // 부위(또는 온몸 -1) 한 색으로
+        const part = m.part | 0, c = (m.c >>> 0) & 0xffffff;
+        if (part < -1 || part >= PARTS) return;
+        const a = part < 0 ? 0 : part * CELL * SKIN, b = part < 0 ? SKIN_PX : a + CELL * SKIN;
+        for (let k = a; k < b; k++) { me.skin[k * 3] = c >> 16; me.skin[k * 3 + 1] = (c >> 8) & 255; me.skin[k * 3 + 2] = c & 255; }
+        this.all({ t: 'fill', id: me.id, part, c }, me);
+        break;
+      }
+      case 'w':                                 // 휘파람
+        if (Date.now() - (me.wAt || 0) < 2000) return;
+        me.wAt = Date.now();
+        this.all({ t: 'w', id: me.id });
+        break;
+      case 'shot': {                            // 술래의 페인트 총
+        if (me.role !== 'seek' || this.phase !== 'seek') return;
+        if (Date.now() - (me.sAt || 0) < 400) return;
+        me.sAt = Date.now();
+        this.all({ t: 'shot', by: me.id, x: num(m.x, 200), y: num(m.y, 50), z: num(m.z, 200), nx: num(m.nx, 1), ny: num(m.ny, 1), nz: num(m.nz, 1), c: (m.c >>> 0) & 0xffffff }, me);
+        if (m.id) this.tryCatch(me, this.players.get(String(m.id)));
+        break;
+      }
       case 'opt':
         if (!me.host || this.phase !== 'lobby') return;
         if (m.seekers === 1 || m.seekers === 2) this.seekers = m.seekers;
@@ -94,7 +128,6 @@ export class HideRoom {
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
         this.start();
         break;
-      case 'catch': this.tryCatch(me, this.players.get(String(m.id))); break;
       case 'ping': this.send(ws, { t: 'pong', now: Date.now(), k: m.k }); break;
     }
   }
@@ -113,14 +146,16 @@ export class HideRoom {
       const names = new Set(live.map(q => q.name));
       for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
       p = { id: rid(), name, ws, host: !live.length, role: this.phase === 'lobby' ? 'hide' : 'watch', found: false,
-        c: null, x: 0, y: 0, z: 0, r: 0, m: 0 };
-      if (Array.isArray(m.c) && m.c.length === PARTS) p.c = m.c.map(v => (v >>> 0) & 0xffffff);
+        skin: whiteSkin(), x: 0, y: 0, z: 0, r: 0, m: 0, o: 0 };
       this.players.set(p.id, p);
     }
+    if (typeof m.skin === 'string' && m.skin.length === SKIN_PX * 4) { try { const u = unb64(m.skin); if (u.length === SKIN_PX * 3) p.skin = u; } catch (e) {} }
     p.seen = Date.now(); p.awayAt = 0;
     ws._pid = p.id;
     this.send(ws, { t: 'welcome', you: p.id });
     this.sendFull();
+    for (const q of this.players.values()) if (q !== p) this.send(ws, { t: 'skin', id: q.id, s: b64(q.skin) });
+    this.all({ t: 'skin', id: p.id, s: b64(p.skin) }, p);
     this.loop();
   }
 
@@ -154,7 +189,7 @@ export class HideRoom {
   tryCatch(me, tg) {
     if (this.phase !== 'seek' || !tg || me.role !== 'seek' || tg.role !== 'hide' || tg.found) return;
     const d = Math.hypot(me.x - tg.x, me.y - tg.y, me.z - tg.z);
-    if (d > CATCH_DIST + 1.5) return;
+    if (d > SHOT_DIST) return;
     tg.found = true; tg.by = me.name; tg.role = 'seek';   // 잡히면 술래 편이 되어 같이 찾아요
     this.all({ t: 'caught', id: tg.id, by: me.id });
     this.checkEnd();
@@ -197,7 +232,7 @@ export class HideRoom {
     }
     if (changed) { this.checkEnd(); this.sendFull(); }
     const snap = [];
-    for (const p of this.players.values()) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.m]);
+    for (const p of this.players.values()) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.m, p.o]);
     this.all({ t: 's', p: snap });
   }
 }
