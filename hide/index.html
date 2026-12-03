@@ -870,13 +870,13 @@ function onShot(m) {
 const keys = {};
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
-  if (!e.repeat) { if (e.code === 'KeyR') nextPose(); if (e.code === 'Digit1') whistle(); }
+  if (!e.repeat) { if (e.code === 'KeyC' || e.code === 'KeyR') nextPose(); if (e.code === 'Digit1') whistle(); }
   keys[e.code] = true;
   if (e.code === 'Space') { jump(); e.preventDefault(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-function jump() { if (me.ground && canMove()) { me.vy = 6.2; me.ground = false; } }
+function jump() { if (me.ground && canMove()) { me.vy = 7.6; me.ground = false; } }
 $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 
 // 조이스틱
