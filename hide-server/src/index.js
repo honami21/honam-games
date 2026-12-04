@@ -26,9 +26,8 @@ const SHOT_DIST = 70;         // 페인트 총이 닿는 거리 (m)
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const PARTS = 6;
 const MAX_MISS = 3;           // 술래가 이만큼 틀리면 더 못 쏨 (모든 술래가 그러면 숨는 팀 승리)
-const SKIN = 96;              // 몸 그림: 가로 96칸 x 세로 192칸 (부위 6줄, 한 줄 32칸)
-const SKIN_H = 192;
-const CELL = 32;
+const SKIN = 160;             // 몸 그림: 가로 160칸(앞면 80 + 뒷면 80) x 세로 100칸
+const SKIN_H = 100;
 const SKIN_PX = SKIN * SKIN_H;
 
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -90,7 +89,7 @@ export class HideRoom {
         me.x = num(m.x, 200); me.y = num(m.y, 50); me.z = num(m.z, 200); me.r = num(m.r, 10); me.m = m.m ? 1 : 0; me.o = Math.max(0, Math.min(9, m.o | 0));
         break;
       case 'px': {                              // 붓질: [칸 번호, 색, 칸 번호, 색 ...]
-        if (!Array.isArray(m.d) || m.d.length > 1200 || m.d.length % 2) return;
+        if (!Array.isArray(m.d) || m.d.length > 4000 || m.d.length % 2) return;
         const d = [];
         for (let i = 0; i < m.d.length; i += 2) {
           const k = m.d[i] | 0, c = (m.d[i + 1] >>> 0) & 0xffffff;
@@ -102,9 +101,8 @@ export class HideRoom {
       }
       case 'fill': {                            // 부위(또는 온몸 -1) 한 색으로
         const part = m.part | 0, c = (m.c >>> 0) & 0xffffff;
-        if (part < -1 || part >= PARTS) return;
-        const a = part < 0 ? 0 : part * CELL * SKIN, b = part < 0 ? SKIN_PX : a + CELL * SKIN;
-        for (let k = a; k < b; k++) { me.skin[k * 3] = c >> 16; me.skin[k * 3 + 1] = (c >> 8) & 255; me.skin[k * 3 + 2] = c & 255; }
+        if (part !== -1) return;
+        for (let k = 0; k < SKIN_PX; k++) { me.skin[k * 3] = c >> 16; me.skin[k * 3 + 1] = (c >> 8) & 255; me.skin[k * 3 + 2] = c & 255; }
         this.all({ t: 'fill', id: me.id, part, c }, me);
         break;
       }

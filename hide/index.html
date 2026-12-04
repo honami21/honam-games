@@ -528,8 +528,9 @@ function colorAt(hit) {
   return m.color.getHex();
 }
 
-// ===== 몸 그림 (붓으로 직접 그리는 96x192 그림: 부위마다 가로 96칸 x 세로 32칸) =====
-const SKIN = 96, SKIN_H = 192, CELL = 32, SKIN_PX = SKIN * SKIN_H;
+// ===== 몸 그림 (붓으로 직접 그리는 160x100 그림: 왼쪽 절반은 앞면, 오른쪽 절반은 뒷면) =====
+const SKIN = 160, SKIN_H = 100, SKIN_HALF = 80, SKIN_PX = SKIN * SKIN_H;
+const BODY_X0 = -0.65, BODY_W = 1.3, BODY_Y0 = -0.05, BODY_H = 1.6;   // 그림 한 장이 덮는 몸의 범위(미터). 한 칸은 약 1.6cm
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 function makeSkin() {
   const c = document.createElement('canvas'); c.width = SKIN; c.height = SKIN_H;
@@ -538,10 +539,7 @@ function makeSkin() {
   return { c, g, t, px: new Int32Array(SKIN_PX).fill(0xffffff) };
 }
 function skinSet(sk, k, col) { sk.px[k] = col; sk.g.fillStyle = hex(col); sk.g.fillRect(k % SKIN, (k / SKIN) | 0, 1, 1); sk.t.needsUpdate = true; }
-function skinFill(sk, part, col) {
-  const a = part < 0 ? 0 : part * CELL * SKIN, b = part < 0 ? SKIN_PX : a + CELL * SKIN;
-  sk.px.fill(col, a, b); sk.g.fillStyle = hex(col); sk.g.fillRect(0, part < 0 ? 0 : part * CELL, SKIN, part < 0 ? SKIN_H : CELL); sk.t.needsUpdate = true;
-}
+function skinFill(sk, col) { sk.px.fill(col); sk.g.fillStyle = hex(col); sk.g.fillRect(0, 0, SKIN, SKIN_H); sk.t.needsUpdate = true; }
 function skinTo64(sk) {
   const u = new Uint8Array(SKIN_PX * 3);
   for (let k = 0; k < SKIN_PX; k++) { const c = sk.px[k]; u[k * 3] = c >> 16; u[k * 3 + 1] = (c >> 8) & 255; u[k * 3 + 2] = c & 255; }
@@ -563,64 +561,96 @@ const mySkin = makeSkin();
 function skinFor(id) { if (id === S.me) return mySkin; if (!skins.has(id)) skins.set(id, makeSkin()); return skins.get(id); }
 // 술래: 한눈에 보이는 빨강 한 가지 색
 const seekSkin = makeSkin();
-skinFill(seekSkin, -1, 0xe5484d);
+skinFill(seekSkin, 0xe5484d);
 const seekMat = new THREE.MeshLambertMaterial({ map: seekSkin.t });
 
-// ===== 캐릭터 (상자 모양) =====
+// ===== 캐릭터: 한 장으로 이어진 종이 인형 =====
 const gunM = new THREE.MeshLambertMaterial({ color: 0x3b3f4a }), gunM2 = new THREE.MeshLambertMaterial({ color: 0xd9dde3 }), gunM3 = new THREE.MeshLambertMaterial({ color: 0x4fb3e8 });
-const eyeM = new THREE.MeshBasicMaterial({ color: 0x1b1840 }), hornM = new THREE.MeshLambertMaterial({ color: 0xfff1c9 });
-const FLAT = 0.06;   // 몸 두께 비율 (종이 인형)
-const THIN = 0.26 * FLAT + 0.003;   // 벽·바닥에 붙을 때 띄우는 거리 (가장 두꺼운 머리 두께의 절반)
-// 둥근 피규어: 부위마다 몸 그림의 한 줄(가로 96칸이 몸을 한 바퀴 감쌈)을 써요
-function wrapUV(g, part, va = 0, vb = 1) {
-  g.rotateY(Math.PI);   // 이음매를 등 쪽으로
-  const uv = g.attributes.uv, P = g.attributes.position, q = g.parameters;
-  // 캡슐은 세로 칸이 가운데 원통에 거의 안 가므로, 겉면을 따라 잰 길이대로 고르게 다시 나눠요
-  if (g.type === 'CapsuleGeometry') {
-    const r = q.radius, L = q.length !== undefined ? q.length : q.height, tot = Math.PI * r + L;
-    for (let i = 0; i < uv.count; i++) {
-      const y = P.getY(i); let d;
-      if (y < -L / 2) d = r * Math.acos(Math.min(1, (-L / 2 - y) / r)); else if (y <= L / 2) d = r * Math.PI / 2 + y + L / 2; else d = r * Math.PI / 2 + L + r * Math.asin(Math.min(1, (y - L / 2) / r));
-      uv.setY(i, d / tot);
-    }
-  }
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.004 + uv.getX(i) * 0.992, (5 - part + 0.02 + (va + uv.getY(i) * (vb - va)) * 0.96) / 6);
-  return g;
-}
+const eyeM = new THREE.MeshBasicMaterial({ color: 0x1b1840 });
+const PAPER = 0.03, LAYER = 0.0015;        // 종이 두께, 겹치는 조각 사이의 아주 작은 틈
+const THIN = PAPER / 2 + LAYER * 2 + 0.002;   // 벽·바닥에 붙을 때 띄우는 거리
 // 종이 인형은 평평한 판처럼 빛을 받아요. 그래야 벽·바닥에 붙었을 때 같은 색이 똑같이 보여요
 function flatN(geo) { const P = geo.attributes.position, N = geo.attributes.normal; for (let i = 0; i < P.count; i++) N.setXYZ(i, 0, 0, P.getZ(i) >= 0 ? 1 : -1); }
-function makeChar(id) {
-  const g = new THREE.Group(), inner = new THREE.Group(), spine = new THREE.Group(), parts = [];
-  g.add(inner); spine.position.y = 0.64; inner.add(spine);
-  inner.scale.z = FLAT;   // 종이 인형처럼 납작하게
-  const skin = skinFor(id), mat = new THREE.MeshLambertMaterial({ map: skin.t });
-  const add = (geo, part, parent, x, y, z) => { flatN(geo); const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.part = part; parent.add(m); parts.push(m); return m; };
+// 조각 모양 (둥근 과자 인형). 조각끼리 넉넉히 겹쳐서 이음매 없이 한 장처럼 보여요
+const SHAPES = {
+  circle: r => ({ path: () => new THREE.Shape().absarc(0, 0, r, 0, Math.PI * 2, false), has: (x, y) => x * x + y * y <= r * r }),
+  round: (w, h, r) => ({
+    path: () => { const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0, false); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2, false); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5, false); return s; },
+    has: (x, y) => { const dx = Math.max(0, Math.abs(x) - (w / 2 - r)), dy = Math.max(0, Math.abs(y) - (h / 2 - r)); return dx * dx + dy * dy <= r * r; },
+  }),
+  limb: (r, len) => ({
+    path: () => { const s = new THREE.Shape(); s.moveTo(-r, 0); s.lineTo(-r, -len); s.absarc(0, -len, r, Math.PI, Math.PI * 2, false); s.lineTo(r, 0); s.absarc(0, 0, r, 0, Math.PI, false); return s; },
+    has: (x, y) => { const cy = Math.max(-len, Math.min(0, y)); return x * x + (y - cy) * (y - cy) <= r * r; },
+  }),
+};
+let GEO = null;          // 조각 모양은 한 번만 만들어 모두가 같이 써요
+let PARTMAP = null;      // 몸 그림의 칸마다 어느 부위인지 (앞면 기준, -1 = 안 쓰는 칸)
+const PART_AT = [0, 0, 0, 0, 0, 0];   // 부위 단추에 보여 줄 색을 읽는 칸
+function buildRig(mat) {
+  const g = new THREE.Group(), inner = new THREE.Group(), spine = new THREE.Group(), parts = [], tests = [];
+  g.add(inner); spine.position.y = 0.5; inner.add(spine);
+  const add = (shape, part, parent, x, y, layer) => {
+    let geo = GEO && GEO[parts.length];
+    if (!geo) { geo = new THREE.ExtrudeGeometry(shape.path(), { depth: PAPER, bevelEnabled: false, curveSegments: 14 }); geo.translate(0, 0, -PAPER / 2); flatN(geo); }
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, layer * LAYER); m.userData.part = part; parent.add(m); parts.push(m); tests.push(shape.has); return m;
+  };
   const pivot = (parent, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); parent.add(p); return p; };
-  const head = add(wrapUV(new THREE.SphereGeometry(0.26, 20, 14), 0), 0, spine, 0, 0.93, 0);
-  add(wrapUV(new THREE.CapsuleGeometry(0.235, 0.26, 6, 18), 1), 1, spine, 0, 0.33, 0).scale.set(1.08, 1, 0.86);
-  const limb = (part, parent, x, y, r, len) => {
-    const a = pivot(parent, x, y); add(wrapUV(new THREE.CapsuleGeometry(r, len, 5, 12), part, 0.5, 1), part, a, 0, -(len / 2 + r * 0.6), 0);
-    const b = pivot(a, 0, -(len + r * 1.2)); add(wrapUV(new THREE.CapsuleGeometry(r * 0.95, len, 5, 12), part, 0, 0.5), part, b, 0, -(len / 2 + r * 0.6), 0);
+  add(SHAPES.round(0.5, 0.56, 0.17), 1, spine, 0, 0.22, 0);                 // 몸통
+  add(SHAPES.circle(0.3), 0, spine, 0, 0.7, 1);                             // 머리
+  const limb = (part, parent, x, y, r, len, len2) => {
+    const a = pivot(parent, x, y); add(SHAPES.limb(r, len), part, a, 0, 0, -1);
+    const b = pivot(a, 0, -len); add(SHAPES.limb(r * 0.96, len2), part, b, 0, 0, -2);
     return [a, b];
   };
-  const [aL, eL] = limb(2, spine, -0.33, 0.56, 0.085, 0.17), [aR, eR] = limb(3, spine, 0.33, 0.56, 0.085, 0.17);
-  const [lL, kL] = limb(4, inner, -0.13, 0.66, 0.115, 0.19), [lR, kR] = limb(5, inner, 0.13, 0.66, 0.115, 0.19);
+  const [aL, eL] = limb(2, spine, -0.2, 0.37, 0.09, 0.15, 0.17), [aR, eR] = limb(3, spine, 0.2, 0.37, 0.09, 0.15, 0.17);
+  const [lL, kL] = limb(4, inner, -0.13, 0.5, 0.118, 0.15, 0.235), [lR, kR] = limb(5, inner, 0.13, 0.5, 0.118, 0.15, 0.235);
+  return { g, inner, spine, parts, tests, J: { aL, aR, eL, eR, lL, lR, kL, kR } };
+}
+// 몸 그림은 "팔다리를 살짝 벌리고 선 모습"을 앞면(왼쪽 절반)·뒷면(오른쪽 절반)에 그대로 펼친 한 장이에요
+(function bakeBody() {
+  const rig = buildRig(null), J = rig.J, v = new THREE.Vector3();
+  J.aL.rotation.z = -0.85; J.aR.rotation.z = 0.85; J.lL.rotation.z = -0.22; J.lR.rotation.z = 0.22;
+  rig.g.updateMatrixWorld(true);
+  for (const m of rig.parts) {
+    const geo = m.geometry, P = geo.attributes.position, U = geo.attributes.uv, side = geo.groups.length > 1 ? geo.groups[1].start : P.count;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+      U.setXY(i, ((i < side && P.getZ(i) < 0) ? 0.5 : 0) + (v.x - BODY_X0) / BODY_W * 0.5, (v.y - BODY_Y0) / BODY_H);
+    }
+    U.needsUpdate = true;
+  }
+  GEO = rig.parts.map(m => m.geometry);
+  // 칸마다 부위 정하기 (머리, 몸통, 팔, 다리 순서로 먼저 맞는 것)
+  const inv = rig.parts.map(m => m.matrixWorld.clone().invert()), order = [1, 0, 2, 3, 4, 5, 6, 7, 8, 9];
+  const map = new Int8Array(SKIN_HALF * SKIN_H).fill(-1);
+  for (let y = 0; y < SKIN_H; y++) for (let x = 0; x < SKIN_HALF; x++) {
+    const wx = BODY_X0 + (x + 0.5) / SKIN_HALF * BODY_W, wy = BODY_Y0 + (SKIN_H - y - 0.5) / SKIN_H * BODY_H;
+    for (const i of order) { v.set(wx, wy, 0).applyMatrix4(inv[i]); if (rig.tests[i](v.x, v.y)) { map[y * SKIN_HALF + x] = rig.parts[i].userData.part; break; } }
+  }
+  // 가장자리 칸도 칠할 수 있게 한 칸 넓힘
+  PARTMAP = map.slice();
+  for (let y = 0; y < SKIN_H; y++) for (let x = 0; x < SKIN_HALF; x++) {
+    if (map[y * SKIN_HALF + x] >= 0) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < SKIN_HALF && yy >= 0 && yy < SKIN_H && map[yy * SKIN_HALF + xx] >= 0) { PARTMAP[y * SKIN_HALF + x] = map[yy * SKIN_HALF + xx]; break; } }
+  }
+  for (let p = 0; p < 6; p++) { let sx = 0, sy = 0, n = 0; for (let k = 0; k < map.length; k++) if (map[k] === p) { sx += k % SKIN_HALF; sy += (k / SKIN_HALF) | 0; n++; } if (n) PART_AT[p] = Math.round(sy / n) * SKIN + Math.round(sx / n); }
+})();
+function makeChar(id) {
+  const skin = skinFor(id), mat = new THREE.MeshLambertMaterial({ map: skin.t });
+  const { g, inner, spine, parts, J } = buildRig(mat);
   const eyes = new THREE.Group();
-  [-0.1, 0.1].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), eyeM); e.scale.set(1, 1.3, 0.4); e.position.set(x, 0.96, 0.245); eyes.add(e); });
+  [-0.1, 0.1].forEach(x => { const e = new THREE.Mesh(new THREE.CircleGeometry(0.036, 12), eyeM); e.scale.set(1, 1.3, 1); e.position.set(x, 0.73, PAPER / 2 + LAYER + 0.002); eyes.add(e); });
   spine.add(eyes);
-  const horns = new THREE.Group();
-  [-0.13, 0.13].forEach(x => { const h = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), hornM); h.position.set(x, 1.24, 0); horns.add(h); });
-  spine.add(horns);
   // 페인트 총 (술래만 보임): 오른팔 끝에 들고 있어요
-  const gun = new THREE.Group(); gun.position.set(0, -0.3, 0.02); gun.visible = false;
+  const gun = new THREE.Group(); gun.position.set(0, -0.17, 0.03); gun.visible = false;
   const gp = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); gun.add(o); return o; };
   gp(new THREE.BoxGeometry(0.1, 0.34, 0.12), gunM, 0, -0.1, 0);
   gp(new THREE.CylinderGeometry(0.035, 0.045, 0.2, 10), gunM2, 0, -0.36, 0);
   gp(new THREE.SphereGeometry(0.085, 12, 10), gunM3, 0, -0.02, 0.11);
-  eR.add(gun);
+  J.eR.add(gun);
   const tag = makeTag(); tag.position.y = 2.2; g.add(tag);
   scene.add(g);
-  return { g, inner, spine, parts, mat, skin, gun, recoil: 0, J: { aL, aR, eL, eR, lL, lR, kL, kR }, eyes, horns, tag, walk: 0, base: 1 };
+  return { g, inner, spine, parts, mat, skin, gun, recoil: 0, J, eyes, tag, walk: 0, base: 1 };
 }
 function makeTag() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
@@ -641,7 +671,7 @@ const SEEK_SCALE = 1.3;   // 술래는 숨는 사람보다 커요
 function dressChar(ch, seek) {
   const m = seek ? seekMat : ch.mat;
   ch.parts.forEach(p => { p.material = m; });
-  ch.horns.visible = false; ch.gun.visible = !!seek; ch.base = seek ? SEEK_SCALE : 1;
+  ch.gun.visible = !!seek; ch.base = seek ? SEEK_SCALE : 1;
   if (!ch.popping) ch.g.scale.setScalar(ch.base);
 }
 
@@ -691,7 +721,7 @@ function onMsg(m) {
   else if (m.t === 's') onSnap(m.p);
   else if (m.t === 'skin') { if (m.id !== S.me) skinFrom64(skinFor(m.id), m.s); }
   else if (m.t === 'px') { if (m.id !== S.me) { const sk = skinFor(m.id); for (let i = 0; i < m.d.length; i += 2) if (m.d[i] >= 0 && m.d[i] < SKIN_PX) skinSet(sk, m.d[i], m.d[i + 1] & 0xffffff); } }
-  else if (m.t === 'fill') { if (m.id !== S.me) skinFill(skinFor(m.id), m.part, m.c & 0xffffff); }
+  else if (m.t === 'fill') { if (m.id !== S.me) skinFill(skinFor(m.id), m.c & 0xffffff); }
   else if (m.t === 'w') onWhistle(m.id);
   else if (m.t === 'shot') onShot(m);
   else if (m.t === 'caught') onCaught(m.id, m.by);
@@ -812,7 +842,7 @@ function updateUI() {
   updateFig();
 }
 function updateFig() {
-  [...$('fig').children].forEach((b, i) => b.style.background = hex(mySkin.px[(i * CELL + CELL / 2) * SKIN + SKIN / 2]));
+  [...$('fig').children].forEach((b, i) => b.style.background = hex(mySkin.px[PART_AT[i]]));
   $('cur').style.background = hex(S.cur);
   $('recent').innerHTML = '';
   S.recent.forEach(c => { const s = document.createElement('span'); s.style.background = hex(c); s.onclick = () => setCur(c, false); $('recent').appendChild(s); });
@@ -880,57 +910,35 @@ const pend = new Map(); let pendT = 0;
 function flushPx() {
   pendT = 0; if (!pend.size) return;
   let d = [];
-  for (const [k, c] of pend) { d.push(k, c); if (d.length >= 1000) { send({ t: 'px', d }); d = []; } }
+  for (const [k, c] of pend) { d.push(k, c); if (d.length >= 3000) { send({ t: 'px', d }); d = []; } }
   if (d.length) send({ t: 'px', d });
   pend.clear();
 }
-// 붓 크기는 몸 위에서의 실제 크기(미터)로 정해요. 부위마다 칸 크기가 달라도 같은 크기의 동그라미가 찍혀요
-const BRUSH_R = [0, 0.012, 0.032, 0.065];
-// 부위마다 "그림 칸 → 몸 위의 자리" 표를 한 번 만들어 두고, 붓이 닿은 곳에서 실제 거리 안에 있는 칸만 칠해요
-function texelMap(mesh) {
-  if (mesh.userData.tx) return mesh.userData.tx;
-  const geo = mesh.geometry, P = geo.attributes.position, U = geo.attributes.uv, I = geo.index;
-  const pos = new Map(), n = I ? I.count : P.count;
-  for (let t = 0; t < n; t += 3) {
-    const ia = I ? I.getX(t) : t, ib = I ? I.getX(t + 1) : t + 1, ic = I ? I.getX(t + 2) : t + 2;
-    const ax = U.getX(ia) * SKIN, ay = (1 - U.getY(ia)) * SKIN_H, bx = U.getX(ib) * SKIN, by = (1 - U.getY(ib)) * SKIN_H, cx = U.getX(ic) * SKIN, cy = (1 - U.getY(ic)) * SKIN_H;
-    const det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(det) < 1e-9) continue;
-    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) - 1)), x1 = Math.min(SKIN - 1, Math.ceil(Math.max(ax, bx, cx) + 1));
-    const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy) - 1)), y1 = Math.min(SKIN_H - 1, Math.ceil(Math.max(ay, by, cy) + 1));
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const px = x + 0.5, py = y + 0.5;
-      let wa = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / det, wb = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / det, wc = 1 - wa - wb;
-      const inside = wa >= -1e-6 && wb >= -1e-6 && wc >= -1e-6, k = y * SKIN + x;
-      if (!inside) { if (pos.has(k) || Math.min(wa, wb, wc) < -0.9) continue; wa = Math.max(0, wa); wb = Math.max(0, wb); wc = Math.max(0, wc); const sum = wa + wb + wc; wa /= sum; wb /= sum; wc /= sum; }
-      pos.set(k, [wa * P.getX(ia) + wb * P.getX(ib) + wc * P.getX(ic), wa * P.getY(ia) + wb * P.getY(ib) + wc * P.getY(ic), wa * P.getZ(ia) + wb * P.getZ(ib) + wc * P.getZ(ic), inside ? 1 : 0]);
-    }
-  }
-  const idx = new Int32Array(pos.size), xyz = new Float32Array(pos.size * 3); let i = 0;
-  for (const [k, v] of pos) { idx[i] = k; xyz[i * 3] = v[0]; xyz[i * 3 + 1] = v[1]; xyz[i * 3 + 2] = v[2]; i++; }
-  return mesh.userData.tx = { idx, xyz };
-}
-const _l = new THREE.Vector3();
+// 붓 크기 (몸 그림의 칸 수 반지름). 한 칸이 약 1.6cm 라서 작은 붓은 점 하나, 큰 붓은 지름 13cm 쯤
+const BRUSH_R = [0, 0.5, 2, 4];
 function brushAt(hit) {
   const x = Math.min(SKIN - 1, Math.floor(hit.uv.x * SKIN)), y = Math.min(SKIN_H - 1, Math.floor((1 - hit.uv.y) * SKIN_H));
-  const r2 = BRUSH_R[S.brush] ** 2, mesh = hit.object, tx = texelMap(mesh), e = mesh.matrixWorld.elements, { idx, xyz } = tx;
-  const front = _l.copy(hit.point).applyMatrix4(_inv.copy(mesh.matrixWorld).invert()).z >= 0;   // 종이의 앞면·뒷면은 따로 칠해요
-  const hx = hit.point.x, hy = hit.point.y, hz = hit.point.z;
+  const off = x >= SKIN_HALF ? SKIN_HALF : 0, cx = x - off, r = BRUSH_R[S.brush], n = Math.ceil(r);   // 앞면·뒷면은 따로 칠해요
   let any = false;
-  const put = k => { if (mySkin.px[k] !== S.cur) { skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; } };
-  put(y * SKIN + x);
-  for (let i = 0; i < idx.length; i++) {
-    const lx = xyz[i * 3], ly = xyz[i * 3 + 1], lz = xyz[i * 3 + 2];
-    if ((lz >= 0) !== front) continue;
-    const dx = e[0] * lx + e[4] * ly + e[8] * lz + e[12] - hx, dy = e[1] * lx + e[5] * ly + e[9] * lz + e[13] - hy, dz = e[2] * lx + e[6] * ly + e[10] * lz + e[14] - hz;
-    if (dx * dx + dy * dy + dz * dz <= r2) put(idx[i]);
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+    if (i * i + j * j > r * r + 0.3) continue;
+    const px = cx + i, py = y + j;
+    if (px < 0 || px >= SKIN_HALF || py < 0 || py >= SKIN_H || PARTMAP[py * SKIN_HALF + px] < 0) continue;
+    const k = py * SKIN + px + off;
+    if (mySkin.px[k] !== S.cur) { skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; }
   }
   if (any && !pendT) pendT = setTimeout(flushPx, 120);
   return any;
 }
-const _inv = new THREE.Matrix4();
 function fillPart(i) {
-  flushPx();
-  skinFill(mySkin, i, S.cur); send({ t: 'fill', part: i, c: S.cur });
+  if (i < 0) { pend.clear(); skinFill(mySkin, S.cur); send({ t: 'fill', part: -1, c: S.cur }); }
+  else {   // 부위 하나: 앞면과 뒷면을 함께
+    for (let k = 0; k < PARTMAP.length; k++) if (PARTMAP[k] === i) {
+      const a = ((k / SKIN_HALF) | 0) * SKIN + k % SKIN_HALF;
+      for (const q of [a, a + SKIN_HALF]) if (mySkin.px[q] !== S.cur) { skinSet(mySkin, q, S.cur); pend.set(q, S.cur); }
+    }
+    flushPx();
+  }
   SFX.paint(); updateFig();
 }
 $('fig').onclick = e => { const i = e.target.dataset.p; if (i !== undefined) fillPart(+i); };
@@ -943,13 +951,14 @@ $('whBtn').onclick = () => whistle();
 // ===== 포즈 · 휘파람 =====
 // 포즈 (모두 종이처럼 납작한 자세): [몸 높이, 몸 눕힘, 허리, 어깨 앞뒤, 어깨 벌림, 팔꿈치 앞뒤, 팔꿈치 벌림, 다리 앞뒤, 다리 벌림, 무릎]
 const POSE = [
-  [0, 0, 0, 0, 0.12, 0, 0, 0, 0.04, 0],            // 0 서기
-  [0, 0, 0, 0, 1.5, 0, 0, 0, 0.04, 0],             // 1 팔 벌리기
+  [0, 0, 0, 0, 0.6, 0, 0, 0, 0.12, 0],             // 0 서기
+  [0, 0, 0, 0, 1.5, 0, 0, 0, 0.12, 0],             // 1 팔 벌리기
   [0, 0, 0, 0, 2.2, 0, 0, 0, 0.5, 0],              // 2 별
-  [0, 0, 0, 0, 1.45, 0, 1.5, 0, 0.04, 0],          // 3 손 들기
-  [0, 0, 0, 0, 2.55, 0, 1.0, 0, 0.04, 0],          // 4 머리 위 동그라미
-  [THIN, -1.5708, 0, 0, 0.12, 0, 0, 0, 0.04, 0],   // 5 바닥에 눕기
-  [THIN, -1.5708, 0, 0, 2.2, 0, 0, 0, 0.5, 0],     // 6 바닥에 별
+  [0, 0, 0, 0, 1.45, 0, 1.5, 0, 0.12, 0],          // 3 손 들기
+  [0, 0, 0, 0, 2.7, 0, 0, 0, 0.05, 0],             // 4 만세
+  [0, 0, 0, 0, 0.1, 0, 0, 0, 0.04, 0],             // 5 차렷
+  [THIN, -1.5708, 0, 0, 0.1, 0, 0, 0, 0.04, 0],    // 6 바닥에 눕기
+  [THIN, -1.5708, 0, 0, 2.2, 0, 0, 0, 0.5, 0],     // 7 바닥에 별
 ];
 const POSES = POSE.length;
 function nextPose() { if (!canPaint() || S.phase === 'seek') return; me.pose = (me.pose + 1) % POSES; SFX.pick(); }
@@ -1265,7 +1274,7 @@ function frame(now) {
   // 카메라
   if (playing) {
     if (keys.KeyQ) yaw += dt * 2.2; if (keys.KeyE) yaw -= dt * 2.2;
-    const tall = S.role === 'seek' ? SEEK_SCALE : 1, low = S.role === 'hide' && me.pose >= 5 ? 0.7 : 0;
+    const tall = S.role === 'seek' ? SEEK_SCALE : 1, low = S.role === 'hide' && me.pose >= 6 ? 0.7 : 0;
     camT.set(me.pos.x, me.pos.y + (1.45 - low) * tall, me.pos.z);
     const cp = Math.cos(pitch);
     v3.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
