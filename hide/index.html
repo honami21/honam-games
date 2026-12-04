@@ -500,7 +500,16 @@ const THIN = 0.26 * FLAT + 0.003;   // 벽·바닥에 붙을 때 띄우는 거�
 // 둥근 피규어: 부위마다 몸 그림의 한 줄(가로 96칸이 몸을 한 바퀴 감쌈)을 써요
 function wrapUV(g, part, va = 0, vb = 1) {
   g.rotateY(Math.PI);   // 이음매를 등 쪽으로
-  const uv = g.attributes.uv;
+  const uv = g.attributes.uv, P = g.attributes.position, q = g.parameters;
+  // 캡슐은 세로 칸이 가운데 원통에 거의 안 가므로, 겉면을 따라 잰 길이대로 고르게 다시 나눠요
+  if (g.type === 'CapsuleGeometry') {
+    const r = q.radius, L = q.length !== undefined ? q.length : q.height, tot = Math.PI * r + L;
+    for (let i = 0; i < uv.count; i++) {
+      const y = P.getY(i); let d;
+      if (y < -L / 2) d = r * Math.acos(Math.min(1, (-L / 2 - y) / r)); else if (y <= L / 2) d = r * Math.PI / 2 + y + L / 2; else d = r * Math.PI / 2 + L + r * Math.asin(Math.min(1, (y - L / 2) / r));
+      uv.setY(i, d / tot);
+    }
+  }
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.004 + uv.getX(i) * 0.992, (5 - part + 0.02 + (va + uv.getY(i) * (vb - va)) * 0.96) / 6);
   return g;
 }
@@ -803,34 +812,48 @@ function flushPx() {
 }
 // 붓 크기는 몸 위에서의 실제 크기(미터)로 정해요. 부위마다 칸 크기가 달라도 같은 크기의 동그라미가 찍혀요
 const BRUSH_R = [0, 0.012, 0.032, 0.065];
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
-function texelSize(hit) {   // 맞은 자리에서 그림 한 칸의 가로·세로 길이(미터)
-  const geo = hit.object.geometry, P = geo.attributes.position, U = geo.attributes.uv, f = hit.face, m = hit.object.matrixWorld;
-  _a.fromBufferAttribute(P, f.a).applyMatrix4(m); _b.fromBufferAttribute(P, f.b).applyMatrix4(m); _c.fromBufferAttribute(P, f.c).applyMatrix4(m);
-  _b.sub(_a); _c.sub(_a);
-  const u1 = (U.getX(f.b) - U.getX(f.a)) * SKIN, v1 = (U.getY(f.b) - U.getY(f.a)) * SKIN_H;
-  const u2 = (U.getX(f.c) - U.getX(f.a)) * SKIN, v2 = (U.getY(f.c) - U.getY(f.a)) * SKIN_H;
-  const det = u1 * v2 - u2 * v1;
-  if (Math.abs(det) < 1e-9) return [0.015, 0.02];
-  const su = _a.copy(_b).multiplyScalar(v2).addScaledVector(_c, -v1).length() / Math.abs(det);
-  const sv = _a.copy(_c).multiplyScalar(u1).addScaledVector(_b, -u2).length() / Math.abs(det);
-  return [Math.max(su, 1e-4), Math.max(sv, 1e-4)];
+// 부위마다 "그림 칸 → 몸 위의 자리" 표를 한 번 만들어 두고, 붓이 닿은 곳에서 실제 거리 안에 있는 칸만 칠해요
+function texelMap(mesh) {
+  if (mesh.userData.tx) return mesh.userData.tx;
+  const geo = mesh.geometry, P = geo.attributes.position, U = geo.attributes.uv, I = geo.index;
+  const pos = new Map(), n = I ? I.count : P.count;
+  for (let t = 0; t < n; t += 3) {
+    const ia = I ? I.getX(t) : t, ib = I ? I.getX(t + 1) : t + 1, ic = I ? I.getX(t + 2) : t + 2;
+    const ax = U.getX(ia) * SKIN, ay = (1 - U.getY(ia)) * SKIN_H, bx = U.getX(ib) * SKIN, by = (1 - U.getY(ib)) * SKIN_H, cx = U.getX(ic) * SKIN, cy = (1 - U.getY(ic)) * SKIN_H;
+    const det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(det) < 1e-9) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) - 1)), x1 = Math.min(SKIN - 1, Math.ceil(Math.max(ax, bx, cx) + 1));
+    const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy) - 1)), y1 = Math.min(SKIN_H - 1, Math.ceil(Math.max(ay, by, cy) + 1));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const px = x + 0.5, py = y + 0.5;
+      let wa = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / det, wb = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / det, wc = 1 - wa - wb;
+      const inside = wa >= -1e-6 && wb >= -1e-6 && wc >= -1e-6, k = y * SKIN + x;
+      if (!inside) { if (pos.has(k) || Math.min(wa, wb, wc) < -0.9) continue; wa = Math.max(0, wa); wb = Math.max(0, wb); wc = Math.max(0, wc); const sum = wa + wb + wc; wa /= sum; wb /= sum; wc /= sum; }
+      pos.set(k, [wa * P.getX(ia) + wb * P.getX(ib) + wc * P.getX(ic), wa * P.getY(ia) + wb * P.getY(ib) + wc * P.getY(ic), wa * P.getZ(ia) + wb * P.getZ(ib) + wc * P.getZ(ic), inside ? 1 : 0]);
+    }
+  }
+  const idx = new Int32Array(pos.size), xyz = new Float32Array(pos.size * 3); let i = 0;
+  for (const [k, v] of pos) { idx[i] = k; xyz[i * 3] = v[0]; xyz[i * 3 + 1] = v[1]; xyz[i * 3 + 2] = v[2]; i++; }
+  return mesh.userData.tx = { idx, xyz };
 }
+const _l = new THREE.Vector3();
 function brushAt(hit) {
   const x = Math.min(SKIN - 1, Math.floor(hit.uv.x * SKIN)), y = Math.min(SKIN_H - 1, Math.floor((1 - hit.uv.y) * SKIN_H));
-  const cy = Math.floor(y / CELL) * CELL, r = BRUSH_R[S.brush], [su, sv] = texelSize(hit);
-  const hx = Math.min(SKIN >> 1, Math.floor(r / su)), hy = Math.min(CELL, Math.floor(r / sv));
+  const r2 = BRUSH_R[S.brush] ** 2, mesh = hit.object, tx = texelMap(mesh), e = mesh.matrixWorld.elements, { idx, xyz } = tx;
+  const front = _l.copy(hit.point).applyMatrix4(_inv.copy(mesh.matrixWorld).invert()).z >= 0;   // 종이의 앞면·뒷면은 따로 칠해요
+  const hx = hit.point.x, hy = hit.point.y, hz = hit.point.z;
   let any = false;
-  for (let j = -hy; j <= hy; j++) for (let i = -hx; i <= hx; i++) {
-    if ((i || j) && (i * su) ** 2 + (j * sv) ** 2 > r * r) continue;
-    const px = (x + i + SKIN) % SKIN, py = y + j;
-    if (py < cy || py >= cy + CELL) continue;
-    const k = py * SKIN + px;
-    if (mySkin.px[k] !== S.cur) { skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; }
+  const put = k => { if (mySkin.px[k] !== S.cur) { skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; } };
+  put(y * SKIN + x);
+  for (let i = 0; i < idx.length; i++) {
+    const lx = xyz[i * 3], ly = xyz[i * 3 + 1], lz = xyz[i * 3 + 2];
+    if ((lz >= 0) !== front) continue;
+    const dx = e[0] * lx + e[4] * ly + e[8] * lz + e[12] - hx, dy = e[1] * lx + e[5] * ly + e[9] * lz + e[13] - hy, dz = e[2] * lx + e[6] * ly + e[10] * lz + e[14] - hz;
+    if (dx * dx + dy * dy + dz * dz <= r2) put(idx[i]);
   }
   if (any && !pendT) pendT = setTimeout(flushPx, 120);
   return any;
 }
+const _inv = new THREE.Matrix4();
 function fillPart(i) {
   flushPx();
   skinFill(mySkin, i, S.cur); send({ t: 'fill', part: i, c: S.cur });
