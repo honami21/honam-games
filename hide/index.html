@@ -301,7 +301,27 @@ addEventListener('resize', resize); resize();
 // ===== 무늬 그림 (캔버스) =====
 function cv(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d', { willReadFrequently: true }); draw(g, size); return c;
+  const g = c.getContext('2d', { willReadFrequently: true }); draw(g, size); crisp(g, size); return c;
+}
+// 무늬 가장자리의 섞인 색(번진 색)을 없애서, 어디를 눌러도 무늬의 진짜 색만 뽑히게 해요
+function crisp(g, s) {
+  const img = g.getImageData(0, 0, s, s), d = img.data, n = s * s, col = new Int32Array(n), cnt = new Map();
+  for (let i = 0; i < n; i++) col[i] = (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const c = col[y * s + x];
+    if (col[y * s + (x + 1) % s] === c && col[y * s + (x + s - 1) % s] === c && col[((y + 1) % s) * s + x] === c && col[((y + s - 1) % s) * s + x] === c) cnt.set(c, (cnt.get(c) || 0) + 1);
+  }
+  const keep = [...cnt].filter(e => e[1] >= 4).map(e => e[0]); if (!keep.length) return;
+  const ok = new Set(keep), near = new Map();
+  for (let i = 0; i < n; i++) {
+    let c = col[i];
+    if (!ok.has(c)) {
+      if (!near.has(c)) { let b = keep[0], bd = 1e9; for (const k of keep) { const e = ((k >> 16) - (c >> 16)) ** 2 + (((k >> 8) & 255) - ((c >> 8) & 255)) ** 2 + ((k & 255) - (c & 255)) ** 2; if (e < bd) { bd = e; b = k; } } near.set(c, b); }
+      c = near.get(c);
+    }
+    d[i * 4] = c >> 16; d[i * 4 + 1] = (c >> 8) & 255; d[i * 4 + 2] = c & 255; d[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
 }
 const PAL = ['#ef5b5b', '#ffb347', '#ffe066', '#7bd389', '#4fb3e8', '#7a6ff0', '#f58ac0', '#ffffff', '#2c2950'];
 const T = {
@@ -484,12 +504,14 @@ function wrapUV(g, part, va = 0, vb = 1) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.004 + uv.getX(i) * 0.992, (5 - part + 0.02 + (va + uv.getY(i) * (vb - va)) * 0.96) / 6);
   return g;
 }
+// 종이 인형은 평평한 판처럼 빛을 받아요. 그래야 벽·바닥에 붙었을 때 같은 색이 똑같이 보여요
+function flatN(geo) { const P = geo.attributes.position, N = geo.attributes.normal; for (let i = 0; i < P.count; i++) N.setXYZ(i, 0, 0, P.getZ(i) >= 0 ? 1 : -1); }
 function makeChar(id) {
   const g = new THREE.Group(), inner = new THREE.Group(), spine = new THREE.Group(), parts = [];
   g.add(inner); spine.position.y = 0.64; inner.add(spine);
   inner.scale.z = FLAT;   // 종이 인형처럼 납작하게
   const skin = skinFor(id), mat = new THREE.MeshLambertMaterial({ map: skin.t });
-  const add = (geo, part, parent, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.part = part; parent.add(m); parts.push(m); return m; };
+  const add = (geo, part, parent, x, y, z) => { flatN(geo); const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.part = part; parent.add(m); parts.push(m); return m; };
   const pivot = (parent, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); parent.add(p); return p; };
   const head = add(wrapUV(new THREE.SphereGeometry(0.26, 20, 14), 0), 0, spine, 0, 0.93, 0);
   add(wrapUV(new THREE.CapsuleGeometry(0.235, 0.26, 6, 18), 1), 1, spine, 0, 0.33, 0).scale.set(1.08, 1, 0.86);
@@ -977,7 +999,7 @@ canvas.addEventListener('pointermove', e => {
 const up = e => {
   const d = drags.get(e.pointerId); drags.delete(e.pointerId); pinch = 0; if (!d) return;
   if (d.paint) { updateFig(); return; }
-  if (e.type === 'pointerup' && d.moved <= 8 && performance.now() - d.t < 500) tap(e.clientX, e.clientY);
+  if (e.type === 'pointerup' && d.moved <= (TOUCH ? 18 : 8) && performance.now() - d.t < 700) tap(e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', e => { camDist = Math.max(2, Math.min(9, camDist + e.deltaY * 0.004)); e.preventDefault(); }, { passive: false });
@@ -1121,7 +1143,7 @@ function frame(now) {
   for (const [id, ch] of chars) {
     if (id === S.me) continue;
     const p = S.players.get(id); if (!p) continue;
-    ch.g.visible = !!p.got && p.role !== 'watch';
+    ch.g.visible = !!p.got && p.role !== 'watch' && !(S.role === 'hide' && p.role === 'hide' && (S.phase === 'hide' || S.phase === 'seek'));   // 숨는 팀끼리는 서로 안 보여요 (숨은 곳을 모르게)
     const g = ch.g.position;
     if (Math.hypot(p.tx - g.x, p.tz - g.z) > 5) g.set(p.tx, p.ty, p.tz);
     else { g.x += (p.tx - g.x) * k; g.y += (p.ty - g.y) * k; g.z += (p.tz - g.z) * k; }
