@@ -301,17 +301,17 @@ addEventListener('resize', resize); resize();
 // ===== 무늬 그림 (캔버스) =====
 function cv(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d', { willReadFrequently: true }); draw(g, size); crisp(g, size); return c;
+  const g = c.getContext('2d', { willReadFrequently: true }); draw(g, size); crisp(g, size, size); return c;
 }
 // 무늬 가장자리의 섞인 색(번진 색)을 없애서, 어디를 눌러도 무늬의 진짜 색만 뽑히게 해요
-function crisp(g, s) {
-  const img = g.getImageData(0, 0, s, s), d = img.data, n = s * s, col = new Int32Array(n), cnt = new Map();
+function crisp(g, s, h, pal) {
+  const img = g.getImageData(0, 0, s, h), d = img.data, n = s * h, col = new Int32Array(n), cnt = new Map();
   for (let i = 0; i < n; i++) col[i] = (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
-  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+  if (!pal) for (let y = 0; y < h; y++) for (let x = 0; x < s; x++) {
     const c = col[y * s + x];
-    if (col[y * s + (x + 1) % s] === c && col[y * s + (x + s - 1) % s] === c && col[((y + 1) % s) * s + x] === c && col[((y + s - 1) % s) * s + x] === c) cnt.set(c, (cnt.get(c) || 0) + 1);
+    if (col[y * s + (x + 1) % s] === c && col[y * s + (x + s - 1) % s] === c && col[((y + 1) % h) * s + x] === c && col[((y + h - 1) % h) * s + x] === c) cnt.set(c, (cnt.get(c) || 0) + 1);
   }
-  const keep = [...cnt].filter(e => e[1] >= 4).map(e => e[0]); if (!keep.length) return;
+  const keep = pal ? pal.map(c => parseInt(c.slice(1), 16)) : [...cnt].filter(e => e[1] >= 4).map(e => e[0]); if (!keep.length) return;
   const ok = new Set(keep), near = new Map();
   for (let i = 0; i < n; i++) {
     let c = col[i];
@@ -353,7 +353,7 @@ function mat(c, rx = 1, ry = 1) {
 // ===== 맵 =====
 const statics = [];      // 눌러서 색을 뽑을 수 있는 것 (+카메라 충돌)
 const colliders = [];    // {x0,x1,y0,y1,z0,z1}
-const HALF = 20;
+const BX = 22.5, BZ0 = -14.5, BZ1 = 14;   // 맵 바깥 한계
 function addBox(w, h, d, x, y, z, m, solid = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   mesh.position.set(x, y + h / 2, z); scene.add(mesh); statics.push(mesh);
@@ -361,82 +361,156 @@ function addBox(w, h, d, x, y, z, m, solid = true) {
   return mesh;
 }
 function buildMap() {
-  // 바닥: 잔디 + 가운데 모자이크 광장 + 모래밭
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, HALF * 2), mat(T.checker('#8fd17a', '#7cc46a', 4), 10, 10));
-  floor.rotation.x = -Math.PI / 2; scene.add(floor); statics.push(floor);
-  const plaza = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), mat(T.mosaic(['#ffe066', '#4fb3e8', '#ef5b5b', '#ffffff', '#7bd389', '#f58ac0'], 8), 1.5, 1.5));
-  plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.01; scene.add(plaza); statics.push(plaza);
-  const sand = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), mat('#f2d58f'));
-  sand.rotation.x = -Math.PI / 2; sand.position.set(-13, 0.01, 13); scene.add(sand); statics.push(sand);
+  // ===== 초등학교 강당 =====
+  // 가운데 강당(농구 코트), 북쪽에 한 칸 높은 무대(왼쪽 대기실·오른쪽 방송실), 남쪽에 객석,
+  // 서쪽에 교사실·화장실, 동쪽에 창고 3칸
+  const C = { cream: '#f7efdc', wood: '#c98b4f', woodD: '#9a6332', brown: '#8a5a3c', navy: '#2c2950', red: '#ef5b5b', orange: '#ffb347', yellow: '#ffe066', green: '#7bd389', blue: '#4fb3e8', purple: '#7a6ff0', pink: '#f58ac0', white: '#ffffff', grey: '#b9c4d6', steel: '#6b7a8f', court: '#e8bf84', hall: '#63b06b' };
+  const plane = (w, d, x, y, z, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); scene.add(p); statics.push(p); return p; };
+  const TH = 0.3, DW = 1.5, DH = 2.15;
+  // 벽 (문 자리는 비우고 문 위만 막음). wallX: x 가 고정, z0~z1 / wallZ: z 가 고정, x0~x1
+  const wall = (ax, c, a0, a1, y, h, m, doors = []) => {
+    let s = a0; const seg = (p, q, yy, hh) => { if (q - p < 0.02) return; ax === 'x' ? addBox(TH, hh, q - p, c, yy, (p + q) / 2, m) : addBox(q - p, hh, TH, (p + q) / 2, yy, c, m); };
+    for (const dc of [...doors].sort((a, b) => a - b)) { seg(s, dc - DW / 2, y, h); seg(dc - DW / 2, dc + DW / 2, y + DH, h - DH); s = dc + DW / 2; }
+    seg(s, a1, y, h);
+  };
+  const wallX = (x, z0, z1, y, h, m, doors) => wall('x', x, z0, z1, y, h, m, doors), wallZ = (z, x0, x1, y, h, m, doors) => wall('z', z, x0, x1, y, h, m, doors);
 
-  // 울타리 벽: 면마다 다른 무늬
-  const H = 3.2, W = 0.6;
-  addBox(HALF * 2, H, W, 0, 0, -HALF, mat(T.stripes(['#ef5b5b', '#ffb347', '#ffe066', '#7bd389', '#4fb3e8', '#7a6ff0']), 10, 1));
-  addBox(HALF * 2, H, W, 0, 0, HALF, mat(T.brick('#e07a5f', '#f4e1c8'), 14, 1.6));
-  addBox(W, H, HALF * 2, -HALF, 0, 0, mat(T.zigzag('#4fb3e8', '#ffe066'), 12, 1.4));
-  addBox(W, H, HALF * 2, HALF, 0, 0, mat(T.dots('#f58ac0', ['#ffffff', '#ffe066', '#7a6ff0']), 14, 1.6));
+  // 바깥 땅
+  plane(90, 70, 0, -0.02, 0, mat('#9aa3ad'));
 
-  // 색 블록 (한 가지 색)
-  [['#ef5b5b', -6, -8], ['#ffe066', -4.5, -8], ['#4fb3e8', -3, -8], ['#7bd389', 3, -8], ['#7a6ff0', 4.5, -8], ['#ffb347', 6, -8]]
-    .forEach(([c, x, z]) => addBox(1.5, 1.5, 1.5, x, 0, z, mat(c)));
-  addBox(1.5, 1.5, 1.5, -4.5, 1.5, -8, mat('#f58ac0'));
-  addBox(1.5, 1.5, 1.5, 4.5, 1.5, -8, mat('#ffffff'));
+  // ----- 강당 바닥과 농구 코트 -----
+  plane(32, 18.5, 0, 0, 0.25, mat(C.hall));
+  const courtCv = document.createElement('canvas'); courtCv.width = 560; courtCv.height = 300;
+  {
+    const g = courtCv.getContext('2d', { willReadFrequently: true }), k = 20;   // 1m = 20칸
+    g.fillStyle = C.court; g.fillRect(0, 0, 560, 300);
+    g.fillStyle = C.blue; g.fillRect(0, 150 - 2.45 * k, 5.8 * k, 4.9 * k); g.fillRect(560 - 5.8 * k, 150 - 2.45 * k, 5.8 * k, 4.9 * k);   // 골밑
+    g.fillStyle = C.red; g.beginPath(); g.arc(280, 150, 1.8 * k, 0, 7); g.fill();                                                    // 가운데 원
+    g.strokeStyle = C.white; g.lineWidth = 3;
+    g.strokeRect(1.5, 1.5, 557, 297); g.beginPath(); g.moveTo(280, 0); g.lineTo(280, 300); g.stroke();
+    g.beginPath(); g.arc(280, 150, 1.8 * k, 0, 7); g.stroke();
+    for (const s of [0, 1]) {
+      const x0 = s ? 560 : 0, d = s ? -1 : 1;
+      g.strokeRect(s ? 560 - 5.8 * k : 0, 150 - 2.45 * k, 5.8 * k, 4.9 * k);
+      g.beginPath(); g.arc(x0 + d * 5.8 * k, 150, 1.8 * k, 0, 7); g.stroke();
+      g.beginPath(); g.arc(x0 + d * 1.575 * k, 150, 6.75 * k, s ? Math.PI / 2 : -Math.PI / 2, s ? Math.PI * 1.5 : Math.PI / 2); g.stroke();   // 3점 선
+    }
+    crisp(g, 560, 300, [C.court, C.blue, C.red, C.white]);
+  }
+  const courtT = new THREE.CanvasTexture(courtCv); courtT.colorSpace = THREE.SRGBColorSpace; courtT.magFilter = THREE.NearestFilter; courtT.anisotropy = 4;
+  plane(28, 15, 0, 0.012, 0, new THREE.MeshLambertMaterial({ map: courtT }));
 
-  // 나무 상자 더미
-  const wood = mat(T.wood('#c98b4f', '#9a6332'));
-  [[12, 0, -12], [13.3, 0, -12], [12.6, 1.3, -12], [12, 0, -10.7], [-12, 0, -13], [-13.3, 0, -13], [-12.6, 1.3, -13], [15, 0, 6], [15, 0, 7.3]]
-    .forEach(([x, y, z]) => addBox(1.3, 1.3, 1.3, x, y, z, wood));
+  // ----- 벽 -----
+  const hallW = mat(T.stripes([C.cream, C.cream, C.cream, C.wood], false)), wingW = mat('#f4e1c8'), tileW = mat(T.checker('#ffffff', '#d7ecf7', 4), 4, 2), storeW = mat(T.brick('#c9c2b4', '#a59d8e'), 4, 2);
+  wallZ(-14, -16.15, 16.15, 0, 5, hallW);                                   // 무대 뒤
+  wallZ(13.5, -16.15, 16.15, 0, 4, hallW);                                  // 객석 뒤
+  wallX(-16, -14, -9, 0, 5, hallW); wallX(16, -14, -9, 0, 5, hallW);        // 무대 양옆 바깥벽
+  wallX(-16, 9.5, 13.5, 0, 4, hallW); wallX(16, 9.5, 13.5, 0, 4, hallW);
+  wallX(-16, -9, 9.5, 0, 4, hallW, [-5, 1.6, 6.9]);                         // 서쪽: 교사실, 화장실 2
+  wallX(16, -9, 9.5, 0, 4, hallW, [-5.9, 0.3, 6.45]);                       // 동쪽: 창고 3
+  wallX(-22, -9.15, 9.65, 0, 3, wingW); wallX(22, -9.15, 9.65, 0, 3, storeW);
+  wallZ(-9, -22, -16.15, 0, 3, wingW); wallZ(9.5, -22, -16.15, 0, 3, tileW);
+  wallZ(-9, 16.15, 22, 0, 3, storeW); wallZ(9.5, 16.15, 22, 0, 3, storeW);
+  wallZ(-1, -21.85, -16.15, 0, 3, tileW); wallZ(4.25, -21.85, -16.15, 0, 3, tileW);
+  wallZ(-2.8, 16.15, 21.85, 0, 3, storeW); wallZ(3.4, 16.15, 21.85, 0, 3, storeW);
 
-  // 책장
-  const shelfSide = mat('#8a5a3c');
-  [[-17.5, -2, Math.PI / 2], [-17.5, 4, Math.PI / 2], [8, 17.5, 0]].forEach(([x, z, r]) => {
-    const front = mat(T.books(), 2, 1);
-    const m = [shelfSide, shelfSide, shelfSide, shelfSide, front, shelfSide];
-    const w = 4, h = 2.4, d = 0.8;
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), r ? [front, shelfSide, shelfSide, shelfSide, shelfSide, shelfSide] : m);
-    mesh.position.set(x, h / 2, z); scene.add(mesh); statics.push(mesh);
-    if (r) colliders.push({ x0: x - d / 2, x1: x + d / 2, y0: 0, y1: h, z0: z - w / 2, z1: z + w / 2 });
-    else colliders.push({ x0: x - w / 2, x1: x + w / 2, y0: 0, y1: h, z0: z - d / 2, z1: z + d / 2 });
-    if (r) { mesh.geometry = new THREE.BoxGeometry(d, h, w); }
-    if (!r) mesh.rotation.y = Math.PI;
-  });
+  // ----- 무대 (한 칸 높음) -----
+  const stageM = mat(T.wood(C.wood, C.woodD), 8, 1.5), curtain = mat(T.stripes(['#c93c4a', '#e5484d', '#c93c4a', '#a92f3d']), 10, 1), curtainS = mat(T.stripes(['#c93c4a', '#e5484d', '#c93c4a', '#a92f3d']), 1.5, 1);
+  addBox(31.7, 1, 4.85, 0, 0, -11.43, stageM);
+  for (const x of [-8.2, 8.2]) { addBox(1.6, 0.34, 0.9, x, 0, -8.55, stageM); addBox(1.6, 0.67, 0.45, x, 0, -8.78, stageM); }   // 계단
+  const wingM = mat(T.stripes([C.cream, C.cream, C.navy], false));
+  wallX(-9, -13.85, -9, 1, 3, wingM, [-11.4]); wallX(9, -13.85, -9, 1, 3, wingM, [-11.4]);       // 무대 옆 방 문
+  wallZ(-9.15, -15.85, -9.15, 1, 3, wingM); wallZ(-9.15, 9.15, 15.85, 1, 3, wingM);
+  addBox(17.6, 3.7, 0.2, 0, 1, -13.7, curtain);                                                  // 뒤 막
+  addBox(1.5, 3.7, 0.25, -7.9, 1, -9.5, curtainS); addBox(1.5, 3.7, 0.25, 7.9, 1, -9.5, curtainS);   // 옆 막
+  addBox(8, 0.8, 0.08, 0, 3.5, -13.56, mat(C.yellow), false);                                    // 현수막 (글자 없음)
+  addBox(0.9, 1.1, 0.6, 3.2, 1, -10.1, mat(C.brown));                                            // 연단
+  addBox(1.7, 1.15, 0.7, -5.6, 1, -12.9, mat(C.navy)); addBox(1.5, 0.08, 0.3, -5.6, 1.75, -12.5, mat(C.white), false);   // 피아노
+  [[C.blue, 5.5], [C.blue, 6.1], [C.red, 6.7]].forEach(([c, x]) => addBox(0.5, 0.9, 0.5, x, 1, -13.1, mat(c)));           // 의자 더미
 
-  // 꽃밭
-  const fl = mat(T.flowers('#5fae58', ['#ef5b5b', '#ffffff', '#f58ac0', '#7a6ff0']), 2, 1);
-  addBox(6, 0.6, 1.6, -2, 0, 12, fl); addBox(1.6, 0.6, 5, 9, 0, 3, fl); addBox(5, 0.6, 1.6, -9, 0, -3, fl);
+  // 대기실 (무대 왼쪽)
+  plane(6.7, 4.6, -12.5, 1.012, -11.5, mat(T.checker(C.yellow, C.white, 4), 3, 2));
+  addBox(3, 0.45, 0.6, -12.6, 1, -13.5, mat(C.orange));                                          // 긴 의자
+  addBox(3, 1.5, 0.08, -12.6, 1.9, -13.8, mat('#cfeaf5'), false);                                // 거울
+  addBox(0.6, 1.9, 2.6, -15.5, 1, -11.4, mat(T.stripes([C.blue, '#3d9bd0']), 4, 1));             // 사물함
+  addBox(2.6, 1.7, 0.6, -12.2, 1, -9.65, mat(T.stripes([C.red, C.yellow, C.purple, C.green, C.pink, C.white]), 2, 1));   // 옷걸이
+  addBox(0.8, 0.8, 0.8, -9.8, 1, -13.3, mat(T.wood(C.wood, C.woodD)));                           // 소품 상자
 
-  // 작은 집 (안에 들어갈 수 있음)
-  const hx = 12, hz = 12, wallM = mat(T.stripes(['#ffffff', '#ef5b5b'], true), 3, 1);
-  addBox(4, 2.4, 0.3, hx, 0, hz + 1.85, wallM); addBox(0.3, 2.4, 4, hx + 1.85, 0, hz, wallM); addBox(0.3, 2.4, 4, hx - 1.85, 0, hz, wallM);
-  addBox(1.2, 2.4, 0.3, hx - 1.4, 0, hz - 1.85, wallM); addBox(1.2, 2.4, 0.3, hx + 1.4, 0, hz - 1.85, wallM);
-  addBox(4.4, 0.3, 4.4, hx, 2.4, hz, mat('#4fb3e8'));
-  const inner = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), mat(T.checker('#ffe066', '#ffffff', 4), 2, 2));
-  inner.rotation.x = -Math.PI / 2; inner.position.set(hx, 0.02, hz); scene.add(inner); statics.push(inner);
+  // 방송실 (무대 오른쪽)
+  plane(6.7, 4.6, 12.5, 1.012, -11.5, mat('#8fa0b8'));
+  addBox(0.8, 1.9, 2.4, 15.4, 1, -12.3, mat(T.dots(C.navy, [C.red, C.green, C.yellow]), 2, 2));   // 앰프
+  addBox(0.9, 1.3, 0.8, 10.1, 1, -13.3, mat(C.navy)); addBox(0.9, 1.3, 0.8, 11.2, 1, -13.3, mat(C.navy));   // 스피커
+  addBox(2.6, 0.9, 0.9, 12.6, 1, -9.8, mat(C.brown)); addBox(2.3, 0.1, 0.7, 12.6, 1.9, -9.8, mat(T.mosaic([C.steel, C.navy, C.grey, C.red, C.green], 8), 2, 1), false);   // 조정 탁자
+  addBox(0.7, 0.7, 0.7, 15.3, 1, -9.8, mat(C.orange));                                           // 전선 통
+  addBox(1.2, 0.5, 0.6, 13.6, 1, -13.4, mat(C.steel));                                           // 마이크 상자
 
-  // 계단 + 높은 단
-  const step = mat(T.checker('#7a6ff0', '#ffffff', 2), 1, 1);
-  addBox(2, 0.45, 1, -12, 0, 6, step); addBox(2, 0.9, 1, -12, 0, 7, step); addBox(2, 1.35, 1, -12, 0, 8, step);
-  addBox(4, 1.8, 3, -12, 0, 10.5, mat(T.zigzag('#ffb347', '#ef5b5b'), 2, 1));
+  // ----- 강당 안 -----
+  for (const s of [-1, 1]) {   // 농구대
+    addBox(0.25, 3.1, 0.25, s * 15.6, 0, 0, mat(C.steel));
+    addBox(1.3, 0.14, 0.14, s * 15, 2.95, 0, mat(C.steel), false);
+    addBox(0.12, 1.1, 1.8, s * 14.4, 2.6, 0, mat(C.white), false); addBox(0.14, 0.45, 0.6, s * 14.4, 2.75, 0, mat(C.red), false);
+    addBox(0.45, 0.05, 0.45, s * 14.1, 2.85, 0, mat('#ff7a3d'), false);
+  }
+  const bars = mat(T.wood(C.cream, C.wood), 1, 3);   // 늑목
+  addBox(0.18, 2.6, 2.2, -15.76, 0, -1.7, bars); addBox(0.18, 2.6, 2.2, 15.76, 0, 3.4, bars);
+  addBox(2, 0.6, 1.2, -14.7, 0, -8.2, mat(C.blue)); addBox(2, 0.3, 1.2, -14.7, 0.6, -8.2, mat(C.red));   // 매트 더미
+  addBox(1.2, 0.9, 0.8, 14.9, 0, -8.3, mat(T.dots(C.steel, ['#ff7a3d', C.white]), 2, 1));                  // 공 수레
+  addBox(2.4, 0.8, 0.7, 0, 0, 8.7, mat(C.blue)); addBox(1.2, 0.7, 0.12, 0, 0.8, 8.7, mat(C.navy), false);  // 기록석
+  addBox(3, 0.45, 0.5, -6, 0, 8.9, mat(C.orange)); addBox(3, 0.45, 0.5, 6, 0, 8.9, mat(C.orange));         // 긴 의자
+  // 객석 (계단식, 무대를 마주 봄)
+  [C.blue, C.yellow, C.red, C.green].forEach((c, i) => addBox(24, 0.45, 4 - i, 0, 0.45 * i, 9.5 + i + (4 - i) / 2 - 0.15, mat(c)));
+  // 객석 양옆 구석
+  addBox(1.4, 1.1, 0.7, -14.2, 0, 12.6, mat(T.stripes([C.white, C.wood, C.wood, C.wood], false)));        // 뜀틀
+  const cone = (x, z, c = '#ff7a3d') => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 10), mat(c)); m.position.set(x, 0.3, z); scene.add(m); statics.push(m); };
+  cone(-13.2, 10.4); cone(-14.2, 10.6); cone(-15, 10.3); cone(-13.8, 11.2, C.yellow);
+  addBox(1.6, 1.6, 0.25, 14.2, 0, 13.15, mat(C.green)); addBox(1.2, 0.9, 0.8, 13.6, 0, 10.6, mat(T.dots(C.purple, [C.yellow, C.white]), 2, 1));   // 세워 둔 매트, 공 바구니
 
-  // 줄무늬 기둥
-  const pillar = mat(T.stripes(['#ffffff', '#4fb3e8'], false), 1, 3);
-  [[-7, 6], [7, 6], [-7, -2], [7, -2]].forEach(([x, z]) => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.8, 12), pillar);
-    p.position.set(x, 1.4, z); scene.add(p); statics.push(p);
-    colliders.push({ x0: x - 0.42, x1: x + 0.42, y0: 0, y1: 2.8, z0: z - 0.42, z1: z + 0.42 });
-  });
+  // ----- 교사실 (서쪽 위) -----
+  plane(5.7, 7.7, -19, 0.012, -5, mat('#a9c7e8'));
+  const desk = mat(C.wood);
+  [-7.4, -5.4, -3.4].forEach(z => { addBox(0.8, 0.75, 1.5, -20.9, 0, z, desk); addBox(0.5, 0.5, 0.5, -20, 0, z, mat(C.navy)); });
+  { const side = mat(C.brown), front = mat(T.books(), 2, 1), m = new THREE.Mesh(new THREE.BoxGeometry(3, 2.2, 0.5), [side, side, side, side, front, side]); m.position.set(-18.4, 1.1, -8.6); scene.add(m); statics.push(m); colliders.push({ x0: -19.9, x1: -16.9, y0: 0, y1: 2.2, z0: -8.85, z1: -8.35 }); }   // 책장
+  addBox(2.2, 0.8, 0.9, -18.6, 0, -1.65, mat(C.green));                                           // 소파
+  addBox(0.5, 1.9, 1.6, -21.6, 0, -1.9, mat(T.stripes([C.grey, '#9fb0c8']), 3, 1));               // 캐비닛
+  addBox(0.06, 1.2, 2.6, -21.82, 1.3, -5.4, mat(C.white), false);                                 // 칠판
+  addBox(0.9, 0.5, 0.9, -17, 0, -8.2, mat(C.pink));                                               // 상자
 
-  // 나무
-  const trunk = mat('#8a5a3c'), leaf = mat('#4f9f4a');
-  [[-16, -16], [16, -6], [-6, 16], [3, 15], [16, 16], [-16, 16]].forEach(([x, z]) => {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 1.4, 8), trunk); t.position.set(x, 0.7, z); scene.add(t); statics.push(t);
-    const l = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.8, 8), leaf); l.position.set(x, 2.8, z); scene.add(l); statics.push(l);
-    colliders.push({ x0: x - 0.3, x1: x + 0.3, y0: 0, y1: 4, z0: z - 0.3, z1: z + 0.3 });
-  });
+  // ----- 화장실 2칸 (서쪽 아래) -----
+  const toilet = (z0, z1, a, b, stall) => {
+    plane(5.7, z1 - z0 - 0.3, -19, 0.012, (z0 + z1) / 2, mat(T.checker(a, b, 4), 3, 3));
+    const sm = mat(stall);
+    for (let i = 0; i < 3; i++) {
+      const zc = z0 + 0.85 + i * 1.3;
+      addBox(1.5, 1.9, 0.08, -21.1, 0, zc + 0.65, sm);              // 칸막이
+      addBox(0.08, 1.9, 0.65, -20.35, 0, zc + 0.3, sm);             // 반쯤 열린 문
+      addBox(0.45, 0.45, 0.6, -21.5, 0, zc, mat(C.white));          // 변기
+    }
+    addBox(0.6, 0.85, 1.2, -16.55, 0, z1 - 0.85, mat(C.white));     // 세면대
+    addBox(0.06, 0.8, 1.1, -16.2, 1.2, z1 - 0.85, mat('#cfeaf5'), false);
+  };
+  toilet(-1, 4.25, '#bfe3ff', '#ffffff', C.blue);
+  toilet(4.25, 9.5, '#ffc9d6', '#ffffff', C.pink);
 
-  // 긴 의자
-  const bench = mat('#ffb347');
-  addBox(3, 0.5, 0.8, 0, 0, 7.5, bench); addBox(3, 0.5, 0.8, 0, 0, -3.5, bench);
+  // ----- 창고 3칸 (동쪽) -----
+  // 1: 공과 작은 도구
+  plane(5.7, 5.9, 19, 0.012, -5.9, mat('#d8d2c4'));
+  addBox(0.7, 2, 4, 21.5, 0, -5.9, mat(T.dots(C.brown, ['#ff7a3d', C.white, C.red, C.yellow]), 4, 2));
+  addBox(1.2, 0.9, 0.8, 18.4, 0, -8.3, mat(T.dots(C.steel, ['#ff7a3d', C.blue]), 2, 1));
+  addBox(1, 0.6, 0.7, 18.2, 0, -3.4, mat(C.pink)); addBox(1, 0.6, 0.7, 19.4, 0, -3.4, mat(C.yellow));
+  cone(20.3, -8.3); cone(20.8, -8.1, C.yellow); cone(17, -8.4, C.blue);
+  // 2: 매트와 뜀틀
+  plane(5.7, 5.9, 19, 0.012, 0.3, mat('#c5d7c0'));
+  addBox(2, 0.9, 1.2, 20.8, 0, -1.9, mat(C.blue)); addBox(2, 0.6, 1.2, 20.8, 0, -0.6, mat(C.red)); addBox(2, 0.3, 1.2, 20.8, 0, 0.7, mat(C.green));
+  addBox(1.8, 1.8, 0.3, 19.2, 0, 3.05, mat(C.yellow)); addBox(1.8, 1.8, 0.3, 17.6, 0, -2.45, mat(C.purple));
+  addBox(1.4, 1.1, 0.7, 20.9, 0, 2.3, mat(T.stripes([C.white, C.wood, C.wood, C.wood], false)));
+  // 3: 상자와 의자
+  plane(5.7, 5.8, 19, 0.012, 6.45, mat('#d9c7b0'));
+  const crate = mat(T.wood(C.wood, C.woodD));
+  [[21.2, 0, 4.3], [21.2, 0, 5.6], [21.2, 1.2, 4.9], [19.9, 0, 4.3]].forEach(([x, y, z]) => addBox(1.2, 1.2, 1.2, x, y, z, crate));
+  addBox(0.6, 1.6, 0.6, 17, 0, 9, mat(T.stripes([C.blue, C.steel], false), 1, 6)); addBox(0.6, 1.6, 0.6, 17.8, 0, 9, mat(T.stripes([C.red, C.steel], false), 1, 6));   // 의자 더미
+  addBox(0.3, 1.2, 1.8, 21.6, 0, 8.2, mat(C.grey));                                               // 접은 탁자
+  addBox(1.5, 1.2, 0.2, 19.6, 0, 9.2, mat(C.navy));                                               // 점수판
+  [C.red, C.yellow, C.green, C.blue, C.purple].forEach((c, i) => addBox(0.4, 0.45, 0.4, 17 + i * 0.5, 0, 3.85, mat(c)));   // 페인트 통
 }
 buildMap();
 for (const s of statics) s.updateMatrixWorld();
@@ -655,7 +729,7 @@ function onSnap(list) {
 }
 
 // ===== 단계 바뀜 =====
-const SPOTS = [[-15, -15], [15, -15], [-15, 0], [15, 0], [-15, 15], [5, 14], [10, -5], [-10, 3], [-3, -12], [3, -12], [12, 8], [-8, 12]];
+const SPOTS = [[-10, -4], [10, -4], [-10, 5], [10, 5], [0, -6], [0, 6], [-5, 0], [5, 0], [-13, 2], [13, -2], [-4, 7.5], [4, -7]];
 function onPhase(prev) {
   $('resultModal').classList.add('hidden');
   if (S.phase !== 'seek' && document.pointerLockElement) document.exitPointerLock();
@@ -1070,7 +1144,7 @@ function push(p) {
       } else { p.x = cx + dx / d * R; p.z = cz + dz / d * R; }
     }
   }
-  const lim = HALF - 0.3 - R; p.x = Math.max(-lim, Math.min(lim, p.x)); p.z = Math.max(-lim, Math.min(lim, p.z));
+  p.x = Math.max(-BX, Math.min(BX, p.x)); p.z = Math.max(BZ0, Math.min(BZ1, p.z));
 }
 // 멈췄을 때 가까운 벽이 있으면 종이처럼 등을 대고 착 붙어요
 function snapWall() {
