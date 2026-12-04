@@ -293,8 +293,8 @@ scene.background = new THREE.Color(0xbfe6ff);
 scene.fog = new THREE.Fog(0xbfe6ff, 30, 70);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 120);
 // 위장이 되도록 그림자 대신 고른 빛: 면 방향에 따른 밝기 차이를 작게
-scene.add(new THREE.HemisphereLight(0xffffff, 0xe8e0d0, 2.1));
-const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(6, 10, 4); scene.add(sun);
+// 빛은 방향 없이 고르게만 비춰요. 바닥·벽·몸이 어느 쪽을 보든 같은 색은 화면에서도 똑같은 색이 돼요 (뽑은 색 = 보이는 색)
+scene.add(new THREE.AmbientLight(0xffffff, Math.PI));
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -514,6 +514,19 @@ function buildMap() {
 }
 buildMap();
 for (const s of statics) s.updateMatrixWorld();
+// 빛에 음영이 없으니, 상자 모서리에 옅은 선을 그려 모양이 보이게 해요 (선은 한 번에 그림)
+{
+  const pts = [], v = new THREE.Vector3();
+  for (const s of statics) {
+    if (s.geometry.type !== 'BoxGeometry') continue;
+    const e = new THREE.EdgesGeometry(s.geometry), P = e.attributes.position;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(s.matrixWorld); pts.push(v.x, v.y, v.z); }
+    e.dispose();
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x2c2950, transparent: true, opacity: 0.28 }));
+  lines.frustumCulled = false; scene.add(lines);
+}
 
 // 눌린 곳의 색 알아내기 (무늬 그림이면 그 점의 색)
 function colorAt(hit) {
