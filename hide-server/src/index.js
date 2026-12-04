@@ -19,7 +19,7 @@ export default {
 
 // ===== 색칠 숨바꼭질 방 =====
 const MAX_PLAYERS = 12;
-const HIDE_SEC = 50;          // 숨는 시간 (술래는 눈 가림)
+const HIDE_SEC = 120;          // 숨는 시간 (술래는 눈 가림)
 const SEEK_SEC = 180;         // 찾는 시간
 const END_SEC = 10;           // 결과 보여 주는 시간
 const SHOT_DIST = 70;         // 페인트 총이 닿는 거리 (m)
