@@ -26,9 +26,10 @@ const SHOT_DIST = 70;         // 페인트 총이 닿는 거리 (m)
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const PARTS = 6;
 const MAX_MISS = 3;           // 술래가 이만큼 틀리면 더 못 쏨 (모든 술래가 그러면 숨는 팀 승리)
-const SKIN = 60;              // 몸 그림: 가로세로 60칸 (부위 6줄 x 면 6칸, 한 면 10x10)
-const CELL = 10;
-const SKIN_PX = SKIN * SKIN;
+const SKIN = 96;              // 몸 그림: 가로 96칸 x 세로 192칸 (부위 6줄, 한 줄 32칸)
+const SKIN_H = 192;
+const CELL = 32;
+const SKIN_PX = SKIN * SKIN_H;
 
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = str => { const s = atob(str); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -78,7 +79,7 @@ export class HideRoom {
   sendFull() { this.all(this.full()); }
 
   onMsg(ws, raw) {
-    if (typeof raw !== 'string' || raw.length > 20000) return;
+    if (typeof raw !== 'string' || raw.length > 90000) return;
     const m = JSON.parse(raw);
     const me = ws._pid ? this.players.get(ws._pid) : null;
     if (m.t === 'hello') return this.hello(ws, m);
@@ -196,7 +197,7 @@ export class HideRoom {
     if (this.phase !== 'seek' || !tg || me.role !== 'seek' || tg.role !== 'hide' || tg.found) return false;
     const d = Math.hypot(me.x - tg.x, me.y - tg.y, me.z - tg.z);
     if (d > SHOT_DIST) return false;
-    tg.found = true; tg.by = me.name; tg.role = 'watch';   // 들키면 구경해요
+    tg.found = true; tg.by = me.name; tg.role = 'seek'; tg.miss = 0;   // 들키면 같이 술래가 돼요 (기회 3번 새로)
     this.all({ t: 'caught', id: tg.id, by: me.id });
     this.checkEnd();
     this.sendFull();

@@ -434,19 +434,19 @@ function colorAt(hit) {
   return m.color.getHex();
 }
 
-// ===== 몸 그림 (붓으로 직접 그리는 60x60 그림: 부위 6줄 x 면 6칸) =====
-const SKIN = 60, CELL = 10, SKIN_PX = SKIN * SKIN;
+// ===== 몸 그림 (붓으로 직접 그리는 96x192 그림: 부위마다 가로 96칸 x 세로 32칸) =====
+const SKIN = 96, SKIN_H = 192, CELL = 32, SKIN_PX = SKIN * SKIN_H;
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 function makeSkin() {
-  const c = document.createElement('canvas'); c.width = c.height = SKIN;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, SKIN, SKIN);
+  const c = document.createElement('canvas'); c.width = SKIN; c.height = SKIN_H;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, SKIN, SKIN_H);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
   return { c, g, t, px: new Int32Array(SKIN_PX).fill(0xffffff) };
 }
 function skinSet(sk, k, col) { sk.px[k] = col; sk.g.fillStyle = hex(col); sk.g.fillRect(k % SKIN, (k / SKIN) | 0, 1, 1); sk.t.needsUpdate = true; }
 function skinFill(sk, part, col) {
   const a = part < 0 ? 0 : part * CELL * SKIN, b = part < 0 ? SKIN_PX : a + CELL * SKIN;
-  sk.px.fill(col, a, b); sk.g.fillStyle = hex(col); sk.g.fillRect(0, part < 0 ? 0 : part * CELL, SKIN, part < 0 ? SKIN : CELL); sk.t.needsUpdate = true;
+  sk.px.fill(col, a, b); sk.g.fillStyle = hex(col); sk.g.fillRect(0, part < 0 ? 0 : part * CELL, SKIN, part < 0 ? SKIN_H : CELL); sk.t.needsUpdate = true;
 }
 function skinTo64(sk) {
   const u = new Uint8Array(SKIN_PX * 3);
@@ -457,7 +457,7 @@ function skinTo64(sk) {
 function skinFrom64(sk, str) {
   let s; try { s = atob(str); } catch (e) { return; }
   if (s.length !== SKIN_PX * 3) return;
-  const img = sk.g.createImageData(SKIN, SKIN);
+  const img = sk.g.createImageData(SKIN, SKIN_H);
   for (let k = 0; k < SKIN_PX; k++) {
     const r = s.charCodeAt(k * 3), g = s.charCodeAt(k * 3 + 1), b = s.charCodeAt(k * 3 + 2);
     sk.px[k] = (r << 16) | (g << 8) | b; img.data[k * 4] = r; img.data[k * 4 + 1] = g; img.data[k * 4 + 2] = b; img.data[k * 4 + 3] = 255;
@@ -476,7 +476,7 @@ const seekMat = new THREE.MeshLambertMaterial({ map: seekSkin.t });
 const gunM = new THREE.MeshLambertMaterial({ color: 0x3b3f4a }), gunM2 = new THREE.MeshLambertMaterial({ color: 0xd9dde3 }), gunM3 = new THREE.MeshLambertMaterial({ color: 0x4fb3e8 });
 const eyeM = new THREE.MeshBasicMaterial({ color: 0x1b1840 }), hornM = new THREE.MeshLambertMaterial({ color: 0xfff1c9 });
 const FLAT = 0.13;   // 몸 두께 비율 (종이 인형)
-// 둥근 피규어: 부위마다 몸 그림의 한 줄(가로 60칸이 몸을 한 바퀴 감쌈)을 써요
+// 둥근 피규어: 부위마다 몸 그림의 한 줄(가로 96칸이 몸을 한 바퀴 감쌈)을 써요
 function wrapUV(g, part, va = 0, vb = 1) {
   g.rotateY(Math.PI);   // 이음매를 등 쪽으로
   const uv = g.attributes.uv;
@@ -653,7 +653,7 @@ function onCaught(id, by) {
   const p = S.players.get(id);
   const ch = chars.get(id);
   if (ch) { pops.push({ ch, t: 0 }); v3.copy(ch.g.position); v3.y += 1; for (let i = 0; i < 3; i++) setTimeout(() => ring(v3.clone(), SPLAT_C[(i * 2) % 6]), i * 90); }
-  if (id === S.me) { me.pose = 0; toast('들켰어요!', '이제 구경해요'); SFX.miss(); }
+  if (id === S.me) { me.pose = 0; me.snap = null; pitch = 0.05; toast('들켰어요!', TOUCH ? '이제 같이 술래예요' : '이제 같이 술래예요 · 화면을 클릭하면 조준 시작'); SFX.miss(); }
   else if (by === S.me) { toast((p ? p.name : '') + ' 찾았다!'); SFX.catch(); }
   else SFX.catch();
 }
@@ -706,7 +706,7 @@ function updateUI() {
   updateFig();
 }
 function updateFig() {
-  [...$('fig').children].forEach((b, i) => b.style.background = hex(mySkin.px[(i * CELL + 5) * SKIN + SKIN / 2]));
+  [...$('fig').children].forEach((b, i) => b.style.background = hex(mySkin.px[(i * CELL + CELL / 2) * SKIN + SKIN / 2]));
   $('cur').style.background = hex(S.cur);
   $('recent').innerHTML = '';
   S.recent.forEach(c => { const s = document.createElement('span'); s.style.background = hex(c); s.onclick = () => setCur(c, false); $('recent').appendChild(s); });
@@ -778,12 +778,29 @@ function flushPx() {
   if (d.length) send({ t: 'px', d });
   pend.clear();
 }
+// 붓 크기는 몸 위에서의 실제 크기(미터)로 정해요. 부위마다 칸 크기가 달라도 같은 크기의 동그라미가 찍혀요
+const BRUSH_R = [0, 0.012, 0.032, 0.065];
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+function texelSize(hit) {   // 맞은 자리에서 그림 한 칸의 가로·세로 길이(미터)
+  const geo = hit.object.geometry, P = geo.attributes.position, U = geo.attributes.uv, f = hit.face, m = hit.object.matrixWorld;
+  _a.fromBufferAttribute(P, f.a).applyMatrix4(m); _b.fromBufferAttribute(P, f.b).applyMatrix4(m); _c.fromBufferAttribute(P, f.c).applyMatrix4(m);
+  _b.sub(_a); _c.sub(_a);
+  const u1 = (U.getX(f.b) - U.getX(f.a)) * SKIN, v1 = (U.getY(f.b) - U.getY(f.a)) * SKIN_H;
+  const u2 = (U.getX(f.c) - U.getX(f.a)) * SKIN, v2 = (U.getY(f.c) - U.getY(f.a)) * SKIN_H;
+  const det = u1 * v2 - u2 * v1;
+  if (Math.abs(det) < 1e-9) return [0.015, 0.02];
+  const su = _a.copy(_b).multiplyScalar(v2).addScaledVector(_c, -v1).length() / Math.abs(det);
+  const sv = _a.copy(_c).multiplyScalar(u1).addScaledVector(_b, -u2).length() / Math.abs(det);
+  return [Math.max(su, 1e-4), Math.max(sv, 1e-4)];
+}
 function brushAt(hit) {
-  const x = Math.min(SKIN - 1, Math.floor(hit.uv.x * SKIN)), y = Math.min(SKIN - 1, Math.floor((1 - hit.uv.y) * SKIN));
-  const cy = Math.floor(y / CELL) * CELL, b = S.brush, o = (b - 1) >> 1;
+  const x = Math.min(SKIN - 1, Math.floor(hit.uv.x * SKIN)), y = Math.min(SKIN_H - 1, Math.floor((1 - hit.uv.y) * SKIN_H));
+  const cy = Math.floor(y / CELL) * CELL, r = BRUSH_R[S.brush], [su, sv] = texelSize(hit);
+  const hx = Math.min(SKIN >> 1, Math.floor(r / su)), hy = Math.min(CELL, Math.floor(r / sv));
   let any = false;
-  for (let j = 0; j < b; j++) for (let i = 0; i < b; i++) {
-    const px = (x - o + i + SKIN) % SKIN, py = y - o + j;
+  for (let j = -hy; j <= hy; j++) for (let i = -hx; i <= hx; i++) {
+    if ((i || j) && (i * su) ** 2 + (j * sv) ** 2 > r * r) continue;
+    const px = (x + i + SKIN) % SKIN, py = y + j;
     if (py < cy || py >= cy + CELL) continue;
     const k = py * SKIN + px;
     if (mySkin.px[k] !== S.cur) { skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; }
@@ -949,7 +966,11 @@ canvas.addEventListener('pointermove', e => {
     const [a, b] = [...drags.values()], L = Math.hypot(a.x - b.x, a.y - b.y);
     if (pinch) camDist = Math.max(2, Math.min(9, camDist * pinch / L)); pinch = L; return;
   }
-  if (d.paint) { const h = hitMine(e.clientX, e.clientY); if (h) brushAt(h); return; }
+  if (d.paint) {   // 빨리 그어도 선이 끊기지 않게 사이사이를 채움
+    const n = Math.max(1, Math.min(30, Math.ceil(Math.hypot(dx, dy) / 2)));
+    for (let i = 1; i <= n; i++) { const h = hitMine(e.clientX - dx * (1 - i / n), e.clientY - dy * (1 - i / n)); if (h) brushAt(h); }
+    return;
+  }
   if (d.moved > 6) { yaw -= dx * 0.006; pitch = Math.max(fpv() ? -1.25 : -0.35, Math.min(1.2, pitch + dy * 0.005)); }
 });
 const up = e => {
