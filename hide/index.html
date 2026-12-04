@@ -521,7 +521,7 @@ function colorAt(hit) {
   if (Array.isArray(m)) m = m[hit.face.materialIndex];
   if (m.map && m.map.image && hit.uv) {
     const t = m.map, uv = hit.uv.clone(); t.updateMatrix(); t.transformUv(uv);
-    const c = t.image, x = Math.min(c.width - 1, Math.max(0, Math.floor(uv.x * c.width))), y = Math.min(c.height - 1, Math.max(0, Math.floor((1 - uv.y) * c.height)));
+    const c = t.image, x = Math.min(c.width - 1, Math.max(0, Math.floor(uv.x * c.width))), y = Math.min(c.height - 1, Math.max(0, Math.floor(uv.y * c.height)));   // transformUv 가 위아래 뒤집기까지 이미 해 줌
     const d = c.getContext('2d', { willReadFrequently: true }).getImageData(x, y, 1, 1).data;
     return (d[0] << 16) | (d[1] << 8) | d[2];
   }
