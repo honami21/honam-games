@@ -117,7 +117,7 @@
   #jumpBtn { position:fixed; right:24px; bottom:30px; z-index:13; width:66px; height:66px; border-radius:50%; border:3px solid var(--ink); background:rgba(255,246,236,.92); display:flex; align-items:center; justify-content:center; touch-action:none; }
   #catchBtn { position:fixed; right:22px; bottom:108px; z-index:13; width:96px; height:96px; border-radius:50%; border:3px solid var(--ink); background:var(--coral); color:#fff; font-size:22px; touch-action:none; }
   #catchBtn:active { transform:scale(.93); }
-  #aim { position:fixed; left:50%; top:38%; width:30px; height:30px; margin:-15px 0 0 -15px; z-index:12; pointer-events:none; border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); }
+  #aim { position:fixed; left:50%; top:50%; width:30px; height:30px; margin:-15px 0 0 -15px; z-index:12; pointer-events:none; border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); }
   #aim::after { content:''; position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px var(--ink); }
   #jumpBtn svg { width:30px; height:30px; fill:none; stroke:var(--ink); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
 
@@ -623,7 +623,7 @@ function onPhase(prev) {
   $('resultModal').classList.add('hidden');
   if (S.phase === 'hide') {
     me.pose = 0;
-    if (S.role === 'seek') { place(0, 0, 0); yaw = Math.PI; KBGM.full(); }
+    if (S.role === 'seek') { place(0, 0, 0); yaw = Math.PI; pitch = 0.05; KBGM.full(); }
     else if (S.role === 'hide') {
       const k = [...S.players.keys()].indexOf(S.me) + S.round * 5, s = SPOTS[k % SPOTS.length];
       place(s[0] + Math.random() - .5, 0, s[1] + Math.random() - .5);
@@ -848,7 +848,7 @@ function addBall(a, b, c, n) {
 }
 function muzzle(pos, r, out) { return out.set(pos.x + Math.sin(r) * 0.75 + Math.cos(r) * 0.4, pos.y + 1.2 * SEEK_SCALE, pos.z + Math.cos(r) * 0.75 - Math.sin(r) * 0.4); }
 const tmpN = new THREE.Vector3(), tmpA = new THREE.Vector3();
-const AIM_Y = 0.38;   // 조준점 높이 (화면 위에서 38%)
+const AIM_Y = 0.5;    // 조준점 높이 (술래는 1인칭이라 화면 한가운데)
 function shoot() {
   const now = performance.now(); if (now < me.shotAt || S.role !== 'seek' || S.phase !== 'seek') return;
   me.shotAt = now + 550;
@@ -859,8 +859,9 @@ function shoot() {
   const hit = ray.intersectObjects(targets, false)[0];
   const c = SPLAT_C[Math.floor(Math.random() * SPLAT_C.length)];
   me.r = yaw + Math.PI;                       // 쏘는 쪽을 바라봄
+  camera.updateMatrixWorld();
   const mine = chars.get(S.me); if (mine) mine.recoil = 1;
-  muzzle(me.pos, me.r, tmpA);
+  if (fpv()) { viewKick = 1; tmpA.set(gunX(), -0.25, -1.0).applyMatrix4(camera.matrixWorld); } else muzzle(me.pos, me.r, tmpA);
   tone(700, 140, .13, .2, 0, 'triangle'); tone(180, 60, .1, .12, 0, 'square');
   if (!hit) { addBall(tmpA, ray.ray.at(60, new THREE.Vector3()), c, null); return; }
   const owner = [...chars].find(([id, ch]) => ch.parts.includes(hit.object));
@@ -928,7 +929,7 @@ canvas.addEventListener('pointermove', e => {
     if (pinch) camDist = Math.max(2, Math.min(9, camDist * pinch / L)); pinch = L; return;
   }
   if (d.paint) { const h = hitMine(e.clientX, e.clientY); if (h) brushAt(h); return; }
-  if (d.moved > 6) { yaw -= dx * 0.006; pitch = Math.max(-0.35, Math.min(1.2, pitch + dy * 0.005)); }
+  if (d.moved > 6) { yaw -= dx * 0.006; pitch = Math.max(fpv() ? -1.25 : -0.35, Math.min(1.2, pitch + dy * 0.005)); }
 });
 const up = e => {
   const d = drags.get(e.pointerId); drags.delete(e.pointerId); pinch = 0; if (!d) return;
@@ -1010,6 +1011,20 @@ function step(dt) {
 
 // ===== 그리기 =====
 const camT = new THREE.Vector3(), camP = new THREE.Vector3(), camRay = new THREE.Raycaster();
+// 술래 1인칭: 숨는 시간(눈 가림)과 찾는 시간 동안
+const fpv = () => S.role === 'seek' && (S.phase === 'seek' || S.phase === 'hide');
+// 1인칭에서 화면 오른쪽 아래에 보이는 내 총
+const viewGun = new THREE.Group(); let viewKick = 0, bob = 0;
+const gunX = () => Math.min(0.3, 0.19 * camera.aspect + 0.02);   // 세로 화면에서도 총이 화면 안에 보이게
+{
+  const add = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; viewGun.add(o); };
+  add(new THREE.BoxGeometry(0.1, 0.13, 0.42), gunM, 0, 0, 0);
+  add(new THREE.CylinderGeometry(0.035, 0.045, 0.24, 10), gunM2, 0, 0.01, -0.32, Math.PI / 2);
+  add(new THREE.SphereGeometry(0.09, 12, 10), gunM3, 0, 0.12, 0.02);
+  add(new THREE.BoxGeometry(0.07, 0.16, 0.08), gunM, 0, -0.13, 0.12);
+  add(new THREE.SphereGeometry(0.085, 10, 8), seekMat, 0, -0.2, 0.14);   // 총을 쥔 손
+  viewGun.scale.setScalar(0.6); viewGun.visible = false; camera.add(viewGun); scene.add(camera);
+}
 const hidden = new Set(), solids = statics.filter(m => !(m.geometry instanceof THREE.PlaneGeometry));   // 바닥은 숨기지 않음
 function animChar(ch, moving, dt, still, pose) {
   ch.walk = moving ? ch.walk + dt * 11 : ch.walk * Math.max(0, 1 - dt * 10);
@@ -1035,7 +1050,8 @@ function frame(now) {
   // 내 캐릭터
   const mineCh = chars.get(S.me);
   if (mineCh) {
-    mineCh.g.visible = S.role !== 'watch';
+    mineCh.g.visible = S.role !== 'watch' && !fpv();   // 1인칭일 땐 내 몸을 안 그림
+    if (fpv()) me.r = yaw + Math.PI;                        // 몸은 늘 보는 쪽을 향함
     mineCh.g.position.copy(me.pos); mineCh.g.rotation.y = me.r;
     animChar(mineCh, me.moving && me.ground, dt, me.stillT, S.role === 'hide' ? me.pose : 0);
     mineCh.tag.visible = false;
@@ -1074,6 +1090,16 @@ function frame(now) {
     camT.set(me.pos.x, me.pos.y + (1.45 - low) * tall, me.pos.z);
     const cp = Math.cos(pitch);
     v3.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+    viewGun.visible = fpv();
+    if (fpv()) {
+      // 술래는 1인칭: 눈높이에서 보는 방향 그대로, 총도 같은 방향
+      camP.set(me.pos.x, me.pos.y + 1.55 * SEEK_SCALE, me.pos.z);
+      camera.position.copy(camP); camera.lookAt(camT.copy(camP).sub(v3));
+      viewKick *= Math.exp(-dt * 10);
+      viewGun.position.set(gunX(), -0.27 + Math.sin(bob) * 0.012, -0.62 + viewKick * 0.14); viewGun.rotation.x = viewKick * 0.35;
+      if (me.moving && me.ground) bob += dt * 11;
+      for (const m of hidden) m.visible = true; hidden.clear();
+    } else {
     let dist = camDist;
     camRay.set(camT, v3); camRay.far = camDist;
     const h = camRay.intersectObjects(statics, false)[0];
@@ -1093,7 +1119,9 @@ function frame(now) {
       }
       for (const m of hidden) m.visible = false;
     }
+    }
   } else {
+    viewGun.visible = false;
     for (const m of hidden) m.visible = true; hidden.clear();
     intro += dt * 0.08;
     camera.position.set(Math.sin(intro) * 20, 13, Math.cos(intro) * 20); camera.lookAt(0, 0, 0);
