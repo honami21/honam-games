@@ -241,7 +241,7 @@ export class HideRoom {
     }
     if (changed) { this.checkEnd(); this.sendFull(); }
     const snap = [];
-    for (const p of this.players.values()) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.m, p.o]);
+    for (const p of this.players.values()) snap.push([p.id, +p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +p.r.toFixed(3), p.m, p.o]);
     this.all({ t: 's', p: snap });
   }
 }

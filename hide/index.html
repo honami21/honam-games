@@ -475,7 +475,8 @@ const seekMat = new THREE.MeshLambertMaterial({ map: seekSkin.t });
 // ===== 캐릭터 (상자 모양) =====
 const gunM = new THREE.MeshLambertMaterial({ color: 0x3b3f4a }), gunM2 = new THREE.MeshLambertMaterial({ color: 0xd9dde3 }), gunM3 = new THREE.MeshLambertMaterial({ color: 0x4fb3e8 });
 const eyeM = new THREE.MeshBasicMaterial({ color: 0x1b1840 }), hornM = new THREE.MeshLambertMaterial({ color: 0xfff1c9 });
-const FLAT = 0.13;   // 몸 두께 비율 (종이 인형)
+const FLAT = 0.06;   // 몸 두께 비율 (종이 인형)
+const THIN = 0.26 * FLAT + 0.003;   // 벽·바닥에 붙을 때 띄우는 거리 (가장 두꺼운 머리 두께의 절반)
 // 둥근 피규어: 부위마다 몸 그림의 한 줄(가로 96칸이 몸을 한 바퀴 감쌈)을 써요
 function wrapUV(g, part, va = 0, vb = 1) {
   g.rotateY(Math.PI);   // 이음매를 등 쪽으로
@@ -828,8 +829,8 @@ const POSE = [
   [0, 0, 0, 0, 2.2, 0, 0, 0, 0.5, 0],              // 2 별
   [0, 0, 0, 0, 1.45, 0, 1.5, 0, 0.04, 0],          // 3 손 들기
   [0, 0, 0, 0, 2.55, 0, 1.0, 0, 0.04, 0],          // 4 머리 위 동그라미
-  [0.04, -1.5708, 0, 0, 0.12, 0, 0, 0, 0.04, 0],   // 5 바닥에 눕기
-  [0.04, -1.5708, 0, 0, 2.2, 0, 0, 0, 0.5, 0],     // 6 바닥에 별
+  [THIN, -1.5708, 0, 0, 0.12, 0, 0, 0, 0.04, 0],   // 5 바닥에 눕기
+  [THIN, -1.5708, 0, 0, 2.2, 0, 0, 0, 0.5, 0],     // 6 바닥에 별
 ];
 const POSES = POSE.length;
 function nextPose() { if (!canPaint() || S.phase === 'seek') return; me.pose = (me.pose + 1) % POSES; SFX.pick(); }
@@ -1036,7 +1037,7 @@ function snapWall() {
       if (ok && d >= -0.05 && d < 0.6 && (!best || d < best[0])) best = [d, nx, nz, c];
   }
   if (!best) return;
-  const [, nx, nz, c] = best, off = 0.06;
+  const [, nx, nz, c] = best, off = THIN;
   if (nx) p.x = (nx < 0 ? c.x0 : c.x1) + nx * off; else p.z = (nz < 0 ? c.z0 : c.z1) + nz * off;
   me.r = Math.atan2(nx, nz); me.snap = true;
 }
@@ -1202,7 +1203,7 @@ function frame(now) {
       sendT = 0;
       const m = me.moving || !me.ground ? 1 : (me.stillT < 0.8 ? 1 : 0), o = S.role === 'hide' ? me.pose : 0;
       const s = [me.pos.x.toFixed(2), me.pos.y.toFixed(2), me.pos.z.toFixed(2), me.r.toFixed(2), m, o].join();
-      if (s !== me.last || now - me.sent > 1000) { me.last = s; me.sent = now; send({ t: 'p', x: +me.pos.x.toFixed(2), y: +me.pos.y.toFixed(2), z: +me.pos.z.toFixed(2), r: +me.r.toFixed(2), m, o }); }
+      if (s !== me.last || now - me.sent > 1000) { me.last = s; me.sent = now; send({ t: 'p', x: +me.pos.x.toFixed(3), y: +me.pos.y.toFixed(3), z: +me.pos.z.toFixed(3), r: +me.r.toFixed(3), m, o }); }
     }
   }
   renderer.render(scene, camera);
