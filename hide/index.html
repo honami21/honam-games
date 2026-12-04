@@ -79,6 +79,8 @@
   .pill { background:rgba(255,246,236,.95); border:2.5px solid var(--ink); border-radius:20px; padding:4px 14px; font-size:18px; white-space:nowrap; }
   .pill b { color:var(--coral-d); font-weight:normal; }
   #roleTag.seek { background:var(--ink); color:var(--sun); }
+  #missTag i { display:inline-block; width:12px; height:12px; border-radius:50%; border:2px solid var(--ink); margin-left:4px; vertical-align:-1px; background:#fff; }
+  #missTag i.on { background:var(--coral); }
   #toast { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9); z-index:30; background:var(--cream); border:3px solid var(--ink); border-radius:20px;
     padding:10px 22px; font-size:22px; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .25s, transform .25s; text-align:center; }
   #toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
@@ -181,7 +183,7 @@
 })();
 </script>
 
-<div id="hud" class="hidden"><span class="pill" id="roleTag"></span><span class="pill" id="timeTag"></span><span class="pill" id="leftTag"></span></div>
+<div id="hud" class="hidden"><span class="pill" id="roleTag"></span><span class="pill" id="timeTag"></span><span class="pill" id="leftTag"></span><span class="pill hidden" id="missTag"></span></div>
 <div id="toast"></div>
 
 <!-- 대기실 -->
@@ -473,6 +475,7 @@ const seekMat = new THREE.MeshLambertMaterial({ map: seekSkin.t });
 // ===== 캐릭터 (상자 모양) =====
 const gunM = new THREE.MeshLambertMaterial({ color: 0x3b3f4a }), gunM2 = new THREE.MeshLambertMaterial({ color: 0xd9dde3 }), gunM3 = new THREE.MeshLambertMaterial({ color: 0x4fb3e8 });
 const eyeM = new THREE.MeshBasicMaterial({ color: 0x1b1840 }), hornM = new THREE.MeshLambertMaterial({ color: 0xfff1c9 });
+const FLAT = 0.13;   // 몸 두께 비율 (종이 인형)
 // 둥근 피규어: 부위마다 몸 그림의 한 줄(가로 60칸이 몸을 한 바퀴 감쌈)을 써요
 function wrapUV(g, part, va = 0, vb = 1) {
   g.rotateY(Math.PI);   // 이음매를 등 쪽으로
@@ -483,6 +486,7 @@ function wrapUV(g, part, va = 0, vb = 1) {
 function makeChar(id) {
   const g = new THREE.Group(), inner = new THREE.Group(), spine = new THREE.Group(), parts = [];
   g.add(inner); spine.position.y = 0.64; inner.add(spine);
+  inner.scale.z = FLAT;   // 종이 인형처럼 납작하게
   const skin = skinFor(id), mat = new THREE.MeshLambertMaterial({ map: skin.t });
   const add = (geo, part, parent, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.part = part; parent.add(m); parts.push(m); return m; };
   const pivot = (parent, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); parent.add(p); return p; };
@@ -585,6 +589,7 @@ function onMsg(m) {
   else if (m.t === 'w') onWhistle(m.id);
   else if (m.t === 'shot') onShot(m);
   else if (m.t === 'caught') onCaught(m.id, m.by);
+  else if (m.t === 'miss') { const p = S.players.get(m.id); if (p) p.miss = m.n; if (m.id === S.me) { toast('빗나갔어요!', m.n >= 3 ? '기회를 다 썼어요' : '남은 기회 ' + (3 - m.n) + '번'); SFX.miss(); } updateUI(); }
 }
 
 function onRoom(m) {
@@ -621,6 +626,7 @@ function onSnap(list) {
 const SPOTS = [[-15, -15], [15, -15], [-15, 0], [15, 0], [-15, 15], [5, 14], [10, -5], [-10, 3], [-3, -12], [3, -12], [12, 8], [-8, 12]];
 function onPhase(prev) {
   $('resultModal').classList.add('hidden');
+  if (S.phase !== 'seek' && document.pointerLockElement) document.exitPointerLock();
   if (S.phase === 'hide') {
     me.pose = 0;
     if (S.role === 'seek') { place(0, 0, 0); yaw = Math.PI; pitch = 0.05; KBGM.full(); }
@@ -632,7 +638,7 @@ function onPhase(prev) {
     }
     SFX.bell();
   } else if (S.phase === 'seek') {
-    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '가운데 동그라미를 맞추고 쏘기 버튼' : '가운데 동그라미를 맞추고 클릭 (F 키도 돼요)') : '');
+    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '신중하게! 3번 틀리면 끝나요' : '화면을 클릭하면 조준 시작 · 3번 틀리면 끝나요') : S.role === 'hide' ? '이제 움직일 수 없어요' : '');
     SFX.bell();
   } else if (S.phase === 'end') {
     showResult(); KBGM.calm(); KBGM.jingle();
@@ -647,7 +653,7 @@ function onCaught(id, by) {
   const p = S.players.get(id);
   const ch = chars.get(id);
   if (ch) { pops.push({ ch, t: 0 }); v3.copy(ch.g.position); v3.y += 1; for (let i = 0; i < 3; i++) setTimeout(() => ring(v3.clone(), SPLAT_C[(i * 2) % 6]), i * 90); }
-  if (id === S.me) { me.pose = 0; toast('들켰어요!', '이제 술래 편이 되어 같이 찾아요'); SFX.miss(); }
+  if (id === S.me) { me.pose = 0; toast('들켰어요!', '이제 구경해요'); SFX.miss(); }
   else if (by === S.me) { toast((p ? p.name : '') + ' 찾았다!'); SFX.catch(); }
   else SFX.catch();
 }
@@ -692,6 +698,11 @@ function updateUI() {
   $('roleTag').classList.toggle('seek', S.role === 'seek');
   const left = [...S.players.values()].filter(p => p.role === 'hide' && !p.found).length;
   $('leftTag').innerHTML = '남은 사람 <b>' + left + '</b>';
+  // 술래의 남은 기회 (틀릴 때마다 하나씩 꺼짐)
+  const sk = [...S.players.values()].filter(p => p.role === 'seek');
+  const mineS = S.role === 'seek' ? S.players.get(S.me) : sk[0];
+  $('missTag').classList.toggle('hidden', !mineS || S.phase !== 'seek');
+  if (mineS) $('missTag').innerHTML = '기회 ' + [0, 1, 2].map(i => '<i class="' + (i < 3 - (mineS.miss || 0) ? 'on' : '') + '"></i>').join('');
   updateFig();
 }
 function updateFig() {
@@ -708,6 +719,7 @@ function showResult() {
   $('resTitle').textContent = r.win === 'seek' ? '술래 팀 승리!' : '숨는 팀 승리!';
   const body = $('resBody'); body.innerHTML = '';
   const line = (title, names) => { const p = document.createElement('p'); p.textContent = title; body.appendChild(p); const d = document.createElement('div'); d.className = 'names'; names.forEach(n => { const s = document.createElement('span'); s.className = 'chip'; s.textContent = n; d.appendChild(s); }); body.appendChild(d); };
+  if (r.why === 'miss') line('술래가 3번 틀렸어요', []);
   if (left.length) line('끝까지 숨은 친구', left.map(p => p.name));
   else line('모두 찾았어요', []);
   const found = [...S.players.values()].filter(p => p.found);
@@ -792,20 +804,18 @@ $('whBtn').onclick = () => whistle();
 ['paint', 'lobby', 'joy', 'jumpBtn', 'catchBtn'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
 // ===== 포즈 · 휘파람 =====
-// 포즈: [몸 높이, 몸 눕힘, 허리 숙임, 어깨 앞뒤, 어깨 벌림, 팔꿈치 앞뒤, 팔꿈치 벌림, 다리 앞뒤, 다리 벌림, 무릎]
+// 포즈 (모두 종이처럼 납작한 자세): [몸 높이, 몸 눕힘, 허리, 어깨 앞뒤, 어깨 벌림, 팔꿈치 앞뒤, 팔꿈치 벌림, 다리 앞뒤, 다리 벌림, 무릎]
 const POSE = [
-  [0, 0, 0, 0, 0.12, 0, 0, 0, 0.04, 0],                    // 0 서기
-  [0, 0, 0, 0, 2.2, 0, 0, 0, 0.5, 0],                      // 1 별
-  [0, 0, 0, 0, 1.45, 0, 1.5, 0, 0.04, 0],                  // 2 손 들기
-  [0, 0, 0, 0, 2.55, 0, 1.0, 0, 0.04, 0],                  // 3 머리 위 동그라미
-  [-0.03, 0, 1.15, -1.3, 0.1, -0.5, 0, 0, 0.04, 0.15],     // 4 숙이기
-  [-0.36, 0, 0, 0, 0.14, 0, 0, 0, 0.1, 2.5],               // 5 무릎 꿇기
-  [0.22, -1.5708, 0, 0, 0.14, 0, 0, 0, 0.04, 0],           // 6 눕기
-  [-0.5, 0, 1.45, -0.6, 0.1, -2.2, 0, -2.4, 0.06, 2.5],    // 7 웅크리기
-  [-0.3, 0, 0.35, -1.0, 0.1, -2.0, 0, -1.9, 0.06, 2.4],    // 8 쪼그려 안기
+  [0, 0, 0, 0, 0.12, 0, 0, 0, 0.04, 0],            // 0 서기
+  [0, 0, 0, 0, 1.5, 0, 0, 0, 0.04, 0],             // 1 팔 벌리기
+  [0, 0, 0, 0, 2.2, 0, 0, 0, 0.5, 0],              // 2 별
+  [0, 0, 0, 0, 1.45, 0, 1.5, 0, 0.04, 0],          // 3 손 들기
+  [0, 0, 0, 0, 2.55, 0, 1.0, 0, 0.04, 0],          // 4 머리 위 동그라미
+  [0.04, -1.5708, 0, 0, 0.12, 0, 0, 0, 0.04, 0],   // 5 바닥에 눕기
+  [0.04, -1.5708, 0, 0, 2.2, 0, 0, 0, 0.5, 0],     // 6 바닥에 별
 ];
 const POSES = POSE.length;
-function nextPose() { if (!canPaint()) return; me.pose = (me.pose + 1) % POSES; SFX.pick(); }
+function nextPose() { if (!canPaint() || S.phase === 'seek') return; me.pose = (me.pose + 1) % POSES; SFX.pick(); }
 function whistle() {
   if (!canPaint() || performance.now() < me.wAt) return;
   me.wAt = performance.now() + 2200; send({ t: 'w' });
@@ -851,7 +861,8 @@ const tmpN = new THREE.Vector3(), tmpA = new THREE.Vector3();
 const AIM_Y = 0.5;    // 조준점 높이 (술래는 1인칭이라 화면 한가운데)
 function shoot() {
   const now = performance.now(); if (now < me.shotAt || S.role !== 'seek' || S.phase !== 'seek') return;
-  me.shotAt = now + 550;
+  const mine0 = S.players.get(S.me); if (mine0 && mine0.miss >= 3) { toast('기회를 다 썼어요'); return; }
+  me.shotAt = now + 800;
   ndc.set(0, 1 - AIM_Y * 2);
   ray.setFromCamera(ndc, camera); ray.far = 80;
   const targets = statics.slice();
@@ -914,8 +925,18 @@ function hitMine(x, y) {
   ray.setFromCamera(ndc, camera); ray.far = 30;
   return ray.intersectObjects(ch.parts, false)[0] || null;
 }
+const locked = () => document.pointerLockElement === canvas;
+const wantLock = () => !TOUCH && S.role === 'seek' && S.phase === 'seek';
+document.addEventListener('mousemove', e => {
+  if (!locked()) return;
+  yaw -= e.movementX * 0.0024; pitch = Math.max(-1.25, Math.min(1.2, pitch + e.movementY * 0.0024));
+});
+canvas.addEventListener('mousedown', e => { if (locked() && e.button === 0) shoot(); });   // 잠긴 상태에서 클릭 = 쏘기
+document.addEventListener('pointerlockchange', () => { if (!locked() && wantLock()) toast('화면을 클릭하면 다시 조준해요'); });
 const drags = new Map(); let pinch = 0;
 canvas.addEventListener('pointerdown', e => {
+  if (locked()) return;
+  if (wantLock()) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} return; }
   const d = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, paint: false };
   drags.set(e.pointerId, d); canvas.setPointerCapture(e.pointerId); pinch = 0;
   if (drags.size === 1) { const h = hitMine(e.clientX, e.clientY); if (h) { d.paint = true; if (brushAt(h)) SFX.tick(); } }
@@ -944,7 +965,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 $('catchBtn').addEventListener('pointerdown', e => { e.preventDefault(); shoot(); });
 function tap(x, y) {
   if (!S.me || S.phase === 'end') return;
-  if (S.role === 'seek') { if (!TOUCH) shoot(); return; }
+  if (S.role === 'seek') return;
   if (!canPaint()) return;
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera); ray.far = 80;
@@ -964,7 +985,7 @@ function ring(p, color = 0xffffff) {
 
 // ===== 움직임 =====
 const R = 0.32, HGT = 1.8, STEP = 0.5;
-function canMove() { return S.me && !(S.phase === 'hide' && S.role === 'seek') && S.phase !== 'end'; }
+function canMove() { return S.me && !(S.phase === 'hide' && S.role === 'seek') && !(S.phase === 'seek' && S.role === 'hide') && S.phase !== 'end'; }
 function groundAt(x, z, y) {
   let g = 0;
   for (const c of colliders) if (x > c.x0 - R * .7 && x < c.x1 + R * .7 && z > c.z0 - R * .7 && z < c.z1 + R * .7 && c.y1 <= y + STEP && c.y1 > g) g = c.y1;
@@ -984,6 +1005,20 @@ function push(p) {
   }
   const lim = HALF - 0.3 - R; p.x = Math.max(-lim, Math.min(lim, p.x)); p.z = Math.max(-lim, Math.min(lim, p.z));
 }
+// 멈췄을 때 가까운 벽이 있으면 종이처럼 등을 대고 착 붙어요
+function snapWall() {
+  const p = me.pos; let best = null;
+  for (const c of colliders) {
+    if (c.y1 <= p.y + STEP || c.y0 >= p.y + 1.2) continue;
+    const inZ = p.z > c.z0 - 0.05 && p.z < c.z1 + 0.05, inX = p.x > c.x0 - 0.05 && p.x < c.x1 + 0.05;
+    for (const [ok, d, nx, nz] of [[inZ, c.x0 - p.x, -1, 0], [inZ, p.x - c.x1, 1, 0], [inX, c.z0 - p.z, 0, -1], [inX, p.z - c.z1, 0, 1]])
+      if (ok && d >= -0.05 && d < 0.6 && (!best || d < best[0])) best = [d, nx, nz, c];
+  }
+  if (!best) return;
+  const [, nx, nz, c] = best, off = 0.06;
+  if (nx) p.x = (nx < 0 ? c.x0 : c.x1) + nx * off; else p.z = (nz < 0 ? c.z0 : c.z1) + nz * off;
+  me.r = Math.atan2(nx, nz); me.snap = true;
+}
 const v3 = new THREE.Vector3();
 function step(dt) {
   let ix = 0, iz = 0;
@@ -1000,7 +1035,10 @@ function step(dt) {
   me.moving = L > 0.15;
   if (me.moving) { const tr = Math.atan2(mx, mz); let d = tr - me.r; d = Math.atan2(Math.sin(d), Math.cos(d)); me.r += d * Math.min(1, dt * 12); }
   me.pos.x += mx * dt; me.pos.z += mz * dt;
-  push(me.pos);
+  if (me.moving) me.snap = false;
+  else if (me.wasMoving && S.role === 'hide' && me.ground) snapWall();
+  me.wasMoving = me.moving;
+  if (!me.snap) push(me.pos);
   me.vy -= 18 * dt; me.pos.y += me.vy * dt;
   const g = groundAt(me.pos.x, me.pos.z, me.pos.y);
   if (me.pos.y <= g) { me.pos.y = g; me.vy = 0; me.ground = true; } else me.ground = false;

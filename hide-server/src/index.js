@@ -25,6 +25,7 @@ const END_SEC = 10;           // 결과 보여 주는 시간
 const SHOT_DIST = 70;         // 페인트 총이 닿는 거리 (m)
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const PARTS = 6;
+const MAX_MISS = 3;           // 술래가 이만큼 틀리면 더 못 쏨 (모든 술래가 그러면 숨는 팀 승리)
 const SKIN = 60;              // 몸 그림: 가로세로 60칸 (부위 6줄 x 면 6칸, 한 면 10x10)
 const CELL = 10;
 const SKIN_PX = SKIN * SKIN;
@@ -69,7 +70,7 @@ export class HideRoom {
     for (const p of this.players.values()) if (p.ws && p !== except) { try { p.ws.send(s); } catch (e) {} }
   }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws }; }
+  pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws, miss: p.miss || 0 }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), seekers: this.seekers,
       round: this.round, result: this.result, players: [...this.players.values()].map(p => this.pick(p)) };
@@ -112,11 +113,16 @@ export class HideRoom {
         this.all({ t: 'w', id: me.id });
         break;
       case 'shot': {                            // 술래의 페인트 총
-        if (me.role !== 'seek' || this.phase !== 'seek') return;
+        if (me.role !== 'seek' || this.phase !== 'seek' || (me.miss || 0) >= MAX_MISS) return;
         if (Date.now() - (me.sAt || 0) < 400) return;
         me.sAt = Date.now();
         this.all({ t: 'shot', by: me.id, x: num(m.x, 200), y: num(m.y, 50), z: num(m.z, 200), nx: num(m.nx, 1), ny: num(m.ny, 1), nz: num(m.nz, 1), c: (m.c >>> 0) & 0xffffff }, me);
-        if (m.id) this.tryCatch(me, this.players.get(String(m.id)));
+        if (!(m.id && this.tryCatch(me, this.players.get(String(m.id))))) {   // 빗나감
+          me.miss = (me.miss || 0) + 1;
+          this.all({ t: 'miss', id: me.id, n: me.miss });
+          this.checkEnd();
+          this.sendFull();
+        }
         break;
       }
       case 'opt':
@@ -171,7 +177,7 @@ export class HideRoom {
   start() {
     const list = [...this.players.values()].filter(p => p.ws);
     if (list.length < 2) return;
-    for (const p of this.players.values()) { p.role = 'hide'; p.found = false; p.by = ''; }
+    for (const p of this.players.values()) { p.role = 'hide'; p.found = false; p.by = ''; p.miss = 0; }
     const n = Math.min(this.seekers, list.length - 1);
     const pool = list.slice();
     for (let i = 0; i < n; i++) pool.splice(Math.floor(Math.random() * pool.length), 1)[0].role = 'seek';
@@ -187,13 +193,14 @@ export class HideRoom {
   }
 
   tryCatch(me, tg) {
-    if (this.phase !== 'seek' || !tg || me.role !== 'seek' || tg.role !== 'hide' || tg.found) return;
+    if (this.phase !== 'seek' || !tg || me.role !== 'seek' || tg.role !== 'hide' || tg.found) return false;
     const d = Math.hypot(me.x - tg.x, me.y - tg.y, me.z - tg.z);
-    if (d > SHOT_DIST) return;
-    tg.found = true; tg.by = me.name; tg.role = 'seek';   // 잡히면 술래 편이 되어 같이 찾아요
+    if (d > SHOT_DIST) return false;
+    tg.found = true; tg.by = me.name; tg.role = 'watch';   // 들키면 구경해요
     this.all({ t: 'caught', id: tg.id, by: me.id });
     this.checkEnd();
     this.sendFull();
+    return true;
   }
 
   hidersLeft() { return [...this.players.values()].filter(p => p.role === 'hide' && !p.found); }
@@ -202,12 +209,13 @@ export class HideRoom {
     if (this.phase !== 'seek' && this.phase !== 'hide') return;
     const left = this.hidersLeft();
     const seekers = [...this.players.values()].filter(p => p.role === 'seek' && p.ws);
-    if (!left.length) this.finish('seek');
-    else if (!seekers.length) this.finish('hide');
+    if (!left.length) this.finish('seek', 'all');
+    else if (!seekers.length) this.finish('hide', 'gone');
+    else if (seekers.every(p => (p.miss || 0) >= MAX_MISS)) this.finish('hide', 'miss');
   }
 
-  finish(win) {
-    this.result = { win, left: this.hidersLeft().map(p => p.id) };
+  finish(win, why) {
+    this.result = { win, why: why || 'time', left: this.hidersLeft().map(p => p.id) };
     this.setPhase('end', END_SEC);
   }
 
