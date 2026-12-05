@@ -55,10 +55,10 @@ function updateMusic(dt) {
 
 /* ================= 소리 (코드로 만든 효과음) ================= */
 const SND = (() => {
-  let ac = null, on = true, master = null, noiseBuf = null;
-  try { on = localStorage.getItem('rpg-sfx') !== 'off'; } catch (e) {}
+  let ac = null, on = true, master = null, noiseBuf = null, vol = 1;
+  try { on = localStorage.getItem('rpg-sfx') !== 'off'; const v = localStorage.getItem('rpg-sfx-vol'); if (v !== null && !isNaN(+v)) vol = Math.max(0, Math.min(1, +v)); } catch (e) {}
   function ctx() {
-    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = .55; { const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .2; master.connect(lim); lim.connect(ac.destination); }   // 여러 소리가 겹쳐도 귀가 아프지 않게 눌러줘요
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = .55 * vol; { const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .2; master.connect(lim); lim.connect(ac.destination); }   // 여러 소리가 겹쳐도 귀가 아프지 않게 눌러줘요
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     if (ac.state === 'suspended') ac.resume();
     return ac;
@@ -77,6 +77,7 @@ const SND = (() => {
   }
   return {
     get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('rpg-sfx', v ? 'on' : 'off'); } catch (e) {} if (!v && ac && ac.state === 'running') ac.suspend(); },
+    get vol() { return vol; }, set vol(v) { vol = Math.max(0, Math.min(1, v)); try { localStorage.setItem('rpg-sfx-vol', vol); } catch (e) {} if (master) master.gain.value = .55 * vol; },   // 설정의 효과음 크기 (2026-12-05)
     unlock() { if (on) ctx(); },
     sleep() { if (ac && ac.state === 'running') ac.suspend(); },   // 효과음을 끄거나 창을 내리면 소리 장치를 놓아줘요 (다른 앱 음악이 끊기지 않게)
     zap() { noise(.1, .45, 'highpass', 3000, 6000); tone('sawtooth', 1200, 200, .08, .15); },
@@ -2130,7 +2131,6 @@ function openRename() {   // 새 이름표: 아이디 정하기 창을 다시 �
 function renderGuide() {
   const k = window.KPOINT ? KPOINT.info() : null;
   const left = P.hunt;
-  $('guide-admin').innerHTML = isAdmin() ? '<span class="dim">관리자 모드 · 사냥 시간 무한</span> <button class="lnk" id="adm-off" type="button">끄기</button>' : '<button class="lnk" id="adm-open" type="button">관리자</button>';
   if (isAdmin()) { $('guide-time').innerHTML = '사냥 시간 <b>무한</b>'; } else
   $('guide-time').innerHTML = left > 0 ? `남은 사냥 시간 <b>${fmtTime(left)}</b>` : `사냥 시간이 없어요 · 1포인트 = 10분` + (k ? ` <span class="dim">(내 포인트 ${k.pts}점)</span>` : '');
   $('guide-list').innerHTML = REGIONS.map(r => `<button class="reg ${r.open ? '' : 'lock'}" data-reg="${r.id}" ${r.open ? '' : 'disabled'}><b>${r.name}</b><span>${!r.open ? '준비 중' : r.lv ? '권장 Lv ' + r.lv : '상점·쉬는 곳'}</span></button>`).join('');
@@ -2955,6 +2955,42 @@ function update(dt) {
 }
 let paused = false;
 
+/* ================= 설정 (Esc · 정보창 설정 버튼) ================= */
+// 설정이 떠 있는 동안 게임과 사냥 시간이 멈춰요 (2026-12-05 사용자)
+function setOpen() { return !$('setbox').classList.contains('hidden'); }
+function openSet() {
+  if (!P || !document.body.classList.contains('playing')) return;
+  hideTip(); setView('main'); renderSet(); $('adm-row').classList.add('hidden');
+  $('setbox').classList.remove('hidden'); paused = true; held = false; SND.ui();
+}
+function closeSet() { if (!setOpen()) return; $('setbox').classList.add('hidden'); paused = false; SND.ui(); }
+function setView(v) {
+  $('set-main').classList.toggle('hidden', v !== 'main'); $('set-help-v').classList.toggle('hidden', v !== 'help');
+  $('setbox').classList.toggle('help', v === 'help'); $('set-title').textContent = v === 'help' ? '게임 설명' : '설정';
+  if (v === 'help') document.querySelector('.set-board').scrollTop = 0;
+}
+function renderSet() {
+  const row = (id, on, v) => { $('set-' + id).textContent = on ? '켜짐' : '꺼짐'; $('set-' + id).classList.toggle('off', !on); $('set-' + id + '-row').classList.toggle('off', !on);
+    const r = $('set-' + id + '-v'); r.value = Math.round(v * 100); r.style.setProperty('--v', Math.round(v * 100) + '%'); };
+  row('sfx', SND.on && SND.vol > 0, SND.vol); row('bgm', KBGM.on && KBGM.vol > 0, KBGM.vol);
+  $('set-admin').innerHTML = isAdmin() ? '관리자 모드 · 사냥 시간 무한 <button class="lnk" id="adm-off" type="button">끄기</button>' : '<button class="lnk" id="adm-open" type="button">관리자</button>';
+}
+function leaveGame(go) {   // 저장하고 떠나요 (캐릭터 선택·쉬는 시간)
+  document.querySelectorAll('.set-b').forEach(b => { b.disabled = true; });
+  save(true); setTimeout(go, 600);
+}
+// Esc: 열린 것부터 하나씩 닫고, 닫을 게 없으면 설정을 열어요
+function escKey() {
+  if (!$('codebox').classList.contains('hidden')) { $('codebox').classList.add('hidden'); return; }
+  if (setOpen()) { if (!$('set-help-v').classList.contains('hidden')) setView('main'); else closeSet(); return; }
+  if (!$('bigmap').classList.contains('hidden')) { toggleBig(false); return; }
+  if (enchantPick) { cancelEnchant(); return; }
+  if (!$('qtybox').classList.contains('hidden')) { $('qtybox').classList.add('hidden'); return; }
+  if (!$('buyq').classList.contains('hidden')) { closeBuy(); return; }
+  if (wins.length) { closeWin(); return; }
+  openSet();
+}
+
 /* ================= 시작 ================= */
 let createPts = 5, cStats = { str: 10, dex: 10, con: 10 }, cCls = 'sword';
 let nameSlot = -1;
@@ -3017,8 +3053,10 @@ function bindUI() {
   if (window.ResizeObserver) new ResizeObserver(() => resize()).observe($('bar'));   // 정보창 크기가 바뀌면 화면 높이도 다시 맞춰요
   addEventListener('keydown', e => {
     if (!P || !document.body.classList.contains('playing')) return;
-    if (e.target.tagName === 'INPUT') return;
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     const k = e.key.toLowerCase();
+    if (k === 'escape') { e.preventDefault(); escKey(); return; }
+    if (setOpen() || !$('codebox').classList.contains('hidden')) return;   // 설정이 떠 있으면 게임 키는 쉬어요
     if (k >= '1' && k <= '4') {
       e.preventDefault();
       // 가방이 열려 있고 아이템 위에 마우스가 있으면 그 아이템을 그 번호에 넣어요
@@ -3031,7 +3069,6 @@ function bindUI() {
     else if (k === 'i' || k === 'ㅑ') openWin('inv');
     else if (k === 'c' || k === 'ㅊ') openWin('char');
     else if (k === 'm' || k === 'ㅡ') toggleBig();
-    else if (k === 'escape') { if (!$('bigmap').classList.contains('hidden')) toggleBig(false); else if (enchantPick) cancelEnchant(); else closeWin(); }
   });
   addEventListener('pagehide', () => save(true));
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else checkCloud(); });   // 다시 보면 다른 기기 기록부터 확인
@@ -3065,10 +3102,9 @@ function bindUI() {
     if (e.target.id === 'bq-ok') doBuy(); if (e.target.id === 'bq-no') closeBuy();
   });
 
-  if ($('b-switch')) $('b-switch').addEventListener('click', () => { save(true); $('b-switch').disabled = true; setTimeout(() => location.reload(), 700); });   // 캐릭터 선택 버튼은 나중에 설정 메뉴로 옮겨요 (2026-12-02 능력치 창에서 뺌)
-  $('w-guide').addEventListener('click', e => {
+  $('set-admin').addEventListener('click', e => {
     if (e.target.id === 'adm-open') { $('adm-row').classList.remove('hidden'); $('adm-code').value = ''; $('adm-msg').textContent = ''; $('adm-code').focus(); }
-    if (e.target.id === 'adm-off') { try { localStorage.removeItem('rpg-admin'); } catch (er) {} P.hunt = 0; log('관리자 모드를 껐어요', 'sys'); renderGuide(); }
+    if (e.target.id === 'adm-off') { try { localStorage.removeItem('rpg-admin'); } catch (er) {} P.hunt = 0; log('관리자 모드를 껐어요', 'sys'); renderSet(); if (wins.includes('guide')) renderGuide(); }
   });
   const admGo = async () => {
     const code = $('adm-code').value.trim(); if (!code) return;
@@ -3076,12 +3112,13 @@ function bindUI() {
     let ok = false; try { ok = window.RPG_CLOUD && await RPG_CLOUD.admin(code); } catch (er) { ok = false; }
     if (!ok) { $('adm-msg').textContent = '코드가 맞지 않아요'; return; }
     try { localStorage.setItem('rpg-admin', '1'); } catch (er) {}
-    $('adm-row').classList.add('hidden'); log('관리자 모드: 포인트 없이 사냥할 수 있어요', 'sys'); SND.coin(); renderGuide();
+    $('adm-row').classList.add('hidden'); log('관리자 모드: 포인트 없이 사냥할 수 있어요', 'sys'); SND.coin(); renderSet(); if (wins.includes('guide')) renderGuide();
   };
   $('adm-go').addEventListener('click', admGo);
-  $('adm-code').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') admGo(); });
+  $('adm-code').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') admGo(); if (e.key === 'Escape') { $('adm-code').blur(); $('adm-row').classList.add('hidden'); } });
   $('b-inv').addEventListener('click', () => openWin('inv'));
   $('b-char').addEventListener('click', () => openWin('char'));
+  $('b-set').addEventListener('click', () => { if (setOpen()) closeSet(); else openSet(); });
 
   $('mini').addEventListener('pointerdown', miniClick);
   $('bigcv').addEventListener('pointerdown', bigClick);
@@ -3098,12 +3135,20 @@ function bindUI() {
   $('gate-pay').addEventListener('click', payGate);
   // 휴대폰: 배경음악을 끄면 다른 앱(유튜브 등) 소리와 섞여서 나게 (아이폰은 이때 무음 모드면 효과음도 안 나요)
   const audioMode = () => { try { if (navigator.audioSession) navigator.audioSession.type = (KBGM.on && KBGM.vol > 0) ? 'auto' : 'ambient'; } catch (e) {} };
-  $('b-snd').addEventListener('click', e => { e.stopPropagation(); SND.on = !SND.on; $('b-snd').classList.toggle('off', !SND.on); if (SND.on) SND.unlock(); SND.ui(); });
-  ['pointerdown', 'touchstart'].forEach(t => $('b-snd').addEventListener(t, e => e.stopPropagation()));
   document.addEventListener('visibilitychange', () => { if (document.hidden) SND.sleep(); });
-  $('b-snd').classList.toggle('off', !SND.on);
-  KBGM.button({ after: $('b-snd'), icon: '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>음악' });
-  document.querySelectorAll('.kbgm-btn').forEach(b => b.addEventListener('click', () => setTimeout(audioMode, 0))); audioMode();
+  audioMode();
+  // 설정 창 (2026-12-05 사용자): 효과음·배경음악 켜기/끄기와 크기, 게임 설명, 이어하기 코드, 캐릭터 선택, 쉬는 시간
+  $('set-x').addEventListener('click', closeSet);
+  $('setbox').addEventListener('pointerdown', e => { if (e.target.id === 'setbox') closeSet(); });   // 틀 바깥을 누르면 닫혀요
+  $('set-sfx').addEventListener('click', () => { const on = !(SND.on && SND.vol > 0); if (on && SND.vol <= 0) SND.vol = 1; SND.on = on; if (on) { SND.unlock(); SND.ui(); } renderSet(); });
+  $('set-sfx-v').addEventListener('input', e => { const v = +e.target.value / 100; SND.vol = v; if ((v > 0) !== SND.on) { SND.on = v > 0; if (v > 0) SND.unlock(); } renderSet(); });
+  $('set-sfx-v').addEventListener('change', () => SND.ui());   // 놓으면 그 크기로 한 번 들려줘요
+  $('set-bgm').addEventListener('click', () => { KBGM.setOn(!(KBGM.on && KBGM.vol > 0)); audioMode(); renderSet(); });
+  $('set-bgm-v').addEventListener('input', e => { KBGM.setVol(+e.target.value / 100); audioMode(); renderSet(); });
+  $('set-help').addEventListener('click', () => { SND.ui(); setView('help'); });
+  $('set-back').addEventListener('click', () => { SND.ui(); setView('main'); });
+  $('set-sel').addEventListener('click', () => { leaveGame(() => { try { sessionStorage.setItem('rpg-to-select', '1'); } catch (e) {} location.reload(); }); });
+  $('set-home').addEventListener('click', () => { leaveGame(() => { location.href = '../'; }); });
   document.querySelectorAll('.win .x').forEach(b => b.addEventListener('click', () => closeWin(b.closest('.win').id.slice(2))));
 document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown', () => { const n = el.id.slice(2); if (wins.includes(n) && wins[wins.length - 1] !== n) focusWin(n); }, true));
   // 가방
@@ -3268,7 +3313,8 @@ function bindCode() {
   const msg = (t, err) => { $('code-msg').textContent = t || ''; $('code-msg').classList.toggle('bad', !!err); };
   const fmt = c => c.slice(0, 3) + ' ' + c.slice(3);
   let arm = null;
-  $('t-code').addEventListener('click', async () => {
+  const openCode = async () => {
+    if (P && document.body.classList.contains('playing')) save();   // 게임 중이면 지금 기록부터 담아요
     $('codebox').classList.remove('hidden'); msg(''); $('code-input').value = ''; arm = null; $('code-load').textContent = '불러오기';
     let c = cloudCode();
     if (c) { $('code-show').textContent = fmt(c); return; }
@@ -3282,7 +3328,9 @@ function bindCode() {
       try { localStorage.setItem('rpg-save-code', c); } catch (e) {}
       $('code-show').textContent = fmt(c);
     } catch (e) { console.warn(e); $('code-show').textContent = '------'; msg('코드를 만들지 못했어요. 인터넷 연결을 확인해 주세요.', true); }
-  });
+  };
+  $('t-code').addEventListener('click', openCode);
+  $('set-code').addEventListener('click', () => { SND.ui(); openCode(); });
   $('code-close').addEventListener('click', () => $('codebox').classList.add('hidden'));
   $('code-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('code-load').click(); });
   $('code-load').addEventListener('click', async () => {
@@ -3298,6 +3346,7 @@ function bindCode() {
     try { localStorage.setItem(SAVE_KEY, d.s); localStorage.setItem('rpg-save-code', t); } catch (e) {}
     cloudT = +d.t || 0;
     msg('불러왔어요!'); $('code-show').textContent = fmt(t);
+    if (P && document.body.classList.contains('playing')) { stale = true; msg('불러왔어요! 처음 화면으로 돌아가요'); setTimeout(() => location.reload(), 900); }   // 게임 중이면 지금 캐릭터가 불러온 기록을 덮어쓰지 않게
   });
 }
 async function pullCloud() {   // 다른 기기에서 더 나중에 저장한 게 있으면 받아 와요
@@ -3312,6 +3361,7 @@ async function pullCloud() {   // 다른 기기에서 더 나중에 저장한 �
 /* ================= 처음 ================= */
 resize();
 bindUI();
+try { if (sessionStorage.getItem('rpg-to-select')) { sessionStorage.removeItem('rpg-to-select'); $('title').classList.add('hidden'); openSelect(); } } catch (e) {}   // 설정의 캐릭터 선택에서 왔어요
 loadImages().then(() => { document.body.classList.add('ready'); });
 setTimeout(pullCloud, 600);
 requestAnimationFrame(frame);
