@@ -153,6 +153,26 @@
     .tools { grid-template-columns:1fr 1fr; }
   }
   @media (max-width:620px){ #hud { top:44px; } }
+
+  /* ===== 그림 틀과 아이콘 ===== */
+  .card, #lobby { background:none; box-shadow:none; border-radius:0; border:16px solid transparent; border-image:url(panel-frame.png) 92 fill / 38px stretch; }
+  .card { padding:16px 14px 14px; }
+  #lobby { padding:2px 4px 2px; }
+  #paint { background:none; border-radius:0; border:11px solid transparent; border-image:url(paint-frame.png) 55 120 55 55 fill / 22px 48px 22px 22px stretch; padding:11px 12px; }
+  .tools .game-btn { gap:5px; padding:4px 9px; height:36px; background:#fffdf8; }
+  .tools .game-btn img { width:22px; height:22px; flex:none; pointer-events:none; }
+  .tools .lb { font-size:14px; pointer-events:none; } .tools .lb small { font-size:12px; color:var(--ink2); margin-left:2px; }
+  #brushDot { width:14px; height:14px; }
+  #catchBtn { display:flex; align-items:center; justify-content:center; padding:0; background:#fff6ec; }
+  #catchBtn img { width:68px; height:68px; pointer-events:none; }
+  #blind img { width:120px; height:120px; margin-bottom:4px; }
+  @media (pointer:coarse){
+    .tools .lb { display:none; }
+    #paint { border-width:7px; border-image-width:14px 30px 14px 14px; padding:7px; }
+    .tools .game-btn { height:32px; min-width:44px; padding:3px 6px; } .tools .game-btn img { width:21px; height:21px; }
+    .card, #lobby { border-width:12px; border-image-width:30px; }
+  }
+  @media (pointer:coarse) and (orientation:portrait){ #paint { top:53.5%; } .tools { gap:4px; } }
 </style>
 </head>
 <body>
@@ -209,21 +229,21 @@
     <button class="p4" data-p="4" aria-label="왼다리"></button><button class="p5" data-p="5" aria-label="오른다리"></button>
   </div>
   <div class="tools">
-    <button class="game-btn" id="allBtn">온몸</button>
-    <button class="game-btn" id="brushBtn" aria-label="붓 크기"><span id="brushDot"></span></button>
-    <button class="game-btn" id="poseBtn">포즈</button>
-    <button class="game-btn" id="whBtn">휘파람</button>
-    <button class="game-btn" id="undoBtn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-    <button class="game-btn" id="redoBtn" aria-label="다시 실행" title="다시 실행 (Ctrl+Y)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="game-btn" id="allBtn" aria-label="온몸 칠하기"><img src="icon-bucket.png" alt=""><span class="lb">온몸</span></button>
+    <button class="game-btn" id="brushBtn" aria-label="붓 크기" title="붓 크기 (B)"><img src="icon-brush.png" alt=""><span id="brushDot"></span><span class="lb"><small>(B)</small></span></button>
+    <button class="game-btn" id="poseBtn" aria-label="포즈" title="포즈 (C)"><img src="icon-pose.png" alt=""><span class="lb">포즈<small>(C)</small></span></button>
+    <button class="game-btn" id="whBtn" aria-label="휘파람" title="휘파람 (1)"><img src="icon-whistle.png" alt=""><span class="lb">휘파람<small>(1)</small></span></button>
+    <button class="game-btn" id="undoBtn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"><img src="icon-undo.png" alt=""><span class="lb"><small>(Ctrl+Z)</small></span></button>
+    <button class="game-btn" id="redoBtn" aria-label="다시 실행" title="다시 실행 (Ctrl+Y)"><img src="icon-redo.png" alt=""><span class="lb"><small>(Ctrl+Y)</small></span></button>
   </div>
 </div>
 
 <div id="joy" class="hidden"><div id="knob"></div></div>
-<button id="catchBtn" class="hidden" type="button">쏘기</button>
+<button id="catchBtn" class="hidden" type="button" aria-label="쏘기"><img src="icon-gun.png" alt=""></button>
 <div id="aim" class="hidden"></div>
 <div id="jumpBtn" class="hidden"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg></div>
 
-<div id="blind" class="hidden"><div class="t1">나는 술래</div><div class="t2" id="blindNum">0</div><div class="t3">친구들이 숨고 있어요</div></div>
+<div id="blind" class="hidden"><img src="icon-blind.png" alt=""><div class="t1">나는 술래</div><div class="t2" id="blindNum">0</div><div class="t3">친구들이 숨고 있어요</div></div>
 
 <!-- 시작 화면 -->
 <div id="startScreen" class="screen">
@@ -996,7 +1016,7 @@ function onPhase(prev) {
     }
     SFX.bell();
   } else if (S.phase === 'seek') {
-    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '신중하게! 3번 틀리면 끝나요' : '화면을 클릭하면 조준 시작 · 3번 틀리면 끝나요') : S.role === 'hide' ? '이제 움직일 수 없어요' : '');
+    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '신중하게! 3번 틀리면 끝나요' : '화면을 클릭하면 조준 시작 · 쏘기 (F) · 3번 틀리면 끝나요') : S.role === 'hide' ? '이제 움직일 수 없어요' : '');
     SFX.bell();
   } else if (S.phase === 'end') {
     showResult(); KBGM.calm(); KBGM.jingle();
@@ -1285,7 +1305,7 @@ const keys = {};
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyZ') { stepHist(!e.shiftKey); e.preventDefault(); } else if (e.code === 'KeyY') { stepHist(false); e.preventDefault(); } return; }
-  if (!e.repeat) { if (e.code === 'KeyC' || e.code === 'KeyR') nextPose(); if (e.code === 'Digit1') whistle(); if (e.code === 'KeyF') shoot(); }
+  if (!e.repeat) { if (e.code === 'KeyC' || e.code === 'KeyR') nextPose(); if (e.code === 'Digit1') whistle(); if (e.code === 'KeyB') $('brushBtn').click(); if (e.code === 'KeyF') shoot(); }
   keys[e.code] = true;
   if (e.code === 'Space') { jump(); e.preventDefault(); }
 });
