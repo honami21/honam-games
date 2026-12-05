@@ -109,6 +109,7 @@
   .fig .p3 { left:60px; top:32px; width:14px; height:36px; }
   .fig .p4 { left:19px; top:72px; width:18px; height:36px; }
   .fig .p5 { left:39px; top:72px; width:18px; height:36px; }
+  .tools .game-btn:disabled { opacity:.35; }
   .tools { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .tools .game-btn { font-size:15px; padding:5px 9px; min-width:54px; height:34px; display:flex; align-items:center; justify-content:center; }
   #brushDot { width:18px; height:18px; border-radius:50%; background:var(--ink); display:block; }
@@ -210,6 +211,8 @@
     <button class="game-btn" id="brushBtn" aria-label="붓 크기"><span id="brushDot"></span></button>
     <button class="game-btn" id="poseBtn">포즈</button>
     <button class="game-btn" id="whBtn">휘파람</button>
+    <button class="game-btn" id="undoBtn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="game-btn" id="redoBtn" aria-label="다시 실행" title="다시 실행 (Ctrl+Y)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   </div>
 </div>
 
@@ -964,24 +967,42 @@ function brushAt(hit) {
     const px = cx + i, py = y + j;
     if (px < 0 || px >= SKIN_HALF || py < 0 || py >= SKIN_H || PARTMAP[py * SKIN_HALF + px] < 0) continue;
     const k = py * SKIN + px + off;
-    if (mySkin.px[k] !== S.cur) { skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; }
+    if (mySkin.px[k] !== S.cur) { rec(k); skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; }
   }
   if (any && !pendT) pendT = setTimeout(flushPx, 120);
   return any;
 }
+// 되돌리기 · 다시 실행: 붓질 한 번(누른 뒤 뗄 때까지)이나 단추 한 번이 한 단계예요
+const HIST_MAX = 40; let hist = [], redoList = [], act = null;
+function rec(k) { if (!act) act = new Map(); if (!act.has(k)) act.set(k, mySkin.px[k]); }
+function commitAct() {
+  if (act && act.size) { const ks = Int32Array.from(act.keys()), old = Int32Array.from(act.values()), neu = ks.map(k => mySkin.px[k]); hist.push({ ks, old, neu }); if (hist.length > HIST_MAX) hist.shift(); redoList = []; }
+  act = null; updateHist();
+}
+function stepHist(back) {
+  if (!canPaint()) return; commitAct();
+  const a = (back ? hist : redoList).pop(); if (!a) return;
+  (back ? redoList : hist).push(a);
+  const v = back ? a.old : a.neu;
+  for (let i = 0; i < a.ks.length; i++) if (mySkin.px[a.ks[i]] !== v[i]) { skinSet(mySkin, a.ks[i], v[i]); pend.set(a.ks[i], v[i]); }
+  flushPx(); SFX.pick(); updateFig(); updateHist();
+}
+function updateHist() { $('undoBtn').disabled = !hist.length; $('redoBtn').disabled = !redoList.length; }
 function fillPart(i) {
-  if (i < 0) { pend.clear(); skinFill(mySkin, S.cur); send({ t: 'fill', part: -1, c: S.cur }); }
+  commitAct();
+  if (i < 0) { for (let k = 0; k < SKIN_PX; k++) if (mySkin.px[k] !== S.cur) rec(k); pend.clear(); skinFill(mySkin, S.cur); send({ t: 'fill', part: -1, c: S.cur }); }
   else {   // 부위 하나: 앞면과 뒷면을 함께
     for (let k = 0; k < PARTMAP.length; k++) if (PARTMAP[k] === i) {
       const a = ((k / SKIN_HALF) | 0) * SKIN + k % SKIN_HALF;
-      for (const q of [a, a + SKIN_HALF]) if (mySkin.px[q] !== S.cur) { skinSet(mySkin, q, S.cur); pend.set(q, S.cur); }
+      for (const q of [a, a + SKIN_HALF]) if (mySkin.px[q] !== S.cur) { rec(q); skinSet(mySkin, q, S.cur); pend.set(q, S.cur); }
     }
     flushPx();
   }
-  SFX.paint(); updateFig();
+  commitAct(); SFX.paint(); updateFig();
 }
 $('fig').onclick = e => { const i = e.target.dataset.p; if (i !== undefined) fillPart(+i); };
 $('allBtn').onclick = () => fillPart(-1);
+$('undoBtn').onclick = () => stepHist(true); $('redoBtn').onclick = () => stepHist(false); updateHist();
 $('brushBtn').onclick = () => { S.brush = S.brush % 3 + 1; updateFig(); };
 $('poseBtn').onclick = () => nextPose();
 $('whBtn').onclick = () => whistle();
@@ -1078,6 +1099,7 @@ function onShot(m) {
 const keys = {};
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
+  if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyZ') { stepHist(!e.shiftKey); e.preventDefault(); } else if (e.code === 'KeyY') { stepHist(false); e.preventDefault(); } return; }
   if (!e.repeat) { if (e.code === 'KeyC' || e.code === 'KeyR') nextPose(); if (e.code === 'Digit1') whistle(); if (e.code === 'KeyF') shoot(); }
   keys[e.code] = true;
   if (e.code === 'Space') { jump(); e.preventDefault(); }
@@ -1143,7 +1165,7 @@ canvas.addEventListener('pointermove', e => {
 });
 const up = e => {
   const d = drags.get(e.pointerId); drags.delete(e.pointerId); pinch = 0; if (!d) return;
-  if (d.paint) { updateFig(); return; }
+  if (d.paint) { commitAct(); updateFig(); return; }
   if (e.type === 'pointerup' && d.moved <= (TOUCH ? 18 : 8) && performance.now() - d.t < 700) tap(e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
