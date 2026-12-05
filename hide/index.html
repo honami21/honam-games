@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#2a2860"/>
 <title>깨비샘의 색칠 숨바꼭질 - 깨비샘과 쉬는 시간</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Do+Hyeon&display=swap" rel="stylesheet">
 <style>
   :root{
     --cream:#fff6ec; --cream2:#f1e2d2; --edge:#ecc9b0; --ink:#2c2950; --ink2:#6f6585;
@@ -18,10 +18,10 @@
   }
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
-  html, body { width:100%; height:100%; overflow:hidden; background:#bfe6ff; font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:var(--ink); }
+  html, body { width:100%; height:100%; overflow:hidden; background:#bfe6ff; font-family:'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:var(--ink); }
   body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
   .hidden { display:none !important; }
-  button { font-family:'Jua',sans-serif; }
+  button { font-family:'Do Hyeon',sans-serif; }
   #view { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; outline:none; }
   #fade { position:fixed; inset:0; background:#2a2860; z-index:90; pointer-events:none; transition:opacity .6s; }
   #fade.off { opacity:0; }
@@ -30,7 +30,7 @@
   .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;justify-content:space-between;pointer-events:none}
   .topbar .right{display:flex;gap:8px}
   .topbar a,.topbar button{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:20px;padding:6px 13px;
-    font-family:'Jua',sans-serif;font-size:16px;color:var(--ink);background:rgba(255,248,238,.95);text-decoration:none;cursor:pointer;line-height:1.2;box-shadow:none}
+    font-family:'Do Hyeon',sans-serif;font-size:16px;color:var(--ink);background:rgba(255,248,238,.95);text-decoration:none;cursor:pointer;line-height:1.2;box-shadow:none}
   .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   .topbar .kbgm-btn{padding:6px 10px}
 
@@ -42,7 +42,7 @@
   .logo .k { color:var(--sun); } .logo .j { color:#fff; font-size:.62em; } .logo .g { color:var(--title); display:block; }
   .field { display:flex; gap:8px; align-items:center; }
   .field input { flex:1; min-width:0; padding:10px 14px; border-radius:16px; border:2.5px solid var(--cream2); background:#fff; color:var(--ink);
-    font-size:18px; font-family:'Jua',sans-serif; -webkit-user-select:text; user-select:text; outline:none; text-align:center; }
+    font-size:18px; font-family:'Do Hyeon',sans-serif; -webkit-user-select:text; user-select:text; outline:none; text-align:center; }
   .field input:focus { border-color:var(--coral); }
   .field input::placeholder { color:#c9b5a3; }
   #codeInput { letter-spacing:6px; font-size:22px; }
@@ -60,7 +60,7 @@
   #lobby { position:fixed; left:50%; top:58px; transform:translateX(-50%); z-index:15; width:min(460px, calc(100vw - 24px));
     background:rgba(255,246,236,.96); border:3px solid var(--ink); border-radius:22px; padding:10px 14px 12px; text-align:center; }
   #lobby .code { font-size:15px; color:var(--ink2); }
-  #lobby .code b { font-size:30px; color:var(--coral-d); font-weight:normal; letter-spacing:5px; vertical-align:-3px; margin-left:6px; }
+  #lobby .code b { font-size:30px; color:var(--coral-d); font-family:Fredoka,sans-serif; font-weight:700; letter-spacing:5px; vertical-align:-3px; margin-left:6px; }
   #chips { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin:6px 0 8px; }
   .chip { font-size:14px; padding:2px 10px; border-radius:20px; background:#fff; border:2px solid var(--cream2); }
   .chip.me { border-color:var(--coral); }
@@ -876,7 +876,7 @@ function makeTag() {
 function setTag(s, txt, seek) {
   const k = txt + '|' + seek; if (s.userData.txt === k) return; s.userData.txt = k;
   const c = s.userData.cv, g = c.getContext('2d'); g.clearRect(0, 0, 256, 64);
-  g.font = '34px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = '34px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.lineWidth = 7; g.strokeStyle = '#2c2950'; g.strokeText(txt, 128, 34);
   g.fillStyle = seek ? '#ffd25e' : '#ffffff'; g.fillText(txt, 128, 34);
   s.material.map.needsUpdate = true;
