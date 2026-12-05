@@ -292,10 +292,10 @@ function useSkill(i) {
   if (isBow()) { if (bowSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
   const p = player, near = m => m && m.kind === 'mon' && !m.dying && units.includes(m) && fightDist(p.x, p.y, m) <= reachTo(m) + 1;
   skName = s.name + '!'; (SND['sk' + s.k.toUpperCase()] || (() => {}))();
-  if (s.rush) { rushT = s.rush; log(`<b>${s.name}!</b> 10초 동안 공격이 빨라져요`, 'sys'); fx.push({ k: 'skE', x: p.px, y: p.py + CELL * .3, t: 0, d: .5 }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 18, col: '#ff8a3a' }); shake.a = Math.max(shake.a, 4); shake.t = .2; renderBuffs(); }
+  if (s.rush) { rushT = s.rush; log(`<b>${s.name}!</b> ${s.rush}초 동안 공격이 빨라져요`, 'sys'); fx.push({ k: 'skE', x: p.px, y: p.py + CELL * .3, t: 0, d: .5 }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 18, col: '#ff8a3a' }); shake.a = Math.max(shake.a, 4); shake.t = .2; renderBuffs(); }
   else if (s.area) {
-    const ms = units.filter(near); if (!ms.length) { log('둘레에 몬스터가 없어요', 'warn'); return; }
-    fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .45 });
+    const ms = units.filter(m => m && m.kind === 'mon' && !m.dying && units.includes(m) && bodyDist(p.x, p.y, m) <= s.area); if (!ms.length) { log(`둘레 ${s.area}칸에 몬스터가 없어요`, 'warn'); return; }
+    fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .45, sc: s.area / 1.4 });
     atkAnim = { t: 0, hit: true, m: ms[0], type: 'sword', wind: .06 }; atkCD = Math.max(atkCD, .3);
     ms.forEach(m => doHit(m, 'sword', s.mult));
   } else {
@@ -305,6 +305,10 @@ function useSkill(i) {
     if (s.k === 'r') { fx.push({ k: 'skR', x: tx, y: ty, t: 0, d: .7 }); freeze = Math.max(freeze, .2); }
     else fx.push({ k: 'skQ', x: tx, y: ty, dir: Math.sign(tgt.px - p.px) || p.face, t: 0, d: .3 });
     doHit(tgt, 'club', s.mult);
+    if (s.front) {   // 휘두르는 쪽 앞 한 칸(정면과 양옆 비스듬히)의 다른 몬스터도 맞아요 (2026-12-05 사용자)
+      const dx = Math.sign(tgt.x - p.x), dy = Math.sign(tgt.y - p.y);
+      units.filter(m => m !== tgt && near(m) && bodyDist(p.x, p.y, m) <= s.front && Math.sign(m.x - p.x) * dx + Math.sign(m.y - p.y) * dy > 0).forEach(m => doHit(m, 'club', s.mult));
+    }
     if (s.k === 'r') { shake.a = Math.max(shake.a, 14); shake.t = .45; }
   }
   P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD();
@@ -327,10 +331,12 @@ function bowSkill(s) {
     renderBuffs(); return;
   }
   if (s.rain) {
-    const ms = units.filter(inR).sort((a, b) => (b === tgt) - (a === tgt) || cheb(p.x, p.y, a.x, a.y) - cheb(p.x, p.y, b.x, b.y)).slice(0, s.rain);
-    if (!ms.length) { log('활이 닿는 곳에 몬스터가 없어요', 'warn'); return false; }
+    const c = inR(tgt) ? tgt : units.filter(inR).sort((a, b) => cheb(p.x, p.y, a.x, a.y) - cheb(p.x, p.y, b.x, b.y))[0];   // 고른 몬스터(없으면 가장 가까운 몬스터) 둘레 2칸 모두 (2026-12-05 사용자)
+    if (!c) { log('활이 닿는 곳에 몬스터가 없어요', 'warn'); return false; }
+    const ms = [c, ...units.filter(m => m !== c && bowOK(m) && bodyDist(c.x, c.y, m) <= s.rain)];
     SND.bwW(); faceTo(p, ms[0]); atkAnim = { t: 0, hit: true, m: ms[0], type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
-    ms.forEach((m, j) => { for (let i = 0; i < 4; i++) { const ox = rnd(-22, 22); shots.push({ m, sky: 1, ox, x0: m.px + ox - 30, y0: m.py - 420, tx: m.px + ox, ty: m.py, t: -(j * .06 + i * .07), d: .3, sk: i === 0 ? s : null }); } });
+    const per = ms.length > 6 ? 2 : ms.length > 3 ? 3 : 4;   // 많이 맞으면 화살 수를 줄여 화면이 덜 붐비게
+    ms.forEach((m, j) => { for (let i = 0; i < per; i++) { const ox = rnd(-22, 22); shots.push({ m, sky: 1, ox, x0: m.px + ox - 30, y0: m.py - 420, tx: m.px + ox, ty: m.py, t: -(Math.min(j, 8) * .05 + i * .07), d: .3, sk: i === 0 ? s : null }); } });
     return;
   }
   if (!inR(tgt)) { log('먼저 몬스터를 골라 활이 닿는 곳에서 쏘세요', 'warn'); return false; }
@@ -354,9 +360,10 @@ function mageSkill(s) {
   }
   if (s.lava) {
     let cx, cy;
-    if (ok(tgt) && cheb(p.x, p.y, tgt.x, tgt.y) <= reach() + 1) { cx = tgt.x; cy = tgt.y; }
+    const R = s.range || reach();   // 불바다는 8칸까지 (2026-12-05 사용자)
+    if (ok(tgt) && cheb(p.x, p.y, tgt.x, tgt.y) <= R + 1) { cx = tgt.x; cy = tgt.y; }
     else { const [wx, wy] = screenToWorld(pointer.x, pointer.y); cx = Math.floor(wx / CELL); cy = Math.floor(wy / CELL); }
-    const d = cheb(p.x, p.y, cx, cy), R = reach();
+    const d = cheb(p.x, p.y, cx, cy);
     if (d > R) { cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }
     raise(null); SND.zap();
     fx.push({ k: 'lava', ground: 1, cx, cy, x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2, t: 0, d: s.lava, tick: .3, s });
@@ -1776,7 +1783,7 @@ function renderQuick() {
   });
 }
 // 받은 버프: 상태창 왼쪽 위에 그림과 남은 시간 (새 버프는 BUFFS에 한 줄 추가)
-const BUFFS = [{ id: 'haste', img: 'i-haste', left: () => P.haste, max: () => Math.max(ITEMS.haste.sec * 1000, P.hasteMax || 0) }, { id: 'rush', img: 'sk-sword-3', left: () => rushT * 1000, max: () => 10000 }, { id: 'hawk', img: 'sk-bow-3', left: () => hawkT * 1000, max: () => SKILLS.bow[2].hawk * 1000 }];
+const BUFFS = [{ id: 'haste', img: 'i-haste', left: () => P.haste, max: () => Math.max(ITEMS.haste.sec * 1000, P.hasteMax || 0) }, { id: 'rush', img: 'sk-sword-3', left: () => rushT * 1000, max: () => SKILLS.sword[2].rush * 1000 }, { id: 'hawk', img: 'sk-bow-3', left: () => hawkT * 1000, max: () => SKILLS.bow[2].hawk * 1000 }];
 function renderBuffs() {
   const box = $('buffs'); if (!box) return;
   const on = BUFFS.filter(b => b.left() > 0);
@@ -2441,9 +2448,9 @@ function drawFx(f) {
     }
     case 'skW': {   // 돌려 베기: 몸 둘레를 도는 파란 회오리 (캐릭터 발밑을 따라가요)
       g.translate(...playerFeet()); g.scale(1, .5); g.lineCap = 'round';
-      if (IMG['fx-sword-2']) { g.globalAlpha = 1 - k * k; g.rotate(k * Math.PI * 3); fxImg('fx-sword-2', 0, 0, 210 * (.8 + k * .3)); break; }
+      if (IMG['fx-sword-2']) { g.globalAlpha = 1 - k * k; g.rotate(k * Math.PI * 3); fxImg('fx-sword-2', 0, 0, 210 * (f.sc || 1) * (.8 + k * .3)); break; }
       for (let i = 0; i < 3; i++) {
-        const r = 52 + i * 14 + k * 14, s = k * Math.PI * 4 + i * 2.1;
+        const r = (52 + i * 14 + k * 14) * (f.sc || 1), s = k * Math.PI * 4 + i * 2.1;
         g.globalAlpha = (1 - k) * (1 - i * .2); g.strokeStyle = i === 1 ? '#ffffff' : '#5fc8ff'; g.lineWidth = (14 - i * 3) * (1 - k * .4);
         g.beginPath(); g.arc(0, 0, r, s, s + 2.6); g.stroke();
       }
@@ -2910,7 +2917,8 @@ function update(dt) {
   // 효과
   updateShots(dt);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.d);
-  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; for (const m of units.filter(u => bowOK(u) && bodyDist(f.cx, f.cy, u) <= 2)) doHit(m, 'bolt', f.s.mult, true); } }
+  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; let dealt = 0; for (const m of units.filter(u => bowOK(u) && bodyDist(f.cx, f.cy, u) <= 2)) { const h0 = m.hp; doHit(m, 'bolt', f.s.mult, true); dealt += Math.max(0, h0 - Math.max(0, m.hp)); }
+    if (f.s.drain && dealt > 0 && !dead && P.hp < maxHP()) { const h = Math.min(maxHP() - P.hp, Math.max(1, Math.round(dealt * f.s.drain))); P.hp += h; addNum(player.px, player.py - 40, '+' + h, 'heal'); updateHUD(); } } }   // 불바다: 준 데미지의 30%만큼 HP 회복 (2026-12-05 사용자)
   for (const f of fx) if (f.k === 'pool' && !dead) { f.tick -= dt; if (f.tick <= 0 && cheb(player.x, player.y, f.cx, f.cy) <= 1) { f.tick = .6; hurtPlayer(rnd(6, 10), 1); } }
   for (const n of nums) n.t += dt; nums = nums.filter(n => n.t < .9);
   for (const d of drops) d.t += dt; drops = drops.filter(d => d.t < d.life); autoLoot();

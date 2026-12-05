@@ -86,6 +86,22 @@
   #code-input { width:100%; font-family:Fredoka,sans-serif; font-size:24px; text-align:center; letter-spacing:5px; padding:8px; border:3px solid var(--line); border-radius:14px; text-transform:uppercase; }
   #syncbox { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; background:rgba(10,8,30,.75); padding:16px; text-align:center; } #syncbox .btns { margin-top:12px; }
   #code-msg { min-height:22px; font-size:15px; margin-top:8px; word-break:keep-all; }
+  /* 이어하기 코드·다른 기기 기록 창: 설정과 같은 보라 그림 틀 (2026-12-05 사용자) */
+  #codebox > .panel, #syncbox > .panel { width:min(400px,100%); border:0 solid transparent; border-radius:0; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:32px 36px 32px; color:#f3e9ff; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); animation:setpop .18s ease-out; }
+  #codebox > .panel h2, #syncbox > .panel h2 { display:flex; align-items:center; justify-content:center; width:170px; aspect-ratio:600/127; margin:0 auto 14px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:17px; line-height:1; padding-top:1px; text-shadow:0 2px 0 #4a1020; }
+  #syncbox > .panel h2 { width:auto; padding:1px 30px 0; height:38px; aspect-ratio:auto; display:inline-flex; }
+  #codebox .dim, #syncbox .dim { color:#cbb8e6; }
+  #code-show { color:#ffe9a8; text-shadow:0 2px 0 #4a1020; margin:4px 0 14px; }
+  #code-input { height:48px; padding:4px 8px; font-size:22px; border:1.5px solid #b8893a; border-radius:10px; background:#1d0f2b; color:#ffe9a8; outline:none; }
+  #code-input::placeholder { color:#9a86b8; letter-spacing:2px; font-family:'Do Hyeon',sans-serif; font-size:17px; text-transform:none; }
+  #code-input:focus { border-color:#e8b94a; }
+  #code-msg { color:#f1ecff; } #code-msg.bad { color:#ffb3b3; }
+  #codebox .btns, #syncbox .btns { margin-top:12px; gap:10px; }
+  #codebox .btns .game-btn, #syncbox .btns .game-btn { min-width:110px; height:40px; padding:1px 16px 0; border:0; border-radius:0; box-shadow:none; transform:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:16px; line-height:1; text-shadow:0 1px 0 #4a1020; }
+  #codebox .btns .game-btn:hover, #syncbox .btns .game-btn:hover { filter:brightness(1.2); }
+  #code-close { filter:brightness(.75); } #code-close:hover { filter:brightness(.9) !important; }
+  body:has(#codebox:not(.hidden)) .set-box { visibility:hidden; }   /* 설정에서 열면 뒤의 설정 창은 잠깐 숨겨요 */
+  @media (max-width:600px), (max-height:520px) { #codebox > .panel, #syncbox > .panel { border-image-width:36px; padding:26px 24px 26px; } #code-show { font-size:34px; margin-bottom:10px; } }
   .small { font-size:14px; }
 
   /* 게임 중 화면 정보 */
@@ -417,6 +433,35 @@
   #select #s-back { min-width:120px; padding:9px 26px; border:0; border-radius:0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; font-family:'Do Hyeon',sans-serif; font-size:20px; color:#ffe9a8; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }   /* 글자는 제목과 같은 글씨·색 */
   #select #s-back:hover { transform:translateY(-2px) scale(1.03); }
   @media (max-width:640px) { #select #sel-list { grid-template-columns:repeat(2,1fr); } #select > .panel { border-image-width:46px; padding:26px 22px 20px; } }
+  /* 캐릭터 고르기·아이디 정하기·지우기 창도 캐릭터 선택창과 같은 틀 (2026-12-05 사용자) */
+  #create > .panel, #namebox > .panel, #delbox > .panel { width:min(540px,100%); background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 56px stretch; padding:30px 36px 28px; color:#f3e9ff; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #namebox > .panel, #delbox > .panel { width:min(440px,100%); }
+  #create h2:not(.h2s), #namebox h2, #delbox h2 { display:flex; align-items:center; justify-content:center; width:min(300px,80%); aspect-ratio:720/232; margin:-4px auto 10px; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:clamp(20px,2.6vw,25px); line-height:1; padding-top:.2em; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
+  #create .h2s { display:flex; align-items:center; justify-content:center; width:150px; aspect-ratio:600/127; margin:12px auto 6px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:16px; line-height:1; padding-top:1px; text-shadow:0 2px 0 #4a1020; }
+  #create .cls { aspect-ratio:480/651; max-width:150px; border:0; border-radius:0; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; padding:19% 9% 18%; gap:3px; justify-content:center; opacity:.6; filter:grayscale(.35); transition:transform .12s, opacity .12s; }
+  #create .cls:hover { opacity:.85; transform:translateY(-2px); }
+  #create .cls.on { background-image:url(img/ui-card-on.png?v=1); opacity:1; filter:none; }
+  #create .cls img { flex:none; height:min(84px,16vw); width:auto; max-width:90%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); }   /* 카드 안 남은 높이를 그림이 채워요 */
+  #create .cls b, #create .cls em { flex:none; white-space:nowrap; }
+  #create .cls b { color:#ffe9a8; font-size:clamp(17px,2vw,20px); line-height:1.1; text-shadow:0 2px 0 #4a1020; }
+  #create .cls em { color:#e9dcff; font-size:clamp(10px,1.2vw,12px); line-height:1.2; letter-spacing:-.02em; }
+  #create .cst { grid-template-columns:52px 36px 40px 36px 1fr; gap:8px; margin:6px 0; padding:6px 14px; border:0 solid transparent; border-image:url(img/ui-dock.png?v=3) 16 fill / 8px stretch; color:#ffe9a8; font-size:18px; }
+  #create .cst b { color:#fff; font-size:22px; }
+  #create .cst em { color:#cbb8e6; font-size:13px; }
+  #create .rb { width:32px; height:32px; border:2px solid #b8893a; background:#ffd66b; color:#4a1020; font-size:20px; padding:0; }
+  #create .rb:hover { filter:brightness(1.1); }
+  #create .cname input, #namebox .cname input, #delbox .cname input { height:44px; border:1.5px solid #b8893a; border-radius:10px; background:#1d0f2b; color:#ffe9a8; font-size:19px; outline:none; }
+  #create .cname input::placeholder, #namebox .cname input::placeholder { color:#9a86b8; }
+  #create .cname input:focus, #namebox .cname input:focus, #delbox .cname input:focus { border-color:#e8b94a; }
+  #create .cname .small, #namebox .cname .small { color:#ffb3b3; }
+  #namebox .dim, #delbox .dim { color:#cbb8e6; } #delbox .dim b { color:#ffe9a8; }
+  #create .cleft { color:#e9dcff; } #create .cleft b { color:#ffd86b; }
+  #create .btns .game-btn, #namebox .btns .game-btn, #delbox .btns .game-btn { min-width:120px; height:44px; padding:1px 22px 0; border:0; border-radius:0; box-shadow:none; transform:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:18px; line-height:1; text-shadow:0 2px 0 #4a1020; }
+  #create .btns .game-btn:hover:not(:disabled), #namebox .btns .game-btn:hover, #delbox .btns .game-btn:hover:not(:disabled) { filter:brightness(1.2); }
+  #c-back, #nb-no, #db-no { filter:brightness(.75); }
+  #c-go { min-width:160px !important; color:#fff !important; }
+  #c-go:disabled, #db-ok:disabled { opacity:.45; filter:grayscale(.5); }
+  @media (max-width:600px) { #create > .panel, #namebox > .panel, #delbox > .panel { border-image-width:40px; padding:24px 20px 22px; } #create .cst { grid-template-columns:40px 32px 34px 32px 1fr; gap:6px; padding:6px 10px; font-size:16px; } #create .cst em { font-size:11.5px; } #create #c-cls { gap:8px; } #create .cls { padding:20% 7% 19%; } #create .cls b { font-size:16px; } #create .cls em { display:none; } }
   #shop-list { display:flex; flex-direction:column; gap:6px; }
   .shop-it { display:flex; align-items:center; gap:10px; padding:5px 10px; border-radius:14px; border:2px solid #e2cbb4; background:#fff; font-family:'Do Hyeon',sans-serif; font-size:16px; color:var(--ink); cursor:pointer; text-align:left; }
   .shop-it:hover:not(:disabled) { border-color:var(--coral); }
@@ -758,7 +803,7 @@
     <h4>사냥터 가기</h4>
     <p>마을의 순간이동 문을 누르면 사냥터와 뿔바위 던전을 고를 수 있어요. 사냥 시간은 1포인트에 10분이고, 마을 안에서는 줄지 않아요.</p>
     <h4>스킬</h4>
-    <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중이 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 마법사 스킬은 낙뢰·빙결(둘레 2칸 모두), 불바다(고른 곳에 용암), 유성 낙하(큰 한 방, 둘레 2칸도)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 싸우면 차고, 쉬면 천천히 줄어요.</p>
+    <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중이 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 검사 스킬은 힘껏 베기(앞 한 칸 모두), 돌려 베기(둘레 2칸 모두), 기합(15초 동안 빠른 공격, 용기 10), 용기 폭발(용기 80)이에요. 궁수 스킬은 바람 화살, 화살비(고른 몬스터 둘레 2칸 모두), 매의 눈(집중 10), 천둥 화살(집중 80)이에요. 마법사 스킬은 낙뢰·빙결(둘레 2칸 모두), 불바다(8칸 안 고른 곳에 용암, 준 데미지의 30%만큼 HP 회복), 유성 낙하(큰 한 방, 둘레 2칸도, 정신력 80)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 싸우면 차고, 쉬면 천천히 줄어요.</p>
     <h4>단축키</h4>
     <p><b>1~4</b> 물약·주문서를 아래 칸으로 끌어다 놓아 정해요<br><b>I</b> 가방 · <b>C</b> 능력치 · <b>M</b> 큰 지도 · <b>Esc</b> 창 닫기, 설정</p>
     <h4>마을 사람들</h4>
