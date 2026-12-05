@@ -733,11 +733,11 @@ function mapGym0() {
 
 // ===== 맵 목록과 바꿔 끼우기 =====
 const MAPS = {
-  gym: { name: '강당', build: mapGym, b: [-19.6, 19.6, -10.6, 10.6], seek: [0, 0], spots: [[-10, -4], [10, -4], [-10, 5], [10, 5], [0, -6], [0, 6], [-5, 0], [5, 0], [-13, 2], [13, -2], [-4, 7.5], [4, -7]] },
-  class: { name: '교실', build: mapClass, b: [-19.6, 19.6, -10.6, 10.6], seek: [0, 0], spots: [[-16, 0], [-12, 0.4], [-8, -0.4], [-4, 0], [3, 0.4], [4, -0.4], [8, 0], [12, 0.4], [16, -0.4], [-17.5, 0.3], [17.5, 0], [-3, -0.3]] },
-  science: { name: '과학실', build: mapScience, b: [-21.6, 17.6, -10.6, 10.6], seek: [3, 0], spots: [[-17, -0.5], [-11, 0], [-7, -1], [-4, 0], [-1, -0.5], [2, 0.8], [3.5, -7], [3.5, 7], [-9.5, -8], [-3.5, -8], [-9.5, 7.5], [-3.5, 7.5]] },
-  library: { name: '도서관', build: mapLibrary, b: [-21.6, 17.6, -10.6, 10.6], seek: [8, 0], spots: [[-15, -0.5], [-12, 0.5], [-9, -0.5], [-6, 0.5], [-3, -0.5], [0, -3], [0, 3], [8, -3], [8, 3], [1, -8.5], [1, 8.5], [8.6, -8.5]] },
-  office: { name: '교무실', build: mapOffice, b: [-21.6, 17.6, -11.6, 9.6], seek: [0, 8], spots: [[-18, 8], [-12, 8.3], [-8, 7.7], [-4, 8], [1, 8.3], [4, 7.7], [8, 8], [12, 8.3], [16, 7.7], [-9, 4.3], [-5, 4.5], [1, 2]] },
+  gym: { name: '강당', build: mapGym, b: [-19.6, 19.6, -10.6, 10.6], seek: [0, 0], spots: [[-10, -4], [10, -4], [-10, 5], [10, 5], [0, -6], [0, 6], [-5, 0], [5, 0], [-13, 2], [13, -2], [-4, 7.5], [4, -7], [18.9, 7.9], [-18.1, -6.6], [18.9, -7.6], [-18.1, 7.9], [-5.6, -7.6], [-12.6, 9.9], [-18.1, -0.1], [5.4, 7.4]] },
+  class: { name: '교실', build: mapClass, b: [-19.6, 19.6, -10.6, 10.6], seek: [0, 0], spots: [[-16, 0], [-12, 0.4], [-8, -0.4], [-4, 0], [3, 0.4], [4, -0.4], [8, 0], [12, 0.4], [16, -0.4], [-17.5, 0.3], [17.5, 0], [-3, -0.3], [-12.6, -10.1], [11.4, -10.1], [-8.1, 9.9], [0.9, -10.1], [15.4, 9.9], [5.4, 9.9], [-18.6, 9.9], [18.9, -10.1]] },
+  science: { name: '과학실', build: mapScience, b: [-21.6, 17.6, -10.6, 10.6], seek: [3, 0], spots: [[-17, -0.5], [-11, 0], [-7, -1], [-4, 0], [-1, -0.5], [2, 0.8], [3.5, -7], [3.5, 7], [-9.5, -8], [-3.5, -8], [-9.5, 7.5], [-3.5, 7.5], [16.9, -10.1], [16.9, 3.9], [-19.6, 9.9], [-20.1, -10.1], [11.4, -3.1], [11.4, 9.9], [9.9, -9.6], [9.4, 3.9]] },
+  library: { name: '도서관', build: mapLibrary, b: [-21.6, 17.6, -10.6, 10.6], seek: [8, 0], spots: [[-15, -0.5], [-12, 0.5], [-9, -0.5], [-6, 0.5], [-3, -0.5], [0, -3], [0, 3], [8, -3], [8, 3], [1, -8.5], [1, 8.5], [8.6, -8.5], [-21.1, 9.9], [-21.1, -10.1], [16.9, 9.9], [-9.1, 9.9], [-11.6, -9.6], [16.9, -4.6], [15.4, 2.4], [9.4, 9.9]] },
+  office: { name: '교무실', build: mapOffice, b: [-21.6, 17.6, -11.6, 9.6], seek: [0, 8], spots: [[-18, 8], [-12, 8.3], [-8, 7.7], [-4, 8], [1, 8.3], [4, 7.7], [8, 8], [12, 8.3], [16, 7.7], [-9, 4.3], [-5, 4.5], [1, 2], [-20.1, -11.1], [14.9, -11.1], [-5.6, -11.1], [4.9, -8.1], [-16.6, -2.1], [11.9, -2.1], [-8.6, -3.6], [-13.1, -9.6]] },
 };
 let curMap = '', mapInfo = null, mapLines = null, solids = [];
 function loadMap(id) {
@@ -950,7 +950,7 @@ function connect(create) {
   };
 }
 function fail(why) {
-  const txt = { taken: '방 코드가 겹쳤어요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 꽉 찼어요 (12명)', server: '서버에 연결할 수 없어요' }[why] || '연결할 수 없어요';
+  const txt = { taken: '방 코드가 겹쳤어요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 꽉 찼어요 (20명)', server: '서버에 연결할 수 없어요' }[why] || '연결할 수 없어요';
   if (why === 'taken' && S.autoRetry-- > 0) { S.code = String(1000 + Math.floor(Math.random() * 9000)); return connect(true); }
   leave(txt);
 }
@@ -1015,7 +1015,7 @@ function onPhase(prev) {
     me.pose = 0;
     if (S.role === 'seek') { place(mapInfo.seek[0], 0, mapInfo.seek[1]); yaw = Math.PI; pitch = 0.05; KBGM.full(); }
     else if (S.role === 'hide') {
-      const SPOTS = mapInfo.spots, k = [...S.players.keys()].indexOf(S.me) + S.round * 5, s = SPOTS[k % SPOTS.length];
+      const SPOTS = mapInfo.spots, k = [...S.players.keys()].indexOf(S.me) + S.round * 7, s = SPOTS[k % SPOTS.length];
       place(s[0] + Math.random() - .5, 0, s[1] + Math.random() - .5);
       toast('숨어요!', '주변을 눌러 색을 뽑고, 내 몸에 문질러 그려요');
       KBGM.full();
@@ -1076,7 +1076,7 @@ function updateUI() {
     [...$('mapSeg').children].forEach(b => b.classList.toggle('on', b.dataset.m === curMap));
     const n = [...S.players.values()].filter(p => !p.away).length;
     $('startBtn').disabled = n < 2;
-    $('lobbyHint').textContent = host ? (n < 2 ? '친구가 들어오면 시작할 수 있어요 (최대 12명)' : n + '명 모였어요') : mapInfo.name + ' · 방장이 시작하기를 기다려요 · ' + n + '명';
+    $('lobbyHint').textContent = host ? (n < 2 ? '친구가 들어오면 시작할 수 있어요 (최대 20명)' : n + '명 모였어요') : mapInfo.name + ' · 방장이 시작하기를 기다려요 · ' + n + '명';
   }
   const aiming = S.role === 'seek' && S.phase === 'seek';
   $('catchBtn').classList.toggle('hidden', !aiming || !TOUCH); $('aim').classList.toggle('hidden', !aiming);
@@ -1608,7 +1608,7 @@ function frame(now) {
   }
   renderer.render(scene, camera);
 }
-if (LOCAL) window.__hide = { S, me, chars, camera, colliders, MAPS, get map() { return curMap; }, mySkin, skins, view: (y, p) => { yaw = y; pitch = p; } };
+if (LOCAL) window.__hide = { S, me, chars, camera, colliders, MAPS, loadMap, get map() { return curMap; }, mySkin, skins, view: (y, p) => { yaw = y; pitch = p; } };
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
 showStart('');
