@@ -166,6 +166,13 @@
   #catchBtn { display:flex; align-items:center; justify-content:center; padding:0; background:#fff6ec; }
   #catchBtn img { width:68px; height:68px; pointer-events:none; }
   #blind img { width:120px; height:120px; margin-bottom:4px; }
+  /* 단추 틀 그림 (양 끝이 둥근 알약 모양: 높이에 맞춰 늘어남) */
+  .game-btn, .pill:not(.seek), .seg { background:none; border:3px solid transparent; border-radius:0; border-image:url(btn-cream.png) 75 fill / 999px stretch; }
+  .tools .game-btn { background:none; }
+  .btn-primary { border-image-source:url(btn-coral.png); } .btn-sun { border-image-source:url(btn-sun.png); }
+  .seg { overflow:visible; padding:0; }
+  .seg button, .seg button + button { background:none; border:2px solid transparent; }
+  .seg button.on { background:none; border-image:url(btn-sun.png) 75 fill / 999px stretch; }
   @media (pointer:coarse){
     .tools .lb { display:none; }
     #paint { border-width:7px; border-image-width:14px 30px 14px 14px; padding:7px; }
