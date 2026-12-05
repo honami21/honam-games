@@ -86,6 +86,22 @@
   #code-input { width:100%; font-family:Fredoka,sans-serif; font-size:24px; text-align:center; letter-spacing:5px; padding:8px; border:3px solid var(--line); border-radius:14px; text-transform:uppercase; }
   #syncbox { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; background:rgba(10,8,30,.75); padding:16px; text-align:center; } #syncbox .btns { margin-top:12px; }
   #code-msg { min-height:22px; font-size:15px; margin-top:8px; word-break:keep-all; }
+  /* 이어하기 코드·다른 기기 기록 창: 설정과 같은 보라 그림 틀 (2026-12-05 사용자) */
+  #codebox > .panel, #syncbox > .panel { width:min(400px,100%); border:0 solid transparent; border-radius:0; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:32px 36px 32px; color:#f3e9ff; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); animation:setpop .18s ease-out; }
+  #codebox > .panel h2, #syncbox > .panel h2 { display:flex; align-items:center; justify-content:center; width:170px; aspect-ratio:600/127; margin:0 auto 14px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:17px; line-height:1; padding-top:1px; text-shadow:0 2px 0 #4a1020; }
+  #syncbox > .panel h2 { width:auto; padding:1px 30px 0; height:38px; aspect-ratio:auto; display:inline-flex; }
+  #codebox .dim, #syncbox .dim { color:#cbb8e6; }
+  #code-show { color:#ffe9a8; text-shadow:0 2px 0 #4a1020; margin:4px 0 14px; }
+  #code-input { height:48px; padding:4px 8px; font-size:22px; border:1.5px solid #b8893a; border-radius:10px; background:#1d0f2b; color:#ffe9a8; outline:none; }
+  #code-input::placeholder { color:#9a86b8; letter-spacing:2px; font-family:'Do Hyeon',sans-serif; font-size:17px; text-transform:none; }
+  #code-input:focus { border-color:#e8b94a; }
+  #code-msg { color:#f1ecff; } #code-msg.bad { color:#ffb3b3; }
+  #codebox .btns, #syncbox .btns { margin-top:12px; gap:10px; }
+  #codebox .btns .game-btn, #syncbox .btns .game-btn { min-width:110px; height:40px; padding:1px 16px 0; border:0; border-radius:0; box-shadow:none; transform:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:16px; line-height:1; text-shadow:0 1px 0 #4a1020; }
+  #codebox .btns .game-btn:hover, #syncbox .btns .game-btn:hover { filter:brightness(1.2); }
+  #code-close { filter:brightness(.75); } #code-close:hover { filter:brightness(.9) !important; }
+  body:has(#codebox:not(.hidden)) .set-box { visibility:hidden; }   /* 설정에서 열면 뒤의 설정 창은 잠깐 숨겨요 */
+  @media (max-width:600px), (max-height:520px) { #codebox > .panel, #syncbox > .panel { border-image-width:36px; padding:26px 24px 26px; } #code-show { font-size:34px; margin-bottom:10px; } }
   .small { font-size:14px; }
 
   /* 게임 중 화면 정보 */
