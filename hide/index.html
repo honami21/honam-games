@@ -345,9 +345,31 @@ function tex(canvasEl, rx = 1, ry = 1) {
 const matCache = new Map();
 function mat(c, rx = 1, ry = 1) {
   if (typeof c === 'string' || typeof c === 'number') {
-    const k = 'c' + c; if (!matCache.has(k)) matCache.set(k, new THREE.MeshLambertMaterial({ color: c })); return matCache.get(k);
+    const k = 'c' + c; if (!matCache.has(k)) { const m = new THREE.MeshLambertMaterial({ color: c }); m.userData.plain = new THREE.Color(c).getHex(); matCache.set(k, m); } return matCache.get(k);
   }
   return new THREE.MeshLambertMaterial({ map: tex(c, rx, ry) });
+}
+
+// ===== 한 가지 색 면은 모두 큼직한 두 색 무늬로 (몸이 두 색에 걸쳐서, 무늬를 따라 그려야 숨을 수 있어요) =====
+const TILE = 0.7;   // 무늬 한 장의 크기(미터): 줄 폭·칸 크기는 그 절반인 35cm
+const patCache = new Map();
+function patMat(c) {
+  if (patCache.has(c)) return patCache.get(c);
+  const r = c >> 16, g = (c >> 8) & 255, b = c & 255, light = (r * 0.3 + g * 0.59 + b * 0.11) > 205;
+  const mix = (v, to, t) => Math.round(v + (to - v) * t), hex = v => '#' + v.toString(16).padStart(6, '0');
+  const a = hex(c), b2 = light ? hex((mix(r, 120, .33) << 16) | (mix(g, 130, .33) << 8) | mix(b, 165, .33)) : hex((mix(r, 255, .5) << 16) | (mix(g, 255, .5) << 8) | mix(b, 255, .5));
+  const kind = patCache.size % 4;
+  const cvs = kind === 0 ? T.stripes([a, b2], true) : kind === 1 ? T.checker(a, b2, 2) : kind === 2 ? T.stripes([a, b2], false)
+    : cv(128, (q, s) => { q.fillStyle = a; q.fillRect(0, 0, s, s); q.fillStyle = b2; q.beginPath(); q.arc(s / 2, s / 2, s * 0.3, 0, 7); q.fill(); });
+  const m = new THREE.MeshLambertMaterial({ map: tex(cvs, 1, 1) }); patCache.set(c, m); return m;
+}
+// 한 가지 색 재질이면 무늬 재질로 바꾸고, 무늬가 물건 크기와 상관없이 같은 크기로 보이게 맞춰요
+function patterned(geo, m, w, h, d) {
+  if (Array.isArray(m) || m.userData.plain === undefined) return m;
+  const uv = geo.attributes.uv;
+  if (geo.type === 'BoxGeometry') for (let i = 0; i < uv.count; i++) { const f = i >> 2; uv.setXY(i, uv.getX(i) * (f < 2 ? d : w) / TILE, uv.getY(i) * (f === 2 || f === 3 ? d : h) / TILE); }
+  else for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / TILE, uv.getY(i) * h / TILE);
+  return patMat(m.userData.plain);
 }
 
 // ===== 맵 =====
@@ -355,7 +377,7 @@ const statics = [];      // 눌러서 색을 뽑을 수 있는 것 (+카메라 �
 const colliders = [];    // {x0,x1,y0,y1,z0,z1}
 const BX = 22.5, BZ0 = -14.5, BZ1 = 14;   // 맵 바깥 한계
 function addBox(w, h, d, x, y, z, m, solid = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  const geo = new THREE.BoxGeometry(w, h, d), mesh = new THREE.Mesh(geo, patterned(geo, m, w, h, d));
   mesh.position.set(x, y + h / 2, z); scene.add(mesh); statics.push(mesh);
   if (solid) colliders.push({ x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h, z0: z - d / 2, z1: z + d / 2 });
   return mesh;
@@ -365,7 +387,7 @@ function buildMap() {
   // 가운데 강당(농구 코트), 북쪽에 한 칸 높은 무대(왼쪽 대기실·오른쪽 방송실), 남쪽에 객석,
   // 서쪽에 교사실·화장실, 동쪽에 창고 3칸
   const C = { cream: '#f7efdc', wood: '#c98b4f', woodD: '#9a6332', brown: '#8a5a3c', navy: '#2c2950', red: '#ef5b5b', orange: '#ffb347', yellow: '#ffe066', green: '#7bd389', blue: '#4fb3e8', purple: '#7a6ff0', pink: '#f58ac0', white: '#ffffff', grey: '#b9c4d6', steel: '#6b7a8f', court: '#e8bf84', hall: '#63b06b' };
-  const plane = (w, d, x, y, z, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); scene.add(p); statics.push(p); return p; };
+  const plane = (w, d, x, y, z, m) => { const pg = new THREE.PlaneGeometry(w, d), p = new THREE.Mesh(pg, patterned(pg, m, w, d, d)); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); scene.add(p); statics.push(p); return p; };
   const TH = 0.3, DW = 1.5, DH = 2.15;
   // 벽 (문 자리는 비우고 문 위만 막음). wallX: x 가 고정, z0~z1 / wallZ: z 가 고정, x0~x1
   const wall = (ax, c, a0, a1, y, h, m, doors = []) => {
@@ -396,12 +418,16 @@ function buildMap() {
       g.beginPath(); g.arc(x0 + d * 1.575 * k, 150, 6.75 * k, s ? Math.PI / 2 : -Math.PI / 2, s ? Math.PI * 1.5 : Math.PI / 2); g.stroke();   // 3점 선
     }
     crisp(g, 560, 300, [C.court, C.blue, C.red, C.white]);
+    // 마루 널: 50cm 폭으로 한 줄씩 밝게 (코트 어디에 누워도 두 색에 걸침)
+    const img = g.getImageData(0, 0, 560, 300), q = img.data;
+    for (let y = 0; y < 300; y++) if ((y / 10 | 0) % 2) for (let x = 0; x < 560; x++) { const i = (y * 560 + x) * 4; for (let k = 0; k < 3; k++) q[i + k] = Math.round(q[i + k] + (255 - q[i + k]) * 0.4); }
+    g.putImageData(img, 0, 0);
   }
   const courtT = new THREE.CanvasTexture(courtCv); courtT.colorSpace = THREE.SRGBColorSpace; courtT.magFilter = THREE.NearestFilter; courtT.anisotropy = 4;
   plane(28, 15, 0, 0.012, 0, new THREE.MeshLambertMaterial({ map: courtT }));
 
   // ----- 벽 -----
-  const hallW = mat(T.stripes([C.cream, C.cream, C.cream, C.wood], false)), wingW = mat('#f4e1c8'), tileW = mat(T.checker('#ffffff', '#d7ecf7', 4), 4, 2), storeW = mat(T.brick('#c9c2b4', '#a59d8e'), 4, 2);
+  const hallW = mat(C.cream), wingW = mat('#f4e1c8'), tileW = mat(T.checker('#ffffff', '#d7ecf7', 4), 4, 2), storeW = mat(T.brick('#c9c2b4', '#a59d8e'), 4, 2);
   wallZ(-14, -16.15, 16.15, 0, 5, hallW);                                   // 무대 뒤
   wallZ(13.5, -16.15, 16.15, 0, 4, hallW);                                  // 객석 뒤
   wallX(-16, -14, -9, 0, 5, hallW); wallX(16, -14, -9, 0, 5, hallW);        // 무대 양옆 바깥벽
@@ -415,10 +441,10 @@ function buildMap() {
   wallZ(-2.8, 16.15, 21.85, 0, 3, storeW); wallZ(3.4, 16.15, 21.85, 0, 3, storeW);
 
   // ----- 무대 (한 칸 높음) -----
-  const stageM = mat(T.wood(C.wood, C.woodD), 8, 1.5), curtain = mat(T.stripes(['#c93c4a', '#e5484d', '#c93c4a', '#a92f3d']), 10, 1), curtainS = mat(T.stripes(['#c93c4a', '#e5484d', '#c93c4a', '#a92f3d']), 1.5, 1);
+  const stageM = mat(C.wood), curtain = mat(T.stripes(['#c93c4a', '#e5484d', '#c93c4a', '#a92f3d']), 10, 1), curtainS = mat(T.stripes(['#c93c4a', '#e5484d', '#c93c4a', '#a92f3d']), 1.5, 1);
   addBox(31.7, 1, 4.85, 0, 0, -11.43, stageM);
   for (const x of [-8.2, 8.2]) { addBox(1.6, 0.34, 0.9, x, 0, -8.55, stageM); addBox(1.6, 0.67, 0.45, x, 0, -8.78, stageM); }   // 계단
-  const wingM = mat(T.stripes([C.cream, C.cream, C.navy], false));
+  const wingM = mat(C.navy);
   wallX(-9, -13.85, -9, 1, 3, wingM, [-11.4]); wallX(9, -13.85, -9, 1, 3, wingM, [-11.4]);       // 무대 옆 방 문
   wallZ(-9.15, -15.85, -9.15, 1, 3, wingM); wallZ(-9.15, 9.15, 15.85, 1, 3, wingM);
   addBox(17.6, 3.7, 0.2, 0, 1, -13.7, curtain);                                                  // 뒤 막
