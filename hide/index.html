@@ -1707,6 +1707,14 @@ function frame(now) {
         camRay.set(v3, tmpN.divideScalar(L)); camRay.far = L;
         for (const hit of camRay.intersectObjects(solids, false)) hidden.add(hit.object);
       }
+      // 접힌 몸이 닿아 있는 벽·물건은 숨기지 않아요 (무늬를 보고 칠해야 하니까)
+      if (mineCh && mineCh.folded) {
+        const fb = mineCh.fold.geometry.boundingBox;
+        for (const m of [...hidden]) {
+          const b = m.userData.box || (m.userData.box = new THREE.Box3().setFromObject(m));
+          if (b.min.x < fb.max.x + 0.04 && b.max.x > fb.min.x - 0.04 && b.min.y < fb.max.y + 0.04 && b.max.y > fb.min.y - 0.04 && b.min.z < fb.max.z + 0.04 && b.max.z > fb.min.z - 0.04) hidden.delete(m);
+        }
+      }
       for (const m of hidden) m.visible = false;
     }
     }
