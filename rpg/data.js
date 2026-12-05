@@ -90,7 +90,7 @@ const SKILLS = { sword: [
   mage: [
   { k: 'q', name: '낙뢰', img: 'sk-mage-1', lv: 10, cost: 20, cd: 3, mult: 1, around: 2, txt: '내 둘레 2칸 모든 몬스터에게 번개가 내리꽂혀요 (데미지 1배)' },
   { k: 'w', name: '빙결', img: 'sk-mage-2', lv: 20, cost: 40, cd: 3, mult: 1.3, around: 2, txt: '내 둘레 2칸 모든 몬스터 발밑에서 얼음 기둥이 솟아요 (데미지 1.3배)' },
-  { k: 'e', name: '불바다', img: 'sk-mage-3', lv: 30, cost: 30, cd: 10, lava: 6, range: 8, mult: .4, txt: '고른 몬스터나 마우스가 가리킨 곳(8칸 안)에 둘레 2칸 용암이 6초 동안 깔려요 (1초마다 데미지 0.4배)' },
+  { k: 'e', name: '불바다', img: 'sk-mage-3', lv: 30, cost: 30, cd: 10, lava: 6, range: 8, mult: .4, drain: .3, txt: '고른 몬스터나 마우스가 가리킨 곳(8칸 안)에 둘레 2칸 용암이 6초 동안 깔려요 (1초마다 데미지 0.4배, 준 데미지의 30%만큼 HP 회복)' },
   { k: 'r', name: '유성 낙하', img: 'sk-mage-4', lv: 40, cost: 80, cd: 15, mult: 4, splash: 2, side: 1, txt: '고른 몬스터에게 커다란 유성이 떨어져요 (데미지 4배), 둘레 2칸은 1배' },
 ] };
 // 궁수 집중: 맞히면 +5, 치명타 +10, 가만히 서서 쏘면 두 배. 싸움이 끝나면 천천히 줄어요

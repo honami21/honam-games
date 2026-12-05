@@ -2917,7 +2917,8 @@ function update(dt) {
   // 효과
   updateShots(dt);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.d);
-  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; for (const m of units.filter(u => bowOK(u) && bodyDist(f.cx, f.cy, u) <= 2)) doHit(m, 'bolt', f.s.mult, true); } }
+  for (const f of fx) if (f.k === 'lava') { f.tick -= dt; if (f.tick <= 0) { f.tick = 1; skName = f.s.name; let dealt = 0; for (const m of units.filter(u => bowOK(u) && bodyDist(f.cx, f.cy, u) <= 2)) { const h0 = m.hp; doHit(m, 'bolt', f.s.mult, true); dealt += Math.max(0, h0 - Math.max(0, m.hp)); }
+    if (f.s.drain && dealt > 0 && !dead && P.hp < maxHP()) { const h = Math.min(maxHP() - P.hp, Math.max(1, Math.round(dealt * f.s.drain))); P.hp += h; addNum(player.px, player.py - 40, '+' + h, 'heal'); updateHUD(); } } }   // 불바다: 준 데미지의 30%만큼 HP 회복 (2026-12-05 사용자)
   for (const f of fx) if (f.k === 'pool' && !dead) { f.tick -= dt; if (f.tick <= 0 && cheb(player.x, player.y, f.cx, f.cy) <= 1) { f.tick = .6; hurtPlayer(rnd(6, 10), 1); } }
   for (const n of nums) n.t += dt; nums = nums.filter(n => n.t < .9);
   for (const d of drops) d.t += dt; drops = drops.filter(d => d.t < d.life); autoLoot();
