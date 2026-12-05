@@ -25,6 +25,7 @@ const END_SEC = 10;           // 결과 보여 주는 시간
 const SHOT_DIST = 70;         // 페인트 총이 닿는 거리 (m)
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const PARTS = 6;
+const MAP_IDS = ['gym', 'class', 'science', 'library', 'office'];
 const MAX_MISS = 3;           // 술래가 이만큼 틀리면 더 못 쏨 (모든 술래가 그러면 숨는 팀 승리)
 const SKIN = 160;             // 몸 그림: 가로 160칸(앞면 80 + 뒷면 80) x 세로 100칸
 const SKIN_H = 100;
@@ -45,6 +46,7 @@ export class HideRoom {
     this.phase = 'lobby';
     this.endsAt = 0;
     this.seekers = 1;
+    this.map = 'gym';
     this.round = 0;
     this.result = null;
     this.timer = null;
@@ -72,7 +74,7 @@ export class HideRoom {
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
   pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws, miss: p.miss || 0 }; }
   full() {
-    return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), seekers: this.seekers,
+    return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), seekers: this.seekers, map: this.map,
       round: this.round, result: this.result, players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
@@ -127,6 +129,7 @@ export class HideRoom {
       case 'opt':
         if (!me.host || this.phase !== 'lobby') return;
         if (m.seekers === 1 || m.seekers === 2) this.seekers = m.seekers;
+        if (MAP_IDS.includes(m.map)) this.map = m.map;
         this.sendFull();
         break;
       case 'start':
