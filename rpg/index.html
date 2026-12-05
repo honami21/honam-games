@@ -166,16 +166,12 @@
   body.qdrag, body.qdrag * { cursor:grabbing !important; }
   #inv-hint .qhint { color:#b5541a; }
   .bbtn .bt { position:absolute; left:0; right:0; top:-18px; text-align:center; font-family:Fredoka,sans-serif; font-size:12px; color:#2f7a22; text-shadow:0 0 3px #fff,0 0 3px #fff; }
-  #guide-admin { margin-top:10px; text-align:right; font-size:13px; }
-  #guide-admin .lnk { background:none; border:0; color:var(--ink2); opacity:.6; font:inherit; cursor:pointer; text-decoration:underline; padding:2px 4px; }
-  #adm-row { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  #adm-row { display:flex; gap:8px; align-items:center; justify-content:center; margin-top:8px; flex-wrap:wrap; }
   #adm-row.hidden { display:none; }
   #adm-code { flex:1; min-width:120px; font:inherit; font-size:16px; padding:6px 10px; border:2px solid var(--ink2); border-radius:10px; }
   .bbtn .n { position:absolute; right:4px; bottom:2px; font-family:Fredoka,sans-serif; font-size:13px; }
   .bbtn.alert { background:var(--sun); animation:pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { transform:scale(1.07); } }
-  #b-snd.off svg .w { display:none; }
-  #b-snd.off { opacity:.55; }
 
 
   /* 게임 알림: 화면 가운데 아래에서 올라오다가 흐려져요 (캐릭터까지는 안 올라가게 4줄까지만) */
@@ -388,7 +384,6 @@
   #w-guide .reg { padding:12px 18px; font-size:18px; } #w-guide .reg span { color:#ffd86b; }
   #w-guide .reg.lock { background:none; color:#b8acc8; filter:grayscale(.8) brightness(.75); } #w-guide .reg.lock span { color:#b8acc8; }
   #w-guide #guide-time { text-align:center; } #w-guide #guide-time b { color:#ffd86b; }
-  #w-guide #guide-admin .lnk { color:#cbb8e6; }
   /* 수량 창(사기·옮기기)도 가방과 같은 틀 (2026-12-02 사용자) */
   #qtybox .qb, .bq-box { background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:30px 30px 28px; color:#f3e9ff; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); box-shadow:none; }
   #qtybox .qb { width:min(380px, calc(100% - 24px)); font-family:'Do Hyeon',sans-serif; } .bq-box { width:min(360px, calc(100% - 24px)); }
@@ -456,6 +451,56 @@
   #ench-txt small { display:block; font-size:16px; color:#ffd9a0; margin-top:4px; }
   #ench-txt .good { font-weight:normal; color:#ffe46b; font-size:34px; } #ench-txt .bad { font-weight:normal; color:#ff8080; font-size:34px; }
 
+  /* 설정 (Esc): 화면 정가운데, 가방과 같은 사용자 그림 틀 (2026-12-05 사용자) */
+  #setbox { position:fixed; inset:0; z-index:65; display:flex; align-items:center; justify-content:center; padding:12px; background:rgba(8,5,18,.55); animation:setfade .16s ease-out; }
+  @keyframes setfade { from { opacity:0; } to { opacity:1; } }
+  .set-box { position:relative; width:min(400px,100%); max-height:100%; display:flex; flex-direction:column; padding:30px 34px 32px; border:0 solid transparent; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); color:#f3e9ff; animation:setpop .18s ease-out; }
+  @keyframes setpop { from { transform:scale(.96); } to { transform:none; } }
+  #setbox.help .set-box { width:min(540px,100%); }
+  .set-title { display:flex; align-items:center; justify-content:center; flex:none; width:140px; aspect-ratio:600/127; margin:0 auto 16px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:17px; line-height:1; padding-top:1px; letter-spacing:.2em; text-indent:.2em; text-shadow:0 2px 0 #4a1020; }
+  #set-x { position:absolute; right:30px; top:30px; width:30px; height:30px; padding:0; border-radius:50%; border:2px solid #d9a94a; background:#3a1d52; cursor:pointer; font-size:0; }
+  #set-x::before, #set-x::after { content:''; position:absolute; left:50%; top:50%; width:14px; height:2.6px; border-radius:2px; background:#ffe9a8; transform:translate(-50%,-50%) rotate(45deg); }
+  #set-x::after { transform:translate(-50%,-50%) rotate(-45deg); }
+  #set-main, #set-help-v { display:flex; flex-direction:column; min-height:0; }
+  #set-main.hidden, #set-help-v.hidden { display:none; }
+  .set-row { display:grid; grid-template-columns:auto 62px 1fr; align-items:center; gap:12px; padding:10px 16px; margin-bottom:8px; border:0 solid transparent; border-image:url(img/ui-dock.png?v=3) 16 fill / 8px stretch; }
+  .set-l { min-width:64px; font-size:17px; color:#ffe9a8; white-space:nowrap; }
+  .set-tg, .set-b, #setbox #adm-go { border:0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; line-height:1; text-shadow:0 1px 0 #4a1020; cursor:pointer; }
+  .set-tg { height:30px; padding:1px 0 0; font-size:15px; }
+  .set-tg.off { filter:brightness(.6) grayscale(.4); }
+  .set-tg:hover, .set-b:hover, #setbox #adm-go:hover { filter:brightness(1.2); } .set-tg.off:hover { filter:brightness(.75) grayscale(.4); }
+  .set-row input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:4px; background:linear-gradient(90deg,#e8b94a var(--v,50%),#1d0f2b var(--v,50%)); border:1px solid #8a6a2e; outline:none; cursor:pointer; }
+  .set-row input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:#ffe9a8; border:2px solid #8a5a1a; box-shadow:0 1px 3px rgba(0,0,0,.5); }
+  .set-row input[type=range]::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:#ffe9a8; border:2px solid #8a5a1a; }
+  .set-row.off input[type=range] { opacity:.45; }
+  .set-menu { display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:10px; }
+  .set-b { width:220px; height:44px; padding:1px 0 0; font-size:17px; }
+  .set-b:disabled { opacity:.5; cursor:default; }
+  #set-admin { margin-top:16px; text-align:center; font-size:13px; color:#cbb8e6; }
+  #set-admin .lnk { background:none; border:0; color:#cbb8e6; opacity:.6; font:inherit; cursor:pointer; text-decoration:underline; padding:2px 4px; }
+  #setbox #adm-code { flex:1 1 140px; max-width:180px; min-width:0; height:32px; font-size:15px; padding:4px 10px; border:1.5px solid #b8893a; border-radius:8px; background:#1d0f2b; color:#ffe9a8; }
+  #setbox #adm-go { min-width:0; width:64px; height:32px; padding:1px 0 0; font-size:15px; border-radius:0; }
+  #setbox #adm-msg { flex:0 0 100%; color:#cbb8e6; }
+  .set-board { flex:1 1 auto; min-height:0; max-height:min(58vh,520px); overflow-y:auto; padding:4px 10px 4px 4px; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
+  .set-board h4 { margin:14px 0 3px; font-weight:normal; font-size:17px; color:#ffd86b; } .set-board h4:first-child { margin-top:0; }
+  .set-board p { margin:0; font-size:15px; line-height:1.6; word-break:keep-all; color:#f1ecff; } .set-board b { font-weight:normal; color:#ffe27a; }
+  #set-back { margin:14px auto 0; flex:none; }
+  @media (max-width:600px), (max-height:520px) {
+    .set-box { border-image-width:36px; padding:24px 22px 24px; }
+    #set-x { right:22px; top:22px; }
+    .set-title { margin-bottom:12px; }
+    .set-row { grid-template-columns:auto 54px 1fr; gap:10px; padding:8px 12px; } .set-l { min-width:0; font-size:16px; }
+    .set-b { width:200px; height:40px; font-size:16px; } .set-menu { gap:8px; }
+    .set-board { max-height:none; }
+  }
+  @media (max-height:520px) and (min-width:601px) {   /* 휴대폰 가로: 소리는 왼쪽, 메뉴는 오른쪽 두 칸으로 */
+    .set-box { width:min(640px,100%); }
+    #set-main { display:grid; grid-template-columns:1fr 210px; grid-template-rows:auto auto auto 1fr; column-gap:18px; align-items:start; }
+    #set-sfx-row { grid-column:1; grid-row:1; } #set-bgm-row { grid-column:1; grid-row:2; }
+    .set-menu { grid-column:2; grid-row:1 / span 4; margin-top:0; gap:6px; } .set-b { width:200px; height:38px; }
+    #set-admin { grid-column:1; grid-row:3; margin-top:6px; } #adm-row { grid-column:1; grid-row:4; margin-top:4px; }
+    .set-title { margin-bottom:10px; }
+  }
   /* 컴퓨터: 리니지처럼 화면 아래를 꽉 채우는 정보창 (왼쪽 상태 · 가운데 알림 기록 · 오른쪽 단축키와 메뉴) */
   .pstat, .pbtns, .pmenu { display:contents; } #plogw, #plog { display:none; } .brk { display:none; }
   .bbtn.sk .nm { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:#ffe9a8; text-shadow:0 1px 2px #000; pointer-events:none; }
@@ -487,8 +532,9 @@
     #bar .stat.coinstat { flex:1; justify-content:center; }
     #bar .stat b { color:#ffe9a8; font-size:18px; font-weight:400; } #bar .stat img { width:20px; height:20px; }
     #bar .pmenu { display:flex; gap:6px; flex:1 1 100%; }
-    #bar .pmenu .bbtn { flex:1; width:auto; height:48px; padding:4px 0 2px; gap:1px; border-image-width:8px; font-size:10px; }
-    #bar .pmenu .bbtn kbd { display:none; } #bar .pmenu .bbtn svg { width:18px; height:18px; }
+    #bar .pmenu .bbtn { flex:1 1 0; width:auto; height:48px; flex-direction:row; align-items:center; justify-content:center; gap:7px; padding:2px 0 0; border-image-width:8px; font-size:16px; line-height:1; white-space:nowrap; }   /* 컴퓨터: 아이콘 없이 글자+단축키, 세 칸 같은 크기 (2026-12-05 사용자) */
+    #bar .pmenu .bbtn svg { display:none; }
+    #bar .pmenu .bbtn kbd { position:static; display:inline; font-family:Fredoka,sans-serif; font-size:12px; color:#c9a24a; }
     #bar .bbtn.qs img { width:34px; height:34px; } #bar .bbtn.sk img { width:48px; height:48px; }
     /* 틀은 바깥 칸(#plogw)에, 글은 안쪽(#plog)에서만 넘겨요: 위로 밀린 줄이 틀 위에 겹쳐 보이지 않게 (2026-12-02 사용자) */
     #plogw { display:flex; flex:1; min-width:180px; min-height:0; padding:16px 22px; border:0 solid transparent; border-image:url(img/ui-slot.png?v=3) 58 fill / 17px stretch; }
@@ -515,13 +561,13 @@
     #m-tog { position:static; display:inline-flex; align-items:center; justify-content:center; align-self:flex-end; width:auto; height:24px; font-size:12px; padding:2px 8px 0; pointer-events:auto; }
     body.mini-off #miniring { display:none; }
   }
-  /* 휴대폰 세로: 아래 바를 두 줄로 (윗줄 레벨·HP·AC, 아랫줄 단축키·가방·능력치·소리·음악) */
+  /* 휴대폰 세로: 아래 바를 세 줄로 (레벨·HP·AC / 단축키·가방·능력치 / 스킬·설정) */
   @media (max-width:600px) {
     #bar { flex-wrap:wrap; gap:6px; padding:6px 8px; bottom:max(8px, env(safe-area-inset-bottom)); border-radius:18px; }
     #bar .bars { flex:1 1 calc(100% - 110px); }
     #bar .bbtn { flex:0 0 calc((100% - 30px) / 6); min-width:0; height:46px; padding:2px; border-radius:12px; margin:0; }   /* 두 줄 6칸이 위아래로 딱 맞게 */
     #bar #pmini { display:none; }   /* 빈 칸이 줄 앞에 틈을 만들지 않게 */
-    #bar .bbtn.qs { order:2; } #bar #b-inv, #bar #b-char { order:3; } #bar .brk { display:block; order:4; flex:0 0 100%; height:0; } #bar .bbtn.sk { order:5; } #bar #b-snd, #bar .pmenu .bbtn.kbgm-btn { order:6; }
+    #bar .bbtn.qs { order:2; } #bar #b-inv, #bar #b-char { order:3; } #bar .brk { display:block; order:4; flex:0 0 100%; height:0; } #bar .bbtn.sk { order:5; } #bar #b-set { order:6; flex:0 0 calc((100% - 30px) / 6 * 2 + 6px); }   /* 설정은 둘째 줄 남은 두 칸을 채워요 */
     #bar .bbtn.sk img { width:30px; height:30px; }
     #bar .bbtn img { width:24px; height:24px; } #bar .bbtn svg { width:20px; height:20px; }
     #log { bottom:124px; }
@@ -556,7 +602,7 @@
     #topinfo { position:fixed; top:10px; left:50%; right:auto; transform:translateX(-50%); width:auto; justify-content:center; padding:3px 14px 1px; background:rgba(22,16,34,.55); border-color:rgba(201,162,74,.7); box-shadow:none; }
     #miniwrap { top:48px; }
     #m-tog { position:fixed; top:10px; right:8px; left:auto; align-self:auto; height:auto; width:auto; padding:3px 12px 1px; border-radius:12px; border:2px solid rgba(201,162,74,.7); background:rgba(22,16,34,.55); box-shadow:none; color:#ffd86b; font-size:14px; line-height:1.4; z-index:3; }   /* 지역 이름 상자와 같은 줄·같은 모양 */
-    #bar .pmenu .bbtn { order:1; }   /* 휴대폰: 가방·능력치·소리·음악은 단축키 뒤에 */
+    #bar .pmenu .bbtn { order:1; }   /* 휴대폰: 가방·능력치·설정은 단축키 뒤에, 아이콘만 */
     #log { bottom:calc(var(--barh, 110px) + 20px + env(safe-area-inset-bottom, 0px)); }   /* 알림 글은 정보창 바로 위에 */
   }   /* 휴대폰에서 아이템을 단축키 칸으로 끌어 놓을 수 있게 */
 </style>
@@ -612,10 +658,9 @@
     <div class="stat hide-s coinstat"><img src="img/i-coin.png" alt=""><b id="coins">0</b></div>
     <div class="pmenu">
     <i class="brk"></i>
-    <button class="bbtn" id="b-inv" type="button" title="가방 (I)"><kbd>I</kbd><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>가방</button>
-    <button class="bbtn" id="b-char" type="button" title="능력치 (C)"><kbd>C</kbd><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>능력치</button>
-
-    <button class="bbtn" id="b-snd" type="button" title="효과음 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>소리</button>
+    <button class="bbtn" id="b-inv" type="button" title="가방 (I)"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="lb">가방</span><kbd>I</kbd></button>
+    <button class="bbtn" id="b-char" type="button" title="능력치 (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="lb">능력치</span><kbd>C</kbd></button>
+    <button class="bbtn" id="b-set" type="button" title="설정 (Esc)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="lb">설정</span><kbd>Esc</kbd></button>
     </div>
     </div>
     <div id="plogw"><div id="plog"></div></div>
@@ -675,13 +720,37 @@
   <h3><span class="ttl">순간이동 문</span> <span class="sp"></span><button class="x" type="button">×</button></h3>
   <div id="guide-time"></div>
   <div id="guide-list"></div>
-  <div id="guide-admin"></div>
-  <div id="adm-row" class="hidden"><input id="adm-code" type="password" placeholder="관리자 코드" autocomplete="off"><button class="game-btn" id="adm-go" type="button">확인</button><span class="dim small" id="adm-msg"></span></div>
 </div>
 
 <div class="win hidden" id="w-board">
   <h3>마을 게시판 <span class="sp"></span><button class="x" type="button">×</button></h3>
-  <div class="board">
+  <div class="board"><p class="dim">아직 붙은 글이 없어요.</p></div>
+</div>
+<div class="win hidden" id="w-gate">
+  <h3>마을 문 <span class="sp"></span><button class="x" type="button">×</button></h3>
+  <p class="gate-t">사냥 시간이 없어요.<br>1포인트를 쓰면 10분 동안 사냥할 수 있어요.</p>
+  <button class="game-btn sun" id="gate-pay" type="button">1포인트 쓰고 나가기</button>
+  <div class="dim small" id="gate-pts"></div>
+  <div id="gate-msg"></div>
+</div>
+
+<div id="setbox" class="hidden"><div class="set-box">
+  <div class="set-title" id="set-title">설정</div>
+  <button id="set-x" type="button" aria-label="닫기" title="닫기 (Esc)"></button>
+  <div id="set-main">
+    <div class="set-row" id="set-sfx-row"><span class="set-l">효과음</span><button class="set-tg" id="set-sfx" type="button">켜짐</button><input type="range" id="set-sfx-v" min="0" max="100" step="5" aria-label="효과음 크기"></div>
+    <div class="set-row" id="set-bgm-row"><span class="set-l">배경음악</span><button class="set-tg" id="set-bgm" type="button">켜짐</button><input type="range" id="set-bgm-v" min="0" max="100" step="5" aria-label="배경음악 크기"></div>
+    <div class="set-menu">
+      <button class="set-b" id="set-help" type="button">게임 설명</button>
+      <button class="set-b" id="set-code" type="button">이어하기 코드</button>
+      <button class="set-b" id="set-sel" type="button">캐릭터 선택</button>
+      <button class="set-b" id="set-home" type="button">쉬는 시간으로</button>
+    </div>
+    <div id="set-admin"></div>
+    <div id="adm-row" class="hidden"><input id="adm-code" type="password" placeholder="관리자 코드" autocomplete="off"><button id="adm-go" type="button">확인</button><span class="small" id="adm-msg"></span></div>
+  </div>
+  <div id="set-help-v" class="hidden">
+    <div class="set-board">
     <h4>움직이기</h4>
     <p>땅을 누르면 그곳으로 걸어가요. 꾹 누르고 있으면 계속 따라가요. 미니맵을 눌러도 그곳으로 걸어가요.</p>
     <h4>사냥하기</h4>
@@ -691,7 +760,7 @@
     <h4>스킬</h4>
     <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중이 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 마법사 스킬은 낙뢰·빙결(둘레 2칸 모두), 불바다(고른 곳에 용암), 유성 낙하(큰 한 방, 둘레 2칸도)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 싸우면 차고, 쉬면 천천히 줄어요.</p>
     <h4>단축키</h4>
-    <p><b>1~4</b> 물약·주문서를 아래 칸으로 끌어다 놓아 정해요<br><b>I</b> 가방 · <b>C</b> 능력치 · <b>M</b> 큰 지도</p>
+    <p><b>1~4</b> 물약·주문서를 아래 칸으로 끌어다 놓아 정해요<br><b>I</b> 가방 · <b>C</b> 능력치 · <b>M</b> 큰 지도 · <b>Esc</b> 창 닫기, 설정</p>
     <h4>마을 사람들</h4>
     <p>꽃분 할머니(잡화): 물약, 주문서, 새 이름표<br>쇠돌 아저씨(대장간): 기본 무기·방어구, 강화 장비 녹이기(강화 단계만큼 부적을 돌려받아요)<br>복덩 할아버지(창고): 내 캐릭터들이 물건과 엽전을 함께 써요. 가방·창고 모두 정렬 버튼이 있어요.</p>
     <h4>강화</h4>
@@ -704,15 +773,10 @@
     <p>1·2층은 미로, 3층에는 쉼터와 뿔바위 대왕의 방이 있어요. 대왕과 싸우면 문이 막혀요. 바닥에 빨간 표시가 뜨면 피하고, 땅이 흔들리면 바위 기둥 뒤로 숨어요. 던전은 강화 부적을 모으는 곳이에요. 부적이 사냥터보다 2~3배 잘 나와요(1층 무기 4%·방어구 5%, 2층 무기 5%·방어구 6%). 저승 장비도 안개 늪과 같은 확률로 나와요.</p>
     <h4>쓰러지면</h4>
     <p>마을에서 다시 일어나고, 경험치가 조금 줄어요. HP가 낮으면 물약을 꼭 마셔요.</p>
+    </div>
+    <button class="set-b" id="set-back" type="button">뒤로</button>
   </div>
-</div>
-<div class="win hidden" id="w-gate">
-  <h3>마을 문 <span class="sp"></span><button class="x" type="button">×</button></h3>
-  <p class="gate-t">사냥 시간이 없어요.<br>1포인트를 쓰면 10분 동안 사냥할 수 있어요.</p>
-  <button class="game-btn sun" id="gate-pay" type="button">1포인트 쓰고 나가기</button>
-  <div class="dim small" id="gate-pts"></div>
-  <div id="gate-msg"></div>
-</div>
+</div></div>
 
 <div id="ench"><div class="glow"><img id="ench-img" alt=""></div><div id="ench-txt"></div></div>
 
