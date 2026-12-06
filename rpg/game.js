@@ -89,6 +89,7 @@ const SND = (() => {
       if (crit) { tone('square', 880, 1320, .12, .22, .02); tone('sine', 1760, 1760, .25, .18, .04); noise(.12, .5, 'lowpass', 1200, 300); }
     },
     miss() { noise(.18, .35, 'bandpass', 600, 2400, 2); },
+    dash() { noise(.14, .3, 'bandpass', 900, 3200, 1.5); },
     block() { tone('sine', 620, 600, .3, .4); tone('sine', 1490, 1450, .2, .18); tone('triangle', 2300, 2200, .12, .1); },
     hurt() { tone('sawtooth', 200, 90, .16, .28); noise(.1, .4, 'lowpass', 700, 200); },
     kill() { tone('sine', 300, 60, .3, .6); noise(.25, .4, 'lowpass', 1200, 150); },
@@ -1136,7 +1137,7 @@ function planGlide(u, tx, ty, adj, goalPt) {
 // 캐릭터·몬스터 모두 어느 방향으로든 미끄러지듯 걸어요 (한 칸에는 한 명만)
 function glideUpdate(u, dt) {
   if (!u.glide || !u.glide.length || (u === player && dead)) { u.moving = false; return; }
-  let budget = CELL / u.step * dt;
+  let budget = CELL / u.step * dt * (u === player && dashT > 0 ? 3 : 1);   // 대쉬 중에는 세 배 빨리
   while (budget > 0 && u.glide && u.glide.length) {
     const [tx, ty] = u.glide[0], dx = tx - u.px, dy = ty - u.py, d = Math.hypot(dx, dy);
     if (d < .5) { u.glide.shift(); continue; }
@@ -1177,6 +1178,7 @@ function isAdmin() { try { return localStorage.getItem('rpg-admin') === '1'; } c
 // 초록 물약: 걷기 1.33배, 공격 1.33배 빠르게
 const HASTE = 1 / 1.33;
 function hasted() { return P && P.haste > 0; }
+let dashT = 0, dashCD = 0;   // 근접 대쉬: 공격 거리 한 칸 앞에서 휙 다가가요 (2026-12-06 사용자)
 let atkCD = 0, atkAnim = null, hurtT = 0, winT = 0, idleT = 0, regenT = 0, fightT = 99, dead = false;
 
 function screenToWorld(sx, sy) { return [(sx - VW / 2) / zoom + cam.x, (sy - VH / 2) / zoom + cam.y]; }
@@ -1299,7 +1301,13 @@ function playerThink(dt) {
     if (!want) { tgt = null; return; }
     if (isMage() ? canCast(p.x, p.y, tgt) : isBow() ? canShoot(p.x, p.y, tgt) : fightDist(p.x, p.y, tgt) <= reachTo(tgt)) {
       if (settle()) { faceTo(p, tgt); if (atkCD <= 0 && !atkAnim) startAttack(tgt); }
-    } else if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, isMage() ? (x, y) => canCast(x, y, tgt) : isBow() ? (x, y) => canShoot(x, y, tgt) : tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }   // 궁수: 장애물에 가리면 화살이 닿는 자리까지 돌아가요
+    } else {
+      if (!isMage() && !isBow() && dashCD <= 0 && (auto || held) && fightDist(p.x, p.y, tgt) === reachTo(tgt) + 1) {   // 한 칸만 남으면 대쉬
+        dashT = .2; dashCD = 1.2; planT = 0; SND.dash();
+        const [fx0, fy0] = playerFeet(); fx.push({ k: 'spark', x: fx0, y: fy0 - 4, t: 0, d: .35, n: 9, col: '#e9d8b4' });
+      }
+      if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, isMage() ? (x, y) => canCast(x, y, tgt) : isBow() ? (x, y) => canShoot(x, y, tgt) : tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }   // 궁수: 장애물에 가리면 화살이 닿는 자리까지 돌아가요
+    }
     return;
   }
   if (moveGoal) {
@@ -2295,7 +2303,8 @@ function drawPlayer() {
   const s = PSCALE, w = im.width * s, h = im.height * s, flip = player.face < 0;
   const ax = (PANCHOR[fr] || .5) * w, it = P.eq.weapon;
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
-  if (player.moving && !atkAnim && !dead) g.rotate(.03);   // 걸을 때 살짝 앞으로 기울어요
+  if (player.moving && !atkAnim && !dead) g.rotate(dashT > 0 ? .12 : .03);   // 걸을 때 살짝 앞으로 기울어요 (대쉬 땐 더 많이)
+  if (dashT > 0 && !dead) { g.globalAlpha = .3; g.drawImage(im, -ax - 26 * UK, -h, w, h); g.globalAlpha = .15; g.drawImage(im, -ax - 50 * UK, -h, w, h); g.globalAlpha = 1; }   // 대쉬 잔상
   if (it && it.en >= 7 && !dead) { g.shadowColor = GLOW_COL[Math.min(it.en, 10) - 7]; g.shadowBlur = 8 + (it.en - 7) * 4; }   // 높게 강화한 검은 빛나요
   const ten = it && it.en >= 10 && !dead, tn = performance.now() / 1000;
   if (ten) { g.shadowColor = '#ffe95a'; g.shadowBlur = 26 + Math.sin(tn * 4) * 8; g.drawImage(im, -ax, -h, w, h); g.drawImage(im, -ax, -h, w, h); }   // +10: 금빛을 두 번 겹쳐 더 진하게, 숨 쉬듯 커졌다 작아져요
@@ -2899,7 +2908,7 @@ function update(dt) {
     }
   }
   // 플레이어
-  atkCD -= dt; hurtT -= dt; winT -= dt;
+  atkCD -= dt; hurtT -= dt; winT -= dt; dashT -= dt; dashCD -= dt;
   if (atkAnim) {
     atkAnim.t += dt;
     if (!atkAnim.hit && atkAnim.t >= atkAnim.wind) { atkAnim.hit = true; const m = atkAnim.m; if (!m.dying && units.includes(m) && (atkAnim.type === 'bow' || atkAnim.type === 'staff' ? cheb(player.x, player.y, m.x, m.y) : fightDist(player.x, player.y, m)) <= reachTo(m) + 1) { if (atkAnim.type === 'bow') shoot(m); else if (atkAnim.type === 'staff') castBolt(m); else doHit(m, atkAnim.type); } }
