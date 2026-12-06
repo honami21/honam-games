@@ -329,7 +329,7 @@ function useSkill(i, at) {
     if (!(isTank() && s.stun)) fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .45, sc: s.area / 1.4, im: isTank() ? 'fx-tank-2' : null });
     atkAnim = { t: 0, hit: true, m: ms[0], type: 'sword', wind: .06 }; atkCD = Math.max(atkCD, .3);
     ms.forEach(m => doHit(m, isTank() ? 'club' : 'sword', s.mult));
-    if (s.stun) { ms.forEach(m => { if (!m.dying && !m.d.boss) m.stun = s.stun; }); fx.push({ k: 'skR', x: p.px, y: p.py, t: 0, d: .7, im: 'fx-tank-4' }); shake.a = Math.max(shake.a, 14); shake.t = .45; freeze = Math.max(freeze, .2); }
+    if (s.stun) { ms.forEach(m => { if (!m.dying && !m.d.boss) m.stun = s.stun; if (!m.dying && m.guardT > 0) { m.guardT = 0; fbTire(m, 3, '자세가 무너졌어요'); } }); fx.push({ k: 'skR', x: p.px, y: p.py, t: 0, d: .7, im: 'fx-tank-4' }); shake.a = Math.max(shake.a, 14); shake.t = .45; freeze = Math.max(freeze, .2); }
   } else {
     if (!near(tgt)) { log('먼저 몬스터 가까이에서 싸워야 해요', 'warn'); return; }
     faceTo(p, tgt); atkAnim = { t: 0, hit: true, m: tgt, type: 'sword', wind: .06 }; atkCD = Math.max(atkCD, .3);
@@ -459,7 +459,7 @@ function mageSkillHit(sh) {
 function bowSkillHit(sh) {
   const s = sh.sk, m = sh.m; skName = s.name + '!';
   const mx = m.px, my = m.py - m.d.h * .45;
-  if (s.rain) { fx.push({ k: 'spark', x: mx, y: m.py, t: 0, d: .3, n: 10, col: '#9fe0ff' }); doHit(m, 'dagger', s.mult); return; }
+  if (s.rain) { fx.push({ k: 'spark', x: mx, y: m.py, t: 0, d: .3, n: 10, col: '#9fe0ff' }); skyHit = true; doHit(m, 'dagger', s.mult); skyHit = false; return; }
   if (s.splash) {
     fx.push({ k: 'bwR', x: mx, y: my, t: 0, d: .7 }); freeze = Math.max(freeze, .2); shake.a = Math.max(shake.a, 14); shake.t = .45; SND.bwR2();
     const around = units.filter(u => u !== m && bowOK(u) && bodyDist(m.x, m.y, u) <= s.splash);
@@ -1480,6 +1480,7 @@ function drawShot(s) {
   g.drawImage(im, -w / 2, -hh / 2, w, hh); g.restore();
 }
 function doHit(m, type, mult = 1, sk = mult !== 1) {
+  if (m.d.clone) { fbPop(m); return; }   // 분신은 한 대 맞으면 펑
   const att = playerAttacker(); if (sk) att.hit += 100;   // 스킬은 거의 빗나가지 않아요
   const r = rollAttack(att, { ac: m.d.ac, lv: m.d.lv });
   if (sk && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
@@ -1493,7 +1494,9 @@ function doHit(m, type, mult = 1, sk = mult !== 1) {
   if (r.miss) { addNum(mx, my - 10, '빗나감', 'miss'); SND.miss(); fx.push({ k: 'whiff', x: mx - dir * 10, y: my, dir, t: 0, d: .18 }); return; }
   if (r.block) { addNum(mx, my - 10, '막음', 'block'); SND.block(); fx.push({ k: 'spark', x: mx - dir * 14, y: my, t: 0, d: .2, n: 5, col: '#bfe6ff' }); m.flash = .05; freeze = Math.max(freeze, .03); return; }
   if (m.d.undead && setCount('jeo') >= 5) r.dmg = Math.ceil(r.dmg * 1.2);   // 저승 세트 5개: 언데드에게 데미지 +20%
-  if (m.d.boss && bossAddsAlive()) r.dmg = Math.max(1, Math.ceil(r.dmg * .5));   // 부하가 있으면 대왕은 절반만 아파요
+  if (m.guardT > 0 && type !== 'bolt' && !skyHit) { addNum(mx, my - 10, '막음', 'block'); SND.block(); fx.push({ k: 'spark', x: mx - dir * 14, y: my, t: 0, d: .2, n: 5, col: '#bfe6ff' }); return; }   // 대나무 장군 방패 자세: 위에서 떨어지는 공격(번개·화살비)만 들어가요
+  if (m.d.boss && (M.dun ? bossAddsAlive() : fbShielded(m))) r.dmg = Math.max(1, Math.ceil(r.dmg * .5));   // 부하가 있으면 대왕은 절반만 아파요
+  if (m.tiredT > 0) r.dmg = Math.ceil(r.dmg * 1.5);   // 필드 보스 빈틈·기절: 1.5배
   m.hp -= r.dmg;
   { const sk3 = isSword() && rushT > 0 ? SKILLS.sword[2] : isBow() && hawkT > 0 ? SKILLS.bow[2] : isTank() && wallT > 0 ? SKILLS.tank[2] : null;   // 기합·매의 눈 동안 준 데미지만큼 HP 회복 (2026-12-06 사용자)
     if (sk3 && sk3.drain && !dead && P.hp < maxHP()) { const h = Math.min(maxHP() - P.hp, Math.max(1, Math.round((r.dmg + Math.min(0, m.hp)) * sk3.drain))); P.hp += h; drainShow += h;
@@ -1523,8 +1526,8 @@ function killMonster(m) {
   const z = m.zone;
   if (m.d.rare) { banner(`${josa(m.d.name, '을를')} 잡았어요!`); SND.coin(); }
   if (m.d.boss && M.dun) { M.bossT = BOSS_AGAIN_DUN; banner(`${josa(m.d.name, '을를')} 물리쳤어요!<small>문이 열렸어요</small>`, 2.6); for (const u of units) if (u.add && !u.dying) u.angry = true; }
-  else if (m.d.boss) { z.bossAlive = false; z.bossTimer = BOSS_AGAIN; banner(`${josa(m.d.name, '을를')} 물리쳤어요!`); }
-  else { const w = M; setTimeout(() => { if (M === w && units.filter(u => u.kind === 'mon' && u.zone === z && !u.d.boss && !u.dying).length < z.count) spawnMonster(z); }, 5000 + Math.random() * 4000); }
+  else if (m.d.boss) { z.bossAlive = false; z.bossTimer = BOSS_AGAIN; fbCalm(m); for (const u of fbAdds(m)) if (u.d.clone) fbPop(u); if (!bountyKill(m.type)) banner(`${josa(m.d.name, '을를')} 물리쳤어요!`); }
+  else if (!m.add) { const w = M; setTimeout(() => { if (M === w && units.filter(u => u.kind === 'mon' && u.zone === z && !u.d.boss && !u.dying).length < z.count) spawnMonster(z); }, 5000 + Math.random() * 4000); }
 }
 function dropLoot(m) {
   const dr = m.zone.drop, bag = [];
@@ -1605,19 +1608,19 @@ function monThink(m, dt) {
   const d = m.d;
   m.atkT -= dt;
   const dist = cheb(m.x, m.y, player.x, player.y);
-  if (dist > ACTIVE_R) { m.angry = false; return; }   // 멀리 있는 몬스터는 쉬어요
+  if (dist > ACTIVE_R) { m.angry = false; if (d.boss && !M.dun) fbCalm(m); return; }   // 멀리 있는 몬스터는 쉬어요
   m.planT = (m.planT || 0) - dt;
   if (!dead && !curZone.town && (m.angry || (d.aggro && dist <= 4))) {
     if (!m.angry && d.pack) for (const u of units) if (u.kind === 'mon' && u.d.pack && !u.dying && cheb(u.x, u.y, m.x, m.y) <= 6) u.angry = true;   // 늑대는 무리로 덤벼요
     m.angry = true;
-    if (d.boss && M.dun && bossThink(m, dt)) return;
+    if (d.boss && (M.dun ? bossThink(m, dt) : fbossThink(m, dt))) return;
     if (d.heal) { m.healT = (m.healT ?? 3) - dt; if (m.healT <= 0) { m.healT = 5; const f = units.find(u => u.kind === 'mon' && u !== m && !u.dying && !u.d.boss && u.hp < u.d.hp * .8 && cheb(u.x, u.y, m.x, m.y) <= 5); if (f) { const h = Math.round(f.d.hp * .15); f.hp = Math.min(f.d.hp, f.hp + h); addNum(f.px, f.py - f.d.h, '+' + h, 'heal'); fx.push({ k: 'mheal', x: f.px, y: f.py, t: 0, d: .8 }); } } }
     if (d.cast && dist <= d.cast && dist > 1 && arrowLOS(m.x, m.y, player.x, player.y)) {   // 주술 도깨비: 떨어져서 불꽃을 쏴요
       m.glide = null;
       if (m.atkT <= 0) { faceTo(m, player); m.atkT = 2; monCast(m); }
       return;
     }
-    if (dist > 12) { m.angry = false; m.glide = null; }   // 싸움이 붙으면 구역을 넘어서라도 쫓아오고, 12칸 넘게 떨어져야 포기해요
+    if (dist > 12) { m.angry = false; m.glide = null; if (d.boss && !M.dun) fbCalm(m); }   // 싸움이 붙으면 구역을 넘어서라도 쫓아오고, 12칸 넘게 떨어져야 포기해요
     else if (fightDist(player.x, player.y, m) <= gapOf(m)) {
       m.glide = null;
       if (m.atkT <= 0) { faceTo(m, player); monAttack(m); m.atkT = d.boss ? (m.ph === 3 ? 1 : 1.5) : d.slowHit ? 2 : 1.3; }
@@ -1762,6 +1765,159 @@ function bossHit(m, s) {
   for (const p of s.parts) if (p.shape !== 'line') fx.push({ k: 'boom', ground: 1, x: p.x, y: p.y, r: p.shape === 'quake' ? 6 : p.r2 || p.r, t: 0, d: .45 });
   shake.a = Math.max(shake.a, s.k === 'quake' ? 14 : 8); shake.t = s.k === 'quake' ? .6 : .3; SND.hit('club', true);
   if (hit) hurtPlayer(rnd(BSK[s.k].dmg[0], BSK[s.k].dmg[1]) * mult, 7);
+}
+/* ================= 필드 보스 기술 (2026-12-07) ================= */
+// 바닥 예고 → 시간이 다 되면 그 자리를 때려요. 노란 예고는 전사가 방패로 막을 수 있어요(막으면 보스가 기절)
+const FSK = {
+  whirl:  { d: 1.5, mul: 2,   tired: 2.5 },   // 자기 둘레 회오리
+  smash:  { d: 1.7, mul: 3,   tired: 2.5, gold: 1 },   // 노란 한 방
+  scythe: { d: 1.2, mul: 2 },   // 앞쪽 낫
+  straw:  { d: 1.3, mul: 1.6 },   // 지푸라기 세 개
+  leaf:   { d: 1,   mul: 1.8 },   // 나뭇잎 표창 (직선)
+  spear:  { d: 1.3, mul: 2.2, tired: 2.5 },   // 죽창 돌진
+  mark:   { d: 5,   mul: 3.5 },   // 저승 명부: 5초 뒤 6칸 안에 있으면 아파요
+  blink:  { d: 1.1, mul: 2.2, tired: 2.5 },   // 안개 순간이동 + 내려치기
+};
+const fbOf = m => m && m.d && m.d.boss && !M.dun ? FBOSS[m.type] : null;
+const fbAdds = m => units.filter(u => u.owner === m.id && !u.dying && units.includes(u));
+let skyHit = false;   // 하늘에서 떨어지는 공격 (화살비) 표시
+function fbShielded(m) { const f = fbOf(m); return !!(f && f.sum && f.sum.protect && fbAdds(m).some(u => !u.d.clone)); }
+function fbCalm(m) {   // 싸움이 풀리면 처음 상태로 (HP는 그대로)
+  if (!m.fightT) return;
+  m.fightT = 0; m.sk = null; m.tiredT = 0; m.guardT = 0;
+  if (m.enraged) { m.enraged = 0; m.d = { ...MONS[m.type] }; }
+  if (m.markOn) { m.markOn = null; fx = fx.filter(f => f.k !== 'mark' && f.k !== 'markRing'); }
+}
+function fbSummon(m, s) {
+  const f = fbOf(m); m.sumT = f.sum.every || 1e9;
+  for (let i = 0; i < s.n; i++) {
+    const p = findFree(m.x + [-3, 3, -3, 3, 0][i % 5], m.y + [-2, -2, 2, 2, 3][i % 5], 4); if (!p) continue;
+    const d = MONS[s.type];
+    addUnit({ kind: 'mon', type: s.type, d, zone: m.zone, x: p[0], y: p[1], hp: d.hp, step: d.step * 1.35, home: [p[0], p[1]], atkT: 1, wander: 1, flash: 0, kx: 0, ky: 0, sq: 0, dmgShow: 0, angry: true, add: 1, owner: m.id });
+    fx.push({ k: 'boom', ground: 1, x: p[0] * CELL + CELL / 2, y: p[1] * CELL + CELL / 2, r: 1, t: 0, d: .4 });
+  }
+  SND.boss();
+  banner(`${josa(m.d.name, '이가')} 부하를 불렀어요!` + (f.sum.protect ? '<small>부하가 있는 동안 보스가 덜 아파요</small>' : ''), 2.2);
+}
+function fbClone(m) {   // 둔갑 너구리: 똑같은 가짜 3마리, 진짜는 그중 한 자리로 숨어요
+  const spots = [];
+  for (let i = 0; i < 3; i++) { const p = findFree(m.x + [-3, 3, 0][i], m.y + [1, 1, -3][i], 4); if (p) spots.push(p); }
+  const all = [[m.x, m.y], ...spots], me = all.splice(rnd(0, all.length - 1), 1)[0];
+  for (const p of all) {
+    if (M.occ[idx(p[0], p[1])]) { if (p[0] === m.x && p[1] === m.y) M.occ[idx(p[0], p[1])] = 0; else continue; }
+    const d = { ...m.d, clone: 1, exp: 0, dmg: [Math.ceil(m.d.dmg[0] / 2), Math.ceil(m.d.dmg[1] / 2)] };
+    addUnit({ kind: 'mon', type: m.type, d, zone: m.zone, x: p[0], y: p[1], hp: m.hp, step: m.step, home: [p[0], p[1]], atkT: 1, wander: 1, flash: 0, kx: 0, ky: 0, sq: 0, dmgShow: 0, angry: true, owner: m.id, face: m.face });
+  }
+  if (me[0] !== m.x || me[1] !== m.y) { if (M.occ[idx(m.x, m.y)] === m.id) M.occ[idx(m.x, m.y)] = 0; m.x = me[0]; m.y = me[1]; M.occ[idx(m.x, m.y)] = m.id; m.px = m.x * CELL + CELL / 2; m.py = m.y * CELL + CELL / 2; m.glide = null; m.mv = null; }
+  for (const u of [m, ...fbAdds(m)]) fx.push({ k: 'boom', ground: 1, x: u.px, y: u.py, r: 1.2, t: 0, d: .5 });
+  if (tgt && (tgt === m || tgt.owner === m.id)) { tgt = null; auto = false; }
+  SND.boss(); banner('둔갑 너구리가 분신술을 썼어요!<small>가짜는 한 대 맞으면 사라져요</small>', 2.4);
+}
+function fbPop(c) {   // 분신이 펑
+  c.dying = .0001; c.hp = 0; if (M.occ[idx(c.x, c.y)] === c.id) M.occ[idx(c.x, c.y)] = 0;
+  fx.push({ k: 'boom', ground: 1, x: c.px, y: c.py, r: 1, t: 0, d: .4 }); addNum(c.px, c.py - c.d.h * .6, '가짜!', 'miss'); SND.miss();
+  if (tgt === c) { tgt = null; auto = false; }
+}
+function fbTire(m, sec, txt) { m.tiredT = Math.max(m.tiredT || 0, sec); m.glide = null; addNum(m.px, m.py - m.d.h - 10, txt || '빈틈!', 'crit'); }
+function fbossThink(m, dt) {   // 기술을 쓰는 동안·지친 동안은 true
+  const f = FBOSS[m.type]; if (!f) return false;
+  if (m.d.clone) { const o = units.find(u => u.id === m.owner); if (!o || o.dying) { fbPop(m); return true; } m.hp = o.hp; return false; }
+  const pct = m.hp / m.d.hp;
+  m.fightT = (m.fightT || 0) + dt;
+  if (!m.enraged && m.fightT > FB_RAGE) { m.enraged = 1; m.d = { ...m.d, dmg: [m.d.dmg[0] * 2, m.d.dmg[1] * 2] }; SND.boss(); banner(`${josa(m.d.name, '이가')} 광폭해졌어요!<small>3분이 지나 공격이 두 배로 아파요</small>`, 2.4); }
+  // 부하·분신
+  if (f.sum) {
+    if (!m.sumDone && pct < f.sum.at) { m.sumDone = 1; fbSummon(m, f.sum); }
+    else if (m.sumDone && f.sum.every && !fbAdds(m).length) { m.sumT = (m.sumT ?? f.sum.every) - dt; if (m.sumT <= 0) fbSummon(m, f.sum); }
+  }
+  if (f.clone) { m.clN = m.clN || 0; if (m.clN < f.clone.length && pct < f.clone[m.clN] && !fbAdds(m).length) { m.clN++; fbClone(m); } }
+  // 저승사자: HP가 적으면 부하의 혼을 거둬 HP를 채워요 (3초 예고)
+  if (f.drain && pct < f.drain) {
+    m.drT = (m.drT ?? 4) - dt;
+    if (m.drT <= 0 && !m.drWarn && fbAdds(m).length) { m.drWarn = 3; banner('저승사자가 해골의 혼을 거두려 해요!<small>3초 안에 해골을 쓰러뜨려요</small>', 2.6); }
+    if (m.drWarn) { m.drWarn -= dt; if (m.drWarn <= 0) { m.drWarn = 0; m.drT = 12; let h = 0; for (const u of fbAdds(m)) { u.dying = .0001; u.hp = 0; if (M.occ[idx(u.x, u.y)] === u.id) M.occ[idx(u.x, u.y)] = 0; fx.push({ k: 'mheal', x: u.px, y: u.py, t: 0, d: .8 }); h += Math.round(m.d.hp * .06); } if (h) { m.hp = Math.min(m.d.hp, m.hp + h); addNum(m.px, m.py - m.d.h, '+' + h, 'heal'); SND.boss(); } } }
+  }
+  // 저승 명부: 5초 뒤 저승사자 6칸 안이면 아파요
+  if (m.markOn) {
+    const k = m.markOn; k.t += dt;
+    if (k.t >= FSK.mark.d) {
+      m.markOn = null; fx = fx.filter(x => x.k !== 'mark' && x.k !== 'markRing');
+      if (dead) {} else if (cheb(player.x, player.y, m.x, m.y) <= 6) { fx.push({ k: 'boom', ground: 1, x: player.px, y: player.py, r: 1.4, t: 0, d: .45 }); hurtPlayer(fbDmg(m, FSK.mark.mul), 7); }
+      else addNum(player.px, player.py - 50, '피했어요', 'heal');
+    }
+  }
+  if (m.tiredT > 0) { m.tiredT -= dt; m.glide = null; return true; }
+  if (f.guard) {
+    if (m.guardT > 0) m.guardT -= dt;
+    m.gdT = (m.gdT ?? f.guard.every) - dt;
+    if (m.gdT <= 0 && !m.sk) { m.gdT = f.guard.every; m.guardT = f.guard.d; addNum(m.px, m.py - m.d.h - 10, '방패 자세', 'block'); log('대나무 장군이 방패를 들었어요. 위에서 떨어지는 공격만 들어가요', 'boss'); }
+  }
+  if (m.sk) {
+    const s = m.sk; s.t += dt; m.glide = null;
+    if (s.t >= s.d) { m.sk = null; fbHit(m, s); m.atkT = Math.max(m.atkT, .8); }
+    return true;
+  }
+  m.castT = (m.castT ?? 3) - dt;
+  if (m.castT <= 0 && cheb(m.x, m.y, player.x, player.y) <= 9 && !dead) {
+    m.castT = f.cd * (m.enraged ? .7 : 1) + Math.random() * 1.5;
+    let list = f.sk.filter(k => !(k === 'mark' && m.markOn));
+    if (m.lastSk && list.length > 1) list = list.filter(k => k !== m.lastSk);   // 같은 기술을 연달아 쓰지 않아요
+    const k = list[rnd(0, list.length - 1)]; m.lastSk = k;
+    fbCast(m, k); return !!m.sk;
+  }
+  return false;
+}
+const fbDmg = (m, mul) => Math.round(rnd(m.d.dmg[0], m.d.dmg[1]) * mul);
+function fbCast(m, k) {
+  faceTo(m, player); m.glide = null;
+  const S = FSK[k], s = { k, t: 0, d: S.d, parts: [] }, warn = o => { const f = { k: 'warn', ground: 1, t: 0, d: s.d, gold: S.gold, ...o }; fx.push(f); s.parts.push(f); };
+  let dx = player.px - m.px, dy = player.py - m.py; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  if (k === 'whirl') warn({ shape: 'circle', x: m.px, y: m.py, r: 2.4 });
+  else if (k === 'smash') warn({ shape: 'circle', x: player.px, y: player.py, r: 1.5 });
+  else if (k === 'scythe') warn({ shape: 'circle', x: m.px + dx * CELL * 1.8, y: m.py + dy * CELL * 1.8, r: 1.8 });
+  else if (k === 'straw') {
+    warn({ shape: 'circle', x: player.px, y: player.py, r: .9 });
+    for (let i = 0, t = 0; i < 2 && t < 30; t++) { const x = player.x + rnd(-3, 3), y = player.y + rnd(-3, 3); if (blocked(x, y) || s.parts.some(p => Math.hypot(p.x - (x + .5) * CELL, p.y - (y + .5) * CELL) < CELL * 1.6)) continue; warn({ shape: 'circle', x: (x + .5) * CELL, y: (y + .5) * CELL, r: .9 }); i++; }
+  } else if (k === 'leaf') warn({ shape: 'line', x: m.px, y: m.py, x2: m.px + dx * 9 * CELL, y2: m.py + dy * 9 * CELL, w: 1.1 });
+  else if (k === 'spear') {
+    let n = 0; for (let i = 1; i <= 7; i++) { const cx = Math.floor((m.px + dx * i * CELL) / CELL), cy = Math.floor((m.py + dy * i * CELL) / CELL); if (blocked(cx, cy)) break; n = i; }
+    s.dx = dx; s.dy = dy; s.n = n;
+    warn({ shape: 'line', x: m.px, y: m.py, x2: m.px + dx * Math.max(1, n) * CELL, y2: m.py + dy * Math.max(1, n) * CELL, w: 1.5 });
+  } else if (k === 'mark') {
+    m.markOn = { t: 0 }; SND.boss();
+    fx.push({ k: 'mark', t: 0, d: S.d }); fx.push({ k: 'markRing', m, r: 6.5, t: 0, d: S.d });
+    banner('저승 명부에 이름이 적혔어요!<small>5초 안에 저승사자에게서 멀리 떨어져요</small>', 2.4);
+    return;
+  } else if (k === 'blink') {   // 안개 속으로 사라졌다가 내 옆에 나타나 내려쳐요
+    const p = findFree(player.x + (Math.random() < .5 ? -3 : 3), player.y + rnd(-1, 1), 3);
+    if (p) { fx.push({ k: 'boom', ground: 1, x: m.px, y: m.py, r: 1.3, t: 0, d: .5 }); if (M.occ[idx(m.x, m.y)] === m.id) M.occ[idx(m.x, m.y)] = 0; m.x = p[0]; m.y = p[1]; M.occ[idx(m.x, m.y)] = m.id; m.px = m.x * CELL + CELL / 2; m.py = m.y * CELL + CELL / 2; m.mv = null; faceTo(m, player); fx.push({ k: 'boom', ground: 1, x: m.px, y: m.py, r: 1.3, t: 0, d: .5 }); }
+    warn({ shape: 'circle', x: player.px, y: player.py, r: 1.6 });
+  }
+  m.sk = s;
+}
+function fbHit(m, s) {
+  const S = FSK[s.k], pr = player.px, pq = player.py;
+  let hit = false;
+  for (const p of s.parts) {
+    if (p.shape === 'line') { const vx = p.x2 - p.x, vy = p.y2 - p.y, LL = vx * vx + vy * vy || 1, k = clamp(((pr - p.x) * vx + (pq - p.y) * vy) / LL, 0, 1); if (Math.hypot(pr - (p.x + vx * k), pq - (p.y + vy * k)) <= p.w * CELL / 2 + 8) hit = true; }
+    else if (Math.hypot(pr - p.x, pq - p.y) / CELL <= p.r + .15) hit = true;
+  }
+  if (s.k === 'spear') {   // 줄을 따라 돌진
+    const ox = m.x, oy = m.y; let tx = m.x, ty = m.y;
+    for (let i = 1; i <= s.n; i++) { const cx = Math.floor((m.px + s.dx * i * CELL) / CELL), cy = Math.floor((m.py + s.dy * i * CELL) / CELL); if (blocked(cx, cy) || (M.occ[idx(cx, cy)] && M.occ[idx(cx, cy)] !== m.id && M.occ[idx(cx, cy)] !== player.id)) break; if (!M.occ[idx(cx, cy)]) { tx = cx; ty = cy; } }
+    if (tx !== ox || ty !== oy) { M.occ[idx(ox, oy)] = 0; m.x = tx; m.y = ty; M.occ[idx(tx, ty)] = m.id; m.mv = { fx: m.px, fy: m.py, t: 0, dur: .22 }; }
+  }
+  for (const p of s.parts) if (p.shape !== 'line') fx.push({ k: 'boom', ground: 1, x: p.x, y: p.y, r: p.r, t: 0, d: .45 });
+  SND.hit('club', true);
+  if (hit && !dead) {
+    if (S.gold && isTank() && P.eq.shield) {   // 전사가 방패로 받아내면 보스가 기절
+      addNum(player.px, player.py - 36, '막음', 'block'); SND.block(); gainSp(RAGE.block * 3); updateHUD();
+      fx.push({ k: 'spark', x: player.px + player.face * 14, y: player.py - 26, t: 0, d: .3, n: 12, col: '#ffe27a' });
+      fbTire(m, 4, '기절!'); return;
+    }
+    hurtPlayer(fbDmg(m, S.mul), 7);
+  }
+  if (S.tired) fbTire(m, S.tired);
 }
 function monAttack(m) {
   m.lunge = .2;
@@ -2062,10 +2218,64 @@ function fitWin(el, re) {
 }
 addEventListener('resize', () => ['w-char', 'w-inv', 'w-store', 'w-shop', 'w-guide'].forEach(i => fitWin($(i), true)));
 function focusWin(w) { const el = $('w-' + w); el.style.zIndex = ++winZ; wins = wins.filter(n => n !== w); wins.push(w); }
+/* ================= 오늘의 현상수배 (마을 게시판, 2026-12-07 사용자) ================= */
+// 날마다 의뢰 3개: 내 레벨에 맞는 필드 보스 중에서 쉬움·보통·어려움. 3개 다 하면 저승 무기 하나를 골라 받아요
+const BOUNTY_TAG = ['쉬움', '보통', '어려움'];
+function dayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function bountyToday() {
+  if (!P) return null;
+  const day = dayKey();
+  if (P.bounty && P.bounty.day === day) return P.bounty;
+  const all = BOUNTY.bosses, ok = all.filter(k => MONS[k].lv <= P.lv + BOUNTY.over);
+  let pool = ok.length >= 3 ? ok : all.slice(0, 3);
+  let h = 7; for (const c of day + (P.name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const R = seeded(h); pool = pool.slice();
+  while (pool.length > 3) { // 가장 어려운 보스는 남기고(너무 쉬운 날이 없게) 나머지에서 빼요
+    const i = Math.floor(R() * (pool.length - 1)); pool.splice(i, 1);
+  }
+  pool.sort((a, b) => MONS[a].lv - MONS[b].lv);
+  P.bounty = { day, list: pool, done: [0, 0, 0], got: 0 };
+  return P.bounty;
+}
+function bountyWant(type) { const b = bountyToday(); if (!b) return false; const i = b.list.indexOf(type); return i >= 0 && !b.done[i]; }
+const bountyZone = type => ZONES.find(z => z.boss === type);
+function bountyKill(type) {   // 의뢰한 보스를 잡으면 엽전·경험치
+  const b = bountyToday(); if (!b) return false; const i = b.list.indexOf(type); if (i < 0 || b.done[i]) return false;
+  b.done[i] = 1;
+  const exp = Math.round(needExp(P.lv) * .05), coin = MONS[type].lv * 30;
+  P.coins += coin; gainExp(exp); SND.coin(); dirty = true;
+  const n = b.done.filter(Boolean).length;
+  banner(`현상수배 완료!<small>${MONS[type].name} · 엽전 ${coin.toLocaleString()} · 경험치 ${exp.toLocaleString()}${n === 3 ? ' · 게시판에서 저승 무기를 받아요' : ''}</small>`, 3);
+  log(`<b>현상수배 완료</b> ${MONS[type].name} <span class="dim">(${n}/3)</span>`, 'boss');
+  if (wins.includes('board')) renderBoard();
+  updateHUD(); return true;
+}
+function renderBoard() {
+  const b = bountyToday(), el = document.querySelector('#w-board .board'); if (!b || !el) return;
+  const n = b.done.filter(Boolean).length;
+  let h = '<div class="bty-list">' + b.list.map((k, i) => {
+    const z = bountyZone(k);
+    return `<div class="bty${b.done[i] ? ' done' : ''}"><img src="img/m-${k}-0.png" alt=""><div class="bty-t"><span class="bty-tag t${i}">${BOUNTY_TAG[i]}</span><b>${MONS[k].name}</b><span class="dim">Lv ${MONS[k].lv} · ${z ? z.name : ''}</span></div><span class="bty-s">${b.done[i] ? '완료' : ''}</span></div>`;
+  }).join('') + '</div>';
+  if (b.got) h += '<p class="bty-msg dim">오늘 보상을 받았어요. 내일 새 의뢰가 붙어요.</p>';
+  else {
+    h += `<div class="bty-rw${n < 3 ? ' lock' : ''}"><div class="bty-rh">${n < 3 ? `3개를 모두 하면 하나를 골라 받아요 (${n}/3)` : '하나를 골라 받으세요'}</div><div class="bty-ws">` +
+      BOUNTY.reward.map(k => `<button type="button" class="bty-w" data-k="${k}"${n < 3 ? ' disabled' : ''}><img src="img/w-${k}.png" alt=""><span>${WEAPONS[k].name}</span></button>`).join('') + '</div></div>';
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('.bty-w').forEach(btn => btn.onclick = () => {
+    const bb = bountyToday(); if (!bb || bb.got || bb.done.filter(Boolean).length < 3) return;
+    const k = btn.dataset.k;
+    if (!giveItem({ g: 'w', k, en: 0 })) { log('가방이 가득 찼어요', 'warn'); return; }
+    bb.got = 1; dirty = true; save(true); SND.coin();
+    banner(`${josa(WEAPONS[k].name, '을를')} 받았어요!`, 2.2); log(`현상수배 보상으로 <b>${WEAPONS[k].name}</b>을(를) 받았어요`, 'sys');
+    renderBoard();
+  });
+}
 function openWin(w) {
   if (wins.includes(w)) { closeWin(w); return; }
   const el = $('w-' + w); delete el.dataset.sc; el.classList.remove('hidden'); focusWin(w); placeWin(el); SND.ui();
-  if (w === 'inv') renderInv(); if (w === 'char') renderChar(); if (w === 'shop') { closeBuy(); renderShop(); } if (w === 'guide') renderGuide(); if (w === 'store') renderStore(); if (w === 'gate') renderGate();
+  if (w === 'inv') renderInv(); if (w === 'char') renderChar(); if (w === 'shop') { closeBuy(); renderShop(); } if (w === 'guide') renderGuide(); if (w === 'store') renderStore(); if (w === 'gate') renderGate(); if (w === 'board') renderBoard();
   document.body.classList.add('win-open'); document.body.classList.toggle('storing', wins.includes('store'));
 }
 // closeWin(): 맨 위 창 닫기 · closeWin('shop'): 그 창 닫기 · closeWin(true): 맨 위 창 조용히 닫기
@@ -2448,14 +2658,20 @@ function drawMon(m) {
   const d = m.d; let x = m.px + m.kx + (m.ox || 0), y = m.py + CELL * .32 + m.ky + (m.oy || 0);
   if (m.lunge > 0) x += m.face * 5 * Math.sin((1 - m.lunge / .2) * Math.PI);
   shadow(x, y, d.h * .3);
-  const pose = m.poseT > 0 && m.pose && !m.dying;
-  const fr = pose ? 'm-hornking-' + m.pose : 'm-' + m.type + '-' + ((m.moving ? m.walk : Math.floor(performance.now() / 600 + m.id)) % 2);
+  const pose = m.poseT > 0 && m.pose && !m.dying && IMG['m-' + m.type + '-' + m.pose];
+  const fr = pose ? 'm-' + m.type + '-' + m.pose : 'm-' + m.type + '-' + ((m.moving ? m.walk : Math.floor(performance.now() / 600 + m.id)) % 2);
   const bob = m.moving ? 0 : Math.sin(performance.now() / 300 + m.id) * 1.5;
   const sq = m.sq;
   const opts = { flash: m.flash, sx: 1 + .14 * sq, sy: 1 - .12 * sq, gold: d.rare };
   if (d.rare && !m.dying) { const t = performance.now() / 400 + m.id; g.save(); g.globalAlpha = .5 + .25 * Math.sin(t); g.fillStyle = '#ffd84a'; g.beginPath(); g.ellipse(x, y, d.h * .55, d.h * .2, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
   if (m.dying) { const k = m.dying / .55; opts.rot = m.face * -1.4 * Math.min(1, k * 1.6); opts.alpha = k > .5 ? (Math.floor(k * 14) % 2 ? .25 : .9) : 1; }
+  if (m.guardT > 0 && !m.dying) { g.save(); g.globalAlpha = .35 + .1 * Math.sin(performance.now() / 150); g.strokeStyle = '#9fd8ff'; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y - d.h * .5, d.h * .62, d.h * .7, 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
   drawSprite(fr, x, y + bob, d.h * (pose ? 1.08 : 1), m.face < 0, opts);
+  if (m.tiredT > 0 && !m.dying) {   // 빈틈·기절: 머리 위에 별이 돌아요
+    const t = performance.now() / 220; g.save(); g.fillStyle = '#ffd23e';
+    for (let i = 0; i < 3; i++) { const a = t + i * 2.09, sx = x + Math.cos(a) * d.h * .32, sy = y - d.h - 4 + Math.sin(a) * 6; g.beginPath(); for (let j = 0; j < 10; j++) { const rr = j % 2 ? 2.6 : 6, aa = j * Math.PI / 5 - Math.PI / 2; g.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr); } g.closePath(); g.fill(); }
+    g.restore();
+  }
   if (!m.dying && (m === tgt || m.dmgShow > 0 || d.boss || d.rare) && m.hp < d.hp) {
     const bw = d.boss ? 64 : 34, bx = x - bw / 2, by = y - d.h - 12;
     g.fillStyle = 'rgba(20,14,30,.75)'; g.fillRect(bx - 2, by - 2, bw + 4, 9);
@@ -2510,7 +2726,11 @@ function drawFx(f) {
     case 'warn': {   // 보스 기술 바닥 표시: 경고 그림 + 안쪽이 점점 차올라요
       const R = (f.r || 0) * CELL, pulse = .5 + .5 * Math.sin(f.t * 14), a0 = Math.min(1, f.t / .2);
       const img = n => IMG[n] && IMG[n].complete && IMG[n].naturalWidth;
-      if (f.shape === 'circle') {
+      if (f.gold && f.shape === 'circle') {   // 노란 예고: 전사가 방패로 막을 수 있는 한 방
+        g.globalAlpha = (.55 + pulse * .25) * a0; g.fillStyle = 'rgba(255,205,40,.28)'; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.fill();
+        g.lineWidth = 5; g.strokeStyle = '#ffd23e'; g.stroke();
+        g.globalAlpha = .45 * a0; g.fillStyle = '#ffc21a'; g.beginPath(); g.arc(f.x, f.y, R * .9 * k, 0, Math.PI * 2); g.fill();
+      } else if (f.shape === 'circle') {
         if (img('fx-warn-circle')) { g.globalAlpha = (.75 + pulse * .25) * a0; g.drawImage(IMG['fx-warn-circle'], f.x - R * 1.04, f.y - R * 1.04, R * 2.08, R * 2.08); }
         else { g.fillStyle = 'rgba(255,40,30,.22)'; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.fill(); }
         g.globalAlpha = .4 * a0; g.fillStyle = '#ff3a20'; g.beginPath(); g.arc(f.x, f.y, R * .86 * k, 0, Math.PI * 2); g.fill();
@@ -2525,6 +2745,17 @@ function drawFx(f) {
         else { g.fillStyle = 'rgba(255,40,30,.22)'; g.fillRect(0, -w / 2, L, w); }
         g.globalAlpha = .4 * a0; g.fillStyle = '#ff3a20'; g.fillRect(0, -w * .4, L * k, w * .8);
       } else if (f.shape === 'quake') { g.globalAlpha = .12 + pulse * .12; g.fillStyle = '#ff3020'; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'mark': {   // 저승 명부: 내 발밑 표식 + 남은 초
+      if (!player) break; const x = player.px, y = player.py + CELL * .3, left = Math.ceil(f.d - f.t), p = .5 + .5 * Math.sin(f.t * 10);
+      g.globalAlpha = .5 + p * .3; g.strokeStyle = '#b06bff'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y, CELL * .8, CELL * .4, 0, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1; g.font = '22px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,14,40,.9)'; g.strokeText(left, x, player.py - 100); g.fillStyle = '#d9b3ff'; g.fillText(left, x, player.py - 100);
+      break;
+    }
+    case 'markRing': {   // 저승 명부: 이 테두리 밖으로 나가면 안 아파요
+      if (!f.m || f.m.dying) break; const R = f.r * CELL;
+      g.globalAlpha = .55; g.strokeStyle = '#b06bff'; g.lineWidth = 4; g.setLineDash([14, 10]); g.beginPath(); g.ellipse(f.m.px, f.m.py, R, R, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
       break;
     }
     case 'boom': {   // 쾅! 깨진 바닥 그림이 커졌다가 사라져요
@@ -2772,7 +3003,7 @@ function render() {
   }
   // 화면 밖 우두머리 화살표
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const boss = units.find(u => u.kind === 'mon' && u.d.boss && !u.dying && u.zone === curZone);
+  const boss = units.find(u => u.kind === 'mon' && u.d.boss && !u.d.clone && !u.dying && u.zone === curZone);
   if (boss) {
     const bx = (boss.px - cam.x) * zoom + VW / 2, by = (boss.py - cam.y) * zoom + VH / 2;
     if (bx < 0 || by < 0 || bx > VW || by > VH - 90) {
@@ -3088,6 +3319,7 @@ function update(dt) {
     else P.hunt -= dt * 1000;
     if (P.hunt <= 0) { P.hunt = 0; tgt = null; auto = false; goTown('사냥 시간이 끝났어요<small>마을 순간이동 문에서 다시 사냥할 수 있어요</small>'); }
     if (Z.boss && !Z.bossAlive) {
+      if (bountyWant(Z.boss)) Z.bossTimer = Math.min(Z.bossTimer, BOUNTY.first);   // 오늘 현상수배 보스는 1분 뒤 나와요
       Z.bossTimer -= dt;
       if (Z.bossTimer <= 0) { const b = spawnMonster(Z, Z.boss); if (b) { Z.bossAlive = true; b.angry = false; SND.boss(); banner(`${josa(b.d.name, '이가')} 나타났어요!`, 2.2); log(`<b>${josa(b.d.name, '이가')}</b> 나타났어요! 화살표를 따라가 보세요`, 'boss'); } else Z.bossTimer = 10; }
     }

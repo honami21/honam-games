@@ -171,6 +171,24 @@
   #w-board h4 { margin:12px 0 2px; font-size:17px; color:var(--ink); }
   #w-board h4:first-child { margin-top:0; }
   #w-board p { margin:0; line-height:1.55; word-break:keep-all; }
+  #w-board { width:min(400px,94vw); }
+  .bty-list { display:flex; flex-direction:column; gap:8px; }
+  .bty { display:flex; align-items:center; gap:12px; padding:8px 12px; border:3px solid var(--line); border-radius:16px; background:#fff; }
+  .bty img { width:56px; height:56px; object-fit:contain; flex:none; }
+  .bty-t { flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:1px; line-height:1.2; }
+  .bty-t b { font-weight:normal; font-size:19px; } .bty-t .dim { font-size:13px; }
+  .bty-tag { font-size:12px; padding:1px 9px; border-radius:999px; border:2px solid var(--line); }
+  .bty-tag.t0 { background:#d9f7c8; } .bty-tag.t1 { background:#ffe27a; } .bty-tag.t2 { background:#ffc9d6; }
+  .bty-s { font-size:16px; color:#3e8f2e; min-width:34px; text-align:right; }
+  .bty.done { background:#eef8e6; } .bty.done img { opacity:.55; }
+  .bty-rw { margin-top:12px; padding:10px; border:3px dashed var(--edge); border-radius:16px; text-align:center; }
+  .bty-rh { font-size:15px; color:var(--ink2); margin-bottom:8px; }
+  .bty-ws { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .bty-w { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; border:3px solid var(--line); border-radius:14px; background:#fff; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; }
+  .bty-w:hover:not(:disabled) { background:#fff3d6; }
+  .bty-w img { width:40px; height:40px; object-fit:contain; }
+  .bty-w:disabled { opacity:.45; cursor:default; }
+  .bty-msg { margin-top:12px !important; text-align:center; }
   .bbtn.qs.on { background:#d9f7c8; border-color:#3e8f2e; }
   .bbtn.qs.empty img { visibility:hidden; }
   .bbtn.qs.empty .n { display:none; }
@@ -778,7 +796,7 @@
 </div>
 
 <div class="win hidden" id="w-board">
-  <h3>마을 게시판 <span class="sp"></span><button class="x" type="button">×</button></h3>
+  <h3>오늘의 현상수배 <span class="sp"></span><button class="x" type="button">×</button></h3>
   <div class="board"><p class="dim">아직 붙은 글이 없어요.</p></div>
 </div>
 <div class="win hidden" id="w-gate">
@@ -826,6 +844,8 @@
     <p>목걸이·반지는 사냥터 우두머리가 가끔 떨어뜨려요. 뿔바위 대왕은 목걸이·반지·귀걸이를 떨어뜨려요. 안개 늪의 저승 방어구는 많이 입을수록 세트 효과가 커져요.</p>
     <h4>방어구</h4>
     <p>검사·전사는 단단한 방어구(투구·갑옷·신발), 궁수·마법사는 가벼운 천 방어구(두건·로브·신발)만 입어요. 망토·장갑은 모든 직업이 같은 것을 써요. 천 방어구는 방어도가 낮은 대신 멀리서 싸울 수 있어요. 1단계는 대장간에서 팔고, 2단계는 대나무 골·깊은 대숲, 3단계 저승 천 방어구는 안개 늪·던전에서 나와요(저승 세트로 쳐요).</p>
+    <h4>필드 보스와 현상수배</h4>
+    <p>사냥터마다 필드 보스가 나와요(3분 뒤, 쓰러뜨리면 5분 뒤 다시). 바닥에 빨간 표시가 뜨면 피하고, 노란 표시는 전사가 방패로 막으면 보스가 4초 기절해요. 큰 기술 뒤에는 보스가 지쳐 별이 돌아요. 그동안은 1.5배로 아파요. 3분 넘게 싸우면 광폭해져 공격이 두 배가 돼요. 왕 허수아비·대나무 장군은 부하가 있는 동안 덜 아파요. 둔갑 너구리는 분신술을 쓰고(가짜는 한 대 맞으면 사라져요), 대나무 장군이 방패를 들면 번개·화살비처럼 위에서 떨어지는 공격만 들어가요(전사 방패 강타로 무너뜨려요). 저승사자가 저승 명부에 이름을 적으면 5초 안에 6칸 넘게 떨어져요. 마을 게시판에는 날마다 현상수배 3개가 붙어요. 의뢰한 보스는 1분 뒤 나오고, 잡으면 엽전과 경험치를 받아요. 3개를 모두 하면 저승 무기 하나를 골라 받아요.</p>
     <h4>뿔바위 던전</h4>
     <p>1·2층은 미로, 3층에는 쉼터와 뿔바위 대왕의 방이 있어요. 대왕과 싸우면 문이 막혀요. 바닥에 빨간 표시가 뜨면 피하고, 땅이 흔들리면 바위 기둥 뒤로 숨어요. 던전은 강화 부적을 모으는 곳이에요. 부적이 사냥터보다 2~3배 잘 나와요(1층 무기 4%·방어구 5%, 2층 무기 5%·방어구 6%). 저승 장비도 안개 늪과 같은 확률로 나와요.</p>
     <h4>쓰러지면</h4>
@@ -905,8 +925,8 @@
 </div>
 
 <script src="../audio/bgm.js"></script>
-<script src="data.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="data.js?v=2"></script>
+<script src="game.js?v=2"></script>
 <script type="module">
 /* 이어하기 코드 저장 (Firebase Firestore rpg-saves/코드) */
 const firebaseConfig = {
