@@ -304,9 +304,9 @@ function setAim(a) { aim = a; document.querySelectorAll('.bbtn.sk').forEach((b, 
 function setSkAuto(on) { skAuto = !!on; try { localStorage.setItem('rpg-skauto', skAuto ? '1' : '0'); } catch (e) {} if (skAuto) setAim(null); const b = $('b-auto'); if (b) b.classList.toggle('on', skAuto); }
 function aimCast(wx, wy) {
   const a = aim, p = player, R = aimRange(a.s), m = unitAt(wx, wy, ['mon']);
-  let cx = m ? m.x : clamp(Math.floor(wx / CELL), 0, M.w - 1), cy = m ? m.y : clamp(Math.floor(wy / CELL), 0, M.h - 1);
+  const cx = m ? m.x : clamp(Math.floor(wx / CELL), 0, M.w - 1), cy = m ? m.y : clamp(Math.floor(wy / CELL), 0, M.h - 1);
   const d = cheb(p.x, p.y, cx, cy);
-  if (d > R) { if (m) { log('너무 멀어요', 'warn'); return; } cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }   // 바닥은 닿는 데까지만
+  if (d > R) { log('너무 멀어요', 'warn'); return; }   // 빨간 네모: 닿지 않는 곳은 써지지 않아요
   useSkill(a.i, { cx, cy, m });
   if ((skCD[a.s.k] || 0) > 0) setAim(null);
 }
@@ -2724,15 +2724,12 @@ function render() {
     g.strokeStyle = auto ? '#ffcf3e' : '#ff6b5b'; g.lineWidth = 3; g.setLineDash([8, 6]); g.lineDashOffset = -performance.now() / 40;
     g.beginPath(); g.ellipse(x, y, r, r * .4, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
   }
-  // 스킬 놓을 곳 고르는 중: 닿는 거리(내 둘레)와 맞는 범위(가리킨 곳)를 바닥에 보여 줘요
-  if (aim && !dead) {
-    const p = player, R = aimRange(aim.s), A = aimArea(aim.s), [wx, wy] = screenToWorld(pointer.x, pointer.y);
-    let cx = Math.floor(wx / CELL), cy = Math.floor(wy / CELL); const d = cheb(p.x, p.y, cx, cy);
-    if (d > R) { cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }
-    g.save(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.28)'; g.setLineDash([10, 8]);
-    g.strokeRect((p.x - R) * CELL, (p.y - R) * CELL, (R * 2 + 1) * CELL, (R * 2 + 1) * CELL); g.setLineDash([]);
-    if (!touchPick) { g.fillStyle = 'rgba(255,210,62,.2)'; g.strokeStyle = 'rgba(255,210,62,.9)'; g.lineWidth = 3;
-      g.fillRect((cx - A) * CELL, (cy - A) * CELL, (A * 2 + 1) * CELL, (A * 2 + 1) * CELL); g.strokeRect((cx - A) * CELL, (cy - A) * CELL, (A * 2 + 1) * CELL, (A * 2 + 1) * CELL); }
+  // 스킬 놓을 곳 고르는 중: 가리킨 곳에 맞는 범위를 보여 줘요. 닿지 않는 곳이면 빨갛게 (2026-12-06 사용자: 거리 점선은 뺌)
+  if (aim && !dead && !touchPick) {
+    const p = player, A = aimArea(aim.s), [wx, wy] = screenToWorld(pointer.x, pointer.y);
+    const cx = Math.floor(wx / CELL), cy = Math.floor(wy / CELL), far = cheb(p.x, p.y, cx, cy) > aimRange(aim.s);
+    g.save(); g.fillStyle = far ? 'rgba(255,70,60,.22)' : 'rgba(255,210,62,.2)'; g.strokeStyle = far ? 'rgba(255,70,60,.95)' : 'rgba(255,210,62,.9)'; g.lineWidth = 3;
+    g.fillRect((cx - A) * CELL, (cy - A) * CELL, (A * 2 + 1) * CELL, (A * 2 + 1) * CELL); g.strokeRect((cx - A) * CELL, (cy - A) * CELL, (A * 2 + 1) * CELL, (A * 2 + 1) * CELL);
     g.restore();
   }
   // 앞뒤 순서대로 (위쪽 먼저)
