@@ -280,15 +280,13 @@ const spName = () => ({ sword: '용기', bow: '집중', mage: '정신력', tank:
 // 저승 세트: 입은 방어구 개수 (무기는 빼요)
 function setCount(id) { let n = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it && it.g === 'a' && GDEF(it).set === id) n++; } return n; }
 const myWType = () => isBow() ? 'bow' : isMage() ? 'staff' : isTank() ? 'axe' : 'sword';
-let wallT = 0, guardT = 0;   // 전사: 철벽, 도발 뒤 받는 피해 줄이기
+let wallT = 0;   // 전사: 철벽
 // 전사 방패 막기 확률: 방패 + 체력 메리트 + 철벽 (2026-12-06)
 function blockPct() {
   if (!isTank() || !P.eq.shield) return 0;
   const sh = ARMORS[P.eq.shield.k];
   return (sh.blk || 0) * blm(P.eq.shield) + Math.min(TANK.blkMax, Math.max(0, ST('con') - 10) * TANK.blkPer) + (wallT > 0 ? SKILLS.tank[2].blk : 0);
 }
-// 받는 피해: 도발 뒤 잠깐 줄어요
-const tankCut = d => guardT > 0 ? Math.max(1, Math.round(d * (1 - SKILLS.tank[0].cut / 100))) : d;
 // 전사 어그로: 둘레 몬스터를 나에게 덤비게 해요 (먼저 안 덤비는 몬스터도)
 function pullAround(cx, cy, r) { let n = 0; for (const u of units) if (u.kind === 'mon' && !u.dying && !u.angry && !(u.d.boss && M.dun) && bodyDist(cx, cy, u) <= r) { u.angry = true; n++; } return n; }
 const canCast = (x, y, m) => cheb(x, y, m.x, m.y) <= reachTo(m);   // 마법사: 번개는 하늘에서 떨어져서 장애물 상관없이 사거리만 보면 돼요
@@ -333,12 +331,14 @@ function useSkill(i) {
 function tankSkill(s) {
   const p = player; skName = s.name + '!';
   if (s.taunt) {
-    const n = pullAround(p.x, p.y, s.taunt);
-    for (const u of units) if (u.kind === 'mon' && !u.dying && bodyDist(p.x, p.y, u) <= s.taunt) { u.angry = true; u.planT = 0; }
-    guardT = s.guard; SND.skQ && SND.skQ();
+    const ms = units.filter(u => u.kind === 'mon' && !u.dying && bodyDist(p.x, p.y, u) <= s.taunt);
+    if (!ms.length) { log(`둘레 ${s.taunt}칸에 몬스터가 없어요`, 'warn'); return false; }
+    ms.forEach(u => { u.angry = true; u.planT = 0; }); SND.skQ && SND.skQ();
+    atkAnim = { t: 0, hit: true, m: ms[0], type: 'club', wind: .06 }; atkCD = Math.max(atkCD, .3);
+    ms.forEach(u => doHit(u, 'club', s.mult, true));
     fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .5, sc: s.taunt / 1.4 }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 16, col: '#ffd23e' });
     shake.a = Math.max(shake.a, 5); shake.t = .2;
-    log(`<b>${s.name}!</b> ${n ? `몬스터 ${n}마리를 더 끌어왔어요. ` : ''}${s.guard}초 동안 받는 피해가 줄어요`, 'sys'); renderBuffs(); return;
+    log(`<b>${s.name}!</b> 몬스터 ${ms.length}마리를 끌어와 때렸어요`, 'sys'); return;
   }
   if (s.wall) {
     wallT = s.wall; SND.skE && SND.skE();
@@ -1578,7 +1578,6 @@ function monCast(m) {   // 날아가는 불꽃 (0.45초 뒤 맞아요)
 }
 function hurtPlayer(dmg, shk = 2.5) {   // 몬스터 기술·바닥 공격이 캐릭터를 아프게 해요
   if (dead) return;
-  dmg = tankCut(dmg);
   P.hp -= dmg; hurtT = .18; idleT = 0; fightT = 0; if (isSword()) gainSp(COURAGE.hurt); else if (isTank()) gainSp(RAGE.hurt);
   addNum(player.px, player.py - 36, String(dmg), 'hurt'); SND.hurt();
   shake.a = Math.max(shake.a, shk); shake.t = .15;
@@ -1708,7 +1707,6 @@ function monAttack(m) {
     if (Math.random() * 100 < blockPct()) { addNum(px, py, '막음', 'block'); SND.block(); gainSp(RAGE.block); fx.push({ k: 'spark', x: px + player.face * 14, y: py + 10, t: 0, d: .2, n: 6, col: '#bfe6ff' }); updateHUD(); return; }
     if (accBonus('guard') && units.filter(u => u.kind === 'mon' && !u.dying && u.angry && cheb(u.x, u.y, player.x, player.y) <= 2).length >= 3) r.dmg = Math.max(1, Math.round(r.dmg * (1 - accBonus('guard') / 100)));   // 대왕의 목걸이: 둘러싸이면 덜 아파요
     if (r.block) r.dmg = 1;   // 다른 직업은 방어도로 0이 되어도 1은 들어와요
-    r.dmg = tankCut(r.dmg);
     P.hp -= r.dmg; hurtT = .18; idleT = 0; fightT = 0; if (isSword()) gainSp(COURAGE.hurt); else if (isTank()) gainSp(RAGE.hurt);
     addNum(px, py, String(r.dmg), 'hurt'); SND.hurt();
     shake.a = Math.max(shake.a, m.d.boss ? 6 : 2.5); shake.t = .15;
@@ -1831,7 +1829,7 @@ function renderQuick() {
 }
 // 받은 버프: 상태창 왼쪽 위에 그림과 남은 시간 (새 버프는 BUFFS에 한 줄 추가)
 const BUFFS = [{ id: 'haste', img: 'i-haste', left: () => P.haste, max: () => Math.max(ITEMS.haste.sec * 1000, P.hasteMax || 0) }, { id: 'rush', img: 'sk-sword-3', left: () => rushT * 1000, max: () => SKILLS.sword[2].rush * 1000 }, { id: 'hawk', img: 'sk-bow-3', left: () => hawkT * 1000, max: () => SKILLS.bow[2].hawk * 1000 },
-  { id: 'taunt', img: 'sk-tank-1', left: () => guardT * 1000, max: () => SKILLS.tank[0].guard * 1000 }, { id: 'wall', img: 'sk-tank-3', left: () => wallT * 1000, max: () => SKILLS.tank[2].wall * 1000 }];
+  { id: 'wall', img: 'sk-tank-3', left: () => wallT * 1000, max: () => SKILLS.tank[2].wall * 1000 }];
 function renderBuffs() {
   const box = $('buffs'); if (!box) return;
   const on = BUFFS.filter(b => b.left() > 0);
@@ -2969,8 +2967,7 @@ function update(dt) {
   for (const k in skCD) if (skCD[k] > 0) skCD[k] = Math.max(0, skCD[k] - dt);
   if (usesSp() && fightT >= 4 && P.sp > 0) P.sp = Math.max(0, P.sp - COURAGE.decay * dt);   // 집중도 같아요
   if (hawkT > 0 && (hawkT -= dt) <= 0) { hawkT = 0; log('매의 눈이 끝났어요', 'sys'); }
-  if (wallT > 0 && (wallT -= dt) <= 0) { wallT = 0; log('철벽이 끝났어요', 'sys'); }
-  if (guardT > 0) guardT = Math.max(0, guardT - dt);   // 싸움이 끝나면 용기가 천천히 줄어요
+  if (wallT > 0 && (wallT -= dt) <= 0) { wallT = 0; log('철벽이 끝났어요', 'sys'); }   // 싸움이 끝나면 용기가 천천히 줄어요
   if ((skShow -= dt) <= 0) { skShow = .25; renderSkills(); updateHUD(); if (rushT > 0 || hawkT > 0 || $('buffs').dataset.k) renderBuffs(); }
   if (atkAnim || (tgt && tgt.kind === 'mon' && auto)) fightT = 0;   // 싸우는 중(맞거나 때린 뒤 4초)에는 HP가 차지 않아요
   if (regenT >= 2 && !dead && fightT >= 4) { regenT = 0; const mh = maxHP(); if (P.hp < mh) { P.hp = Math.min(mh, P.hp + regenAmt() * (idleT > 3 && !atkAnim ? 3 : 1)); updateHUD(); } }
