@@ -624,7 +624,11 @@
     body.storing #w-store { left:8px !important; right:8px !important; top:48px !important; width:auto !important; height:calc(42% - 54px); display:flex; flex-direction:column; transform:none !important; }
     body.storing #w-store h3 { margin:2px 0 4px; gap:2px; } body.storing #w-store .ttl { height:28px; font-size:14px; } body.storing #w-store .store-hint { display:none; }
     body.storing #w-store #store-grid { flex:1; min-height:0; overflow-y:auto; margin:4px 0 6px; }
-    body.storing #w-inv { left:8px !important; right:8px !important; top:42% !important; width:auto !important; }
+    body.storing #w-inv { left:8px !important; right:8px !important; top:42% !important; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); width:auto !important; height:auto; transform:none !important; display:flex; flex-direction:column; padding-bottom:22px; }   /* 휴대폰 창고: 가방은 화면 아래까지, 안쪽 칸만 넘겨 봐요 (2026-12-06 사용자) */
+    body.storing #w-inv #eq-grid, body.storing #w-inv #inv-hint { display:none; } body.storing #w-inv h3 { flex:none; }   /* 창고에선 장비 칸을 숨겨 가방 칸을 넓게 */
+    body.storing #w-inv #inv-grid { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
+    body.storing #w-inv #inv-grid .slot, body.storing #store-grid .slot { touch-action:pan-y; }   /* 칸을 밀어도 넘어가게 */
+    body.storing #w-inv #inv-foot { position:static; margin:6px 0 0; padding:0; background:none; flex:none; }
     
     #w-store .store-hint { font-size:12px; } #store-grid { gap:3px; margin:6px 0 8px; }
   }
