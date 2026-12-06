@@ -16,7 +16,7 @@ const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', '
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
 function loadImages() {
-  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=7'; }));
+  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=8'; }));
   ['tile-town', 'tile-field', 'tile-bamboo', 'tile-sand', 'tile-paddy', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-sea', 'tile-cave', 'world-map'].forEach(n => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.jpg?v=4'; })));
   return Promise.all(jobs);
 }
@@ -2465,7 +2465,7 @@ function drawFx(f) {
     case 'mgQ': case 'mgW': case 'mgR': {   // 마법사 스킬 그림
       if (f.t < 0) break;
       if (f.m && units.includes(f.m)) { f.x = f.m.px; f.y = f.m.py + CELL * .32; }
-      if (f.k === 'mgQ') { const im = IMG['fx-mage-1']; if (!im) break; const H = 260, W = H * im.width / im.height; g.globalAlpha = k < .15 ? 1 : (1 - k) / .85; g.drawImage(im, f.x - W / 2, f.y - H + 14, W, H); }
+      if (f.k === 'mgQ') { const im = IMG['fx-mage-1']; if (!im) break; const H = 260, W = H * im.width / im.height * .8; g.globalAlpha = k < .15 ? 1 : (1 - k) / .85; g.drawImage(im, f.x - W / 2, f.y - H + 14, W, H); }
       else if (f.k === 'mgW') { const im = IMG['fx-mage-2']; if (!im) break; const up = Math.min(1, k / .25), H = 150 * up, W = 150 * im.width / im.height; g.globalAlpha = k < .7 ? 1 : (1 - k) / .3; g.drawImage(im, 0, im.height * (1 - up), im.width, im.height * up, f.x - W / 2, f.y - H + 10, W, H); }
       else { const im = IMG['fx-mage-4']; if (!im) break;
         if (k < .35) { const kk = k / .35, sx = f.x + 220 * (1 - kk), sy = f.y - 480 * (1 - kk) - 20, s0 = IMG['sk-mage-4'] ? null : null; g.globalAlpha = 1; g.fillStyle = '#ffe36b'; g.shadowColor = '#c46bff'; g.shadowBlur = 30; g.beginPath(); g.arc(sx, sy, 16, 0, 7); g.fill(); g.shadowBlur = 0;
