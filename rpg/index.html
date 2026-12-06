@@ -151,7 +151,7 @@
   .gauge i { position:absolute; inset:0 auto 0 0; display:block; transition:width .15s; }
   #hpfill { background:linear-gradient(#ff7b7b,#e0414f); }
   #spfill { background:linear-gradient(#c9a0ff,#7a3fd0); width:0; }   /* 직업 게이지: 검사 용기 · 궁수 집중 · 마법사 정신력 · 탱커 분노 */
-  #spfill.bow { background:linear-gradient(#9ff0b8,#2fae62); } #spfill.mage { background:linear-gradient(#9ec9ff,#3a6fe0); } #spfill.tank { background:linear-gradient(#ff8a8a,#a3242f); } #xpfill { background:linear-gradient(#ffe27a,#f0b21c); }
+  #spfill.bow { background:linear-gradient(#9ff0b8,#2fae62); } #spfill.mage { background:linear-gradient(#9ec9ff,#3a6fe0); } #spfill.tank { background:linear-gradient(#ffb866,#e8701a); } #xpfill { background:linear-gradient(#ffe27a,#f0b21c); }
   .gauge span { position:absolute; inset:0; text-align:center; color:#fff; font-family:Fredoka,sans-serif; font-size:14px; line-height:16px; text-shadow:0 1px 2px #000; }
   .gauge.xp span { font-size:11px; line-height:11px; }
   .gauge em { position:absolute; left:10px; top:0; bottom:0; display:flex; align-items:center; font-style:normal; color:#fff; font-size:12px; text-shadow:0 1px 2px #000; z-index:1; }   /* 이름은 왼쪽, 숫자는 가운데 */
@@ -320,6 +320,7 @@
   #w-char .cbar.sp .tr i { background:linear-gradient(#ffd66b,#e08a1a); }
   #w-char .cbar.sp.bow .tr i { background:linear-gradient(#9ff07a,#3a9a2a); }
   #w-char .cbar.sp.mage .tr i { background:linear-gradient(#8fc8ff,#3a5fd0); }
+  #w-char .cbar.sp.tank .tr i { background:linear-gradient(#ffb866,#e8701a); }
   #w-char .cbar.xp .tr i { background:linear-gradient(#f5e27a,#b89a1c); }
   #w-char .cbar .tr span { position:relative; display:block; text-align:center; font-family:Fredoka,sans-serif; font-size:12.5px; line-height:19px; color:#fff; text-shadow:0 1px 1px #000; }
   #w-char .cxp { display:flex; gap:6px; margin-top:-2px; } #w-char .cxp em { flex:none; width:40px; } #w-char .cxp span { flex:1; text-align:center; font-family:Fredoka,sans-serif; font-size:12px; line-height:1; color:#fff; text-shadow:0 1px 1px #000; }   /* 경험치 실제 수치 (2026-12-02 사용자) */
@@ -439,7 +440,7 @@
   #create h2:not(.h2s), #namebox h2, #delbox h2 { display:flex; align-items:center; justify-content:center; width:min(300px,80%); aspect-ratio:720/232; margin:-4px auto 10px; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:clamp(20px,2.6vw,25px); line-height:1; padding-top:.2em; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
   #create .h2s { display:flex; align-items:center; justify-content:center; width:150px; aspect-ratio:600/127; margin:12px auto 6px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:16px; line-height:1; padding-top:1px; text-shadow:0 2px 0 #4a1020; }
   #create .cls { aspect-ratio:480/651; max-width:150px; border:0; border-radius:0; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; padding:19% 9% 18%; gap:3px; justify-content:center; opacity:.6; filter:grayscale(.35); transition:transform .12s, opacity .12s; }
-  #create > .panel { width:min(620px,100%); } #create #c-cls { gap:10px; } #create .cls { flex:1 1 0; min-width:0; }   /* 직업 카드 4장 (2026-12-06 전사) */
+  #create > .panel { width:min(702px,100%); } #create #c-cls { gap:10px; } #create .cls { flex:1 1 0; min-width:0; padding:89px 16px 84px; }   /* 직업 카드 4장: 카드 크기는 3장일 때와 같게, 창만 넓혀요 (2026-12-06 전사) */
   #create .cls:hover { opacity:.85; transform:translateY(-2px); }
   #create .cls.on { background-image:url(img/ui-card-on.png?v=1); opacity:1; filter:none; }
   #create .cls img { flex:none; height:min(84px,16vw); width:auto; max-width:90%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); }   /* 카드 안 남은 높이를 그림이 채워요 */
@@ -463,6 +464,7 @@
   #c-go { min-width:160px !important; color:#fff !important; }
   #c-go:disabled, #db-ok:disabled { opacity:.45; filter:grayscale(.5); }
   @media (max-width:600px) { #create > .panel, #namebox > .panel, #delbox > .panel { border-image-width:40px; padding:24px 20px 22px; } #create .cst { grid-template-columns:40px 32px 34px 32px 1fr; gap:6px; padding:6px 10px; font-size:16px; } #create .cst em { font-size:11.5px; } #create #c-cls { gap:8px; } #create .cls { padding:20% 7% 19%; } #create .cls b { font-size:16px; } #create .cls em { display:none; } }
+  @media (max-width:600px) { #create #c-cls { gap:5px; } #create .cls { padding:62px 3px 58px; } #create .cls img { max-width:100%; } }   /* 휴대폰: 카드 4장이라 옆 여백을 줄여 캐릭터가 작아지지 않게 */
   #shop-list { display:flex; flex-direction:column; gap:6px; }
   .shop-it { display:flex; align-items:center; gap:10px; padding:5px 10px; border-radius:14px; border:2px solid #e2cbb4; background:#fff; font-family:'Do Hyeon',sans-serif; font-size:16px; color:var(--ink); cursor:pointer; text-align:left; }
   .shop-it:hover:not(:disabled) { border-color:var(--coral); }
@@ -869,7 +871,7 @@
 <div class="screen hidden" id="create">
   <div class="panel">
     <h2>캐릭터 고르기</h2>
-    <div id="c-cls"><button class="cls on" data-cls="sword" type="button"><img src="img/p-idle.png?v=2" alt=""><b>검사</b><em>양손검 · 가까이서 세게</em></button><button class="cls" data-cls="bow" type="button"><img src="img/a-idle.png" alt=""><b>궁수</b><em>활 · 멀리서 쏘기</em></button><button class="cls" data-cls="mage" type="button"><img src="img/mg-idle.png" alt=""><b>마법사</b><em>지팡이 · 하늘에서 번개</em></button><button class="cls" data-cls="tank" type="button"><img src="img/ggaebi-warrior-idle.png" alt=""><b>전사</b><em>손도끼 · 끌어서 막기</em></button></div>
+    <div id="c-cls"><button class="cls on" data-cls="sword" type="button"><img src="img/p-idle.png?v=2" alt=""><b>검사</b></button><button class="cls" data-cls="bow" type="button"><img src="img/a-idle.png" alt=""><b>궁수</b></button><button class="cls" data-cls="mage" type="button"><img src="img/mg-idle.png" alt=""><b>마법사</b></button><button class="cls" data-cls="tank" type="button"><img src="img/ggaebi-warrior-idle.png" alt=""><b>전사</b></button></div>
     <h2 class="h2s">능력치 정하기</h2>
     <div class="cst"><span id="c-str-l">힘</span><button class="rb" data-c="str:-" type="button">-</button><b id="c-str">10</b><button class="rb" data-c="str:+" type="button">+</button><em id="c-str-d">더 세게 때려요</em></div>
     <div class="cst"><span>민첩</span><button class="rb" data-c="dex:-" type="button">-</button><b id="c-dex">10</b><button class="rb" data-c="dex:+" type="button">+</button><em>잘 맞히고 치명타</em></div>
