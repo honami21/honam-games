@@ -1178,7 +1178,7 @@ function isAdmin() { try { return localStorage.getItem('rpg-admin') === '1'; } c
 // 초록 물약: 걷기 1.33배, 공격 1.33배 빠르게
 const HASTE = 1 / 1.33;
 function hasted() { return P && P.haste > 0; }
-let dashT = 0, dashCD = 0;   // 근접 대쉬: 공격 거리 한 칸 앞에서 휙 다가가요 (2026-12-06 사용자)
+let dashT = 0, dashCD = 0;   // 근접 대쉬: 공격 거리 한 칸 앞에서 휙 다가가요, 쿨타임 없음 (2026-12-06 사용자)
 let atkCD = 0, atkAnim = null, hurtT = 0, winT = 0, idleT = 0, regenT = 0, fightT = 99, dead = false;
 
 function screenToWorld(sx, sy) { return [(sx - VW / 2) / zoom + cam.x, (sy - VH / 2) / zoom + cam.y]; }
@@ -1303,7 +1303,7 @@ function playerThink(dt) {
       if (settle()) { faceTo(p, tgt); if (atkCD <= 0 && !atkAnim) startAttack(tgt); }
     } else {
       if (!isMage() && !isBow() && dashCD <= 0 && (auto || held) && fightDist(p.x, p.y, tgt) === reachTo(tgt) + 1) {   // 한 칸만 남으면 대쉬
-        dashT = .2; dashCD = 1.2; planT = 0; SND.dash();
+        dashT = .2; planT = 0; SND.dash();
         const [fx0, fy0] = playerFeet(); fx.push({ k: 'spark', x: fx0, y: fy0 - 4, t: 0, d: .35, n: 9, col: '#e9d8b4' });
       }
       if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, isMage() ? (x, y) => canCast(x, y, tgt) : isBow() ? (x, y) => canShoot(x, y, tgt) : tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }   // 궁수: 장애물에 가리면 화살이 닿는 자리까지 돌아가요
