@@ -439,6 +439,7 @@
   #create h2:not(.h2s), #namebox h2, #delbox h2 { display:flex; align-items:center; justify-content:center; width:min(300px,80%); aspect-ratio:720/232; margin:-4px auto 10px; background:url(img/ui-title.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:clamp(20px,2.6vw,25px); line-height:1; padding-top:.2em; text-shadow:0 2px 0 #4a1020, 0 0 8px rgba(0,0,0,.5); }
   #create .h2s { display:flex; align-items:center; justify-content:center; width:150px; aspect-ratio:600/127; margin:12px auto 6px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:16px; line-height:1; padding-top:1px; text-shadow:0 2px 0 #4a1020; }
   #create .cls { aspect-ratio:480/651; max-width:150px; border:0; border-radius:0; background:url(img/ui-card.png?v=1) center/100% 100% no-repeat; padding:19% 9% 18%; gap:3px; justify-content:center; opacity:.6; filter:grayscale(.35); transition:transform .12s, opacity .12s; }
+  #create > .panel { width:min(620px,100%); } #create #c-cls { gap:10px; } #create .cls { flex:1 1 0; min-width:0; }   /* 직업 카드 4장 (2026-12-06 전사) */
   #create .cls:hover { opacity:.85; transform:translateY(-2px); }
   #create .cls.on { background-image:url(img/ui-card-on.png?v=1); opacity:1; filter:none; }
   #create .cls img { flex:none; height:min(84px,16vw); width:auto; max-width:90%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); }   /* 카드 안 남은 높이를 그림이 채워요 */
@@ -807,7 +808,9 @@
     <h4>사냥터 가기</h4>
     <p>마을의 순간이동 문을 누르면 사냥터와 뿔바위 던전을 고를 수 있어요. 사냥 시간은 1포인트에 10분이고, 마을 안에서는 줄지 않아요.</p>
     <h4>스킬</h4>
-    <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중이 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 검사 스킬은 힘껏 베기(앞 한 칸 모두), 돌려 베기(둘레 2칸 모두), 기합(15초 동안 빠른 공격, 준 데미지의 10% HP 회복, 용기 10), 용기 폭발(용기 80)이에요. 궁수 스킬은 바람 화살, 화살비(고른 몬스터 둘레 2칸 모두), 매의 눈(15초 동안 치명타 +40%, 준 데미지의 15% HP 회복, 집중 10), 천둥 화살(집중 80)이에요. 마법사 스킬은 낙뢰·빙결(둘레 2칸 모두), 불바다(8칸 안 고른 곳에 용암, 준 데미지의 30%만큼 HP 회복), 유성 낙하(큰 한 방, 둘레 2칸도, 정신력 80)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 싸우면 차고, 쉬면 천천히 줄어요.</p>
+    <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중, 전사는 분노가 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 검사 스킬은 힘껏 베기(앞 한 칸 모두), 돌려 베기(둘레 2칸 모두), 기합(15초 동안 빠른 공격, 준 데미지의 10% HP 회복, 용기 10), 용기 폭발(용기 80)이에요. 궁수 스킬은 바람 화살, 화살비(고른 몬스터 둘레 2칸 모두), 매의 눈(15초 동안 치명타 +40%, 준 데미지의 15% HP 회복, 집중 10), 천둥 화살(집중 80)이에요. 마법사 스킬은 낙뢰·빙결(둘레 2칸 모두), 불바다(8칸 안 고른 곳에 용암, 준 데미지의 30%만큼 HP 회복), 유성 낙하(큰 한 방, 둘레 2칸도, 정신력 80)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 전사 스킬은 도발(둘레 4칸 몬스터를 끌어오고 5초 동안 받는 피해 -20%), 도끼 회오리(둘레 2칸 모두), 철벽(15초 동안 막기 +25%, 준 데미지의 10% HP 회복, 분노 10), 방패 강타(둘레 2칸 3배, 2초 기절, 분노 80)예요. 싸우면 차고, 쉬면 천천히 줄어요.</p>
+    <h4>전사</h4>
+    <p>손도끼와 방패를 함께 들어요. 방패가 공격을 막으면 피해가 0이에요(나무 10%, 대나무 15%, 해골 20%). 체력을 올리면 최대 HP가 다른 직업보다 1.5배 늘고, 10을 넘는 1점마다 막기가 1%씩 늘어요(최대 +15%). 전사가 때리면 그 몬스터 둘레 2칸의 몬스터도 함께 덤벼서 여러 마리를 한꺼번에 잡을 수 있어요. 분노는 맞으면 5, 막으면 10, 때리면 3씩 차요.</p>
     <h4>단축키</h4>
     <p><b>1~4</b> 물약·주문서를 아래 칸으로 끌어다 놓아 정해요<br><b>I</b> 가방 · <b>C</b> 능력치 · <b>M</b> 큰 지도 · <b>Esc</b> 창 닫기, 설정</p>
     <h4>마을 사람들</h4>
@@ -866,7 +869,7 @@
 <div class="screen hidden" id="create">
   <div class="panel">
     <h2>캐릭터 고르기</h2>
-    <div id="c-cls"><button class="cls on" data-cls="sword" type="button"><img src="img/p-idle.png?v=2" alt=""><b>검사</b><em>양손검 · 가까이서 세게</em></button><button class="cls" data-cls="bow" type="button"><img src="img/a-idle.png" alt=""><b>궁수</b><em>활 · 멀리서 쏘기</em></button><button class="cls" data-cls="mage" type="button"><img src="img/mg-idle.png" alt=""><b>마법사</b><em>지팡이 · 하늘에서 번개</em></button></div>
+    <div id="c-cls"><button class="cls on" data-cls="sword" type="button"><img src="img/p-idle.png?v=2" alt=""><b>검사</b><em>양손검 · 가까이서 세게</em></button><button class="cls" data-cls="bow" type="button"><img src="img/a-idle.png" alt=""><b>궁수</b><em>활 · 멀리서 쏘기</em></button><button class="cls" data-cls="mage" type="button"><img src="img/mg-idle.png" alt=""><b>마법사</b><em>지팡이 · 하늘에서 번개</em></button><button class="cls" data-cls="tank" type="button"><img src="img/ggaebi-warrior-idle.png" alt=""><b>전사</b><em>손도끼 · 끌어서 막기</em></button></div>
     <h2 class="h2s">능력치 정하기</h2>
     <div class="cst"><span id="c-str-l">힘</span><button class="rb" data-c="str:-" type="button">-</button><b id="c-str">10</b><button class="rb" data-c="str:+" type="button">+</button><em id="c-str-d">더 세게 때려요</em></div>
     <div class="cst"><span>민첩</span><button class="rb" data-c="dex:-" type="button">-</button><b id="c-dex">10</b><button class="rb" data-c="dex:+" type="button">+</button><em>잘 맞히고 치명타</em></div>
