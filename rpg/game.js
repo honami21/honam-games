@@ -2297,13 +2297,15 @@ function shadow(x, y, r) { g.fillStyle = 'rgba(20,30,10,.28)'; g.beginPath(); g.
 const WALK = ['p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5'];
 const MGWALK = ['mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5'];
 const AWALK = ['a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5'];
+// 걷는 그림 한 장이 넘어가는 거리: 여섯 장(두 걸음)에 몸 키만큼 나아가야 발이 자연스러워요. 예전 .16은 다리가 너무 빨리 돌았어요 (2026-12-06 사용자). 전사는 몸이 커서 보폭도 커요
+const WALK_D = () => CELL * (isTank() ? .32 : .27);
 function playerFrame() {
   if (isTank()) {
     const W = 'ggaebi-warrior-';
     if (dead) return W + 'dead';
     if (hurtT > 0 && !atkAnim) return W + 'hurt';
     if (atkAnim) return W + (atkAnim.t < atkAnim.wind ? 'wind' : 'swing');
-    if (player.moving) return W + 'walk-' + (Math.floor((player.dist || 0) / (CELL * .16)) % 6);
+    if (player.moving) return W + 'walk-' + (Math.floor((player.dist || 0) / WALK_D()) % 6);
     if (winT > 0) return W + 'win';
     return W + 'idle';
   }
@@ -2311,7 +2313,7 @@ function playerFrame() {
     if (dead) return 'mg-dead';
     if (hurtT > 0 && !atkAnim) return 'mg-hurt';
     if (atkAnim) return atkAnim.t < atkAnim.wind ? 'mg-wind' : 'mg-swing';
-    if (player.moving) return MGWALK[Math.floor((player.dist || 0) / (CELL * .16)) % 6];
+    if (player.moving) return MGWALK[Math.floor((player.dist || 0) / WALK_D()) % 6];
     if (winT > 0) return 'mg-win';
     return 'mg-idle';
   }
@@ -2319,14 +2321,14 @@ function playerFrame() {
     if (dead) return 'a-dead';
     if (hurtT > 0 && !atkAnim) return 'a-hurt';
     if (atkAnim) return atkAnim.t < atkAnim.wind ? 'a-wind' : 'a-swing';
-    if (player.moving) return AWALK[Math.floor((player.dist || 0) / (CELL * .16)) % 6];
+    if (player.moving) return AWALK[Math.floor((player.dist || 0) / WALK_D()) % 6];
     if (winT > 0) return 'a-win';
     return 'a-idle';
   }
   if (dead) return 'p-dead';
   if (hurtT > 0 && !atkAnim) return 'p-hurt';
   if (atkAnim) return atkAnim.t < atkAnim.wind ? 'p-wind' : 'p-swing';
-  if (player.moving) return WALK[Math.floor((player.dist || 0) / (CELL * .16)) % 6];
+  if (player.moving) return WALK[Math.floor((player.dist || 0) / WALK_D()) % 6];
   if (winT > 0) return 'p-win';
   return 'p-idle';
 }
