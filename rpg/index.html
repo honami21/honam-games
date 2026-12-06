@@ -186,6 +186,8 @@
   #adm-row.hidden { display:none; }
   #adm-code { flex:1; min-width:120px; font:inherit; font-size:16px; padding:6px 10px; border:2px solid var(--ink2); border-radius:10px; }
   .bbtn .n { position:absolute; right:4px; bottom:2px; font-family:Fredoka,sans-serif; font-size:13px; }
+  #bar #b-auto.on { color:#8ef06a; filter:brightness(1.25); } #bar #b-auto.on kbd { color:#8ef06a; }
+  #bar .bbtn.sk.aim { filter:brightness(1.35); outline:3px solid #ffd23e; outline-offset:-3px; }
   .bbtn.alert { background:var(--sun); animation:pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { transform:scale(1.07); } }
 
@@ -615,7 +617,7 @@
     #bar .bars { flex:1 1 calc(100% - 110px); }
     #bar .bbtn { flex:0 0 calc((100% - 30px) / 6); min-width:0; height:46px; padding:2px; border-radius:12px; margin:0; }   /* 두 줄 6칸이 위아래로 딱 맞게 */
     #bar #pmini { display:none; }   /* 빈 칸이 줄 앞에 틈을 만들지 않게 */
-    #bar .bbtn.qs { order:2; } #bar #b-inv, #bar #b-char { order:3; } #bar .brk { display:block; order:4; flex:0 0 100%; height:0; } #bar .bbtn.sk { order:5; } #bar #b-set { order:6; flex:0 0 calc((100% - 30px) / 6 * 2 + 6px); }   /* 설정은 둘째 줄 남은 두 칸을 채워요 */
+    #bar .bbtn.qs { order:2; } #bar #b-inv, #bar #b-char { order:3; } #bar .brk { display:block; order:4; flex:0 0 100%; height:0; } #bar .bbtn.sk { order:5; } #bar #b-set, #bar #b-auto { order:6; }   /* 둘째 줄: 스킬 넷 + 설정 + 자동 */
     #bar .bbtn.sk img { width:30px; height:30px; }
     #bar .bbtn img { width:24px; height:24px; } #bar .bbtn svg { width:20px; height:20px; }
     #log { bottom:124px; }
@@ -713,6 +715,7 @@
     <button class="bbtn" id="b-inv" type="button" title="가방 (I)"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="lb">가방</span><kbd>I</kbd></button>
     <button class="bbtn" id="b-char" type="button" title="능력치 (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="lb">능력치</span><kbd>C</kbd></button>
     <button class="bbtn" id="b-set" type="button" title="설정 (Esc)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="lb">설정</span><kbd>Esc</kbd></button>
+    <button class="bbtn" id="b-auto" type="button" title="스킬 자동 (A)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span class="lb">자동</span><kbd>A</kbd></button>
     </div>
     </div>
     <div id="plogw"><div id="plog"></div></div>
@@ -810,7 +813,7 @@
     <h4>사냥터 가기</h4>
     <p>마을의 순간이동 문을 누르면 사냥터와 뿔바위 던전을 고를 수 있어요. 사냥 시간은 1포인트에 10분이고, 마을 안에서는 줄지 않아요.</p>
     <h4>스킬</h4>
-    <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중, 전사는 분노가 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 검사 스킬은 힘껏 베기(앞 한 칸 모두), 돌려 베기(둘레 2칸 모두), 기합(15초 동안 빠른 공격, 준 데미지의 10% HP 회복, 용기 10), 용기 폭발(용기 80)이에요. 궁수 스킬은 바람 화살, 화살비(고른 몬스터 둘레 2칸 모두), 매의 눈(15초 동안 치명타 +40%, 준 데미지의 15% HP 회복, 집중 10), 천둥 화살(집중 80)이에요. 마법사 스킬은 낙뢰·빙결(둘레 2칸 모두), 불바다(8칸 안 고른 곳에 용암, 준 데미지의 30%만큼 HP 회복), 유성 낙하(큰 한 방, 둘레 2칸도, 정신력 80)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 전사 스킬은 도발(둘레 6칸 몬스터를 끌어오면서 모두 때림, 데미지 절반), 도끼 회오리(둘레 2칸 모두), 철벽(15초 동안 막기 +25%, 준 데미지의 10% HP 회복, 분노 10), 방패 강타(둘레 2칸 3배, 2초 기절, 분노 80)예요. 싸우면 차고, 쉬면 천천히 줄어요.</p>
+    <p>Lv 10·20·30·40에 스킬이 하나씩 열려요(<b>Q W E R</b>). 검사는 용기, 궁수는 집중, 전사는 분노가 차야 쓸 수 있어요. 마법사는 정신력을 써요(번개를 맞히면 차요). 궁수와 마법사는 스킬을 누른 뒤 몬스터나 바닥을 누르면 그곳을 중심으로 써요(다시 누르거나 Esc는 취소). <b>자동(A)</b>을 켜면 고르지 않고 내 둘레나 때리던 몬스터에게 바로 써요. 검사 스킬은 힘껏 베기(앞 한 칸 모두), 돌려 베기(둘레 2칸 모두), 기합(15초 동안 빠른 공격, 준 데미지의 10% HP 회복, 용기 10), 용기 폭발(용기 80)이에요. 궁수 스킬은 바람 화살, 화살비(누른 곳 둘레 2칸 모두), 매의 눈(15초 동안 치명타 +40%, 준 데미지의 15% HP 회복, 집중 10), 천둥 화살(집중 80)이에요. 마법사 스킬은 낙뢰·빙결(누른 곳 둘레 2칸 모두), 불바다(8칸 안 누른 곳에 용암, 준 데미지의 30%만큼 HP 회복), 유성 낙하(큰 한 방, 둘레 2칸도, 정신력 80)예요. 마법사는 힘 대신 지혜를 올려요(번개 데미지와 정신력이 늘어요). 전사 스킬은 도발(둘레 6칸 몬스터를 끌어오면서 모두 때림, 데미지 절반), 도끼 회오리(둘레 2칸 모두), 철벽(15초 동안 막기 +25%, 준 데미지의 10% HP 회복, 분노 10), 방패 강타(둘레 2칸 3배, 2초 기절, 분노 80)예요. 싸우면 차고, 쉬면 천천히 줄어요.</p>
     <h4>전사</h4>
     <p>손도끼와 방패를 함께 들어요. 검사처럼 20% 빨리 걸어요. 기본 공격은 바라보는 쪽 앞 한 칸(정면과 양옆 비스듬히)의 몬스터를 모두 때려요. 방패가 공격을 막으면 피해가 0이에요(나무 10%, 대나무 15%, 해골 20%). 체력을 올리면 최대 HP가 다른 직업보다 1.5배 늘고, 10을 넘는 1점마다 막기가 1%씩 늘어요(최대 +15%). 전사가 때리면 그 몬스터 둘레 2칸의 몬스터도 함께 덤벼서 여러 마리를 한꺼번에 잡을 수 있어요. 분노는 맞으면 5, 막으면 10, 때리면 3씩 차요.</p>
     <h4>단축키</h4>

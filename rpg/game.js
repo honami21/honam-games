@@ -293,16 +293,34 @@ const canCast = (x, y, m) => cheb(x, y, m.x, m.y) <= reachTo(m);   // 마법사:
 const spMul = it => !it ? 1 : it.en >= 10 ? 1.5 : it.en >= 9 ? 1.2 : 1;   // +9 무기 스킬 충전 1.2배, +10은 1.5배 (2026-12-01 사용자)
 function gainSp(n) { P.spMax = COURAGE.max; if (n > 0) n *= spMul(P.eq.weapon); P.sp = Math.min(COURAGE.max, (P.sp || 0) + n); }
 // 스킬 쓰기 (Q W E R)
-function useSkill(i) {
+// 스킬 곳 고르기: 스킬을 누른 뒤 몬스터나 바닥을 누르면 그곳을 중심으로 써요. [자동]을 켜면 예전처럼 내 둘레·때리던 몬스터 기준 (2026-12-06 사용자)
+let aim = null, skAuto = false;
+try { skAuto = localStorage.getItem('rpg-skauto') === '1'; } catch (e) {}
+const CAST_R = 8;   // 마법사가 스킬을 놓을 수 있는 거리
+const needAim = s => !skAuto && (isMage() || (isBow() && !s.hawk));
+const aimRange = s => isMage() ? (s.range || CAST_R) : reach() + 1;
+const aimArea = s => s.rain || s.around || (s.lava ? 2 : 0) || s.splash || 0;
+function setAim(a) { aim = a; document.querySelectorAll('.bbtn.sk').forEach((b, j) => b.classList.toggle('aim', !!a && a.i === j)); }
+function setSkAuto(on) { skAuto = !!on; try { localStorage.setItem('rpg-skauto', skAuto ? '1' : '0'); } catch (e) {} if (skAuto) setAim(null); const b = $('b-auto'); if (b) b.classList.toggle('on', skAuto); }
+function aimCast(wx, wy) {
+  const a = aim, p = player, R = aimRange(a.s), m = unitAt(wx, wy, ['mon']);
+  let cx = m ? m.x : clamp(Math.floor(wx / CELL), 0, M.w - 1), cy = m ? m.y : clamp(Math.floor(wy / CELL), 0, M.h - 1);
+  const d = cheb(p.x, p.y, cx, cy);
+  if (d > R) { if (m) { log('너무 멀어요', 'warn'); return; } cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }   // 바닥은 닿는 데까지만
+  useSkill(a.i, { cx, cy, m });
+  if ((skCD[a.s.k] || 0) > 0) setAim(null);
+}
+function useSkill(i, at) {
   const s = mySkills()[i];
   if (!s) { log('이 직업의 스킬은 아직 준비 중이에요', 'warn'); return; }
   if (P.lv < s.lv) { log(`${josa(s.name, '은는')} 레벨 ${s.lv}에 배워요`, 'warn'); return; }
   if ((skCD[s.k] || 0) > 0) return;   // 다시 쓰기 시간은 칸 위 숫자로만
   if ((P.sp || 0) < s.cost) { log(`${josa(spName(), '이가')} 모자라요 (${s.cost} 필요)`, 'warn'); return; }
   if (dead) return;
-  if (isMage()) { if (mageSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
+  if (!at && needAim(s)) { setAim(aim && aim.i === i ? null : { i, s }); return; }
+  if (isMage()) { if (mageSkill(s, at) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
   if (isTank() && (s.taunt || s.wall)) { if (tankSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
-  if (isBow()) { if (bowSkill(s) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
+  if (isBow()) { if (bowSkill(s, at) === false) return; P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD(); return; }
   const p = player, near = m => m && m.kind === 'mon' && !m.dying && units.includes(m) && fightDist(p.x, p.y, m) <= reachTo(m) + 1;
   skName = s.name + '!'; (SND['sk' + s.k.toUpperCase()] || (() => {}))();
   if (s.rush) { rushT = s.rush; log(`<b>${s.name}!</b> ${s.rush}초 동안 공격이 빨라져요`, 'sys'); fx.push({ k: 'skE', x: p.px, y: p.py + CELL * .3, t: 0, d: .5 }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 18, col: '#ff8a3a' }); shake.a = Math.max(shake.a, 4); shake.t = .2; renderBuffs(); }
@@ -360,7 +378,7 @@ function arrowLOS(x0, y0, x1, y1) {
   return true;
 }
 const canShoot = (x, y, m) => cheb(x, y, m.x, m.y) <= reachTo(m) && arrowLOS(x, y, m.x, m.y);
-function bowSkill(s) {
+function bowSkill(s, at) {
   const p = player, inR = m => bowOK(m) && cheb(p.x, p.y, m.x, m.y) <= reach() + 1 && arrowLOS(p.x, p.y, m.x, m.y);
   if (s.hawk) {
     hawkT = s.hawk; skName = s.name + '!'; SND.bwE();
@@ -369,25 +387,36 @@ function bowSkill(s) {
     renderBuffs(); return;
   }
   if (s.rain) {
-    const c = inR(tgt) ? tgt : units.filter(inR).sort((a, b) => cheb(p.x, p.y, a.x, a.y) - cheb(p.x, p.y, b.x, b.y))[0];   // 고른 몬스터(없으면 가장 가까운 몬스터) 둘레 2칸 모두 (2026-12-05 사용자)
-    if (!c) { log('활이 닿는 곳에 몬스터가 없어요', 'warn'); return false; }
-    const ms = [c, ...units.filter(m => m !== c && bowOK(m) && bodyDist(c.x, c.y, m) <= s.rain)];
+    let ms;
+    if (at) {   // 누른 곳 둘레 2칸 (하늘에서 떨어져서 장애물 상관없어요)
+      ms = units.filter(m => bowOK(m) && bodyDist(at.cx, at.cy, m) <= s.rain);
+      if (!ms.length) { log('거기엔 몬스터가 없어요', 'warn'); return false; }
+    } else {   // 자동: 내 둘레 2칸 (2026-12-06 사용자: 때리던 몬스터 기준 → 내 둘레)
+      ms = units.filter(m => bowOK(m) && bodyDist(p.x, p.y, m) <= s.rain);
+      if (!ms.length) { log(`둘레 ${s.rain}칸에 몬스터가 없어요`, 'warn'); return false; }
+    }
     SND.bwW(); faceTo(p, ms[0]); atkAnim = { t: 0, hit: true, m: ms[0], type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
     const per = ms.length > 6 ? 2 : ms.length > 3 ? 3 : 4;   // 많이 맞으면 화살 수를 줄여 화면이 덜 붐비게
     ms.forEach((m, j) => { for (let i = 0; i < per; i++) { const ox = rnd(-22, 22); shots.push({ m, sky: 1, ox, x0: m.px + ox - 30, y0: m.py - 420, tx: m.px + ox, ty: m.py, t: -((j % 3) * .14 + i * .025), d: .3, sk: i === 0 ? s : null }); } });   // 마법사 스킬처럼 '빠바박' 세 번에 나눠 떨어져요 (1~2마리면 그 수만큼, 2026-12-06 사용자)
     return;
   }
-  if (!inR(tgt)) { log('먼저 몬스터를 골라 활이 닿는 곳에서 쏘세요', 'warn'); return false; }
-  faceTo(p, tgt); atkAnim = { t: 0, hit: true, m: tgt, type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
-  shoot(tgt, s);
+  let c = tgt;
+  if (at) {   // 누른 몬스터(바닥이면 그 둘레 한 칸에서 가장 가까운 몬스터)에게 쏴요
+    c = at.m || units.filter(m => bowOK(m) && bodyDist(at.cx, at.cy, m) <= 1).sort((a, b) => cheb(at.cx, at.cy, a.x, a.y) - cheb(at.cx, at.cy, b.x, b.y))[0];
+    if (!c) { log('거기엔 몬스터가 없어요', 'warn'); return false; }
+    if (!inR(c)) { log('화살이 닿지 않아요', 'warn'); return false; }
+  } else if (!inR(tgt)) { log('먼저 몬스터를 골라 활이 닿는 곳에서 쏘세요', 'warn'); return false; }
+  faceTo(p, c); atkAnim = { t: 0, hit: true, m: c, type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
+  shoot(c, s);
 }
 // 마법사 스킬: 지팡이를 들면 바로 (하늘·땅에서 나와서 장애물 상관없어요)
-function mageSkill(s) {
+function mageSkill(s, at) {
   const p = player, ok = m => bowOK(m), raise = m => { if (m) faceTo(p, m); atkAnim = { t: 0, hit: true, m: m || tgt, type: 'staff', wind: .12 }; atkCD = Math.max(atkCD, .4); };
   skName = s.name + '!';
   if (s.around) {
-    const ms = units.filter(m => ok(m) && bodyDist(p.x, p.y, m) <= s.around);
-    if (!ms.length) { log('둘레 2칸에 몬스터가 없어요', 'warn'); return false; }
+    const ax = at ? at.cx : p.x, ay = at ? at.cy : p.y;   // 누른 곳(자동이면 내 자리) 둘레 2칸
+    const ms = units.filter(m => ok(m) && bodyDist(ax, ay, m) <= s.around);
+    if (!ms.length) { log(at ? '거기엔 몬스터가 없어요' : '둘레 2칸에 몬스터가 없어요', 'warn'); return false; }
     raise(ms[0]); SND.zap();
     ms.forEach((m, j) => {
       const lag = -(j % 3) * .08;   // 낙뢰·빙결 모두 '빠바박' 3번에 나눠 떨어져요 (몬스터가 3마리보다 적으면 그 수만큼, 2026-12-02 사용자)
@@ -399,7 +428,8 @@ function mageSkill(s) {
   if (s.lava) {
     let cx, cy;
     const R = s.range || reach();   // 불바다는 8칸까지 (2026-12-05 사용자)
-    if (ok(tgt) && cheb(p.x, p.y, tgt.x, tgt.y) <= R + 1) { cx = tgt.x; cy = tgt.y; }
+    if (at) { cx = at.cx; cy = at.cy; }
+    else if (ok(tgt) && cheb(p.x, p.y, tgt.x, tgt.y) <= R + 1) { cx = tgt.x; cy = tgt.y; }
     else { const [wx, wy] = screenToWorld(pointer.x, pointer.y); cx = Math.floor(wx / CELL); cy = Math.floor(wy / CELL); }
     const d = cheb(p.x, p.y, cx, cy);
     if (d > R) { cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }
@@ -407,10 +437,14 @@ function mageSkill(s) {
     fx.push({ k: 'lava', ground: 1, cx, cy, x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2, t: 0, d: s.lava, tick: .3, s });
     return;
   }
-  if (!ok(tgt) || cheb(p.x, p.y, tgt.x, tgt.y) > reach() + 1) { log('먼저 사거리 안의 몬스터를 골라 주세요', 'warn'); return false; }
-  raise(tgt); SND.zap();
-  fx.push({ k: 'mgR', m: tgt, x: tgt.px, y: tgt.py + CELL * .32, t: 0, d: .9 });
-  shots.push({ m: tgt, t: 0, d: .32, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
+  let c = tgt;
+  if (at) {   // 누른 몬스터(바닥이면 그 둘레에서 가장 가까운 몬스터)에게 떨어져요
+    c = at.m || units.filter(m => ok(m) && bodyDist(at.cx, at.cy, m) <= s.splash).sort((a, b) => cheb(at.cx, at.cy, a.x, a.y) - cheb(at.cx, at.cy, b.x, b.y))[0];
+    if (!c) { log('거기엔 몬스터가 없어요', 'warn'); return false; }
+  } else if (!ok(tgt) || cheb(p.x, p.y, tgt.x, tgt.y) > reach() + 1) { log('먼저 사거리 안의 몬스터를 골라 주세요', 'warn'); return false; }
+  raise(c); SND.zap();
+  fx.push({ k: 'mgR', m: c, x: c.px, y: c.py + CELL * .32, t: 0, d: .9 });
+  shots.push({ m: c, t: 0, d: .32, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
 }
 function mageSkillHit(sh) {
   const s = sh.mg, m = sh.m; skName = s.name + '!';
@@ -785,7 +819,7 @@ function enterWorld() {
   if (P.dun && back && DUN_FLOORS.includes(P.dun)) swapMap(P.dun, P.dpos);   // 던전에서 껐으면 던전에서 이어 해요
 }
 const DUN_FLOORS = [1, 2, 3];
-function resetControl() { tq = []; tgt = null; moveGoal = null; moveGoalPt = null; held = false; auto = false; pending = 0; player.path = null; player.glide = null; player.moving = false; }
+function resetControl() { if (aim) setAim(null); tq = []; tgt = null; moveGoal = null; moveGoalPt = null; held = false; auto = false; pending = 0; player.path = null; player.glide = null; player.moving = false; }
 // 지역(리스폰 지점)으로 순간 이동
 function teleport(id) {
   if (M.dun) swapMap('out');
@@ -1254,6 +1288,7 @@ function onDown(e) {
   SND.unlock();
   if (!P || dead || !M) return;
   const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+  if (aim) { pointer.x = e.clientX; pointer.y = e.clientY; touchPick = e.pointerType === 'touch'; if (rc) setAim(null); else aimCast(wx, wy); return; }   // 스킬 놓을 곳 고르는 중 (오른쪽 클릭은 취소)
   if (rc) { const m = unitAt(wx, wy, ['mon']); if (m && tgt && tgt.kind === 'mon' && auto && m !== tgt) toggleQueue(m); return; }
   pointer.down = true; pointer.x = e.clientX; pointer.y = e.clientY;
   touchPick = e.pointerType === 'touch';
@@ -2689,6 +2724,17 @@ function render() {
     g.strokeStyle = auto ? '#ffcf3e' : '#ff6b5b'; g.lineWidth = 3; g.setLineDash([8, 6]); g.lineDashOffset = -performance.now() / 40;
     g.beginPath(); g.ellipse(x, y, r, r * .4, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
   }
+  // 스킬 놓을 곳 고르는 중: 닿는 거리(내 둘레)와 맞는 범위(가리킨 곳)를 바닥에 보여 줘요
+  if (aim && !dead) {
+    const p = player, R = aimRange(aim.s), A = aimArea(aim.s), [wx, wy] = screenToWorld(pointer.x, pointer.y);
+    let cx = Math.floor(wx / CELL), cy = Math.floor(wy / CELL); const d = cheb(p.x, p.y, cx, cy);
+    if (d > R) { cx = p.x + Math.round((cx - p.x) * R / d); cy = p.y + Math.round((cy - p.y) * R / d); }
+    g.save(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.28)'; g.setLineDash([10, 8]);
+    g.strokeRect((p.x - R) * CELL, (p.y - R) * CELL, (R * 2 + 1) * CELL, (R * 2 + 1) * CELL); g.setLineDash([]);
+    if (!touchPick) { g.fillStyle = 'rgba(255,210,62,.2)'; g.strokeStyle = 'rgba(255,210,62,.9)'; g.lineWidth = 3;
+      g.fillRect((cx - A) * CELL, (cy - A) * CELL, (A * 2 + 1) * CELL, (A * 2 + 1) * CELL); g.strokeRect((cx - A) * CELL, (cy - A) * CELL, (A * 2 + 1) * CELL, (A * 2 + 1) * CELL); }
+    g.restore();
+  }
   // 앞뒤 순서대로 (위쪽 먼저)
   const list = [];
   for (const p of M.props) if (p.x + p.w / 2 > vx0 && p.x - p.w / 2 < vx1 && p.y > vy0 && p.y - p.h < vy1) list.push([p.z ?? p.y, p]);
@@ -3087,6 +3133,7 @@ function escKey() {
   if (setOpen()) { if (!$('set-help-v').classList.contains('hidden')) setView('main'); else closeSet(); return; }
   if (!$('bigmap').classList.contains('hidden')) { toggleBig(false); return; }
   if (enchantPick) { cancelEnchant(); return; }
+  if (aim) { setAim(null); return; }
   if (!$('qtybox').classList.contains('hidden')) { $('qtybox').classList.add('hidden'); return; }
   if (!$('buyq').classList.contains('hidden')) { closeBuy(); return; }
   if (wins.length) { closeWin(); return; }
@@ -3170,6 +3217,7 @@ function bindUI() {
     else if ('ㅂㅈㄷㄱ'.includes(k) && k.length === 1) { e.preventDefault(); useSkill('ㅂㅈㄷㄱ'.indexOf(k)); }
     else if (k === 'i' || k === 'ㅑ') openWin('inv');
     else if (k === 'c' || k === 'ㅊ') openWin('char');
+    else if (k === 'a' || k === 'ㅁ') setSkAuto(!skAuto);
     else if (k === 'm' || k === 'ㅡ') toggleBig();
   });
   addEventListener('pagehide', () => save(true));
@@ -3221,6 +3269,8 @@ function bindUI() {
   $('b-inv').addEventListener('click', () => openWin('inv'));
   $('b-char').addEventListener('click', () => openWin('char'));
   $('b-set').addEventListener('click', () => { if (setOpen()) closeSet(); else openSet(); });
+  $('b-auto').addEventListener('click', () => { SND.ui(); setSkAuto(!skAuto); });
+  setSkAuto(skAuto);
 
   $('mini').addEventListener('pointerdown', miniClick);
   $('bigcv').addEventListener('pointerdown', bigClick);
