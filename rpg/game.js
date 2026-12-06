@@ -270,6 +270,7 @@ const BOW_SPD = 1.15;   // 궁수 공격 속도 +15% (2026-11-30)
 const HERO = () => clsName(P && P.cls);
 const isSword = () => !!P && !isBow() && !isMage() && (P.cls || 'sword') === 'sword';
 const mySkills = () => (P && SKILLS[isBow() ? 'bow' : isMage() ? 'mage' : (P.cls || 'sword')]) || [];
+let drainShow = 0, drainAt = 0;   // 흡수 회복 숫자는 0.7초에 한 번 모아서 보여 줘요
 let rushT = 0, hawkT = 0, skCD = {}, skShow = 0, skName = '';
 const usesSp = () => isSword() || isBow() || isMage();
 const wisPct = () => Math.max(0, ST('str') - 10) * 4;   // 마법사 지혜: 10 넘는 1점마다 정신력 +4%   // 용기(검사)·집중(궁수) 게이지를 쓰는 직업
@@ -336,7 +337,7 @@ function bowSkill(s) {
     const ms = [c, ...units.filter(m => m !== c && bowOK(m) && bodyDist(c.x, c.y, m) <= s.rain)];
     SND.bwW(); faceTo(p, ms[0]); atkAnim = { t: 0, hit: true, m: ms[0], type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
     const per = ms.length > 6 ? 2 : ms.length > 3 ? 3 : 4;   // 많이 맞으면 화살 수를 줄여 화면이 덜 붐비게
-    ms.forEach((m, j) => { for (let i = 0; i < per; i++) { const ox = rnd(-22, 22); shots.push({ m, sky: 1, ox, x0: m.px + ox - 30, y0: m.py - 420, tx: m.px + ox, ty: m.py, t: -(Math.min(j, 8) * .05 + i * .07), d: .3, sk: i === 0 ? s : null }); } });
+    ms.forEach((m, j) => { for (let i = 0; i < per; i++) { const ox = rnd(-22, 22); shots.push({ m, sky: 1, ox, x0: m.px + ox - 30, y0: m.py - 420, tx: m.px + ox, ty: m.py, t: -((j % 3) * .14 + i * .025), d: .3, sk: i === 0 ? s : null }); } });   // 마법사 스킬처럼 '빠바박' 세 번에 나눠 떨어져요 (1~2마리면 그 수만큼, 2026-12-06 사용자)
     return;
   }
   if (!inR(tgt)) { log('먼저 몬스터를 골라 활이 닿는 곳에서 쏘세요', 'warn'); return false; }
@@ -1385,6 +1386,9 @@ function doHit(m, type, mult = 1, sk = mult !== 1) {
   if (m.d.undead && setCount('jeo') >= 5) r.dmg = Math.ceil(r.dmg * 1.2);   // 저승 세트 5개: 언데드에게 데미지 +20%
   if (m.d.boss && bossAddsAlive()) r.dmg = Math.max(1, Math.ceil(r.dmg * .5));   // 부하가 있으면 대왕은 절반만 아파요
   m.hp -= r.dmg;
+  { const sk3 = isSword() && rushT > 0 ? SKILLS.sword[2] : isBow() && hawkT > 0 ? SKILLS.bow[2] : null;   // 기합·매의 눈 동안 준 데미지만큼 HP 회복 (2026-12-06 사용자)
+    if (sk3 && sk3.drain && !dead && P.hp < maxHP()) { const h = Math.min(maxHP() - P.hp, Math.max(1, Math.round((r.dmg + Math.min(0, m.hp)) * sk3.drain))); P.hp += h; drainShow += h;
+      if (performance.now() - drainAt > 700) { addNum(player.px, player.py - 40, '+' + drainShow, 'heal'); drainShow = 0; drainAt = performance.now(); } updateHUD(); } }
   const kill = m.hp <= 0;
   // 타격감: 히트 스톱 + 흔들림 + 번쩍임 + 밀림 + 찌그러짐 + 이펙트 + 숫자 + 소리
   freeze = Math.max(freeze, kill ? .15 : r.crit ? .12 : .06);
