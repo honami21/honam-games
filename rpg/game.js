@@ -2097,7 +2097,7 @@ function renderInv() {
 // 세부 능력치: 능력치·장비·장신구·세트·버프를 모두 합친 값 (2026-12-02 사용자)
 function detailStats(a, b, sb, mx) {
   const w = W_OF(), spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100);
-  const mv = (hasted() ? 1 / HASTE : 1) * (isSword() ? SWORD_SPD : 1);
+  const mv = (hasted() ? 1 / HASTE : 1) * (isSword() || isTank() ? SWORD_SPD : 1);
   const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${a + sb}~${b + sb}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', playerAC()], ['최대 HP', mx],
     ['HP 회복', `${regenAmt()} / 2초`], ['공격 속도', `초당 ${(1 / spd).toFixed(2)}회`], ['이동 속도', mv > 1 ? `+${Math.round((mv - 1) * 100)}%` : '보통']];
   if (isMage()) r.push(['정신력 충전', `+${wisPct()}%`]);
@@ -3035,7 +3035,7 @@ function update(dt) {
     if (P.haste <= 0) { P.haste = 0; log('초록 물약 효과가 끝났어요', 'sys'); renderBuffs(); }
     hasteShow -= dt; if (hasteShow <= 0) { hasteShow = .5; updateHaste(); }
   }
-  player.step = (hasted() ? .36 * HASTE : .36) / (isSword() ? SWORD_SPD : 1);   // 검사는 20% 빨라요
+  player.step = (hasted() ? .36 * HASTE : .36) / (isSword() || isTank() ? SWORD_SPD : 1);   // 검사·전사(근접)는 20% 빨리 걸어요 (전사: 2026-12-06 사용자)
   checkNpcWin();
   // 사냥 시간·우두머리
   if (!dead) { setZone(zoneAt(player.x, player.y)); checkLinks(); }
