@@ -11,12 +11,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ================= 그림 ================= */
 const IMG = {}, WHITE = {};
-const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'fx-mage-1', 'fx-mage-2', 'fx-mage-3', 'fx-mage-4', ...['idle', 'walk-0', 'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'wind', 'swing', 'hurt', 'dead', 'win'].map(k => 'ggaebi-warrior-' + k), 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
+const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-tank-1', 'fx-tank-2', 'fx-tank-3', 'fx-tank-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'fx-mage-1', 'fx-mage-2', 'fx-mage-3', 'fx-mage-4', ...['idle', 'walk-0', 'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'wind', 'swing', 'hurt', 'dead', 'win'].map(k => 'ggaebi-warrior-' + k), 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
   ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']), 'm-hornking-up', 'm-hornking-slam', 'm-hornking-dash', 'm-hornking-roar',
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
 function loadImages() {
-  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=8'; }));
+  const jobs = IMG_LIST.map(n => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.png?v=9'; }));
   ['tile-town', 'tile-field', 'tile-bamboo', 'tile-sand', 'tile-paddy', 'tile-deep', 'tile-marsh', 'tile-rock', 'tile-sea', 'tile-cave', 'world-map'].forEach(n => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = res; im.src = 'img/' + n + '.jpg?v=4'; })));
   return Promise.all(jobs);
 }
@@ -308,10 +308,10 @@ function useSkill(i) {
   if (s.rush) { rushT = s.rush; log(`<b>${s.name}!</b> ${s.rush}초 동안 공격이 빨라져요`, 'sys'); fx.push({ k: 'skE', x: p.px, y: p.py + CELL * .3, t: 0, d: .5 }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 18, col: '#ff8a3a' }); shake.a = Math.max(shake.a, 4); shake.t = .2; renderBuffs(); }
   else if (s.area) {
     const ms = units.filter(m => m && m.kind === 'mon' && !m.dying && units.includes(m) && bodyDist(p.x, p.y, m) <= s.area); if (!ms.length) { log(`둘레 ${s.area}칸에 몬스터가 없어요`, 'warn'); return; }
-    fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .45, sc: s.area / 1.4 });
+    if (!(isTank() && s.stun)) fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .45, sc: s.area / 1.4, im: isTank() ? 'fx-tank-2' : null });
     atkAnim = { t: 0, hit: true, m: ms[0], type: 'sword', wind: .06 }; atkCD = Math.max(atkCD, .3);
     ms.forEach(m => doHit(m, isTank() ? 'club' : 'sword', s.mult));
-    if (s.stun) { ms.forEach(m => { if (!m.dying && !m.d.boss) m.stun = s.stun; }); fx.push({ k: 'skR', x: p.px, y: p.py - 30, t: 0, d: .7 }); shake.a = Math.max(shake.a, 14); shake.t = .45; freeze = Math.max(freeze, .2); }
+    if (s.stun) { ms.forEach(m => { if (!m.dying && !m.d.boss) m.stun = s.stun; }); fx.push({ k: 'skR', x: p.px, y: p.py, t: 0, d: .7, im: 'fx-tank-4' }); shake.a = Math.max(shake.a, 14); shake.t = .45; freeze = Math.max(freeze, .2); }
   } else {
     if (!near(tgt)) { log('먼저 몬스터 가까이에서 싸워야 해요', 'warn'); return; }
     faceTo(p, tgt); atkAnim = { t: 0, hit: true, m: tgt, type: 'sword', wind: .06 }; atkCD = Math.max(atkCD, .3);
@@ -336,13 +336,13 @@ function tankSkill(s) {
     ms.forEach(u => { u.angry = true; u.planT = 0; }); SND.skQ && SND.skQ();
     atkAnim = { t: 0, hit: true, m: ms[0], type: 'club', wind: .06 }; atkCD = Math.max(atkCD, .3);
     ms.forEach(u => doHit(u, 'club', s.mult, true));
-    fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .5, sc: s.taunt / 1.4 }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 16, col: '#ffd23e' });
+    fx.push({ k: 'skW', x: p.px, y: p.py, t: 0, d: .5, sc: s.taunt / 2, im: 'fx-tank-1' }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 16, col: '#ffd23e' });
     shake.a = Math.max(shake.a, 5); shake.t = .2;
     log(`<b>${s.name}!</b> 몬스터 ${ms.length}마리를 끌어와 때렸어요`, 'sys'); return;
   }
   if (s.wall) {
     wallT = s.wall; SND.skE && SND.skE();
-    fx.push({ k: 'skE', x: p.px, y: p.py + CELL * .3, t: 0, d: .5 }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 18, col: '#ff5a4a' });
+    fx.push({ k: 'skE', x: p.px, y: p.py + CELL * .3, t: 0, d: .6, im: 'fx-tank-3' }); fx.push({ k: 'spark', x: p.px, y: p.py - 40, t: 0, d: .5, n: 18, col: '#ff5a4a' });
     log(`<b>${s.name}!</b> ${s.wall}초 동안 방패로 더 잘 막아요`, 'sys'); renderBuffs();
   }
 }
@@ -452,7 +452,7 @@ function renderSkills() {
   document.querySelectorAll('.bbtn.sk').forEach((b, i) => {
     const s = ss[i], cd = s ? Math.ceil(skCD[s.k] || 0) : 0, lock = !s || P.lv < s.lv;
     b.classList.toggle('lock', lock); b.classList.toggle('low', !lock && (P.sp || 0) < s.cost);
-    const im = b.querySelector('img'), src = s ? `img/${s.img}.png?v=7` : '';
+    const im = b.querySelector('img'), src = s ? `img/${s.img}.png?v=8` : '';
     if (im.getAttribute('src') !== src) { if (src) im.setAttribute('src', src); else im.removeAttribute('src'); }
     b.querySelector('.nm').textContent = s && lock ? 'Lv ' + s.lv : '';
     b.querySelector('.cd').textContent = cd > 0 ? cd : '';
@@ -1834,7 +1834,7 @@ function renderBuffs() {
   const box = $('buffs'); if (!box) return;
   const on = BUFFS.filter(b => b.left() > 0);
   const key = on.map(b => b.id).join();
-  if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = on.map(b => `<div class="bf" data-b="${b.id}"><img src="img/${b.img}.png?v=6" alt=""><span></span></div>`).join(''); }
+  if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = on.map(b => `<div class="bf" data-b="${b.id}"><img src="img/${b.img}.png?v=7" alt=""><span></span></div>`).join(''); }
   for (const b of on) { const el = box.querySelector(`[data-b="${b.id}"]`), t = b.left(); el.querySelector('span').textContent = fmtTime(t); el.style.setProperty('--p', (360 * clamp(1 - t / b.max(), 0, 1)).toFixed(1) + 'deg'); el.classList.toggle('end', t < 10000); }
 }
 function updateHaste() { renderQuick(); renderBuffs(); }
@@ -2505,7 +2505,7 @@ function drawFx(f) {
     }
     case 'skW': {   // 돌려 베기: 몸 둘레를 도는 파란 회오리 (캐릭터 발밑을 따라가요)
       g.translate(...playerFeet()); g.scale(1, .5); g.lineCap = 'round';
-      if (IMG['fx-sword-2']) { g.globalAlpha = 1 - k * k; g.rotate(k * Math.PI * 3); fxImg('fx-sword-2', 0, 0, 210 * (f.sc || 1) * (.8 + k * .3)); break; }
+      if (IMG[f.im || 'fx-sword-2']) { g.globalAlpha = 1 - k * k; g.rotate(k * Math.PI * (f.im === 'fx-tank-1' ? 1 : 3)); fxImg(f.im || 'fx-sword-2', 0, 0, 210 * (f.sc || 1) * (.8 + k * .3)); break; }
       for (let i = 0; i < 3; i++) {
         const r = (52 + i * 14 + k * 14) * (f.sc || 1), s = k * Math.PI * 4 + i * 2.1;
         g.globalAlpha = (1 - k) * (1 - i * .2); g.strokeStyle = i === 1 ? '#ffffff' : '#5fc8ff'; g.lineWidth = (14 - i * 3) * (1 - k * .4);
@@ -2514,7 +2514,7 @@ function drawFx(f) {
       break;
     }
     case 'skE': {   // 기합: 붉은 기운이 발밑에서 솟아올라요
-      if (IMG['fx-sword-3']) { const [fx0, fy0] = playerFeet(); g.globalAlpha = k < .2 ? k / .2 : 1 - (k - .2) / .8; g.translate(fx0, fy0 + 10); g.scale(1, .6 + k * .6); fxImg('fx-sword-3', 0, 0, 130, .5, .95); break; }
+      if (IMG[f.im || 'fx-sword-3']) { const [fx0, fy0] = playerFeet(); g.globalAlpha = k < .2 ? k / .2 : 1 - (k - .2) / .8; g.translate(fx0, fy0 + 10); g.scale(1, .6 + k * .6); fxImg(f.im || 'fx-sword-3', 0, 0, f.im ? 170 : 130, .5, .95); break; }
       g.translate(...playerFeet()); g.scale(1, .5); g.globalAlpha = 1 - k;
       g.strokeStyle = f.c1 || '#ff6a2a'; g.lineWidth = 12 * (1 - k); g.beginPath(); g.arc(0, 0, 20 + k * 110, 0, Math.PI * 2); g.stroke();
       g.strokeStyle = f.c2 || '#ffd23e'; g.lineWidth = 6 * (1 - k); g.beginPath(); g.arc(0, 0, 10 + k * 80, 0, Math.PI * 2); g.stroke();
@@ -2551,7 +2551,7 @@ function drawFx(f) {
     case 'skR': {   // 용기 폭발: 화면이 번쩍 + 보라·금빛 폭발
       g.globalAlpha = Math.max(0, .45 - k * 1.5); g.fillStyle = '#fff4d6'; g.fillRect(f.x - 3000, f.y - 3000, 6000, 6000);
       g.translate(f.x, f.y);
-      if (IMG['fx-sword-4']) { g.globalAlpha = 1 - k * k; g.rotate(k * .6); fxImg('fx-sword-4', 0, 0, 260 * (.5 + k * .8)); break; }
+      if (IMG[f.im || 'fx-sword-4']) { g.globalAlpha = 1 - k * k; g.rotate(f.im ? 0 : k * .6); fxImg(f.im || 'fx-sword-4', 0, 0, (f.im ? 360 : 260) * (.5 + k * .8)); break; }
       g.globalAlpha = 1 - k; g.lineCap = 'round';
       for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + .2, r0 = 20 + k * 40, r1 = 60 + k * 150 * (i % 2 ? .7 : 1);
         g.strokeStyle = i % 2 ? '#b25cff' : '#ffd23e'; g.lineWidth = 9 * (1 - k); g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * .7); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1 * .7); g.stroke(); }
