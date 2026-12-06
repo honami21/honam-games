@@ -2977,8 +2977,11 @@ function bigClick(e) { e.stopPropagation(); toggleBig(false); }   // 섬 지도�
 
 /* ================= 한 프레임 ================= */
 let last = performance.now(), saveClock = 0;
+// 컴퓨터(마우스)는 1초에 60번만 그려요. 120Hz 모니터에서 그리기가 밀려 들쭉날쭉 끊기는 걸 막아요 (휴대폰은 그대로, 2026-12-07)
+const FPS_GAP = matchMedia('(pointer:fine)').matches ? 1000 / 60 - 3 : 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (FPS_GAP && now - last < FPS_GAP) return;
   let rdt = Math.min(.05, (now - last) / 1000); last = now;
   if (shake.t > 0) { shake.t -= rdt; if (shake.t <= 0) shake.a = 0; }
   if (!M || !P || paused) { render(); return; }
