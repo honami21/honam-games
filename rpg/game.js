@@ -1173,6 +1173,13 @@ function planGlide(u, tx, ty, adj, goalPt) {
 }
 // 캐릭터·몬스터 모두 어느 방향으로든 미끄러지듯 걸어요 (한 칸에는 한 명만)
 function glideUpdate(u, dt) {
+  const pass = u === player && !!u.passG && u.glide === u.passG && !dead;
+  if (u === player && u.resv != null && !pass) {   // 뚫는 대쉬가 끝났거나 끊겼으면 맡아 둔 칸을 돌려줘요
+    if (u.resv !== idx(u.x, u.y) && M.occ[u.resv] === u.id) M.occ[u.resv] = 0;
+    u.resv = null; u.passG = null;
+    const ix = Math.floor(u.px / CELL), iy = Math.floor(u.py / CELL);
+    if (ix !== u.x || iy !== u.y) { u.px = u.x * CELL + CELL / 2; u.py = u.y * CELL + CELL / 2; }   // 몬스터 칸 위에서 끊겼으면 내 칸으로
+  }
   if (!u.glide || !u.glide.length || (u === player && dead)) { u.moving = false; return; }
   let budget = CELL / u.step * dt * (u === player && dashT > 0 ? 3 : 1);   // 대쉬 중에는 세 배 빨리
   while (budget > 0 && u.glide && u.glide.length) {
@@ -1183,6 +1190,7 @@ function glideUpdate(u, dt) {
     if (cx !== u.x || cy !== u.y) {
       const oc = inMap(cx, cy) ? M.occ[idx(cx, cy)] : 1;
       const ok = !blocked(cx, cy) && !(oc && oc !== u.id) && (u === player ? gateOK(cx, cy) : !zoneAt(cx, cy).town);
+      if (pass && !ok && !blocked(cx, cy) && inMap(cx, cy)) { u.px = nx; u.py = ny; u.dist = (u.dist || 0) + st; budget -= st; if (st >= d) u.glide.shift(); if (Math.abs(dx) > 3) u.face = dx > 0 ? 1 : -1; continue; }   // 몬스터 칸은 그냥 지나쳐요
       if (!ok) {
         // 지금 서 있는 점이 내 칸 밖이면 내 칸 안으로 되돌려요 (막힌 칸에 걸려 꼼짝 못 하는 것 방지)
         const ix = Math.floor(u.px / CELL), iy = Math.floor(u.py / CELL);
@@ -1339,10 +1347,14 @@ function playerThink(dt) {
     if (isMage() ? canCast(p.x, p.y, tgt) : isBow() ? canShoot(p.x, p.y, tgt) : fightDist(p.x, p.y, tgt) <= reachTo(tgt)) {
       if (settle()) { faceTo(p, tgt); if (atkCD <= 0 && !atkAnim) startAttack(tgt); }
     } else {
-      if (!isMage() && !isBow() && dashCD <= 0 && (auto || held) && fightDist(p.x, p.y, tgt) === reachTo(tgt) + 1) {   // 한 칸만 남으면 대쉬
-        dashT = .2; planT = 0; SND.dash();
-        const [fx0, fy0] = playerFeet(); fx.push({ k: 'spark', x: fx0, y: fy0 - 4, t: 0, d: .35, n: 9, col: '#e9d8b4' });
+      if (!isMage() && !isBow() && dashCD <= 0 && dashT <= 0 && (auto || held) && fightDist(p.x, p.y, tgt) === reachTo(tgt) + 1) {   // 한 칸만 남으면 대쉬
+        // 길이 있으면 그 길로, 몬스터에 둘러싸여 길이 없으면 몬스터 사이를 뚫고 지나가요 (2026-12-06 사용자). 갈 자리가 없으면 대쉬하지 않아요
+        const how = planGlide(p, tgt.x, tgt.y, tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)) ? 1 : dashThrough(tgt) ? 2 : 0;
+        dashCD = .3;
+        if (how) { dashT = how === 2 ? .35 : .2; planT = .25; SND.dash();
+          const [fx0, fy0] = playerFeet(); fx.push({ k: 'spark', x: fx0, y: fy0 - 4, t: 0, d: .35, n: 9, col: '#e9d8b4' }); return; }
       }
+      if (p.passG && p.glide === p.passG) return;   // 뚫고 지나가는 중
       if (planT <= 0 || !p.moving) { planT = .25; planGlide(p, tgt.x, tgt.y, isMage() ? (x, y) => canCast(x, y, tgt) : isBow() ? (x, y) => canShoot(x, y, tgt) : tgt.d.boss && reach() <= 2 ? (x, y) => fightDist(x, y, tgt) <= 2 : gapOf(tgt)); }   // 궁수: 장애물에 가리면 화살이 닿는 자리까지 돌아가요
     }
     return;
@@ -1358,6 +1370,21 @@ function playerThink(dt) {
   } else if (p.moving && !atkAnim) { /* 목표가 없어지면 그 자리에 멈춰요 */ p.glide = null; p.moving = false; }
 }
 function faceTo(u, t) { if (t.x !== u.x) u.face = t.x > u.x ? 1 : -1; }
+// 뚫는 대쉬: 목표 몬스터를 때릴 수 있는 빈칸 중 가장 가까운 곳(두 칸 안)을 맡아 두고, 사이의 몬스터를 지나쳐 가요
+function dashThrough(m) {
+  const p = player; let best = null, bd = 1e9;
+  for (let y = p.y - 2; y <= p.y + 2; y++) for (let x = p.x - 2; x <= p.x + 2; x++) {
+    if (!inMap(x, y) || blocked(x, y) || M.occ[idx(x, y)] || zoneAt(x, y).town !== zoneAt(p.x, p.y).town || fightDist(x, y, m) > reachTo(m)) continue;
+    const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = [x, y]; }
+  }
+  if (!best) return false;
+  // 가는 길에 벽·나무가 있으면 못 뚫어요 (몬스터만 지나쳐요)
+  const n = Math.max(Math.abs(best[0] - p.x), Math.abs(best[1] - p.y));
+  for (let k = 1; k < n; k++) if (blocked(Math.round(p.x + (best[0] - p.x) * k / n), Math.round(p.y + (best[1] - p.y) * k / n))) return false;
+  p.resv = idx(best[0], best[1]); M.occ[p.resv] = p.id;
+  p.glide = p.passG = [[best[0] * CELL + CELL / 2, best[1] * CELL + CELL / 2]];
+  return true;
+}
 
 // 공격: 휘두르기 준비 → 때리는 순간 판정 → 마무리
 function startAttack(m) {
