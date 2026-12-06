@@ -8,6 +8,7 @@ const WEAPONS = {
   dagger1: { name: '대나무 칼',     dmg: 3,  spd: 0.4, type: 'dagger', tier: 1 },
   sword1:  { name: '나무 대검',     dmg: 5,  spd: 0.6, type: 'sword',  tier: 1, two: true, price: 100 },   // 검사는 양손검이라 방패를 못 들어요
   staff1:  { name: '나무 지팡이',   dmg: 4,  spd: 0.9,  type: 'staff', tier: 1, range: 4, two: true, price: 100 },   // 마법사: 궁수 사거리의 절반, 4칸 안 몬스터 머리 위로 번개 (장애물 상관없음)
+  axe1:    { name: '나무 손도끼',   dmg: 4,  spd: 0.65, type: 'axe',  tier: 1, price: 100 },   // 전사: 한손 도끼라 방패를 함께 들어요 (2026-12-06)
   bow1:    { name: '나무 활',       dmg: 4,  spd: 0.75, type: 'bow',  tier: 1, range: 8, two: true, price: 100 },   // 8칸 떨어져서 쏴요
   club1:   { name: '나무 방망이',   dmg: 8,  spd: 0.9, type: 'club',   tier: 1, two: true },
   dagger2: { name: '무쇠 단도',     dmg: 5,  spd: 0.4, type: 'dagger', tier: 2 },
@@ -15,9 +16,10 @@ const WEAPONS = {
   club2:   { name: '무쇠 방망이',   dmg: 12, spd: 0.9, type: 'club',   tier: 2, two: true },
   sword3:  { name: '저승 대검',     dmg: 11, spd: 0.6, type: 'sword',  tier: 3, two: true },   // 안개 늪: 저승사자 꼭, 일반 몬스터 2% (방어구와 같음)
   bow3:    { name: '망령 활',       dmg: 7,  spd: 0.75, type: 'bow',   tier: 3, range: 8, two: true },
+  axe3:    { name: '저승 손도끼',   dmg: 9,  spd: 0.65, type: 'axe',   tier: 3 },
   staff3:  { name: '망령 지팡이',   dmg: 7,  spd: 0.9,  type: 'staff', tier: 3, range: 4, two: true },   // 안개 늪·뿔바위 던전 (2026-12-01 사용자)
 };
-const WTYPE = { staff: '지팡이', bow: '활', dagger: '단검', sword: '양손검', club: '방망이(양손)' };
+const WTYPE = { axe: '손도끼', staff: '지팡이', bow: '활', dagger: '단검', sword: '양손검', club: '방망이(양손)' };
 
 // 방어구: 칸, 방어도(AC를 낮춤)
 const ARMORS = {
@@ -92,7 +94,17 @@ const SKILLS = { sword: [
   { k: 'w', name: '빙결', img: 'sk-mage-2', lv: 20, cost: 40, cd: 3, mult: 1.3, around: 2, txt: '내 둘레 2칸 모든 몬스터 발밑에서 얼음 기둥이 솟아요 (데미지 1.3배)' },
   { k: 'e', name: '불바다', img: 'sk-mage-3', lv: 30, cost: 30, cd: 10, lava: 6, range: 8, mult: .4, drain: .3, txt: '고른 몬스터나 마우스가 가리킨 곳(8칸 안)에 둘레 2칸 용암이 6초 동안 깔려요 (1초마다 데미지 0.4배, 준 데미지의 30%만큼 HP 회복)' },
   { k: 'r', name: '유성 낙하', img: 'sk-mage-4', lv: 40, cost: 80, cd: 15, mult: 4, splash: 2, side: 1, txt: '고른 몬스터에게 커다란 유성이 떨어져요 (데미지 4배), 둘레 2칸은 1배' },
+],
+  // 전사 스킬 (분노 사용). 분노: 맞으면 +5, 막으면 +10, 때리면 +3 (2026-12-06)
+  tank: [
+  { k: 'q', name: '도발', img: 'sk-tank-1', lv: 10, cost: 10, cd: 8, taunt: 4, mult: 1, txt: '둘레 4칸 몬스터를 모두 끌어오면서 함성으로 때려요 (데미지 1배)' },   // 2026-12-06 사용자: 받는 피해 -20% → 타격
+  { k: 'w', name: '도끼 회오리', img: 'sk-tank-2', lv: 20, cost: 30, cd: 4, mult: 1.5, area: 2, txt: '둘레 2칸의 몬스터를 모두 베어요 (데미지 1.5배)' },
+  { k: 'e', name: '철벽', img: 'sk-tank-3', lv: 30, cost: 10, cd: 30, wall: 15, blk: 25, drain: .1, txt: '15초 동안 방패 막기 +25%, 준 데미지의 10%만큼 HP가 차요' },
+  { k: 'r', name: '방패 강타', img: 'sk-tank-4', lv: 40, cost: 80, cd: 20, mult: 3, area: 2, stun: 2, txt: '분노 80을 모아 둘레 2칸을 방패로 내리쳐요 (데미지 3배, 2초 기절)' },
 ] };
+// 전사: 분노 쌓이는 양, 체력 메리트(체력 1점당 HP 1.5배, 10 넘는 1점마다 막기 +1% 최대 15%), 어그로(때린 몬스터 둘레 2칸도 덤벼요)
+const RAGE = { hit: 3, crit: 6, hurt: 5, block: 10 };
+const TANK = { hpMul: 1.5, blkPer: 1, blkMax: 15, pull: 2 };
 // 궁수 집중: 맞히면 +5, 치명타 +10, 가만히 서서 쏘면 두 배. 싸움이 끝나면 천천히 줄어요
 const FOCUS = { hit: 5, crit: 10, still: 2 };
 // 세트 효과: 같은 세트 방어구를 많이 입을수록 효과가 늘어요 (무기는 빼고 5개)
