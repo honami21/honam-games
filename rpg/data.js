@@ -142,17 +142,17 @@ const MONS = {
   rat:     { name: '들쥐',          lv: 3,  hp: 25,   ac: 8,  dmg: [2, 4],   exp: 5,    h: 22,  aggro: 0, step: .42 },
   acorn:   { name: '도토리 요정',   lv: 5,  hp: 35,   ac: 6,  dmg: [3, 5],   exp: 7,    h: 29,  aggro: 0, step: .45 },
   scare:   { name: '허수아비',      lv: 8,  hp: 55,   ac: 4,  dmg: [4, 7],   exp: 10,   h: 42,  aggro: 1, step: .5 },
-  kscare:  { name: '왕 허수아비',   lv: 12, hp: 600,  ac: 0,  dmg: [8, 12],  exp: 300,  h: 70, aggro: 1, step: .55, boss: 1 },
+  kscare:  { name: '왕 허수아비',   lv: 12, hp: 420,  ac: 0,  dmg: [8, 12],  exp: 300,  h: 70, aggro: 1, step: .55, boss: 1 },
   shoot:   { name: '죽순 꼬마',     lv: 10, hp: 70,   ac: 2,  dmg: [5, 8],   exp: 14,   h: 27,  aggro: 0, step: .48 },
   tanuki:  { name: '너구리',        lv: 13, hp: 90,   ac: 0,  dmg: [6, 10],  exp: 18,   h: 30,  aggro: 1, step: .42 },
   bghost:  { name: '대나무 귀신',   lv: 16, hp: 120,  ac: -2, dmg: [8, 12],  exp: 24,   h: 39,  aggro: 1, step: .5 },
   broom:   { name: '몽당빗자루',    lv: 19, hp: 150,  ac: -4, dmg: [9, 14],  exp: 30,   h: 37,  aggro: 1, step: .45 },
-  kdust:   { name: '먼지 대왕',     lv: 6,  hp: 250,  ac: 6,  dmg: [4, 7],   exp: 120,  h: 58, aggro: 1, step: .5, boss: 1 },
-  tanuki2: { name: '둔갑 너구리',   lv: 17, hp: 1400, ac: -3, dmg: [11, 16], exp: 750,  h: 68, aggro: 1, step: .5, boss: 1 },
+  kdust:   { name: '먼지 대왕',     lv: 6,  hp: 175,  ac: 6,  dmg: [4, 7],   exp: 120,  h: 58, aggro: 1, step: .5, boss: 1 },
+  tanuki2: { name: '둔갑 너구리',   lv: 17, hp: 980,  ac: -3, dmg: [11, 16], exp: 750,  h: 68, aggro: 1, step: .5, boss: 1 },
   bonepup: { name: '뼈다귀 강아지', lv: 20, hp: 170,  ac: -4, dmg: [10, 15], exp: 34,   h: 30,  aggro: 1, undead: 1, step: .4 },
   mongdal: { name: '몽달귀신',      lv: 22, hp: 200,  ac: -5, dmg: [11, 17], exp: 40,   h: 42,  aggro: 1, undead: 1, step: .5 },
   skel:    { name: '해골 병사',     lv: 24, hp: 240,  ac: -7, dmg: [13, 19], exp: 48,   h: 42,  aggro: 1, undead: 1, step: .5 },
-  reaper:  { name: '저승사자',      lv: 28, hp: 4000, ac: -9, dmg: [20, 28], exp: 2500, h: 80, aggro: 1, step: .55, boss: 1, undead: 1 },
+  reaper:  { name: '저승사자',      lv: 28, hp: 2800, ac: -9, dmg: [20, 28], exp: 2500, h: 80, aggro: 1, step: .55, boss: 1, undead: 1 },
   // 뿔바위 던전 (2026-12-01): 1층 박쥐·바위 도깨비·독버섯, 2층 골렘·그림자 늑대·주술 도깨비
   cbat:    { name: '동굴 박쥐',     lv: 26, hp: 300,  ac: -6,  dmg: [16, 22], exp: 60,  h: 40, aggro: 1, step: .32 },
   rockgob: { name: '바위 도깨비',   lv: 27, hp: 450,  ac: -12, dmg: [20, 26], exp: 85,  h: 48, aggro: 1, step: .62 },
@@ -161,7 +161,7 @@ const MONS = {
   swolf:   { name: '그림자 늑대',   lv: 28, hp: 450,  ac: -8,  dmg: [22, 30], exp: 85,  h: 42, aggro: 1, step: .34, pack: 1 },   // 한 마리가 덤비면 둘레 늑대도 같이
   shaman:  { name: '주술 도깨비',   lv: 30, hp: 400,  ac: -7,  dmg: [24, 32], exp: 90,  h: 48, aggro: 1, step: .5, cast: 4, heal: 1 }, // 4칸 밖에서 불꽃, 동료 고치기
   hornking:{ name: '뿔바위 대왕',   lv: 35, hp: 25000, ac: -14, dmg: [30, 42], exp: 12000, h: 135, aggro: 1, step: .55, boss: 1 },
-  general: { name: '대나무 장군',   lv: 22, hp: 2500, ac: -6, dmg: [15, 22], exp: 1500, h: 73, aggro: 1, step: .55, boss: 1 },
+  general: { name: '대나무 장군',   lv: 22, hp: 1750, ac: -6, dmg: [15, 22], exp: 1500, h: 73, aggro: 1, step: .55, boss: 1 },
 };
 
 // 도깨비섬 (C안): 큰 섬 하나 + 가운데 남북 산맥. 서쪽에 마을·들판·논밭, 산맥 북쪽 고갯길을 넘으면 동쪽 대나무 골·깊은 대숲·안개 늪
@@ -209,7 +209,20 @@ const REGIONS = [
 ];
 // 황금 몬스터: 일반 몬스터가 나올 때 1.5% 확률. HP 4배, 경험치 5배, 엽전 30배, 부적·방어구 확률 15배, 초록 물약 30%
 const RARE = { chance: .015, hp: 4, exp: 5, coin: 30, drop: 15 };
-const BOSS_FIRST = 180, BOSS_AGAIN = 300;   // 사냥터에서 3분 뒤 첫 우두머리, 쓰러뜨리면 5분 뒤 다시
+const BOSS_FIRST = 180, BOSS_AGAIN = 300;
+// 필드 보스 기술 (2026-12-07 사용자: HP만 크고 단순해서 다시 디자인. HP는 30% 줄이고 기술로 어렵게)
+// sk: 쓰는 기술, cd: 기술 사이 초, sum: 부하 부르기(at: HP 비율, every: 다시 부르는 초, protect: 부하가 있으면 보스가 덜 아파요)
+// clone: 분신술 HP 비율, guard: 방패 자세, drain: 이 HP 아래에서 부하의 혼을 거둬 HP 회복
+const FBOSS = {
+  kdust:   { sk: ['whirl', 'smash'], cd: 7, sum: { at: .5, type: 'dust', n: 4 } },
+  kscare:  { sk: ['scythe', 'straw', 'smash'], cd: 6, sum: { at: .6, type: 'scare', n: 3, every: 30, protect: 1 } },
+  tanuki2: { sk: ['leaf', 'scythe', 'smash'], cd: 6, clone: [.6, .3] },
+  general: { sk: ['spear', 'smash'], cd: 6, sum: { at: .7, type: 'bghost', n: 3, every: 30, protect: 1 }, guard: { every: 14, d: 4 } },
+  reaper:  { sk: ['mark', 'blink', 'smash'], cd: 5.5, sum: { at: .6, type: 'skel', n: 4, every: 25 }, drain: .3 },
+};
+const FB_RAGE = 180;   // 3분 넘게 싸우면 광폭화 (공격 2배)
+// 오늘의 현상수배: 날마다 의뢰 3개(쉬움·보통·어려움), 모두 필드 보스. 3개 다 하면 저승 무기 하나를 골라 받아요 (2026-12-07 사용자)
+const BOUNTY = { bosses: ['kdust', 'kscare', 'tanuki2', 'general', 'reaper'], over: 5, first: 60, reward: ['sword3', 'bow3', 'axe3', 'staff3'] };   // 사냥터에서 3분 뒤 첫 우두머리, 쓰러뜨리면 5분 뒤 다시
 const HUNT_MS = 10 * 60 * 1000;              // 1포인트 = 사냥 10분
 
 // 장식물: 그림, 화면 너비, 막는 칸(밑동 기준 가로×세로)
