@@ -2707,8 +2707,7 @@ function render() {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.fillStyle = '#1d2a1a'; g.fillRect(0, 0, VW, VH + BL);
   if (!M) return;
-  let sx = 0, sy = 0;
-  if (shake.t > 0) { sx = (Math.random() * 2 - 1) * shake.a; sy = (Math.random() * 2 - 1) * shake.a; }
+  const sx = 0, sy = 0;   // 화면 흔들림은 눈이 피로해서 모두 뺐어요 (2026-12-07 사용자)
   g.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (VW / 2 - (cam.x + sx) * zoom), DPR * (VH / 2 - (cam.y + sy) * zoom));
   // 땅
   const vx0 = cam.x - VW / 2 / zoom - 20, vx1 = cam.x + VW / 2 / zoom + 20, vy0 = cam.y - VH / 2 / zoom - 20, vy1 = cam.y + (VH / 2 + BL) / zoom + 20;
