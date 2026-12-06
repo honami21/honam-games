@@ -327,6 +327,11 @@ function useSkill(i) {
   }
   P.sp -= s.cost; skCD[s.k] = Math.max(.5, s.cd - accBonus('cdr')); fightT = 0; renderSkills(); updateHUD();
 }
+// 전사 기본 공격: 바라보는 쪽 앞 한 칸(정면과 양옆 비스듬히)의 몬스터도 모두 맞아요 (2026-12-06 사용자)
+function frontCleave(tg) {
+  const p = player, dx = Math.sign(tg.x - p.x), dy = Math.sign(tg.y - p.y);
+  units.filter(u => u !== tg && u.kind === 'mon' && !u.dying && units.includes(u) && fightDist(p.x, p.y, u) <= reachTo(u) && Math.sign(u.x - p.x) * dx + Math.sign(u.y - p.y) * dy > 0).forEach(u => doHit(u, 'club', 1, false));
+}
 // 전사 스킬: 도발·철벽
 function tankSkill(s) {
   const p = player; skName = s.name + '!';
@@ -2955,7 +2960,7 @@ function update(dt) {
   atkCD -= dt; hurtT -= dt; winT -= dt; dashT -= dt; dashCD -= dt;
   if (atkAnim) {
     atkAnim.t += dt;
-    if (!atkAnim.hit && atkAnim.t >= atkAnim.wind) { atkAnim.hit = true; const m = atkAnim.m; if (!m.dying && units.includes(m) && (atkAnim.type === 'bow' || atkAnim.type === 'staff' ? cheb(player.x, player.y, m.x, m.y) : fightDist(player.x, player.y, m)) <= reachTo(m) + 1) { if (atkAnim.type === 'bow') shoot(m); else if (atkAnim.type === 'staff') castBolt(m); else doHit(m, atkAnim.type); } }
+    if (!atkAnim.hit && atkAnim.t >= atkAnim.wind) { atkAnim.hit = true; const m = atkAnim.m; if (!m.dying && units.includes(m) && (atkAnim.type === 'bow' || atkAnim.type === 'staff' ? cheb(player.x, player.y, m.x, m.y) : fightDist(player.x, player.y, m)) <= reachTo(m) + 1) { if (atkAnim.type === 'bow') shoot(m); else if (atkAnim.type === 'staff') castBolt(m); else { doHit(m, atkAnim.type); if (isTank()) frontCleave(m); } } }
     if (atkAnim && (atkAnim.type === 'bow' || atkAnim.type === 'staff') && atkAnim.t > atkAnim.wind + .22) atkAnim = null;
     if (atkAnim.t > atkAnim.wind + .16) atkAnim = null;
   }
