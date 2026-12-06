@@ -1936,7 +1936,7 @@ function fitWin(el, re) {
   // 크기는 창을 열 때·화면 크기가 바뀔 때만 정해요. 다시 그릴 때마다 지금 위치로 재면 정보창 쪽으로 끌 때 혼자 작아져요 (2026-12-02 사용자)
   if (!re && el.dataset.sc) { const c = +el.dataset.sc; el.style.transformOrigin = 'top center'; el.style.transform = Math.abs(c - 1) > .001 ? `scale(${c})` : ''; return; }
   el.style.transform = '';
-  if (el.id === 'w-store' && wins.includes('store') && wins.includes('inv') && innerWidth <= 600) { el.dataset.sc = '1'; return; }   // 휴대폰 창고는 위쪽 절반에 고정 (안쪽 칸만 넘겨 봐요)
+  if ((el.id === 'w-store' || el.id === 'w-inv') && wins.includes('store') && wins.includes('inv') && innerWidth <= 600) { el.dataset.sc = '1'; return; }   // 휴대폰 창고는 위쪽 절반에 고정 (안쪽 칸만 넘겨 봐요)
   // 능력치 창은 가방과 너비만 같고, 높이는 내용만큼 (아래 빈자리 자름, 2026-12-02 사용자)
   const top = el.getBoundingClientRect().top, bt = $('bar').getBoundingClientRect().top;
   const avail = (bt > top + 120 ? bt : innerHeight) - top - 8, h = el.offsetHeight;
