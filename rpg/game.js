@@ -2246,6 +2246,7 @@ function resize() {
   zoom = clamp(Math.min(VW / (CELL * 17), VH / (CELL * 10.2)), .65, 1.6);
 }
 const PSCALE = 92 / 300 * UK;   // 깨비샘 그림 크기
+const TANK_BIG = 1.18;   // 전사는 머리 크기를 다른 직업과 맞춰서 몸집이 18% 커요 (2026-12-06 사용자)
 // 프레임마다 몸 가운데 위치(그림 너비 비율): 검이 한쪽으로 뻗어도 몸이 흔들리지 않게
 const PANCHOR = { 'p-walk-0': .408, 'p-walk-1': .411, 'p-walk-2': .422, 'p-walk-3': .409, 'p-walk-4': .424, 'p-walk-5': .396, 'p-idle': .407, 'p-walk1': .534, 'p-walk2': .539, 'p-wind': .669, 'p-swing': .304, 'p-hurt': .438, 'p-dead': .494, 'p-win': .548,
   'mg-idle': .469, 'mg-walk1': .476, 'mg-walk2': .464, 'mg-wind': .426, 'mg-swing': .438, 'mg-hurt': .504, 'mg-win': .492, 'mg-dead': .492, 'mg-walk-0': .489, 'mg-walk-1': .467, 'mg-walk-2': .488, 'mg-walk-3': .472, 'mg-walk-4': .465, 'mg-walk-5': .484,
@@ -2347,9 +2348,10 @@ function nameError(n) {
 const playerFeet = () => [player.px + (player.ox || 0), player.py + (player.oy || 0) + CELL * .32 - 6];   // 캐릭터가 실제로 그려지는 발밑 (스킬 원의 가운데)
 function drawPlayer() {
   const x = player.px + (player.ox || 0), y = player.py + (player.oy || 0) + CELL * .32;
-  shadow(x, y, 22 * UK);
+  const big = isTank() ? TANK_BIG : 1;
+  shadow(x, y, 22 * UK * big);
   const fr = playerFrame(), im = IMG[fr]; if (!im) return;
-  const s = PSCALE, w = im.width * s, h = im.height * s, flip = player.face < 0;
+  const s = PSCALE * big, w = im.width * s, h = im.height * s, flip = player.face < 0;
   const ax = (PANCHOR[fr] || .5) * w, it = P.eq.weapon;
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (player.moving && !atkAnim && !dead) g.rotate(dashT > 0 ? .12 : .03);   // 걸을 때 살짝 앞으로 기울어요 (대쉬 땐 더 많이)
@@ -2376,7 +2378,7 @@ function drawPlayer() {
     g.beginPath(); g.arc(2, -h * .45, 52 * UK, -2.1, .9); g.stroke(); g.globalAlpha = 1;
   }
   g.restore();
-  if (!dead) drawPlayerName(x, y - 92 * UK - 4);
+  if (!dead) drawPlayerName(x, y - 92 * UK * big - 4);
 }
 function drawMon(m) {
   const d = m.d; let x = m.px + m.kx + (m.ox || 0), y = m.py + CELL * .32 + m.ky + (m.oy || 0);
