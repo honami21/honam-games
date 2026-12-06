@@ -397,7 +397,7 @@ function bowSkill(s, at) {
     }
     SND.bwW(); faceTo(p, ms[0]); atkAnim = { t: 0, hit: true, m: ms[0], type: 'bow', wind: .06 }; atkCD = Math.max(atkCD, .35);
     const per = ms.length > 6 ? 2 : ms.length > 3 ? 3 : 4;   // 많이 맞으면 화살 수를 줄여 화면이 덜 붐비게
-    ms.forEach((m, j) => { for (let i = 0; i < per; i++) { const ox = rnd(-22, 22); shots.push({ m, sky: 1, ox, x0: m.px + ox - 30, y0: m.py - 420, tx: m.px + ox, ty: m.py, t: -((j % 3) * .14 + i * .025), d: .3, sk: i === 0 ? s : null }); } });   // 마법사 스킬처럼 '빠바박' 세 번에 나눠 떨어져요 (1~2마리면 그 수만큼, 2026-12-06 사용자)
+    ms.forEach((m, j) => { for (let i = 0; i < per; i++) { const ox = rnd(-22, 22); shots.push({ m, sky: 1, ox, x0: m.px + ox - 30, y0: m.py - 420, tx: m.px + ox, ty: m.py, t: -i * .025, d: .3, sk: i === 0 ? s : null }); } });   // 모든 몬스터에게 한 번에 떨어져요 (2026-12-07 사용자)
     return;
   }
   let c = tgt;
@@ -419,7 +419,7 @@ function mageSkill(s, at) {
     if (!ms.length) { log(at ? '거기엔 몬스터가 없어요' : '둘레 2칸에 몬스터가 없어요', 'warn'); return false; }
     raise(ms[0]); SND.zap();
     ms.forEach((m, j) => {
-      const lag = -(j % 3) * .08;   // 낙뢰·빙결 모두 '빠바박' 3번에 나눠 떨어져요 (몬스터가 3마리보다 적으면 그 수만큼, 2026-12-02 사용자)
+      const lag = 0;   // 낙뢰·빙결 모두 한 번에 떨어져요 (2026-12-07 사용자: 나눠 떨어지면 버벅여서)
       fx.push({ k: s.k === 'q' ? 'mgQ' : 'mgW', m, x: m.px, y: m.py + CELL * .32, t: lag, d: s.k === 'q' ? .35 : .55 });
       shots.push({ m, t: lag, d: s.k === 'q' ? .05 : .15, mg: s, x0: 0, y0: 0, tx: 0, ty: 0 });
     });
@@ -2977,8 +2977,11 @@ function bigClick(e) { e.stopPropagation(); toggleBig(false); }   // 섬 지도�
 
 /* ================= 한 프레임 ================= */
 let last = performance.now(), saveClock = 0;
+// 컴퓨터(마우스)는 1초에 60번만 그려요. 120Hz 모니터에서 그리기가 밀려 들쭉날쭉 끊기는 걸 막아요 (휴대폰은 그대로, 2026-12-07)
+const FPS_GAP = matchMedia('(pointer:fine)').matches ? 1000 / 60 - 3 : 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (FPS_GAP && now - last < FPS_GAP) return;
   let rdt = Math.min(.05, (now - last) / 1000); last = now;
   if (shake.t > 0) { shake.t -= rdt; if (shake.t <= 0) shake.a = 0; }
   if (!M || !P || paused) { render(); return; }
