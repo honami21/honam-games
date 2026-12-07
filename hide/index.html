@@ -179,6 +179,18 @@
     .card, #lobby { border-width:12px; border-image-width:30px; }
   }
   @media (pointer:coarse) and (orientation:portrait){ #paint { top:53.5%; } .tools { gap:4px; } }
+  /* 컴퓨터 첫 화면: 메뉴 창을 화면에 맞춰 크게 (--p = 원래 1px 크기) */
+  @media (min-width:761px) and (pointer:fine){
+    #startScreen { --w:max(440px, min(45vw, 72vh)); --p:calc(var(--w) / 440); }
+    #startScreen .card { width:max(var(--w), min(45vw, calc(var(--w) * 1.25))); max-width:none; border-width:calc(var(--p) * 16); border-image-width:calc(var(--p) * 38); padding:calc(var(--p) * 40) calc(var(--p) * 36) calc(var(--p) * 14); }
+    #startScreen .logo { max-width:calc(var(--p) * 380); margin-bottom:calc(var(--p) * 14); }
+    #startScreen .field { gap:calc(var(--p) * 8); }
+    #startScreen .field input { padding:calc(var(--p) * 10) calc(var(--p) * 14); border-radius:calc(var(--p) * 16); border-width:calc(var(--p) * 2.5); font-size:calc(var(--p) * 18); }
+    #startScreen #codeInput { font-size:calc(var(--p) * 22); letter-spacing:calc(var(--p) * 6); }
+    #startScreen .gap { height:calc(var(--p) * 12); }
+    #startScreen .game-btn { padding:calc(var(--p) * 10) calc(var(--p) * 22); font-size:calc(var(--p) * 19); border-width:calc(var(--p) * 3); }
+    #startScreen .msg { min-height:calc(var(--p) * 20); font-size:calc(var(--p) * 15); margin-top:calc(var(--p) * 10); }
+  }
 </style>
 </head>
 <body>
