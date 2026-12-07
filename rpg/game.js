@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ================= 그림 ================= */
 const IMG = {}, WHITE = {};
-const IMG_LIST = ['fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-tank-1', 'fx-tank-2', 'fx-tank-3', 'fx-tank-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'fx-mage-1', 'fx-mage-2', 'fx-mage-3', 'fx-mage-4', ...['idle', 'walk-0', 'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'wind', 'swing', 'hurt', 'dead', 'win'].map(k => 'ggaebi-warrior-' + k), 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
+const IMG_LIST = ['fx-kdust-whirl', 'fx-kdust-burst', 'fx-kscare-scythe', 'fx-kscare-straw', 'fx-tanuki-leaf', 'fx-tanuki-smoke', 'fx-general-spear', 'fx-general-burst', 'fx-general-guard', 'fx-reaper-mark', 'fx-reaper-fog', 'fx-reaper-slam', 'fx-warn-circle', 'fx-warn-ring', 'fx-warn-line', 'fx-boom', 'fx-poison', 'fx-fireball', 'fx-sword-1', 'fx-sword-2', 'fx-sword-3', 'fx-sword-4', 'fx-tank-1', 'fx-tank-2', 'fx-tank-3', 'fx-tank-4', 'fx-bow-1', 'fx-bow-2', 'fx-bow-3', 'fx-bow-4', 't-board', 't-forge', 'npc-smith', 'i-return', 'i-teleport', 'fence-panel', 'fence-v-post', 'fence-v-weave', 'emblem-1', 'emblem-2', 'emblem-3', 'emblem-4', 'a-walk-0', 'a-walk-1', 'a-walk-2', 'a-walk-3', 'a-walk-4', 'a-walk-5', 'a-idle', 'a-walk1', 'a-walk2', 'a-wind', 'a-swing', 'a-hurt', 'a-dead', 'a-win', 'arrow', 'fence-h', 'fence-post', 'fence-corner', 'gate-front', 'gate-side', 'gate-side-l', 'fence-side', 'fence-lamp', 'mg-idle', 'mg-walk1', 'mg-walk2', 'mg-wind', 'mg-swing', 'mg-hurt', 'mg-dead', 'mg-win', 'mg-walk-0', 'mg-walk-1', 'mg-walk-2', 'mg-walk-3', 'mg-walk-4', 'mg-walk-5', 'magic-bolt', 'fx-mage-1', 'fx-mage-2', 'fx-mage-3', 'fx-mage-4', ...['idle', 'walk-0', 'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'wind', 'swing', 'hurt', 'dead', 'win'].map(k => 'ggaebi-warrior-' + k), 'p-idle', 'p-walk-0', 'p-walk-1', 'p-walk-2', 'p-walk-3', 'p-walk-4', 'p-walk-5', 'p-wind', 'p-swing', 'p-hurt', 'p-dead', 'p-win', 'npc-shop', 'npc-guide', 'npc-storage',
   ...Object.keys(MONS).flatMap(k => ['m-' + k + '-0', 'm-' + k + '-1']), 'm-hornking-up', 'm-hornking-slam', 'm-hornking-dash', 'm-hornking-roar',
   ...Object.keys(WEAPONS).map(k => 'w-' + k), ...Object.keys(ARMORS).map(k => 'a-' + k), ...Object.keys(ACCS).map(k => 'c-' + k),
   'i-potion', 'i-haste', 'i-wscroll', 'i-ascroll', 'i-coin', 'i-coins', 'i-box', ...Object.keys(PROPS)];
@@ -1779,6 +1779,8 @@ const FSK = {
   blink:  { d: 1.1, mul: 2.2, tired: 2.5 },   // 안개 순간이동 + 내려치기
 };
 const fbOf = m => m && m.d && m.d.boss && !M.dun ? FBOSS[m.type] : null;
+const FB_BURST = { kdust: 'fx-kdust-burst', kscare: 'fx-kscare-straw', tanuki2: 'fx-tanuki-smoke', general: 'fx-general-burst', reaper: 'fx-reaper-slam' };   // 보스마다 쾅 그림 (2026-12-07 사용자 그림)
+function bfx(im, x, y, r, o = {}) { fx.push({ k: 'bfx', ground: o.ground ? 1 : 0, im, x, y, w: r * 2 * CELL, t: 0, d: o.d || .5, ...o }); }   // r: 반지름(칸)
 const fbAdds = m => units.filter(u => u.owner === m.id && !u.dying && units.includes(u));
 let skyHit = false;   // 하늘에서 떨어지는 공격 (화살비) 표시
 function fbShielded(m) { const f = fbOf(m); return !!(f && f.sum && f.sum.protect && fbAdds(m).some(u => !u.d.clone)); }
@@ -1794,7 +1796,7 @@ function fbSummon(m, s) {
     const p = findFree(m.x + [-3, 3, -3, 3, 0][i % 5], m.y + [-2, -2, 2, 2, 3][i % 5], 4); if (!p) continue;
     const d = MONS[s.type];
     addUnit({ kind: 'mon', type: s.type, d, zone: m.zone, x: p[0], y: p[1], hp: d.hp, step: d.step * 1.35, home: [p[0], p[1]], atkT: 1, wander: 1, flash: 0, kx: 0, ky: 0, sq: 0, dmgShow: 0, angry: true, add: 1, owner: m.id });
-    fx.push({ k: 'boom', ground: 1, x: p[0] * CELL + CELL / 2, y: p[1] * CELL + CELL / 2, r: 1, t: 0, d: .4 });
+    bfx(m.type === 'reaper' ? 'fx-reaper-fog' : FB_BURST[m.type], p[0] * CELL + CELL / 2, p[1] * CELL + CELL / 2, 1, { d: .6 });
   }
   SND.boss();
   banner(`${josa(m.d.name, '이가')} 부하를 불렀어요!` + (f.sum.protect ? '<small>부하가 있는 동안 보스가 덜 아파요</small>' : ''), 2.2);
@@ -1809,13 +1811,13 @@ function fbClone(m) {   // 둔갑 너구리: 똑같은 가짜 3마리, 진짜는
     addUnit({ kind: 'mon', type: m.type, d, zone: m.zone, x: p[0], y: p[1], hp: m.hp, step: m.step, home: [p[0], p[1]], atkT: 1, wander: 1, flash: 0, kx: 0, ky: 0, sq: 0, dmgShow: 0, angry: true, owner: m.id, face: m.face });
   }
   if (me[0] !== m.x || me[1] !== m.y) { if (M.occ[idx(m.x, m.y)] === m.id) M.occ[idx(m.x, m.y)] = 0; m.x = me[0]; m.y = me[1]; M.occ[idx(m.x, m.y)] = m.id; m.px = m.x * CELL + CELL / 2; m.py = m.y * CELL + CELL / 2; m.glide = null; m.mv = null; }
-  for (const u of [m, ...fbAdds(m)]) fx.push({ k: 'boom', ground: 1, x: u.px, y: u.py, r: 1.2, t: 0, d: .5 });
+  for (const u of [m, ...fbAdds(m)]) bfx('fx-tanuki-smoke', u.px, u.py - u.d.h * .35, 1.1, { d: .7 });
   if (tgt && (tgt === m || tgt.owner === m.id)) { tgt = null; auto = false; }
   SND.boss(); banner('둔갑 너구리가 분신술을 썼어요!<small>가짜는 한 대 맞으면 사라져요</small>', 2.4);
 }
 function fbPop(c) {   // 분신이 펑
   c.dying = .0001; c.hp = 0; if (M.occ[idx(c.x, c.y)] === c.id) M.occ[idx(c.x, c.y)] = 0;
-  fx.push({ k: 'boom', ground: 1, x: c.px, y: c.py, r: 1, t: 0, d: .4 }); addNum(c.px, c.py - c.d.h * .6, '가짜!', 'miss'); SND.miss();
+  bfx('fx-tanuki-smoke', c.px, c.py - c.d.h * .35, 1, { d: .6 }); addNum(c.px, c.py - c.d.h * .6, '가짜!', 'miss'); SND.miss();
   if (tgt === c) { tgt = null; auto = false; }
 }
 function fbTire(m, sec, txt) { m.tiredT = Math.max(m.tiredT || 0, sec); m.glide = null; addNum(m.px, m.py - m.d.h - 10, txt || '빈틈!', 'crit'); }
@@ -1835,14 +1837,14 @@ function fbossThink(m, dt) {   // 기술을 쓰는 동안·지친 동안은 true
   if (f.drain && pct < f.drain) {
     m.drT = (m.drT ?? 4) - dt;
     if (m.drT <= 0 && !m.drWarn && fbAdds(m).length) { m.drWarn = 3; banner('저승사자가 해골의 혼을 거두려 해요!<small>3초 안에 해골을 쓰러뜨려요</small>', 2.6); }
-    if (m.drWarn) { m.drWarn -= dt; if (m.drWarn <= 0) { m.drWarn = 0; m.drT = 12; let h = 0; for (const u of fbAdds(m)) { u.dying = .0001; u.hp = 0; if (M.occ[idx(u.x, u.y)] === u.id) M.occ[idx(u.x, u.y)] = 0; fx.push({ k: 'mheal', x: u.px, y: u.py, t: 0, d: .8 }); h += Math.round(m.d.hp * .06); } if (h) { m.hp = Math.min(m.d.hp, m.hp + h); addNum(m.px, m.py - m.d.h, '+' + h, 'heal'); SND.boss(); } } }
+    if (m.drWarn) { m.drWarn -= dt; if (m.drWarn <= 0) { m.drWarn = 0; m.drT = 12; let h = 0; for (const u of fbAdds(m)) { u.dying = .0001; u.hp = 0; if (M.occ[idx(u.x, u.y)] === u.id) M.occ[idx(u.x, u.y)] = 0; bfx('fx-reaper-fog', u.px, u.py - 10, .9, { d: .8 }); h += Math.round(m.d.hp * .06); } if (h) { m.hp = Math.min(m.d.hp, m.hp + h); addNum(m.px, m.py - m.d.h, '+' + h, 'heal'); SND.boss(); } } }
   }
   // 저승 명부: 5초 뒤 저승사자 6칸 안이면 아파요
   if (m.markOn) {
     const k = m.markOn; k.t += dt;
     if (k.t >= FSK.mark.d) {
       m.markOn = null; fx = fx.filter(x => x.k !== 'mark' && x.k !== 'markRing');
-      if (dead) {} else if (cheb(player.x, player.y, m.x, m.y) <= 6) { fx.push({ k: 'boom', ground: 1, x: player.px, y: player.py, r: 1.4, t: 0, d: .45 }); hurtPlayer(fbDmg(m, FSK.mark.mul), 7); }
+      if (dead) {} else if (cheb(player.x, player.y, m.x, m.y) <= 6) { bfx('fx-reaper-slam', player.px, player.py, 1.4, { ground: 1, d: .55 }); hurtPlayer(fbDmg(m, FSK.mark.mul), 7); }
       else addNum(player.px, player.py - 50, '피했어요', 'heal');
     }
   }
@@ -1890,7 +1892,7 @@ function fbCast(m, k) {
     return;
   } else if (k === 'blink') {   // 안개 속으로 사라졌다가 내 옆에 나타나 내려쳐요
     const p = findFree(player.x + (Math.random() < .5 ? -3 : 3), player.y + rnd(-1, 1), 3);
-    if (p) { fx.push({ k: 'boom', ground: 1, x: m.px, y: m.py, r: 1.3, t: 0, d: .5 }); if (M.occ[idx(m.x, m.y)] === m.id) M.occ[idx(m.x, m.y)] = 0; m.x = p[0]; m.y = p[1]; M.occ[idx(m.x, m.y)] = m.id; m.px = m.x * CELL + CELL / 2; m.py = m.y * CELL + CELL / 2; m.mv = null; faceTo(m, player); fx.push({ k: 'boom', ground: 1, x: m.px, y: m.py, r: 1.3, t: 0, d: .5 }); }
+    if (p) { bfx('fx-reaper-fog', m.px, m.py - 20, 1.4, { d: .7 }); if (M.occ[idx(m.x, m.y)] === m.id) M.occ[idx(m.x, m.y)] = 0; m.x = p[0]; m.y = p[1]; M.occ[idx(m.x, m.y)] = m.id; m.px = m.x * CELL + CELL / 2; m.py = m.y * CELL + CELL / 2; m.mv = null; faceTo(m, player); bfx('fx-reaper-fog', m.px, m.py - 20, 1.4, { d: .7 }); }
     warn({ shape: 'circle', x: player.px, y: player.py, r: 1.6 });
   }
   m.sk = s;
@@ -1907,7 +1909,14 @@ function fbHit(m, s) {
     for (let i = 1; i <= s.n; i++) { const cx = Math.floor((m.px + s.dx * i * CELL) / CELL), cy = Math.floor((m.py + s.dy * i * CELL) / CELL); if (blocked(cx, cy) || (M.occ[idx(cx, cy)] && M.occ[idx(cx, cy)] !== m.id && M.occ[idx(cx, cy)] !== player.id)) break; if (!M.occ[idx(cx, cy)]) { tx = cx; ty = cy; } }
     if (tx !== ox || ty !== oy) { M.occ[idx(ox, oy)] = 0; m.x = tx; m.y = ty; M.occ[idx(tx, ty)] = m.id; m.mv = { fx: m.px, fy: m.py, t: 0, dur: .22 }; }
   }
-  for (const p of s.parts) if (p.shape !== 'line') fx.push({ k: 'boom', ground: 1, x: p.x, y: p.y, r: p.r, t: 0, d: .45 });
+  for (const p of s.parts) {   // 보스마다 다른 그림
+    if (s.k === 'whirl') bfx('fx-kdust-whirl', p.x, p.y + p.r * CELL * .35, p.r * .95, { d: .8, ay: .85, wob: 1 });
+    else if (s.k === 'scythe') bfx('fx-kscare-scythe', p.x, p.y - 20, p.r, { d: .4, ang: Math.atan2(p.y - m.py, p.x - m.px) });
+    else if (s.k === 'straw') bfx('fx-kscare-straw', p.x, p.y, p.r * 1.3, { ground: 1, d: .5 });
+    else if (s.k === 'leaf') fx.push({ k: 'bproj', im: 'fx-tanuki-leaf', x: p.x, y: p.y - 30, x2: p.x2, y2: p.y2 - 30, w: CELL * 2, t: 0, d: .35 });
+    else if (s.k === 'spear') bfx('fx-general-spear', (p.x + p.x2) / 2, (p.y + p.y2) / 2 - 20, Math.max(1, Math.hypot(p.x2 - p.x, p.y2 - p.y) / CELL / 2 + .5), { d: .45, ang: Math.atan2(p.y2 - p.y, p.x2 - p.x) });
+    else bfx(FB_BURST[m.type] || 'fx-boom', p.x, p.y, p.r * 1.15, { ground: 1, d: .55 });
+  }
   SND.hit('club', true);
   if (hit && !dead) {
     if (S.gold && isTank() && P.eq.shield) {   // 전사가 방패로 받아내면 보스가 기절
@@ -2665,8 +2674,8 @@ function drawMon(m) {
   const opts = { flash: m.flash, sx: 1 + .14 * sq, sy: 1 - .12 * sq, gold: d.rare };
   if (d.rare && !m.dying) { const t = performance.now() / 400 + m.id; g.save(); g.globalAlpha = .5 + .25 * Math.sin(t); g.fillStyle = '#ffd84a'; g.beginPath(); g.ellipse(x, y, d.h * .55, d.h * .2, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
   if (m.dying) { const k = m.dying / .55; opts.rot = m.face * -1.4 * Math.min(1, k * 1.6); opts.alpha = k > .5 ? (Math.floor(k * 14) % 2 ? .25 : .9) : 1; }
-  if (m.guardT > 0 && !m.dying) { g.save(); g.globalAlpha = .35 + .1 * Math.sin(performance.now() / 150); g.strokeStyle = '#9fd8ff'; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y - d.h * .5, d.h * .62, d.h * .7, 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
   drawSprite(fr, x, y + bob, d.h * (pose ? 1.08 : 1), m.face < 0, opts);
+  if (m.guardT > 0 && !m.dying && IMG['fx-general-guard']) { const im = IMG['fx-general-guard'], H = d.h * 1.25, W = H * im.width / im.height; g.save(); g.globalAlpha = .6 + .12 * Math.sin(performance.now() / 150); g.drawImage(im, x + m.face * d.h * .28 - W / 2, y - H * .95, W, H); g.restore(); }   // 방패 자세: 몸 앞 대나무 보호막
   if (m.tiredT > 0 && !m.dying) {   // 빈틈·기절: 머리 위에 별이 돌아요
     const t = performance.now() / 220; g.save(); g.fillStyle = '#ffd23e';
     for (let i = 0; i < 3; i++) { const a = t + i * 2.09, sx = x + Math.cos(a) * d.h * .32, sy = y - d.h - 4 + Math.sin(a) * 6; g.beginPath(); for (let j = 0; j < 10; j++) { const rr = j % 2 ? 2.6 : 6, aa = j * Math.PI / 5 - Math.PI / 2; g.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr); } g.closePath(); g.fill(); }
@@ -2747,9 +2756,25 @@ function drawFx(f) {
       } else if (f.shape === 'quake') { g.globalAlpha = .12 + pulse * .12; g.fillStyle = '#ff3020'; g.beginPath(); g.arc(f.x, f.y, R, 0, Math.PI * 2); g.fill(); }
       break;
     }
+    case 'bfx': {   // 필드 보스 그림 이펙트: 살짝 커지며 나타났다가 사라져요
+      const im = IMG[f.im]; if (!im) break;
+      const W = f.w * (.85 + .25 * Math.min(1, k * 3)), H = W * im.height / im.width;
+      g.globalAlpha = k < .15 ? k / .15 : k > .6 ? (1 - k) / .4 : 1;
+      g.translate(f.x, f.y); if (f.ang) g.rotate(f.ang); if (f.wob) g.rotate(Math.sin(f.t * 18) * .06);
+      g.drawImage(im, -W / 2, -H * (f.ay ?? .5), W, H);
+      break;
+    }
+    case 'bproj': {   // 날아가는 그림 (나뭇잎 표창)
+      const im = IMG[f.im]; if (!im) break;
+      const x = f.x + (f.x2 - f.x) * k, y = f.y + (f.y2 - f.y) * k, W = f.w, H = W * im.height / im.width;
+      g.globalAlpha = k > .85 ? (1 - k) / .15 : 1; g.translate(x, y); g.rotate(Math.atan2(f.y2 - f.y, f.x2 - f.x)); g.drawImage(im, -W * .6, -H / 2, W, H);
+      break;
+    }
     case 'mark': {   // 저승 명부: 내 발밑 표식 + 남은 초
       if (!player) break; const x = player.px, y = player.py + CELL * .3, left = Math.ceil(f.d - f.t), p = .5 + .5 * Math.sin(f.t * 10);
-      g.globalAlpha = .5 + p * .3; g.strokeStyle = '#b06bff'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y, CELL * .8, CELL * .4, 0, 0, Math.PI * 2); g.stroke();
+      const mk = IMG['fx-reaper-mark'];
+      if (mk) { const W = CELL * 2.2, H = W * mk.height / mk.width; g.globalAlpha = .75 + p * .25; g.drawImage(mk, x - W / 2, y - H / 2, W, H); }
+      else { g.globalAlpha = .5 + p * .3; g.strokeStyle = '#b06bff'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y, CELL * .8, CELL * .4, 0, 0, Math.PI * 2); g.stroke(); }
       g.globalAlpha = 1; g.font = '22px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,14,40,.9)'; g.strokeText(left, x, player.py - 100); g.fillStyle = '#d9b3ff'; g.fillText(left, x, player.py - 100);
       break;
     }
