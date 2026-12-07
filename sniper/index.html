@@ -671,6 +671,18 @@ function mapH(x, z) {
   if (out > 0) h += out * (40 + 15 * Math.sin(x * 0.021 + 1) * Math.cos(z * 0.017) + 9 * Math.sin((x + z) * 0.043));
   return h;
 }
+// 둘째 맵 "폐허의 거리" (이야기 3장): 남북으로 뻗은 큰길 양옆에 집과 무너진 집, 남쪽 언덕에서 거리를 내려다봄, 북쪽에 동서로 철둑
+function townH(x, z) {
+  const ax = Math.abs(x), az = Math.abs(z);
+  const side = 11 * smooth(clamp((ax - 78) / 70, 0, 1)), south = 15 * smooth(clamp((z - 118) / 50, 0, 1)), north = 9 * smooth(clamp((-z - 138) / 40, 0, 1));
+  let h = Math.cbrt(side * side * side + south * south * south + north * north * north);
+  const rough = smooth(clamp((Math.max(ax - 70, az - 128)) / 30, 0, 1));
+  h += rough * (0.9 * Math.sin(x * 0.067 + 0.7) * Math.cos(z * 0.061 + 1.1) + 0.5 * Math.sin(x * 0.12 - z * 0.1));
+  const ed = Math.abs(z + 78); if (ed < 7 && ax > 7) h += 2.6 * (1 - smooth(clamp((ed - 2) / 5, 0, 1))) * smooth(clamp((ax - 7) / 4, 0, 1));      // 철둑 (큰길 자리는 끊겨 있음)
+  const out = smooth(clamp((Math.max(ax, az) - MAP_R) / 60, 0, 1));
+  if (out > 0) h += out * (34 + 13 * Math.sin(x * 0.019 + 2) * Math.cos(z * 0.016) + 8 * Math.sin((x - z) * 0.041));
+  return h;
+}
 // 재질 번호: 0 회벽 1 돌담 2 나무 3 기와 4 쇠 5 콘크리트 6 모래주머니 7 짚 8 바위   → 맞았을 때 종류(0 돌 1 나무 2 쇠 3 흙)
 const MAT_KIND = [0, 0, 1, 0, 2, 0, 3, 1, 0];
 // (x,z) 둘레 r 안에 걸리는 물체가 없는지
@@ -683,9 +695,10 @@ function wFree(W, x, z, r) {
   }
   return true;
 }
-function makeMapData() {
-  const rnd = mulberry(7741), rr = (a, b) => a + rnd() * (b - a), pick = a => a[(rnd() * a.length) | 0];
-  const hf = makeHF(520, 260, 0, 0, mapH);
+function makeMapData(variant) {
+  const town = variant === 'town';
+  const rnd = mulberry(town ? 3391 : 7741), rr = (a, b) => a + rnd() * (b - a), pick = a => a[(rnd() * a.length) | 0];
+  const hf = makeHF(520, 260, 0, 0, town ? townH : mapH);
   const W = makeWorld(hf, { x0: -MAP_R, x1: MAP_R, z0: -MAP_R, z1: MAP_R });
   const D = { hf, W, boxes: [], roofs: [], cyls: [], trees: [], bushes: [], tufts: [], decals: [] };
   const gy = (x, z) => hf.at(x, z);
@@ -834,6 +847,26 @@ function makeMapData() {
   }
   function pole(x, z) { const g = gy(x, z); C(2, x, z, 0.11, g - 0.5, g + 7.6, 0x54432f, { seg: 7 }); B(2, x, z, 1.0, 0.06, g + 6.9, g + 7.02, 0, 0x54432f, { no: true }); }
 
+  if (town) {
+  // ----- 폐허의 거리: 큰길(x=0) 양옆으로 세 줄씩, 22m 간격. 셋 중 하나는 무너진 집 -----
+  for (let z = -121; z <= 110; z += 22) for (const side of [-1, 1]) for (const cx of [16, 35, 54]) {
+    if (Math.abs(z + 78) < 14 || Math.abs(z - 12) < 9) continue;                    // 철둑과 가로지르는 길은 비움
+    const x = side * (cx + rr(-1, 1)), zz = z + rr(-1.5, 1.5), rot = rr(-0.06, 0.06), q = rnd(), w = rr(8, 10), d = rr(7, 8);
+    if (q < 0.36) ruin(x, zz, w, d, rot);
+    else house(x, zz, w, d, rot, { door: side < 0 ? 'e' : 'w', door2: q > 0.86 ? (side < 0 ? 'w' : 'e') : undefined, floors: q > 0.62 ? 2 : 1 });
+  }
+  chapel(-36, -150, 0.03); barn(38, 128, -0.04);
+  truck(-6.2, -34, 1.45); truck(6.4, 58, 1.7); truck(24, 12, 0.1);
+  nest(0, -100, Math.PI); nest(-3.5, -8, Math.PI); nest(3.5, 40, Math.PI);          // 길을 막은 모래주머니 (남쪽을 봄)
+  nest(-60, 150, 0); nest(8, 152, 0); nest(62, 146, 0);                              // 남쪽 언덕의 우리 쪽 자리 (북쪽을 봄)
+  crates(-6, -60, 0.3); crates(6.5, -20, -0.4); crates(-6.5, 24, 1.2); crates(6, 78, 0.8); crates(-25, 12, 0.2); crates(26, -100, 2.1); crates(-7, 100, 0.5); crates(44, 14, 1.1);
+  bales(46, 120, 0.3, 3, 2); bales(-48, 118, -0.2, 3, 2);
+  for (const z of [-140, -110, -50, -20, 30, 60, 90, 120]) pole(-7.2, z);
+  stoneWall(-66, -64, -66, 118, [20, 62, 104, 150]); stoneWall(66, -64, 66, 118, [30, 78, 118, 164]);
+  stoneWall(-66, 118, -12, 118, [14, 36]); stoneWall(12, 118, 66, 118, [18, 40]);
+  rocks(-80, 60, 3, 4, 1.3); rocks(84, -20, 3, 4, 1.3); rocks(-30, 160, 3, 3, 1.2); rocks(34, 162, 3, 3, 1.2); rocks(-90, -120, 3, 4, 1.4); rocks(92, 100, 3, 4, 1.3);
+  for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, x = sd * rr(74, 150), z = rr(-160, 160); rocks(x, z, 1 + (rnd() * 3 | 0), 2.2, rr(0.7, 1.3)); }
+  } else {
   // ----- 마을 (평평한 골짜기 바닥) -----
   house(-21, -44, 9, 7, 0.04, { door: 'e' });
   house(-19, -22, 8, 8, -0.03, { door: 'e', floors: 2 });
@@ -877,10 +910,11 @@ function makeMapData() {
   for (const [x, z, r] of [[-84, -122, 0.3], [88, 124, -0.2], [-70, 128, 1.2], [76, -126, 1.0]]) { const F = frame(x, z, r), g = gy(x, z);
     for (let k = 0; k < 3; k++) FB(F, 2, 0, (k - 1) * 0.52, 2.2, 0.25, g - 0.4, g + 0.5, 0x6a5238); for (let k = 0; k < 2; k++) FB(F, 2, 0, (k - 0.5) * 0.52, 2.2, 0.25, g + 0.5, g + 1.0, 0x74593c); }
 
+  }
   // ----- 나무 -----
   const spawnPts = SPAWN_FFA.concat(SPAWN_TEAM[0], SPAWN_TEAM[1]);
   const nearSpawn = (x, z, r) => spawnPts.some(p => Math.hypot(p[0] - x, p[1] - z) < r);
-  const inVillage = (x, z) => Math.abs(x) < 41 && Math.abs(z) < 124;
+  const inVillage = (x, z) => town ? Math.abs(x) < 66 && z > -134 && z < 122 : Math.abs(x) < 41 && Math.abs(z) < 124;
   function tree(x, z, s, type, deco) {      // type 0 바늘잎, 1 넓은잎. deco: 맵 밖의 배경 나무(충돌 없음)
     const y = gy(x, z) - 0.25; D.trees.push({ x, y, z, s, type, rot: rnd() * 6.28, hue: rnd() });
     if (!deco) wCyl(W, x, z, (type ? 0.26 : 0.22) * s, y - 1, y + (type ? 2.6 : 3.0) * s, 1);
@@ -888,16 +922,22 @@ function makeMapData() {
   function scatterTrees(n, x0, x1, z0, z1, smin, smax, gap) {
     for (let i = 0, tries = 0; i < n && tries < n * 40; tries++) {
       const x = rr(x0, x1), z = rr(z0, z1);
-      if (inVillage(x, z) || nearSpawn(x, z, 5) || Math.abs(x - creekX(z)) < 5.5 || !wFree(W, x, z, gap)) continue;
+      if (inVillage(x, z) || nearSpawn(x, z, 5) || (!town && Math.abs(x - creekX(z)) < 5.5) || !wFree(W, x, z, gap)) continue;
       tree(x, z, rr(smin, smax), rnd() < 0.3 ? 1 : 0); i++;
     }
   }
+  if (town) {
+    scatterTrees(90, -184, -70, -184, 184, 0.9, 1.6, 3.4); scatterTrees(90, 70, 184, -184, 184, 0.9, 1.6, 3.4);
+    scatterTrees(30, -66, 66, -184, -150, 0.9, 1.5, 4); scatterTrees(26, -66, 66, 158, 184, 0.9, 1.5, 4);
+    for (const [x, z] of [[-9, -44], [9.5, -66], [-9.5, 66], [9, 96], [-27, 0], [28, 24], [-44, -34], [46, 56]]) if (wFree(W, x, z, 1.5)) tree(x, z, rr(0.7, 0.95), 1);
+  } else {
   scatterTrees(120, -184, -66, -184, -112, 0.9, 1.7, 2.6); scatterTrees(120, 66, 184, 112, 184, 0.9, 1.7, 2.6);
   scatterTrees(42, 90, 184, -184, -132, 0.9, 1.6, 3); scatterTrees(42, -184, -90, 132, 184, 0.9, 1.6, 3);
   scatterTrees(46, -140, -44, -112, 132, 0.8, 1.5, 4); scatterTrees(46, 44, 140, -132, 112, 0.8, 1.5, 4);
   scatterTrees(24, -184, -143, -112, 132, 0.9, 1.5, 4); scatterTrees(24, 143, 184, -132, 112, 0.9, 1.5, 4);
   scatterTrees(22, -62, 62, -184, -150, 0.9, 1.5, 4); scatterTrees(22, -62, 62, 150, 184, 0.9, 1.5, 4);
   for (const [x, z] of [[-32, -32], [-33, -14], [-31, 12], [31, 6], [32, -42], [30, 36], [-30, 62], [9, -60], [-9, 22], [29, 58], [-34, 40], [33, -8]]) if (wFree(W, x, z, 1.5)) tree(x, z, rr(0.7, 0.95), 1);
+  }
   for (let i = 0; i < 420; i++) { const a = rnd() * 6.283, d = rr(MAP_R + 5, 256), x = clamp(Math.cos(a) * d * 1.3, -256, 256), z = clamp(Math.sin(a) * d * 1.3, -256, 256); if (Math.max(Math.abs(x), Math.abs(z)) > MAP_R + 4) tree(x, z, rr(1.1, 2.1), 0, true); }
   // ----- 덤불 (몸을 숨길 수 있지만 총알은 못 막음) -----
   for (let i = 0, tries = 0; i < 330 && tries < 4000; tries++) {
@@ -908,11 +948,12 @@ function makeMapData() {
   // ----- 길게 자란 풀: 군데군데 풀밭 -----
   for (let p = 0; p < 74; p++) {
     const cx = rr(-MAP_R, MAP_R), cz = rr(-MAP_R, MAP_R), rad = rr(6, 13);
-    if (Math.abs(cx) < 12 && Math.abs(cz) < 140) { p--; continue; }
+    if ((Math.abs(cx) < 12 && Math.abs(cz) < 140) || (town && inVillage(cx, cz))) { p--; continue; }
     for (let i = 0; i < 95; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (Math.abs(x) > MAP_R || Math.abs(z) > MAP_R || !wFree(W, x, z, 0.3)) continue; D.tufts.push({ x, y: gy(x, z), z, s: rr(0.4, 0.9), rot: rnd() * 3.14, hue: rnd() }); }
   }
   // 흙길·마당
-  D.decals.push({ x: 0, z: 0, hx: 2.7, hz: 152, rot: 0 }, { x: 0, z: 0, hx: 10, hz: 10, rot: 0.4, round: true }, { x: -9, z: 0, hx: 9, hz: 1.6, rot: 0 }, { x: 9, z: -4, hx: 8, hz: 1.6, rot: 0 }, { x: 6.5, z: -90, hx: 5, hz: 4, rot: 0, round: true }, { x: -7, z: 92, hx: 4, hz: 4, rot: 0, round: true });
+  if (town) D.decals.push({ x: 0, z: 0, hx: 5.2, hz: 160, rot: 0 }, { x: 0, z: 12, hx: 64, hz: 3.2, rot: 0 }, { x: 0, z: -78, hx: 150, hz: 1.6, rot: 0 });
+  else D.decals.push({ x: 0, z: 0, hx: 2.7, hz: 152, rot: 0 }, { x: 0, z: 0, hx: 10, hz: 10, rot: 0.4, round: true }, { x: -9, z: 0, hx: 9, hz: 1.6, rot: 0 }, { x: 9, z: -4, hx: 8, hz: 1.6, rot: 0 }, { x: 6.5, z: -90, hx: 5, hz: 4, rot: 0, round: true }, { x: -7, z: 92, hx: 4, hz: 4, rot: 0, round: true });
   return D;
 }
 //</pure>
@@ -1390,12 +1431,21 @@ function paintBoards() {
 //  대전 맵 그리기 (자리는 makeMapData 가 정해 줌)
 // =====================================================================
 const MAP = { root: new THREE.Group(), D: null, built: false };
+const MAPS = { village: MAP, town: { root: new THREE.Group(), D: null, built: false } };      // village: 계곡 마을(대전·이야기 2장), town: 폐허의 거리(이야기 3장)
+let mapKind = 'village';
 const C_ = h => new THREE.Color(h);
 const TC = { g1: C_(0x7d8a4c), g2: C_(0xa39a5c), g3: C_(0x61733c), dry: C_(0xa9a063), rock: C_(0x8d8a72), wood: C_(0x55683a), gravel: C_(0x9c937e), plow: C_(0x80694a), wheat: C_(0xb9a75c), clover: C_(0x6f8a48), yard: C_(0x94855f) };
 function mapColor(x, z, h, c) {
   const ax = Math.abs(x), az = Math.abs(z);
   const n1 = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2.1), n2 = 0.5 + 0.5 * Math.sin(z * 0.013 + x * 0.007 + 1.7), n3 = 0.5 + 0.5 * Math.sin(x * 0.19 + z * 0.23) * Math.sin(x * 0.07 - z * 0.11);
   c.copy(TC.g1).lerp(TC.g2, n1 * 0.7).lerp(TC.g3, n2 * 0.5);
+  if (mapKind === 'town') {                                     // 폐허의 거리: 거리 안은 다져진 흙과 자갈빛, 철둑은 자갈
+    c.lerp(TC.dry, smooth(clamp((h - 3) / 12, 0, 1)) * 0.45);
+    if (ax < 70 && z > -140 && z < 124) c.lerp(TC.yard, 0.55 * (1 - smooth(clamp((ax - 60) / 10, 0, 1)))).lerp(TC.gravel, n3 * 0.3);
+    if (Math.abs(z + 78) < 6 && ax > 7) c.lerp(TC.gravel, 0.8);
+    const o2 = smooth(clamp((Math.max(ax, az) - MAP_R) / 40, 0, 1)); if (o2 > 0) c.lerp(TC.wood, o2 * 0.8);
+    return;
+  }
   if (ax > 40 && ax < 72 && az < 118) { const band = Math.floor((z + 118) / 29.5) + (x > 0 ? 1 : 0), k = smooth(clamp(Math.min(ax - 40, 72 - ax) / 3, 0, 1)) * 0.72; c.lerp([TC.plow, TC.wheat, TC.clover, TC.wheat][band & 3], k); }    // 밭
   c.lerp(TC.dry, smooth(clamp((h - 4) / 14, 0, 1)) * 0.45);
   if (ax > 118) c.lerp(TC.rock, n3 * 0.45 * smooth(clamp((ax - 118) / 14, 0, 1)));
@@ -1419,9 +1469,9 @@ function matTextures() {
   ];
   return defs.map(([draw, tile], i) => { const t = canvasTex(256, 256, draw, true); t.repeat.set(1 / tile, 1 / tile); return new THREE.MeshLambertMaterial({ map: t, vertexColors: true, side: i === 3 ? THREE.DoubleSide : THREE.FrontSide }); });
 }
-function buildMap() {
-  if (MAP.built) return; MAP.built = true;
-  const D = MAP.D = makeMapData(), root = MAP.root, hf = D.hf; scene.add(root);
+function buildMap(kind) {
+  const M = MAPS[kind || 'village']; if (M.built) return; M.built = true; mapKind = kind || 'village';
+  const D = M.D = makeMapData(kind === 'town' ? 'town' : undefined), root = M.root, hf = D.hf; scene.add(root);
   {                                                             // 땅
     const geo = new THREE.PlaneGeometry(hf.size, hf.size, hf.n, hf.n); geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
@@ -1491,12 +1541,12 @@ function buildMap() {
 // 지금 쓰는 세계 (연습장 또는 대전 맵): 보이는 것, 해, 충돌을 함께 바꿈
 let world = null;
 function useWorld(which) {
-  const map = which === 'map';
-  RANGE.root.visible = !map; if (MAP.built) MAP.root.visible = map;
+  const map = which !== 'range', M = which === 'town' ? MAPS.town : MAP;      // which: 'range' 연습장, 'map' 계곡 마을, 'town' 폐허의 거리
+  RANGE.root.visible = !map; for (const k in MAPS) if (MAPS[k].built) MAPS[k].root.visible = map && MAPS[k] === M;
   sunR.visible = !map; sunM.visible = map;
   renderer.shadowMap.autoUpdate = !map; renderer.shadowMap.needsUpdate = true;       // 대전 맵의 그림자는 한 번만 구워 둠
   scene.fog.near = map ? 170 : 420; scene.fog.far = map ? 1500 : 2050;
-  world = map ? MAP.D.W : RANGE.W;
+  world = map ? M.D.W : RANGE.W;
 }
 
 // =====================================================================
@@ -2451,10 +2501,27 @@ const CHAPTERS = [
       bots: [[140, 84, 1.57, { st: 2, skill: 1.4, hunt: true }]],
       brief: ['분대장: 어제 우리 초병 둘이 능선 너머에서 날아온 총알에 쓰러졌다. 적 저격수다.', '동쪽 능선 물탱크 탑 근처에 엎드려 있을 것이다. 먼저 찾는 쪽이 이긴다.'] },
     { id: '2-5', name: '방어선을 지켜라', goal: '남쪽으로 내려오는 적 6명', map: true, start: [-10, 150, 0], rounds: 20, time: 0, wind: [-1, 0], par: [7, 11], line: 84,
-      bots: [[0, -100, 3.14, { path: [[0, -100], [0, 92]] }], [1.2, -125, 3.14, { path: [[1.2, -125], [1.2, 92]] }], [-1.2, -150, 3.14, { path: [[-1.2, -150], [-1.2, 92]] }], [0.6, -165, 3.14, { path: [[0.6, -165], [0.6, 92]] }], [-0.6, -178, 3.14, { path: [[-0.6, -178], [-0.6, 92]] }], [0, -186, 3.14, { path: [[0, -186], [0, 92]] }]],
+      bots: [[-0.4, -100, 3.14, { path: [[-0.4, -100], [-0.4, 92]] }], [-1.6, -125, 3.14, { path: [[-1.6, -125], [-1.6, 92]] }], [-1.2, -150, 3.14, { path: [[-1.2, -150], [-1.2, 92]] }], [-0.9, -165, 3.14, { path: [[-0.9, -165], [-0.9, 92]] }], [-0.6, -178, 3.14, { path: [[-0.6, -178], [-0.6, 92]] }], [-2, -186, 3.14, { path: [[-2, -186], [-2, 92]] }]],      // 길 서쪽으로 (동쪽의 짐차를 피해)
       brief: ['분대장: 적이 마을 길을 따라 남쪽으로 내려온다. 여기가 뚫리면 뒤는 낙동강뿐이다.', '한 명이라도 남쪽 밭 돌담을 넘기 전에 모두 막아라.'] },
   ] },
-  { title: '서울로 가는 길', missions: [] },
+  // 3장은 둘째 맵 "폐허의 거리" (map: 'town'): 남쪽 언덕에서 큰길을 내려다봄
+  { title: '서울로 가는 길', missions: [
+    { id: '3-1', name: '폐허의 거리', goal: '거리의 초병 3명', map: 'town', start: [0, 126, 0], rounds: 8, time: 0, wind: [1, 0], par: [3, 5],
+      bots: [[0, 60, 3.14, {}], [-1, 20, 2.4, {}], [1, -20, 3.6, {}]],
+      brief: ['1950년 9월. 인천에 상륙한 아군과 함께 서울로 올라간다. 서울 외곽의 거리는 절반이 무너져 있다.', '분대장: 큰길에 적 초병 셋이 서 있다. 가깝다. 돌담 뒤에서 몸을 낮추고 한 명씩 처리해라.'] },
+    { id: '3-2', name: '길을 막은 진지', goal: '모래주머니 진지의 적 4명', map: 'town', start: [8, 150, 0], rounds: 12, time: 0, wind: [-2, 0], par: [4, 7],
+      bots: [[3.5, 41.5, 3.14, { st: 1 }], [-3.5, -6.5, 3.14, { st: 1 }], [0, -98.5, 3.14, { st: 1 }], [0, -30, 0, { path: [[0, -30], [0, -66]] }]],
+      brief: ['분대장: 적이 큰길 세 곳을 모래주머니로 막았다. 가장 먼 곳은 250m다.', '진지 뒤에 웅크린 적은 머리와 어깨만 보인다. 오른쪽에서 바람이 분다.'] },
+    { id: '3-3', name: '철둑 위의 적', goal: '철둑 위의 적 5명', map: 'town', start: [0, 146, 0], rounds: 12, time: 0, wind: [2.5, 0], par: [5, 8],
+      bots: [[-105, -78, 3.14, {}], [-90, -78, 3.14, {}], [30, -78, 3.14, {}], [45, -78, 3.14, {}], [105, -78, 3.14, {}]],
+      brief: ['분대장: 거리 끝을 가로지르는 철둑 위에 적이 늘어서 있다. 240m쯤 된다.', '한 발을 쏘면 다섯이 모두 이쪽을 살핀다. 쏘고 나면 엎드려라.'] },
+    { id: '3-4', name: '두 저격수', goal: '적 저격수 2명', map: 'town', start: [8, 150, 0], rounds: 6, time: 0, wind: [-1.5, 0.5], par: [2, 4],
+      bots: [[10, -165, 3.14, { st: 2, skill: 1.4, hunt: true }], [-90, -78, 3.14, { st: 1, skill: 1.2, hunt: true }]],
+      brief: ['분대장: 적 저격수 둘이 우리 진격을 막고 있다. 하나는 철둑 위, 하나는 거리 끝 언덕에 있다.', '모래주머니 뒤에 몸을 숨기고, 총소리와 총구 먼지로 자리를 찾아라.'] },
+    { id: '3-5', name: '서울 입구', goal: '거리를 내려오는 적 8명', map: 'town', start: [8, 150, 0], rounds: 24, time: 0, wind: [1, 0], par: [9, 14], line: 96,
+      bots: [[4.4, -60, 3.14, { path: [[4.4, -60], [4.4, 16], [-1, 32], [-1, 104]] }], [5, -90, 3.14, { path: [[5, -90], [5, 16], [-0.4, 32], [-0.4, 104]] }], [3.8, -112, 3.14, { path: [[3.8, -112], [3.8, 16], [-1.6, 32], [-1.6, 104]] }], [4.7, -130, 3.14, { path: [[4.7, -130], [4.7, 16], [-0.7, 32], [-0.7, 104]] }], [4.1, -148, 3.14, { path: [[4.1, -148], [4.1, 16], [-1.3, 32], [-1.3, 104]] }], [5.2, -160, 3.14, { path: [[5.2, -160], [5.2, 16], [-0.2, 32], [-0.2, 104]] }], [3.6, -172, 3.14, { path: [[3.6, -172], [3.6, 16], [-1.8, 32], [-1.8, 104]] }], [4.5, -184, 3.14, { path: [[4.5, -184], [4.5, 16], [-0.9, 32], [-0.9, 104]] }]],      // 길 동쪽 가로 내려오다가 모래주머니를 피해 가운데로
+      brief: ['분대장: 적이 거리를 되찾으려고 내려온다. 여덟 명이다.', '남쪽 돌담을 넘기 전에 모두 막아라. 이 길이 열려야 서울로 들어간다.'] },
+  ] },
   { title: '겨울 고개', missions: [] },
   { title: '고지전', missions: [] },
 ];
@@ -2482,13 +2549,14 @@ function showBrief(i) {
 }
 function startMission(i) {
   const m = ALL_MISSIONS[i]; STORY.pick = i;
-  if (m.map && !MAP.built) { $('fade').classList.remove('off'); for (const id of ['briefScreen', 'storyEnd', 'storyScreen']) $(id).classList.add('hidden'); if (!TOUCH) lockMouse();
-    setTimeout(() => { buildMap(); startMission(i); setTimeout(() => $('fade').classList.add('off'), 60); }, 320); return; }      // 화면을 가린 사이에 맵을 만듦
+  const kind = m.map === true ? 'village' : m.map;
+  if (m.map && !MAPS[kind].built) { $('fade').classList.remove('off'); for (const id of ['briefScreen', 'storyEnd', 'storyScreen']) $(id).classList.add('hidden'); if (!TOUCH) lockMouse();
+    setTimeout(() => { buildMap(kind); startMission(i); setTimeout(() => $('fade').classList.add('off'), 60); }, 320); return; }      // 화면을 가린 사이에 맵을 만듦
   clearBots();
   for (const av of RANGE.targets) { const t = av.tg; t.hp = 100; t.down = 0; t.fall = 0; t.wob = 0; t.marks.length = 0; av.hit = true; av.tilt = 0; }
   Object.assign(STORY, { left: m.rounds, shots: 0, t: 0, over: 0, win: false, why: '', total: m.map ? m.bots.length : m.tg.length }); STORY.done.clear();
   if (m.map) {
-    useWorld('map'); camWarm(); AV = [];
+    useWorld(kind === 'town' ? 'town' : 'map'); camWarm(); AV = [];
     P.x = m.start[0]; P.z = m.start[1]; P.y = world.hf.at(P.x, P.z); P.yaw = m.start[2];
     for (const b of m.bots) addBot(b[0], b[1], b[2], b[3]);
   } else { useWorld('range'); AV = RANGE.targets; P.x = 0; P.y = 0; P.z = 0.4; P.yaw = 0; }
@@ -2615,7 +2683,7 @@ function stepBots(dt) {
       av.scoped = false;
       if (b.wait > 0) { b.wait -= dt; av.speed = 0; }
       else { const w = b.path[b.pi], wx = w[0] - av.x, wz = w[1] - av.z, L = Math.hypot(wx, wz);
-        if (L < 0.4) { if (b.path.length > 2 || !m.line) { b.pi = (b.pi + 1) % b.path.length; b.wait = 2 + Math.random() * 2.5; } av.speed = 0; }
+        if (L < 0.4) { if (m.line) { if (b.pi < b.path.length - 1) b.pi++; else av.speed = 0; } else { b.pi = (b.pi + 1) % b.path.length; b.wait = 2 + Math.random() * 2.5; av.speed = 0; } }      // 내려오는 적은 쉬지 않고 끝까지, 순찰은 끝에서 잠깐 섰다가 되돌아감
         else { const sp = 1.25, st = Math.min(L, sp * dt); turnTo(av, yawTo(wx, wz), dt * 3); av.x += wx / L * st; av.z += wz / L * st; av.y = world.hf.at(av.x, av.z); av.speed = sp; } }
     } else { av.speed = 0; av.scoped = false; av.yaw = b.yaw0 + Math.sin(S.t * 0.32 + b.ph) * 0.7; }      // 보초: 천천히 둘러봄
     if (m.line && av.z > m.line) { STORY.win = false; STORY.why = '적이 방어선을 넘었다'; STORY.over = 0.5; return; }
