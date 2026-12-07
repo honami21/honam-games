@@ -1003,10 +1003,23 @@ function foldWalk(p, f, n, t, len) {
 }
 function foldAt(segs, s) { let i = segs.length - 1; while (i > 0 && segs[i].s > s) i--; const g = segs[i]; return { p: fAdd(g.p, g.f, s - g.s), f: g.f, n: g.n, t: g.t }; }
 function unfold(ch) { if (ch.folded) { ch.folded = false; ch.inner.visible = true; if (ch.fold) ch.fold.visible = false; } }
-function updFold(ch, pos, r, pose, ok) {
+// 몸 전체가 한 벽면에 평평하게 붙어 있고 걸리는 것이 없으면 접을 일이 없어요 (그대로 두면 됨)
+const FLAT_W = 0.66, FLAT_H = 1.53;
+function foldFlat(pos, N, c) {
+  const X = !N[0], u = X ? pos.x : pos.z, w = X ? pos.z : pos.x;   // u 옆 방향 자리, w 벽에서 떨어진 쪽 자리
+  if (u - FLAT_W < (X ? c.x0 : c.z0) || u + FLAT_W > (X ? c.x1 : c.z1) || pos.y + FLAT_H > c.y1) return false;
+  for (const o of foldNear) {
+    if (o === c || o.y1 < pos.y + 0.03 || o.y0 > pos.y + FLAT_H + THIN) continue;
+    if (w < (X ? o.z0 : o.x0) - 0.001 || w > (X ? o.z1 : o.x1) + 0.001) continue;
+    if ((X ? o.x1 : o.z1) > u - FLAT_W - THIN && (X ? o.x0 : o.z0) < u + FLAT_W + THIN) return false;
+  }
+  return true;
+}
+// live: 벽을 타고 움직이는 중 (자세가 아직 바뀌고 있어도 매번 다시 접어요)
+function updFold(ch, pos, r, pose, ok, live) {
   if (!ok) { ch.fkey = ''; return unfold(ch); }
   const key = pos.x.toFixed(3) + ',' + pos.y.toFixed(3) + ',' + pos.z.toFixed(3) + ',' + r.toFixed(3) + ',' + pose + ',' + curMap;
-  if (key === ch.fkey) return;
+  if (key === ch.fkey && !(live && !ch.settled)) return;
   ch.fkey = key;
   const lying = pose >= 6; let sn = Math.sin(r), cs = Math.cos(r);
   if (!lying) {                                          // 벽에 붙을 땐 벽과 똑바로 마주 봐야 접어요
@@ -1016,7 +1029,10 @@ function updFold(ch, pos, r, pose, ok) {
   foldNear.length = 0;
   for (const c of colliders) if (c.x1 > pos.x - 2.6 && c.x0 < pos.x + 2.6 && c.z1 > pos.z - 2.6 && c.z0 < pos.z + 2.6) foldNear.push(c);
   const B = fAdd(O, V, FOLD_V0), D = THIN + 0.03;
-  if (!lying && !foldBox(B[0] - N[0] * D, B[1] - N[1] * D, B[2] - N[2] * D)) return unfold(ch);   // 벽에 붙지 않고 서 있으면 그대로
+  if (!lying) {
+    const sup = foldBox(B[0] - N[0] * D, B[1] - N[1] * D, B[2] - N[2] * D);
+    if (!sup || foldFlat(pos, N, sup)) return unfold(ch);   // 벽에 붙지 않고 서 있거나, 평평한 벽에 그대로 붙어 있으면 접지 않아요
+  }
   if (!GEO2) GEO2 = GEO.map(subdiv);
   if (!ch.fold) {
     let n = 0; for (const g of GEO2) n += g.pos.length;
@@ -1029,30 +1045,42 @@ function updFold(ch, pos, r, pose, ok) {
   ch.fold.material = ch.mat;
   const neg = a => [-a[0], -a[1], -a[2]];
   const b0 = foldAt(foldWalk(O, V, N, U, FOLD_V0), FOLD_V0);   // 발에서 허리까지 먼저 올라간 뒤, 거기서 양옆으로 펼쳐요
-  const uSeg = [foldWalk(b0.p, b0.t, b0.n, b0.f, 1.1), foldWalk(b0.p, neg(b0.t), b0.n, b0.f, 1.1)], cols = new Map();
-  const col = (u) => {                                   // 옆으로 1cm 마다 한 줄씩, 위아래로 따로 걸어가요
-    const k = Math.round(u * 100); let c = cols.get(k);
-    if (!c) {
-      const uc = k / 100, a = foldAt(uSeg[uc < 0 ? 1 : 0], Math.abs(uc)), right = uc < 0 ? neg(a.f) : a.f;
-      c = { uc, hi: foldWalk(a.p, a.t, a.n, right, 1.4), lo: foldWalk(a.p, neg(a.t), a.n, right, FOLD_V0 + 0.03) };
-      cols.set(k, c);
-    }
-    return c;
+  const uSeg = [foldWalk(b0.p, b0.t, b0.n, b0.f, 1.1), foldWalk(b0.p, neg(b0.t), b0.n, b0.f, 1.1)], cols = [];
+  const col = k => {                                     // 옆으로 1cm 마다 한 줄씩, 위아래로 따로 걸어가요
+    const uc = k / 100, a = foldAt(uSeg[uc < 0 ? 1 : 0], Math.abs(uc)), right = uc < 0 ? neg(a.f) : a.f;
+    return cols[k + 128] = { hi: foldWalk(a.p, a.t, a.n, right, 1.4), lo: foldWalk(a.p, neg(a.t), a.n, right, FOLD_V0 + 0.03) };
   };
   ch.g.updateMatrixWorld(true);
-  const out = ch.fold.geometry.attributes.position.array, v = new THREE.Vector3(); let o = 0;
+  // 꼭짓점마다: 몸 위의 자리(옆 u, 위 w, 두께 h)를 접힌 길 위의 자리로 옮겨요 (움직이는 동안 매번 하니까 새 물건을 만들지 않고 셈만 해요)
+  const geo = ch.fold.geometry, out = geo.attributes.position.array, O0 = O[0], O1 = O[1], O2 = O[2]; let o = 0;
+  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
   for (let i = 0; i < GEO2.length; i++) {
-    const src = GEO2[i].pos, M = ch.parts[i].matrixWorld;
+    const src = GEO2[i].pos, e = ch.parts[i].matrixWorld.elements;
     for (let j = 0; j < src.length; j += 3, o += 3) {
-      v.set(src[j], src[j + 1], src[j + 2]).applyMatrix4(M);
-      const x = v.x - O[0], y = v.y - O[1], z = v.z - O[2];
+      const sx = src[j], sy = src[j + 1], sz = src[j + 2];
+      const x = e[0] * sx + e[4] * sy + e[8] * sz + e[12] - O0, y = e[1] * sx + e[5] * sy + e[9] * sz + e[13] - O1, z = e[2] * sx + e[6] * sy + e[10] * sz + e[14] - O2;
       const u = x * U[0] + y * U[1] + z * U[2], w = x * V[0] + y * V[1] + z * V[2] - FOLD_V0, h = x * N[0] + y * N[1] + z * N[2];
-      const c = col(u), du = u - c.uc, a = foldAt(w < 0 ? c.lo : c.hi, Math.abs(w));
-      out[o] = a.p[0] + a.t[0] * du + a.n[0] * h; out[o + 1] = a.p[1] + a.t[1] * du + a.n[1] * h; out[o + 2] = a.p[2] + a.t[2] * du + a.n[2] * h;
+      const k = Math.max(-128, Math.min(127, Math.round(u * 100))), c = cols[k + 128] || col(k), du = u - k / 100;
+      const segs = w < 0 ? c.lo : c.hi, sw = w < 0 ? -w : w; let q = segs.length - 1; while (q > 0 && segs[q].s > sw) q--;
+      const g = segs[q], ds = sw - g.s, P = g.p, F = g.f, T = g.t, M = g.n;
+      const ax = P[0] + F[0] * ds + T[0] * du + M[0] * h, ay = P[1] + F[1] * ds + T[1] * du + M[1] * h, az = P[2] + F[2] * ds + T[2] * du + M[2] * h;
+      out[o] = ax; out[o + 1] = ay; out[o + 2] = az;
+      if (ax < x0) x0 = ax; if (ax > x1) x1 = ax; if (ay < y0) y0 = ay; if (ay > y1) y1 = ay; if (az < z0) z0 = az; if (az > z1) z1 = az;
     }
   }
-  ch.fold.geometry.attributes.position.needsUpdate = true; ch.fold.geometry.computeBoundingSphere(); ch.fold.geometry.computeBoundingBox();
+  geo.attributes.position.needsUpdate = true;
+  if (!geo.boundingBox) { geo.boundingBox = new THREE.Box3(); geo.boundingSphere = new THREE.Sphere(); }
+  geo.boundingBox.min.set(x0, y0, z0); geo.boundingBox.max.set(x1, y1, z1); geo.boundingBox.getBoundingSphere(geo.boundingSphere);
   ch.folded = true; ch.inner.visible = false;
+}
+// 벽에 붙어 있을 땐 눕는 포즈도 벽에 선 모습이에요 (머리가 벽 쪽이라 벽을 타고 올라간 모양과 같아요)
+const wallPose = o => o === 6 ? 5 : o === 7 ? 2 : o;
+// 다른 사람이 벽에 붙어 있는지: 등 뒤 허리 높이에 벽이 있고 벽과 똑바로 등지고 있음
+function backed(x, y, z, r) {
+  const sn = Math.sin(r), cs = Math.cos(r); if (Math.abs(sn) > 0.05 && Math.abs(cs) > 0.05) return false;
+  const bx = x - Math.round(sn) * (THIN + 0.03), bz = z - Math.round(cs) * (THIN + 0.03), by = y + FOLD_V0;
+  for (const c of colliders) if (bx >= c.x0 - 1e-4 && bx <= c.x1 + 1e-4 && by >= c.y0 - 1e-4 && by <= c.y1 + 1e-4 && bz >= c.z0 - 1e-4 && bz <= c.z1 + 1e-4) return true;   // foldBox 와 같은 여유
+  return false;
 }
 const bodyOf = ch => ch.folded ? [ch.fold] : ch.parts;
 const dropChar = ch => { scene.remove(ch.g); if (ch.fold) { scene.remove(ch.fold); ch.fold.geometry.dispose(); } };
@@ -1064,7 +1092,7 @@ const S = {
 };
 const chars = new Map();   // id -> char
 const me = { pos: new THREE.Vector3(0, 0, 0), vy: 0, ground: true, r: 0, moving: false, stillT: 0, sent: 0, last: '', pose: 0, shotAt: 0, wAt: 0 };
-let yaw = Math.PI, pitch = 0.32, camDist = 5.2;
+let yaw = Math.PI, pitch = 0.32, camDist = 5.2, camTurn = 0;   // camTurn: 벽 모서리를 돌 때 화면이 따라 돌아야 할 만큼
 
 // ===== 연결 =====
 function connect(create) {
@@ -1166,7 +1194,7 @@ function onPhase(prev) {
   }
 }
 function lobbySpot() { const s = mapInfo.spots[Math.floor(Math.random() * mapInfo.spots.length)]; place(s[0], 0, s[1]); me.snap = false; }
-function place(x, y, z) { me.pos.set(x, y, z); me.vy = 0; }
+function place(x, y, z) { me.pos.set(x, y, z); me.vy = 0; me.snap = false; me.climb = false; camTurn = 0; }
 
 function onCaught(id, by) {
   const p = S.players.get(id);
@@ -1451,7 +1479,11 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-function jump() { if (me.ground && canMove()) { me.vy = 7.6; me.ground = false; } }
+function jump() {
+  if (!canMove()) return;
+  if (me.climb) { me.climb = false; me.snap = false; me.wkeep = null; me.vy = 3; me.ground = false; }   // 벽을 타는 중이면 폴짝 떨어져요
+  else if (me.ground) { me.vy = 7.6; me.ground = false; }
+}
 $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 
 // 조이스틱
@@ -1573,7 +1605,77 @@ function snapWall() {
   if (!best) return;
   const [, nx, nz, c] = best, off = THIN;
   if (nx) p.x = (nx < 0 ? c.x0 : c.x1) + nx * off; else p.z = (nz < 0 ? c.z0 : c.z1) + nz * off;
-  me.r = Math.atan2(nx, nz); me.snap = true;
+  me.r = Math.atan2(nx, nz); me.snap = true; me.wkeep = null;
+}
+// ===== 벽 타기: 벽에 붙은 채 방향키를 누르면 종이처럼 벽을 타고 움직여요 =====
+// 벽 쪽으로 밀면 올라가고 반대쪽으로 당기면 내려와요 (바닥에서 다시 당기면 벽에서 떨어져요). 옆으로 누르면 벽을 따라가고 모서리도 돌아요
+const WALL_TOP = 1.55, WALL_GAP = 0.62;   // 머리끝까지 필요한 벽 높이, 벽 앞에 비어 있어야 하는 폭 (걸어서 들어갈 수 있는 틈과 같게)
+const q3 = v => +v.toFixed(3);   // 서버로 보내는 자리 (1mm 단위). 내 화면도 이 자리로 맞춰야 다른 사람 화면과 똑같이 접혀요
+function nearBoxes(x, z, r) { foldNear.length = 0; for (const c of colliders) if (c.x1 > x - r && c.x0 < x + r && c.z1 > z - r && c.z0 < z + r) foldNear.push(c); }
+// 벽 앞이 비어 있는지: 가구와 벽 사이 좁은 틈으로는 못 들어가요 (아무도 못 찾는 자리가 생기지 않게)
+function wallFree(x, y, z, nx, nz) {
+  for (const c of foldNear) {
+    if (y < c.y0 || y > c.y1) continue;
+    if (nx) { if (z > c.z0 && z < c.z1 && Math.max(x, x + nx * WALL_GAP) >= c.x0 && Math.min(x, x + nx * WALL_GAP) <= c.x1) return false; }
+    else if (x > c.x0 && x < c.x1 && Math.max(z, z + nz * WALL_GAP) >= c.z0 && Math.min(z, z + nz * WALL_GAP) <= c.z1) return false;
+  }
+  return true;
+}
+// 발이 (x, y, z) 에 있을 때 벽에 붙어 있을 수 있는 자리인지. up: 벽을 타고 올라가 있을 때 (머리끝까지 벽이 받쳐야 해요)
+function wallOK(x, y, z, nx, nz, up) {
+  x = q3(x); y = q3(y); z = q3(z);
+  const D = THIN + 0.03, B = mapInfo.b, bx = x - nx * D, bz = z - nz * D;
+  if (x < B[0] - 0.6 || x > B[1] + 0.6 || z < B[2] - 0.6 || z > B[3] + 0.6) return false;
+  if (!foldBox(bx, y + FOLD_V0, bz) || !wallFree(x, y + FOLD_V0, z, nx, nz)) return false;
+  return !up || (!!foldBox(bx, y + WALL_TOP, bz) && !foldBox(x, y + WALL_TOP, z) && !foldBox(x, y + 0.02, z));
+}
+function wallMove(ix, iz, fx, fz, dt) {
+  let nx = Math.sin(me.r), nz = Math.cos(me.r);
+  if (Math.abs(nx) > Math.abs(nz)) { nx = Math.sign(nx); nz = 0; } else { nz = Math.sign(nz); nx = 0; }
+  let N = [nx, 0, nz], U = [nz, 0, -nx];
+  const p = me.pos;
+  nearBoxes(p.x, p.z, 1.5);
+  if (!foldBox(p.x - nx * (THIN + 0.03), p.y + FOLD_V0, p.z - nz * (THIN + 0.03))) return false;   // 허리 뒤에 벽이 없으면 (낮은 턱) 그냥 걸어요
+  // 누른 방향을 벽 위의 방향으로: 화면이 보는 쪽을 벽 기준 네 방향 가운데 가장 가까운 쪽으로 맞춰서, 비스듬히 봐도 방향키 하나가 벽 위 한 방향이 돼요
+  let h, v;
+  const K = me.wkeep, IL = Math.hypot(ix, iz);
+  if (K && ix * K.ix + iz * K.iz > 0.8 * IL * K.L) { h = K.h * IL / K.L; v = K.v * IL / K.L; me.wkeepT = 0.8; }   // 모서리를 돈 뒤에도 같은 쪽을 누르고 있으면 가던 길로 계속 가요
+  else {
+    me.wkeep = null;
+    const a = fx * nx + fz * nz, b = fx * U[0] + fz * U[2], F = -iz;
+    if (Math.abs(a) >= Math.abs(b)) { const g = Math.sign(a) || -1; h = -g * ix; v = -g * F; }
+    else { const g = Math.sign(b); h = g * F; v = -g * ix; }
+    if (Math.abs(v) < Math.abs(h) * 0.36) v = 0; else if (Math.abs(h) < Math.abs(v) * 0.36) h = 0;   // 조이스틱이 살짝 비껴도 똑바로 가요
+  }
+  if (v > -0.3) me.whold = false;
+  if (!me.climb && v < 0) { if (!me.whold && v < -0.3 && -v >= Math.abs(h) - 1e-6) { me.wkeep = null; return false; } v = 0; }   // 바닥에서 벽 반대쪽으로 당기면 떨어져요 (내려오던 키를 그대로 누르고 있을 땐 말고)
+  me.wt = (me.wt || 0) + dt;
+  const speed = Math.min(3.2, 0.7 + me.wt * 3.6);   // 살짝 누르면 조금씩, 꾹 누르면 빠르게
+  // 옆으로: 접힘 계산과 같은 걸음으로 벽을 따라가요. 막히면 그 면으로 옮겨 타고, 벽이 끝나면 모서리를 돌아요
+  if (Math.abs(h) > 0.05) {
+    const sg = Math.sign(h), Fw = [U[0] * sg, 0, U[2] * sg];
+    for (let k = 1; k > 0.2; k /= 2) {
+      const d = Math.max(0.0011, Math.abs(h) * speed * dt * k), w = foldAt(foldWalk([p.x, p.y + FOLD_V0, p.z], Fw, N, [0, 1, 0], d), d);
+      if (Math.abs(w.n[1]) > 0.5 || !wallOK(w.p[0], p.y, w.p[2], w.n[0], w.n[2], me.climb)) continue;
+      p.x = q3(w.p[0]); p.z = q3(w.p[2]);   // 확인한 자리(1mm 단위) 그대로 가요
+      if (w.n[0] !== nx || w.n[2] !== nz) {
+        const dr = Math.atan2(w.n[0], w.n[2]) - Math.atan2(nx, nz); camTurn += Math.atan2(Math.sin(dr), Math.cos(dr));   // 모서리를 돌면 화면도 따라 돌아서 계속 내 몸을 마주 봐요
+        nx = w.n[0]; nz = w.n[2]; N = [nx, 0, nz]; U = [nz, 0, -nx]; me.r = Math.atan2(nx, nz);
+        h = Math.abs(h) * Math.sign(w.f[0] * U[0] + w.f[2] * U[2]); me.wkeep = { ix, iz, L: IL, h, v }; me.wkeepT = 0.8;
+      }
+      break;
+    }
+  }
+  // 위아래
+  if (v > 0.05) {
+    const dy = Math.max(0.0011, v * speed * dt);
+    for (let k = 1; k > 0.2; k /= 2) if (wallOK(p.x, p.y + dy * k, p.z, nx, nz, true)) { p.y = q3(p.y + dy * k); me.climb = true; break; }
+  } else if (v < -0.05 && me.climb) {
+    const dy = Math.max(0.0011, -v * speed * dt), g = groundAt(p.x, p.z, p.y - STEP + 0.001);
+    if (p.y - dy <= g) { p.y = g; me.climb = false; me.whold = true; }
+    else for (let k = 1; k > 0.2; k /= 2) if (wallOK(p.x, p.y - dy * k, p.z, nx, nz, true)) { p.y = q3(p.y - dy * k); break; }
+  }
+  return true;
 }
 const v3 = new THREE.Vector3();
 function step(dt) {
@@ -1589,18 +1691,27 @@ function step(dt) {
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const mx = (-iz * fx + ix * -fz) * speed, mz = (-iz * fz + ix * fx) * speed;
   me.moving = L > 0.15;
-  if (me.moving) { const tr = Math.atan2(mx, mz); let d = tr - me.r; d = Math.atan2(Math.sin(d), Math.cos(d)); me.r += d * Math.min(1, dt * 12); }
-  me.pos.x += mx * dt; me.pos.z += mz * dt;
-  if (me.moving) me.snap = false;
-  else if (me.wasMoving && S.role === 'hide' && me.ground) snapWall();
+  if (!me.moving) { me.whold = false; if (me.wkeep && (me.wkeepT -= dt) <= 0) me.wkeep = null; }   // 톡톡 끊어 눌러도 잠깐은 가던 길을 기억해요
+  me.wall = me.moving && !!me.snap && S.role === 'hide' && wallMove(ix, iz, -Math.sin(yaw + camTurn), -Math.cos(yaw + camTurn), dt);   // 벽에 붙은 채 벽을 타는 중 (화면이 모서리를 따라 도는 중이면 다 돈 뒤의 방향 기준)
+  if (!me.wall) {
+    me.wt = 0;
+    if (me.moving) { const tr = Math.atan2(mx, mz); let d = tr - me.r; d = Math.atan2(Math.sin(d), Math.cos(d)); me.r += d * Math.min(1, dt * 12); me.snap = false; }
+    if (!me.snap) { me.pos.x += mx * dt; me.pos.z += mz * dt; }
+    if (!me.moving && me.wasMoving && S.role === 'hide' && me.ground && !me.snap) snapWall();
+  }
   me.wasMoving = me.moving;
-  if (!me.snap) push(me.pos);
-  me.vy -= 18 * dt; me.pos.y += me.vy * dt;
-  const g = groundAt(me.pos.x, me.pos.z, me.pos.y);
-  if (me.pos.y <= g) { me.pos.y = g; me.vy = 0; me.ground = true; } else me.ground = false;
-  // 머리 위 천장
-  if (me.vy > 0) for (const c of colliders) if (me.pos.x > c.x0 && me.pos.x < c.x1 && me.pos.z > c.z0 && me.pos.z < c.z1 && c.y0 >= me.pos.y + 0.5 && c.y0 < me.pos.y + HGT) { me.vy = 0; break; }
-  me.stillT = me.moving || !me.ground ? 0 : me.stillT + dt;
+  if (!me.snap) { me.climb = false; push(me.pos); }
+  if (me.climb) { me.vy = 0; me.ground = true; }   // 벽에 붙어 있는 동안은 떨어지지 않아요
+  else {
+    me.vy -= 18 * dt; me.pos.y += me.vy * dt;
+    const g = groundAt(me.pos.x, me.pos.z, me.pos.y);
+    if (me.pos.y <= g) { me.pos.y = g; me.vy = 0; me.ground = true; } else me.ground = false;
+    // 머리 위 천장
+    if (me.vy > 0) for (const c of colliders) if (me.pos.x > c.x0 && me.pos.x < c.x1 && me.pos.z > c.z0 && me.pos.z < c.z1 && c.y0 >= me.pos.y + 0.5 && c.y0 < me.pos.y + HGT) { me.vy = 0; break; }
+  }
+  me.stillT = (me.moving && !me.wall) || !me.ground ? 0 : me.stillT + dt;   // 벽을 타는 동안은 눈을 감은 채로 (가만히 있는 것과 같아요)
+  if (!me.moving && me.ground && S.role === 'hide') { me.pos.set(q3(me.pos.x), q3(me.pos.y), q3(me.pos.z)); me.r = q3(me.r); }   // 멈춰 있을 땐 다른 사람에게 보내는 자리 그대로 (접힌 모양이 서로 다르게 보이지 않게)
+  me.onWall = !!me.snap && backed(me.pos.x, me.pos.y, me.pos.z, me.r);   // 다른 사람 화면과 같은 기준으로 (책상 모서리처럼 허리 뒤가 빈 곳은 벽이 아니에요)
 }
 
 // ===== 그리기 =====
@@ -1619,7 +1730,7 @@ const gunX = () => Math.min(0.3, 0.19 * camera.aspect + 0.02);   // 세로 화�
   add(new THREE.SphereGeometry(0.085, 10, 8), seekMat, 0, -0.2, 0.14);   // 총을 쥔 손
   viewGun.scale.setScalar(0.6); viewGun.visible = false; camera.add(viewGun); scene.add(camera);
 }
-const hidden = new Set();
+const hidden = new Set(), flatBox = new THREE.Box3();
 function animChar(ch, moving, dt, still, pose) {
   ch.walk = moving ? ch.walk + dt * 11 : ch.walk * Math.max(0, 1 - dt * 10);
   const s = Math.sin(ch.walk) * (moving ? 0.7 : 0), k = Math.min(1, dt * 14), P = POSE[pose] || POSE[0], J = ch.J;
@@ -1636,7 +1747,7 @@ function animChar(ch, moving, dt, still, pose) {
   ch.eyes.visible = still < 0.8;   // 가만히 있으면 눈을 감아요
   ch.settled = !busy;
 }
-let last = performance.now(), sendT = 0, intro = 0;
+let last = performance.now(), sendT = 0, intro = 0, foldSkip = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -1649,9 +1760,15 @@ function frame(now) {
     mineCh.g.visible = S.role !== 'watch' && !fpv();   // 1인칭일 땐 내 몸을 안 그림
     if (fpv()) me.r = yaw + Math.PI;                        // 몸은 늘 보는 쪽을 향함
     mineCh.g.position.copy(me.pos); mineCh.g.rotation.y = me.r;
-    animChar(mineCh, me.moving && me.ground, dt, me.stillT, S.role === 'hide' ? me.pose : 0);
+    const pose = S.role !== 'hide' ? 0 : me.onWall ? wallPose(me.pose) : me.pose;
+    animChar(mineCh, me.moving && me.ground && !me.wall, dt, me.stillT, pose);   // 벽을 탈 땐 걷는 동작 없이 납작하게 미끄러져요
     mineCh.tag.visible = false;
-    updFold(mineCh, me.pos, me.r, me.pose, S.role === 'hide' && !me.moving && me.ground && mineCh.settled && !mineCh.popping);
+    if (me.wall && foldSkip > 0) foldSkip--;   // 느린 기기: 벽을 타는 동안 접는 셈이 오래 걸리면 한두 장면 건너 한 번만 다시 접어요
+    else {
+      const t0 = performance.now();
+      updFold(mineCh, me.pos, me.r, pose, S.role === 'hide' && (me.wall || (!me.moving && me.ground && mineCh.settled)) && !mineCh.popping, me.wall);
+      const ms = performance.now() - t0; foldSkip = !me.wall ? 0 : ms > 12 ? 2 : ms > 6 ? 1 : 0;
+    }
     if (mineCh.fold) mineCh.fold.visible = mineCh.folded && mineCh.g.visible;
   }
   // 다른 사람
@@ -1664,11 +1781,12 @@ function frame(now) {
     if (Math.hypot(p.tx - g.x, p.tz - g.z) > 5) g.set(p.tx, p.ty, p.tz);
     else { g.x += (p.tx - g.x) * k; g.y += (p.ty - g.y) * k; g.z += (p.tz - g.z) * k; }
     let d = p.tr - ch.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); ch.g.rotation.y += d * k;
-    p.stillT = p.m ? 0 : (p.stillT || 0) + dt;
-    animChar(ch, !!p.m, dt, p.stillT, p.role === 'hide' ? p.o : 0);
-    const near = !p.m && Math.abs(p.tx - g.x) + Math.abs(p.ty - g.y) + Math.abs(p.tz - g.z) < 0.004 && Math.abs(d) < 0.004;
+    const onWall = p.role === 'hide' && ch.g.visible && backed(p.tx, p.ty, p.tz, p.tr), pose = p.role !== 'hide' ? 0 : onWall ? wallPose(p.o) : p.o;   // 벽에 붙은 사람은 걷는 동작 없이 납작하게
+    p.stillT = p.m && !onWall ? 0 : (p.stillT || 0) + dt;
+    animChar(ch, !!p.m && !onWall, dt, p.stillT, pose);
+    const near = (!p.m || onWall) && Math.abs(p.tx - g.x) + Math.abs(p.ty - g.y) + Math.abs(p.tz - g.z) < 0.004 && Math.abs(d) < 0.004;
     if (near) { g.set(p.tx, p.ty, p.tz); ch.g.rotation.y = p.tr; }
-    updFold(ch, g, ch.g.rotation.y, p.o, near && p.role === 'hide' && ch.settled && !ch.popping && ch.g.visible);
+    updFold(ch, g, ch.g.rotation.y, pose, near && p.role === 'hide' && ch.settled && !ch.popping && ch.g.visible);
     if (ch.fold) ch.fold.visible = ch.folded && ch.g.visible;
     // 이름표: 술래는 숨는 사람 이름을 못 봐요
     const showTag = S.phase === 'lobby' || S.phase === 'end' || p.role === 'seek' || S.role !== 'seek';
@@ -1688,7 +1806,8 @@ function frame(now) {
   // 카메라
   if (playing) {
     if (keys.KeyQ) yaw += dt * 2.2; if (keys.KeyE) yaw -= dt * 2.2;
-    const tall = S.role === 'seek' ? SEEK_SCALE : 1, low = S.role === 'hide' && me.pose >= 6 ? 0.7 : 0;
+    if (camTurn) { const d = Math.abs(camTurn) < 0.003 ? camTurn : camTurn * Math.min(1, dt * 7); yaw += d; camTurn -= d; }
+    const tall = S.role === 'seek' ? SEEK_SCALE : 1, low = S.role === 'hide' && me.pose >= 6 && !me.onWall ? 0.7 : 0;
     camT.set(me.pos.x, me.pos.y + (1.45 - low) * tall, me.pos.z);
     const cp = Math.cos(pitch);
     v3.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
@@ -1720,8 +1839,8 @@ function frame(now) {
         for (const hit of camRay.intersectObjects(solids, false)) hidden.add(hit.object);
       }
       // 접힌 몸이 닿아 있는 벽·물건은 숨기지 않아요 (무늬를 보고 칠해야 하니까)
-      if (mineCh && mineCh.folded) {
-        const fb = mineCh.fold.geometry.boundingBox;
+      if (mineCh && (mineCh.folded || me.onWall)) {
+        const fb = mineCh.folded ? mineCh.fold.geometry.boundingBox : flatBox.setFromCenterAndSize(v3.set(me.pos.x, me.pos.y + 0.77, me.pos.z), Math.abs(Math.sin(me.r)) > 0.5 ? tmpN.set(0.04, 1.54, 1.32) : tmpN.set(1.32, 1.54, 0.04));   // 평평한 벽에 그대로 붙어 있을 때 (접지 않았을 때) 몸이 차지하는 자리
         for (const m of [...hidden]) {
           const b = m.userData.box || (m.userData.box = new THREE.Box3().setFromObject(m));
           if (b.min.x < fb.max.x + 0.04 && b.max.x > fb.min.x - 0.04 && b.min.y < fb.max.y + 0.04 && b.max.y > fb.min.y - 0.04 && b.min.z < fb.max.z + 0.04 && b.max.z > fb.min.z - 0.04) hidden.delete(m);
@@ -1758,7 +1877,7 @@ function frame(now) {
   }
   renderer.render(scene, camera);
 }
-if (LOCAL) window.__hide = { S, me, chars, THIN, updFold, camera, colliders, MAPS, loadMap, get map() { return curMap; }, mySkin, skins, view: (y, p) => { yaw = y; pitch = p; } };
+if (LOCAL) window.__hide = { S, me, chars, THIN, updFold, keys, joy, step, camera, colliders, MAPS, loadMap, get map() { return curMap; }, get yaw() { return yaw; }, camSettle() { yaw += camTurn; camTurn = 0; }, mySkin, skins, view: (y, p) => { yaw = y; pitch = p; } };
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
 showStart('');
