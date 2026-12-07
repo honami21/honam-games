@@ -930,10 +930,132 @@ function setTag(s, txt, seek) {
 const SEEK_SCALE = 1.3;   // 술래는 숨는 사람보다 커요
 function dressChar(ch, seek) {
   const m = seek ? seekMat : ch.mat;
-  ch.parts.forEach(p => { p.material = m; });
+  ch.parts.forEach(p => { p.material = m; }); if (seek) { ch.fkey = ''; unfold(ch); }
   ch.gun.visible = !!seek; ch.base = seek ? SEEK_SCALE : 1;
   if (!ch.popping) ch.g.scale.setScalar(ch.base);
 }
+
+// ===== 종이 접기: 붙은 면보다 몸이 크면 벽·턱 모서리에서 종이처럼 꺾여요 =====
+const FOLD_L = 0.045, FOLD_DS = 0.02, FOLD_V0 = 0.5;
+let GEO2 = null;         // 접을 때 쓰는 잘게 나눈 조각들
+// 긴 변을 반으로 나눠 가며 삼각형을 잘게 쪼개요 (이웃 삼각형과 같은 점에서 나뉘어 틈이 안 생김)
+function subdiv(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position.array, U = g.attributes.uv.array, op = [], ou = [];
+  const st = []; for (let i = 0; i < P.length / 9; i++) { const t = []; for (let k = 0; k < 3; k++) t.push([P[i * 9 + k * 3], P[i * 9 + k * 3 + 1], P[i * 9 + k * 3 + 2], U[i * 6 + k * 2], U[i * 6 + k * 2 + 1]]); st.push(t); }
+  const long = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > FOLD_L, mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+  while (st.length) {
+    let [a, b, c] = st.pop();
+    let e = [long(a, b), long(b, c), long(c, a)], n = e[0] + e[1] + e[2];
+    if (!n) { for (const v of [a, b, c]) { op.push(v[0], v[1], v[2]); ou.push(v[3], v[4]); } continue; }
+    if (n === 3) { const x = mid(a, b), y = mid(b, c), z = mid(c, a); st.push([a, x, z], [x, b, y], [z, y, c], [x, y, z]); continue; }
+    while (n === 1 ? !e[0] : e[2]) { [a, b, c] = [b, c, a]; e = [e[1], e[2], e[0]]; }   // 긴 변이 ab (또는 ab, bc)가 되게 돌림
+    const x = mid(a, b);
+    if (n === 1) st.push([a, x, c], [x, b, c]);
+    else { const y = mid(b, c); st.push([x, b, y], [a, x, y], [a, y, c]); }
+  }
+  return { pos: new Float32Array(op), uv: new Float32Array(ou) };
+}
+const foldNear = [];
+function foldBox(x, y, z) {
+  for (const c of foldNear) if (x >= c.x0 - 1e-4 && x <= c.x1 + 1e-4 && y >= c.y0 - 1e-4 && y <= c.y1 + 1e-4 && z >= c.z0 - 1e-4 && z <= c.z1 + 1e-4) return c;
+  return y < 0.001 ? FOLD_GROUND : null;
+}
+const FOLD_GROUND = { x0: -1e9, x1: 1e9, y0: -1e9, y1: 0, z0: -1e9, z1: 1e9 };
+const fAdd = (p, f, t) => [p[0] + f[0] * t, p[1] + f[1] * t, p[2] + f[2] * t], fDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+// 면 n 에서 면 m 으로 꺾일 때 방향을 돌려요 (접힌 금을 축으로 직각만큼)
+const fTurn = (x, n, m) => { const a = fDot(x, n), b = fDot(x, m); return [x[0] + (a - b) * m[0] - (a + b) * n[0], x[1] + (a - b) * m[1] - (a + b) * n[1], x[2] + (a - b) * m[2] - (a + b) * n[2]]; };
+// 상자 c 의 어느 면으로 드나드는지 (dir: -1 들어감, 1 나감). n 과 나란한 면은 빼요
+function foldFace(c, q, f, n, dir) {
+  const lo = [c.x0, c.y0, c.z0], hi = [c.x1, c.y1, c.z1]; let best = null, bd = 1e9;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(n[i]) > 0.5 || Math.abs(f[i]) < 0.02) continue;
+    const d = (dir * f[i] > 0 ? hi[i] - q[i] : q[i] - lo[i]) / Math.abs(f[i]);
+    if (d < bd) { bd = d; best = [0, 0, 0]; best[i] = dir * Math.sign(f[i]); }
+  }
+  return best;
+}
+// 면을 따라 한 방향으로 걸어가며 꺾이는 자리를 찾아요. 막히면 그 면을 타고 오르고, 받침이 끝나면 모서리를 돌아 내려가요
+// p 위치, f 가는 방향, n 종이가 보는 쪽, t 옆 방향
+function foldWalk(p, f, n, t, len) {
+  const D = THIN + 0.03, segs = [{ s: 0, p: p.slice(), f, n, t }];
+  const hitAt = d => foldBox(p[0] + f[0] * (d + THIN), p[1] + f[1] * (d + THIN), p[2] + f[2] * (d + THIN));
+  const supAt = d => foldBox(p[0] + f[0] * d - n[0] * D, p[1] + f[1] * d - n[1] * D, p[2] + f[2] * d - n[2] * D);
+  const cut = fn => { let a = 0, b = FOLD_DS; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (fn(m)) a = m; else b = m; } return a; };
+  let s = 0, folds = 0, was = supAt(0);
+  const turn = m => { f = fTurn(f, n, m); t = fTurn(t, n, m); n = m; folds++; segs.push({ s, p: p.slice(), f, n, t }); was = supAt(0); };
+  while (s < len) {
+    const ds = Math.min(FOLD_DS, len - s);
+    let c = folds < 8 && !(f[1] < -0.9 && len - s < 0.06) ? hitAt(ds) : null;
+    if (c) {                                             // 앞이 막힘: 그 면을 타고 꺾임
+      const a = hitAt(0) ? 0 : cut(d => !hitAt(d)), q = fAdd(p, f, a + THIN + 0.002);
+      c = foldBox(q[0], q[1], q[2]) || c;
+      const m = foldFace(c, q, f, n, -1);
+      if (m) { p = fAdd(fAdd(p, f, a), m, THIN * (1 + fDot(f, m))); s += a; turn(m); continue; }
+    }
+    const now = supAt(ds);
+    if (folds < 8 && was && !now && !(Math.abs(n[1]) < 0.5 && f[1] < -0.3)) {   // 받침이 끝남: 모서리를 돌아 꺾임 (벽에서 아래로 늘어진 종이는 그대로 내려감)
+      const a = cut(supAt), q = fAdd(fAdd(p, f, a), n, -D), m = foldFace(supAt(a) || was, q, f, n, 1);
+      if (m) { p = fAdd(fAdd(fAdd(p, f, a), m, THIN), n, -THIN); s += a; turn(m); continue; }
+    }
+    p = fAdd(p, f, ds); s += ds; was = now;
+  }
+  return segs;
+}
+function foldAt(segs, s) { let i = segs.length - 1; while (i > 0 && segs[i].s > s) i--; const g = segs[i]; return { p: fAdd(g.p, g.f, s - g.s), f: g.f, n: g.n, t: g.t }; }
+function unfold(ch) { if (ch.folded) { ch.folded = false; ch.inner.visible = true; if (ch.fold) ch.fold.visible = false; } }
+function updFold(ch, pos, r, pose, ok) {
+  if (!ok) { ch.fkey = ''; return unfold(ch); }
+  const key = pos.x.toFixed(3) + ',' + pos.y.toFixed(3) + ',' + pos.z.toFixed(3) + ',' + r.toFixed(3) + ',' + pose + ',' + curMap;
+  if (key === ch.fkey) return;
+  ch.fkey = key;
+  const lying = pose >= 6; let sn = Math.sin(r), cs = Math.cos(r);
+  if (!lying) {                                          // 벽에 붙을 땐 벽과 똑바로 마주 봐야 접어요
+    if (Math.abs(sn) < 0.05) { sn = 0; cs = Math.sign(cs); } else if (Math.abs(cs) < 0.05) { cs = 0; sn = Math.sign(sn); } else return unfold(ch);
+  }
+  const U = [cs, 0, -sn], O = lying ? [pos.x, pos.y + THIN, pos.z] : [pos.x, pos.y, pos.z], V = lying ? [-sn, 0, -cs] : [0, 1, 0], N = lying ? [0, 1, 0] : [sn, 0, cs];
+  foldNear.length = 0;
+  for (const c of colliders) if (c.x1 > pos.x - 2.6 && c.x0 < pos.x + 2.6 && c.z1 > pos.z - 2.6 && c.z0 < pos.z + 2.6) foldNear.push(c);
+  const B = fAdd(O, V, FOLD_V0), D = THIN + 0.03;
+  if (!lying && !foldBox(B[0] - N[0] * D, B[1] - N[1] * D, B[2] - N[2] * D)) return unfold(ch);   // 벽에 붙지 않고 서 있으면 그대로
+  if (!GEO2) GEO2 = GEO.map(subdiv);
+  if (!ch.fold) {
+    let n = 0; for (const g of GEO2) n += g.pos.length;
+    const geo = new THREE.BufferGeometry(), uv = new Float32Array(n / 3 * 2); let o = 0;
+    for (const g of GEO2) { uv.set(g.uv, o); o += g.uv.length; }
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n).fill(0.577), 3));
+    ch.fold = new THREE.Mesh(geo, ch.mat); ch.fold.frustumCulled = false; scene.add(ch.fold);
+  }
+  ch.fold.material = ch.mat;
+  const neg = a => [-a[0], -a[1], -a[2]];
+  const b0 = foldAt(foldWalk(O, V, N, U, FOLD_V0), FOLD_V0);   // 발에서 허리까지 먼저 올라간 뒤, 거기서 양옆으로 펼쳐요
+  const uSeg = [foldWalk(b0.p, b0.t, b0.n, b0.f, 1.1), foldWalk(b0.p, neg(b0.t), b0.n, b0.f, 1.1)], cols = new Map();
+  const col = (u) => {                                   // 옆으로 1cm 마다 한 줄씩, 위아래로 따로 걸어가요
+    const k = Math.round(u * 100); let c = cols.get(k);
+    if (!c) {
+      const uc = k / 100, a = foldAt(uSeg[uc < 0 ? 1 : 0], Math.abs(uc)), right = uc < 0 ? neg(a.f) : a.f;
+      c = { uc, hi: foldWalk(a.p, a.t, a.n, right, 1.4), lo: foldWalk(a.p, neg(a.t), a.n, right, FOLD_V0 + 0.03) };
+      cols.set(k, c);
+    }
+    return c;
+  };
+  ch.g.updateMatrixWorld(true);
+  const out = ch.fold.geometry.attributes.position.array, v = new THREE.Vector3(); let o = 0;
+  for (let i = 0; i < GEO2.length; i++) {
+    const src = GEO2[i].pos, M = ch.parts[i].matrixWorld;
+    for (let j = 0; j < src.length; j += 3, o += 3) {
+      v.set(src[j], src[j + 1], src[j + 2]).applyMatrix4(M);
+      const x = v.x - O[0], y = v.y - O[1], z = v.z - O[2];
+      const u = x * U[0] + y * U[1] + z * U[2], w = x * V[0] + y * V[1] + z * V[2] - FOLD_V0, h = x * N[0] + y * N[1] + z * N[2];
+      const c = col(u), du = u - c.uc, a = foldAt(w < 0 ? c.lo : c.hi, Math.abs(w));
+      out[o] = a.p[0] + a.t[0] * du + a.n[0] * h; out[o + 1] = a.p[1] + a.t[1] * du + a.n[1] * h; out[o + 2] = a.p[2] + a.t[2] * du + a.n[2] * h;
+    }
+  }
+  ch.fold.geometry.attributes.position.needsUpdate = true; ch.fold.geometry.computeBoundingSphere(); ch.fold.geometry.computeBoundingBox();
+  ch.folded = true; ch.inner.visible = false;
+}
+const bodyOf = ch => ch.folded ? [ch.fold] : ch.parts;
+const dropChar = ch => { scene.remove(ch.g); if (ch.fold) { scene.remove(ch.fold); ch.fold.geometry.dispose(); } };
 
 // ===== 상태 =====
 const S = {
@@ -969,7 +1091,7 @@ function fail(why) {
 function leave(msg) {
   S.closing = true; try { S.ws && S.ws.close(); } catch (e) {}
   S.ws = null; S.me = null; S.phase = 'none';
-  for (const ch of chars.values()) scene.remove(ch.g); chars.clear(); S.players.clear(); skins.clear();
+  for (const ch of chars.values()) dropChar(ch); chars.clear(); S.players.clear(); skins.clear();
   showStart(msg || '');
 }
 const send = o => { if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(o)); };
@@ -1001,7 +1123,7 @@ function onRoom(m) {
     if (!chars.has(p.id)) { const ch = makeChar(p.id); chars.set(p.id, ch); if (p.id !== S.me) ch.g.visible = false; }
     dressChar(chars.get(p.id), p.role === 'seek');
   }
-  for (const id of [...S.players.keys()]) if (!seen.has(id)) { S.players.delete(id); const ch = chars.get(id); if (ch) scene.remove(ch.g); chars.delete(id); skins.delete(id); }
+  for (const id of [...S.players.keys()]) if (!seen.has(id)) { S.players.delete(id); const ch = chars.get(id); if (ch) dropChar(ch); chars.delete(id); skins.delete(id); }
   const mine = S.players.get(S.me);
   S.role = mine ? mine.role : 'watch';
   if (m.phase !== S.phase || m.round !== S.round) { const prev = S.phase; S.phase = m.phase; S.round = m.round; onPhase(prev); }
@@ -1295,7 +1417,7 @@ function shoot() {
   ndc.set(0, 1 - AIM_Y * 2);
   ray.setFromCamera(ndc, camera); ray.far = 80;
   const targets = statics.slice();
-  for (const [id, ch] of chars) { const p = S.players.get(id); if (ch.g.visible && p && p.role === 'hide') targets.push(...ch.parts); }
+  for (const [id, ch] of chars) { const p = S.players.get(id); if (ch.g.visible && p && p.role === 'hide') targets.push(...bodyOf(ch)); }
   const hit = ray.intersectObjects(targets, false)[0];
   const c = SPLAT_C[Math.floor(Math.random() * SPLAT_C.length)];
   me.r = yaw + Math.PI;                       // 쏘는 쪽을 바라봄
@@ -1304,7 +1426,7 @@ function shoot() {
   if (fpv()) { viewKick = 1; tmpA.set(gunX(), -0.25, -1.0).applyMatrix4(camera.matrixWorld); } else muzzle(me.pos, me.r, tmpA);
   tone(700, 140, .13, .2, 0, 'triangle'); tone(180, 60, .1, .12, 0, 'square');
   if (!hit) { addBall(tmpA, ray.ray.at(60, new THREE.Vector3()), c, null); return; }
-  const owner = [...chars].find(([id, ch]) => ch.parts.includes(hit.object));
+  const owner = [...chars].find(([id, ch]) => (ch.parts.includes(hit.object) || ch.fold === hit.object));
   tmpN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
   addBall(tmpA, hit.point, c, owner ? null : tmpN);
   const r2 = v => +v.toFixed(2);
@@ -1353,7 +1475,7 @@ function hitMine(x, y) {
   const ch = chars.get(S.me); if (!ch || !canPaint()) return null;
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera); ray.far = 30;
-  return ray.intersectObjects(ch.parts, false)[0] || null;
+  return ray.intersectObjects(bodyOf(ch), false)[0] || null;
 }
 const locked = () => document.pointerLockElement === canvas;
 const wantLock = () => !TOUCH && S.role === 'seek' && S.phase === 'seek';
@@ -1404,7 +1526,7 @@ function tap(x, y) {
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera); ray.far = 80;
   const targets = statics.filter(m => m.visible);
-  for (const [id, ch] of chars) if (ch.g.visible && id !== S.me) targets.push(...ch.parts);
+  for (const [id, ch] of chars) if (ch.g.visible && id !== S.me) targets.push(...bodyOf(ch));
   const hit = ray.intersectObjects(targets, false)[0];
   if (!hit) return;
   setCur(colorAt(hit), true);
@@ -1501,7 +1623,8 @@ const hidden = new Set();
 function animChar(ch, moving, dt, still, pose) {
   ch.walk = moving ? ch.walk + dt * 11 : ch.walk * Math.max(0, 1 - dt * 10);
   const s = Math.sin(ch.walk) * (moving ? 0.7 : 0), k = Math.min(1, dt * 14), P = POSE[pose] || POSE[0], J = ch.J;
-  const to = (o, key, v) => { o[key] += (v - o[key]) * k; };
+  let busy = moving;
+  const to = (o, key, v) => { const d = v - o[key]; if (Math.abs(d) < 0.003) o[key] = v; else { o[key] += d * k; busy = true; } };
   to(ch.inner.position, 'y', P[0]); to(ch.inner.rotation, 'x', P[1]); to(ch.spine.rotation, 'x', P[2]);
   const aim = ch.gun.visible; ch.recoil *= Math.exp(-dt * 9);
   to(J.aL.rotation, 'x', P[3] + s); to(J.aL.rotation, 'z', -P[4]);
@@ -1511,6 +1634,7 @@ function animChar(ch, moving, dt, still, pose) {
   to(J.lL.rotation, 'x', P[7] - s); to(J.lR.rotation, 'x', P[7] + s); to(J.lL.rotation, 'z', -P[8]); to(J.lR.rotation, 'z', P[8]);
   to(J.kL.rotation, 'x', P[9] + Math.max(0, s) * 0.8); to(J.kR.rotation, 'x', P[9] + Math.max(0, -s) * 0.8);
   ch.eyes.visible = still < 0.8;   // 가만히 있으면 눈을 감아요
+  ch.settled = !busy;
 }
 let last = performance.now(), sendT = 0, intro = 0;
 function frame(now) {
@@ -1527,6 +1651,8 @@ function frame(now) {
     mineCh.g.position.copy(me.pos); mineCh.g.rotation.y = me.r;
     animChar(mineCh, me.moving && me.ground, dt, me.stillT, S.role === 'hide' ? me.pose : 0);
     mineCh.tag.visible = false;
+    updFold(mineCh, me.pos, me.r, me.pose, S.role === 'hide' && !me.moving && me.ground && mineCh.settled && !mineCh.popping);
+    if (mineCh.fold) mineCh.fold.visible = mineCh.folded && mineCh.g.visible;
   }
   // 다른 사람
   const k = 1 - Math.exp(-dt * 12);
@@ -1540,6 +1666,10 @@ function frame(now) {
     let d = p.tr - ch.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); ch.g.rotation.y += d * k;
     p.stillT = p.m ? 0 : (p.stillT || 0) + dt;
     animChar(ch, !!p.m, dt, p.stillT, p.role === 'hide' ? p.o : 0);
+    const near = !p.m && Math.abs(p.tx - g.x) + Math.abs(p.ty - g.y) + Math.abs(p.tz - g.z) < 0.004 && Math.abs(d) < 0.004;
+    if (near) { g.set(p.tx, p.ty, p.tz); ch.g.rotation.y = p.tr; }
+    updFold(ch, g, ch.g.rotation.y, p.o, near && p.role === 'hide' && ch.settled && !ch.popping && ch.g.visible);
+    if (ch.fold) ch.fold.visible = ch.folded && ch.g.visible;
     // 이름표: 술래는 숨는 사람 이름을 못 봐요
     const showTag = S.phase === 'lobby' || S.phase === 'end' || p.role === 'seek' || S.role !== 'seek';
     ch.tag.visible = showTag;
@@ -1589,6 +1719,14 @@ function frame(now) {
         camRay.set(v3, tmpN.divideScalar(L)); camRay.far = L;
         for (const hit of camRay.intersectObjects(solids, false)) hidden.add(hit.object);
       }
+      // 접힌 몸이 닿아 있는 벽·물건은 숨기지 않아요 (무늬를 보고 칠해야 하니까)
+      if (mineCh && mineCh.folded) {
+        const fb = mineCh.fold.geometry.boundingBox;
+        for (const m of [...hidden]) {
+          const b = m.userData.box || (m.userData.box = new THREE.Box3().setFromObject(m));
+          if (b.min.x < fb.max.x + 0.04 && b.max.x > fb.min.x - 0.04 && b.min.y < fb.max.y + 0.04 && b.max.y > fb.min.y - 0.04 && b.min.z < fb.max.z + 0.04 && b.max.z > fb.min.z - 0.04) hidden.delete(m);
+        }
+      }
       for (const m of hidden) m.visible = false;
     }
     }
@@ -1620,7 +1758,7 @@ function frame(now) {
   }
   renderer.render(scene, camera);
 }
-if (LOCAL) window.__hide = { S, me, chars, camera, colliders, MAPS, loadMap, get map() { return curMap; }, mySkin, skins, view: (y, p) => { yaw = y; pitch = p; } };
+if (LOCAL) window.__hide = { S, me, chars, THIN, updFold, camera, colliders, MAPS, loadMap, get map() { return curMap; }, mySkin, skins, view: (y, p) => { yaw = y; pitch = p; } };
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
 showStart('');
