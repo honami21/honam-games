@@ -142,13 +142,13 @@ const MONS = {
   rat:     { name: '들쥐',          lv: 3,  hp: 25,   ac: 8,  dmg: [2, 4],   exp: 5,    h: 22,  aggro: 0, step: .42 },
   acorn:   { name: '도토리 요정',   lv: 5,  hp: 35,   ac: 6,  dmg: [3, 5],   exp: 7,    h: 29,  aggro: 0, step: .45 },
   scare:   { name: '허수아비',      lv: 8,  hp: 55,   ac: 4,  dmg: [4, 7],   exp: 10,   h: 42,  aggro: 1, step: .5 },
-  kscare:  { name: '왕 허수아비',   lv: 12, hp: 2200, ac: 0,  dmg: [8, 12],  exp: 300,  h: 70, aggro: 1, step: .55, boss: 1 },
+  kscare:  { name: '왕 허수아비',   lv: 12, hp: 700,  ac: 0,  dmg: [8, 12],  exp: 300,  h: 70, aggro: 1, step: .55, boss: 1 },
   shoot:   { name: '죽순 꼬마',     lv: 10, hp: 70,   ac: 2,  dmg: [5, 8],   exp: 14,   h: 27,  aggro: 0, step: .48 },
   tanuki:  { name: '너구리',        lv: 13, hp: 90,   ac: 0,  dmg: [6, 10],  exp: 18,   h: 30,  aggro: 1, step: .42 },
   bghost:  { name: '대나무 귀신',   lv: 16, hp: 120,  ac: -2, dmg: [8, 12],  exp: 24,   h: 39,  aggro: 1, step: .5 },
   broom:   { name: '몽당빗자루',    lv: 19, hp: 150,  ac: -4, dmg: [9, 14],  exp: 30,   h: 37,  aggro: 1, step: .45 },
-  kdust:   { name: '먼지 대왕',     lv: 6,  hp: 2000, ac: 6,  dmg: [4, 7],   exp: 120,  h: 58, aggro: 1, step: .5, boss: 1 },
-  tanuki2: { name: '둔갑 너구리',   lv: 17, hp: 1900, ac: -3, dmg: [11, 16], exp: 750,  h: 68, aggro: 1, step: .5, boss: 1 },
+  kdust:   { name: '먼지 대왕',     lv: 6,  hp: 500,  ac: 6,  dmg: [4, 7],   exp: 120,  h: 58, aggro: 1, step: .5, boss: 1 },
+  tanuki2: { name: '둔갑 너구리',   lv: 17, hp: 1200, ac: -3, dmg: [11, 16], exp: 750,  h: 68, aggro: 1, step: .5, boss: 1 },
   bonepup: { name: '뼈다귀 강아지', lv: 20, hp: 170,  ac: -4, dmg: [10, 15], exp: 34,   h: 30,  aggro: 1, undead: 1, step: .4 },
   mongdal: { name: '몽달귀신',      lv: 22, hp: 200,  ac: -5, dmg: [11, 17], exp: 40,   h: 42,  aggro: 1, undead: 1, step: .5 },
   skel:    { name: '해골 병사',     lv: 24, hp: 240,  ac: -7, dmg: [13, 19], exp: 48,   h: 42,  aggro: 1, undead: 1, step: .5 },
@@ -220,8 +220,7 @@ const FBOSS = {
   general: { sk: ['spear', 'smash'], cd: 6, sum: { at: .7, type: 'bghost', n: 3, every: 30, protect: 1 }, guard: { every: 14, d: 4 } },
   reaper:  { sk: ['mark', 'blink', 'smash'], cd: 5.5, sum: { at: .6, type: 'skel', n: 4, every: 25 }, drain: .3 },
 };
-// 필드 보스 HP (2026-12-07 사용자): 보스 레벨 캐릭터가 +7 무기(그 레벨에 구할 수 있는 가장 좋은 것)로 광폭(3분) 전에 잡게.
-// 가장 약한 직업의 평타+스킬 초당 데미지 × 약 120초(나머지 60초는 피하기·부하·방패 자세 몫)
+// 필드 보스 HP (2026-12-07 사용자 확정): 먼지 대왕 500, 왕 허수아비 700, 둔갑 너구리 1200, 대나무 장군 1500, 저승사자 1800
 const FB_RAGE = 180;   // 3분 넘게 싸우면 광폭화 (공격 2배)
 // 오늘의 현상수배: 날마다 의뢰 3개(쉬움·보통·어려움), 모두 필드 보스. 3개 다 하면 저승 무기 하나를 골라 받아요 (2026-12-07 사용자)
 const BOUNTY = { bosses: ['kdust', 'kscare', 'tanuki2', 'general', 'reaper'], over: 5, first: 60, reward: ['sword3', 'bow3', 'axe3', 'staff3'] };   // 사냥터에서 3분 뒤 첫 우두머리, 쓰러뜨리면 5분 뒤 다시
