@@ -171,22 +171,23 @@
   #w-board h4 { margin:12px 0 2px; font-size:17px; color:var(--ink); }
   #w-board h4:first-child { margin-top:0; }
   #w-board p { margin:0; line-height:1.55; word-break:keep-all; }
-  #w-board { width:min(400px,94vw); }
+  /* 오늘의 현상수배: 가방·순간이동 문과 같은 사용자 그림 틀 (2026-12-07 사용자) */
+  #w-board .board { max-height:none; overflow:visible; padding:0; }
   .bty-list { display:flex; flex-direction:column; gap:8px; }
-  .bty { display:flex; align-items:center; gap:12px; padding:8px 12px; border:3px solid var(--line); border-radius:16px; background:#fff; }
-  .bty img { width:56px; height:56px; object-fit:contain; flex:none; }
-  .bty-t { flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:1px; line-height:1.2; }
-  .bty-t b { font-weight:normal; font-size:19px; } .bty-t .dim { font-size:13px; }
-  .bty-tag { font-size:12px; padding:1px 9px; border-radius:999px; border:2px solid var(--line); }
-  .bty-tag.t0 { background:#d9f7c8; } .bty-tag.t1 { background:#ffe27a; } .bty-tag.t2 { background:#ffc9d6; }
-  .bty-s { font-size:16px; color:#3e8f2e; min-width:34px; text-align:right; }
-  .bty.done { background:#eef8e6; } .bty.done img { opacity:.55; }
-  .bty-rw { margin-top:12px; padding:10px; border:3px dashed var(--edge); border-radius:16px; text-align:center; }
-  .bty-rh { font-size:15px; color:var(--ink2); margin-bottom:8px; }
+  .bty { display:flex; align-items:center; gap:12px; padding:8px 14px; border:0 solid transparent; border-image:url(img/ui-dock.png?v=3) 16 fill / 8px stretch; color:#f3e9ff; }
+  .bty img { width:54px; height:54px; object-fit:contain; flex:none; }
+  .bty-t { flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:2px; line-height:1.2; }
+  .bty-t b { font-weight:normal; font-size:19px; color:#ffd86b; } .bty-t .dim { font-size:13px; }
+  .bty-tag { font-size:12px; padding:1px 10px 0; border-radius:999px; border:1.5px solid #d9a94a; background:#2a1640; }
+  .bty-tag.t0 { color:#b8f29a; } .bty-tag.t1 { color:#ffe27a; } .bty-tag.t2 { color:#ff9fb6; }
+  .bty-s { font-size:16px; color:#b8f29a; min-width:34px; text-align:right; }
+  .bty.done { filter:brightness(.8); } .bty.done img { opacity:.55; }
+  .bty-rw { margin-top:12px; text-align:center; }
+  .bty-rh { font-size:15px; color:#cbb8e6; margin-bottom:8px; }
   .bty-ws { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-  .bty-w { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; border:3px solid var(--line); border-radius:14px; background:#fff; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; }
-  .bty-w:hover:not(:disabled) { background:#fff3d6; }
-  .bty-w img { width:40px; height:40px; object-fit:contain; }
+  .bty-w { display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 2px 2px; border:0; background:none; font:inherit; font-size:13px; color:#ffe9a8; cursor:pointer; }
+  .bty-w img { width:100%; max-width:64px; aspect-ratio:1; object-fit:contain; padding:12%; background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; }
+  .bty-w:hover:not(:disabled) img { filter:brightness(1.25); }
   .bty-w:disabled { opacity:.45; cursor:default; }
   .bty-msg { margin-top:12px !important; text-align:center; }
   .bbtn.qs.on { background:#d9f7c8; border-color:#3e8f2e; }
@@ -393,14 +394,14 @@
   body.storing #w-inv h3 { font-size:0; }
 
   /* 창고·상점·대장간·순간이동 창: 가방과 같은 사용자 그림 틀 (2026-12-02 사용자). 줄은 ui-dock 금테, 버튼은 btn-blank */
-  #w-store, #w-shop, #w-guide { width:min(410px,calc(100% - 32px)); max-height:none !important; overflow:visible; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 20px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
-  #w-store h3, #w-shop h3, #w-guide h3 { position:static; flex-direction:column; justify-content:center; align-items:center; gap:6px; margin:6px 0 10px; }
-  #w-store h3 .sp, #w-shop h3 .sp, #w-guide h3 .sp { display:none; }
-  #w-store .ttl, #w-shop .ttl, #w-guide .ttl { display:flex; align-items:center; justify-content:center; min-width:150px; height:34px; padding:1px 30px 0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:16px; line-height:1; white-space:nowrap; text-shadow:0 2px 0 #4a1020; }
-  #w-store h3 .x, #w-shop h3 .x, #w-guide h3 .x { position:absolute; right:26px; top:26px; transform:none; width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }
-  #w-store h3 .x::before, #w-store h3 .x::after, #w-shop h3 .x::before, #w-shop h3 .x::after, #w-guide h3 .x::before, #w-guide h3 .x::after { background:#ffe9a8; }
+  #w-store, #w-shop, #w-guide, #w-board { width:min(410px,calc(100% - 32px)); max-height:none !important; overflow:visible; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; padding:22px 22px 20px; color:#f3e9ff; box-shadow:none; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); }
+  #w-store h3, #w-shop h3, #w-guide h3, #w-board h3 { position:static; flex-direction:column; justify-content:center; align-items:center; gap:6px; margin:6px 0 10px; }
+  #w-store h3 .sp, #w-shop h3 .sp, #w-guide h3 .sp, #w-board h3 .sp { display:none; }
+  #w-store .ttl, #w-shop .ttl, #w-guide .ttl, #w-board .ttl { display:flex; align-items:center; justify-content:center; min-width:150px; height:34px; padding:1px 30px 0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:16px; line-height:1; white-space:nowrap; text-shadow:0 2px 0 #4a1020; }
+  #w-store h3 .x, #w-shop h3 .x, #w-guide h3 .x, #w-board h3 .x { position:absolute; right:26px; top:26px; transform:none; width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }
+  #w-store h3 .x::before, #w-store h3 .x::after, #w-shop h3 .x::before, #w-shop h3 .x::after, #w-guide h3 .x::before, #w-guide h3 .x::after, #w-board h3 .x::before, #w-board h3 .x::after { background:#ffe9a8; }
   #w-store h3 .coins, #w-shop h3 .coins { font-size:15px; color:#ffe9a8; text-shadow:0 1px 0 #4a1020; } #w-store h3 .coins img, #w-shop h3 .coins img { width:18px; height:18px; }
-  #w-store .dim, #w-shop .dim, #w-guide .dim { color:#cbb8e6; }
+  #w-store .dim, #w-shop .dim, #w-guide .dim, #w-board .dim { color:#cbb8e6; }
   #w-store .store-hint { text-align:center; word-break:keep-all; } #w-store .store-hint b { color:#ffe9a8; }
   #w-store .slot { border:0; border-radius:8px; background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; }
   #w-store .slot:not(.empty):hover { background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; filter:brightness(1.25); }
@@ -432,7 +433,7 @@
   .bq-box .btns .game-btn { min-width:90px; }
   #qtybox input { height:34px; border:1.5px solid #b8893a; border-radius:8px; background:#1d0f2b; color:#ffe9a8; }
   @media (max-width:600px) { #qtybox .qb, .bq-box { border-image-width:36px; padding:24px 20px 22px; } .bq-row .rb { min-width:0; padding:1px 8px 0; } }
-  @media (max-width:600px) { #w-store, #w-shop, #w-guide { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 16px; } #w-store h3 .x, #w-shop h3 .x, #w-guide h3 .x { top:20px; right:20px; } }
+  @media (max-width:600px) { #w-store, #w-shop, #w-guide, #w-board { width:calc(100% - 16px); border-image-width:36px; padding:16px 16px 16px; } #w-store h3 .x, #w-shop h3 .x, #w-guide h3 .x, #w-board h3 .x { top:20px; right:20px; } }
 
   /* 캐릭터 선택창: 도깨비전 틀 그림 (2026-12-02, 그림 41차) */
   #select > .panel { width:min(860px,100%); background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border:0 solid transparent; border-radius:0; border-image:url(img/ui-panel.png?v=1) 200 fill / 64px stretch; padding:34px 34px 28px; }
@@ -796,7 +797,7 @@
 </div>
 
 <div class="win hidden" id="w-board">
-  <h3>오늘의 현상수배 <span class="sp"></span><button class="x" type="button">×</button></h3>
+  <h3><span class="ttl">오늘의 현상수배</span> <span class="sp"></span><button class="x" type="button">×</button></h3>
   <div class="board"><p class="dim">아직 붙은 글이 없어요.</p></div>
 </div>
 <div class="win hidden" id="w-gate">
