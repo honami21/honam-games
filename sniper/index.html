@@ -1621,6 +1621,7 @@ const S = { mode: 'menu', playing: false, paused: false, t: 0, sens: +(store('sn
 const P = { x: 0, y: 0, z: 0.4, vy: 0, ground: true, r: BODY_R, h: 1.8, eye: STANCE[0].eye, stance: 0, yaw: 0, pitch: 0, moving: 0, exert: 0, stepT: 0, jump: false,
   hp: 100, alive: true, deadT: 0, prot: 0 };
 const W = { ammo: MAG, bolt: 0, reload: 0, scoped: false, ads: 0, zoom: 6, zero: 0, recoil: 0, kickYaw: 0, breath: 1, holding: false, held: false, gasp: 0, beatT: 0, flash: 0, cyc: false, cue: 0, shell: false,
+  rq: false,                                             // 마지막 탄을 쏜 직후에 쏘기 단추를 또 눌렀음: 총이 가라앉으면 재장전
   rf: false, rfk: 0, rfD: -1, rfT: 0, rfQ: false };      // 거리 측정기: 들고 있는지, 눈에 댄 정도(0~1), 잰 거리(m, 못 재면 -1), 다음에 잴 때까지, 노리쇠를 다 당기면 들려고 기다리는 중
 const stats = { shots: 0, hits: 0, head: 0, far: 0 };
 const keys = {};
@@ -1666,8 +1667,11 @@ const canAct = () => S.playing && !S.paused && P.alive;
 function canFire() { return canAct() && W.reload <= 0 && W.bolt <= 0; }
 function fire() {
   if (W.rf || W.rfQ) { setRange(false); return; }                          // 거리 측정기를 들고 있으면 먼저 내림 (쏘지는 않음)
+  if (W.ammo <= 0 && W.reload <= 0 && canAct()) {                          // 빈 총: 쏘기 단추로도 재장전
+    if (W.bolt > 0) { W.rq = true; return; }                               // 마지막 탄을 쏜 직후에 눌렀으면: 총이 가라앉고 탄착을 본 뒤에 재장전
+    SND.dry(); startReload(); return;                                      // 공이가 '틱' 하고 바로 탄창을 감
+  }
   if (!canFire()) return;
-  if (W.ammo <= 0) { SND.dry(); toast('재장전', TOUCH ? '' : 'R'); return; }
   W.ammo--; stats.shots++;
   const dir = camera.getWorldDirection(new THREE.Vector3());                // 지금 화면 한가운데가 향하는 곳 (흔들림 포함)
   const right = v1.set(1, 0, 0).applyQuaternion(camera.quaternion), up = v2.set(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -2007,7 +2011,7 @@ function onSpawn(m) {
   if (m.id === NET.you) {
     P.x = m.x; P.z = m.z; P.y = world.hf.at(m.x, m.z); P.vy = 0; P.ground = true; P.yaw = m.yaw; P.pitch = 0; P.stance = 0; P.eye = STANCE[0].eye; view.y = P.y + P.eye;
     P.hp = 100; P.alive = true; P.deadT = 0; P.prot = serverNow() + 3000; P.exert = 0; drawStance();
-    Object.assign(W, { ammo: MAG, bolt: 0, reload: 0, ads: 0, recoil: 0, breath: 1, holding: false, held: false, gasp: 0, cyc: false, cue: 0, rfk: 0 }); setScope(false); setRange(false);
+    Object.assign(W, { ammo: MAG, bolt: 0, reload: 0, ads: 0, recoil: 0, breath: 1, holding: false, held: false, gasp: 0, cyc: false, cue: 0, rfk: 0, rq: false }); setScope(false); setRange(false);
     $('dead').classList.add('hidden'); fx.hurt = 0; hudDirty = true; NET.keepT = 0;
     if (!TOUCH && !locked() && !LOCAL_NOLOCK) showPause('경기 시작', '들어가기');
     return;
@@ -2126,7 +2130,7 @@ function setZero(i) { W.zero = clamp(i, 0, ZEROS.length - 1); hudDirty = true; i
 function setZoom(z) { W.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX); }
 function startHold() { if (W.holding || W.gasp > 0 || W.breath < 0.15 || !canAct()) { W.held = true; return; } W.held = true; W.holding = true; SND.inhale(); $('tBreath').classList.add('on'); }
 function stopHold() { W.held = false; if (!W.holding) return; W.holding = false; SND.exhale(false); $('tBreath').classList.remove('on'); }
-function startReload() { if (W.ammo >= MAG || W.reload > 0 || !canAct()) return; W.shell = W.ammo === 0; W.reload = RELOAD_T; W.bolt = 0; W.cue = 0; setScope(false); setRange(false); hudDirty = true; }
+function startReload() { W.rq = false; if (W.ammo >= MAG || W.reload > 0 || !canAct()) return; W.shell = W.ammo === 0; W.reload = RELOAD_T; W.bolt = 0; W.cue = 0; setScope(false); setRange(false); hudDirty = true; }
 function toggleDope() { const d = $('dope'); d.classList.toggle('hidden'); if (!d.classList.contains('hidden')) drawDope(); }
 
 addEventListener('keydown', e => {
@@ -2469,6 +2473,7 @@ function frame() {
 
     // ----- 장전 -----
     if (W.bolt > 0) W.bolt = Math.max(0, W.bolt - dt);
+    if (W.rq && W.bolt <= 0) startReload();
     if (W.reload > 0) { W.reload -= dt; if (W.reload <= 0) { W.reload = 0; W.ammo = MAG; hudDirty = true; } }
     // 손 움직임에 맞춘 소리: 박자표에서 때가 된 조각을 냄
     if (W.bolt > 0 && W.cyc) { const e = BOLT_T - W.bolt - BOLT_AT; while (W.cue < BOLT_CUES.length && e >= BOLT_CUES[W.cue][0]) SND.hand(BOLT_CUES[W.cue++][1], W.shell); }
