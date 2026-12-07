@@ -107,6 +107,8 @@
   #dead .d1{font-size:40px;letter-spacing:4px;padding-left:4px}
   #dead .d2{font-size:18px;color:var(--ink2)}
   #dead .d3{font-size:54px;font-family:Fredoka,sans-serif;font-weight:600;color:var(--accent);margin-top:6px}
+  /* 다시 보기 화면(총알을 따라가는 장면) 동안에는 알림 칸과 단추를 잠시 감춤 */
+  body.cine #hud,body.cine #feed,body.cine #dope,body.cine #dead,body.cine .tb,body.cine #joy{visibility:hidden}
   #score{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:19;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px 16px 14px;min-width:300px;max-width:92vw;max-height:84vh;overflow:auto;text-align:center;touch-action:pan-y}
   #score .btn{font-size:17px;padding:8px 14px}
 
@@ -900,7 +902,7 @@ const RELOAD_CUES = [[0.30, 'magOut'], [0.92, 'cloth'], [1.38, 'magIn'], [1.74, 
 // =====================================================================
 //  소리 (모두 그 자리에서 만들어 냄)
 // =====================================================================
-const AU = { ctx: null, out: null, noise: null, wind: null, windF: null };
+const AU = { ctx: null, out: null, noise: null, wind: null, windF: null, wh: null };
 function actx() {
   if (!AU.ctx) {
     try {
@@ -979,8 +981,8 @@ const SND = {
   shot() { const a = actx(); if (!a) return; const n = a.currentTime;
     nz(n, 0.05, 'highpass', 2600, 0.5, 0.9); nz(n, 0.3, 'lowpass', 1500, 0.6, 1.0); tn(n, 150, 38, 0.3, 0.9);
     nz(n + 0.05, 1.7, 'lowpass', 520, 0.4, 0.22); nz(n + 0.45, 1.2, 'bandpass', 360, 0.8, 0.09); },
-  // 다른 사람의 총소리: 멀수록 늦게·작게·먹먹하게, 들리는 쪽으로 치우쳐서
-  shotFar(dist, pan) { const a = actx(); if (!a) return; const n = a.currentTime + dist / 343, g = clamp(1.5 / (1 + dist / 45), 0.06, 1), fc = 5200 / (1 + dist / 60), o = panOut(pan);
+  // 다른 사람의 총소리: 멀수록 늦게·작게·먹먹하게, 들리는 쪽으로 치우쳐서 (k: 크기 배수, 다시 보기 화면에서는 조금 작게)
+  shotFar(dist, pan, k) { const a = actx(); if (!a) return; const n = a.currentTime + dist / 343, g = clamp(1.5 / (1 + dist / 45), 0.06, 1) * (k || 1), fc = 5200 / (1 + dist / 60), o = panOut(pan);
     if (dist < 60) nz(n, 0.05, 'highpass', 2400, 0.5, g * 0.6, 0, o);
     nz(n, 0.28, 'lowpass', fc, 0.6, g, 0, o); tn(n, 130, 40, 0.26, g * 0.8, 'sine', o);
     nz(n + 0.06, 1.6, 'lowpass', 420, 0.4, g * 0.24, 0, o); nz(n + 0.4, 1.3, 'bandpass', 300, 0.8, g * 0.12, 0, o); },
@@ -989,6 +991,14 @@ const SND = {
     nz(n, 0.035, 'highpass', 3200, 0.7, v, 0, o); nz(n + 0.005, 0.1, 'bandpass', 1900, 1.2, v * 0.5, 0, o); nz(n + 0.03, 0.25, 'bandpass', 900, 2, v * 0.16, 0.05, o); },
   // 거리 측정기를 눈에 대거나 내릴 때: 옷이 스치는 소리
   gear(up) { const a = actx(); if (!a) return; nz(a.currentTime, 0.2, 'bandpass', up ? 1500 : 1150, 0.6, 0.075, 0.07); },
+  // 다시 보기 화면: 총알이 바람을 가르는 소리. dur 초 동안 점점 커지고 높아지다가 닿는 순간 끊김
+  whoosh(dur) { const a = actx(); if (!a) return; SND.whooshEnd(); const n = a.currentTime, d = Math.max(0.2, dur);
+    const s = a.createBufferSource(); s.buffer = AU.noise; s.loop = true;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(380, n); f.frequency.exponentialRampToValueAtTime(1500, n + d);
+    const g = a.createGain(); g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(0.12, n + d * 0.4); g.gain.exponentialRampToValueAtTime(0.27, n + d); g.gain.exponentialRampToValueAtTime(0.0001, n + d + 0.05);
+    s.connect(f); f.connect(g); g.connect(AU.out); s.start(n, Math.random() * 1.5); s.stop(n + d + 0.1); AU.wh = g; },
+  whooshEnd() { const g = AU.wh; if (!g || !AU.ctx) return; AU.wh = null; const n = AU.ctx.currentTime;       // 장면을 넘기면 바로 잦아듦
+    try { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(n); else g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0.0001, n, 0.02); } catch (e) {} },
   // 총 다루는 소리 한 조각을 지금 냄 (게임 시간에 맞춰 하나씩 부름: 멈추거나 화면이 느려도 손 움직임과 어긋나지 않게)
   hand(name, shell) { const a = actx(); if (!a) return; HS[name](a.currentTime, 1, null, shell); },
   // 가까이 있는 다른 사람이 총을 다루는 소리: 멀수록 작게·늦게, 들리는 쪽으로 치우쳐서
@@ -1463,10 +1473,10 @@ const UNI = [
   [C_(0x6b6d5c), C_(0x595b4e), C_(0x4b4d43), C_(0xc49a78), C_(0x2a2622)],      // 잿빛
 ];
 const DUMMY_COL = C_(0xc4a574), GUN_COL = C_(0x1e2022), MARK_COL = C_(0x1c1712);
-// kind: 0 마네킹, 1 사람
+// kind: 0 마네킹, 1 사람. hold: 쓰러졌지만 다시 보기 화면의 총알이 닿을 때까지 서 있는 모습으로 둠
 function makeAvatar(kind) {
   return { kind, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, J: Float32Array.from(kind ? POSE.stand : POSE.dummy), WJ: new Float32Array(45), st: 0, stFrom: 0, stK: 1, dead: false, deadK: 0, mv: 0, walk: 0, speed: 0,
-    scoped: false, col: UNI[0], show: true, hit: true, tilt: 0, id: '', name: '', team: -1, gx: 0, gy: 0, gz: 0, los: false, losT: 0, tg: null };
+    scoped: false, col: UNI[0], show: true, hit: true, hold: false, tilt: 0, id: '', name: '', team: -1, gx: 0, gy: 0, gz: 0, los: false, losT: 0, tg: null };
 }
 const avMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
 function instMesh(geo, n, mat) {
@@ -1507,7 +1517,7 @@ function poseAvatar(av, dt) {
   av.stK = Math.min(1, av.stK + dt / 0.28);
   const A = POSE[STANCE_POSE[av.stFrom]], B = POSE[STANCE_POSE[av.st]], k = smooth(av.stK);
   for (let i = 0; i < 45; i++) J[i] = A[i] + (B[i] - A[i]) * k;
-  if (av.dead) { av.deadK = Math.min(1, av.deadK + dt / 0.6); const q = smooth(av.deadK), Dd = POSE.dead; for (let i = 0; i < 45; i++) J[i] += (Dd[i] - J[i]) * q; return; }
+  if (av.dead && !av.hold) { av.deadK = Math.min(1, av.deadK + dt / 0.6); const q = smooth(av.deadK), Dd = POSE.dead; for (let i = 0; i < 45; i++) J[i] += (Dd[i] - J[i]) * q; return; }
   av.mv += ((av.speed > 0.25 ? 1 : 0) - av.mv) * Math.min(1, dt * 8);
   if (av.mv > 0.01 && av.st !== 2) {                // 걷기: 두 발을 번갈아 내디딤
     const amp = Math.min(0.34, 0.1 + av.speed * 0.06), baseZ = av.st === 1 ? 0.1 : 0.03, lift = Math.min(1, av.speed / 1.5) * 0.1;
@@ -1625,7 +1635,7 @@ const W = { ammo: MAG, bolt: 0, reload: 0, scoped: false, ads: 0, zoom: 6, zero:
   rf: false, rfk: 0, rfD: -1, rfT: 0, rfQ: false };      // 거리 측정기: 들고 있는지, 눈에 댄 정도(0~1), 잰 거리(m, 못 재면 -1), 다음에 잴 때까지, 노리쇠를 다 당기면 들려고 기다리는 중
 const stats = { shots: 0, hits: 0, head: 0, far: 0 };
 const keys = {};
-const DBG = { still: false, wind: null, cam: null };      // 자동 시험용: 흔들림·퍼짐 끄기, 바람 고정, 카메라 자리
+const DBG = { still: false, wind: null, cam: null, ts: 1 };      // 자동 시험용: 흔들림·퍼짐 끄기, 바람 고정, 카메라 자리, 시간 빠르기
 const view = { swayX: 0, swayY: 0, amp: SWAY, fov: BASE_FOV, y: 1.62 };
 const fx = { mark: 0, kill: 0, hurt: 0, hurtDir: 0, shots: [] };       // 화면 효과: 맞혔다는 표시, 맞은 방향, 나침반의 총소리 자리
 
@@ -1663,9 +1673,10 @@ const dotGeo = new THREE.BufferGeometry(); dotGeo.setAttribute('position', new T
 const dots = new THREE.Points(dotGeo, new THREE.PointsMaterial({ color: 0xfff1c9, size: 3.2, sizeAttenuation: false, transparent: true, opacity: 0.9, fog: false, depthWrite: false }));
 dots.frustumCulled = false; scene.add(dots);
 
-const canAct = () => S.playing && !S.paused && P.alive;
+const canAct = () => S.playing && !S.paused && P.alive && !(CAM.on && CAM.kind === 'shot');       // 내 명중을 다시 보는 동안에는 손을 못 씀
 function canFire() { return canAct() && W.reload <= 0 && W.bolt <= 0; }
 function fire() {
+  if (camSkip()) return;                                                   // 다시 보기 화면: 쏘기 단추로 넘김
   if (W.rf || W.rfQ) { setRange(false); return; }                          // 거리 측정기를 들고 있으면 먼저 내림 (쏘지는 않음)
   if (W.ammo <= 0 && W.reload <= 0 && canAct()) {                          // 빈 총: 쏘기 단추로도 재장전
     if (W.bolt > 0) { W.rq = true; return; }                               // 마지막 탄을 쏜 직후에 눌렀으면: 총이 가라앉고 탄착을 본 뒤에 재장전
@@ -1690,6 +1701,7 @@ function fire() {
   sd.applyAxisAngle(right, ZERO_ANG[W.zero]);                              // 영점 거리에 맞춰 총구를 살짝 들어 올림
   const b = { x: o.x - up.x * SIGHT_H, y: o.y - up.y * SIGHT_H, z: o.z - up.z * SIGHT_H, vx: sd.x * V0, vy: sd.y * V0, vz: sd.z * V0, t: 0,
     ox: o.x, oy: o.y, oz: o.z, dx: dir.x, dy: dir.y, dz: dir.z, tgt, tx0: tgt ? tgt.x : 0, done: false, mine: true, sid: ++shotSeq };
+  b.i = [b.x, b.y, b.z, b.vx, b.vy, b.vz, wind.x, wind.z];                  // 처음 상태 (맞히면 이 총알의 길을 다시 보여 줌)
   bullets.push(b);
   if (S.mode === 'room') { netSend({ t: 'fire', s: b.sid, o: [r3(b.x), r3(b.y), r3(b.z)], d: [r5(sd.x), r5(sd.y), r5(sd.z)] }); P.prot = 0; }
   W.recoil = 1; W.kickYaw = (Math.random() - 0.5) * 0.012; W.bolt = BOLT_T; W.flash = 0.06;
@@ -1717,10 +1729,10 @@ function stepBullets() {
     }
     if (b.mine) {                                     // 노린 과녁 옆을 지나쳤는지 (연습장)
       if (b.tgt && !b.rep) { const tz = b.tgt.z; if (pz > tz && b.z <= tz) { const f = (pz - tz) / (pz - b.z); report(b, b.tgt, lerp(px, b.x, f) - b.tgt.x, lerp(py, b.y, f), tz, null); } }
-    } else if (!b.cracked && P.alive) {               // 내 머리 옆을 스쳐 지나갔는지
-      const cx = camera.position.x - px, cy = camera.position.y - py, cz = camera.position.z - pz, dx = b.x - px, dy = b.y - py, dz = b.z - pz, k = (cx * dx + cy * dy + cz * dz) / (dx * dx + dy * dy + dz * dz);
+    } else if (!b.cracked && P.alive) {               // 내 머리 옆을 스쳐 지나갔는지 (다시 보기 화면에서는 카메라가 멀리 가 있으므로 카메라가 아니라 내 머리 자리로 따짐)
+      const cx = P.x - px, cy = P.y + P.eye - py, cz = P.z - pz, dx = b.x - px, dy = b.y - py, dz = b.z - pz, k = (cx * dx + cy * dy + cz * dz) / (dx * dx + dy * dy + dz * dz);
       if (k > 0 && k < 1) { b.cracked = true; const ex = cx - dx * k, ey = cy - dy * k, ez = cz - dz * k, miss = Math.hypot(ex, ey, ez);
-        if (miss < 14) SND.crack(clamp(0.95 - miss / 16, 0.1, 0.95), clamp(-(ex * Math.cos(P.yaw) - ez * Math.sin(P.yaw)) / 3, -1, 1)); }
+        if (miss < 14) { SND.crack(clamp(0.95 - miss / 16, 0.1, 0.95), clamp(-(ex * Math.cos(P.yaw) - ez * Math.sin(P.yaw)) / 3, -1, 1)); if (CAM.kind === 'shot') camEnd(); } }       // 누가 나를 쏘면 다시 보기 화면을 바로 거둠
     }
     if (b.t > 5 || b.y < -40) b.done = true;
   }
@@ -1743,7 +1755,7 @@ function rangeNow() {
 }
 const PUFF = [[0.3, 0xb9b2a2], [0.26, 0xa58c66], [0.2, 0xd8d2c0], [0.5, 0xb09a72]];       // 맞은 곳의 먼지: 돌, 나무, 쇠, 모래
 function hitWorld(b, x, y, z, obj) {
-  const far = Math.hypot(x - b.ox, z - b.oz), me = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z), kind = obj ? obj.kind : 9;
+  const far = Math.hypot(x - b.ox, z - b.oz), me = Math.hypot(x - P.x, y - P.y - P.eye, z - P.z), kind = obj ? obj.kind : 9;       // me: 내 귀에서 맞은 곳까지
   SND.impact(me / 343, me, kind);
   if (kind === 9) puff(v3.set(x, y, z), 0.8, 0xb49d78); else puff(v3.set(x, y, z), PUFF[kind][0], PUFF[kind][1]);
   // 노린 과녁에 못 미치고 떨어졌으면: 그대로 날아갔다면 어디였을지로 알려 줌
@@ -1763,7 +1775,10 @@ function hitBody(b, av, zone, x, y, z) {
     toast(ZONE_KO[zone] + ' 명중', Math.round(far) + 'm', zone === 'head' || zone === 'chest');
     if (!b.rep) report(b, av, x - av.x, y, z, zone);
     hudDirty = true;
-  } else netSend({ t: 'hit', s: b.sid, id: av.id, z: zone, p: [r3(x), r3(y), r3(z)] });      // 사람: 서버가 확인해서 알려 줌
+  } else {                                           // 사람: 서버가 확인해서 알려 줌
+    netSend({ t: 'hit', s: b.sid, id: av.id, z: zone, p: [r3(x), r3(y), r3(z)] });
+    myHits.push({ id: av.id, at: S.t, i: b.i, rx: x - av.x, ry: y - av.y, rz: z - av.z }); if (myHits.length > 4) myHits.shift();       // 맞은 곳은 그 사람 몸 기준으로 적어 둠
+  }
 }
 
 // ----- 먼지 -----
@@ -1864,6 +1879,249 @@ function drawDope() {
 }
 
 // =====================================================================
+//  다시 보기 화면 (대전): 총알을 따라가는 카메라
+//   - 쓰러졌을 때 ('death'): 쏜 사람의 자리에서 시작해, 총알이 날아온 길을 따라 내게 오는 장면
+//   - 먼 거리에서 쓰러뜨렸을 때 ('shot'): 내 총알을 따라 상대에게 가는 장면 (누르면 넘어감)
+//  서버가 따로 알려 주는 것은 없음: 쏠 때 받은 출발점·방향과 그때의 바람으로 총알 길을 다시 계산함
+// =====================================================================
+const CAM_MIN = 200;                       // 이 거리(m)부터 내 명중을 총알 따라가는 화면으로 보여 줌
+const CAM_WAIT = 0.75;                     // 쓰러진 뒤 이만큼은 누운 눈높이 화면 (그 뒤에 장면이 바뀜)
+const CAM_EST = 0.9;                       // 쏜 사람의 자리를 보여 주는 시간(초)
+const CAM_HOLD = 1.0;                      // 총알이 닿은 뒤 지켜보는 시간(초)
+const CAM_FADE = 0.2;                      // 장면이 바뀔 때 어두웠다 밝아지는 시간(초)
+const CAM_SKIP = 0.35;                     // 장면이 시작되고 이만큼은 눌러도 넘어가지 않음 (연달아 누르던 손에 바로 넘어가지 않게)
+const CAM = { on: false, kind: '', t: 0, te: 0, t1: 0, t2: 0, d1: 0, vs: 0, m: 0, path: null, hit: [0, 0, 0], est: [0, 0, 0], av: null, sh: null, zone: '', name: '', dist: 0,
+  done: false, left: false, fov: 50, lineN: 0, stride: 1, cls: false, hint: false, out: 0, ko: 1, low: 0, lift: 0, liftN: 0 };
+const camShowing = () => CAM.on && CAM.t >= 0;
+const SELF = makeAvatar(1); SELF.show = false; SELF.hit = false;      // 내 몸: 내가 쓰러지는 장면에서만 그림
+const myHits = [];                         // 내가 맞힌 총알들: 쓰러뜨렸다는 알림이 오면 그 총알의 길을 다시 보여 줌
+
+// ----- 장면 속 총알(잘 보이게 실제보다 크게)과 지나온 길 -----
+const camBullet = new THREE.Group(), camTrail = new THREE.Group(); camBullet.visible = false; scene.add(camBullet);
+{
+  const lit = (c) => new THREE.MeshBasicMaterial({ color: c, fog: false });
+  const rear = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0105, 0.016, 14).rotateX(Math.PI / 2), lit(0x8a6a34)); rear.position.z = -0.028;       // 꼬리 쪽이 살짝 좁아짐
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.04, 14).rotateX(Math.PI / 2), lit(0xc79a52));
+  const ogive = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0125, 0.03, 14).rotateX(Math.PI / 2), lit(0xd9ae62)); ogive.position.z = 0.035;        // 앞(+z)으로 갈수록 가늘어짐
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0075, 0.026, 14).rotateX(Math.PI / 2), lit(0xe6c07a)); tip.position.z = 0.063;
+  const base = new THREE.Mesh(new THREE.CircleGeometry(0.0105, 14).rotateY(Math.PI), lit(0x5f4a26)); base.position.z = -0.036;                              // 뒤에서 보이는 밑면
+  // 뒤로 끌리는 빛줄기: 총알 바로 뒤가 가장 밝고 뒤로 갈수록 가늘고 옅어짐 (앞 z0·굵기 r0·밝기 c0 → 뒤 z1·r1·c1).
+  // 길이 1로 만들어 두고 장면에 따라 늘임: 바로 뒤에서 따라갈 때는 짧게(카메라 앞을 가리지 않게), 옆에서 볼 때는 길게
+  const tube = (z0, r0, c0, z1, r1, c1) => {
+    const g = new THREE.CylinderGeometry(r0, r1, z0 - z1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, (z0 + z1) / 2), p = g.attributes.position, col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const c = c1 + (c0 - c1) * (p.getZ(i) - z1) / (z0 - z1); col[i * 3] = c; col[i * 3 + 1] = c * 0.95; col[i * 3 + 2] = c * 0.8; }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+  };
+  const glow = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  camTrail.add(new THREE.Mesh(tube(0, 0.0075, 0.95, -0.16, 0.0052, 0.34), glow), new THREE.Mesh(tube(-0.16, 0.0052, 0.34, -1, 0.0006, 0), glow)); camTrail.position.z = -0.034;
+  camBullet.add(rear, body, ogive, tip, base, camTrail);
+}
+const camLineGeo = new THREE.BufferGeometry(); camLineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 440), 3));
+const camLine = new THREE.Line(camLineGeo, new THREE.LineBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.5, fog: false, depthWrite: false }));
+camLine.frustumCulled = false; camLine.visible = false; scene.add(camLine);
+
+// 장면에만 나오는 것(총알·빛줄기·지나온 길)의 셰이더를 방에 들어올 때 미리 만들어 둠: 첫 장면이 시작되는 순간 화면이 멈칫하지 않게
+let camWarmed = false;
+function camWarm() { if (camWarmed) return; camWarmed = true; try { renderer.compile(camBullet, camera, scene); renderer.compile(camLine, camera, scene); } catch (e) {} }
+// ----- 총알 길 다시 계산: 처음 상태 i = [x, y, z, vx, vy, vz, 바람x, 바람z] 에서 맞은 곳 end 에 가장 가까워질 때까지 -----
+function camPath(i, end) {
+  const b = { x: i[0], y: i[1], z: i[2], vx: i[3], vy: i[4], vz: i[5], t: 0 }, pts = [b.x, b.y, b.z];
+  let best = Math.hypot(end[0] - b.x, end[1] - b.y, end[2] - b.z), bi = 0;
+  for (let n = 1; n < 1300; n++) {
+    balStep(b, i[6], i[7]); pts.push(b.x, b.y, b.z);
+    const d = Math.hypot(end[0] - b.x, end[1] - b.y, end[2] - b.z);
+    if (d < best) { best = d; bi = n; } else if (d > best + 10) break;                       // 지나쳤음
+  }
+  // 가장 가까웠던 점의 앞뒤 구간에서 맞은 곳에 가장 가까운 자리를 찾아, 거기서 길을 끝냄
+  let n = Math.max(1, bi), near = Infinity, qx = 0, qy = 0, qz = 0, qn = n;
+  for (let k = Math.max(0, n - 1); k <= n && (k + 1) * 3 < pts.length; k++) {
+    const a = k * 3, sx = pts[a + 3] - pts[a], sy = pts[a + 4] - pts[a + 1], sz = pts[a + 5] - pts[a + 2];
+    const q = clamp(((end[0] - pts[a]) * sx + (end[1] - pts[a + 1]) * sy + (end[2] - pts[a + 2]) * sz) / ((sx * sx + sy * sy + sz * sz) || 1), 0, 1);
+    const x = pts[a] + sx * q, y = pts[a + 1] + sy * q, z = pts[a + 2] + sz * q, d = Math.hypot(end[0] - x, end[1] - y, end[2] - z);
+    if (d < near) { near = d; qx = x; qy = y; qz = z; qn = q < 0.004 && k > 0 ? k : k + 1; }
+  }
+  n = qn; pts.length = (n + 1) * 3; pts[n * 3] = qx; pts[n * 3 + 1] = qy; pts[n * 3 + 2] = qz;
+  // 끝점을 실제 맞은 곳에 맞춤: 어긋난 만큼을 길을 따라 고르게 나눠서 옮김
+  const ex = end[0] - pts[n * 3], ey = end[1] - pts[n * 3 + 1], ez = end[2] - pts[n * 3 + 2], len = new Float32Array(n + 1);
+  for (let k = 1; k <= n; k++) {
+    const f = k / n, a = k * 3; pts[a] += ex * f; pts[a + 1] += ey * f; pts[a + 2] += ez * f;
+    len[k] = len[k - 1] + Math.hypot(pts[a] - pts[a - 3], pts[a + 1] - pts[a - 2], pts[a + 2] - pts[a - 1]);
+  }
+  return { pts, len, n, total: len[n], off: Math.hypot(ex, ey, ez) };
+}
+// 길 위에서 처음부터 s(m) 간 자리. 범위를 벗어나면 끝의 방향으로 곧게 이어 감
+function pathAt(p, s, out) {
+  const pts = p.pts, len = p.len, n = p.n;
+  let lo = 0, hi = 1;
+  if (s >= p.total) { lo = n - 1; hi = n; }
+  else if (s > 0) { hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (len[m] <= s) lo = m; else hi = m; } }
+  const f = (s - len[lo]) / ((len[hi] - len[lo]) || 1), a = lo * 3, c = hi * 3;
+  return out.set(pts[a] + (pts[c] - pts[a]) * f, pts[a + 1] + (pts[c + 1] - pts[a + 1]) * f, pts[a + 2] + (pts[c + 2] - pts[a + 2]) * f);
+}
+// 몸에서 부위의 한가운데쯤 되는 자리 (지금 자세 그대로)
+function zonePoint(av, zone) {
+  const J = POSE[STANCE_POSE[av.st]], c = Math.cos(av.yaw), s = Math.sin(av.yaw);
+  let o = -1, f = 0;
+  if (zone === 'head') o = 6; else if (zone === 'arm') o = 12; else if (zone === 'leg') o = 30; else f = zone === 'chest' ? 0.74 : 0.25;
+  const lx = o < 0 ? J[0] + (J[3] - J[0]) * f : J[o], ly = o < 0 ? J[1] + (J[4] - J[1]) * f : J[o + 1], lz = o < 0 ? J[2] + (J[5] - J[2]) * f : J[o + 2];
+  return [av.x + lx * c + lz * s, av.y + ly, av.z - lx * s + lz * c];
+}
+
+// 장면 시작. init: 총알의 처음 상태, hit: 맞은 곳, av: 맞은 사람의 몸, sh: 쏜 사람의 몸(없어도 됨), wait: 이만큼 뒤에 화면이 바뀜
+function camStart(kind, init, hit, av, sh, zone, name, dist, wait) {
+  const p = camPath(init, hit); if (p.total < 4) return false;
+  if (CAM.on) camEnd();
+  const t1 = clamp(p.total / 190, 0.45, 1.5), ls = Math.min(9, p.total * 0.3), t2 = 0.75;       // 빠르게 가는 구간, 마지막에 느리게 보는 구간
+  Object.assign(CAM, { on: true, kind, t: -wait, te: kind === 'death' ? CAM_EST : 0, t1, t2, d1: p.total - ls, vs: ls / t2, path: p, av, sh, zone, name, dist, done: false, left: false, fov: 50, out: 0, ko: 1, low: 0, liftN: 0 });
+  CAM.m = CAM.vs * t1 / CAM.d1;                                         // 빠른 구간 끝의 빠르기를 느린 구간과 맞춤
+  CAM.hit[0] = hit[0]; CAM.hit[1] = hit[1]; CAM.hit[2] = hit[2];
+  // 지나온 길 (점이 많으면 건너뛰며 담음)
+  const pos = camLineGeo.attributes.position, st = CAM.stride = Math.ceil((p.n + 1) / 420); let c = 0;
+  for (let k = 0; k <= p.n; k += st) pos.setXYZ(c++, p.pts[k * 3], p.pts[k * 3 + 1], p.pts[k * 3 + 2]);
+  if (p.n % st) pos.setXYZ(c++, p.pts[p.n * 3], p.pts[p.n * 3 + 1], p.pts[p.n * 3 + 2]);
+  CAM.lineN = c; pos.needsUpdate = true; camLineGeo.setDrawRange(0, 0);
+  // 쏜 사람의 자리를 보여 줄 카메라 자리: 총구 뒤쪽 어깨 너머 (벽에 막히면 더 가까이)
+  if (kind === 'death') {
+    const P0 = p.pts, dx = hit[0] - P0[0], dz = hit[2] - P0[2], L = Math.hypot(dx, dz) || 1, fx_ = dx / L, fz = dz / L;
+    let ex = P0[0], ey = P0[1] + 0.3, ez = P0[2];
+    for (const back of [2.4, 1.3, 0.55]) {
+      ex = P0[0] - fx_ * back - fz * 0.62; ez = P0[2] - fz * back + fx_ * 0.62; ey = Math.max(P0[1] + 0.5, world.hf.at(ex, ez) + 0.3);
+      if (wLos(world, P0[0], P0[1] + 0.1, P0[2], ex, ey, ez)) break;
+    }
+    CAM.est[0] = ex; CAM.est[1] = ey; CAM.est[2] = ez;
+  }
+  if (kind === 'shot') { const n = +(store('sniper-camhint') || 0); CAM.hint = n < 3; if (CAM.hint) store('sniper-camhint', String(n + 1)); }
+  return true;
+}
+// 장면 끝. fade: 어두운 데서 밝아지며 내 눈으로 돌아옴 (위험해서 급히 돌아올 때는 바로)
+function camEnd(fade) {
+  if (!CAM.on) return;
+  CAM.on = false; CAM.out = fade && CAM.t >= 0 ? CAM_FADE : 0; camBullet.visible = false; camLine.visible = false; SELF.show = false; SND.whooshEnd();
+  if (CAM.av) CAM.av.hold = false;
+  CAM.av = CAM.sh = CAM.path = null;
+  if (CAM.cls) { CAM.cls = false; document.body.classList.remove('cine'); }
+}
+// 내 명중 장면을 넘김 (누른 것을 장면이 받았으면 true)
+function camSkip() { if (!CAM.on || CAM.kind !== 'shot') return false; if (CAM.t > CAM_SKIP) camEnd(true); return true; }
+// 총알이 닿는 순간: 먼지, 맞는 소리, 그제야 쓰러짐
+function camImpact() {
+  CAM.done = true; const H = CAM.hit;
+  puff(v3.set(H[0], H[1], H[2]), 0.25, 0xcdbb96); SND.hit(0, CAM.zone, 40);
+  if (CAM.kind === 'death') { SELF.dead = true; SELF.deadK = 0; } else { SND.mark(true); if (CAM.av) CAM.av.hold = false; }
+}
+// 한 프레임의 처음: 시간을 보내고, 끝낼 때가 됐는지 봄
+function camTick(dt, play) {
+  if (CAM.out > 0) CAM.out -= dt;
+  if (!CAM.on) return;
+  CAM.t += dt;
+  if (!play) camEnd();
+  else if (CAM.kind === 'shot') { if (!P.alive || S.paused) camEnd(); else if (CAM.t >= CAM.t1 + CAM.t2 + CAM_HOLD) camEnd(true); }
+  else if (P.alive || P.deadT > 5.6) camEnd(true);
+  const show = camShowing();
+  SELF.show = show && CAM.kind === 'death';
+  if (show !== CAM.cls) { CAM.cls = show; document.body.classList.toggle('cine', show); }       // 장면 동안 알림 칸과 단추를 감춤
+}
+// 카메라 자리와 방향을 정함 (장면이 화면을 맡은 동안 프레임마다)
+const _cb = new THREE.Vector3(), _cc = new THREE.Vector3(), _ct = new THREE.Vector3();
+function camStep(dt) {
+  const p = CAM.path, H = CAM.hit, tf = CAM.t - CAM.te, tEnd = CAM.t1 + CAM.t2, death = CAM.kind === 'death';       // tf: 총알이 떠난 뒤 흐른 시간
+  if (tf > 0 && !CAM.left) {                           // 총알이 떠나는 순간
+    CAM.left = true; SND.whoosh(tEnd - tf);
+    if (death) { SND.shotFar(12, 0, 0.6); puff(pathAt(p, 0.9, _ct), 0.22, 0xd9d6cf); }
+  }
+  // 총알이 길 위에서 간 거리: 빠르게 가다가 마지막에 느려짐
+  let s = 0, slow = 0;
+  if (tf > 0) {
+    if (tf < CAM.t1) { const x = tf / CAM.t1, m = CAM.m; s = CAM.d1 * ((3 - m) * x * x + (m - 2) * x * x * x); }
+    else { s = Math.min(p.total, CAM.d1 + (tf - CAM.t1) * CAM.vs); slow = clamp((tf - CAM.t1) / CAM.t2, 0, 1); }
+  }
+  const arrived = tf >= tEnd;
+  if (arrived && !CAM.done) camImpact();
+  camBullet.visible = tf > 0 && !arrived;
+  if (camBullet.visible) { camBullet.position.copy(pathAt(p, s, _cb)); camBullet.lookAt(pathAt(p, s + 2, _ct)); }
+  camLine.visible = tf > 0;
+  if (tf > 0) camLineGeo.setDrawRange(0, arrived ? CAM.lineN : clamp(Math.floor(s / p.total * p.n / CAM.stride) + 1, 0, CAM.lineN));
+  // 카메라: 총알 바로 뒤·위에서 따라감. 끝으로 갈수록 더 떨어져서 옆으로 비켜 섬 (맞는 사람이 총알에 가리지 않게)
+  // 자리 = 총알 길 위의 한 점 + 비켜 선 만큼. 길 위는 총알이 지나간 곳이라 늘 비어 있으므로, 벽에 막히면 비켜 선 만큼만 줄이면 됨
+  const sk = smooth(slow); camTrail.scale.z = lerp(0.42, 3.2, sk);
+  const trail = lerp(0.62, 2.9, sk), side = lerp(0.045, 0.6, sk), up = lerp(0.07, 0.2, sk), sb = Math.max(0, s - trail);
+  pathAt(p, sb, _cc); pathAt(p, sb + 1, _ct).sub(_cc);
+  const tl = Math.hypot(_ct.x, _ct.z) || 1; let ox = -_ct.z / tl * side, oy = up, oz = _ct.x / tl * side;
+  if (death && tf < 0.4) {                             // 처음에는 쏜 사람 어깨 너머 (천천히 다가감). 총알이 떠나면 그 자리에서 총알 길 위로 차츰 옮겨 가며 따라붙음
+    const E = CAM.est, k1 = 1 - smooth(clamp(tf / 0.4, 0, 1)), push = clamp(CAM.t / CAM.te, 0, 1) * 0.3;
+    _ct.set(p.pts[0] - E[0], p.pts[1] + 0.2 - E[1], p.pts[2] - E[2]); _ct.multiplyScalar(push / (_ct.length() || 1));
+    ox = lerp(ox, E[0] + _ct.x - p.pts[0], k1); oy = lerp(oy, E[1] + _ct.y - p.pts[1], k1); oz = lerp(oz, E[2] + _ct.z - p.pts[2], k1);
+  }
+  let k = 1; while (k > 0 && !wLos(world, _cc.x, _cc.y, _cc.z, _cc.x + ox * k, _cc.y + oy * k, _cc.z + oz * k)) k -= 0.34;       // 벽에 막히면 덜 비켜 섬
+  k = Math.max(0, k); CAM.ko = k < CAM.ko ? k : lerp(CAM.ko, k, Math.min(1, dt * 4));
+  _cc.x += ox * CAM.ko; _cc.y += oy * CAM.ko; _cc.z += oz * CAM.ko;
+  // 보는 곳: 맞은 자리. 닿은 뒤에는 쓰러진 몸 쪽으로 (몸은 등 뒤쪽으로 넘어감), 카메라도 허리 높이로 낮춤 (가리는 것이 없을 때만)
+  const fall = smooth(clamp((tf - tEnd) / 0.7, 0, 1)), av = CAM.av;
+  let lx = H[0], ly = H[1], lz = H[2];
+  if (av && arrived) {
+    const bx = av.x + 0.65 * Math.sin(av.yaw), by = av.y + 0.4, bz = av.z + 0.65 * Math.cos(av.yaw);
+    if (!CAM.low) CAM.low = _cc.y > av.y + 0.95 && wLos(world, _cc.x, av.y + 0.95, _cc.z, bx, by, bz) ? 1 : -1;       // 한 번만 정함
+    if (CAM.low > 0) _cc.y = lerp(_cc.y, av.y + 0.95, fall);
+    lx = lerp(lx, bx, fall * 0.8); ly = lerp(ly, by, fall); lz = lerp(lz, bz, fall * 0.8);
+  }
+  _cc.y = Math.max(_cc.y, world.hf.at(_cc.x, _cc.z) + 0.12);
+  camera.position.copy(_cc);
+  camera.lookAt(lx, ly, lz);
+  CAM.fov = lerp(tf > 0 ? 56 : 50, 44, smooth(clamp(s / p.total, 0, 1)));
+}
+// 화면을 덮는 어둠의 정도: 장면이 시작될 때와 끝날 때 잠깐 어두워졌다 밝아짐
+function camFade() {
+  if (!CAM.on) return CAM.out > 0 ? CAM.out / CAM_FADE : 0;
+  if (CAM.t < 0) return 1 + CAM.t / 0.15;              // 장면이 바뀌기 직전: 누운 화면이 어두워짐
+  const end = CAM.kind === 'shot' ? CAM.t1 + CAM.t2 + CAM_HOLD : 1e9;
+  return Math.max(1 - CAM.t / CAM_FADE, (CAM.t - (end - 0.18)) / 0.18);
+}
+// 장면 위에 그리는 것: 위아래 검은 띠, 쏜 사람 이름, 아래 띠의 한 줄
+function drawCamOver(cx) {
+  const bar = Math.max(30, Math.round(VH * 0.085)), tf = CAM.t - CAM.te, fs = clamp(bar * 0.4, 13, 17), INK = 'rgba(232,228,218,.95)', death = CAM.kind === 'death';
+  // 공용 저작권 표시(© 깨비샘)가 아래 띠 자리에 와 있으면(휴대폰) 글을 그 위로 올리고 띠를 그만큼 키움. 자리는 가끔만 다시 잼
+  if (CAM.liftN-- <= 0) { CAM.liftN = 20; const kc = $('kcredit'), r = kc ? kc.getBoundingClientRect() : null; CAM.lift = r && r.width > 0 && r.bottom > VH - bar && r.top < VH ? VH - r.top + 1 : 0; }
+  const lift = CAM.lift, barB = lift ? Math.max(bar, Math.round(lift + fs + 12)) : bar, y = VH - lift - (barB - lift) / 2 + 1;
+  og.fillStyle = '#040506'; og.fillRect(0, 0, VW, bar); og.fillRect(0, VH - barB, VW, barB);
+  og.textBaseline = 'middle';
+  const sh = CAM.sh;                                   // 쏜 사람 머리 위의 이름 (총알이 떠나면 사라짐)
+  if (death && sh && sh.show && !sh.dead && tf < 0.35 && toScreen(sh.WJ[6], sh.WJ[7] + 0.36, sh.WJ[8], scr) && scr.y > bar + 12) {
+    og.globalAlpha = clamp((0.35 - tf) / 0.2, 0, 1); og.textAlign = 'center'; og.font = '17px "Do Hyeon", sans-serif';
+    og.fillStyle = 'rgba(16,18,20,.7)'; og.fillText(CAM.name, scr.x + 1, scr.y + 1); og.fillStyle = INK; og.fillText(CAM.name, scr.x, scr.y); og.globalAlpha = 1;
+  }
+  // 아래 띠: 이름 · 맞은 곳 · 거리. 쓰러졌을 때는 다시 일어나기까지 남은 시간도 (숫자 자리는 늘 같은 너비로 잡아 글이 흔들리지 않게)
+  const cap = CAM.name + ' · ' + ZONE_KO[CAM.zone] + ' · ' + CAM.dist + 'm', left = death ? Math.ceil(5 - P.deadT) : 0;
+  const f1 = fs + 'px "Do Hyeon", sans-serif', f2 = '600 ' + Math.round(fs * 1.3) + 'px Fredoka, sans-serif', gap = fs * 0.9;
+  og.font = f1; const w = og.measureText(cap).width; og.font = f2; const wn = death ? og.measureText('0').width + gap : 0, x = cx - (w + wn) / 2;
+  og.textAlign = 'left'; og.font = f1; og.fillStyle = INK; og.fillText(cap, x, y);
+  if (left > 0) { og.font = f2; og.fillStyle = '#d6b25e'; og.fillText(String(left), x + w + gap, y); }
+  if (!death && CAM.hint) { og.font = Math.round(fs * 0.8) + 'px "Do Hyeon", sans-serif'; og.fillStyle = 'rgba(232,228,218,.5)'; og.textAlign = 'right'; og.fillText(TOUCH ? '터치: 넘기기' : '클릭: 넘기기', VW - 16, y); }
+}
+// 내가 쓰러졌을 때: 그 총알의 출발점(피해 알림에 실려 옴)으로 쏜 기록을 찾아 장면을 시작
+function startDeathCam(m) {
+  const o = P.lastO, r = RP.get(m.by); if (!o) return false;
+  let q = null; if (r) for (const s of r.shots) if (Math.hypot(s.o[0] - o[0], s.o[1] - o[1], s.o[2] - o[2]) < 0.08) q = s;
+  Object.assign(SELF, { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, st: P.stance, stFrom: P.stance, stK: 1, dead: false, deadK: 0, speed: 0, mv: 0, hold: false,
+    col: NET.room.mode === 'team' ? UNI[myTeam() === 1 ? 1 : 0] : UNI[(NET.you.charCodeAt(0) + NET.you.charCodeAt(1)) % 3] });
+  const hit = zonePoint(SELF, m.z);
+  let init;
+  if (q) init = [q.o[0], q.o[1], q.o[2], q.d[0] * V0, q.d[1] * V0, q.d[2] * V0, q.wx, q.wz];
+  else { const L = Math.hypot(hit[0] - o[0], hit[1] - o[1], hit[2] - o[2]) || 1; init = [o[0], o[1], o[2], (hit[0] - o[0]) / L * V0, (hit[1] - o[1]) / L * V0, (hit[2] - o[2]) / L * V0, 0, 0]; }      // 쏜 기록이 없으면 곧은 길로
+  return camStart('death', init, hit, SELF, r ? r.av : null, m.z, pname(m.by), m.dist, CAM_WAIT);
+}
+// 내가 멀리서 쓰러뜨렸을 때: 그 총알의 길을 따라가는 장면. 시작했으면 true
+function startShotCam(m, r) {
+  if (m.dist < CAM_MIN || !P.alive || S.paused || !r) return false;
+  let h = null; for (const q of myHits) if (q.id === m.id && S.t - q.at < 4) h = q;
+  if (!h) return false;
+  const av = r.av;
+  if (!camStart('shot', h.i, [av.x + h.rx, av.y + h.ry, av.z + h.rz], av, null, m.z, pname(m.id), m.dist, 0)) return false;
+  av.hold = true; stopHold(); setRange(false);          // 총알이 닿을 때까지 상대는 서 있는 모습으로 둠
+  for (const f of puffs) if (Math.hypot(f.m.position.x - CAM.hit[0], f.m.position.y - CAM.hit[1], f.m.position.z - CAM.hit[2]) < 4) f.t = f.life;       // 실제로 맞았을 때 인 먼지는 지움 (장면 속 총알이 닿을 때 다시 임)
+  return true;
+}
+
+// =====================================================================
 //  대전 방: 서버와 주고받기
 // =====================================================================
 const NET = { ws: null, code: '', you: '', room: null, off: 0, rtt: 1e9, want: false, create: false, tries: 0, sendT: 0, keepT: 0, last: '', joined: false, heard: 0, pingAt: 0, tickAt: 0, resume: false };
@@ -1915,7 +2173,7 @@ function leaveRoom() {
   NET.room = null; NET.joined = false; RP.clear(); AV = RANGE.targets;
   S.mode = 'menu'; S.playing = false; S.paused = false; P.alive = true;
   for (const id of ['lobbyScreen', 'resultScreen', 'pauseScreen', 'dead', 'score', 'hud']) $(id).classList.add('hidden');
-  $('feed').innerHTML = ''; showTouch(false); setScope(false);
+  $('feed').innerHTML = ''; showTouch(false); setScope(false); camEnd();
   if (document.pointerLockElement) document.exitPointerLock();
   useWorld('range'); P.x = 0; P.y = 0; P.z = 0.4; P.yaw = 0; P.pitch = 0; P.stance = 0; drawStance();
   $('startScreen').classList.remove('hidden'); $('fade').classList.add('off'); KBGM.calm();
@@ -1925,7 +2183,7 @@ function onMsg(m) {
   switch (m.t) {
     case 'welcome':
       NET.you = m.you; NET.joined = true; NET.tries = 0; try { sessionStorage.setItem('sniper-pid-' + NET.code, m.you); } catch (e) {}
-      if (S.mode !== 'room') { S.mode = 'room'; AV = []; useWorld('map'); $('startScreen').classList.add('hidden'); actx(); SND.windStart(); setTimeout(() => $('fade').classList.add('off'), 60); }
+      if (S.mode !== 'room') { S.mode = 'room'; AV = [SELF]; useWorld('map'); camWarm(); $('startScreen').classList.add('hidden'); actx(); SND.windStart(); setTimeout(() => $('fade').classList.add('off'), 60); }
       break;
     case 'err':
       if (m.why === 'taken' && NET.create && NET.tries++ < 6) { NET.code = String(1000 + Math.floor(Math.random() * 9000)); const w = NET.ws; NET.ws = null; try { w.close(); } catch (e) {} connect(); }
@@ -1948,7 +2206,8 @@ function onMsg(m) {
     case 'fire': {
       const r = RP.get(m.id), o = m.o; if (!r) break;
       remoteShot(o, m.d); r.prot = 0; r.fireT = 0; r.hq = null;
-      const dx = o[0] - camera.position.x, dz = o[2] - camera.position.z, dist = Math.hypot(dx, o[1] - camera.position.y, dz);
+      r.shots.push({ o, d: m.d, wx: wind.x, wz: wind.z }); if (r.shots.length > 3) r.shots.shift();       // 내가 이 총알에 쓰러지면 날아온 길을 다시 보여 줌
+      const dx = o[0] - P.x, dz = o[2] - P.z, dist = Math.hypot(dx, o[1] - P.y - P.eye, dz);                      // 내 귀 기준 (다시 보기 화면의 카메라 자리가 아님)
       const side = (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / (Math.hypot(dx, dz) || 1);                   // 내가 보는 쪽 기준으로 오른쪽이면 +
       SND.shotFar(dist, side * 0.85);
       puff(v3.set(o[0] + m.d[0] * 0.9, o[1] + m.d[1] * 0.9, o[2] + m.d[2] * 0.9), 0.22, 0xd9d6cf);
@@ -1958,6 +2217,7 @@ function onMsg(m) {
     }
     case 'dmg':
       if (m.id === NET.you) {
+        P.lastO = m.o; if (CAM.kind === 'shot') camEnd();                 // 맞았으면 다시 보기 화면을 바로 거둠
         P.hp = m.hp; hudDirty = true; SND.hurt(); fx.hurt = 1; fx.hurtDir = Math.atan2(m.o[0] - P.x, -(m.o[2] - P.z)); W.recoil = Math.max(W.recoil, 0.7); W.kickYaw = (Math.random() - 0.5) * 0.05;
       } else if (m.by === NET.you) {
         fx.mark = 0.35; SND.mark(false);
@@ -1974,12 +2234,12 @@ function onRoom(m) {
   wind.seed = m.seed;
   // 사람 목록 맞추기
   const ids = new Set(m.players.map(p => p.id));
-  for (const [id, r] of RP) if (!ids.has(id)) { RP.delete(id); const i = AV.indexOf(r.av); if (i >= 0) AV.splice(i, 1); }
+  for (const [id, r] of RP) if (!ids.has(id)) { RP.delete(id); const i = AV.indexOf(r.av); if (i >= 0) AV.splice(i, 1); if (CAM.av === r.av) camEnd(); }
   const team = m.mode === 'team', mt = myTeam();
   for (const p of m.players) {
     if (p.id === NET.you) continue;
     let r = RP.get(p.id);
-    if (!r) { r = { av: makeAvatar(1), buf: [], prot: 0, fl: 0, fireT: -1, hq: null, ht: 0, hi: 0 }; r.av.id = p.id; r.av.show = false; r.av.hit = false; RP.set(p.id, r); AV.push(r.av); }
+    if (!r) { r = { av: makeAvatar(1), buf: [], prot: 0, fl: 0, fireT: -1, hq: null, ht: 0, hi: 0, shots: [] }; r.av.id = p.id; r.av.show = false; r.av.hit = false; RP.set(p.id, r); AV.push(r.av); }
     r.av.name = p.name; r.av.team = p.team;
     r.av.col = team ? UNI[p.team === 1 ? 1 : 0] : UNI[(p.id.charCodeAt(0) + p.id.charCodeAt(1)) % 3];
     if (m.phase !== 'play' || p.away) { r.av.show = false; r.av.hit = false; }            // 연결이 끊긴 사람은 맵에서 빠짐
@@ -1993,6 +2253,7 @@ function onRoom(m) {
 }
 function phaseChanged(m, prev) {
   const play = m.phase === 'play';
+  camEnd(); myHits.length = 0;
   $('lobbyScreen').classList.toggle('hidden', m.phase !== 'lobby');
   $('resultScreen').classList.toggle('hidden', m.phase !== 'end');
   $('hud').classList.toggle('hidden', !play); for (const el of document.querySelectorAll('.rg')) el.classList.add('hidden'); for (const el of document.querySelectorAll('.rm')) el.classList.remove('hidden');
@@ -2003,12 +2264,13 @@ function phaseChanged(m, prev) {
     S.playing = false; S.paused = false; P.alive = true; setScope(false); stopHold();
     for (const id of ['dead', 'pauseScreen', 'score', 'dope']) $(id).classList.add('hidden'); $('report').classList.remove('on');
     showTouch(false); if (document.pointerLockElement) document.exitPointerLock(); KBGM.calm();
-    for (const r of RP.values()) { r.av.show = false; r.av.hit = false; r.buf.length = 0; }
+    for (const r of RP.values()) { r.av.show = false; r.av.hit = false; r.buf.length = 0; r.shots.length = 0; }
     if (m.phase === 'end') drawResult();
   }
 }
 function onSpawn(m) {
   if (m.id === NET.you) {
+    camEnd(true);
     P.x = m.x; P.z = m.z; P.y = world.hf.at(m.x, m.z); P.vy = 0; P.ground = true; P.yaw = m.yaw; P.pitch = 0; P.stance = 0; P.eye = STANCE[0].eye; view.y = P.y + P.eye;
     P.hp = 100; P.alive = true; P.deadT = 0; P.prot = serverNow() + 3000; P.exert = 0; drawStance();
     Object.assign(W, { ammo: MAG, bolt: 0, reload: 0, ads: 0, recoil: 0, breath: 1, holding: false, held: false, gasp: 0, cyc: false, cue: 0, rfk: 0, rq: false }); setScope(false); setRange(false);
@@ -2017,7 +2279,8 @@ function onSpawn(m) {
     return;
   }
   const r = RP.get(m.id); if (!r) return;
-  const av = r.av; av.x = m.x; av.z = m.z; av.y = world.hf.at(m.x, m.z); av.yaw = m.yaw; av.pitch = 0; av.st = av.stFrom = 0; av.stK = 1; av.dead = false; av.deadK = 0; av.speed = 0; av.mv = 0;
+  if (CAM.av === r.av) camEnd();
+  const av = r.av; av.hold = false; av.x = m.x; av.z = m.z; av.y = world.hf.at(m.x, m.z); av.yaw = m.yaw; av.pitch = 0; av.st = av.stFrom = 0; av.stK = 1; av.dead = false; av.deadK = 0; av.speed = 0; av.mv = 0;
   av.show = true; av.hit = r.foe; r.buf.length = 0; r.prot = serverNow() + 3000;
 }
 function onKill(m) {
@@ -2029,9 +2292,10 @@ function onKill(m) {
   if (isMe) {
     P.alive = false; P.deadT = 0; P.hp = 0; setScope(false); stopHold(); hudDirty = true;
     $('deadBy').textContent = pname(m.by) + ' · ' + ZONE_KO[m.z] + ' · ' + m.dist + 'm'; $('dead').classList.remove('hidden'); $('dope').classList.add('hidden');
+    startDeathCam(m);                                  // 조금 뒤에 쏜 사람의 자리에서 총알을 따라오는 장면으로 바뀜
   } else {
     const r = RP.get(m.id); if (r) { r.av.dead = true; r.av.deadK = 0; r.av.hit = false; }
-    if (mine) { fx.kill = 0.9; fx.mark = 0.5; SND.mark(true); toast(pname(m.id) + ' 쓰러뜨림', m.dist + 'm', true); }
+    if (mine && !startShotCam(m, r)) { fx.kill = 0.9; fx.mark = 0.5; SND.mark(true); toast(pname(m.id) + ' 쓰러뜨림', m.dist + 'm', true); }       // 멀리서 쓰러뜨렸으면 총알을 따라가는 장면이 대신함
   }
 }
 // 다른 사람의 자리: 서버 시각보다 조금(0.15초) 늦게, 받은 스냅샷 사이를 이어서 그림
@@ -2141,6 +2405,11 @@ addEventListener('keydown', e => {
     if (inPlay()) { drawScore(); $('score').classList.remove('hidden'); } else if (S.mode === 'range' && canAct()) toggleDope();
     return;
   }
+  if (CAM.on && CAM.kind === 'shot') {                                       // 내 명중을 다시 보는 중: Space·Enter 로 넘김. 이동 키는 눌린 것만 적어 두어 장면이 끝나면 바로 움직임
+    if (e.repeat) return;
+    if (k === 'Space' || k === 'Enter') { e.preventDefault(); camSkip(); } else keys[k] = true;
+    return;
+  }
   if (!canAct() || e.repeat) return;
   keys[k] = true;
   if (k === 'KeyC') setStance(P.stance === 1 ? 0 : 1);
@@ -2161,6 +2430,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('mousedown', e => {
   if (TOUCH || !S.playing || S.paused) return;
   if (!locked() && !LOCAL_NOLOCK) { lockMouse(); return; }
+  if (camSkip()) return;                                                     // 다시 보기 화면: 어느 단추든 누르면 넘김
   if (e.button === 0) fire();
   else if (e.button === 2) setScope(!W.scoped);
 });
@@ -2206,7 +2476,7 @@ const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x =
 $('joy').addEventListener('pointerup', joyEnd); $('joy').addEventListener('pointercancel', joyEnd);
 function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const L = Math.hypot(dx, dy), R = 46; if (L > R) { dx *= R / L; dy *= R / L; } joy.x = dx / R; joy.y = dy / R; $('knob').style.transform = `translate(${dx}px,${dy}px)`; }
 const look = { id: null, x: 0, y: 0 };
-canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || look.id !== null || !S.playing) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (er) {} });
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; if (camSkip()) return; if (look.id !== null || !S.playing) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (er) {} });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return;
   if (canAct()) { const s = 0.00046 * S.sens * Math.tan(view.fov * Math.PI / 360) / Math.tan(BASE_FOV * Math.PI / 360);
@@ -2342,6 +2612,10 @@ function drawRange(cx, cy, ra) {
 }
 function drawOver() {
   og.setTransform(DPR, 0, 0, DPR, 0, 0); og.clearRect(0, 0, VW, VH);
+  if (camShowing()) drawCamOver(VW / 2); else drawView();
+  const a = camFade(); if (a > 0) { og.globalAlpha = 1; og.fillStyle = `rgba(4,5,6,${Math.min(1, a)})`; og.fillRect(0, 0, VW, VH); }      // 다시 보기 화면으로 바뀔 때와 돌아올 때
+}
+function drawView() {
   const cx = VW / 2, cy = VH / 2, play = inPlay(), cTop = hudBot + (TOUCH ? 16 : 18);
   if (play && P.alive) drawWorldMarks();
   const a = P.alive ? clamp((W.ads - 0.8) / 0.2, 0, 1) : 0;            // 조준경 화면이 나타나는 정도
@@ -2414,10 +2688,11 @@ function drawOver() {
 const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), 0.1);                         // 화면이 느린 기기에서도 시간은 똑같이 흐르게 (1초에 10장까지)
+  const dt = Math.min(clock.getDelta(), 0.1) * DBG.ts;                // 화면이 느린 기기에서도 시간은 똑같이 흐르게 (1초에 10장까지)
   const room = S.mode === 'room', play = room ? inPlay() : S.playing;
   const act = canAct(), sim = play && (room || !S.paused);            // act: 내가 움직일 수 있음, sim: 세상이 흘러감 (대전은 멈추지 않음)
   S.t += dt;
+  camTick(dt, play);
   windAt(windTime(), wind); if (DBG.wind) { wind.x = DBG.wind.x; wind.z = DBG.wind.z; wind.sp = Math.hypot(wind.x, wind.z); wind.dir = Math.atan2(-wind.z, wind.x); }
   if (room && NET.ws) sendMe(dt);
   if ((W.rf || W.rfQ) && !act) setRange(false);                        // 멈춤·쓰러짐·경기 끝: 거리 측정기를 내림
@@ -2520,6 +2795,8 @@ function frame() {
   let fov = BASE_FOV, near = 0.05;
   if (room && (!play || (!P.alive && P.deadT > 5.6))) {                // 대기실·결과·합류 대기: 맵을 내려다보며 천천히 돎
     const a = S.t * 0.04 + 0.6; camera.position.set(Math.cos(a) * 185, 78, Math.sin(a) * 185); camera.lookAt(0, 2, 0); near = 1;
+  } else if (camShowing()) {                                         // 다시 보기 화면: 총알을 따라감
+    camStep(dt); fov = CAM.fov;
   } else if (room && !P.alive) {                                      // 쓰러짐: 그 자리에 누워 올려다봄
     const k = smooth(clamp(P.deadT / 0.7, 0, 1));
     view.y = lerp(view.y, P.y + 0.28, Math.min(1, dt * 6)); camera.position.set(P.x, view.y, P.z);
@@ -2554,7 +2831,7 @@ function frame() {
     gunParts.mag.position.y = -0.085 - mg * 0.14; gunParts.mag.visible = mg < 0.97;
     gunParts.flash.visible = W.flash > 0 && W.ads < 0.9; if (gunParts.flash.visible) { gunParts.flash.rotation.z = Math.random() * 6; gunParts.flash.scale.setScalar(0.7 + Math.random() * 0.6); }
   }
-  gun.visible = W.ads < 0.97 && W.rfk < 0.6 && S.mode !== 'menu' && (!room || (play && P.alive));
+  gun.visible = W.ads < 0.97 && W.rfk < 0.6 && S.mode !== 'menu' && (!room || (play && P.alive)) && !camShowing();
   if (DBG.cam) { camera.position.set(DBG.cam[0], DBG.cam[1], DBG.cam[2]); camera.lookAt(DBG.cam[3], DBG.cam[4], DBG.cam[5]); gun.visible = false; }      // 자동 시험용: 카메라를 원하는 곳에
   view.fov = fov;
   if (Math.abs(camera.fov - fov) > 0.001 || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
@@ -2591,7 +2868,7 @@ buildRange(); AV = RANGE.targets; useWorld('range');
 paintBoards();
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off')));
-if (LOCAL) window.__snp = { DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld };
+if (LOCAL) window.__snp = { DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
