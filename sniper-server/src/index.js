@@ -109,7 +109,7 @@ export class SniperRoom {
         const a = m.a;
         if (!me.alive || !Array.isArray(a) || a.length < 7) return;
         me.x = num(a[0], 400); me.y = num(a[1], 200); me.z = num(a[2], 400); me.yaw = num(a[3], 100); me.pitch = num(a[4], 2);
-        me.st = Math.max(0, Math.min(2, a[5] | 0)); me.fl = (a[6] | 0) & 7; me.moved = true;
+        me.st = Math.max(0, Math.min(2, a[5] | 0)); me.fl = (a[6] | 0) & 31; me.moved = true;      // 상태: 조준 1, 재장전 2, 노리쇠 4, 왼쪽으로 기욺 8, 오른쪽 16
         break;
       }
       case 'fire': {                             // 한 발 쐈음: 출발점 o, 방향 d
