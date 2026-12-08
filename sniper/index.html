@@ -1070,7 +1070,7 @@ const MAG = 5, BOLT_T = 1.3, RELOAD_T = 3.0, ADS_T = 0.17;
 const STANCE = [ { eye: 1.62, sway: 1.0, speed: 3.2, h: 1.8 }, { eye: 1.15, sway: 0.5, speed: 1.5, h: 1.25 }, { eye: 0.30, sway: 0.18, speed: 0.55, h: 0.5 } ];
 const RUN_K = 1.6;                         // 달리기 배수 (서 있을 때만)
 const SWAY = 0.002;                        // 서서 쏠 때 흔들림(라디안, 2눈금)
-const HOLD_T = 5.0;                        // 숨을 참을 수 있는 시간(초)
+const HOLD_T = 8.0;                        // 숨을 참을 수 있는 시간(초)
 const GASP_T = 1.2;                        // 숨을 다 쓴 뒤 숨이 차서 크게 흔들리는 시간(초)
 const SPREAD = 0.00007;                    // 총 자체의 탄 퍼짐(라디안)
 const BODY_R = 0.35;                       // 몸 굵기(충돌)
@@ -1869,7 +1869,7 @@ const stats = { shots: 0, hits: 0, head: 0, far: 0 };
 const keys = {};
 const DBG = { still: false, wind: null, cam: null, ts: 1 };      // 자동 시험용: 흔들림·퍼짐 끄기, 바람 고정, 카메라 자리, 시간 빠르기
 const view = { swayX: 0, swayY: 0, amp: SWAY, fov: BASE_FOV, y: 1.62 };
-const fx = { mark: 0, kill: 0, hurt: 0, hurtDir: 0, shots: [] };       // 화면 효과: 맞혔다는 표시, 맞은 방향, 나침반의 총소리 자리
+const fx = { mark: 0, kill: 0, hurt: 0, hurtDir: 0, hit: 0, shots: [] };       // hit: 맞은 순간의 충격(1에서 0.6초 동안 줄어듦)       // 화면 효과: 맞혔다는 표시, 맞은 방향, 나침반의 총소리 자리
 
 // ----- 바람: 시간에 따라 정해진 대로 천천히 바뀜 (대전에서는 서버가 준 씨앗으로 모두 같은 바람) -----
 const wind = { x: 0, z: 0, sp: 0, dir: 0, seed: [Math.random() * 100, Math.random() * 100, Math.random() * 6.28] };
@@ -2453,7 +2453,7 @@ function onMsg(m) {
     case 'dmg':
       if (m.id === NET.you) {
         P.lastO = m.o; if (CAM.kind === 'shot') camEnd();                 // 맞았으면 다시 보기 화면을 바로 거둠
-        P.hp = m.hp; hudDirty = true; SND.hurt(); fx.hurt = 1; fx.hurtDir = Math.atan2(m.o[0] - P.x, -(m.o[2] - P.z)); W.recoil = Math.max(W.recoil, 0.7); W.kickYaw = (Math.random() - 0.5) * 0.05;
+        P.hp = m.hp; hudDirty = true; SND.hurt(); fx.hurt = 1; fx.hit = 1; fx.hurtDir = Math.atan2(m.o[0] - P.x, -(m.o[2] - P.z)); W.recoil = Math.max(W.recoil, 0.7); W.kickYaw = (Math.random() - 0.5) * 0.05;
       } else if (m.by === NET.you) {
         fx.mark = 0.35; SND.mark(false);
         if (m.hp > 0) toast(ZONE_KO[m.z] + ' 명중', m.dist + 'm');
@@ -2890,7 +2890,7 @@ function botHit(av, zone, far) {
 // 적의 총알이 나를 맞힘
 function botHitMe(zone, b) {
   P.hp = Math.max(0, P.hp - Math.round(DMG[zone] * 0.55)); hudDirty = true;      // 이야기에서는 한 발에 쓰러지지 않음 (가슴·머리 55)
-  SND.hurt(); fx.hurt = 1; fx.hurtDir = Math.atan2(b.ox - P.x, -(b.oz - P.z)); W.recoil = Math.max(W.recoil, 0.7); W.kickYaw = (Math.random() - 0.5) * 0.05;
+  SND.hurt(); fx.hurt = 1; fx.hit = 1; fx.hurtDir = Math.atan2(b.ox - P.x, -(b.oz - P.z)); W.recoil = Math.max(W.recoil, 0.7); W.kickYaw = (Math.random() - 0.5) * 0.05;
   if (P.hp <= 0 && !STORY.over) { P.alive = false; P.deadT = 0; setScope(false); setRange(false); stopHold(); STORY.win = false; STORY.why = '쓰러졌다'; STORY.over = 0.001; }
 }
 function pbSync() { PB.x = P.x; PB.y = P.y; PB.z = P.z; PB.yaw = P.yaw; PB.J.set(POSE[STANCE_POSE[P.stance]]); if (P.leanX) leanJ(PB.J, P.leanX); }
@@ -3049,7 +3049,7 @@ function clearNear(fov) {
 // =====================================================================
 //  표시
 // =====================================================================
-let hpSat = 1, hpLag = 100, hpLagT = 0;      // 체력 막대: 화면 색 바램 정도, 늦게 따라 줄어드는 몫
+let hpBlur = 0, hpSat = 1, hpLag = 100, hpLagT = 0;      // 체력 막대: 화면 색 바램 정도, 늦게 따라 줄어드는 몫
 let toastT = 0, hudDirty = true, windDrawT = 0, hudT = 0, hudBot = 44;        // hudBot: 위쪽 알림 칸이 끝나는 높이 (나침반을 그 아래에 둠)
 function toast(a, b, strong) { const el = $('toast'); el.textContent = b ? a + '  ' + b : a; el.style.color = strong ? '#d6b25e' : '#e8e4da'; el.classList.add('on'); toastT = 1.9; }
 function drawHud() {
@@ -3215,7 +3215,9 @@ function drawView() {
   const hpOn = S.mode === 'room' || (S.story && S.story.map);
   const low = P.alive && hpOn ? clamp((75 - P.hp) / 75, 0, 1) * 0.42 : 0, hv = Math.max(fx.hurt * 0.6, low);      // 다칠수록 가장자리가 짙게 붉어짐
   const sat = P.alive && hpOn ? 1 - clamp((75 - P.hp) / 75, 0, 1) * 0.65 : 1, satR = Math.round(sat * 20) / 20;       // 다칠수록 화면 색이 바램
-  if (satR !== hpSat) { hpSat = satR; canvas.style.filter = satR < 1 ? `saturate(${satR})` : ''; }
+  const hk = P.alive ? fx.hit * fx.hit : 0, blurR = Math.round(hk * 3.5 * 4) / 4;           // 맞은 순간: 잠깐 흐려짐
+  if (satR !== hpSat || blurR !== hpBlur) { hpSat = satR; hpBlur = blurR; canvas.style.filter = (satR < 1 ? `saturate(${satR}) ` : '') + (blurR > 0 ? `blur(${blurR}px)` : ''); }
+  if (hk > 0) { og.fillStyle = `rgba(170,24,16,${hk * 0.32})`; og.fillRect(0, 0, VW, VH); }      // 맞은 순간: 화면 전체가 붉게 번쩍
   if (hpOn && P.alive) {                                // 아래 가운데 체력 막대: 방금 잃은 만큼은 밝게 남았다가 줄어듦
     const w = Math.min(240, VW * 0.3), x = cx - w / 2, y = VH - (TOUCH ? 18 : 30), f = clamp(P.hp / 100, 0, 1), g = clamp(hpLag / 100, 0, 1);
     og.fillStyle = 'rgba(18,21,24,.5)'; og.fillRect(x - 2, y - 2, w + 4, 10);
@@ -3323,7 +3325,7 @@ function frame() {
     bAcc += dt;
     while (bAcc >= BH) { bAcc -= BH; stepBullets(); }
     for (let i = bullets.length - 1; i >= 0; i--) if (bullets[i].done) bullets.splice(i, 1);
-    if (fx.mark > 0) fx.mark -= dt; if (fx.kill > 0) fx.kill -= dt; if (fx.hurt > 0) fx.hurt -= dt / 2.2;
+    if (fx.mark > 0) fx.mark -= dt; if (fx.kill > 0) fx.kill -= dt; if (fx.hurt > 0) fx.hurt -= dt / 2.2; if (fx.hit > 0) fx.hit = Math.max(0, fx.hit - dt / 0.6);
     if (P.hp >= hpLag) { hpLag = P.hp; hpLagT = 0.6; } else if ((hpLagT -= dt) <= 0) hpLag = Math.max(P.hp, hpLag - dt * 60);
     for (let i = fx.shots.length - 1; i >= 0; i--) { const s = fx.shots[i]; if (s.wait > 0) s.wait -= dt; s.t -= dt; if (s.t <= 0) fx.shots.splice(i, 1); }
     if (room) {
@@ -3375,7 +3377,8 @@ function frame() {
     const ty = P.y + P.eye; view.y = Math.abs(ty - view.y) > 0.7 ? ty : lerp(view.y, ty, Math.min(1, dt * 16));       // 계단에서 눈높이가 툭툭 끊기지 않게
     camera.position.set(P.x + Math.cos(P.yaw) * P.leanX, view.y - leanDrop(P.leanX), P.z - Math.sin(P.yaw) * P.leanX);
     camera.rotation.y = P.yaw + view.swayX + rk * W.kickYaw + bk2 * 0.0035 * W.ads;
-    camera.rotation.x = P.pitch + view.swayY + rk * lerp(0.05, 0.028, W.ads) + bk * 0.005 * W.ads;      // 노리쇠를 당기는 동안 조준이 살짝 흐트러짐
+    camera.rotation.x = P.pitch + view.swayY + rk * lerp(0.05, 0.028, W.ads) + bk * 0.005 * W.ads;
+    if (fx.hit > 0) { const q = fx.hit * fx.hit * 0.03 * Math.tan(view.fov * Math.PI / 360) / Math.tan(BASE_FOV * Math.PI / 360); camera.rotation.x += Math.sin(S.t * 61) * q; camera.rotation.y += Math.sin(S.t * 47 + 1) * q; }      // 맞은 순간: 시야가 흔들림 (조준경으로 보면 그만큼 덜)      // 노리쇠를 당기는 동안 조준이 살짝 흐트러짐
     camera.rotation.z = bk * 0.012 * W.ads - P.leanX / LEAN_X * 0.07;      // 기울이면 시야도 살짝 기욺
     fov = lerp(BASE_FOV, zoomFov(W.zoom * (W.holding ? 1.04 : 1)), smooth(clamp((W.ads - 0.55) / 0.45, 0, 1)));
     if (W.rfk > 0) fov = lerp(fov, zoomFov(RF_ZOOM), smooth(clamp((W.rfk - 0.45) / 0.55, 0, 1)));      // 거리 측정기를 눈에 댐
