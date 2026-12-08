@@ -159,6 +159,8 @@
   #tLeanL{left:24px}
   #tLeanR{left:96px}
   #tLeanR svg{transform:scaleX(-1)}
+  .cred{margin-top:10px;font-size:11px;color:rgba(232,228,218,.42);text-align:center;line-height:1.5}
+  .cred a{color:inherit}
   #tView{left:24px;bottom:228px;width:48px;height:48px}
   #joy{position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:rgba(18,21,24,.3);border:2px solid rgba(232,228,218,.42);z-index:13;touch-action:none}
   #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(232,228,218,.5)}
@@ -308,6 +310,7 @@
       <b>V</b><span>1인칭 · 3인칭</span>
       <b>R · T · Tab</b><span>재장전 · 조준표 · 점수판</span>
     </div>
+    <div class="cred">병사 모델: <a href="https://sketchfab.com/3d-models/ww2-us-army-ranger-dcbe89cd5de243af8e4677b769a831c6" target="_blank" rel="noopener">WW2 US Army Ranger</a> · Tactical_Gamer · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (색 바꿈)</div>
   </div>
 </div>
 
@@ -1793,8 +1796,8 @@ function soldierMat(tex, U) {
     sh.uniforms.uTeam = { value: new THREE.Vector3(t.r, t.g, t.b) };
     sh.fragmentShader = 'uniform vec3 uTeam;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 c = diffuseColor.rgb; float skin = smoothstep(0.05, 0.16, c.r - c.b) * smoothstep(0.02, 0.1, c.r - c.g);
-        float l = dot(c, vec3(0.3, 0.55, 0.15)); vec3 dyed = uTeam * (l / max(0.05, dot(uTeam, vec3(0.3, 0.55, 0.15))));
-        diffuseColor.rgb = mix(mix(c, dyed, 0.55), c, skin); }`);
+        float l = dot(c, vec3(0.3, 0.55, 0.15)); vec3 dyed = uTeam * clamp(l / max(0.05, dot(uTeam, vec3(0.3, 0.55, 0.15))), 0.0, 2.0) * 1.45;
+        diffuseColor.rgb = mix(mix(c, dyed, 0.65), c, skin); }`);
   };
   m.customProgramCacheKey = () => 'sol' + t.getHexString();
   return m;
