@@ -155,6 +155,10 @@
   #tZout{right:74px;bottom:176px;width:46px;height:46px;font-size:22px}
   #tZero{right:128px;bottom:170px;width:46px;height:46px;font-size:14px}
   #tRange{right:184px;bottom:100px;width:50px;height:50px}
+  #tLeanL,#tLeanR{bottom:162px;width:48px;height:48px}
+  #tLeanL{left:24px}
+  #tLeanR{left:96px}
+  #tLeanR svg{transform:scaleX(-1)}
   #joy{position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:rgba(18,21,24,.3);border:2px solid rgba(232,228,218,.42);z-index:13;touch-action:none}
   #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(232,228,218,.5)}
 
@@ -276,6 +280,8 @@
 <button class="tb hidden num" id="tZin" aria-label="확대">+</button>
 <button class="tb hidden num" id="tZout" aria-label="축소">&minus;</button>
 <button class="tb hidden num" id="tZero" aria-label="영점 거리">100</button>
+<button class="tb hidden" id="tLeanL" aria-label="왼쪽으로 기울이기"><svg viewBox="0 0 24 24"><circle cx="9" cy="5.5" r="2.4"/><path d="M10.2 9.2 14 21M11 12.5l5 1.5M4.5 15l-2-2.5 2-2.5"/></svg></button>
+<button class="tb hidden" id="tLeanR" aria-label="오른쪽으로 기울이기"><svg viewBox="0 0 24 24"><circle cx="9" cy="5.5" r="2.4"/><path d="M10.2 9.2 14 21M11 12.5l5 1.5M4.5 15l-2-2.5 2-2.5"/></svg></button>
 <button class="tb hidden" id="tRange" aria-label="거리 측정기"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="15" r="4"/><circle cx="17.5" cy="15" r="4"/><path d="M4.4 11.6 6.6 5h2.3l1.3 6.4M19.6 11.6 17.4 5h-2.3l-1.3 6.4M10.4 14.2h3.2"/></svg></button>
 
 <!-- 시작 화면 -->
@@ -295,7 +301,8 @@
       <b>Shift</b><span>숨 참기 · 달리기</span>
       <b>W A S D · Space</b><span>이동 · 뛰기</span>
       <b>C · Z</b><span>앉기 · 엎드리기</span>
-      <b>Q · E · F</b><span>영점 거리 · 거리 측정기</span>
+      <b>Q · E</b><span>몸 기울이기</span>
+      <b>1 · 2 · F</b><span>영점 거리 · 거리 측정기</span>
       <b>R · T · Tab</b><span>재장전 · 조준표 · 점수판</span>
     </div>
   </div>
@@ -593,6 +600,14 @@ const POSE = {
   dead: P_([0, .12, 1.0, 0, .14, .48, 0, .12, .25, .2, .13, .5, .42, .08, .62, .55, .06, .85, -.2, .13, .5, -.45, .08, .5, -.6, .06, .3, .1, .11, 1.02, .16, .1, 1.46, .22, .08, 1.9, -.1, .11, 1.02, -.2, .16, 1.42, -.14, .08, 1.86]),
 };
 const STANCE_POSE = ['stand', 'crouch', 'prone'];
+// 몸 기울이기: 골반을 축으로 윗몸(가슴·머리·팔)을 옆으로 눕힘. off: 머리가 옆으로 가는 거리(m, 오른쪽 +)
+let leanShown = 0;
+const LEAN_X = 0.36, LEAN_T = 0.2, _lean = { t: 0, obj: null };
+function leanJ(J, off) {
+  const hx = J[0], hy = J[1], a = Math.asin(clamp(off / Math.max(0.3, J[7] - hy), -0.9, 0.9)), ca = Math.cos(a), sa = Math.sin(a);
+  for (let i = 3; i < 27; i += 3) { const x = J[i] - hx, y = J[i + 1] - hy; J[i] = hx + x * ca + y * sa; J[i + 1] = hy - x * sa + y * ca; }
+}
+function leanDrop(off) { const a = Math.asin(clamp(off / 0.7, -0.9, 0.9)); return 0.7 * (1 - Math.cos(a)); }
 const HEAD_R = 0.118, NECK_R = 0.055, CHEST_W = 0.21, CHEST_D = 0.115, ABD_W = 0.175, ABD_D = 0.105, ARM_R1 = 0.052, ARM_R2 = 0.046, LEG_R1 = 0.085, LEG_R2 = 0.066;     // 몸 치수 (그림과 판정이 같은 값을 씀)
 // 몸 기준 좌표의 선분이 몸에 닿는 곳. J: 관절 자리. res.tc/zc: 머리·몸통에 처음 닿는 곳, res.tl/zl: 팔다리 (안 닿으면 2)
 function bodyHit(J, x0, y0, z0, x1, y1, z1, res) {
@@ -1692,7 +1707,7 @@ const DUMMY_COL = C_(0xc4a574), GUN_COL = C_(0x1e2022), MARK_COL = C_(0x1c1712);
 // kind: 0 마네킹, 1 사람. hold: 쓰러졌지만 다시 보기 화면의 총알이 닿을 때까지 서 있는 모습으로 둠
 function makeAvatar(kind) {
   return { kind, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, J: Float32Array.from(kind ? POSE.stand : POSE.dummy), WJ: new Float32Array(45), st: 0, stFrom: 0, stK: 1, dead: false, deadK: 0, mv: 0, walk: 0, speed: 0,
-    scoped: false, col: UNI[0], show: true, hit: true, hold: false, tilt: 0, id: '', name: '', team: -1, gx: 0, gy: 0, gz: 0, los: false, losT: 0, tg: null };
+    scoped: false, leanX: 0, col: UNI[0], show: true, hit: true, hold: false, tilt: 0, id: '', name: '', team: -1, gx: 0, gy: 0, gz: 0, los: false, losT: 0, tg: null };
 }
 const avMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
 function instMesh(geo, n, mat) {
@@ -1748,6 +1763,7 @@ function poseAvatar(av, dt) {
     const a = p * 0.3 * (av.st === 2 ? 1 - k : av.stFrom === 2 ? k : 1), ca = Math.cos(a), sa = Math.sin(a), hy = J[1], hz = J[2];
     for (let i = 3; i < 27; i += 3) { const y = J[i + 1] - hy, z = J[i + 2] - hz; J[i + 1] = hy + y * ca - z * sa; J[i + 2] = hz + y * sa + z * ca; }
   }
+  if (av.leanX) leanJ(J, av.leanX);
   const dy = Math.sin(p), dz = -Math.cos(p), ax = J[6] + 0.04, ay = J[7] - 0.075, az = J[8];       // 총열이 지나는 선: 눈 바로 아래에서 보는 쪽으로
   J[15] = ax + 0.02; J[16] = ay + dy * 0.10 - 0.05; J[17] = az + dz * 0.10;                         // 오른손 (손잡이)
   J[24] = ax - 0.01; J[25] = ay + dy * 0.42 - 0.04; J[26] = az + dz * 0.42;                         // 왼손 (총열 덮개)
@@ -1845,7 +1861,7 @@ const GUN_HIP = new THREE.Vector3(0.17, -0.2, -0.6), GUN_ADS = new THREE.Vector3
 // mode: 'menu' 첫 화면 | 'range' 혼자 연습 | 'room' 대전 방.  playing: 총을 들고 뛰는 중 (대전에서는 경기 중일 때만)
 const S = { mode: 'menu', playing: false, paused: false, story: null, t: 0, sens: +(store('sniper-sens') || 10) };
 const P = { x: 0, y: 0, z: 0.4, vy: 0, ground: true, r: BODY_R, h: 1.8, eye: STANCE[0].eye, stance: 0, yaw: 0, pitch: 0, moving: 0, exert: 0, stepT: 0, jump: false,
-  hp: 100, alive: true, deadT: 0, prot: 0 };
+  hp: 100, alive: true, deadT: 0, prot: 0, leanT: 0, leanK: 0, leanX: 0 };      // 몸 기울이기: 휴대폰 단추로 정한 쪽(-1 왼쪽, 1 오른쪽), 기운 정도(-1~1), 눈이 옆으로 간 거리(m)
 const W = { ammo: MAG, bolt: 0, reload: 0, scoped: false, ads: 0, zoom: 6, zero: 0, recoil: 0, kickYaw: 0, breath: 1, holding: false, held: false, gasp: 0, beatT: 0, flash: 0, cyc: false, cue: 0, shell: false,
   rq: false,                                             // 마지막 탄을 쏜 직후에 쏘기 단추를 또 눌렀음: 총이 가라앉으면 재장전
   rf: false, rfk: 0, rfD: -1, rfT: 0, rfQ: false };      // 거리 측정기: 들고 있는지, 눈에 댄 정도(0~1), 잰 거리(m, 못 재면 -1), 다음에 잴 때까지, 노리쇠를 다 당기면 들려고 기다리는 중
@@ -2491,7 +2507,7 @@ function onSpawn(m) {
   if (m.id === NET.you) {
     camEnd(true);
     P.x = m.x; P.z = m.z; P.y = world.hf.at(m.x, m.z); P.vy = 0; P.ground = true; P.yaw = m.yaw; P.pitch = 0; P.stance = 0; P.eye = STANCE[0].eye; view.y = P.y + P.eye;
-    P.hp = 100; P.alive = true; P.deadT = 0; P.prot = serverNow() + 3000; P.exert = 0; drawStance();
+    P.hp = 100; P.alive = true; P.deadT = 0; P.prot = serverNow() + 3000; P.exert = 0; P.leanT = P.leanK = P.leanX = 0; drawStance();
     Object.assign(W, { ammo: MAG, bolt: 0, reload: 0, ads: 0, recoil: 0, breath: 1, holding: false, held: false, gasp: 0, cyc: false, cue: 0, rfk: 0, rq: false }); setScope(false); setRange(false);
     $('dead').classList.add('hidden'); fx.hurt = 0; hudDirty = true; NET.keepT = 0;
     if (!TOUCH && !locked() && !LOCAL_NOLOCK) showPause('경기 시작', '들어가기');
@@ -2537,6 +2553,7 @@ function stepRemotes(dt) {
     let dy = q.yaw - p.yaw; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2; av.yaw = p.yaw + dy * k; av.pitch = lerp(p.pitch, q.pitch, k);
     const st = k < 0.5 ? p.st : q.st; if (st !== av.st) { av.stFrom = av.st; av.st = st; av.stK = 0; }
     av.scoped = !!((k < 0.5 ? p.fl : q.fl) & 1);
+    const lf = q.fl & 24, lw = lf === 16 ? LEAN_X : lf === 8 ? -LEAN_X : 0; av.leanX += clamp(lw - av.leanX, -dt * LEAN_X / LEAN_T, dt * LEAN_X / LEAN_T);      // 몸 기울이기 (8 왼쪽, 16 오른쪽)
     const sp = dt > 0 ? Math.hypot(av.x - ox, av.z - oz) / dt : 0; av.speed = sp > 12 ? 0 : lerp(av.speed, sp, Math.min(1, dt * 10));
     // 발소리 (가까이 있을 때만)
     if (av.st !== 2 && av.speed > 0.6) { const w0 = av.walk; av.walk += av.speed * dt * 4.2; if (Math.floor(av.walk / Math.PI) !== Math.floor(w0 / Math.PI) && P.alive) { const dx = av.x - P.x, dz = av.z - P.z, d = Math.hypot(dx, dz); if (d < 26) SND.step((av.st ? 0.6 : 1.1) * (1 - d / 26), (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / (d || 1)); } }
@@ -2546,7 +2563,7 @@ function stepRemotes(dt) {
 function sendMe(dt) {
   NET.sendT -= dt; NET.keepT -= dt;
   if (!inPlay() || !P.alive || NET.sendT > 0) return;
-  const s = [Math.round(P.x * 100) / 100, Math.round(P.y * 100) / 100, Math.round(P.z * 100) / 100, r3(P.yaw), r3(P.pitch), P.stance, ((W.scoped && W.ads > 0.8) || W.rfk > 0.8 ? 1 : 0) | (W.reload > 0 ? 2 : 0) | (W.bolt > 0 && W.cyc ? 4 : 0)], key = s.join(',');      // 상태: 조준경이나 거리 측정기를 눈에 댐 1 (상대에게 렌즈가 반짝여 보임), 재장전 2, 노리쇠 4
+  const s = [Math.round(P.x * 100) / 100, Math.round(P.y * 100) / 100, Math.round(P.z * 100) / 100, r3(P.yaw), r3(P.pitch), P.stance, ((W.scoped && W.ads > 0.8) || W.rfk > 0.8 ? 1 : 0) | (W.reload > 0 ? 2 : 0) | (W.bolt > 0 && W.cyc ? 4 : 0) | (P.leanX > 0.12 ? 16 : P.leanX < -0.12 ? 8 : 0)], key = s.join(',');      // 상태: 조준경이나 거리 측정기를 눈에 댐 1 (상대에게 렌즈가 반짝여 보임), 재장전 2, 노리쇠 4, 왼쪽으로 기욺 8, 오른쪽 16
   if (key === NET.last && NET.keepT > 0) return;
   NET.last = key; NET.sendT = 0.083; NET.keepT = 1; netSend({ t: 'p', a: s });
 }
@@ -2733,7 +2750,7 @@ function startMission(i) {
     P.x = m.start[0]; P.z = m.start[1]; P.y = world.hf.at(P.x, P.z); P.yaw = m.start[2];
     for (const b of m.bots) addBot(b[0], b[1], b[2], b[3]);
   } else { useWorld('range'); AV = RANGE.targets; P.x = 0; P.y = 0; P.z = 0.4; P.yaw = 0; }
-  P.vy = 0; P.ground = true; P.pitch = 0; P.hp = 100; P.exert = 0; fx.hurt = 0; setStance(0); view.y = P.y + STANCE[0].eye;
+  P.vy = 0; P.ground = true; P.pitch = 0; P.hp = 100; P.exert = 0; P.leanT = P.leanK = P.leanX = 0; fx.hurt = 0; fx.shots.length = 0; setStance(0); view.y = P.y + STANCE[0].eye;
   Object.assign(W, { ammo: Math.min(MAG, m.rounds), bolt: 0, reload: 0, rq: false, recoil: 0, cyc: false, breath: 1, gasp: 0 }); setScope(false); setRange(false); stopHold(); setZero(0);
   stats.shots = stats.hits = stats.head = stats.far = 0; bullets.length = 0; $('report').classList.remove('on'); $('dope').classList.add('hidden');
   for (const id of ['briefScreen', 'storyEnd', 'storyScreen']) $(id).classList.add('hidden');
@@ -2823,23 +2840,24 @@ function botAim(o, t, out) {
 const _bd = [0, 0, 0];
 function botFire(av, dist) {
   const b = av.bot, fx_ = -Math.sin(av.yaw), fz = -Math.cos(av.yaw), o = [av.x + fx_ * 0.6, av.y + BOT_EYE[av.st] - 0.05, av.z + fz * 0.6];
-  botAim(o, [P.x, P.y + P.eye * 0.72, P.z], _bd);
+  botAim(o, [P.x + Math.cos(P.yaw) * P.leanX * 0.5, P.y + P.eye * 0.72, P.z - Math.sin(P.yaw) * P.leanX * 0.5], _bd);
   // 빗나가는 정도(밀): 첫 발은 크게, 쏠수록 줄어듦. 내가 움직이면 더 빗나감
   const sig = ((b.shots === 0 ? 3.4 : b.shots === 1 ? 2.4 : 1.7) / b.skill + P.moving * 1.6) / 1000, ga = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.1;
   const rx = -_bd[2], rz = _bd[0], rl = Math.hypot(rx, rz) || 1, e1 = ga() * sig, e2 = ga() * sig;
   let dx = _bd[0] + rx / rl * e1, dy = _bd[1] + e2, dz = _bd[2] + rz / rl * e1; const L = Math.hypot(dx, dy, dz); dx /= L; dy /= L; dz /= L;
   bullets.push({ x: o[0], y: o[1], z: o[2], vx: dx * V0, vy: dy * V0, vz: dz * V0, t: 0, ox: o[0], oy: o[1], oz: o[2], done: false, mine: false, cracked: false, bot: true });
-  const hx = o[0] - P.x, hz = o[2] - P.z; SND.shotFar(dist, clamp((hx * Math.cos(P.yaw) - hz * Math.sin(P.yaw)) / (dist || 1), -1, 1));
+  const hx = o[0] - P.x, hz = o[2] - P.z; fx.shots.push({ b: Math.atan2(hx, -hz) + (Math.random() - 0.5) * 0.09, t: 4 + dist / 343, wait: dist / 343 });      // 소리가 닿을 때 나침반에 표시
+  SND.shotFar(dist, clamp((hx * Math.cos(P.yaw) - hz * Math.sin(P.yaw)) / (dist || 1), -1, 1));
   puff(v3.set(o[0] + fx_ * 0.5, o[1], o[2] + fz * 0.5), 0.2, 0xd9d6cf);
   b.shots++; b.cool = (2.5 + Math.random() * 1.3) / Math.sqrt(b.skill); b.aim = 0;
 }
 function stepBots(dt) {
-  const m = S.story, eyeY = P.y + P.eye;
+  const m = S.story, eyeY = P.y + P.eye - leanDrop(P.leanX), ex = P.x + Math.cos(P.yaw) * P.leanX, ez = P.z - Math.sin(P.yaw) * P.leanX;      // 기울였으면 내민 머리 쪽으로 봄
   for (const av of BOTS) {
     if (av.dead) continue;
     const b = av.bot, ey = av.y + BOT_EYE[av.st], dx = P.x - av.x, dz = P.z - av.z, dist = Math.hypot(dx, dz);
     b.alert = Math.max(0, b.alert - dt); b.cool = Math.max(0, b.cool - dt);
-    b.vt -= dt; if (b.vt <= 0) { b.vt = 0.25; b.los = P.alive && dist < 430 && wLos(world, av.x, ey, av.z, P.x, eyeY - 0.08, P.z); }
+    b.vt -= dt; if (b.vt <= 0) { b.vt = 0.25; b.los = P.alive && dist < 430 && wLos(world, av.x, ey, av.z, ex, eyeY - 0.08, ez); }
     // 알아보는 정도: 보는 쪽 안에 있고 가리는 것이 없을 때 차오름
     let fa = yawTo(dx, dz) - av.yaw; fa = Math.abs(Math.atan2(Math.sin(fa), Math.cos(fa)));
     if (b.los && (fa < 1.05 || b.see >= 1)) {
@@ -2871,10 +2889,11 @@ function botHit(av, zone, far) {
 }
 // 적의 총알이 나를 맞힘
 function botHitMe(zone, b) {
-  P.hp = Math.max(0, P.hp - Math.round(DMG[zone] * 0.55)); hudDirty = true;      // 이야기에서는 한 발에 쓰러지지 않음 (가슴·머리 55) SND.hurt(); fx.hurt = 1; fx.hurtDir = Math.atan2(b.ox - P.x, -(b.oz - P.z)); W.recoil = Math.max(W.recoil, 0.7); W.kickYaw = (Math.random() - 0.5) * 0.05;
+  P.hp = Math.max(0, P.hp - Math.round(DMG[zone] * 0.55)); hudDirty = true;      // 이야기에서는 한 발에 쓰러지지 않음 (가슴·머리 55)
+  SND.hurt(); fx.hurt = 1; fx.hurtDir = Math.atan2(b.ox - P.x, -(b.oz - P.z)); W.recoil = Math.max(W.recoil, 0.7); W.kickYaw = (Math.random() - 0.5) * 0.05;
   if (P.hp <= 0 && !STORY.over) { P.alive = false; P.deadT = 0; setScope(false); setRange(false); stopHold(); STORY.win = false; STORY.why = '쓰러졌다'; STORY.over = 0.001; }
 }
-function pbSync() { PB.x = P.x; PB.y = P.y; PB.z = P.z; PB.yaw = P.yaw; PB.J.set(POSE[STANCE_POSE[P.stance]]); }
+function pbSync() { PB.x = P.x; PB.y = P.y; PB.z = P.z; PB.yaw = P.yaw; PB.J.set(POSE[STANCE_POSE[P.stance]]); if (P.leanX) leanJ(PB.J, P.leanX); }
 
 // =====================================================================
 //  조작
@@ -2918,8 +2937,9 @@ addEventListener('keydown', e => {
   else if (k === 'KeyZ') setStance(P.stance === 2 ? 0 : 2);
   else if (k === 'Space') { e.preventDefault(); if (P.stance) setStance(0); else P.jump = true; }
   else if (k === 'KeyR') startReload();
-  else if (k === 'KeyE') setZero(W.zero + 1);
-  else if (k === 'KeyQ') setZero(W.zero - 1);
+  else if (k === 'Digit2' || k === 'PageUp') setZero(W.zero + 1);       // 영점: 2 올림, 1 내림 (Q·E 는 몸 기울이기, 누르는 동안)
+  else if (k === 'Digit1' || k === 'PageDown') setZero(W.zero - 1);
+  else if (k === 'KeyQ' || k === 'KeyE') P.leanT = 0;
   else if (k === 'KeyT') toggleDope();
   else if (k === 'KeyF') { if (W.rf || W.rfQ) { setRange(false); rfKeyT = 0; } else { setRange(true); rfKeyT = e.timeStamp; } }      // 짧게 누르면 들고 있고, 길게 누르면 누르는 동안만 (누른 시각은 화면이 느려도 정확한 입력 시각으로 잼)
   else if (k === 'ShiftLeft' || k === 'ShiftRight') { if (W.scoped) startHold(); }
@@ -2996,12 +3016,14 @@ tap('tReload', startReload);
 tap('tZin', () => setZoom(W.zoom + 1)); tap('tZout', () => setZoom(W.zoom - 1));
 tap('tZero', () => setZero((W.zero + 1) % ZEROS.length));
 tap('tBreath', startHold);
+tap('tLeanL', () => { if (canAct() && P.stance !== 2) P.leanT = P.leanT === -1 ? 0 : -1; });      // 휴대폰: 한 번 누르면 기울이고, 다시 누르면 바로 섬
+tap('tLeanR', () => { if (canAct() && P.stance !== 2) P.leanT = P.leanT === 1 ? 0 : 1; });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('tBreath').addEventListener(ev, stopHold));
 $('pZero').addEventListener('pointerdown', e => { e.stopPropagation(); if (TOUCH) toggleDope(); });
 $('dope').addEventListener('pointerdown', () => $('dope').classList.add('hidden'));
 $('pScore').addEventListener('pointerdown', e => { e.stopPropagation(); if (!TOUCH) return; const s = $('score'); if (s.classList.contains('hidden')) { drawScore(); s.classList.remove('hidden'); } else s.classList.add('hidden'); });
 $('pMenu').addEventListener('pointerdown', e => { e.stopPropagation(); if (S.playing && !S.paused) showPause('잠깐 멈춤', '계속하기'); });
-const TOUCH_IDS = ['joy', 'tFire', 'tFire2', 'tScope', 'tBreath', 'tStance', 'tReload', 'tZin', 'tZout', 'tZero', 'tRange'];
+const TOUCH_IDS = ['joy', 'tFire', 'tFire2', 'tScope', 'tBreath', 'tStance', 'tReload', 'tZin', 'tZout', 'tZero', 'tRange', 'tLeanL', 'tLeanR'];
 function showTouch(on) { for (const id of TOUCH_IDS) $(id).classList.toggle('hidden', !(on && TOUCH)); }
 
 const ST_ICONS = [
@@ -3011,6 +3033,18 @@ const ST_ICONS = [
 ];
 function drawStance() { $('stIcon').innerHTML = $('stIconHud').innerHTML = ST_ICONS[P.stance]; }
 drawStance();
+
+// 눈앞 0.6m 안에 가리는 것이 있는지 화면 가운데와 둘레 여러 방향으로 살핌. 가장 가까운 것보다 조금 앞까지만 '가까운 면'을 둠
+const _cn = { t: 0, obj: null };
+function clearNear(fov) {
+  camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, p = camera.position, A = fov * Math.PI / 360 * 1.05, D = 0.75; let best = D;
+  for (let i = 0; i < 17; i++) {
+    const r = i === 0 ? 0 : i < 9 ? A : A * 0.5, a = (i % 8) * Math.PI / 4 + (i < 9 ? 0 : Math.PI / 8), sx = Math.sin(r) * Math.cos(a), sy = Math.sin(r) * Math.sin(a), sz = -Math.cos(r);
+    const dx = e[0] * sx + e[4] * sy + e[8] * sz, dy = e[1] * sx + e[5] * sy + e[9] * sz, dz = e[2] * sx + e[6] * sy + e[10] * sz;
+    if (wSeg(world, p.x, p.y, p.z, p.x + dx * D, p.y + dy * D, p.z + dz * D, _cn)) best = Math.min(best, _cn.t * D * Math.cos(r));
+  }
+  return clamp(best * 0.7, 0.05, 0.6);
+}
 
 // =====================================================================
 //  표시
@@ -3167,7 +3201,7 @@ function drawView() {
     if (W.bolt > 0) { og.strokeStyle = 'rgba(232,228,218,.9)'; og.lineWidth = 3; og.beginPath(); og.arc(cx - bw / 2 - 22, by + 2, 8, -Math.PI / 2, -Math.PI / 2 + (1 - W.bolt / BOLT_T) * Math.PI * 2); og.stroke(); }
     og.globalAlpha = 1;
   }
-  if (!play) return;
+  if (!play && !(S.playing && S.mode === 'range')) return;            // 나침반·맞은 방향: 대전, 스토리 모드, 연습장 모두
   if (P.alive) {
     drawCompass(cx, cTop);
     if (fx.mark > 0) {                                  // 맞혔다는 표시
@@ -3230,6 +3264,16 @@ function frame() {
     P.exert = clamp(P.exert + (speed / 5 * 0.35 - 0.14) * dt, 0, 1);        // 움직이면 숨이 차서 한동안 더 흔들림
     P.eye = lerp(P.eye, STANCE[P.stance].eye, Math.min(1, dt * 7));
 
+    // ----- 몸 기울이기 (Q 왼쪽, E 오른쪽, 누르는 동안). 엎드리면 안 됨. 벽·바위에 머리가 닿으면 그만큼만 -----
+    let lt = 0; if (act && P.stance !== 2) lt = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0) || P.leanT;
+    if (P.stance === 2) P.leanT = 0;
+    if (TOUCH && P.leanT !== leanShown) { leanShown = P.leanT; $('tLeanL').classList.toggle('on', leanShown < 0); $('tLeanR').classList.toggle('on', leanShown > 0); }
+    P.leanK += clamp(lt - P.leanK, -dt / LEAN_T, dt / LEAN_T);
+    { const sg = Math.sign(P.leanK), want = Math.abs(P.leanK) * LEAN_X, rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw), ey = P.y + P.eye - 0.05, reach = want + 0.2;
+      let room_ = want; if (sg && wSeg(world, P.x, ey, P.z, P.x + rx * sg * reach, ey, P.z + rz * sg * reach, _lean)) room_ = Math.max(0, _lean.t * reach - 0.2);
+      if (room_ < want) P.leanK = sg * room_ / LEAN_X;
+      P.leanX = sg * Math.min(want, room_); }
+
     // ----- 조준경 올리기/내리기 -----
     W.ads = clamp(W.ads + (W.scoped ? dt : -dt) / ADS_T, 0, 1);
 
@@ -3269,11 +3313,11 @@ function frame() {
     bAcc += dt;
     while (bAcc >= BH) { bAcc -= BH; stepBullets(); }
     for (let i = bullets.length - 1; i >= 0; i--) if (bullets[i].done) bullets.splice(i, 1);
+    if (fx.mark > 0) fx.mark -= dt; if (fx.kill > 0) fx.kill -= dt; if (fx.hurt > 0) fx.hurt -= dt / 2.2;
+    for (let i = fx.shots.length - 1; i >= 0; i--) { const s = fx.shots[i]; if (s.wait > 0) s.wait -= dt; s.t -= dt; if (s.t <= 0) fx.shots.splice(i, 1); }
     if (room) {
       stepRemotes(dt);
       if (!P.alive) { P.deadT += dt; const left = Math.ceil(5 - P.deadT); $('deadN').textContent = left > 0 && P.deadT < 6 ? left : ''; }
-      if (fx.mark > 0) fx.mark -= dt; if (fx.kill > 0) fx.kill -= dt; if (fx.hurt > 0) fx.hurt -= dt / 2.2;
-      for (let i = fx.shots.length - 1; i >= 0; i--) { const s = fx.shots[i]; if (s.wait > 0) s.wait -= dt; s.t -= dt; if (s.t <= 0) fx.shots.splice(i, 1); }
       hudT -= dt; if (hudT <= 0) { hudT = 0.25; hudDirty = true; }
     } else stepTargets(dt);
     if (rep.on > 0) { rep.on -= dt; if (rep.on <= 0) $('report').classList.remove('on'); }
@@ -3318,13 +3362,13 @@ function frame() {
     const bUp = bs(-0.07, 0.03) - bs(0.70, 0.79), bBack = bs(0.06, 0.26) - bs(0.44, 0.64);             // 손잡이가 올라간 정도, 노리쇠가 뒤로 빠진 정도
     const bp = clamp((bc + 0.07) / 0.86, 0, 1), bk = Math.sin(bp * Math.PI), bk2 = Math.sin(bp * Math.PI * 2);
     const ty = P.y + P.eye; view.y = Math.abs(ty - view.y) > 0.7 ? ty : lerp(view.y, ty, Math.min(1, dt * 16));       // 계단에서 눈높이가 툭툭 끊기지 않게
-    camera.position.set(P.x, view.y, P.z);
+    camera.position.set(P.x + Math.cos(P.yaw) * P.leanX, view.y - leanDrop(P.leanX), P.z - Math.sin(P.yaw) * P.leanX);
     camera.rotation.y = P.yaw + view.swayX + rk * W.kickYaw + bk2 * 0.0035 * W.ads;
     camera.rotation.x = P.pitch + view.swayY + rk * lerp(0.05, 0.028, W.ads) + bk * 0.005 * W.ads;      // 노리쇠를 당기는 동안 조준이 살짝 흐트러짐
-    camera.rotation.z = bk * 0.012 * W.ads;
+    camera.rotation.z = bk * 0.012 * W.ads - P.leanX / LEAN_X * 0.07;      // 기울이면 시야도 살짝 기욺
     fov = lerp(BASE_FOV, zoomFov(W.zoom * (W.holding ? 1.04 : 1)), smooth(clamp((W.ads - 0.55) / 0.45, 0, 1)));
-    near = W.ads > 0.95 ? 0.6 : 0.05;
-    if (W.rfk > 0) { fov = lerp(fov, zoomFov(RF_ZOOM), smooth(clamp((W.rfk - 0.45) / 0.55, 0, 1))); if (W.rfk > 0.95) near = 0.6; }      // 거리 측정기를 눈에 댐
+    if (W.rfk > 0) fov = lerp(fov, zoomFov(RF_ZOOM), smooth(clamp((W.rfk - 0.45) / 0.55, 0, 1)));      // 거리 측정기를 눈에 댐
+    if (W.ads > 0.95 || W.rfk > 0.95) near = clearNear(fov);            // 확대해서 볼 때는 먼 곳이 깨끗하게 보이도록 가까운 면을 앞으로 당김 (단, 눈앞의 벽·바위보다 앞으로는 안 당김: 은폐물 너머가 비쳐 보이지 않게)
     // ----- 손에 든 총 -----
     const ak = smooth(clamp(W.ads / 0.8, 0, 1));
     const rl = re < 0 ? 0 : rs(0, 0.28) - rs(1.8, 2.06);                   // 탄창을 가는 동안 총을 내려 기울임 (노리쇠를 잡기 전에 다시 올림)
@@ -3377,7 +3421,7 @@ buildRange(); AV = RANGE.targets; useWorld('range');
 paintBoards();
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off')));
-if (LOCAL) window.__snp = { DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld, STORY, CHAPTERS, ALL_MISSIONS, startMission, showStory, storyEnd, flakes, MAPS, avatarHit, BOTS, stepBots, botFire, MAP };
+if (LOCAL) window.__snp = { DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld, STORY, CHAPTERS, ALL_MISSIONS, startMission, showStory, storyEnd, flakes, MAPS, avatarHit, BOTS, stepBots, botFire, botHitMe, MAP };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
