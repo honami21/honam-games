@@ -1433,9 +1433,25 @@ function onWhistle(id) {
 // ===== 페인트 총 (술래) =====
 const splats = [];
 const SPLAT_C = [0xef5b5b, 0xffb347, 0x4fb3e8, 0x7bd389, 0x7a6ff0, 0xf58ac0];
+// 물감 자국: 울퉁불퉁한 덩어리 + 뻗은 물줄기 + 튄 방울 (맞을 때마다 모양이 달라요)
+function splatGeo(R) {
+  const rnd = Math.random, N = 40, r = [];
+  for (let i = 0; i < N; i++) r.push(R * (0.78 + rnd() * 0.3));
+  for (let k = 0, m = 5 + (rnd() * 4 | 0); k < m; k++) { const i = rnd() * N | 0, L = 1.35 + rnd() * 0.5; r[i] *= L; r[(i + 1) % N] *= 1 + (L - 1) * 0.35; r[(i + N - 1) % N] *= 1 + (L - 1) * 0.35; }
+  const sm = r.map((v, i) => (r[(i + N - 1) % N] + v * 2 + r[(i + 1) % N]) / 4);
+  const pt = i => { const a = i / N * Math.PI * 2; return [Math.cos(a) * sm[i % N], Math.sin(a) * sm[i % N]]; };
+  const blob = new THREE.Shape(), mid = i => { const a = pt(i), b = pt(i + 1); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  blob.moveTo(...mid(0)); for (let i = 1; i <= N; i++) { const c = pt(i), e = mid(i); blob.quadraticCurveTo(c[0], c[1], e[0], e[1]); }
+  const shapes = [blob];
+  for (let k = 0, m = 6 + (rnd() * 6 | 0); k < m; k++) {
+    const a = rnd() * Math.PI * 2, d = R * (1.25 + rnd() * 0.8), q = R * (0.05 + rnd() * 0.1);
+    shapes.push(new THREE.Shape().absarc(Math.cos(a) * d, Math.sin(a) * d, q, 0, Math.PI * 2, false));
+  }
+  return new THREE.ShapeGeometry(shapes, 3);
+}
 function addSplat(p, n, c) {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(0.22 + Math.random() * 0.12, 10), new THREE.MeshBasicMaterial({ color: c, transparent: true, polygonOffset: true, polygonOffsetFactor: -4 }));
-  m.position.copy(p).addScaledVector(n, 0.02); m.lookAt(v3.copy(p).add(n)); scene.add(m); splats.push({ m, t: 0 });
+  const m = new THREE.Mesh(splatGeo(0.2 + Math.random() * 0.08), new THREE.MeshBasicMaterial({ color: c, transparent: true, polygonOffset: true, polygonOffsetFactor: -4 }));
+  m.position.copy(p).addScaledVector(n, 0.02); m.lookAt(v3.copy(p).add(n)); m.rotateZ(Math.random() * Math.PI * 2); m.scale.setScalar(0.2); scene.add(m); splats.push({ m, t: 0 });
   if (splats.length > 40) { const o = splats.shift(); scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); }
 }
 // 페인트 공: 총구에서 날아가 닿으면 터져요
@@ -1805,7 +1821,7 @@ function frame(now) {
   // 효과들
   for (let i = pops.length - 1; i >= 0; i--) { const o = pops[i]; o.t += dt; o.ch.popping = o.t <= 0.4; o.ch.g.scale.setScalar(o.ch.base * (1 + Math.sin(Math.min(1, o.t / 0.4) * Math.PI) * 0.35)); if (o.t > 0.4) pops.splice(i, 1); }
   for (let i = rings.length - 1; i >= 0; i--) { const o = rings[i]; o.t += dt; o.m.scale.setScalar(1 + o.t * 4); o.m.material.opacity = 1 - o.t / 0.5; if (o.t > 0.5) { scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); rings.splice(i, 1); } }
-  for (let i = splats.length - 1; i >= 0; i--) { const o = splats[i]; o.t += dt; if (o.t > 5) o.m.material.opacity = Math.max(0, 1 - (o.t - 5)); if (o.t > 6) { scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); splats.splice(i, 1); } }
+  for (let i = splats.length - 1; i >= 0; i--) { const o = splats[i]; o.t += dt; if (o.t < 0.25) { const k = o.t / 0.25; o.m.scale.setScalar(0.2 + 0.8 * (1 - (1 - k) ** 3)); } else if (o.m.scale.x < 1) o.m.scale.setScalar(1); if (o.t > 5) o.m.material.opacity = Math.max(0, 1 - (o.t - 5)); if (o.t > 6) { scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); splats.splice(i, 1); } }
   for (let i = balls.length - 1; i >= 0; i--) {
     const o = balls[i]; o.t += dt; const f = Math.min(1, o.t / o.T);
     o.m.position.lerpVectors(o.a, o.b, f);
@@ -1886,7 +1902,7 @@ function frame(now) {
   }
   renderer.render(scene, camera);
 }
-if (LOCAL) window.__hide = { S, me, chars, THIN, updFold, keys, joy, step, camera, colliders, MAPS, loadMap, get map() { return curMap; }, get yaw() { return yaw; }, camSettle() { yaw += camTurn; camTurn = 0; }, mySkin, skins, OWNER, PARTMAP, PART_AT, brushAt, hitMine, view: (y, p) => { yaw = y; pitch = p; } };
+if (LOCAL) window.__hide = { addSplat, THREE, S, me, chars, THIN, updFold, keys, joy, step, camera, colliders, MAPS, loadMap, get map() { return curMap; }, get yaw() { return yaw; }, camSettle() { yaw += camTurn; camTurn = 0; }, mySkin, skins, OWNER, PARTMAP, PART_AT, brushAt, hitMine, view: (y, p) => { yaw = y; pitch = p; } };
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
 showStart('');
