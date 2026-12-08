@@ -3049,6 +3049,7 @@ function clearNear(fov) {
 // =====================================================================
 //  표시
 // =====================================================================
+let hpSat = 1, hpLag = 100, hpLagT = 0;      // 체력 막대: 화면 색 바램 정도, 늦게 따라 줄어드는 몫
 let toastT = 0, hudDirty = true, windDrawT = 0, hudT = 0, hudBot = 44;        // hudBot: 위쪽 알림 칸이 끝나는 높이 (나침반을 그 아래에 둠)
 function toast(a, b, strong) { const el = $('toast'); el.textContent = b ? a + '  ' + b : a; el.style.color = strong ? '#d6b25e' : '#e8e4da'; el.classList.add('on'); toastT = 1.9; }
 function drawHud() {
@@ -3211,7 +3212,16 @@ function drawView() {
     const left = (P.prot - serverNow()) / 1000;
     if (left > 0) { og.font = '15px "Do Hyeon", sans-serif'; og.textAlign = 'center'; og.textBaseline = 'middle'; og.fillStyle = 'rgba(232,228,218,.85)'; og.fillText('보호 ' + left.toFixed(1), cx, cTop + 44); }
   }
-  const low = P.alive && P.hp <= 40 ? 0.22 : 0, hv = Math.max(fx.hurt * 0.6, low);
+  const hpOn = S.mode === 'room' || (S.story && S.story.map);
+  const low = P.alive && hpOn ? clamp((75 - P.hp) / 75, 0, 1) * 0.42 : 0, hv = Math.max(fx.hurt * 0.6, low);      // 다칠수록 가장자리가 짙게 붉어짐
+  const sat = P.alive && hpOn ? 1 - clamp((75 - P.hp) / 75, 0, 1) * 0.65 : 1, satR = Math.round(sat * 20) / 20;       // 다칠수록 화면 색이 바램
+  if (satR !== hpSat) { hpSat = satR; canvas.style.filter = satR < 1 ? `saturate(${satR})` : ''; }
+  if (hpOn && P.alive) {                                // 아래 가운데 체력 막대: 방금 잃은 만큼은 밝게 남았다가 줄어듦
+    const w = Math.min(240, VW * 0.3), x = cx - w / 2, y = VH - (TOUCH ? 18 : 30), f = clamp(P.hp / 100, 0, 1), g = clamp(hpLag / 100, 0, 1);
+    og.fillStyle = 'rgba(18,21,24,.5)'; og.fillRect(x - 2, y - 2, w + 4, 10);
+    if (g > f) { og.fillStyle = 'rgba(255,236,200,.75)'; og.fillRect(x + w * f, y, w * (g - f), 6); }
+    og.fillStyle = P.hp <= 40 ? 'rgba(226,88,78,.95)' : 'rgba(232,228,218,.9)'; og.fillRect(x, y, w * f, 6);
+  }
   if (hv > 0) {                                         // 맞았을 때: 가장자리가 붉어지고, 총알이 온 쪽에 표시
     const g = og.createRadialGradient(cx, cy, Math.min(VW, VH) * 0.34, cx, cy, Math.hypot(VW, VH) * 0.56); g.addColorStop(0, 'rgba(150,20,14,0)'); g.addColorStop(1, `rgba(150,20,14,${hv})`);
     og.fillStyle = g; og.fillRect(0, 0, VW, VH);
@@ -3314,6 +3324,7 @@ function frame() {
     while (bAcc >= BH) { bAcc -= BH; stepBullets(); }
     for (let i = bullets.length - 1; i >= 0; i--) if (bullets[i].done) bullets.splice(i, 1);
     if (fx.mark > 0) fx.mark -= dt; if (fx.kill > 0) fx.kill -= dt; if (fx.hurt > 0) fx.hurt -= dt / 2.2;
+    if (P.hp >= hpLag) { hpLag = P.hp; hpLagT = 0.6; } else if ((hpLagT -= dt) <= 0) hpLag = Math.max(P.hp, hpLag - dt * 60);
     for (let i = fx.shots.length - 1; i >= 0; i--) { const s = fx.shots[i]; if (s.wait > 0) s.wait -= dt; s.t -= dt; if (s.t <= 0) fx.shots.splice(i, 1); }
     if (room) {
       stepRemotes(dt);
