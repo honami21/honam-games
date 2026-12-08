@@ -39,6 +39,8 @@
   .card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:26px 28px 24px;width:100%;max-width:400px;margin:auto}
   .card.wide{max-width:500px}
   .title{font-size:46px;letter-spacing:6px;line-height:1.1;padding-left:6px}
+  .logo{margin:0 auto;width:min(300px,100%)}
+  .logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.45))}
   .title small{display:block;font-size:13px;color:var(--ink2);letter-spacing:7px;margin-top:6px;padding-left:1px;font-family:Fredoka,sans-serif;font-weight:500}
   .title.sm{font-size:32px;letter-spacing:3px;padding-left:3px}
   .keys{display:grid;grid-template-columns:auto auto;gap:5px 16px;justify-content:center;margin:20px 0 2px;font-size:14.5px;color:var(--ink2);text-align:left}
@@ -194,7 +196,7 @@
   @media (pointer:coarse) and (orientation:landscape){   /* 휴대폰을 눕히면 높이가 모자라므로 창을 아담하게 */
     .screen{padding:38px 12px 10px}
     .card{padding:13px 16px 14px}
-    .title{font-size:30px} .title small{font-size:12px;margin-top:4px}
+    .title{font-size:30px} .title small{font-size:12px;margin-top:4px} .logo{width:200px}
     .code b{font-size:30px}
     .chips{margin:9px 0 2px}
     .seg{margin-top:7px} .seg button{padding:6px 0}
@@ -279,7 +281,7 @@
 <!-- 시작 화면 -->
 <div id="startScreen" class="screen">
   <div class="card">
-    <div class="title">고지전<small>SNIPER</small></div>
+    <h1 class="logo"><img src="logo.png?v=1" alt="고지전" width="900" height="245"></h1>
     <div class="gap"></div>
     <input class="inp" id="nameInput" maxlength="8" placeholder="이름" autocomplete="off" spellcheck="false">
     <button class="btn" id="createBtn">방 만들기</button>
