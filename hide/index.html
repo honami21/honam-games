@@ -790,7 +790,6 @@ function colorAt(hit) {
 
 // ===== 몸 그림 (붓으로 직접 그리는 160x100 그림: 왼쪽 절반은 앞면, 오른쪽 절반은 뒷면) =====
 const SKIN = 160, SKIN_H = 100, SKIN_HALF = 80, SKIN_PX = SKIN * SKIN_H;
-const BODY_X0 = -0.65, BODY_W = 1.3, BODY_Y0 = -0.05, BODY_H = 1.6;   // 그림 한 장이 덮는 몸의 범위(미터). 한 칸은 약 1.6cm
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 function makeSkin() {
   const c = document.createElement('canvas'); c.width = SKIN; c.height = SKIN_H;
@@ -866,34 +865,41 @@ function buildRig(mat) {
   const [lL, kL] = limb(4, inner, -0.13, 0.5, 0.118, 0.15, 0.235), [lR, kR] = limb(5, inner, 0.13, 0.5, 0.118, 0.15, 0.235);
   return { g, inner, spine, parts, tests, J: { aL, aR, eL, eR, lL, lR, kL, kR } };
 }
-// 몸 그림은 "팔다리를 살짝 벌리고 선 모습"을 앞면(왼쪽 절반)·뒷면(오른쪽 절반)에 그대로 펼친 한 장이에요
+// 몸 그림: 조각(머리·몸통·위팔·아래팔·허벅지·정강이) 하나하나에 따로 떨어진 자리를 줘요.
+// 예전엔 조각들이 같은 칸을 나눠 써서, 한 곳을 칠하면 어깨·팔꿈치·무릎·다리 사이로 색이 번졌어요
+const PX_W = 1.3 / SKIN_HALF, PX_H = 1.6 / SKIN_H;   // 한 칸의 크기(미터, 약 1.6cm)
+let OWNER = null;        // 앞면 칸마다 어느 조각인지 (0~9, -1 = 빈칸). 붓은 누른 조각 안에만 칠해요
 (function bakeBody() {
-  const rig = buildRig(null), J = rig.J, v = new THREE.Vector3();
-  J.aL.rotation.z = -0.85; J.aR.rotation.z = 0.85; J.lL.rotation.z = -0.22; J.lR.rotation.z = 0.22;
-  rig.g.updateMatrixWorld(true);
-  for (const m of rig.parts) {
-    const geo = m.geometry, P = geo.attributes.position, U = geo.attributes.uv, side = geo.groups.length > 1 ? geo.groups[1].start : P.count;
-    for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
-      U.setXY(i, ((i < side && P.getZ(i) < 0) ? 0.5 : 0) + (v.x - BODY_X0) / BODY_W * 0.5, (v.y - BODY_Y0) / BODY_H);
-    }
+  const rig = buildRig(null), N = rig.parts.length;
+  const isl = rig.parts.map((m, i) => { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; return { i, b, w: Math.ceil((b.max.x - b.min.x) / PX_W) + 2, h: Math.ceil((b.max.y - b.min.y) / PX_H) + 2 }; });
+  // 키 큰 조각부터 줄줄이 놓기 (가장자리 한 칸씩 여유)
+  let x = 0, y = 0, rowH = 0;
+  for (const s of [...isl].sort((a, b) => b.h - a.h || a.i - b.i)) {
+    if (x + s.w > SKIN_HALF) { x = 0; y += rowH; rowH = 0; }
+    s.ox = x; s.oy = y; x += s.w; rowH = Math.max(rowH, s.h);
+  }
+  if (y + rowH > SKIN_H) console.error('몸 그림 자리가 모자라요');
+  const toPx = (s, lx, ly) => [s.ox + 1 + (lx - s.b.min.x) / PX_W, s.oy + 1 + (s.b.max.y - ly) / PX_H];
+  for (const s of isl) {
+    const geo = rig.parts[s.i].geometry, P = geo.attributes.position, U = geo.attributes.uv, side = geo.groups.length > 1 ? geo.groups[1].start : P.count;
+    for (let i = 0; i < P.count; i++) { const [fx, fy] = toPx(s, P.getX(i), P.getY(i)); U.setXY(i, ((i < side && P.getZ(i) < 0) ? 0.5 : 0) + fx / SKIN, 1 - fy / SKIN_H); }
     U.needsUpdate = true;
   }
   GEO = rig.parts.map(m => m.geometry);
-  // 칸마다 부위 정하기 (머리, 몸통, 팔, 다리 순서로 먼저 맞는 것)
-  const inv = rig.parts.map(m => m.matrixWorld.clone().invert()), order = [1, 0, 2, 3, 4, 5, 6, 7, 8, 9];
-  const map = new Int8Array(SKIN_HALF * SKIN_H).fill(-1);
-  for (let y = 0; y < SKIN_H; y++) for (let x = 0; x < SKIN_HALF; x++) {
-    const wx = BODY_X0 + (x + 0.5) / SKIN_HALF * BODY_W, wy = BODY_Y0 + (SKIN_H - y - 0.5) / SKIN_H * BODY_H;
-    for (const i of order) { v.set(wx, wy, 0).applyMatrix4(inv[i]); if (rig.tests[i](v.x, v.y)) { map[y * SKIN_HALF + x] = rig.parts[i].userData.part; break; } }
+  // 칸마다 주인 조각 정하기: 조각 안의 칸 + 바깥 한 칸(가장자리도 칠할 수 있게)
+  OWNER = new Int8Array(SKIN_HALF * SKIN_H).fill(-1); PARTMAP = new Int8Array(SKIN_HALF * SKIN_H).fill(-1);
+  for (const s of isl) {
+    const inside = (px, py) => px >= s.ox + 1 && px < s.ox + s.w - 1 + 0 && py >= s.oy && py < s.oy + s.h && rig.tests[s.i](s.b.min.x + (px - s.ox - 0.5) * PX_W, s.b.max.y - (py - s.oy - 0.5) * PX_H);
+    let sx = 0, sy = 0, n = 0;
+    for (let py = s.oy; py < s.oy + s.h; py++) for (let px = s.ox; px < s.ox + s.w; px++) {
+      let own = inside(px, py); if (own) { sx += px; sy += py; n++; }
+      for (let j = -1; j <= 1 && !own; j++) for (let k = -1; k <= 1 && !own; k++) own = inside(px + k, py + j);
+      if (own) { OWNER[py * SKIN_HALF + px] = s.i; PARTMAP[py * SKIN_HALF + px] = rig.parts[s.i].userData.part; }
+    }
+    s.cx = Math.round(sx / Math.max(1, n)); s.cy = Math.round(sy / Math.max(1, n));
   }
-  // 가장자리 칸도 칠할 수 있게 한 칸 넓힘
-  PARTMAP = map.slice();
-  for (let y = 0; y < SKIN_H; y++) for (let x = 0; x < SKIN_HALF; x++) {
-    if (map[y * SKIN_HALF + x] >= 0) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < SKIN_HALF && yy >= 0 && yy < SKIN_H && map[yy * SKIN_HALF + xx] >= 0) { PARTMAP[y * SKIN_HALF + x] = map[yy * SKIN_HALF + xx]; break; } }
-  }
-  for (let p = 0; p < 6; p++) { let sx = 0, sy = 0, n = 0; for (let k = 0; k < map.length; k++) if (map[k] === p) { sx += k % SKIN_HALF; sy += (k / SKIN_HALF) | 0; n++; } if (n) PART_AT[p] = Math.round(sy / n) * SKIN + Math.round(sx / n); }
+  // 부위 단추에 보여 줄 색: 그 부위 첫 조각(머리, 몸통, 위팔, 허벅지)의 가운데 칸
+  for (let p = 0; p < 6; p++) { const s = isl.find(q => rig.parts[q.i].userData.part === p); if (s) PART_AT[p] = s.cy * SKIN + s.cx; }
 })();
 function makeChar(id) {
   const skin = skinFor(id), mat = new THREE.MeshLambertMaterial({ map: skin.t });
@@ -1334,11 +1340,14 @@ const BRUSH_R = [0, 0.5, 2, 4];
 function brushAt(hit) {
   const x = Math.min(SKIN - 1, Math.floor(hit.uv.x * SKIN)), y = Math.min(SKIN_H - 1, Math.floor((1 - hit.uv.y) * SKIN_H));
   const off = x >= SKIN_HALF ? SKIN_HALF : 0, cx = x - off, r = BRUSH_R[S.brush], n = Math.ceil(r);   // 앞면·뒷면은 따로 칠해요
+  let own = OWNER[y * SKIN_HALF + cx];   // 누른 조각 (그 조각 안에만 칠해서 다른 조각으로 안 번져요)
+  for (let j = -1; j <= 1 && own < 0; j++) for (let i = -1; i <= 1 && own < 0; i++) { const px = cx + i, py = y + j; if (px >= 0 && px < SKIN_HALF && py >= 0 && py < SKIN_H) own = OWNER[py * SKIN_HALF + px]; }
+  if (own < 0) return false;
   let any = false;
   for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
     if (i * i + j * j > r * r + 0.3) continue;
     const px = cx + i, py = y + j;
-    if (px < 0 || px >= SKIN_HALF || py < 0 || py >= SKIN_H || PARTMAP[py * SKIN_HALF + px] < 0) continue;
+    if (px < 0 || px >= SKIN_HALF || py < 0 || py >= SKIN_H || OWNER[py * SKIN_HALF + px] !== own) continue;
     const k = py * SKIN + px + off;
     if (mySkin.px[k] !== S.cur) { rec(k); skinSet(mySkin, k, S.cur); pend.set(k, S.cur); any = true; }
   }
@@ -1877,7 +1886,7 @@ function frame(now) {
   }
   renderer.render(scene, camera);
 }
-if (LOCAL) window.__hide = { S, me, chars, THIN, updFold, keys, joy, step, camera, colliders, MAPS, loadMap, get map() { return curMap; }, get yaw() { return yaw; }, camSettle() { yaw += camTurn; camTurn = 0; }, mySkin, skins, view: (y, p) => { yaw = y; pitch = p; } };
+if (LOCAL) window.__hide = { S, me, chars, THIN, updFold, keys, joy, step, camera, colliders, MAPS, loadMap, get map() { return curMap; }, get yaw() { return yaw; }, camSettle() { yaw += camTurn; camTurn = 0; }, mySkin, skins, OWNER, PARTMAP, PART_AT, brushAt, hitMine, view: (y, p) => { yaw = y; pitch = p; } };
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
 showStart('');
