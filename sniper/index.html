@@ -1729,6 +1729,87 @@ function putBox(cx, cy, cz, rx, ry, rz, ux, uy, uz, fx, fy, fz, hw, hl, hd, col)
   _m4.set(rx * hw * 2, ux * hl * 2, fx * hd * 2, cx, ry * hw * 2, uy * hl * 2, fy * hd * 2, cy, rz * hw * 2, uz * hl * 2, fz * hd * 2, cz, 0, 0, 0, 1);
   avBox.setMatrixAt(nBox, _m4); avBox.setColorAt(nBox++, col);
 }
+// ----- 병사 모델: 관절 15개에서 뼈 10개의 자리를 구해 살갗을 입힘 (판정은 그대로 관절로 함) -----
+// 모델: soldier.bin (몸 기준 자리·법선·uv·뼈 번호와 무게, 가까이용·멀리용 삼각형) + soldier.jpg
+const SB = [[0, 1], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [9, 10], [10, 11], [12, 13], [13, 14]];      // 몸통, 목·머리, 오른팔 위·아래, 왼팔 위·아래, 오른다리 위·아래, 왼다리 위·아래
+const SOL = { ready: false, hi: null, lo: null, mats: [], inv: [], restL: [], pool: [], n: 0 };
+// 뼈의 틀: o 시작 관절, Y 뼈 방향, Z 뒤쪽(부모 틀에서 이어받음), X = Y×Z. out: 16칸 행렬(열 우선), sY: Y 방향 늘임
+const _F = Array.from({ length: 10 }, () => ({ o: [0, 0, 0], X: [0, 0, 0], Y: [0, 0, 0], Z: [0, 0, 0], L: 1 }));
+function solFrames(J) {
+  const g = (i, k) => J[i * 3 + k];
+  const mk = (f, a, b, rx, ry, rz, fx, fy, fz) => {
+    let yx = g(b, 0) - g(a, 0), yy = g(b, 1) - g(a, 1), yz = g(b, 2) - g(a, 2); const L = Math.hypot(yx, yy, yz) || 1e-6; yx /= L; yy /= L; yz /= L;
+    let d = rx * yx + ry * yy + rz * yz; if (Math.abs(d) > 0.98) { rx = fx; ry = fy; rz = fz; d = rx * yx + ry * yy + rz * yz; }
+    let zx = rx - yx * d, zy = ry - yy * d, zz = rz - yz * d; const zl = Math.hypot(zx, zy, zz) || 1e-6; zx /= zl; zy /= zl; zz /= zl;
+    f.o[0] = g(a, 0); f.o[1] = g(a, 1); f.o[2] = g(a, 2); f.Y[0] = yx; f.Y[1] = yy; f.Y[2] = yz; f.Z[0] = zx; f.Z[1] = zy; f.Z[2] = zz;
+    f.X[0] = yy * zz - yz * zy; f.X[1] = yz * zx - yx * zz; f.X[2] = yx * zy - yy * zx; f.L = L;
+  };
+  // 몸통 뒤쪽 = (오른어깨 - 왼어깨) × 몸통 위
+  let ux = g(1, 0) - g(0, 0), uy = g(1, 1) - g(0, 1), uz = g(1, 2) - g(0, 2); const ul = Math.hypot(ux, uy, uz) || 1e-6; ux /= ul; uy /= ul; uz /= ul;
+  const sx = g(3, 0) - g(6, 0), sy = g(3, 1) - g(6, 1), sz = g(3, 2) - g(6, 2);
+  let bx = sy * uz - sz * uy, by = sz * ux - sx * uz, bz = sx * uy - sy * ux; const bl = Math.hypot(bx, by, bz) || 1e-6; bx /= bl; by /= bl; bz /= bl;
+  const rx = uy * bz - uz * by, ry = uz * bx - ux * bz, rz = ux * by - uy * bx;
+  const F = _F, T = F[0];
+  mk(F[0], 0, 1, bx, by, bz, rx, ry, rz);
+  for (const [k, a, b, p] of [[1, 1, 2, 0], [2, 3, 4, 0], [3, 4, 5, 2], [4, 6, 7, 0], [5, 7, 8, 4], [6, 9, 10, 0], [7, 10, 11, 6], [8, 12, 13, 0], [9, 13, 14, 8]])
+    mk(F[k], a, b, F[p].Z[0], F[p].Z[1], F[p].Z[2], T.X[0], T.X[1], T.X[2]);
+  return F;
+}
+const _bm = new THREE.Matrix4();
+function frameMat(f, s, m) { const X = f.X, Y = f.Y, Z = f.Z, o = f.o; return m.set(X[0], Y[0] * s, Z[0], o[0], X[1], Y[1] * s, Z[1], o[1], X[2], Y[2] * s, Z[2], o[2], 0, 0, 0, 1); }
+async function loadSoldier() {
+  try {
+    const [buf, img] = await Promise.all([fetch('soldier.bin').then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }),
+      new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'soldier.jpg'; })]);
+    const dv = new DataView(buf); if (String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)) !== 'SLD1') return;
+    const hl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), base = 8 + hl, A = {};
+    const TY = { pos: Int16Array, nor: Int8Array, uv: Uint16Array, col: Uint8Array, bi: Uint8Array, bw: Uint8Array, idx: H.big ? Uint32Array : Uint16Array, lo: H.big ? Uint32Array : Uint16Array };
+    for (const p of H.parts) A[p.name] = new TY[p.name](buf, base + p.off, p.n);
+    const pos = new Float32Array(A.pos.length); for (let i = 0; i < pos.length; i++) pos[i] = A.pos[i] * H.parts[0].sc;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(A.nor, 4, true));
+    geo.setAttribute('uv', new THREE.BufferAttribute(A.uv, 2, true));
+    geo.setAttribute('color', new THREE.BufferAttribute(A.col, 4, true));
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(A.bi, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(A.bw, 4, true));
+    const lo = geo.clone(); geo.setIndex(new THREE.BufferAttribute(A.idx, 1)); lo.setIndex(new THREE.BufferAttribute(A.lo, 1));
+    for (const k of ['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight']) lo.setAttribute(k, geo.getAttribute(k));       // 같은 자리 자료를 함께 씀
+    const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true;
+    SOL.mats = UNI.map(U => soldierMat(tex, U));
+    const RF = solFrames(Float32Array.from(H.rest));
+    SOL.inv = RF.map(f => frameMat(f, 1, new THREE.Matrix4()).invert()); SOL.restL = RF.map(f => f.L);
+    SOL.hi = TOUCH ? lo : geo; SOL.lo = lo; SOL.ready = true;
+  } catch (e) { console.warn('soldier', e); }
+}
+// 팀 색: 옷감(살갗이 아닌 곳)만 팀 색 쪽으로 물들임
+function soldierMat(tex, U) {
+  const m = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+  const t = U[0];
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTeam = { value: new THREE.Vector3(t.r, t.g, t.b) };
+    sh.fragmentShader = 'uniform vec3 uTeam;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 c = diffuseColor.rgb; float skin = smoothstep(0.05, 0.16, c.r - c.b) * smoothstep(0.02, 0.1, c.r - c.g);
+        float l = dot(c, vec3(0.3, 0.55, 0.15)); vec3 dyed = uTeam * (l / max(0.05, dot(uTeam, vec3(0.3, 0.55, 0.15))));
+        diffuseColor.rgb = mix(mix(c, dyed, 0.55), c, skin); }`);
+  };
+  m.customProgramCacheKey = () => 'sol' + t.getHexString();
+  return m;
+}
+function solMesh() {
+  const bones = SB.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
+  const sk = new THREE.Skeleton(bones, SOL.inv);
+  const m = new THREE.SkinnedMesh(SOL.hi, SOL.mats[0]); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
+  m.updateMatrixWorld = () => {}; m.receiveShadow = true; scene.add(m); return m;
+}
+// 그림 한 개에 이번 프레임 몸 하나를 입힘. WJ: 세계 좌표 관절
+function solPut(av, WJ) {
+  if (SOL.n >= SOL.pool.length) SOL.pool.push(solMesh());
+  const m = SOL.pool[SOL.n++], F = solFrames(WJ), bones = m.skeleton.bones;
+  for (let k = 0; k < 10; k++) frameMat(F[k], F[k].L / SOL.restL[k], bones[k].matrixWorld);
+  const d = Math.hypot(av.x - camera.position.x, av.z - camera.position.z), far = d > 90 / Math.max(1, BASE_FOV / camera.fov);
+  m.geometry = far ? SOL.lo : SOL.hi; m.material = SOL.mats[UNI.indexOf(av.col)] || SOL.mats[0]; m.visible = true;
+}
 // 다리: 골반과 발의 자리에서 무릎 자리를 구함 (무릎은 앞으로 굽음). w: 섞는 정도
 function legIK(J, o, w) {
   const hx = J[o], hy = J[o + 1], hz = J[o + 2], l1 = 0.44, l2 = 0.45;
@@ -1770,17 +1851,19 @@ function poseAvatar(av, dt) {
 }
 // 모든 몸을 그림으로 옮김
 function drawAvatars(dt) {
-  nCyl = nSph = nBox = nHelm = nBlob = 0;
+  nCyl = nSph = nBox = nHelm = nBlob = 0; SOL.n = 0;
   for (const av of AV) {
     poseAvatar(av, dt);
     if (!av.show) continue;
     const J = av.J, WJ = av.WJ, c = Math.cos(av.yaw), s = Math.sin(av.yaw), man = av.kind === 1, U = man ? av.col : null;
     for (let i = 0; i < 45; i += 3) { const lx = J[i], lz = J[i + 2]; WJ[i] = av.x + lx * c + lz * s; WJ[i + 1] = av.y + J[i + 1]; WJ[i + 2] = av.z - lx * s + lz * c; }
+    const model = man && SOL.ready; if (model) solPut(av, WJ);
     const shirt = man ? U[0] : DUMMY_COL, pants = man ? U[1] : DUMMY_COL, skin = man ? U[3] : DUMMY_COL, boot = man ? U[4] : DUMMY_COL;
     // 몸통: 골반→가슴 축
     let ux = WJ[3] - WJ[0], uy = WJ[4] - WJ[1], uz = WJ[5] - WJ[2]; const L = Math.hypot(ux, uy, uz) || 1e-4; ux /= L; uy /= L; uz /= L;
     const dt_ = ux * c - uz * s; let rx = c - ux * dt_, ry = -uy * dt_, rz = -s - uz * dt_; const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
     const fx = ry * uz - rz * uy, fy = rz * ux - rx * uz, fz = rx * uy - ry * ux;
+    if (!model) {
     putBox(WJ[0] + ux * L * 0.74, WJ[1] + uy * L * 0.74, WJ[2] + uz * L * 0.74, rx, ry, rz, ux, uy, uz, fx, fy, fz, CHEST_W, L * 0.27, CHEST_D, shirt);
     putBox(WJ[0] + ux * L * 0.19, WJ[1] + uy * L * 0.19, WJ[2] + uz * L * 0.19, rx, ry, rz, ux, uy, uz, fx, fy, fz, ABD_W, L * 0.28, ABD_D, man ? pants : DUMMY_COL);
     putCyl(WJ[3], WJ[4], WJ[5], WJ[6], WJ[7], WJ[8], NECK_R, skin);
@@ -1793,10 +1876,11 @@ function drawAvatars(dt) {
       putCyl(WJ[o], WJ[o + 1], WJ[o + 2], WJ[o + 3], WJ[o + 4], WJ[o + 5], LEG_R1, pants); putCyl(WJ[o + 3], WJ[o + 4], WJ[o + 5], WJ[o + 6], WJ[o + 7], WJ[o + 8], LEG_R2, pants);
       putSph(WJ[o + 3], WJ[o + 4], WJ[o + 5], LEG_R2 * 1.08, pants); putSph(WJ[o + 6], WJ[o + 7], WJ[o + 8], LEG_R2 * 1.12, boot);
     }
+    }
     if (man) {
       // 철모: 목이 향하는 쪽과 위쪽의 가운데를 향함
       _d4.set(WJ[6] - WJ[3], WJ[7] - WJ[4] + Math.hypot(WJ[6] - WJ[3], WJ[7] - WJ[4], WJ[8] - WJ[5]), WJ[8] - WJ[5]).normalize(); _q4.setFromUnitVectors(UP, _d4);
-      const hr = HEAD_R * 1.13; _m4.compose(_p4.set(WJ[6] + _d4.x * 0.012, WJ[7] + _d4.y * 0.012, WJ[8] + _d4.z * 0.012), _q4, _s4.set(hr, hr, hr)); avHelm.setMatrixAt(nHelm, _m4); avHelm.setColorAt(nHelm++, U[2]);
+      const hr = HEAD_R * 1.13; if (!model) { _m4.compose(_p4.set(WJ[6] + _d4.x * 0.012, WJ[7] + _d4.y * 0.012, WJ[8] + _d4.z * 0.012), _q4, _s4.set(hr, hr, hr)); avHelm.setMatrixAt(nHelm, _m4); avHelm.setColorAt(nHelm++, U[2]); }
       if (av.deadK < 0.3) {                            // 총 (보는 쪽으로 겨눔)
         const p = clamp(av.pitch, -1.2, 1.2), sy = Math.sin(p), cz = -Math.cos(p);
         const dx = cz * s, dz = cz * c, lx = J[6] + 0.04, lz = J[8], ox = av.x + lx * c + lz * s, oy = av.y + J[7] - 0.075, oz = av.z - lx * s + lz * c;       // d: 겨눈 방향, o: 눈 아래 총열 선
@@ -1814,6 +1898,7 @@ function drawAvatars(dt) {
     // 마네킹에 남은 맞은 자국
     if (av.tg) { const ca = Math.cos(av.tilt), sa = Math.sin(av.tilt); for (const mk of av.tg.marks) putSph(av.x + mk[0], av.y + mk[1] * ca - mk[2] * sa, av.z + mk[1] * sa + mk[2] * ca, 0.02, MARK_COL); }
   }
+  for (let i = SOL.n; i < SOL.pool.length; i++) SOL.pool[i].visible = false;
   for (const [m, n] of [[avCyl, nCyl], [avSph, nSph], [avBox, nBox], [avHelm, nHelm], [avBlob, nBlob]]) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 
@@ -3433,6 +3518,7 @@ $('startBtn').addEventListener('click', startRange);
 buildRange(); AV = RANGE.targets; useWorld('range');
 (document.fonts && document.fonts.load ? Promise.race([document.fonts.load('600 84px Fredoka'), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).catch(() => {}).then(paintBoards);
 paintBoards();
+loadSoldier();
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off')));
 if (LOCAL) window.__snp = { DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld, STORY, CHAPTERS, ALL_MISSIONS, startMission, showStory, storyEnd, flakes, MAPS, avatarHit, BOTS, stepBots, botFire, botHitMe, MAP };
