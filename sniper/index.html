@@ -1737,10 +1737,10 @@ function putBox(cx, cy, cz, rx, ry, rz, ux, uy, uz, fx, fy, fz, hw, hl, hd, col)
 }
 // ----- 병사 모델: 관절 15개에서 뼈 10개의 자리를 구해 살갗을 입힘 (판정은 그대로 관절로 함) -----
 // 모델: soldier.bin (몸 기준 자리·법선·uv·뼈 번호와 무게, 가까이용·멀리용 삼각형) + soldier.jpg
-const SB = [[0, 1], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [9, 10], [10, 11], [12, 13], [13, 14]];      // 몸통, 목·머리, 오른팔 위·아래, 왼팔 위·아래, 오른다리 위·아래, 왼다리 위·아래
+const SB = [[0, 1], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [9, 10], [10, 11], [12, 13], [13, 14], [11], [14]];      // 몸통, 목·머리, 오른팔 위·아래, 왼팔 위·아래, 오른다리 위·아래, 왼다리 위·아래, 오른발, 왼발
 const SOL = { ready: false, hi: null, lo: null, mats: [], inv: [], restL: [], pool: [], n: 0 };
 // 뼈의 틀: o 시작 관절, Y 뼈 방향, Z 뒤쪽(부모 틀에서 이어받음), X = Y×Z. out: 16칸 행렬(열 우선), sY: Y 방향 늘임
-const _F = Array.from({ length: 10 }, () => ({ o: [0, 0, 0], X: [0, 0, 0], Y: [0, 0, 0], Z: [0, 0, 0], L: 1 }));
+const _F = Array.from({ length: 12 }, () => ({ o: [0, 0, 0], X: [0, 0, 0], Y: [0, 0, 0], Z: [0, 0, 0], L: 1 }));
 function solFrames(J) {
   const g = (i, k) => J[i * 3 + k];
   const mk = (f, a, b, rx, ry, rz, fx, fy, fz) => {
@@ -1757,8 +1757,22 @@ function solFrames(J) {
   const rx = uy * bz - uz * by, ry = uz * bx - ux * bz, rz = ux * by - uy * bx;
   const F = _F, T = F[0];
   mk(F[0], 0, 1, bx, by, bz, rx, ry, rz);
-  for (const [k, a, b, p] of [[1, 1, 2, 0], [2, 3, 4, 0], [3, 4, 5, 2], [4, 6, 7, 0], [5, 7, 8, 4], [6, 9, 10, 0], [7, 10, 11, 6], [8, 12, 13, 0], [9, 13, 14, 8]])
+  for (const [k, a, b, p] of [[1, 1, 2, 0], [2, 3, 4, 0], [4, 6, 7, 0], [6, 9, 10, 0], [8, 12, 13, 0]])
     mk(F[k], a, b, F[p].Z[0], F[p].Z[1], F[p].Z[2], T.X[0], T.X[1], T.X[2]);
+  for (const [k, a, b, p] of [[3, 4, 5, 2], [5, 7, 8, 4], [7, 10, 11, 6], [9, 13, 14, 8]]) {     // 팔꿈치·무릎은 경첩: 위쪽 뼈의 옆 축(X)을 그대로 이어받음
+    const f = F[k], X = F[p].X; mk(f, a, b, 0, 0, 1, 1, 0, 0);
+    const Y = f.Y, d = X[0] * Y[0] + X[1] * Y[1] + X[2] * Y[2]; let xx = X[0] - Y[0] * d, xy = X[1] - Y[1] * d, xz = X[2] - Y[2] * d; const xl = Math.hypot(xx, xy, xz) || 1e-6; xx /= xl; xy /= xl; xz /= xl;
+    f.X[0] = xx; f.X[1] = xy; f.X[2] = xz; f.Z[0] = xy * Y[2] - xz * Y[1]; f.Z[1] = xz * Y[0] - xx * Y[2]; f.Z[2] = xx * Y[1] - xy * Y[0];
+  }
+  for (const [k, sh] of [[10, 7], [11, 9]]) {          // 발: 정강이가 서 있으면 땅에 평평하게, 누우면 정강이를 따라감
+    const S = F[sh], f = F[k], a = clamp((1 - Math.abs(S.Y[1]) - 0.45) / 0.4, 0, 1), q = a * a * (3 - 2 * a);
+    let dx = S.Y[0] * q, dy = -1 + (S.Y[1] + 1) * q, dz = S.Y[2] * q; const dl = Math.hypot(dx, dy, dz) || 1e-6; dx /= dl; dy /= dl; dz /= dl;
+    const sg = T.Z[0] * S.Z[0] + T.Z[1] * S.Z[1] + T.Z[2] * S.Z[2] < 0 ? -q : q;
+    let rx = T.Z[0] * (1 - q) + S.Z[0] * sg, ry = T.Z[1] * (1 - q) + S.Z[1] * sg, rz = T.Z[2] * (1 - q) + S.Z[2] * sg, d = rx * dx + ry * dy + rz * dz; if (Math.abs(d) > 0.98) { rx = T.X[0]; ry = T.X[1]; rz = T.X[2]; d = rx * dx + ry * dy + rz * dz; }
+    let zx = rx - dx * d, zy = ry - dy * d, zz = rz - dz * d; const zl = Math.hypot(zx, zy, zz) || 1e-6; zx /= zl; zy /= zl; zz /= zl;
+    f.o[0] = S.o[0] + S.Y[0] * S.L; f.o[1] = S.o[1] + S.Y[1] * S.L; f.o[2] = S.o[2] + S.Y[2] * S.L;
+    f.Y[0] = dx; f.Y[1] = dy; f.Y[2] = dz; f.Z[0] = zx; f.Z[1] = zy; f.Z[2] = zz; f.X[0] = dy * zz - dz * zy; f.X[1] = dz * zx - dx * zz; f.X[2] = dx * zy - dy * zx; f.L = 0.1;
+  }
   return F;
 }
 const _bm = new THREE.Matrix4();
@@ -1812,7 +1826,7 @@ function solMesh() {
 function solPut(av, WJ) {
   if (SOL.n >= SOL.pool.length) SOL.pool.push(solMesh());
   const m = SOL.pool[SOL.n++], F = solFrames(WJ), bones = m.skeleton.bones;
-  for (let k = 0; k < 10; k++) frameMat(F[k], F[k].L / SOL.restL[k], bones[k].matrixWorld);
+  for (let k = 0; k < 12; k++) frameMat(F[k], F[k].L / SOL.restL[k], bones[k].matrixWorld);
   const d = Math.hypot(av.x - camera.position.x, av.z - camera.position.z), far = d > 90 / Math.max(1, BASE_FOV / camera.fov);
   m.geometry = far ? SOL.lo : SOL.hi; m.material = SOL.mats[UNI.indexOf(av.col)] || SOL.mats[0]; m.visible = true;
 }
@@ -1837,12 +1851,22 @@ function poseAvatar(av, dt) {
   for (let i = 0; i < 45; i++) J[i] = A[i] + (B[i] - A[i]) * k;
   if (av.dead && !av.hold) { av.deadK = Math.min(1, av.deadK + dt / 0.6); const q = smooth(av.deadK), Dd = POSE.dead; for (let i = 0; i < 45; i++) J[i] += (Dd[i] - J[i]) * q; return; }
   av.mv += ((av.speed > 0.25 ? 1 : 0) - av.mv) * Math.min(1, dt * 8);
-  if (av.mv > 0.01 && av.st !== 2) {                // 걷기: 두 발을 번갈아 내디딤
-    const amp = Math.min(0.34, 0.1 + av.speed * 0.06), baseZ = av.st === 1 ? 0.1 : 0.03, lift = Math.min(1, av.speed / 1.5) * 0.1;
+  if (av.st !== 2 && av.speed > 0.25) av.walk += Math.PI * 2 * (av.st === 1 ? 0.7 + av.speed * 0.15 : 0.6 + av.speed * 0.17) * dt;      // 걸음 박자: 빠를수록 보폭이 커지고 박자는 조금만 빨라짐
+  if (av.mv > 0.01 && av.st !== 2) {                // 걷기·달리기: 두 발을 번갈아 내디딤
+    const crouch = av.st === 1, run = crouch ? 0 : clamp((av.speed - 3.4) / 1.4, 0, 1), m = av.mv;
+    const cad = crouch ? 0.7 + av.speed * 0.15 : 0.6 + av.speed * 0.17, amp = Math.min(crouch ? 0.22 : 0.36 + run * 0.12, av.speed / (4.6 * cad));
+    const baseZ = crouch ? 0.12 : 0.02, lift = (crouch ? 0.07 : 0.08 + run * 0.2) * Math.min(1, av.speed / 1.2);
+    if (crouch) for (let i = 0; i < 45; i += 3) J[i + 1] += 0.2 * m;           // 앉아 걸을 때는 무릎을 펴고 허리를 조금 들어 두 발로 걸음
+    const bob = (crouch ? 0.015 : 0.02 + run * 0.035) * Math.cos(av.walk * 2) * m;  // 한 걸음마다 몸이 살짝 오르내림
+    for (let i = 0; i < 27; i++) if (i % 3 === 1) J[i] += bob;
+    if (run > 0) {                                   // 달릴 때는 윗몸을 앞으로 숙임
+      const a = -0.2 * run * m, ca = Math.cos(a), sa = Math.sin(a), hy = J[1], hz = J[2];
+      for (let i = 3; i < 27; i += 3) { const y = J[i + 1] - hy, z = J[i + 2] - hz; J[i + 1] = hy + y * ca - z * sa; J[i + 2] = hz + y * sa + z * ca; }
+    }
     for (let sd = 0; sd < 2; sd++) {
-      const o = 27 + sd * 9, ph = av.walk + sd * Math.PI;
-      J[o + 6] += ((sd ? -0.11 : 0.11) - J[o + 6]) * av.mv; J[o + 7] += (0.04 + lift * Math.max(0, Math.cos(ph)) - J[o + 7]) * av.mv; J[o + 8] += (baseZ - amp * Math.sin(ph) - J[o + 8]) * av.mv;
-      legIK(J, o, av.mv);
+      const o = 27 + sd * 9, ph = av.walk + sd * Math.PI, sw = Math.cos(ph);
+      J[o + 6] += ((sd ? -0.12 : 0.12) - J[o + 6]) * m; J[o + 7] += (0.04 + lift * Math.max(0, sw) * (1 + run * Math.max(0, -Math.sin(ph))) - J[o + 7]) * m; J[o + 8] += (baseZ - amp * Math.sin(ph) - J[o + 8]) * m;
+      legIK(J, o, m);
     }
   }
   const p = clamp(av.pitch, -1.2, 1.2);
@@ -2657,7 +2681,7 @@ function stepRemotes(dt) {
     const lf = q.fl & 24, lw = lf === 16 ? LEAN_X : lf === 8 ? -LEAN_X : 0; av.leanX += clamp(lw - av.leanX, -dt * LEAN_X / LEAN_T, dt * LEAN_X / LEAN_T);      // 몸 기울이기 (8 왼쪽, 16 오른쪽)
     const sp = dt > 0 ? Math.hypot(av.x - ox, av.z - oz) / dt : 0; av.speed = sp > 12 ? 0 : lerp(av.speed, sp, Math.min(1, dt * 10));
     // 발소리 (가까이 있을 때만)
-    if (av.st !== 2 && av.speed > 0.6) { const w0 = av.walk; av.walk += av.speed * dt * 4.2; if (Math.floor(av.walk / Math.PI) !== Math.floor(w0 / Math.PI) && P.alive) { const dx = av.x - P.x, dz = av.z - P.z, d = Math.hypot(dx, dz); if (d < 26) SND.step((av.st ? 0.6 : 1.1) * (1 - d / 26), (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / (d || 1)); } }
+    if (av.st !== 2 && av.speed > 0.6) { const q = Math.floor(av.walk / Math.PI); if (q !== av.wq && P.alive) { av.wq = q; const dx = av.x - P.x, dz = av.z - P.z, d = Math.hypot(dx, dz); if (d < 26) SND.step((av.st ? 0.6 : 1.1) * (1 - d / 26), (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / (d || 1)); } }
   }
 }
 // 내 자리 보내기: 바뀌었을 때만 1초에 12번까지, 가만히 있어도 1초에 한 번
@@ -3277,7 +3301,6 @@ function tpSelf(dt) {
   const sp = P.moving * 3.2;
   Object.assign(SELF, { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, leanX: P.leanX, speed: sp, dead: false, deadK: 0, hold: false, show: true, hit: false,
     col: S.mode === 'room' && NET.room ? (NET.room.mode === 'team' ? UNI[myTeam() === 1 ? 1 : 0] : UNI[(NET.you.charCodeAt(0) + NET.you.charCodeAt(1)) % 3]) : UNI[0] });
-  if (P.stance !== 2 && sp > 0.6) SELF.walk += sp * dt * 4.2;
 }
 function drawOver() {
   og.setTransform(DPR, 0, 0, DPR, 0, 0); og.clearRect(0, 0, VW, VH);

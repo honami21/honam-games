@@ -3,6 +3,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import sharp from 'sharp';
 export const BONES = [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[9,10],[10,11],[12,13],[13,14]];
 export const BONE_R = [0.13,0.085,0.055,0.045,0.055,0.045,0.085,0.06,0.085,0.06];
+export const NB = 12;
 const HEIGHT = 1.79;
 // ---- load: merge all mesh primitives into one list (body frame: x right, y up, front -z)
 export async function loadMerged(path) {
@@ -80,10 +81,16 @@ export function frames(Jin) {
   const u = nrm(sub(g(1), g(0))), side = sub(g(3), g(6)), back = nrm(cross(side, u)), right = cross(u, back);
   F[0] = mk(0, 1, back, right);
   F[1] = mk(1, 2, F[0].Z, F[0].X);
-  F[2] = mk(3, 4, F[0].Z, F[0].X); F[3] = mk(4, 5, F[2].Z, F[0].X);
-  F[4] = mk(6, 7, F[0].Z, F[0].X); F[5] = mk(7, 8, F[4].Z, F[0].X);
-  F[6] = mk(9, 10, F[0].Z, F[0].X); F[7] = mk(10, 11, F[6].Z, F[0].X);
-  F[8] = mk(12, 13, F[0].Z, F[0].X); F[9] = mk(13, 14, F[8].Z, F[0].X);
+  const hinge = (a, b, P) => { const f = mk(a, b, [0,0,1], [1,0,0]); const X = nrm(sub(P.X, mul(f.Y, dot(P.X, f.Y)))); return { o: f.o, X, Y: f.Y, Z: cross(X, f.Y), L: f.L }; };
+  F[2] = mk(3, 4, F[0].Z, F[0].X); F[3] = hinge(4, 5, F[2]);
+  F[4] = mk(6, 7, F[0].Z, F[0].X); F[5] = hinge(7, 8, F[4]);
+  F[6] = mk(9, 10, F[0].Z, F[0].X); F[7] = hinge(10, 11, F[6]);
+  F[8] = mk(12, 13, F[0].Z, F[0].X); F[9] = hinge(13, 14, F[8]);
+  for (const [k, sh] of [[10, 7], [11, 9]]) {          // 발: 정강이가 서 있으면 땅에 평평하게, 누우면 정강이를 따라감
+    const S = F[sh], a = Math.min(1, Math.max(0, (1 - Math.abs(S.Y[1]) - 0.45) / 0.4)), k2 = a * a * (3 - 2 * a);
+    const d = nrm([S.Y[0] * k2, -1 + (S.Y[1] + 1) * k2, S.Y[2] * k2]), o = add(S.o, mul(S.Y, S.L));
+    let r = add(mul(F[0].Z, 1 - k2), mul(S.Z, dot(F[0].Z, S.Z) < 0 ? -k2 : k2)); if (Math.abs(dot(r, d)) > 0.98) r = F[0].X; const Z = nrm(sub(r, mul(d, dot(r, d)))); F[k] = { o, X: cross(d, Z), Y: d, Z, L: 0.1 };
+  }
   return F;
 }
 function segDist(p, a, b) { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1e-9))); return len(sub(p, add(a, mul(ab, t)))); }
@@ -99,6 +106,9 @@ export function weights(P, Jr, temp = 0.018) {
     // only blend bones that are neighbours in the chain
     const nb = (x, y) => { const A = BONES[x], B = BONES[y]; return A[0]===B[0]||A[0]===B[1]||A[1]===B[0]||A[1]===B[1]|| (x===0) || (y===0); };
     if (!nb(b1, b2)) w2 = 0;
+    // 발: 발목 아래는 발 뼈 (정강이와 섞음)
+    const fy = Math.min(1, Math.max(0, (0.17 - p[1]) / 0.08)), fw = fy * fy * (3 - 2 * fy);
+    if (fw > 0 && (b1 === 7 || b1 === 9 || b1 === 6 || b1 === 8)) { const sh = b1 === 6 || b1 === 7 ? 7 : 9; b1 = sh; b2 = sh === 7 ? 10 : 11; w2 = fw; }
     const w2b = Math.round(w2 * 255);
     BI[i*4] = b1; BI[i*4+1] = b2; BW[i*4] = 255 - w2b; BW[i*4+1] = w2b;
   }
