@@ -61,7 +61,7 @@
   #briefText{margin-top:14px;font-size:17px;line-height:1.55;color:var(--ink)} #briefText p{margin:0 0 8px}
   #briefGoal{margin-top:12px;padding:9px 12px;border:2px solid var(--line);border-radius:10px;font-size:16px;color:var(--accent)}
   .grade{margin-top:14px;font-size:30px;color:var(--accent);letter-spacing:2px} .grade.fail{font-size:20px;color:var(--red);letter-spacing:0}
-  #endInfo{margin-top:6px;font-size:16px;color:var(--ink2)}
+  #endInfo{margin-top:6px;font-size:16px;color:var(--ink2);white-space:pre-line;line-height:1.7}
   .msg{min-height:20px;margin-top:10px;font-size:15px;color:var(--red)}
   .sens{display:flex;align-items:center;gap:12px;margin-top:18px;font-size:15px;color:var(--ink2)}
   .sens input{flex:1;accent-color:var(--accent)}
@@ -698,6 +698,19 @@ function snowH(x, z) {
   if (out > 0) h += out * (46 + 16 * Math.sin(x * 0.02 + 0.6) * Math.cos(z * 0.018) + 9 * Math.sin((x + z) * 0.04));
   return h;
 }
+// 넷째 맵 "마주 선 고지" (이야기 5장): 남쪽은 우리 고지, 북쪽은 적 고지, 사이는 포탄 구덩이투성이 골짜기와 철조망
+const CRATERS = (() => { const r = mulberry(8853), a = []; for (let i = 0; i < 48; i++) a.push([(r() * 2 - 1) * 172, -142 + r() * 236, 4 + r() * 3.5, 0.7 + r() * 0.9]); return a; })();      // [x, z, 반지름, 깊이]
+const hillBrook = x => 4 + 6 * Math.sin(x / 40);     // 골짜기 바닥의 마른 도랑
+function hillH(x, z) {
+  const ax = Math.abs(x), az = Math.abs(z);
+  const ours = 21 * smooth(clamp((z - 78) / 80, 0, 1)) * (0.85 + 0.15 * Math.cos((x - 20) / 70)), theirs = 25 * smooth(clamp((-z - 52) / 95, 0, 1)) * (0.82 + 0.18 * Math.cos(x / 60));
+  let h = ours + theirs + 0.8 * Math.sin(x * 0.058 + 0.9) * Math.cos(z * 0.049 + 0.3) + 0.45 * Math.sin(x * 0.12 - z * 0.1) + 0.6;
+  const bd = Math.abs(z - hillBrook(x)); if (bd < 5) h -= 1.2 * (1 - smooth(bd / 5));
+  for (let i = 0; i < CRATERS.length; i++) { const k = CRATERS[i], q = Math.hypot(x - k[0], z - k[1]); if (q < k[2] * 1.5) h += q < k[2] ? -k[3] * (1 - smooth(q / k[2])) : 0.22 * k[3] * Math.sin((q / k[2] - 1) * 2 * Math.PI) ** 2; }
+  const out = smooth(clamp((Math.max(ax, az) - MAP_R) / 60, 0, 1));
+  if (out > 0) h += out * (38 + 14 * Math.sin(x * 0.018 + 1.4) * Math.cos(z * 0.02) + 8 * Math.sin((x - z) * 0.045));
+  return h;
+}
 // 재질 번호: 0 회벽 1 돌담 2 나무 3 기와 4 쇠 5 콘크리트 6 모래주머니 7 짚 8 바위   → 맞았을 때 종류(0 돌 1 나무 2 쇠 3 흙)
 const MAT_KIND = [0, 0, 1, 0, 2, 0, 3, 1, 0];
 // (x,z) 둘레 r 안에 걸리는 물체가 없는지
@@ -711,9 +724,9 @@ function wFree(W, x, z, r) {
   return true;
 }
 function makeMapData(variant) {
-  const town = variant === 'town', snow = variant === 'snow';
-  const rnd = mulberry(snow ? 5127 : town ? 3391 : 7741), rr = (a, b) => a + rnd() * (b - a), pick = a => a[(rnd() * a.length) | 0];
-  const hf = makeHF(520, 260, 0, 0, snow ? snowH : town ? townH : mapH);
+  const town = variant === 'town', snow = variant === 'snow', hill = variant === 'hill';
+  const rnd = mulberry(hill ? 6604 : snow ? 5127 : town ? 3391 : 7741), rr = (a, b) => a + rnd() * (b - a), pick = a => a[(rnd() * a.length) | 0];
+  const hf = makeHF(520, 260, 0, 0, hill ? hillH : snow ? snowH : town ? townH : mapH);
   const W = makeWorld(hf, { x0: -MAP_R, x1: MAP_R, z0: -MAP_R, z1: MAP_R });
   const D = { hf, W, boxes: [], roofs: [], cyls: [], trees: [], bushes: [], tufts: [], decals: [] };
   const gy = (x, z) => hf.at(x, z);
@@ -862,7 +875,42 @@ function makeMapData(variant) {
   }
   function pole(x, z) { const g = gy(x, z); C(2, x, z, 0.11, g - 0.5, g + 7.6, 0x54432f, { seg: 7 }); B(2, x, z, 1.0, 0.06, g + 6.9, g + 7.02, 0, 0x54432f, { no: true }); }
 
-  if (snow) {
+  // 모래주머니 담 (돌담과 같은 꼴, 재질만 다름)
+  function bagWall(x0, z0, x1, z1, gaps) {
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 3.5), rot = Math.atan2(-(z1 - z0), x1 - x0);
+    for (let i = 0; i < n; i++) { const m = (i + 0.5) / n * len; if (gaps && gaps.some(g => Math.abs(m - g) < 2.4)) continue;
+      GB(6, lerp(x0, x1, m / len), lerp(z0, z1, m / len), len / n / 2, 0.26, 0.9 + rr(-0.05, 0.05), rot, pick([0xa3906a, 0x9c8962, 0xaa9770])); }
+  }
+  // 통나무 벙커 (앞 = 틀의 -z 쪽). 앞벽 가운데 높이 0.8~1.3m 에 가로로 긴 총안구
+  function bunker(cx, cz, rot) {
+    const F = frame(cx, cz, rot), g = gy(cx, cz), log = 0x5a4a36;
+    FB(F, 2, 0, -1.3, 1.9, 0.18, g - 1.4, g + 0.8, log); FB(F, 2, 0, -1.3, 1.9, 0.18, g + 1.3, g + 1.85, log);
+    for (const sx of [-1.75, 1.75]) FB(F, 2, sx, -1.3, 0.15, 0.18, g + 0.8, g + 1.3, log);
+    for (const sx of [-1.8, 1.8]) FB(F, 2, sx, 0, 0.18, 1.3, g - 1.4, g + 1.85, log);
+    FB(F, 2, 0, -0.1, 2.15, 1.65, g + 1.85, g + 2.05, 0x4d3f2e); FB(F, 6, 0, -0.3, 1.9, 1.2, g + 2.05, g + 2.4, 0xa3906a);
+    GB(6, F.X(-1.2, -1.8), F.Z(-1.2, -1.8), 0.7, 0.24, 0.6, rot, 0x9c8962); GB(6, F.X(1.2, -1.8), F.Z(1.2, -1.8), 0.7, 0.24, 0.6, rot, 0xa3906a);
+  }
+  // 철조망 한 줄 (그림만, 총알은 지나감). skip(x): 비워 둘 자리
+  function wire(x0, x1, z, skip) {
+    for (let x = x0; x < x1; x += 4) { if (skip(x) || skip(x + 4)) continue; const zz = z + 1.2 * Math.sin(x * 0.21), z2 = z + 1.2 * Math.sin((x + 4) * 0.21), g = gy(x, zz), g2 = gy(x + 4, z2), m = (g + g2) / 2;
+      C(2, x, zz, 0.05, g - 0.3, g + 1.15, 0x3a332b, { seg: 5, no: true });
+      for (const hh of [0.45, 0.8, 1.08]) B(4, x + 2, (zz + z2) / 2, 2.02, 0.012, m + hh, m + hh + 0.025, Math.atan2(-(z2 - zz), 4), 0x34322f, { no: true }); }
+  }
+  if (hill) {
+  // ----- 마주 선 고지: 북쪽 비탈에 적의 모래주머니 줄·진지·벙커, 남쪽 비탈에 우리 진지, 골짜기에 철조망 두 줄 -----
+  bagWall(-124, -97, -34, -99, [22, 60]); bagWall(14, -100, 112, -97, [45, 47.5]);      // 둘째 담의 틈은 동쪽 길목(x=60) 자리
+  nest(-80, -125, Math.PI); nest(0, -132, Math.PI); nest(70, -128, Math.PI); nest(-140, -110, Math.PI); nest(132, -112, Math.PI); nest(-40, -158, Math.PI); nest(50, -160, Math.PI);
+  bunker(-30, -114, Math.PI); bunker(95, -118, Math.PI); bunker(-105, -140, Math.PI);
+  shed(-90, -166, Math.PI); shed(20, -170, Math.PI);
+  crates(-76, -128, 0.4); crates(4, -136, 1.1); crates(74, -132, -0.3); crates(-34, -162, 0.7);
+  bagWall(-104, 113, -22, 110, [26, 58]); bagWall(22, 110, 104, 113, [24, 60]);
+  nest(-60, 128, 0); nest(0, 124, 0); nest(62, 130, 0); nest(-122, 134, 0); nest(122, 132, 0);
+  bunker(30, 142, 0); shed(-30, 152, 0); shed(84, 150, 0);
+  crates(-56, 132, 0.2); crates(5, 128, 1.4); crates(66, 134, -0.5);
+  const lane = x => Math.abs(x + 20) < 5 || Math.abs(x - 60) < 5;                 // 철조망이 끊긴 길목 두 곳
+  wire(-168, 168, 24, lane); wire(-168, 168, -30, lane); wire(-150, 150, 62, x => lane(x) || Math.abs(x - 110) < 6 || Math.abs(x + 96) < 6);
+  for (let i = 0; i < 34; i++) { const x = rr(-170, 170), z = rr(-150, 100); if (!lane(x)) rocks(x, z, 1 + (rnd() * 2 | 0), 1.8, rr(0.5, 1.0)); }
+  } else if (snow) {
   // ----- 겨울 고개: 길 바닥(높이 0)에 마을과 멈춰 선 짐차, 비탈에 진지·막사·바위 -----
   const px = passX;
   house(-9, 28, 9, 7, 0.05, { door: 'e' }); house(-10, 52, 8, 7, -0.04, { door: 'e', door2: 'w' });
@@ -947,19 +995,21 @@ function makeMapData(variant) {
   // ----- 나무 -----
   const spawnPts = SPAWN_FFA.concat(SPAWN_TEAM[0], SPAWN_TEAM[1]);
   const nearSpawn = (x, z, r) => spawnPts.some(p => Math.hypot(p[0] - x, p[1] - z) < r);
-  const inVillage = (x, z) => snow ? Math.abs(x - passX(z)) < passW(z) + 3 : town ? Math.abs(x) < 66 && z > -134 && z < 122 : Math.abs(x) < 41 && Math.abs(z) < 124;
+  const inVillage = (x, z) => hill ? Math.abs(x + 20) < 6 || Math.abs(x - 60) < 6 || z > 104 : snow ? Math.abs(x - passX(z)) < passW(z) + 3 : town ? Math.abs(x) < 66 && z > -134 && z < 122 : Math.abs(x) < 41 && Math.abs(z) < 124;
   function tree(x, z, s, type, deco) {      // type 0 바늘잎, 1 넓은잎. deco: 맵 밖의 배경 나무(충돌 없음)
     const y = gy(x, z) - 0.25; D.trees.push({ x, y, z, s, type, rot: rnd() * 6.28, hue: rnd() });
-    if (!deco) wCyl(W, x, z, (type ? 0.26 : 0.22) * s, y - 1, y + (type ? 2.6 : 3.0) * s, 1);
+    if (!deco) wCyl(W, x, z, (type === 2 ? 0.14 : type ? 0.26 : 0.22) * s, y - 1, y + (type === 2 ? 4.4 : type ? 2.6 : 3.0) * s, 1);
   }
   function scatterTrees(n, x0, x1, z0, z1, smin, smax, gap) {
     for (let i = 0, tries = 0; i < n && tries < n * 40; tries++) {
       const x = rr(x0, x1), z = rr(z0, z1);
       if (inVillage(x, z) || nearSpawn(x, z, 5) || (!town && !snow && Math.abs(x - creekX(z)) < 5.5) || !wFree(W, x, z, gap)) continue;
-      tree(x, z, rr(smin, smax), !snow && rnd() < 0.3 ? 1 : 0); i++;
+      tree(x, z, rr(smin, smax), hill ? 2 : !snow && rnd() < 0.3 ? 1 : 0); i++;      // 고지 맵은 불탄 줄기만(2)
     }
   }
-  if (snow) {
+  if (hill) {
+    scatterTrees(90, -180, 180, -176, 100, 0.55, 1.1, 4);
+  } else if (snow) {
     scatterTrees(80, -184, -20, -184, 184, 0.9, 1.7, 5); scatterTrees(80, 20, 184, -184, 184, 0.9, 1.7, 5);
   } else if (town) {
     scatterTrees(90, -184, -70, -184, 184, 0.9, 1.6, 3.4); scatterTrees(90, 70, 184, -184, 184, 0.9, 1.6, 3.4);
@@ -975,19 +1025,19 @@ function makeMapData(variant) {
   }
   for (let i = 0; i < 420; i++) { const a = rnd() * 6.283, d = rr(MAP_R + 5, 256), x = clamp(Math.cos(a) * d * 1.3, -256, 256), z = clamp(Math.sin(a) * d * 1.3, -256, 256); if (Math.max(Math.abs(x), Math.abs(z)) > MAP_R + 4) tree(x, z, rr(1.1, 2.1), 0, true); }
   // ----- 덤불 (몸을 숨길 수 있지만 총알은 못 막음) -----
-  for (let i = 0, tries = 0; i < (snow ? 120 : 330) && tries < 4000; tries++) {
+  for (let i = 0, tries = 0; i < (hill ? 90 : snow ? 120 : 330) && tries < 4000; tries++) {
     const x = rr(-MAP_R, MAP_R), z = rr(-MAP_R, MAP_R);
-    if ((snow ? inVillage(x, z) : Math.abs(x) < 9 && Math.abs(z) < 150) || nearSpawn(x, z, 2.5) || !wFree(W, x, z, 1.1) || (inVillage(x, z) && rnd() < 0.55)) continue;
+    if ((snow || hill ? inVillage(x, z) : Math.abs(x) < 9 && Math.abs(z) < 150) || nearSpawn(x, z, 2.5) || !wFree(W, x, z, 1.1) || (inVillage(x, z) && rnd() < 0.55)) continue;
     D.bushes.push({ x, y: gy(x, z), z, s: rr(0.55, 1.1), sx: rr(0.9, 1.4), sz: rr(0.9, 1.4), rot: rnd() * 6.28, hue: rnd() }); i++;
   }
   // ----- 길게 자란 풀: 군데군데 풀밭 -----
-  for (let p = 0; p < (snow ? 0 : 74); p++) {
+  for (let p = 0; p < (snow ? 0 : hill ? 16 : 74); p++) {
     const cx = rr(-MAP_R, MAP_R), cz = rr(-MAP_R, MAP_R), rad = rr(6, 13);
-    if ((Math.abs(cx) < 12 && Math.abs(cz) < 140) || (town && inVillage(cx, cz))) { p--; continue; }
+    if ((!hill && Math.abs(cx) < 12 && Math.abs(cz) < 140) || ((town || hill) && inVillage(cx, cz))) { p--; continue; }
     for (let i = 0; i < 95; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (Math.abs(x) > MAP_R || Math.abs(z) > MAP_R || !wFree(W, x, z, 0.3)) continue; D.tufts.push({ x, y: gy(x, z), z, s: rr(0.4, 0.9), rot: rnd() * 3.14, hue: rnd() }); }
   }
   // 흙길·마당
-  if (snow) { /* 눈길은 땅 색으로만 나타냄 */ } else if (town) D.decals.push({ x: 0, z: 0, hx: 5.2, hz: 160, rot: 0 }, { x: 0, z: 12, hx: 64, hz: 3.2, rot: 0 }, { x: 0, z: -78, hx: 150, hz: 1.6, rot: 0 });
+  if (snow || hill) { /* 길은 땅 색으로만 나타냄 */ } else if (town) D.decals.push({ x: 0, z: 0, hx: 5.2, hz: 160, rot: 0 }, { x: 0, z: 12, hx: 64, hz: 3.2, rot: 0 }, { x: 0, z: -78, hx: 150, hz: 1.6, rot: 0 });
   else D.decals.push({ x: 0, z: 0, hx: 2.7, hz: 152, rot: 0 }, { x: 0, z: 0, hx: 10, hz: 10, rot: 0.4, round: true }, { x: -9, z: 0, hx: 9, hz: 1.6, rot: 0 }, { x: 9, z: -4, hx: 8, hz: 1.6, rot: 0 }, { x: 6.5, z: -90, hx: 5, hz: 4, rot: 0, round: true }, { x: -7, z: 92, hx: 4, hz: 4, rot: 0, round: true });
   return D;
 }
@@ -1487,14 +1537,21 @@ function paintBoards() {
 //  대전 맵 그리기 (자리는 makeMapData 가 정해 줌)
 // =====================================================================
 const MAP = { root: new THREE.Group(), D: null, built: false };
-const MAPS = { village: MAP, town: { root: new THREE.Group(), D: null, built: false }, snow: { root: new THREE.Group(), D: null, built: false } };      // village: 계곡 마을(대전·이야기 2장), town: 폐허의 거리(3장), snow: 겨울 고개(4장)
+const MAPS = { village: MAP, town: { root: new THREE.Group(), D: null, built: false }, snow: { root: new THREE.Group(), D: null, built: false }, hill: { root: new THREE.Group(), D: null, built: false } };      // hill: 마주 선 고지(5장)      // village: 계곡 마을(대전·이야기 2장), town: 폐허의 거리(3장), snow: 겨울 고개(4장)
 let mapKind = 'village';
 const C_ = h => new THREE.Color(h);
-const TC = { g1: C_(0x7d8a4c), g2: C_(0xa39a5c), g3: C_(0x61733c), dry: C_(0xa9a063), rock: C_(0x8d8a72), wood: C_(0x55683a), gravel: C_(0x9c937e), plow: C_(0x80694a), wheat: C_(0xb9a75c), clover: C_(0x6f8a48), yard: C_(0x94855f), snow: C_(0xf2f5f8), shade: C_(0xc9d4e0), rut: C_(0x8f8a84), bare: C_(0x77746c) };
+const TC = { g1: C_(0x7d8a4c), g2: C_(0xa39a5c), g3: C_(0x61733c), dry: C_(0xa9a063), rock: C_(0x8d8a72), wood: C_(0x55683a), gravel: C_(0x9c937e), plow: C_(0x80694a), wheat: C_(0xb9a75c), clover: C_(0x6f8a48), yard: C_(0x94855f), snow: C_(0xf2f5f8), shade: C_(0xc9d4e0), rut: C_(0x8f8a84), bare: C_(0x77746c), mud: C_(0x7a6648), char: C_(0x453c31) };
 function mapColor(x, z, h, c) {
   const ax = Math.abs(x), az = Math.abs(z);
   const n1 = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2.1), n2 = 0.5 + 0.5 * Math.sin(z * 0.013 + x * 0.007 + 1.7), n3 = 0.5 + 0.5 * Math.sin(x * 0.19 + z * 0.23) * Math.sin(x * 0.07 - z * 0.11);
   c.copy(TC.g1).lerp(TC.g2, n1 * 0.7).lerp(TC.g3, n2 * 0.5);
+  if (mapKind === 'hill') {                                     // 마주 선 고지: 포탄에 뒤집힌 흙, 드문드문 마른 풀, 구덩이는 검게 그을림
+    c.copy(TC.mud).lerp(TC.plow, n1 * 0.6).lerp(TC.dry, n2 * 0.35).lerp(TC.g2, n3 * 0.3);
+    for (let i = 0; i < CRATERS.length; i++) { const k = CRATERS[i], q = Math.hypot(x - k[0], z - k[1]); if (q < k[2] * 1.5) c.lerp(TC.char, 0.7 * (1 - smooth(clamp((q - k[2] * 0.5) / k[2], 0, 1)))); }
+    const bd = Math.abs(z - hillBrook(x)); if (bd < 4) c.lerp(TC.gravel, (1 - bd / 4) * 0.7);
+    const o4 = smooth(clamp((Math.max(ax, az) - MAP_R) / 40, 0, 1)); if (o4 > 0) c.lerp(TC.wood, o4 * 0.8);
+    return;
+  }
   if (mapKind === 'snow') {                                     // 겨울 고개: 흰 눈, 가파른 곳은 바위가 드러남, 길은 밟혀 다져진 잿빛
     const pd = Math.abs(x - passX(z)), e = 1.5, sl = Math.hypot(snowH(x + e, z) - snowH(x - e, z), snowH(x, z + e) - snowH(x, z - e)) / (2 * e);
     c.copy(TC.snow).lerp(TC.shade, n1 * 0.35 + n2 * 0.2);
@@ -1535,7 +1592,7 @@ function matTextures() {
 }
 function buildMap(kind) {
   const M = MAPS[kind || 'village']; if (M.built) return; M.built = true; mapKind = kind || 'village';
-  const D = M.D = makeMapData(kind === 'town' || kind === 'snow' ? kind : undefined), snow = kind === 'snow', root = M.root, hf = D.hf; scene.add(root);
+  const D = M.D = makeMapData(kind === 'town' || kind === 'snow' || kind === 'hill' ? kind : undefined), snow = kind === 'snow', root = M.root, hf = D.hf; scene.add(root);
   {                                                             // 땅
     const geo = new THREE.PlaneGeometry(hf.size, hf.size, hf.n, hf.n); geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
@@ -1575,6 +1632,8 @@ function buildMap(kind) {
         d.position.set(t.x, t.y + 1.6 * s, t.z); d.scale.setScalar(s); d.rotation.set(0, t.rot, 0); d.updateMatrix(); trunk.setMatrixAt(n, d.matrix);
         c.setHSL(0.24 + t.hue * 0.07, 0.3 + t.hue * 0.15, 0.2 + ((t.hue * 7) % 1) * 0.1);
         cones.forEach((m, i) => { d.position.set(t.x, t.y + (3.3 + i * 1.75) * s, t.z); d.updateMatrix(); m.setMatrixAt(nc, d.matrix); m.setColorAt(nc, snow ? _c4.copy(c).lerp(TC.snow, 0.3 + i * 0.22) : c); }); nc++;      // 눈 맵: 위로 갈수록 눈이 얹힘
+      } else if (t.type === 2) {                                 // 불탄 줄기: 잎 없이 가늘고 긴 줄기만
+        d.position.set(t.x, t.y + 2.3 * s, t.z); d.scale.set(0.75 * s, 1.5 * s, 0.75 * s); d.rotation.set(0.08 * Math.sin(t.rot * 3), t.rot, 0.08 * Math.cos(t.rot * 5)); d.updateMatrix(); trunk.setMatrixAt(n, d.matrix);
       } else {
         d.position.set(t.x, t.y + 1.36 * s, t.z); d.scale.set(1.2 * s, 0.85 * s, 1.2 * s); d.rotation.set(0, t.rot, 0); d.updateMatrix(); trunk.setMatrixAt(n, d.matrix);
         for (let i = 0; i < 3; i++) {
@@ -1587,7 +1646,7 @@ function buildMap(kind) {
     cones.forEach(m => m.count = nc); leaf.count = nl;
     [trunk, ...cones, leaf].forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; root.add(m); });
     const bush = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), D.bushes.length);
-    D.bushes.forEach((b, i) => { d.position.set(b.x, b.y + b.s * 0.35, b.z); d.scale.set(b.s * b.sx, b.s * 0.75, b.s * b.sz); d.rotation.set(0, b.rot, 0); d.updateMatrix(); bush.setMatrixAt(i, d.matrix); c.setHSL(0.2 + b.hue * 0.1, 0.28 + b.hue * 0.14, 0.22 + ((b.hue * 9) % 1) * 0.12); if (snow) c.lerp(TC.snow, 0.72); bush.setColorAt(i, c); });
+    D.bushes.forEach((b, i) => { d.position.set(b.x, b.y + b.s * 0.35, b.z); d.scale.set(b.s * b.sx, b.s * 0.75, b.s * b.sz); d.rotation.set(0, b.rot, 0); d.updateMatrix(); bush.setMatrixAt(i, d.matrix); c.setHSL(0.2 + b.hue * 0.1, 0.28 + b.hue * 0.14, 0.22 + ((b.hue * 9) % 1) * 0.12); if (snow) c.lerp(TC.snow, 0.72); else if (kind === 'hill') c.lerp(TC.dry, 0.6); bush.setColorAt(i, c); });
     bush.frustumCulled = false; bush.castShadow = bush.receiveShadow = true; root.add(bush);
     const step = TOUCH ? 2 : 1, nt = Math.ceil(D.tufts.length / step), tuft = new THREE.InstancedMesh(tuftGeo, tuftMat, nt);
     for (let i = 0; i < nt; i++) { const t = D.tufts[i * step]; d.position.set(t.x, t.y - 0.02, t.z); d.scale.set(t.s * 1.5, t.s, t.s * 1.5); d.rotation.set(0, t.rot, 0); d.updateMatrix(); tuft.setMatrixAt(i, d.matrix); c.setHSL(0.17 + t.hue * 0.09, 0.3 + t.hue * 0.14, 0.24 + ((t.hue * 11) % 1) * 0.12); tuft.setColorAt(i, c); }
@@ -1605,11 +1664,11 @@ function buildMap(kind) {
 // 지금 쓰는 세계 (연습장 또는 대전 맵): 보이는 것, 해, 충돌을 함께 바꿈
 let world = null;
 function useWorld(which) {
-  const map = which !== 'range', M = MAPS[which] || MAP, snow = which === 'snow';      // which: 'range' 연습장, 'map' 계곡 마을, 'town' 폐허의 거리, 'snow' 겨울 고개
+  const map = which !== 'range', M = MAPS[which] || MAP, snow = which === 'snow', hill = which === 'hill';      // 'hill' 마주 선 고지. which: 'range' 연습장, 'map' 계곡 마을, 'town' 폐허의 거리, 'snow' 겨울 고개
   RANGE.root.visible = !map; for (const k in MAPS) if (MAPS[k].built) MAPS[k].root.visible = map && MAPS[k] === M;
   sunR.visible = !map; sunM.visible = map;
   renderer.shadowMap.autoUpdate = !map; renderer.shadowMap.needsUpdate = true;       // 대전 맵의 그림자는 한 번만 구워 둠
-  scene.fog.near = snow ? 60 : map ? 170 : 420; scene.fog.far = snow ? 760 : map ? 1500 : 2050;
+  scene.fog.near = snow ? 60 : hill ? 130 : map ? 170 : 420; scene.fog.far = snow ? 760 : hill ? 1250 : map ? 1500 : 2050;
   scene.fog.color.set(snow ? 0xdde3e8 : HAZE); scene.background.set(snow ? 0xdde3e8 : HAZE); skyDome.visible = !snow;      // 눈 맵은 하늘이 온통 흐림
   sunM.intensity = snow ? 1.5 : 2.3; hemi.intensity = snow ? 1.45 : 1.15; hemi.groundColor.set(snow ? 0xb9c2cc : 0x6e6a4c); flakes.visible = snow;
   world = map ? M.D.W : RANGE.W;
@@ -2544,6 +2603,8 @@ function passPath(z0, off) {
   for (let z = z0; z < 104; z += 13) a.push([passX(z) + (Math.abs(z + 112) < 26 ? -3.8 : Math.abs(z + 20) < 22 ? 0.9 : -1.5) + off, z]);
   a.push([passX(104) - 1.5 + off, 104]); return a;
 }
+// 마주 선 고지에서 철조망이 끊긴 길목(x = lane)을 따라 우리 고지로 오는 걸음 길
+const hillPath = (lane, z0, off) => [[lane + off, z0], [lane + off, -34], [lane + off, 28], [lane + off, 66], [lane + off * 3, 106]];
 const CHAPTERS = [
   { title: '훈련소', missions: [
     { id: '1-1', name: '첫 사격', goal: '100m 과녁 2개', tg: [0, 1], rounds: 6, time: 0, wind: [0, 0], par: [2, 4],
@@ -2612,7 +2673,25 @@ const CHAPTERS = [
       bots: [-70, -86, -100, -116, -130, -144, -158, -170, -182].map((z, i) => { const path = passPath(z, [0, -0.5, 0.5][i % 3]); return [path[0][0], path[0][1], 3.14, { path }]; }),
       brief: ['분대장: 본대의 마지막 짐차가 아직 고개 아래에 있다. 적이 고갯길을 따라 내려온다.', '한 명이라도 마을 남쪽 끝을 지나기 전에 모두 막아라. 여기만 버티면 본대는 빠져나간다.'] },
   ] },
-  { title: '고지전', missions: [] },
+  // 5장은 넷째 맵 "마주 선 고지" (map: 'hill'): 우리 고지에서 250~320m 건너 적 고지를 봄. 진지·벙커 안의 적은 윗몸이나 총안구로만 보임
+  { title: '고지전', missions: [
+    { id: '5-1', name: '건너편 고지', goal: '적 고지의 감시병 3명', map: 'hill', start: [0, 124.4, 0], rounds: 8, time: 0, wind: [2, 0], par: [3, 5],
+      bots: [[0, -132.3, 3.14, { st: 1 }], [-60, -99.4, 3.14, { st: 1 }], [40, -100.2, 3.14, { st: 1 }]],
+      brief: ['1952년 가을. 전선은 멈췄고, 이름 없는 고지 하나를 두고 두 쪽이 마주 보고 있다.', '중대장: 건너편 고지까지 250m다. 모래주머니 뒤에서 이쪽을 살피는 감시병 셋을 쓰러뜨려라. 윗몸만 보인다.'] },
+    { id: '5-2', name: '철조망', goal: '골짜기의 적 공병 4명', map: 'hill', start: [-60, 128.4, 0], rounds: 10, time: 0, wind: [-3, 1], par: [4, 7],
+      bots: [[-22, -27, 3.14, { st: 1 }], [-16, -6, 3.14, { path: [[-16, -6], [-23, 16]] }], [57, -27, 3.14, { st: 1 }], [62, 18, 3.14, { st: 2 }]],
+      brief: ['중대장: 밤사이 적 공병이 골짜기로 내려와 철조망을 끊었다. 날이 밝았는데 아직 넷이 남아 있다.', '철조망이 끊긴 두 길목 둘레를 살펴라. 엎드린 자도 있다.'] },
+    { id: '5-3', name: '총안구', goal: '벙커와 진지의 적 5명', map: 'hill', start: [62, 130.4, 0], rounds: 14, time: 0, wind: [3, 0], par: [6, 10],
+      bots: [[-30, -114, 3.14, { st: 1 }], [95, -118, 3.14, { st: 1 }], [-105, -140, 3.14, { st: 1 }], [70, -128.3, 3.14, { st: 1 }], [132, -112.3, 3.14, { st: 1 }]],
+      brief: ['중대장: 적이 비탈에 통나무 벙커를 지었다. 저 안의 적이 살아 있으면 우리는 고지를 내려갈 수 없다.', '벙커 셋과 진지 둘이다. 벙커는 가로로 난 좁은 총안구 안을 맞혀야 한다.'] },
+    { id: '5-4', name: '고지의 저격조', goal: '적 저격수 3명', map: 'hill', start: [0, 124.4, 0], rounds: 8, time: 0, wind: [1.5, 1], par: [3, 5],
+      bots: [[-60, -112, 3.14, { st: 2, skill: 1.4, hunt: true }], [40, -130, 3.14, { st: 2, skill: 1.5, hunt: true }], [110, -108, 3.14, { st: 2, skill: 1.5 }]],
+      brief: ['중대장: 어제부터 진지 밖으로 머리만 내밀어도 총알이 날아온다. 건너편 비탈에 적 저격조가 들어왔다.', '셋이다. 한 발 쏘면 자리를 들킨다. 쏘고, 숨고, 다시 찾아라.'] },
+    { id: '5-5', name: '마지막 고지', goal: '고지로 올라오는 적 12명', map: 'hill', start: [0, 124.4, 0], rounds: 36, time: 0, wind: [-2, 0], par: [13, 19], line: 100,
+      bots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const path = hillPath(i % 2 ? 60 : -20, -100 - 12 * (i >> 1), [0, 1.2, -1.2][(i >> 1) % 3]); return [path[0][0], path[0][1], 3.14, { path }]; }),
+      after: '1953년 7월 27일, 총성이 멎었다.',
+      brief: ['1953년 7월. 휴전을 앞두고 적이 마지막으로 고지를 빼앗으러 온다.', '중대장: 철조망이 끊긴 두 길목으로 내려온다. 한 명이라도 우리 모래주머니 줄에 닿기 전에 모두 막아라. 이 고지가 선이 된다.'] },
+  ] },
 ];
 const GRADE_KO = ['', '2급', '1급', '특급'];
 const STORY = { left: 0, shots: 0, done: new Set(), total: 0, why: '', t: 0, over: 0, win: false, save: {} };       // left: 아직 안 쏜 탄 (탄창에 든 것 포함), over: 끝난 뒤 흐른 시간(결과 창을 잠깐 뒤에 띄움)
@@ -2629,7 +2708,9 @@ function drawStoryList() {
   });
   $('storyList').innerHTML = h;
 }
-function showStory() { drawStoryList(); for (const id of ['startScreen', 'briefScreen', 'storyEnd']) $(id).classList.add('hidden'); $('storyScreen').classList.remove('hidden'); }
+function showStory() { drawStoryList(); for (const id of ['startScreen', 'briefScreen', 'storyEnd']) $(id).classList.add('hidden'); $('storyScreen').classList.remove('hidden');
+  const L = $('storyList'), bs = L.querySelectorAll('button:not([disabled])'), el = bs[bs.length - 1];      // 목록이 길어서, 지금 할 차례인 임무가 가운데 오게 내려 둠
+  if (el) L.scrollTop = el.offsetTop - L.offsetTop - L.clientHeight / 2 + el.offsetHeight / 2; }
 function showBrief(i) {
   const m = ALL_MISSIONS[i]; STORY.pick = i;
   $('briefTitle').textContent = m.name; $('briefText').innerHTML = m.brief.map(t => `<p>${t}</p>`).join('');
@@ -2680,7 +2761,7 @@ function storyEnd() {
   $('endTitle').textContent = win ? '임무 완수' : '임무 실패';
   $('endGrade').textContent = win ? GRADE_KO[g] : (STORY.why || (m.time && STORY.t >= m.time ? '시간이 다 됐다' : '탄이 떨어졌다'));
   $('endGrade').className = 'grade' + (win ? ' g' + g : ' fail');
-  $('endInfo').textContent = win ? '쏜 탄 ' + STORY.shots + '발 · ' + Math.round(STORY.t) + '초' : '쓰러뜨린 표적 ' + STORY.done.size + '/' + STORY.total;
+  $('endInfo').textContent = win ? '쏜 탄 ' + STORY.shots + '발 · ' + Math.round(STORY.t) + '초' + (m.after ? '\n' + m.after : '') : '쓰러뜨린 표적 ' + STORY.done.size + '/' + STORY.total;
   const next = win && i + 1 < ALL_MISSIONS.length;
   $('endNext').classList.toggle('hidden', !next); $('endRetry').className = 'btn' + (next ? ' ghost' : '');
   $('storyEnd').classList.remove('hidden');
@@ -3293,7 +3374,7 @@ buildRange(); AV = RANGE.targets; useWorld('range');
 paintBoards();
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off')));
-if (LOCAL) window.__snp = { DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld, STORY, CHAPTERS, ALL_MISSIONS, startMission, showStory, storyEnd, flakes, MAPS, BOTS, stepBots, botFire, MAP };
+if (LOCAL) window.__snp = { DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld, STORY, CHAPTERS, ALL_MISSIONS, startMission, showStory, storyEnd, flakes, MAPS, avatarHit, BOTS, stepBots, botFire, MAP };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
