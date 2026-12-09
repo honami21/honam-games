@@ -2003,7 +2003,7 @@ const RIG_MAP = [['Hips'], ['RightArm', 'LeftArm', 0.5], ['Head'], ['RightArm'],
 const RIG_DEATH = { front: 'df', back: 'db', right: 'dr', left: 'df', hf: 'dhf', hb: 'dhb', c: 'dc', ch: 'dch', p: 'dp' };
 // 이번 프레임의 몸: 동작을 섞고 → 겨누기·기울이기 → 뼈 자리(몸 기준) → 관절 J
 function rigPose(av, dt) {
-  const nb = RIG.B.length, R = av.rg || (av.rg = { Q: new Float32Array(nb * 5), HP: new Float32Array(7), W: new Float32Array(nb * 7), M: new Float32Array(nb * 16), ph: 0, tr: null, trT: 0, act: null, actT: 0, hitT: 9, dk: null, dT: 0, vy: 0, py: av.y, air: 0 });
+  const nb = RIG.B.length, R = av.rg || (av.rg = { Q: new Float32Array(nb * 5), HP: new Float32Array(7), W: new Float32Array(nb * 7), M: new Float32Array(nb * 16), ph: 0, tr: null, trT: 0, act: null, actT: 0, hitT: 9, dk: null, dT: 0, vy: 0, py: undefined, air: 0 });
   if (!_rgT) _rgT = new Float32Array(nb * 5);
   const Q = R.Q, HP = R.HP; Q.fill(0); HP.fill(0);
   const st = av.st, sp = av.speed || 0, m = clamp(av.mv, 0, 1);
@@ -2043,10 +2043,11 @@ function rigPose(av, dt) {
     else R.ly = (R.ly || 0) * Math.max(0, 1 - dt * 8);
     R.it = (R.it || 0) + dt; rigAdd(idle, R.it, 1 - m, Q, HP);
     // 점프 (위아래로 빠르게 움직일 때)
-    if (dt > 0) { const vy = (av.y - R.py) / dt; R.py = av.y; R.vy += (vy - R.vy) * Math.min(1, dt * 12); }
+    const hr = av.y - (world && world.hf ? world.hf.at(av.x, av.z) : 0);      // 땅에서의 높이: 비탈을 뛰어 내려가는 것을 점프로 보지 않게
+    if (dt > 0) { const vy = (hr - (R.py ?? hr)) / dt; R.py = hr; R.vy += (vy - R.vy) * Math.min(1, dt * 12); }
     // 점프: 뜬 순간부터 시간만 앞으로 흐르게 (내려올 때 동작이 거꾸로 돌아 다시 뛰는 것처럼 보이지 않게), 골반 높이는 동작 것을 쓰지 않음 (몸이 실제로 뜨므로)
-    const up = st === 0 && (R.jt >= 0 ? Math.abs(R.vy) > 0.3 || (av.y - R.y0 > 0.06 && R.jt < 1.2) : Math.abs(R.vy) > 1.4);      // 한 번 뜨면 땅에 닿을 때까지 뜬 것으로 (꼭대기에서 잠깐 풀리지 않게)
-    if (up && !(R.jt >= 0)) { R.jt = 0; R.y0 = av.y - Math.max(0, R.vy) * 0.1; }
+    const up = st === 0 && (av === SELF ? !P.ground && P.alive : R.jt >= 0 ? Math.abs(R.vy) > 0.3 || (hr - R.y0 > 0.06 && R.jt < 1.2) : R.vy > 1.4);      // 나는 실제로 땅에서 떴는지, 상대는 땅에서 솟는 빠르기로      // 한 번 뜨면 땅에 닿을 때까지 뜬 것으로 (꼭대기에서 잠깐 풀리지 않게)
+    if (up && !(R.jt >= 0)) { R.jt = 0; R.y0 = hr - Math.max(0, R.vy) * 0.1; }
     if (!up) R.jt = -1;
     if (up) R.jt += dt;
     R.air = clamp(R.air + (up ? dt * 6 : -dt * 5), 0, 1);
