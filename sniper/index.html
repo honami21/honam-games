@@ -2055,38 +2055,52 @@ function poseAvatar(av, dt) {
   const dip = ak === 'r' ? 0.38 * Math.min(env(at, -0.1, 0.3), 1 - env(at, 1.9, 2.25)) : ak === 'b' ? 0.07 * Math.min(env(at, -0.2, 0.05), 1 - env(at, 0.75, 1.0)) : 0;
   av.gdip = (av.gdip || 0) + (dip - (av.gdip || 0)) * Math.min(1, dt * 14);
   if (av.crawl > 0.5) return;                       // 엎드려 길 때는 손도 동작 그대로 (총은 두 손 사이에 그림)
-  const pg = p - av.gdip, dy = Math.sin(pg), dz = -Math.cos(pg), ax = J[6] + 0.04, ay = J[7] - 0.075, az = J[8];       // 총열이 지나는 선: 눈 바로 아래에서 보는 쪽으로 (총을 다룰 때는 조금 내림)
-  J[15] = ax + 0.02; J[16] = ay + dy * 0.10 - 0.05; J[17] = az + dz * 0.10;                         // 오른손 (손잡이)
-  J[24] = ax - 0.01; J[25] = ay + dy * 0.42 - 0.04; J[26] = az + dz * 0.42;                         // 왼손 (총열 덮개)
-  if (!ak) return;
-  if (ak) { for (let n = 0; n < 3; n++) { _sh[n] = J[12 + n]; _sh[3 + n] = J[21 + n]; } _sh[6] = Math.hypot(J[15] - J[12], J[16] - J[13], J[17] - J[14]); _sh[7] = Math.hypot(J[24] - J[21], J[25] - J[22], J[26] - J[23]); }
+  aimPose(av, J, p - av.gdip);
+  const pg = p - av.gdip, dy = Math.sin(pg), dz = -Math.cos(pg), ax = J[6] + GUN_X, ay = J[7] - 0.075, az = J[8];       // 총열이 지나는 선: 오른눈 바로 아래에서 보는 쪽으로 (총을 다룰 때는 조금 내림)
   const gp = (s, ox, oy, o) => { o[0] = ax + ox; o[1] = ay + dy * s + oy; o[2] = az + dz * s; };
-  const keyAt = (K, t, o) => {                         // 열쇠 자세 사이를 부드럽게 이음. 열쇠: [시각, 'g' 총 기준 (s, 옆, 위) | 'b' 허리띠]
-    let i = 0; while (i < K.length - 1 && t > K[i + 1][0]) i++;
-    const A = K[i], B = K[Math.min(i + 1, K.length - 1)], u = B[0] > A[0] ? smooth(clamp((t - A[0]) / (B[0] - A[0]), 0, 1)) : 0;
-    const pt = (k, q) => k[1] === 'g' ? gp(k[2], k[3], k[4], q) : (q[0] = J[0] - 0.13, q[1] = J[1] + 0.06, q[2] = J[2] - 0.12);
-    pt(A, _ka); pt(B, _kb); for (let n = 0; n < 3; n++) o[n] = _ka[n] + (_kb[n] - _ka[n]) * u;
-  };
-  const bt = ak === 'b' ? at : at - RBOLT_AT;
-  if (bt > -0.25 && bt < 1.0) { keyAt(K_BOLT, bt, _kh); J[15] = _kh[0]; J[16] = _kh[1]; J[17] = _kh[2]; }
-  if (ak === 'r' && at < 2.1) { keyAt(K_MAG, at, _kh); J[24] = _kh[0]; J[25] = _kh[1]; J[26] = _kh[2]; }
-  armIK(J, 3, _sh[0], _sh[1], _sh[2], _sh[6], 1); armIK(J, 6, _sh[3], _sh[4], _sh[5], _sh[7], -1);
+  gp(0.05, 0.005, -0.085, _kh); J[15] = _kh[0]; J[16] = _kh[1]; J[17] = _kh[2];         // 오른손 (손잡이): 개머리 바로 앞, 총 아래
+  gp(0.40, -0.015, -0.05, _kh); J[24] = _kh[0]; J[25] = _kh[1]; J[26] = _kh[2];          // 왼손 (총열 덮개 아래를 받침)
+  if (ak) {
+    const keyAt = (K, t, o) => {                         // 열쇠 자세 사이를 부드럽게 이음. 열쇠: [시각, 'g' 총 기준 (s, 옆, 위) | 'b' 허리띠]
+      let i = 0; while (i < K.length - 1 && t > K[i + 1][0]) i++;
+      const A = K[i], B = K[Math.min(i + 1, K.length - 1)], u = B[0] > A[0] ? smooth(clamp((t - A[0]) / (B[0] - A[0]), 0, 1)) : 0;
+      const pt = (k, q) => k[1] === 'g' ? gp(k[2], k[3], k[4], q) : (q[0] = J[0] - 0.13, q[1] = J[1] + 0.06, q[2] = J[2] - 0.12);
+      pt(A, _ka); pt(B, _kb); for (let n = 0; n < 3; n++) o[n] = _ka[n] + (_kb[n] - _ka[n]) * u;
+    };
+    const bt = ak === 'b' ? at : at - RBOLT_AT;
+    if (bt > -0.25 && bt < 1.0) { keyAt(K_BOLT, bt, _kh); J[15] = _kh[0]; J[16] = _kh[1]; J[17] = _kh[2]; }
+    if (ak === 'r' && at < 2.1) { keyAt(K_MAG, at, _kh); J[24] = _kh[0]; J[25] = _kh[1]; J[26] = _kh[2]; }
+  }
+  // 팔꿈치: 오른팔은 옆으로 들어 올리고(견착), 왼팔은 총 아래로 받침. 엎드리면 둘 다 땅 쪽으로
+  const pr = av.st === 2 ? smooth(av.stK) : av.stFrom === 2 ? 1 - smooth(av.stK) : 0;
+  const ul = SOL.ready ? SOL.restL : null;
+  armIK(J, 3, ul ? ul[2] : 0.27, ul ? ul[3] : 0.27, 1, lerp(0.05, -1.2, pr), lerp(0.35, 0.1, pr));
+  armIK(J, 6, ul ? ul[4] : 0.27, ul ? ul[5] : 0.27, -0.35, -1, lerp(-0.1, 0.2, pr));
+}
+const GUN_X = 0.035;                                // 총이 지나는 선: 머리 가운데에서 오른쪽으로 (오른눈 앞)
+// 견착 자세: 윗몸을 비스듬히(왼어깨가 앞으로) 틀고, 볼을 개머리에 대듯 머리를 오른쪽 아래로 붙임. 엎드렸을 때는 틀지 않음
+function aimPose(av, J, pitch) {
+  const pr = av.st === 2 ? smooth(av.stK) : av.stFrom === 2 ? 1 - smooth(av.stK) : 0, bl = 0.32 * (1 - pr);
+  if (bl > 0.001) {
+    const ca = Math.cos(bl), sa = Math.sin(bl), cx = J[3], cz = J[5];
+    for (let j = 3; j < 9; j++) { const x = J[j * 3] - cx, z = J[j * 3 + 2] - cz; J[j * 3] = cx + x * ca - z * sa; J[j * 3 + 2] = cz + x * sa + z * ca; }
+  }
+  J[6] += 0.035; J[7] -= 0.02 + 0.01 * pr; J[8] -= 0.02;                                                  // 볼을 개머리에
 }
 // 총 다루는 손의 열쇠 자세 (박자표와 같은 시각)
-const K_BOLT = [[-0.25, 'g', 0.10, 0.02, -0.05], [0, 'g', 0.15, 0.065, 0.01], [0.06, 'g', 0.15, 0.07, 0.03], [0.32, 'g', 0.05, 0.07, 0.03], [0.44, 'g', 0.15, 0.07, 0.03], [0.78, 'g', 0.15, 0.065, 0.0], [1.0, 'g', 0.10, 0.02, -0.05]];
-const K_MAG = [[0, 'g', 0.42, -0.01, -0.04], [0.28, 'g', 0.21, 0.0, -0.09], [0.5, 'g', 0.2, -0.02, -0.24], [0.92, 'b'], [1.05, 'b'], [1.38, 'g', 0.21, 0.0, -0.10], [1.6, 'g', 0.21, 0.0, -0.07], [1.74, 'g', 0.21, 0.0, -0.09], [2.05, 'g', 0.42, -0.01, -0.04]];
-const _ka = [0, 0, 0], _kb = [0, 0, 0], _kh = [0, 0, 0], _sh = [0, 0, 0, 0, 0, 0, 0, 0];
+const K_BOLT = [[-0.25, 'g', 0.05, 0.005, -0.085], [0, 'g', 0.15, 0.065, 0.01], [0.06, 'g', 0.15, 0.07, 0.03], [0.32, 'g', 0.05, 0.07, 0.03], [0.44, 'g', 0.15, 0.07, 0.03], [0.78, 'g', 0.15, 0.065, 0.0], [1.0, 'g', 0.05, 0.005, -0.085]];
+const K_MAG = [[0, 'g', 0.40, -0.015, -0.05], [0.28, 'g', 0.21, 0.0, -0.09], [0.5, 'g', 0.2, -0.02, -0.24], [0.92, 'b'], [1.05, 'b'], [1.38, 'g', 0.21, 0.0, -0.10], [1.6, 'g', 0.21, 0.0, -0.07], [1.74, 'g', 0.21, 0.0, -0.09], [2.05, 'g', 0.40, -0.015, -0.05]];
+const _ka = [0, 0, 0], _kb = [0, 0, 0], _kh = [0, 0, 0];
 function env(t, a, b) { return smooth(clamp((t - a) / (b - a), 0, 1)); }
-// 팔 두 마디: 손을 옮긴 뒤 팔꿈치를 다시 잡음 (위팔·아래팔 길이는 그대로, 팔꿈치는 원래 굽던 쪽으로). j: 어깨 관절 번호, (ex,ey,ez): 원래 팔꿈치
-function armIK(J, j, ex, ey, ez, L2, sd) {
+// 팔 두 마디: 손 자리에 맞춰 팔꿈치를 잡음 (위팔 L1·아래팔 L2 길이 그대로, 팔꿈치는 (px,py,pz) 쪽으로 굽음). j: 어깨 관절 번호
+function armIK(J, j, L1, L2, px, py, pz) {
   const s = j * 3, e = s + 3, h = s + 6, Sx = J[s], Sy = J[s + 1], Sz = J[s + 2];
-  const L1 = Math.hypot(ex - Sx, ey - Sy, ez - Sz) || 0.28;
   let hx = J[h] - Sx, hy = J[h + 1] - Sy, hz = J[h + 2] - Sz; let d = Math.hypot(hx, hy, hz) || 1e-6;
-  const dm = Math.min(d, L1 + L2 - 0.005); hx /= d; hy /= d; hz /= d; d = dm;
+  hx /= d; hy /= d; hz /= d; d = clamp(d, Math.abs(L1 - L2) + 0.01, L1 + L2 - 0.002);
   const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), r = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-  let px = ex - Sx, py = ey - Sy, pz = ez - Sz; const pd = px * hx + py * hy + pz * hz; px -= hx * pd; py -= hy * pd; pz -= hz * pd;       // 굽는 쪽: 원래 팔꿈치 쪽
-  const pl = Math.hypot(px, py, pz) || 1e-6;
+  const pd = px * hx + py * hy + pz * hz; px -= hx * pd; py -= hy * pd; pz -= hz * pd; const pl = Math.hypot(px, py, pz) || 1e-6;
   J[e] = Sx + hx * a + px / pl * r; J[e + 1] = Sy + hy * a + py / pl * r; J[e + 2] = Sz + hz * a + pz / pl * r;
+  J[h] = Sx + hx * d; J[h + 1] = Sy + hy * d; J[h + 2] = Sz + hz * d;           // 손이 팔 길이보다 멀면 닿는 데까지만
 }
 // 모든 몸을 그림으로 옮김
 function drawAvatars(dt) {
@@ -2125,7 +2139,7 @@ function drawAvatars(dt) {
       const hr = HEAD_R * 1.13; if (!model) { _m4.compose(_p4.set(WJ[6] + _d4.x * 0.012, WJ[7] + _d4.y * 0.012, WJ[8] + _d4.z * 0.012), _q4, _s4.set(hr, hr, hr)); avHelm.setMatrixAt(nHelm, _m4); avHelm.setColorAt(nHelm++, U[2]); }
       if (av.deadK < 0.3) {                            // 총 (보는 쪽으로 겨눔)
         const p = clamp(av.pitch, -1.2, 1.2) - (av.gdip || 0);
-        let sy = Math.sin(p), cz = -Math.cos(p), dx = cz * s, dz = cz * c, lx = J[6] + 0.04, lz = J[8], ox = av.x + lx * c + lz * s, oy = av.y + J[7] - 0.075, oz = av.z - lx * s + lz * c;       // d: 겨눈 방향, o: 눈 아래 총열 선
+        let sy = Math.sin(p), cz = -Math.cos(p), dx = cz * s, dz = cz * c, lx = J[6] + GUN_X, lz = J[8], ox = av.x + lx * c + lz * s, oy = av.y + J[7] - 0.075, oz = av.z - lx * s + lz * c;       // d: 겨눈 방향, o: 눈 아래 총열 선
         let upx = sy * s, upy = Math.cos(p), upz = sy * c, rx = c, ry = 0, rz = -s;          // 총의 위쪽 = 오른쪽 × 겨눈 방향
         if (av.crawl > 0.5) {                          // 엎드려 길 때: 오른손에 쥐고 몸이 가는 쪽(골반에서 가슴 쪽)으로 눕혀 든 총
           dx = WJ[3] - WJ[0]; sy = (WJ[4] - WJ[1]) * 0.3; dz = WJ[5] - WJ[2]; const dl = Math.hypot(dx, sy, dz) || 1; dx /= dl; sy /= dl; dz /= dl;
@@ -2133,8 +2147,16 @@ function drawAvatars(dt) {
           rx = -dz; ry = 0; rz = dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
           upx = ry * dz - rz * sy; upy = rz * dx - rx * dz; upz = rx * sy - ry * dx; if (upy < 0) { upx = -upx; upy = -upy; upz = -upz; }
         }
-        const wd = av === SELF ? GUN === 0 : !!S.story;      // 나무 총 (M1903): 내가 고른 총, 스토리 모드의 적
-        putBox(ox + dx * (wd ? 0.2 : 0.13), oy + sy * (wd ? 0.2 : 0.13), oz + dz * (wd ? 0.2 : 0.13), rx, ry, rz, dx, sy, dz, upx, upy, upz, 0.022, wd ? 0.38 : 0.29, 0.034, wd ? WOOD_COL : GUN_COL);
+        const wd = av === SELF ? GUN === 0 : !!S.story, crawl = av.crawl > 0.5, gcol = wd ? WOOD_COL : GUN_COL;      // 나무 총 (M1903): 내가 고른 총, 스토리 모드의 적
+        if (crawl) putBox(ox + dx * (wd ? 0.2 : 0.13), oy + sy * (wd ? 0.2 : 0.13), oz + dz * (wd ? 0.2 : 0.13), rx, ry, rz, dx, sy, dz, upx, upy, upz, 0.022, wd ? 0.38 : 0.29, 0.034, gcol);
+        else {
+          const f0 = wd ? 0.27 : 0.21, hl0 = wd ? 0.29 : 0.22;                 // 몸통·덮개: 눈 아래에서 앞으로
+          putBox(ox + dx * f0, oy + sy * f0, oz + dz * f0, rx, ry, rz, dx, sy, dz, upx, upy, upz, 0.022, hl0, 0.034, gcol);
+          const px = J[9] - 0.075, py = J[10] - 0.01, pz = J[11] - 0.05;          // 개머리: 오른어깨 안쪽 오목한 곳에 댐 (견착)
+          const bx = av.x + px * c + pz * s, by = av.y + py, bz = av.z - px * s + pz * c, fx = ox + dx * 0.03 - upx * 0.012, fy = oy + sy * 0.03 - upy * 0.012, fz = oz + dz * 0.03 - upz * 0.012;
+          let tx = fx - bx, ty = fy - by, tz = fz - bz; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+          putBox((fx + bx) / 2, (fy + by) / 2, (fz + bz) / 2, rx, ry, rz, tx, ty, tz, ry * tz - rz * ty, rz * tx - rx * tz, rx * ty - ry * tx, 0.02, tl / 2 + 0.02, 0.05, gcol);
+        }
         putCyl(ox + dx * 0.42, oy + sy * 0.42, oz + dz * 0.42, ox + dx * 0.98, oy + sy * 0.98, oz + dz * 0.98, 0.0115, GUN_COL);
         const sx0 = ox + upx * 0.052, sy0 = oy + upy * 0.052, sz0 = oz + upz * 0.052;
         putCyl(sx0 + dx * 0.02, sy0 + sy * 0.02, sz0 + dz * 0.02, sx0 + dx * 0.32, sy0 + sy * 0.32, sz0 + dz * 0.32, wd ? 0.012 : 0.02, GUN_COL);
