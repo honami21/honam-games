@@ -3866,7 +3866,7 @@ function drawView() {
       if (px > 9) { const h = d - px / 2, q = Math.max(2, px * 0.14); L(h, -q, h, q); L(-h, -q, -h, q); L(-q, h, q, h); L(-q, -h, q, -h); }
     }
     og.stroke();
-    if (px > 9.5) { og.font = `500 ${clamp(px * 0.7, 9, 13)}px Fredoka, sans-serif`; og.textBaseline = 'middle'; for (const i of [2, 4, 6, 8]) { og.textAlign = 'left'; og.fillText(i, cx + Math.max(9, px * 0.7), cy + i * px + 0.5); og.textAlign = 'center'; og.fillText(i, cx + i * px, cy + Math.max(14, px * 1.05)); og.fillText(i, cx - i * px, cy + Math.max(14, px * 1.05)); } }
+    if (px > 5.2) { og.font = `500 ${clamp(px * 0.7, 9, 13)}px Fredoka, sans-serif`; og.textBaseline = 'middle'; for (const i of [2, 4, 6, 8]) { og.textAlign = 'left'; og.fillText(i, cx + Math.max(9, px * 0.7), cy + i * px + 0.5); og.textAlign = 'center'; og.fillText(i, cx + i * px, cy + Math.max(14, px * 1.05)); og.fillText(i, cx - i * px, cy + Math.max(14, px * 1.05)); } }
     }
     og.restore();
     // 아래쪽: 숨 막대, 배율, 장전
