@@ -1711,6 +1711,7 @@ function bossThink(m, dt) {   // 기술을 쓰는 동안은 true (움직이지�
   if (!m.enraged && m.fightT > 480) { m.enraged = 1; m.d = { ...m.d, dmg: [m.d.dmg[0] * 2, m.d.dmg[1] * 2] }; setPose(m, 'roar', 1.2); SND.boss(); banner('뿔바위 대왕이 미쳐 날뛰어요!<small>8분이 지나 공격이 두 배로 아파요</small>', 2.4); }
   if (m.ph >= 2 && !bossAddsAlive()) { m.sumT = (m.sumT ?? 45) - dt; if (m.sumT <= 0) bossSummon(m); }
   if (m.poseT > 0) m.poseT -= dt;
+  if (m.dashT > 0) { m.dashT -= dt; m.glide = null; return true; }
   if (m.sk) {
     const s = m.sk; s.t += dt; m.glide = null;
     if (s.k === 'slam' || s.k === 'donut' || s.k === 'quake') { if (s.t < s.d - .25) { m.pose = 'up'; m.poseT = .3; } }
@@ -1748,16 +1749,21 @@ function bossCast(m, k) {
   }
   m.sk = s;
 }
+function bossDash(m, tx, ty) {   // 예고한 줄 끝까지 눈에 보이게 쭉 돌진해요 (도착할 때까지 다른 행동은 안 해요)
+  const dur = clamp(Math.hypot(tx - m.x, ty - m.y) * .06, .2, .5);
+  M.occ[idx(m.x, m.y)] = 0; m.x = tx; m.y = ty; M.occ[idx(tx, ty)] = m.id;
+  m.mv = { fx: m.px, fy: m.py, t: 0, dur }; m.glide = null; m.moving = false; m.dashT = dur + .1;
+  if (M.dun) setPose(m, 'dash', dur + .3);
+}
 function bossHit(m, s) {
   const pr = player.px, pq = player.py, mult = m.enraged ? 2 : 1;
   let hit = false;
   if (s.k === 'charge') {   // 줄을 따라 쾅 돌진
     const ox = m.x, oy = m.y; let tx = m.x, ty = m.y;
-    for (let i = 1; i <= s.n; i++) { const cx = Math.floor((m.px + s.dx * i * CELL) / CELL), cy = Math.floor((m.py + s.dy * i * CELL) / CELL); if (blocked(cx, cy) || (M.occ[idx(cx, cy)] && M.occ[idx(cx, cy)] !== m.id && M.occ[idx(cx, cy)] !== player.id)) break; if (!M.occ[idx(cx, cy)]) { tx = cx; ty = cy; } }
+    for (let i = 1; i <= s.n; i++) { const cx = Math.floor((m.px + s.dx * i * CELL) / CELL), cy = Math.floor((m.py + s.dy * i * CELL) / CELL); if (blocked(cx, cy)) break; if (!M.occ[idx(cx, cy)]) { tx = cx; ty = cy; } /* 몬스터·캐릭터는 뚫고 지나가 줄 끝 빈칸에 서요 */ }
     const p = s.parts[0], vx = p.x2 - p.x, vy = p.y2 - p.y, LL = vx * vx + vy * vy || 1, k = clamp(((pr - p.x) * vx + (pq - p.y) * vy) / LL, 0, 1);
     hit = Math.hypot(pr - (p.x + vx * k), pq - (p.y + vy * k)) <= p.w * CELL / 2 + 8;
-    if (tx !== ox || ty !== oy) { M.occ[idx(ox, oy)] = 0; m.x = tx; m.y = ty; M.occ[idx(tx, ty)] = m.id; m.mv = { fx: m.px, fy: m.py, t: 0, dur: .22 }; }
-    setPose(m, 'dash', .5);
+    if (tx !== ox || ty !== oy) bossDash(m, tx, ty);
   } else if (s.k === 'quake') hit = arrowLOS(m.x, m.y, player.x, player.y);
   else for (const p of s.parts) {
     const dd = Math.hypot(pr - p.x, pq - p.y) / CELL;
@@ -1850,6 +1856,7 @@ function fbossThink(m, dt) {   // 기술을 쓰는 동안·지친 동안은 true
       else addNum(player.px, player.py - 50, '피했어요', 'heal');
     }
   }
+  if (m.dashT > 0) { m.dashT -= dt; m.glide = null; return true; }
   if (m.tiredT > 0) { m.tiredT -= dt; m.glide = null; return true; }
   if (f.guard) {
     if (m.guardT > 0) m.guardT -= dt;
@@ -1908,8 +1915,8 @@ function fbHit(m, s) {
   }
   if (s.k === 'spear') {   // 줄을 따라 돌진
     const ox = m.x, oy = m.y; let tx = m.x, ty = m.y;
-    for (let i = 1; i <= s.n; i++) { const cx = Math.floor((m.px + s.dx * i * CELL) / CELL), cy = Math.floor((m.py + s.dy * i * CELL) / CELL); if (blocked(cx, cy) || (M.occ[idx(cx, cy)] && M.occ[idx(cx, cy)] !== m.id && M.occ[idx(cx, cy)] !== player.id)) break; if (!M.occ[idx(cx, cy)]) { tx = cx; ty = cy; } }
-    if (tx !== ox || ty !== oy) { M.occ[idx(ox, oy)] = 0; m.x = tx; m.y = ty; M.occ[idx(tx, ty)] = m.id; m.mv = { fx: m.px, fy: m.py, t: 0, dur: .22 }; }
+    for (let i = 1; i <= s.n; i++) { const cx = Math.floor((m.px + s.dx * i * CELL) / CELL), cy = Math.floor((m.py + s.dy * i * CELL) / CELL); if (blocked(cx, cy)) break; if (!M.occ[idx(cx, cy)]) { tx = cx; ty = cy; } /* 몬스터·캐릭터는 뚫고 지나가 줄 끝 빈칸에 서요 */ }
+    if (tx !== ox || ty !== oy) bossDash(m, tx, ty);
   }
   for (const p of s.parts) {   // 보스마다 다른 그림
     if (s.k === 'whirl') bfx('fx-kdust-whirl', p.x, p.y + p.r * CELL * .35, p.r * .95, { d: .8, ay: .85, wob: 1 });
