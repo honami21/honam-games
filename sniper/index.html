@@ -298,6 +298,7 @@
     <div class="row"><input class="inp num" id="codeInput" maxlength="4" inputmode="numeric" placeholder="방 코드" autocomplete="off"><button class="btn" id="joinBtn">들어가기</button></div>
     <button class="btn ghost" id="storyBtn">스토리 모드</button>
     <button class="btn ghost" id="startBtn">혼자 연습</button>
+    <div class="seg" id="gunSeg"><button data-g="0">M1903 · 2.5배</button><button data-g="1">현대식 · 4~12배</button></div>
     <div class="msg" id="startMsg"></div>
     <div class="keys">
       <b>마우스</b><span>조준 · 왼쪽 단추 사격</span>
@@ -1069,6 +1070,9 @@ function makeMapData(variant) {
 // ===== 총·몸 수치 =====
 const BASE_FOV = 62;                       // 맨눈 세로 시야각
 const ZOOM_MIN = 4, ZOOM_MAX = 12;
+// 총 고르기: 0 M1903 (6.25 때 미군 저격총, 2.5배 고정 조준경·가는 십자선), 1 현대식 (4~12배·밀 눈금). 탄도·피해·장전 박자는 둘이 같음 (대전에서 공평하게, 서버 검증도 그대로)
+const GUNS = [{ name: 'M1903', zmin: 2.5, zmax: 2.5, zoom: 2.5, ret: 'cross', ads: 0.07, scope: 0.4 }, { name: '현대식', zmin: ZOOM_MIN, zmax: ZOOM_MAX, zoom: 6, ret: 'mil', ads: 0.078, scope: 0.46 }];
+let GUN = clamp(+(localStorage.getItem('sniper-gun') ?? 1) || 0, 0, 1);
 const RF_ZOOM = 8, RF_T = 0.22, RF_MAX = 1500, RF_STEP = 0.2;      // 거리 측정기: 배율, 들어 올리는 시간(초), 잴 수 있는 가장 먼 거리(m), 값을 새로 재는 간격(초)
 const MAN_H = POSE.stand[7] + HEAD_R;       // 서 있는 사람의 키(m): 조준경 눈금으로 거리를 어림할 때의 기준
 const MAG = 5, BOLT_T = 1.3, RELOAD_T = 3.0, ADS_T = 0.17;
@@ -1709,7 +1713,7 @@ const UNI = [
   [C_(0x9c8a63), C_(0x8a7a58), C_(0x7d6f52), C_(0xc49a78), C_(0x3a3028)],      // 모래빛 (동쪽 팀)
   [C_(0x6b6d5c), C_(0x595b4e), C_(0x4b4d43), C_(0xc49a78), C_(0x2a2622)],      // 잿빛
 ];
-const DUMMY_COL = C_(0xc4a574), GUN_COL = C_(0x1e2022), MARK_COL = C_(0x1c1712);
+const DUMMY_COL = C_(0xc4a574), GUN_COL = C_(0x1e2022), WOOD_COL = C_(0x5a3a22), MARK_COL = C_(0x1c1712);
 // kind: 0 마네킹, 1 사람. hold: 쓰러졌지만 다시 보기 화면의 총알이 닿을 때까지 서 있는 모습으로 둠
 function makeAvatar(kind) {
   return { kind, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, J: Float32Array.from(kind ? POSE.stand : POSE.dummy), WJ: new Float32Array(45), st: 0, stFrom: 0, stK: 1, dead: false, deadK: 0, mv: 0, walk: 0, speed: 0,
@@ -2032,10 +2036,11 @@ function drawAvatars(dt) {
           rx = -dz; ry = 0; rz = dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
           upx = ry * dz - rz * sy; upy = rz * dx - rx * dz; upz = rx * sy - ry * dx; if (upy < 0) { upx = -upx; upy = -upy; upz = -upz; }
         }
-        putBox(ox + dx * 0.13, oy + sy * 0.13, oz + dz * 0.13, rx, ry, rz, dx, sy, dz, upx, upy, upz, 0.022, 0.29, 0.034, GUN_COL);
+        const wd = av === SELF ? GUN === 0 : !!S.story;      // 나무 총 (M1903): 내가 고른 총, 스토리 모드의 적
+        putBox(ox + dx * (wd ? 0.2 : 0.13), oy + sy * (wd ? 0.2 : 0.13), oz + dz * (wd ? 0.2 : 0.13), rx, ry, rz, dx, sy, dz, upx, upy, upz, 0.022, wd ? 0.38 : 0.29, 0.034, wd ? WOOD_COL : GUN_COL);
         putCyl(ox + dx * 0.42, oy + sy * 0.42, oz + dz * 0.42, ox + dx * 0.98, oy + sy * 0.98, oz + dz * 0.98, 0.0115, GUN_COL);
         const sx0 = ox + upx * 0.052, sy0 = oy + upy * 0.052, sz0 = oz + upz * 0.052;
-        putCyl(sx0 + dx * 0.02, sy0 + sy * 0.02, sz0 + dz * 0.02, sx0 + dx * 0.32, sy0 + sy * 0.32, sz0 + dz * 0.32, 0.02, GUN_COL);
+        putCyl(sx0 + dx * 0.02, sy0 + sy * 0.02, sz0 + dz * 0.02, sx0 + dx * 0.32, sy0 + sy * 0.32, sz0 + dz * 0.32, wd ? 0.012 : 0.02, GUN_COL);
         av.gx = sx0 + dx * 0.33; av.gy = sy0 + sy * 0.33; av.gz = sz0 + dz * 0.33;
       }
     }
@@ -2053,8 +2058,10 @@ function drawAvatars(dt) {
 //  내 총 (손에 든 모습)
 // =====================================================================
 const gun = new THREE.Group();
-const gunParts = {};
+const gunParts = {}, gunSet = [new THREE.Group(), new THREE.Group()];      // 손에 든 총: [M1903, 현대식]
+gun.add(gunSet[0], gunSet[1]);
 {
+  const gun = gunSet[1];
   const tanM = new THREE.MeshLambertMaterial({ color: 0x8c7a57 }), blk = new THREE.MeshLambertMaterial({ color: 0x25282b }), dark = new THREE.MeshLambertMaterial({ color: 0x17191b });
   const gb = (w, h, d, mat, x, y, z, rx) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; gun.add(m); return m; };
   const gc = (r1, r2, len, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, seg || 14), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); gun.add(m); return m; };
@@ -2076,12 +2083,50 @@ const gunParts = {};
   const bolt = new THREE.Group(); bolt.position.set(0.027, 0.012, 0.09); gun.add(bolt);
   const bh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 8), dark); bh.rotation.z = Math.PI / 2; bh.position.set(0.025, 0, 0); bolt.add(bh);
   const bk = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), dark); bk.position.set(0.052, 0, 0); bolt.add(bk);
-  gunParts.bolt = bolt;
+  gunParts.bolt1 = bolt; gunParts.mag1 = gunParts.mag;
   const leg = (x) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.24, 6), dark); m.rotation.x = Math.PI / 2; m.position.set(x, -0.07, -0.37); gun.add(m); };
   leg(-0.02); leg(0.02);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: softTex, color: 0xffd9a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  fl.position.set(0, 0.006, -1.1); fl.visible = false; gun.add(fl); gunParts.flash = fl;
-  gun.traverse(o => { if (o.isMesh && o !== fl) { o.castShadow = false; o.receiveShadow = false; } });
+  fl.position.set(0, 0.006, -1.1); fl.visible = false; gun.add(fl); gunParts.flash1 = fl;
+}
+{ // M1903A4: 호두나무 개머리, 총열 끝까지 오는 나무 덮개, 가늘고 작은 2.5배 조준경, 아래로 꺾인 노리쇠 손잡이, 탄창 대신 위에서 눌러 넣는 다섯 발 클립
+  const gun = gunSet[0];
+  const wood = new THREE.MeshLambertMaterial({ color: 0x4e311d }), blk = new THREE.MeshLambertMaterial({ color: 0x23262a }), dark = new THREE.MeshLambertMaterial({ color: 0x15171a }), brass = new THREE.MeshLambertMaterial({ color: 0xa98544 });
+  const gb = (w, h, d, mat, x, y, z, rx) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; gun.add(m); return m; };
+  const gc = (r1, r2, len, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, seg || 14), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); gun.add(m); return m; };
+  gb(0.044, 0.125, 0.27, wood, 0, -0.06, 0.27, -0.08);    // 개머리판
+  gb(0.036, 0.05, 0.13, wood, 0, -0.028, 0.115, 0.28);    // 손목
+  gb(0.048, 0.05, 0.64, wood, 0, -0.022, -0.31);          // 앞 나무
+  gb(0.034, 0.018, 0.42, wood, 0, 0.011, -0.36);          // 총열 위 나무 덮개
+  gb(0.034, 0.042, 0.2, blk, 0, 0.0, 0.0);                // 몸통
+  gb(0.02, 0.028, 0.11, blk, 0, -0.052, -0.02);           // 방아쇠울·탄창 바닥판
+  gb(0.054, 0.056, 0.022, blk, 0, -0.012, -0.36); gb(0.054, 0.056, 0.022, blk, 0, -0.012, -0.6);       // 띠쇠 두 개
+  gc(0.0112, 0.0092, 0.4, blk, 0, 0.006, -0.82);          // 총열
+  gb(0.006, 0.02, 0.012, dark, 0, 0.022, -1.0);           // 가늠쇠
+  gc(0.0112, 0.0112, 0.34, blk, 0, 0.07, -0.03);          // 조준경 몸통 (가늘고 김)
+  gc(0.0165, 0.0112, 0.07, blk, 0, 0.07, 0.165);          // 접안렌즈 쪽
+  gc(0.0135, 0.0112, 0.04, blk, 0, 0.07, -0.215);         // 대물렌즈 쪽
+  const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.02, 10), dark); t1.position.set(0, 0.088, -0.02); gun.add(t1);
+  const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.02, 10), dark); t2.rotation.z = Math.PI / 2; t2.position.set(0.018, 0.07, -0.02); gun.add(t2);
+  gb(0.026, 0.05, 0.018, blk, 0, 0.045, 0.07); gb(0.026, 0.05, 0.018, blk, 0, 0.045, -0.11);      // 조준경 고리
+  const bolt = new THREE.Group(); bolt.position.set(0.02, 0.012, 0.09); gun.add(bolt);
+  const bh = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.055, 8), dark); bh.rotation.z = Math.PI / 2 + 0.75; bh.position.set(0.02, -0.018, 0.01); bolt.add(bh);       // 조준경에 걸리지 않게 아래로 꺾인 손잡이
+  const bk = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), dark); bk.position.set(0.038, -0.037, 0.012); bolt.add(bk);
+  gunParts.bolt0 = bolt;
+  const clip = new THREE.Group(); gun.add(clip); clip.visible = false; gunParts.clip = clip;
+  const cb = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.058), brass); clip.add(cb);
+  for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.07, 8), brass); r.position.set(0, 0.04, -0.022 + i * 0.011); r.rotation.x = 0.12; clip.add(r); }
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: softTex, color: 0xffd9a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  fl.position.set(0, 0.006, -1.06); fl.visible = false; gun.add(fl); gunParts.flash0 = fl;
+}
+gun.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+function useGun(g) {                                       // 총 바꾸기: 손에 든 모습·배율
+  GUN = g; localStorage.setItem('sniper-gun', g);
+  gunSet[0].visible = g === 0; gunSet[1].visible = g === 1;
+  gunParts.bolt = g ? gunParts.bolt1 : gunParts.bolt0; gunParts.flash = g ? gunParts.flash1 : gunParts.flash0; gunParts.flash0.visible = gunParts.flash1.visible = false;
+  GUN_ADS.y = -GUNS[g].ads; W.zoom = GUNS[g].zoom;
+  for (const b of document.querySelectorAll('#gunSeg button')) b.classList.toggle('on', +b.dataset.g === g);
+  $('tZin').style.display = $('tZout').style.display = g ? '' : 'none';
 }
 camera.add(gun);
 const GUN_HIP = new THREE.Vector3(0.17, -0.2, -0.6), GUN_ADS = new THREE.Vector3(0, -0.078, -0.22);
@@ -2871,7 +2916,7 @@ const CHAPTERS = [
     { id: '1-1', name: '첫 사격', goal: '100m 과녁 2개', tg: [0, 1], rounds: 6, time: 0, wind: [0, 0], par: [2, 4],
       brief: ['1950년 7월. 전선은 날마다 남쪽으로 밀리고 있다. 대구 근처 훈련소에 갓 입대한 신병들이 모였다.', '교관: 기본부터 한다. 100m 과녁 두 개를 쓰러뜨려라. 가슴이나 머리를 맞혀야 한 발에 쓰러진다.'] },
     { id: '1-2', name: '영점 맞추기', goal: '300m 과녁 2개', tg: [4, 5], rounds: 6, time: 0, wind: [0, 0], par: [2, 4],
-      brief: ['교관: 총알은 멀리 갈수록 떨어진다. 300m에서는 눈금 1.6칸이다.', '영점 거리를 300m로 올리거나, 떨어지는 만큼 위를 겨눠라.'] },
+      brief: ['교관: 총알은 멀리 갈수록 떨어진다. 영점이 100m면 300m에서는 50cm쯤 아래에 맞는다.', '영점 거리를 300m로 올리거나, 떨어지는 만큼 위를 겨눠라.'] },
     { id: '1-3', name: '바람 읽기', goal: '500m 과녁 2개', tg: [8, 9], rounds: 8, time: 0, wind: [4, 0], par: [3, 5],
       brief: ['교관: 오늘은 왼쪽에서 옆바람이 초속 4m로 분다. 총알은 바람에 밀린다.', '깃발과 바람 표시를 보고, 바람이 불어오는 쪽으로 비켜 겨눠라.'] },
     { id: '1-4', name: '움직이는 표적', goal: '움직이는 과녁 2개 (150m, 250m)', tg: [12, 13], rounds: 8, time: 0, wind: [0, 0], par: [3, 5],
@@ -3153,7 +3198,7 @@ function setRange(on) {
 }
 function setStance(s) { if (s && !P.ground) return; P.stance = s; drawStance(); }
 function setZero(i) { W.zero = clamp(i, 0, ZEROS.length - 1); hudDirty = true; if (!$('dope').classList.contains('hidden')) drawDope(); }
-function setZoom(z) { W.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX); }
+function setZoom(z) { W.zoom = clamp(z, GUNS[GUN].zmin, GUNS[GUN].zmax); }
 function startHold() { if (W.holding || W.gasp > 0 || W.breath < 0.15 || !canAct()) { W.held = true; return; } W.held = true; W.holding = true; SND.inhale(); $('tBreath').classList.add('on'); }
 function stopHold() { W.held = false; if (!W.holding) return; W.holding = false; SND.exhale(false); $('tBreath').classList.remove('on'); }
 function startReload() { W.rq = false; if (W.ammo >= MAG || W.reload > 0 || !canAct() || (S.story && STORY.left <= W.ammo)) return; W.shell = W.ammo === 0; W.reload = RELOAD_T; W.bolt = 0; W.cue = 0; setScope(false); setRange(false); hudDirty = true; }
@@ -3435,7 +3480,7 @@ function drawView() {
   else if (a <= 0) {
     if (canAct() && W.ads < 0.3 && W.rfk < 0.3) { let px = cx, py = cy; if (TP.k > 0 && toScreen(TP.aim.x, TP.aim.y, TP.aim.z, scr)) { px = lerp(cx, scr.x, TP.k); py = lerp(cy, scr.y, TP.k); } og.fillStyle = 'rgba(232,228,218,.75)'; og.beginPath(); og.arc(px, py, TP.k > 0.5 ? 2.4 : 1.8, 0, 7); og.fill(); }
   } else {
-    const R = Math.min(VW, VH) * 0.46;
+    const R = Math.min(VW, VH) * GUNS[GUN].scope;
     const ex = W.recoil * W.recoil * 14 * (W.kickYaw > 0 ? 1 : -1), ey = -W.recoil * W.recoil * 10;     // 쏜 순간 눈이 조준경에서 살짝 어긋남
     og.globalAlpha = a;
     og.fillStyle = '#040506'; og.beginPath(); og.rect(0, 0, VW, VH); og.arc(cx, cy, R, 0, Math.PI * 2, true); og.fill('evenodd');
@@ -3448,8 +3493,10 @@ function drawView() {
     og.save(); og.beginPath(); og.arc(cx, cy, R, 0, 7); og.clip();
     og.strokeStyle = og.fillStyle = 'rgba(8,8,8,.92)';
     const L = (x0, y0, x1, y1) => { og.moveTo(cx + x0, cy + y0); og.lineTo(cx + x1, cy + y1); };
-    og.lineWidth = 1.1; og.beginPath(); L(-R, 0, -px * 0.35, 0); L(px * 0.35, 0, R, 0); L(0, -R, 0, -px * 0.35); L(0, px * 0.35, 0, R); og.stroke();
-    og.beginPath(); og.arc(cx, cy, Math.max(1, px * 0.07), 0, 7); og.fill();
+    const gap = GUNS[GUN].ret === 'cross' ? 0 : px * 0.35;
+    og.lineWidth = 1.1; og.beginPath(); L(-R, 0, -gap, 0); L(gap, 0, R, 0); L(0, -R, 0, -gap); L(0, gap, 0, R); og.stroke();
+    if (gap) { og.beginPath(); og.arc(cx, cy, Math.max(1, px * 0.07), 0, 7); og.fill(); }
+    if (GUNS[GUN].ret !== 'cross') {                  // M1903 (2.5배)는 눈금 없는 가는 십자선만. 거리는 눈대중과 거리 측정기로
     const thick = 10 * px;
     if (thick < R) { og.lineWidth = Math.max(3, px * 0.35); og.beginPath(); L(-R, 0, -thick, 0); L(thick, 0, R, 0); L(0, thick, 0, R); L(0, -R, 0, -thick); og.stroke(); }
     og.lineWidth = 1.1; og.beginPath();
@@ -3461,6 +3508,7 @@ function drawView() {
     }
     og.stroke();
     if (px > 9.5) { og.font = `500 ${clamp(px * 0.7, 9, 13)}px Fredoka, sans-serif`; og.textBaseline = 'middle'; for (const i of [2, 4, 6, 8]) { og.textAlign = 'left'; og.fillText(i, cx + Math.max(9, px * 0.7), cy + i * px + 0.5); og.textAlign = 'center'; og.fillText(i, cx + i * px, cy + Math.max(14, px * 1.05)); og.fillText(i, cx - i * px, cy + Math.max(14, px * 1.05)); } }
+    }
     og.restore();
     // 아래쪽: 숨 막대, 배율, 장전
     const by = cy + R * 0.8, bw = R * 0.44;
@@ -3667,6 +3715,8 @@ function frame() {
     gun.rotation.set(rk * 0.12 + rl * 0.3, (1 - ak) * 0.085 + rl * 0.1, bk * 0.2 * (1 - ak) - rl * 0.5);
     gunParts.bolt.rotation.z = bUp; gunParts.bolt.position.z = 0.09 + bBack * 0.07;
     gunParts.mag.position.y = -0.085 - mg * 0.14; gunParts.mag.visible = mg < 0.97;
+    const cl = re < 0 ? 0 : rs(0.6, 0.95) * (1 - rs(1.62, 1.72)), cp = re < 0 ? 0 : rs(1.38, 1.6);      // M1903: 노리쇠를 연 채 클립을 위에 꽂고 엄지로 눌러 넣음 (빈 클립은 노리쇠를 닫을 때 빠짐)
+    gunParts.clip.visible = GUN === 0 && cl > 0.02; gunParts.clip.position.set(0, 0.05 + (1 - cl) * 0.12 - cp * 0.035, 0.065);
     gunParts.flash.visible = W.flash > 0 && W.ads < 0.9; if (gunParts.flash.visible) { gunParts.flash.rotation.z = Math.random() * 6; gunParts.flash.scale.setScalar(0.7 + Math.random() * 0.6); }
   }
   gun.visible = TP.k < 0.5 && W.ads < 0.97 && W.rfk < 0.6 && S.mode !== 'menu' && (!room || (play && P.alive)) && !camShowing();
@@ -3702,6 +3752,8 @@ function toMenu() {
   $('startScreen').classList.remove('hidden'); KBGM.calm();
 }
 $('startBtn').addEventListener('click', startRange);
+for (const b of document.querySelectorAll('#gunSeg button')) b.addEventListener('click', () => useGun(+b.dataset.g));
+useGun(GUN);
 buildRange(); AV = RANGE.targets; useWorld('range');
 (document.fonts && document.fonts.load ? Promise.race([document.fonts.load('600 84px Fredoka'), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).catch(() => {}).then(paintBoards);
 paintBoards();
