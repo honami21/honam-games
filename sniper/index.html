@@ -1231,6 +1231,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;      // 밝은 곳은 부드럽게 눌리고 어두운 곳은 깊어짐 (빛이 덜 밋밋하게)
 const scene = new THREE.Scene();
 const HAZE = 0xc5d3dc;
 scene.background = new THREE.Color(HAZE);
@@ -1353,6 +1354,68 @@ tuftGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0
 tuftGeo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
 tuftGeo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
 const tuftMat = new THREE.MeshLambertMaterial({ alphaMap: tuftTex, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xffffff });
+// 풀이 바람에 흔들림: 바람 쪽으로 눕고 끝이 살랑거림 (바람을 읽는 단서도 됨). 위로 갈수록 많이 움직임
+const FOL = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uFlat: { value: 0 } };      // uFlat: 엎드렸을 때 풀이 눈을 가리지 않게 낮추는 정도
+function swayMat(m, amp) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTime = FOL.uTime; sh.uniforms.uWind = FOL.uWind; sh.uniforms.uFlat = FOL.uFlat;
+    sh.vertexShader = 'uniform float uTime; uniform vec2 uWind; uniform float uFlat;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        mvPosition = instanceMatrix * mvPosition;
+      #endif
+      { float hh = position.y * position.y, ph = dot(mvPosition.xz, vec2(0.37, 0.29)), wl = length(uWind);
+        vec2 gust = vec2(sin(uTime * 1.9 + ph), cos(uTime * 1.45 + ph * 1.3)) * (0.025 + 0.012 * wl) + uWind * (0.045 + 0.02 * sin(uTime * 0.9 + ph * 0.5));
+        mvPosition.xz += gust * hh * ${amp.toFixed(2)}; mvPosition.y -= dot(gust, gust) * hh * 0.5;
+        #ifdef USE_INSTANCING
+        { vec3 o = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float cd = distance(o.xz, cameraPosition.xz);
+          float k = (0.3 + 0.7 * smoothstep(1.0, 3.2, cd)) * mix(1.0, 0.55, uFlat);      // 눈앞 풀은 낮게 (시야를 가리지 않게), 엎드리면 모두 낮게
+          vec3 lo = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; mvPosition.y = lo.y + (mvPosition.y - lo.y) * k; }
+        #endif
+      }
+      mvPosition = modelViewMatrix * mvPosition;
+      gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');      // 풀잎 뒷면도 앞면처럼 위에서 빛을 받음 (뒷면이 시커멓지 않게)
+  };
+  m.customProgramCacheKey = () => 'sway' + amp;
+  return m;
+}
+swayMat(tuftMat, 1);
+// 땅을 덮는 큰 얼룩 무늬 (이어 붙여도 이음매가 없는 잡음): 같은 풀 무늬가 바둑판처럼 되풀이되어 보이지 않게
+const noiseTex = (() => {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), nr = mulberry(4417);
+  const oct = [[8, 0.5], [16, 0.3], [32, 0.2]].map(([G, w]) => ({ G, w, v: Float32Array.from({ length: G * G }, () => nr()) }));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let v = 0;
+    for (const o of oct) { const fx = x / N * o.G, fy = y / N * o.G, x0 = fx | 0, y0 = fy | 0, tx = smooth(fx - x0), ty = smooth(fy - y0), x1 = (x0 + 1) % o.G, y1 = (y0 + 1) % o.G, V = o.v;
+      v += o.w * lerp(lerp(V[y0 * o.G + x0], V[y0 * o.G + x1], tx), lerp(V[y1 * o.G + x0], V[y1 * o.G + x1], tx), ty); }
+    const i = (y * N + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v * 255; im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t;
+})();
+// 땅 재질: 풀 무늬를 크기가 다른 두 겹으로 섞고, 큰 얼룩으로 마른 곳·짙은 곳을 나누고, 비탈은 흙(눈 맵은 바위)이 드러남
+function groundMat(tex, kind) {
+  const m = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+  const slope = kind === 'snow' ? new THREE.Color(0x8a8781) : kind === 'hill' ? new THREE.Color(0x6d5a40) : new THREE.Color(0x857252);
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uNoise = { value: noiseTex }; sh.uniforms.uDirt = { value: dirtTex }; sh.uniforms.uSlope = { value: slope };
+    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
+    sh.fragmentShader = 'uniform sampler2D uNoise; uniform sampler2D uDirt; uniform vec3 uSlope; varying vec3 vWP; varying vec3 vWN;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `
+        float nBig = texture2D(uNoise, vWP.xz / 230.0).r, nMid = texture2D(uNoise, vWP.xz / 41.0 + 0.37).r;
+        vec3 t1 = texture2D(map, vMapUv).rgb, t2 = texture2D(map, vWP.xz / 13.0 + vec2(0.31, 0.77)).rgb;
+        vec3 gc = mix(t1, t2, 0.42) * (0.8 + 0.4 * nMid);
+        gc *= mix(vec3(1.04, 1.0, 0.86), vec3(0.84, 0.98, 0.86), smoothstep(0.3, 0.7, nBig));
+        diffuseColor.rgb *= gc;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float sl = 1.0 - vWN.y, rk = smoothstep(0.2, 0.42, sl + (nMid - 0.5) * 0.16);
+          vec3 dc = texture2D(uDirt, vWP.xz / 3.1).rgb * uSlope * 1.45 * (0.85 + 0.3 * nMid);
+          diffuseColor.rgb = mix(diffuseColor.rgb, dc, rk * 0.7); }`);
+  };
+  m.customProgramCacheKey = () => 'ground' + (kind || '');
+  return m;
+}
 
 // ----- 여러 상자·기둥을 한 덩어리로 묶어 그리는 도구 (무늬 좌표는 미터 단위) -----
 const _col = new THREE.Color();
@@ -1436,7 +1499,7 @@ function buildRange() {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
     const tex = grassTex.clone(); tex.repeat.set(GS / 5, GS / 5); tex.needsUpdate = true;
-    const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }));
+    const ground = new THREE.Mesh(geo, groundMat(tex, 'range'));
     ground.position.z = GZ; ground.receiveShadow = true; root.add(ground);
   }
   // 상자 하나: 그림 + 충돌 (o.solid === false 면 그림만). kind: 0 돌 1 나무 2 쇠 3 모래
@@ -1627,7 +1690,7 @@ function buildMap(kind) {
     for (let k = 0; k < p.count; k++) { const h = hf.h[k]; p.setY(k, h); mapColor(p.getX(k), p.getZ(k), h, c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
     const tex = (snow ? snowTex : grassTex).clone(); tex.repeat.set(hf.size / 5, hf.size / 5); tex.needsUpdate = true;
-    const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, vertexColors: true })); ground.receiveShadow = true; root.add(ground);
+    const ground = new THREE.Mesh(geo, groundMat(tex, kind)); ground.receiveShadow = true; root.add(ground);
   }
   const mats = matTextures(), bt = mats.map(() => new Batch());
   for (const b of D.boxes) bt[b.m].box(b.x, b.z, b.hx, b.hz, b.y0, b.y1, b.rot, b.col, b.inn, b.m === 1 || b.m === 7 || b.m === 8);
@@ -1677,7 +1740,7 @@ function buildMap(kind) {
     D.bushes.forEach((b, i) => { d.position.set(b.x, b.y + b.s * 0.35, b.z); d.scale.set(b.s * b.sx, b.s * 0.75, b.s * b.sz); d.rotation.set(0, b.rot, 0); d.updateMatrix(); bush.setMatrixAt(i, d.matrix); c.setHSL(0.2 + b.hue * 0.1, 0.28 + b.hue * 0.14, 0.22 + ((b.hue * 9) % 1) * 0.12); if (snow) c.lerp(TC.snow, 0.72); else if (kind === 'hill') c.lerp(TC.dry, 0.6); bush.setColorAt(i, c); });
     bush.frustumCulled = false; bush.castShadow = bush.receiveShadow = true; root.add(bush);
     const step = TOUCH ? 2 : 1, nt = Math.ceil(D.tufts.length / step), tuft = new THREE.InstancedMesh(tuftGeo, tuftMat, nt);
-    for (let i = 0; i < nt; i++) { const t = D.tufts[i * step]; d.position.set(t.x, t.y - 0.02, t.z); d.scale.set(t.s * 1.5, t.s, t.s * 1.5); d.rotation.set(0, t.rot, 0); d.updateMatrix(); tuft.setMatrixAt(i, d.matrix); c.setHSL(0.17 + t.hue * 0.09, 0.3 + t.hue * 0.14, 0.24 + ((t.hue * 11) % 1) * 0.12); tuft.setColorAt(i, c); }
+    for (let i = 0; i < nt; i++) { const t = D.tufts[i * step]; d.position.set(t.x, t.y - 0.02, t.z); d.scale.set(t.s * 1.5, t.s, t.s * 1.5); d.rotation.set(0, t.rot, 0); d.updateMatrix(); tuft.setMatrixAt(i, d.matrix); c.setHSL(0.17 + t.hue * 0.09, 0.3 + t.hue * 0.14, 0.18 + ((t.hue * 11) % 1) * 0.09); tuft.setColorAt(i, c); }
     tuft.frustumCulled = false; tuft.receiveShadow = true; root.add(tuft);
   }
   // 흙길·마당
@@ -1699,7 +1762,41 @@ function useWorld(which) {
   scene.fog.near = snow ? 60 : hill ? 130 : map ? 170 : 420; scene.fog.far = snow ? 760 : hill ? 1250 : map ? 1500 : 2050;
   scene.fog.color.set(snow ? 0xdde3e8 : HAZE); scene.background.set(snow ? 0xdde3e8 : HAZE); skyDome.visible = !snow;      // 눈 맵은 하늘이 온통 흐림
   sunM.intensity = snow ? 1.5 : 2.3; hemi.intensity = snow ? 1.45 : 1.15; hemi.groundColor.set(snow ? 0xb9c2cc : 0x6e6a4c); flakes.visible = snow;
-  world = map ? M.D.W : RANGE.W;
+  world = map ? M.D.W : RANGE.W; worldKind = which; NG.cx = NG.cz = 1e9;
+}
+// 발밑 가까운 풀밭: 카메라 둘레 칸마다 풀 포기를 심음 (칸마다 정해진 난수라 다시 심어도 같은 자리). 카메라가 몇 칸 옮겨 가면 새로 심음
+let worldKind = 'range';
+const NG = { cell: TOUCH ? 1.15 : 0.72, R: TOUCH ? 20 : 32, cx: 1e9, cz: 1e9, mesh: null };
+{
+  const n = Math.ceil(Math.PI * (NG.R / NG.cell) ** 2) + 8;
+  NG.mesh = new THREE.InstancedMesh(tuftGeo, tuftMat, n); NG.mesh.count = 0; NG.mesh.frustumCulled = false; NG.mesh.receiveShadow = true;
+  NG.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(NG.mesh);
+}
+function nearGrass(cx, cz, force) {
+  const C = NG.cell, ix = Math.round(cx / C), iz = Math.round(cz / C);
+  if (!force && Math.abs(ix - NG.cx) < 4 && Math.abs(iz - NG.cz) < 4) return;
+  NG.cx = ix; NG.cz = iz;
+  const m = NG.mesh, snow = worldKind === 'snow', hill = worldKind === 'hill', range = worldKind === 'range', W = world;
+  if (!W || snow || S.mode === 'menu') { m.count = 0; NG.cx = NG.cz = 1e9; return; }
+  const mk0 = mapKind; mapKind = worldKind === 'map' ? 'village' : worldKind;      // 땅 색은 지금 세계 기준으로
+  const decals = range ? [] : (MAPS[worldKind === 'map' ? 'village' : worldKind] || MAP).D.decals, d = _o3, c = _c3, K = Math.ceil(NG.R / C);
+  let n = 0;
+  for (let a = -K; a <= K; a++) for (let b = -K; b <= K; b++) {
+    if (a * a + b * b > K * K) continue;
+    const gx = ix + a, gz = iz + b; let h = (gx * 73856093 ^ gz * 19349663) >>> 0;
+    const r = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0, (h & 0xffff) / 65536);
+    r(); if (hill && r() < 0.55) continue;
+    const x = (gx + r() - 0.5) * C, z = (gz + r() - 0.5) * C;
+    if (range && Math.abs(x) < 12 && z > -660 && z < 14) continue;          // 연습장 사로는 깎은 잔디
+    if (decals.some(k => { const cs = Math.cos(k.rot || 0), sn = Math.sin(k.rot || 0), lx = (x - k.x) * cs - (z - k.z) * sn, lz = (x - k.x) * sn + (z - k.z) * cs; return k.round ? (lx / k.hx) ** 2 + (lz / k.hz) ** 2 < 0.8 : Math.abs(lx) < k.hx * 0.85 && Math.abs(lz) < k.hz; })) continue;      // 흙길·마당
+    if (!wFree(W, x, z, 0.25)) continue;
+    const y = W.hf.at(x, z), sz = 0.16 + r() * 0.24;
+    d.position.set(x, y - 0.03, z); d.scale.set(sz * 1.6, sz, sz * 1.6); d.rotation.set(0, r() * 3.14, 0); d.updateMatrix(); m.setMatrixAt(n, d.matrix);
+    if (range) c.set(0x7d8a4c); else mapColor(x, z, y, c);
+    const v = 0.62 + r() * 0.42; c.multiplyScalar(v * (hill ? 0.78 : 0.7)); c.g *= 1.05; m.setColorAt(n, c);
+    if (++n >= m.instanceMatrix.count) break;
+  }
+  m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; mapKind = mk0;
 }
 
 // =====================================================================
@@ -3728,6 +3825,8 @@ function frame() {
   if (AU.wind) { const tgt = S.mode !== 'menu' ? 0.012 + wind.sp * 0.011 : 0; AU.wind.gain.value = lerp(AU.wind.gain.value, tgt, dt * 2); AU.windF.frequency.value = 300 + wind.sp * 45; }
 
   if (flakes.visible) stepFlakes(dt, wind.x, wind.z, camera.position.x, camera.position.y, camera.position.z);
+  FOL.uTime.value = S.t; FOL.uWind.value.set(wind.x, wind.z); FOL.uFlat.value += ((P.stance === 2 && TP.k < 0.5 ? 1 : 0) - FOL.uFlat.value) * Math.min(1, dt * 4);
+  nearGrass(camera.position.x, camera.position.z);
   renderer.render(scene, camera);
   drawOver();
   if (hudDirty) drawHud();
