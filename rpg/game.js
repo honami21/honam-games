@@ -228,8 +228,11 @@ function storeCoins(dir) {
   if (n <= 0) return;
   if (dir > 0) { P.coins -= n; STORE.coins += n; log(`엽전 ${n.toLocaleString()}냥을 맡겼어요`, 'sys'); }
   else { STORE.coins -= n; P.coins += n; log(`엽전 ${n.toLocaleString()}냥을 찾았어요`, 'sys'); }
-  $('store-amt').value = ''; SND.coin(); save(true); renderStore(); renderInv(); updateHUD();
+  $('store-amt').value = ''; SND.coin(); save(true); renderStore(); renderInv(); updateHUD(); coinBoxNums();
 }
+function coinBoxNums() { $('cb-inv').textContent = P.coins.toLocaleString(); $('cb-st').textContent = STORE.coins.toLocaleString(); }
+function openCoinBox() { coinBoxNums(); $('store-amt').value = ''; $('coinbox').classList.remove('hidden'); SND.ui(); }
+function closeCoinBox() { $('coinbox').classList.add('hidden'); }
 function renderStore() {
   if (!STORE || !wins.includes('store')) return;
   const pages = Math.min(STORE_MAX / STORE_PAGE, Math.floor(STORE.items.length / STORE_PAGE) + 1); storePage = Math.min(storePage, pages - 1);
@@ -2304,7 +2307,7 @@ function closeWin(w, quiet) {
   $('w-' + w).classList.add('hidden'); wins = wins.filter(n => n !== w);
   if (winNpc && winNpc.w === w) winNpc = null;
   if (!wins.length) document.body.classList.remove('win-open'); document.body.classList.toggle('storing', wins.includes('store'));
-  if (w === 'inv') cancelEnchant();
+  if (w === 'inv') cancelEnchant(); if (w === 'store') closeCoinBox();
   hideTip(); if (!quiet) SND.ui();
 }
 function closeAllWins() { while (wins.length) closeWin(true); }
@@ -3403,6 +3406,7 @@ function escKey() {
   if (enchantPick) { cancelEnchant(); return; }
   if (aim) { setAim(null); return; }
   if (!$('qtybox').classList.contains('hidden')) { $('qtybox').classList.add('hidden'); return; }
+  if (!$('coinbox').classList.contains('hidden')) { closeCoinBox(); return; }
   if (!$('buyq').classList.contains('hidden')) { closeBuy(); return; }
   if (wins.length) { closeWin(); return; }
   openSet();
@@ -3626,6 +3630,8 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
   longTip($('inv-grid'), '.slot', s => { const it = P.inv[+s.dataset.inv]; return it && gearInfo(it); });
   longTip($('store-grid'), '.slot', s => { const it = STORE.items[+s.dataset.st]; return it && gearInfo(it); });
   longTip($('bar'), '.bbtn.qs', s => { const id = qkeys()[+s.dataset.k]; return id && ITEMS[id] && gearInfo({ i: id, n: 1 }); });
+  $('store-coinb').addEventListener('click', e => { e.stopPropagation(); openCoinBox(); });
+  $('coinbox').addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'coinbox' || e.target.closest('[data-q="no"]')) closeCoinBox(); });
   $('store-in').addEventListener('click', () => storeCoins(1));
   $('store-out').addEventListener('click', () => storeCoins(-1));
   // 가방 ↔ 창고 끌어서 옮기기
