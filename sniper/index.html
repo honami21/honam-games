@@ -540,6 +540,55 @@ function wSupport(W, x, z, y) {
   }
   return s;
 }
+// 원 하나(가운데 x,z, 반지름 r)가 물체에 묻힌 만큼 밀어낼 거리. y0~y1: 몸이 차지하는 높이
+const _ep = { x: 0, z: 0 }, _ep2 = { x: 0, z: 0 };
+function wPush(W, x, z, r, y0, y1, out) {
+  let px = x, pz = z;
+  for (let it = 0; it < 3; it++) {
+    let pushed = false; const near = wNear(W, px - r, pz - r, px + r, pz + r);
+    for (let q = 0; q < near.length; q++) {
+      const o = near[q]; if (o.y1 <= y0 || o.y0 >= y1) continue;
+      const dx = px - o.x, dz = pz - o.z;
+      if (o.box) {
+        let lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c;
+        const qx = clamp(lx, -o.hx, o.hx), qz = clamp(lz, -o.hz, o.hz), ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez;
+        if (d2 >= r * r) continue;
+        if (d2 > 1e-10) { const d = Math.sqrt(d2), f = (r - d) / d; lx += ex * f; lz += ez * f; }
+        else if (o.hx - Math.abs(lx) < o.hz - Math.abs(lz)) lx = (lx < 0 ? -1 : 1) * (o.hx + r); else lz = (lz < 0 ? -1 : 1) * (o.hz + r);
+        px = o.x + lx * o.c + lz * o.s; pz = o.z - lx * o.s + lz * o.c; pushed = true;
+      } else {
+        const d2 = dx * dx + dz * dz, rr = r + o.r; if (d2 >= rr * rr) continue;
+        const d = Math.sqrt(d2) || 1e-4; px = o.x + dx / d * rr; pz = o.z + dz / d * rr; pushed = true;
+      }
+    }
+    if (!pushed) break;
+  }
+  out.x = px - x; out.z = pz - z; return out;
+}
+// 엎드리거나 앉으면 몸이 앞뒤로 길어짐: 머리 쪽·발 쪽 원도 벽에 묻히면 안 됨 (b.ext: [[앞으로 거리, 반지름], ...], b.yaw 쪽이 앞)
+const _es = { t: 0, obj: null };
+function extBad(W, b, x, z, fx, fz) {
+  const y0 = b.y + STEP_H, y1 = b.y + b.h, ry = b.y + Math.min(b.h - 0.02, STEP_H + 0.03);
+  { const c = wPush(W, x, z, b.r * 0.9, y0, y1, _ep); if (Math.hypot(c.x, c.z) > 0.01) return true; }
+  for (const e of b.ext) {
+    const d = wPush(W, x + fx * e[0], z + fz * e[0], e[1], y0, y1, _ep); if (Math.hypot(d.x, d.z) > 0.005) return true;
+    const L = e[0] + Math.sign(e[0]) * e[1];                                              // 몸 가운데에서 머리·발끝까지 벽이 가로막지 않아야 함 (벽 건너편으로 삐져나가지 않게)
+    if (wSeg(W, x, ry, z, x + fx * L, ry, z + fz * L, _es) && _es.obj !== GROUND) return true;
+  }
+  return false;
+}
+// 묻히면 몸을 앞뒤로 조금씩 옮겨 들어맞는 가장 가까운 자리로 (뒤가 막혔는지도 봄). 못 찾으면 b.extRes = 1
+function wExt(W, b) {
+  const fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw), ry = b.y + Math.min(b.h - 0.02, STEP_H + 0.03);
+  b.extRes = 0;
+  if (!extBad(W, b, b.x, b.z, fx, fz)) return;
+  for (let s = 0.05; s <= 1.0001; s += 0.05) for (const sg of [-1, 1]) {
+    const nx = b.x + fx * s * sg, nz = b.z + fz * s * sg;
+    if (extBad(W, b, nx, nz, fx, fz) || (wSeg(W, b.x, ry, b.z, nx, ry, nz, _es) && _es.obj !== GROUND)) continue;
+    b.x = nx; b.z = nz; return;
+  }
+  b.extRes = 1;
+}
 // 몸(세로 원통) 움직이기. b: {x,y,z,vy,ground,r,h}. mx,mz: 이번에 가려는 수평 이동(m)
 function wMove(W, b, mx, mz, dt, jump) {
   const dist = Math.hypot(mx, mz), n = Math.max(1, Math.ceil(dist / 0.15)), r = b.r;
@@ -572,6 +621,7 @@ function wMove(W, b, mx, mz, dt, jump) {
     }
     const B = W.bound; if (B) { nx = clamp(nx, B.x0, B.x1); nz = clamp(nz, B.z0, B.z1); }
     b.x = nx; b.z = nz;
+    if (b.ext) wExt(W, b);
     if (b.ground && !jump) { const s = wSupport(W, b.x, b.z, b.y); if (s >= b.y - 0.4) b.y = s; }      // 비탈·계단을 따라 붙어 다님
   }
   const sup = wSupport(W, b.x, b.z, b.y);
@@ -594,6 +644,7 @@ function wMove(W, b, mx, mz, dt, jump) {
     if (b.vy <= 0 && ny <= sup) { ny = sup; b.vy = 0; b.ground = true; }
     b.y = ny;
   }
+  if (b.ext) wExt(W, b);                                    // 발밑 높이가 정해진 뒤 한 번 더 (제자리에서 돌거나 엎드려도 머리·발이 벽에 묻히지 않게)
 }
 
 // ----- 몸: 관절 15개의 자리(몸 기준: x 오른쪽, y 위, z 뒤. 앞은 -z)로 자세를 나타냄 -----
@@ -1083,6 +1134,7 @@ const SWAY = 0.002;                        // 서서 쏠 때 흔들림(라디안
 const HOLD_T = 8.0;                        // 숨을 참을 수 있는 시간(초)
 const GASP_T = 1.2;                        // 숨을 다 쓴 뒤 숨이 차서 크게 흔들리는 시간(초)
 const SPREAD = 0.00007;                    // 총 자체의 탄 퍼짐(라디안)
+const BODY_EXT = [null, [[0.3, 0.3]], [[0.62, 0.32], [-0.62, 0.26]]];      // 앉기·엎드리기: 몸 가운데 원 말고 앞(머리·총)·뒤(다리) 원 (앞으로 m, 반지름)
 const BODY_R = 0.35;                       // 몸 굵기(충돌)
 // 총 다루는 박자표 [몇 초 뒤, 소리 조각]: 소리와 손에 든 총의 움직임이 같은 박자를 씀
 const BOLT_AT = 0.34;                      // 쏜 뒤 노리쇠 손잡이를 올리기까지
@@ -2043,17 +2095,17 @@ function rigPose(av, dt) {
     else R.ly = (R.ly || 0) * Math.max(0, 1 - dt * 8);
     R.it = (R.it || 0) + dt; rigAdd(idle, R.it, 1 - m, Q, HP);
     // 점프 (위아래로 빠르게 움직일 때)
-    const hr = av.y - (world && world.hf ? world.hf.at(av.x, av.z) : 0);      // 땅에서의 높이: 비탈을 뛰어 내려가는 것을 점프로 보지 않게
+    const hr = av.y - (world && world.hf ? wSupport(world, av.x, av.z, av.y) : 0);      // 밟고 선 곳(땅·바닥·계단)에서의 높이: 비탈을 뛰어 내려가거나 문턱·바닥에 올라서는 것을 점프로 보지 않게
     if (dt > 0) { const vy = (hr - (R.py ?? hr)) / dt; R.py = hr; R.vy += (vy - R.vy) * Math.min(1, dt * 12); }
     // 점프: 뜬 순간부터 시간만 앞으로 흐르게 (내려올 때 동작이 거꾸로 돌아 다시 뛰는 것처럼 보이지 않게), 골반 높이는 동작 것을 쓰지 않음 (몸이 실제로 뜨므로)
-    const up = st === 0 && (av === SELF ? !P.ground && P.alive : R.jt >= 0 ? Math.abs(R.vy) > 0.3 || (hr - R.y0 > 0.06 && R.jt < 1.2) : R.vy > 1.4);      // 나는 실제로 땅에서 떴는지, 상대는 땅에서 솟는 빠르기로      // 한 번 뜨면 땅에 닿을 때까지 뜬 것으로 (꼭대기에서 잠깐 풀리지 않게)
+    const up = st === 0 && (av === SELF ? !P.ground && P.alive && (P.vy > 0.5 || hr > 0.3) : R.jt >= 0 ? Math.abs(R.vy) > 0.3 || (hr - R.y0 > 0.06 && R.jt < 1.2) : R.vy > 1.4);      // 나는 실제로 땅에서 떴는지, 상대는 땅에서 솟는 빠르기로      // 한 번 뜨면 땅에 닿을 때까지 뜬 것으로 (꼭대기에서 잠깐 풀리지 않게)
     if (up && !(R.jt >= 0)) { R.jt = 0; R.y0 = hr - Math.max(0, R.vy) * 0.1; }
     if (!up) R.jt = -1;
     if (up) R.jt += dt;
     R.air = clamp(R.air + (up ? dt * 6 : -dt * 5), 0, 1);
     if (R.air > 0) { const h3 = HP[3], h4 = HP[4], h5 = HP[5], h6 = HP[6]; rigOver('jump', 0.12 + Math.min(up ? R.jt : 0.4, 0.4), R.air, Q, HP); HP[3] = h3; HP[4] = h4; HP[5] = h5; HP[6] = h6; }
     // 자세 바꾸는 동작
-    if (R.tr) { R.trT += dt * R.trS; const c = RIG.C[R.tr], t = R.trT + R.trSkip * (c ? c.dur : 0); if (!c || t >= c.dur) R.tr = null; else rigOver(R.tr, t, Math.min(1, (c.dur - t) / (0.18 * R.trS)), Q, HP); }
+    if (R.tr) { R.trT += dt * R.trS; const c = RIG.C[R.tr], t = R.trT + R.trSkip * (c ? c.dur : 0); if (!c || t >= c.dur) R.tr = null; else rigOver(R.tr, t, Math.min(1, (c.dur - t) / (0.18 * R.trS)) * (1 - 0.5 * m), Q, HP, m > 0.3); }      // 움직이는 중에는 윗몸만 (다리는 걷는 동작 그대로: 미끄러지듯 보이지 않게)
     // 재장전 (윗몸만, 박자표 3초 안에 맞춤)
     if (av.actK === 'r') { const k = st === 2 ? 'rlp' : st === 1 ? 'rlc' : moving ? (sp > 3.6 ? 'rlr' : 'rlw') : 'rl', c = RIG.C[k], t = clamp(av.actT ?? 0, 0, RBOLT_AT + 1) / (RBOLT_AT + 1) * c.dur; rigOver(k, t, Math.min(env(av.actT ?? 0, -0.05, 0.2), 1 - env(av.actT ?? 0, RBOLT_AT + 0.7, RBOLT_AT + 1)), Q, HP, moving); }      // 멈춰 있으면 온몸으로 (앉아서 갈면 다리도 동작대로)
     // 맞았을 때 움찔
@@ -3305,7 +3357,7 @@ const CHAPTERS = [
     { id: '2-2', name: '순찰대', goal: '길을 오가는 순찰병 3명', map: true, start: [-129.7, 14, -1.33, 2], rounds: 10, time: 0, wind: [0, 1.5], par: [3, 6],
       bots: [[0, -95, 0, { path: [[0, -95], [0, 5]] }], [1, -20, 3.14, { path: [[1, -20], [1, -110]] }], [-1, 60, 0, { path: [[-1, 60], [-1, -30]] }]],
       brief: ['분대장: 적 순찰병 셋이 마을 길을 오르내린다.', '한 명을 쏘면 나머지가 총소리 난 쪽을 살핀다. 쏘고 나면 자리를 옮기거나 몸을 낮춰라.'] },
-    { id: '2-3', name: '건너편 진지', goal: '동쪽 능선 진지의 적 3명', map: true, start: [-129.4, 10.5, -1.51, 2], rounds: 10, time: 0, wind: [0, -2.5], par: [3, 6],
+    { id: '2-3', name: '건너편 진지', goal: '동쪽 능선 진지의 적 3명', map: true, start: [-128.7, 10.5, -1.51, 2], rounds: 10, time: 0, wind: [0, -2.5], par: [3, 6],
       bots: [[128, -15, 1.57, { st: 1 }], [131, 85, 1.57, { st: 1 }], [131, -83, 1.57, { st: 1 }]],
       brief: ['분대장: 건너편 능선의 모래주머니 진지 세 곳에 적이 한 명씩 있다. 260m쯤 된다.', '거리 측정기로 거리를 재고 영점을 맞춰라. 북쪽으로 옆바람이 분다.'] },
     { id: '2-4', name: '맞저격', goal: '적 저격수 1명', map: true, start: [-144.5, 45.1, -1.71, 0], rounds: 5, time: 0, wind: [1.5, 1], par: [1, 2],
@@ -3323,7 +3375,7 @@ const CHAPTERS = [
     { id: '3-2', name: '길을 막은 진지', goal: '모래주머니 진지의 적 4명', map: 'town', start: [7.3, 151.9, 0.04, 2], rounds: 12, time: 0, wind: [-2, 0], par: [4, 7],
       bots: [[3.5, 41.5, 3.14, { st: 1 }], [-3.5, -6.5, 3.14, { st: 1 }], [0, -98.5, 3.14, { st: 1 }], [0, -30, 0, { path: [[0, -30], [0, -66]] }]],
       brief: ['분대장: 적이 큰길 세 곳을 모래주머니로 막았다. 가장 먼 곳은 250m다.', '진지 뒤에 웅크린 적은 머리와 어깨만 보인다. 오른쪽에서 바람이 분다.'] },
-    { id: '3-3', name: '철둑 위의 적', goal: '철둑 위의 적 5명', map: 'town', start: [8.3, 151.6, 0.05, 2], rounds: 12, time: 0, wind: [2.5, 0], par: [5, 8],
+    { id: '3-3', name: '철둑 위의 적', goal: '철둑 위의 적 5명', map: 'town', start: [8.3, 152, 0.05, 2], rounds: 12, time: 0, wind: [2.5, 0], par: [5, 8],
       bots: [[-105, -78, 3.14, {}], [-90, -78, 3.14, {}], [30, -78, 3.14, {}], [45, -78, 3.14, {}], [105, -78, 3.14, {}]],
       brief: ['분대장: 거리 끝을 가로지르는 철둑 위에 적이 늘어서 있다. 240m쯤 된다.', '한 발을 쏘면 다섯이 모두 이쪽을 살핀다. 쏘고 나면 엎드려라.'] },
     { id: '3-4', name: '두 저격수', goal: '적 저격수 2명', map: 'town', start: [7.3, 151.9, 0.17, 2], rounds: 6, time: 0, wind: [-1.5, 0.5], par: [2, 4],
@@ -3353,19 +3405,19 @@ const CHAPTERS = [
   ] },
   // 5장은 넷째 맵 "마주 선 고지" (map: 'hill'): 우리 고지에서 250~320m 건너 적 고지를 봄. 진지·벙커 안의 적은 윗몸이나 총안구로만 보임
   { title: '고지전', missions: [
-    { id: '5-1', name: '건너편 고지', goal: '적 고지의 감시병 3명', map: 'hill', start: [0.6, 123.6, 0.03, 2], rounds: 8, time: 0, wind: [2, 0], par: [3, 5],
+    { id: '5-1', name: '건너편 고지', goal: '적 고지의 감시병 3명', map: 'hill', start: [1, 123.3, 0.03, 2], rounds: 8, time: 0, wind: [2, 0], par: [3, 5],
       bots: [[0, -132.3, 3.14, { st: 1 }], [-60, -99.4, 3.14, { st: 1 }], [40, -100.2, 3.14, { st: 1 }]],
       brief: ['1952년 가을. 전선은 멈췄고, 이름 없는 고지 하나를 두고 두 쪽이 마주 보고 있다.', '중대장: 건너편 고지까지 250m다. 모래주머니 뒤에서 이쪽을 살피는 감시병 셋을 쓰러뜨려라. 윗몸만 보인다.'] },
-    { id: '5-2', name: '철조망', goal: '골짜기의 적 공병 4명', map: 'hill', start: [-59.4, 127.6, -0.52, 2], rounds: 10, time: 0, wind: [-3, 1], par: [4, 7],
+    { id: '5-2', name: '철조망', goal: '골짜기의 적 공병 4명', map: 'hill', start: [-59.4, 127.9, -0.52, 2], rounds: 10, time: 0, wind: [-3, 1], par: [4, 7],
       bots: [[-22, -27, 3.14, { st: 1 }], [-16, -6, 3.14, { path: [[-16, -6], [-23, 16]] }], [57, -27, 3.14, { st: 1 }], [62, 18, 3.14, { st: 2 }]],
       brief: ['중대장: 밤사이 적 공병이 골짜기로 내려와 철조망을 끊었다. 날이 밝았는데 아직 넷이 남아 있다.', '철조망이 끊긴 두 길목 둘레를 살펴라. 엎드린 자도 있다.'] },
-    { id: '5-3', name: '총안구', goal: '벙커와 진지의 적 5명', map: 'hill', start: [62.6, 129.6, 0.12, 2], rounds: 14, time: 0, wind: [3, 0], par: [6, 10],
+    { id: '5-3', name: '총안구', goal: '벙커와 진지의 적 5명', map: 'hill', start: [62.6, 130, 0.12, 2], rounds: 14, time: 0, wind: [3, 0], par: [6, 10],
       bots: [[-30, -114, 3.14, { st: 1 }], [95, -118, 3.14, { st: 1 }], [-105, -140, 3.14, { st: 1 }], [70, -128.3, 3.14, { st: 1 }], [132, -112.3, 3.14, { st: 1 }]],
       brief: ['중대장: 적이 비탈에 통나무 벙커를 지었다. 저 안의 적이 살아 있으면 우리는 고지를 내려갈 수 없다.', '벙커 셋과 진지 둘이다. 벙커는 가로로 난 좁은 총안구 안을 맞혀야 한다.'] },
-    { id: '5-4', name: '고지의 저격조', goal: '적 저격수 3명', map: 'hill', start: [0.6, 123.6, -0.12, 2], rounds: 8, time: 0, wind: [1.5, 1], par: [3, 5],
+    { id: '5-4', name: '고지의 저격조', goal: '적 저격수 3명', map: 'hill', start: [1, 123.3, -0.12, 2], rounds: 8, time: 0, wind: [1.5, 1], par: [3, 5],
       bots: [[-60, -112, 3.14, { st: 2, skill: 1.4, hunt: true }], [40, -130, 3.14, { st: 2, skill: 1.5, hunt: true }], [110, -108, 3.14, { st: 2, skill: 1.5 }]],
       brief: ['중대장: 어제부터 진지 밖으로 머리만 내밀어도 총알이 날아온다. 건너편 비탈에 적 저격조가 들어왔다.', '셋이다. 한 발 쏘면 자리를 들킨다. 쏘고, 숨고, 다시 찾아라.'] },
-    { id: '5-5', name: '마지막 고지', goal: '고지로 올라오는 적 12명', map: 'hill', start: [0.6, 123.6, -0.08, 2], rounds: 36, time: 0, wind: [-2, 0], par: [13, 19], line: 100,
+    { id: '5-5', name: '마지막 고지', goal: '고지로 올라오는 적 12명', map: 'hill', start: [1, 123.3, -0.08, 2], rounds: 36, time: 0, wind: [-2, 0], par: [13, 19], line: 100,
       bots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const path = hillPath(i % 2 ? 60 : -20, -100 - 12 * (i >> 1), [0, 1.2, -1.2][(i >> 1) % 3]); return [path[0][0], path[0][1], 3.14, { path }]; }),
       after: '1953년 7월 27일, 총성이 멎었다.',
       brief: ['1953년 7월. 휴전을 앞두고 적이 마지막으로 고지를 빼앗으러 온다.', '중대장: 철조망이 끊긴 두 길목으로 내려온다. 한 명이라도 우리 모래주머니 줄에 닿기 전에 모두 막아라. 이 고지가 선이 된다.'] },
@@ -3956,9 +4008,12 @@ function frame() {
       const sp = STANCE[P.stance].speed * (W.scoped || W.rf ? 0.45 : 1) * (run ? RUN_K : 1) * Math.min(1, L) * dt, s = Math.sin(P.yaw), c = Math.cos(P.yaw);
       mx = (ix * c + iz * s) / L * sp; mz = (-ix * s + iz * c) / L * sp;
     }
-    P.h = STANCE[P.stance].h;
+    P.h = STANCE[P.stance].h; P.ext = BODY_EXT[P.stance];
     const ox = P.x, oz = P.z, og_ = P.ground;
     wMove(world, P, mx, mz, dt, act && P.jump && P.ground && P.stance === 0); P.jump = false;
+    if (P.ext && P.extRes > 0.05 && P.extRes > (P.extRes0 || 0) + 0.003 && P.yawOK !== undefined) P.yaw = P.yawOK;      // 엎드린 채 좁은 곳에서 더 돌면 머리·다리가 벽에 묻힘: 그쪽으로는 못 돎
+    else P.yawOK = P.yaw;
+    P.extRes0 = P.ext ? P.extRes || 0 : 0;
     const speed = Math.hypot(P.x - ox, P.z - oz) / dt;                 // 실제로 움직인 빠르기 (벽에 막히면 0)
     if (speed > 0.2 && P.ground) { P.stepT += dt * speed; if (P.stepT > 1.9) { P.stepT = 0; SND.step(P.stance === 2 ? 0.5 : P.stance === 1 ? 0.65 : speed > 4 ? 1.3 : 1); } }
     if (P.ground && !og_) SND.step(1.8);
@@ -4134,7 +4189,7 @@ paintBoards();
 loadRig().catch(e => { console.warn('rig', e); loadSoldier(); loadMoves(); });
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off')));
-if (LOCAL) window.__snp = { RIG, DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld, STORY, CHAPTERS, ALL_MISSIONS, startMission, showStory, storyEnd, flakes, MAPS, avatarHit, BOTS, stepBots, botFire, botHitMe, MAP };
+if (LOCAL) window.__snp = { RIG, DBG, S, P, W, NET, RP, MAP, RANGE, AU, SND, HS, BOLT_CUES, RELOAD_CUES, BOLT_AT, stats, wind, bullets, fx, get AV() { return AV; }, get world() { return world; }, fire, setScope, setZoom, setZero, setStance, startRange, enterRoom, leaveRoom, drawResult, drawScore, setRange, rangeNow, MAN_H, CAM, SELF, myHits, camStart, camEnd, camSkip, camPath, pathAt, zonePoint, camBullet, camLine, camFade, onMsg, puffs, canAct, balFly, ZERO_ANG, camera, view, startHold, stopHold, report, wLos, wSeg, THREE, renderer, scene, serverNow, netSend, buildMap, useWorld, STORY, CHAPTERS, ALL_MISSIONS, startMission, showStory, storyEnd, flakes, MAPS, avatarHit, BOTS, stepBots, botFire, botHitMe, MAP, wMove, wFree, wSupport, wPush, ALL_MISSIONS };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
