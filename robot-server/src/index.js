@@ -27,7 +27,12 @@ const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남�
 const MAX_MISS = 3;           // 경비 로봇의 기회
 const SHOT_GAP = 1800;        // 총 다시 쏘기까지 (ms)
 const TICK_MS = 1000 / 30;
-const HOLD_MS = 5000;         // 미션 자리에서 버텨야 하는 시간
+const HOLD_MS = 5000;
+const FRZ_TICKS = 90;        // 전체 정지 3초
+const FRZ_USES = 2;          // 경비 한 명이 한 판에 쓸 수 있는 횟수
+const DECOY_MS = 5000;       // 잡힌 뒤 훼방꾼으로 다시 나오기까지
+// 훼방꾼이 다시 나오는 자리. robot/index.html 의 ROAM 과 같아야 해요.
+const ROAM = [[-20,-6],[-14,10],[0,-4],[8,8],[14.5,-2],[-4,13],[21,-8],[-22,17],[12,16],[-19,-15],[22,-15],[4,-6]];         // 미션 자리에서 버텨야 하는 시간
 // 작업 자리의 동작. robot/index.html 의 ST 와 순서가 같아야 해요.
 const ACTS = ['wrench', 'panel', 'wrench', 'panel', 'drop', 'drop', 'drop', 'drop', 'drop',
   'charge', 'charge', 'charge', 'charge', 'charge', 'charge',
@@ -47,7 +52,7 @@ export class RobotRoom {
     this.state = state;
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.round = 0; this.result = null; this.timer = null; this.code = '';
-    this.seed = 1; this.startAt = 0; this.nbot = 20; this.need = 0; this.done = 0; this.inputs = []; this.dead = new Set();
+    this.seed = 1; this.startAt = 0; this.nbot = 20; this.need = 0; this.done = 0; this.inputs = []; this.dead = new Set(); this.frzUntil = 0;
   }
 
   async fetch(req) {
@@ -63,7 +68,7 @@ export class RobotRoom {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o, except) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.ws && p !== except) { try { p.ws.send(s); } catch (e) {} } }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, role: p.role, out: p.out, host: p.host, away: !p.ws, miss: p.miss, look: p.look, head: p.head, code: p.code, spawn: p.spawn }; }
+  pick(p) { return { id: p.id, name: p.name, role: p.role, out: p.out, host: p.host, away: !p.ws, miss: p.miss, frz: p.frz, look: p.look, head: p.head, code: p.code, spawn: p.spawn }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
       seed: this.seed, startAt: this.startAt, nbot: this.nbot, need: this.need, done: this.done, players: [...this.players.values()].map(p => this.pick(p)) };
@@ -96,6 +101,19 @@ export class RobotRoom {
       case 'release': this.release(me); break;
       case 'm': this.mission(me); break;
       case 'shot': this.shot(me, m); break;
+      case 'freeze': {                             // 경비의 전체 정지: 작업 로봇이 모두 멈춤
+        const now = Date.now();
+        if (me.role !== 'guard' || this.phase !== 'seek' || me.miss >= MAX_MISS || me.frz >= FRZ_USES || now < this.frzUntil + 2000) return;
+        me.frz++; this.frzUntil = now + FRZ_TICKS * TICK_MS;
+        this.input({ y: 'f', n: FRZ_TICKS });
+        this.all({ t: 'frz', by: me.id });
+        this.sendFull();
+        break;
+      }
+      case 'moved':                                // 정지 중에 움직인 스파이가 스스로 알림
+        if ((me.role !== 'spy' && me.role !== 'decoy') || me.out || Date.now() > this.frzUntil + 1500) return;
+        this.all({ t: 'tell', id: me.id });
+        break;
       case 'start':
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
         this.start();
@@ -151,8 +169,11 @@ export class RobotRoom {
     if (m.k === 'p') {
       const tg = this.players.get(String(m.id));
       if (tg && tg.role === 'spy' && !tg.out) {
-        tg.out = true; this.release(tg);
+        tg.out = true; tg.decoyAt = now + DECOY_MS; this.release(tg);
         o.k = 'p'; o.id = tg.id;
+      } else if (tg && tg.role === 'decoy') {       // 훼방꾼을 쏘면 작업 로봇을 쏜 것과 같음
+        this.release(tg); tg.role = 'watch'; me.miss++;
+        o.k = 'd'; o.id = tg.id; o.miss = me.miss;
       }
     } else if (m.k === 'n') {
       const b = m.bot | 0;
@@ -180,7 +201,7 @@ export class RobotRoom {
       const names = new Set(live.map(q => q.name));
       for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
       p = { id: rid(), name, ws, host: !live.length, role: this.phase === 'lobby' ? 'spy' : 'watch', out: false, miss: 0, look: 0, head: 0, code: 0, spawn: 0,
-        x: 0, z: 0, r: 0, a: 0, stage: 0, target: -1, carry: false, claim: null, gTurns: 0 };
+        x: 0, z: 0, r: 0, a: 0, stage: 0, target: -1, carry: false, claim: null, gTurns: 0, frz: 0, decoyAt: 0, wasSpy: false };
       this.players.set(p.id, p);
     }
     p.seen = Date.now(); p.awayAt = 0;
@@ -213,9 +234,9 @@ export class RobotRoom {
     const order = list.map(p => ({ p, k: p.gTurns + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
     const spawns = [...Array(12).keys()].sort(() => Math.random() - 0.5);
     let code = 100, gi = 0;
-    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.stage = 0; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
+    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stage = 0; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
     order.forEach((p, i) => {
-      p.role = i < nGuard ? 'guard' : 'spy';
+      p.role = i < nGuard ? 'guard' : 'spy'; p.wasSpy = p.role === 'spy';
       p.code = code++; p.look = rnd(6); p.head = rnd(3);
       p.spawn = p.role === 'guard' ? gi++ : spawns.pop();
       if (p.role === 'guard') p.gTurns++;
@@ -224,7 +245,7 @@ export class RobotRoom {
     this.nbot = spies <= 3 ? 20 : spies <= 5 ? 28 : 36;
     this.need = spies * 3 + 1; this.done = 0;
     this.seed = 1 + rnd(2147483000);
-    this.inputs = []; this.dead = new Set();
+    this.inputs = []; this.dead = new Set(); this.frzUntil = 0;
     this.round++; this.result = null;
     this.startAt = Date.now() + 1200;
     this.setPhase('hide', HIDE_SEC);
@@ -245,7 +266,7 @@ export class RobotRoom {
 
   finish(win, why) {
     if (this.phase === 'end') return;
-    this.result = { win, why: why || 'time', spies: [...this.players.values()].filter(p => p.role === 'spy').map(p => p.id) };
+    this.result = { win, why: why || 'time', spies: [...this.players.values()].filter(p => p.wasSpy).map(p => p.id) };
     this.setPhase('end', END_SEC);
   }
 
@@ -263,10 +284,18 @@ export class RobotRoom {
       else if (this.phase === 'end') { for (const p of this.players.values()) { p.role = 'spy'; p.out = false; p.claim = null; } this.setPhase('lobby', 0); }
       changed = false;
     }
+    if (this.playing()) for (const p of this.players.values()) {     // 잡힌 스파이는 조금 뒤 훼방꾼으로 다시 나옴
+      if (p.role !== 'spy' || !p.out || !p.decoyAt || now < p.decoyAt || !p.ws) continue;
+      const guards = [...this.players.values()].filter(q => q.role === 'guard');
+      let best = 0, bd = -1;
+      ROAM.forEach((r, i) => { const d = Math.min(...guards.map(g => Math.hypot(g.x - r[0], g.z - r[1])), 99); if (d > bd) { bd = d; best = i; } });
+      p.role = 'decoy'; p.out = false; p.decoyAt = 0; p.look = rnd(6); p.head = rnd(3); p.spawn = best; p.x = ROAM[best][0]; p.z = ROAM[best][1]; p.a = 0;
+      changed = true;
+    }
     if (changed) { this.checkEnd(); this.sendFull(); }
     if (this.phase === 'lobby') return;
     const snap = [];
-    for (const p of this.players.values()) if (p.role !== 'watch') snap.push([p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.a]);
+    for (const p of this.players.values()) if (p.role !== 'watch' && !p.out) snap.push([p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.a]);
     this.all({ t: 's', k: this.curTick(), p: snap });
   }
 }

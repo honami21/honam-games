@@ -31,7 +31,7 @@
 
   #keys{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;pointer-events:none}
   #keys span{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:5px 12px;font-size:15px;white-space:nowrap}
-  #keys b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-right:5px}
+  #keys b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-right:5px} #keys i{font-style:normal;font-family:Fredoka,sans-serif;color:var(--acc)}
 
   .pill{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:5px 14px;font-size:17px;white-space:nowrap;line-height:1.25}
   #hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:8px;align-items:center;pointer-events:none}
@@ -82,6 +82,9 @@
   .tbtn img{width:44px;height:44px;pointer-events:none}
   .tbtn.on{background:#b98a12;border-color:var(--acc)}
   #workBtn{right:26px;bottom:44px}
+  #stopBtn{right:110px;bottom:104px;width:60px;height:60px} #stopBtn img{width:36px;height:36px} #stopBtn b{position:absolute;right:-2px;top:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:var(--ink);font:700 14px/22px Fredoka,sans-serif;text-align:center}
+  #stopBtn.off{opacity:.35}
+  #roleTag.decoy{border-color:var(--cyan);color:var(--cyan)}
   #runBtn{right:110px;bottom:26px;width:60px;height:60px}
   #runBtn img{width:38px;height:38px}
   @media (max-width:700px), (max-height:500px){
@@ -159,9 +162,10 @@
   </div>
 </div>
 
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span id="keyWork"><b>Space</b>작업</span><span><b>드래그</b>둘러보기</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span id="keyWork"><b>Space</b>작업</span><span id="keyStop" class="hidden"><b>Q</b>전체 정지 <i id="keyStopNum"></i></span><span><b>드래그</b>둘러보기</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="runBtn" class="tbtn hidden" type="button" aria-label="달리기"><img src="icon-run.png" alt=""></button>
+<button id="stopBtn" class="tbtn hidden" type="button" aria-label="전체 정지"><img src="icon-stop.png" alt=""><b id="stopNum"></b></button>
 <button id="workBtn" class="tbtn hidden" type="button" aria-label="작업"><img src="icon-work.png" alt=""></button>
 <div id="fade"></div>
 
@@ -308,7 +312,7 @@ function turnTo(o, tx, tz, k) {             // 삼각함수 없이 방향 돌리
 }
 class Sim {
   constructor(seed, n) {
-    this.rng = mkRng(seed); this.tick = 0; this.inputs = new Map(); this.used = new Int16Array(ST.length).fill(-1); this.events = [];
+    this.rng = mkRng(seed); this.tick = 0; this.inputs = new Map(); this.freeze = 0; this.used = new Int16Array(ST.length).fill(-1); this.events = [];
     this.bots = [];
     const R = this.rng;
     for (let i = 0; i < n; i++) {
@@ -327,6 +331,7 @@ class Sim {
       if (u >= 0) { const b = this.bots[u]; b.st = -1; b.state = 'wait'; b.act = 'stand'; b.t = 0.4; }
       this.used[o.s] = o.c;
     } else if (o.y === 'r') { if (this.used[o.s] === o.c) this.used[o.s] = -1; }
+    else if (o.y === 'f') this.freeze = o.n;
     else if (o.y === 'k') {
       const b = this.bots[o.b]; if (!b || b.state === 'dead') return;
       if (b.st >= 0 && this.used[b.st] === b.id) this.used[b.st] = -1;
@@ -357,6 +362,7 @@ class Sim {
     const R = this.rng, B = this.bots;
     this.tick++;
     const ins = this.inputs.get(this.tick); if (ins) { for (const o of ins) this.apply(o); this.inputs.delete(this.tick); }
+    if (this.freeze > 0) { this.freeze--; for (const b of B) { b.px = b.x; b.pz = b.z; } return; }   // 전체 정지: 모두 제자리
     for (const b of B) {
       b.px = b.x; b.pz = b.z;
       if (b.state === 'dead') continue;
@@ -752,7 +758,7 @@ function makeRobot(look, headType, guard) {
     add(r.a.elR, rbox(0.11, 0.5, 0.13, 0.03), mGun, 0, -0.3, 0.13); add(r.a.elR, rbox(0.05, 0.08, 0.05, 0.01), r.eyeMat, 0, -0.57, 0.13, false);
     add(head, rbox(0.5, 0.08, 0.44, 0.03), mGun, 0, 0.36, 0);
   }
-  r.guard = !!guard;
+  r.guard = !!guard; r.light = LIGHT; r.tellT = 0;
   r.c = { aL: 0, aR: 0, eL: 0, eR: 0, lL: 0, lR: 0, kL: 0, kR: 0, tx: 0, ty: 0, hy: 0, hx: 0, by: 0, sL: 0, sR: 0 };
   r.ph = Math.random() * 6; r.yaw = 0;
   scene.add(r.root); return r;
@@ -793,6 +799,7 @@ function poseRobot(r, act, carry, speed, t, dt) {
   a.armL.rotation.x = c.aL; a.armR.rotation.x = c.aR; a.elL.rotation.x = c.eL; a.elR.rotation.x = c.eR; a.armR.rotation.z = c.sR;
   a.legL.rotation.x = c.lL; a.legR.rotation.x = c.lR; a.knL.rotation.x = c.kL; a.knR.rotation.x = c.kR;
   r.torso.rotation.x = c.tx; r.torso.rotation.y = c.ty; r.head.rotation.y = c.hy; r.head.rotation.x = c.hx; r.body.position.y = c.by;
+  if (r.tellT > 0) { r.tellT -= dt; const on = Math.sin(t * 22) > 0; r.eyeMat.emissive.setHex(0xff2a1a); r.chestMat.emissive.setHex(0xff2a1a); eye = on ? 6 : 0.5; chest = on ? 6 : 0.5; if (r.tellT <= 0) { r.eyeMat.emissive.setHex(r.light); r.chestMat.emissive.setHex(r.light); } }
   r.eyeMat.emissiveIntensity = eye; r.chestMat.emissiveIntensity = chest;
   r.box.visible = carry;
 }
@@ -810,6 +817,7 @@ const S = { mode: 'menu', code: '', name: store('robot-name') || '', pid: '', yo
 let sim = null, models = [], ws = null;
 const me = { x: 0, z: -3, dx: 0, dz: 1, act: 'stand', actT: 0, carry: false, st: -1, speed: 0, look: 3, head: 0, code: 100, out: false };
 let meModel = null;
+const corpses = [];                               // 총에 맞아 꺼진 사람 로봇들
 const others = new Map();                         // id -> { model, x, z, r, tx, tz, tr, a, role, out }
 const srvNow = () => Date.now() + S.off;
 
@@ -820,10 +828,10 @@ function newSim(seed, n) {
   models = sim.bots.map(b => makeRobot(b.look, b.head));
 }
 function setMe(look, head, guard) {
-  if (meModel) scene.remove(meModel.root);
+  if (meModel && !corpses.includes(meModel)) scene.remove(meModel.root);
   me.look = look; me.head = head; meModel = makeRobot(look, head, guard);
 }
-function clearOthers() { for (const o of others.values()) scene.remove(o.model.root); others.clear(); }
+function clearOthers() { for (const o of others.values()) scene.remove(o.model.root); others.clear(); for (const c of corpses) scene.remove(c.root); corpses.length = 0; }
 newSim((Math.random() * 1e9) | 0, 30);
 setMe(3, 0, false); meModel.root.visible = false;
 
@@ -842,7 +850,7 @@ function beep(f0, f1, dur, type = 'sawtooth', vol = 0.12) {
 // ----- 입력 -----
 const keys = {}; let joyX = 0, joyZ = 0, runHeld = false, workTap = false;
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
-addEventListener('keydown', e => { if (e.repeat || typing()) return; keys[e.code] = true; if (e.code === 'Space' || e.code === 'KeyF') { workTap = true; e.preventDefault(); } });
+addEventListener('keydown', e => { if (e.repeat || typing()) return; keys[e.code] = true; if (e.code === 'Space' || e.code === 'KeyF') { workTap = true; e.preventDefault(); } if (e.code === 'KeyQ') freeze(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = Math.PI, camPitch = 0.62, camDist = 8.5, drag = null;
@@ -867,6 +875,7 @@ if (TOUCH) {
   rb.addEventListener('pointerdown', e => { runHeld = true; rb.classList.add('on'); rb.setPointerCapture(e.pointerId); });
   const re = () => { runHeld = false; rb.classList.remove('on'); }; rb.addEventListener('pointerup', re); rb.addEventListener('pointercancel', re);
   $('workBtn').addEventListener('pointerdown', () => { workTap = true; });
+  $('stopBtn').addEventListener('pointerdown', () => freeze());
 }
 function showControls() {
   const play = S.mode === 'solo' || (S.mode === 'play' && S.role !== 'watch');
@@ -876,6 +885,10 @@ function showControls() {
   $('keyWork').lastChild.textContent = guard ? '쏘기' : '작업';
   $('workBtn').firstChild.src = guard ? 'icon-fire.png' : 'icon-work.png';
   $('cross').classList.toggle('hidden', !guard);
+  const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = guard && my ? Math.max(0, 2 - (my.frz || 0)) : 0;
+  $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
+  $('keyStop').classList.toggle('hidden', !guard); $('keyStopNum').textContent = left;
+  $('runBtn').classList.toggle('hidden', !(TOUCH && play));
 }
 
 // ----- 계산에 끼어드는 일: 방에서는 서버를 거쳐, 혼자일 때는 바로 -----
@@ -903,6 +916,7 @@ function collide(o, r) {
     else { const l = o.x - b.x0, rr = b.x1 - o.x, u = o.z - b.z0, dn = b.z1 - o.z, m = Math.min(l, rr, u, dn); if (m === l) o.x = b.x0 - r; else if (m === rr) o.x = b.x1 + r; else if (m === u) o.z = b.z0 - r; else o.z = b.z1 + r; }
   }
 }
+function freeze() { if (S.mode === 'play' && S.role === 'guard' && S.phase === 'seek') sendNet({ t: 'freeze' }); }
 function leaveStation() { if (me.st >= 0) release(me.st); me.st = -1; me.act = 'stand'; S.sentM = false; }
 function updateMe(dt, t) {
   const guard = S.mode === 'play' && S.role === 'guard';
@@ -944,6 +958,10 @@ function updateMe(dt, t) {
       collide(me, 0.4);
     } else me.act = 'stand';
   }
+  if (S.mode === 'play' && sim.freeze > 0 && !guard) {          // 전체 정지 중에 0.5초 넘게 움직이면 들킴
+    if (me.speed > 0) S.frzMove += dt;
+    if (S.frzMove > 0.5 && !S.told) { S.told = true; sendNet({ t: 'moved' }); }
+  } else { S.frzMove = 0; S.told = false; }
   meModel.actT = me.actT;
   meModel.root.position.set(me.x, 0, me.z);
   meModel.root.rotation.y = Math.atan2(me.dx, me.dz);
@@ -985,7 +1003,7 @@ function fire() {
   };
   const P = {};
   for (let i = 0; i < sim.bots.length; i++) { const b = botPos(i, P); const t = cyl(P.x, P.z, b.state === 'dead' ? 1.1 : 1.7); if (t > 0 && t < best) { best = t; hit = b.state === 'dead' ? { k: 'x' } : { k: 'n', bot: i }; } }
-  for (const [id, q] of others) { const t = cyl(q.x, q.z, 1.7); if (t > 0 && t < best) { best = t; hit = (q.role === 'spy' && !q.out) ? { k: 'p', id } : { k: 'x' }; } }
+  for (const [id, q] of others) { const t = cyl(q.x, q.z, 1.7); if (t > 0 && t < best) { best = t; hit = q.role !== 'guard' ? { k: 'p', id } : { k: 'x' }; } }
   const tx = o.x + d.x * best, ty = o.y + d.y * best, tz = o.z + d.z * best;
   const ax = tx - me.x, az = tz - me.z, al = Math.hypot(ax, az) || 1; me.dx = ax / al; me.dz = az / al;
   S.cool = 1.8; meModel.aimT = 0.6;
@@ -1021,7 +1039,7 @@ function setMode(m) {
   $('lobby').classList.toggle('hidden', m !== 'lobby');
   $('hud').classList.toggle('hidden', m !== 'play');
   if (m !== 'play') { $('blind').classList.add('hidden'); $('resultModal').classList.add('hidden'); S.role = 'spy'; S.phase = 'lobby'; showMission(); }
-  meModel.root.visible = m === 'solo' || (m === 'play' && S.role !== 'watch');
+  meModel.root.visible = m === 'solo' || (m === 'play' && S.role !== 'watch' && !me.out);
   showControls();
 }
 function connect(create) {
@@ -1056,17 +1074,21 @@ function onMsg(m) {
     case 'prog': if (S.room) { S.room.done = m.done; S.room.need = m.need; } traceAt(m.st); drawHud(); break;
     case 'mis': { const up = m.stage > S.stage; S.stage = m.stage; S.target = m.target; if (m.carry) me.carry = true; S.sentM = false; if (up) { toast('기밀 확보'); beep(660, 1320, 0.25, 'sine', 0.12); } showMission(); break; }
     case 'shot': onShot(m); break;
+    case 'frz': toast('전체 정지', 2600); beep(880, 220, 0.5, 'square', 0.09); break;
+    case 'tell': { const r = m.id === S.you ? meModel : (others.get(m.id) || {}).model; if (r) r.tellT = 4; if (m.id === S.you) toast('움직이다 들켰습니다', 2600); break; }
   }
 }
 function onShot(m) {
   addBeam(m.fx, m.fy, m.fz, m.tx, m.ty, m.tz);
   const by = others.get(m.by); if (by) by.model.aimT = 0.6;
   const mine = m.by === S.you;
-  if (m.k === 'p') {
-    if (m.id === S.you) { me.out = true; if (me.st >= 0) { me.st = -1; } me.carry = false; toast('들켰습니다', 4000); showMission(); }
-    else { const o = others.get(m.id); if (o) o.out = true; toast(mine ? '스파이를 잡았습니다' : '스파이 하나가 잡혔습니다', 3000); }
+  if (m.k === 'p' || m.k === 'd') {                  // 맞은 로봇은 그 자리에 꺼진 채 남음
+    if (m.id === S.you) { me.out = true; me.st = -1; me.carry = false; me.act = 'dead'; corpses.push(meModel); meModel = null; setMe(me.look, me.head, false); meModel.root.visible = false; toast(m.k === 'p' ? '들켰습니다' : '훼방꾼 임무 끝', 4000); showMission(); showControls(); }
+    else { const o = others.get(m.id); if (o) { corpses.push(o.model); others.delete(m.id); } if (m.k === 'p') toast(mine ? '스파이를 잡았습니다' : '스파이 하나가 잡혔습니다', 3000); }
     beep(300, 60, 0.5, 'square', 0.1);
-  } else if (m.k === 'n') {
+  }
+  if (m.k === 'd') { const p = S.room && S.room.players.find(q => q.id === m.by); if (p) p.miss = m.miss; toast(mine ? '훼방꾼이었습니다' : '경비가 훼방꾼에게 속았습니다', 3000); drawHud(); }
+  else if (m.k === 'n') {
     const p = S.room && S.room.players.find(q => q.id === m.by); if (p) p.miss = m.miss;
     toast(mine ? '진짜 작업 로봇이었습니다' : '경비가 작업 로봇을 쐈습니다', 3000); drawHud();
   }
@@ -1082,9 +1104,14 @@ function onRoom(m) {
   }
   // 판이 진행 중
   if (S.mode !== 'play' || S.round !== m.round) startRound(m, my);
-  S.phase = m.phase; S.role = my.role;
-  for (const p of m.players) { const o = others.get(p.id); if (o) o.out = p.out; }
-  if (my.out && !me.out) { me.out = true; }
+  const was = S.role; S.phase = m.phase; S.role = my.role;
+  for (const p of m.players) {                                // 훼방꾼으로 다시 나온 사람
+    if (p.role !== 'decoy') continue;
+    const sp = ROAM[p.spawn % ROAM.length];
+    if (p.id === S.you) { if (was !== 'decoy' || me.out) { setMe(p.look, p.head, false); me.out = false; me.act = 'stand'; me.x = sp[0]; me.z = sp[1]; me.code = p.code; meModel.root.visible = true; first = true; toast('훼방꾼이 되었습니다. 경비를 속이세요', 4000); } }
+    else if (!others.has(p.id)) others.set(p.id, { model: makeRobot(p.look, p.head, false), x: sp[0], z: sp[1], r: 0, tx: sp[0], tz: sp[1], tr: 0, a: 0, role: 'decoy', out: false, fresh: true });
+  }
+  if (my.role === 'watch' && was !== 'watch') meModel.root.visible = false;
   $('blind').classList.toggle('hidden', !(my.role === 'guard' && m.phase === 'hide'));
   if (m.phase === 'end') showResult(m, my); else $('resultModal').classList.add('hidden');
   if (prev && prev.phase === 'hide' && m.phase === 'seek') toast(my.role === 'guard' ? '스파이를 찾으세요' : my.role === 'spy' ? '기밀을 빼내세요' : '시작');
@@ -1099,9 +1126,10 @@ function startRound(m, my) {
     if (p.role === 'watch') continue;
     const sp = p.role === 'guard' ? GUARD_SPAWN[p.spawn % 2] : ROAM[p.spawn % ROAM.length];
     if (p.id === S.you) { setMe(p.look, p.head, p.role === 'guard'); me.x = sp[0]; me.z = sp[1]; me.dx = 0; me.dz = -1; if (p.role === 'guard') { camYaw = 0; camPitch = 0.3; camDist = 5.5; } else { camPitch = 0.62; camDist = 8.5; } }
-    else others.set(p.id, { model: makeRobot(p.look, p.head, p.role === 'guard'), x: sp[0], z: sp[1], r: 0, tx: sp[0], tz: sp[1], tr: 0, a: 0, role: p.role, out: p.out, fresh: true });
+    else if (!p.out) others.set(p.id, { model: makeRobot(p.look, p.head, p.role === 'guard'), x: sp[0], z: sp[1], r: 0, tx: sp[0], tz: sp[1], tr: 0, a: 0, role: p.role, out: p.out, fresh: true });
   }
   setMode('play'); first = true;
+  if (my.out) meModel.root.visible = false;
 }
 function drawLobby() {
   const m = S.room, my = m.players.find(p => p.id === S.you);
@@ -1114,7 +1142,7 @@ function drawLobby() {
 }
 function drawHud() {
   const m = S.room; if (!m || S.mode !== 'play') return;
-  $('roleTag').textContent = S.role === 'guard' ? '경비 로봇' : S.role === 'spy' ? '스파이' : '구경';
+  $('roleTag').textContent = S.role === 'guard' ? '경비 로봇' : S.role === 'spy' ? '스파이' : S.role === 'decoy' ? '훼방꾼' : '구경';
   $('roleTag').className = 'pill ' + S.role;
   $('progBar').style.width = Math.min(100, m.done / Math.max(1, m.need) * 100) + '%';
   $('progTxt').textContent = `${m.done}/${m.need}`;
@@ -1143,7 +1171,7 @@ $('startBtn').onclick = () => sendNet({ t: 'start' });
 // ----- 카메라 -----
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();
 function updateCamera(dt, snap, t) {
-  if (S.mode === 'menu' || S.mode === 'lobby' || (S.mode === 'play' && S.role === 'watch')) {   // 천천히 도는 구경 화면
+  if (S.mode === 'menu' || S.mode === 'lobby' || (S.mode === 'play' && S.role === 'watch' && !me.out)) {   // 천천히 도는 구경 화면
     const a = t * 0.05; camera.position.set(Math.sin(a) * 21, 8.4, Math.cos(a) * 15); camera.lookAt(0, 0, 0); camPos.copy(camera.position); return;
   }
   const guard = S.mode === 'play' && S.role === 'guard';
@@ -1203,7 +1231,7 @@ function frame(now) {
     const yaw = Math.atan2(b.dx, b.dz); let d = yaw - m.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); m.yaw += d * (1 - Math.exp(-dt * 14)); m.root.rotation.y = m.yaw;
     const moved = b.x !== b.px || b.z !== b.pz;
     if (b.state === 'work') m.actT = (m.actT || 0) + dt; else m.actT = 0;
-    poseRobot(m, b.state === 'dead' ? 'dead' : b.state === 'walk' ? (moved ? 'walk' : 'stand') : b.act, b.carry, WALK, t, dt);
+    poseRobot(m, b.state === 'dead' ? 'dead' : sim.freeze > 0 ? 'stand' : b.state === 'walk' ? (moved ? 'walk' : 'stand') : b.act, b.carry, WALK, t, dt);
     if (b.state === 'work' && b.act === 'charge') { const pi = PADS.indexOf(ST[b.st].z); if (pi >= 0) padRings[pi].on = 1; }
   }
   for (const o of others.values()) {                           // 다른 사람들: 받은 위치로 부드럽게
@@ -1216,6 +1244,7 @@ function frame(now) {
     poseRobot(o.model, act === 'walk' && sp < 0.3 ? 'stand' : act, !!(o.a & 16), act === 'run' ? RUN : WALK, t, dt);
     if (act === 'charge') { let pi = -1, bd = 1; PADS.forEach((z, i) => { const dd = Math.abs(z - o.z) + Math.abs(-25.3 - o.x); if (dd < bd) { bd = dd; pi = i; } }); if (pi >= 0) padRings[pi].on = 1; }
   }
+  for (const c of corpses) poseRobot(c, 'dead', false, 0, t, dt);
   if (meModel.root.visible) {
     updateMe(dt, t);
     if (me.st >= 0 && me.act === 'charge') { const pi = PADS.indexOf(ST[me.st].z); if (pi >= 0) padRings[pi].on = 1; }
