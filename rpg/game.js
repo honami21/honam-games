@@ -291,8 +291,7 @@ function blockPct() {
 function pullAround(cx, cy, r) { let n = 0; for (const u of units) if (u.kind === 'mon' && !u.dying && !u.angry && !(u.d.boss && M.dun) && bodyDist(cx, cy, u) <= r) { u.angry = true; n++; } return n; }
 const canCast = (x, y, m) => cheb(x, y, m.x, m.y) <= reachTo(m);   // 마법사: 번개는 하늘에서 떨어져서 장애물 상관없이 사거리만 보면 돼요
 const spMul = it => !it ? 1 : it.en >= 10 ? 1.5 : it.en >= 9 ? 1.2 : 1;   // +9 무기 스킬 충전 1.2배, +10은 1.5배 (2026-12-01 사용자)
-const enDmg = it => !it ? 0 : it.en >= 10 ? 7 : it.en >= 9 ? 3 : 0;   // +9는 데미지 +3, +10은 +7 더 (확 강해진 느낌, 2026-12-09 사용자)
-const enSpd = it => it && it.en >= 10 ? 1.1 : 1;   // +10 무기는 공격 속도 10% 빠르게
+const enMul = it => !it ? 1 : it.en >= 10 ? 1.25 * 1.35 : it.en >= 9 ? 1.25 : 1;   // 데미지(힘 보너스 포함): +9는 +8보다 25%, +10은 +9보다 35% 더 (2026-12-09 사용자)
 function gainSp(n) { P.spMax = COURAGE.max; if (n > 0) n *= spMul(P.eq.weapon); P.sp = Math.min(COURAGE.max, (P.sp || 0) + n); }
 // 스킬 쓰기 (Q W E R)
 // 스킬 곳 고르기: 스킬을 누른 뒤 몬스터나 바닥을 누르면 그곳을 중심으로 써요. [자동]을 켜면 예전처럼 내 둘레·때리던 몬스터 기준 (2026-12-06 사용자)
@@ -520,8 +519,8 @@ const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') +
 const critMul = () => 1.5 + accBonus('critdmg') / 100;   // 치명타 데미지 배수 (보이기는 150%처럼 %로, 장신구 critdmg로 올릴 수 있게)
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
   if (!it) return [1, 2];
-  const base = WEAPONS[it.k].dmg + it.en + enDmg(it);
-  const m = blm(it); return [Math.round(base * m), Math.round((base + (it.en >= 7 ? 2 * (it.en - 6) : 0)) * m)];
+  const en = Math.min(it.en, 8), base = WEAPONS[it.k].dmg + en;   // +9·+10은 +8 값에 enMul 배율을 곱해요
+  const m = blm(it); return [Math.round(base * m), Math.round((base + (en >= 7 ? 2 * (en - 6) : 0)) * m)];
 }
 function regenAmt() { return accBonus('regen') + 1 + Math.floor(P.lv / 5) + Math.max(0, Math.floor((ST('con') - 10) / 2)); }
 
@@ -531,6 +530,7 @@ function rollAttack(att, def) {
     : clamp(60 + def.ac * 3 + (att.lv - def.lv) * 2 + (att.hit || 0), 5, 95);   // 몬스터가 때릴 때 (그대로)
   if (Math.random() * 100 >= hit) return { miss: true, dmg: 0 };
   let dmg = rnd(att.dmg[0], att.dmg[1]) + (att.plus || 0);
+  if (att.mul > 1) dmg = Math.round(dmg * att.mul);
   const crit = att.crit > 0 && Math.random() * 100 < att.crit;
   if (crit) dmg = Math.floor(dmg * (att.pc ? critMul() : 1.5));
   if (def.ac < 0) { const n = -def.ac; dmg -= Math.ceil(n / 2) + rnd(0, Math.floor(n / 2)); }
@@ -538,7 +538,7 @@ function rollAttack(att, def) {
   return { dmg, crit, block: dmg === 0 };
 }
 function playerAttacker() {
-  return { pc: 1, lv: P.lv, dmg: weaponRange(P.eq.weapon), plus: strBonus(), hit: hitBonus(), crit: critRate() };
+  return { pc: 1, lv: P.lv, dmg: weaponRange(P.eq.weapon), plus: strBonus(), mul: enMul(P.eq.weapon), hit: hitBonus(), crit: critRate() };
 }
 
 /* ================= 월드 (도깨비섬) ================= */
@@ -1425,7 +1425,7 @@ function dashThrough(m) {
 
 // 공격: 휘두르기 준비 → 때리는 순간 판정 → 마무리
 function startAttack(m) {
-  const w = W_OF(); const spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100) / enSpd(P.eq.weapon);
+  const w = W_OF(); const spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100);
   atkCD = spd; atkAnim = { t: 0, hit: false, m, type: w ? (w.type === 'axe' ? 'club' : w.type) : 'sword', wind: w && w.type === 'staff' ? Math.min(.3, spd * .4) : w && w.type === 'bow' ? Math.min(.28, spd * .4) : Math.min(.09, spd * .25) };
   if (pending > 0) pending--;
 }
@@ -2306,7 +2306,7 @@ function gearInfo(it) {
   if (it.i) { const d = ITEMS[it.i]; return `<b>${d.name}</b>` + (it.i === 'potion' ? `<br>HP ${d.heal} 회복` : it.i === 'haste' ? '<br>5분 동안 걷기와 공격이 빨라져요<br><span class="dim">여러 개 마시면 30분까지 쌓여요</span>' : it.i === 'ret' ? '<br>읽으면 마을로 돌아가요' : it.i === 'tele' ? '<br>지금 사냥터 안 아무 곳으로 순간이동해요' : it.i === 'rename' ? '<br>쓰면 아이디를 새로 바꿀 수 있어요' : `<br>${it.i === 'wscroll' ? '무기' : '방어구'}를 한 단계 강화해요`); }
   if (it.g === 'w') {
     const d = WEAPONS[it.k];
-    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : d.type === 'staff' ? ' · 마법사용' : ''}<br>데미지 ${it.bl ? weaponRange(it)[0] : d.dmg + (it.en ? '+' + (it.en + enDmg(it)) : '')} · 한 대 ${d.spd}초` + (enSpd(it) > 1 ? '<br>공격 속도 +10%' : '') + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>스킬 충전 ${spMul(it)}배` : '') + blessInfo(it) + setInfo(d) +
+    return `<b>${itemName(it)}</b><br>${WTYPE[d.type]} · ${d.tier}단계${d.type === 'bow' ? ' · 궁수용' : d.type === 'sword' ? ' · 검사용' : d.type === 'staff' ? ' · 마법사용' : ''}<br>데미지 ${it.bl ? weaponRange(it)[0] : d.dmg + (it.en ? '+' + Math.min(it.en, 8) : '')} · 한 대 ${d.spd}초` + (it.en >= 10 ? '<br>데미지 +9보다 35% 더' : it.en >= 9 ? '<br>데미지 +8보다 25% 더' : '') + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>스킬 충전 ${spMul(it)}배` : '') + blessInfo(it) + setInfo(d) +
       `<br><span class="dim">안전 강화 +${ENCH.w.safe}까지 · 최대 +${ENCH.w.max}</span>`;
   }
   if (it.g === 'c') {
@@ -2352,9 +2352,9 @@ function renderInv() {
 }
 // 세부 능력치: 능력치·장비·장신구·세트·버프를 모두 합친 값 (2026-12-02 사용자)
 function detailStats(a, b, sb, mx) {
-  const w = W_OF(), spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100) / enSpd(P.eq.weapon);
+  const w = W_OF(), spd = (w ? w.spd : .7) * (hasted() ? HASTE : 1) * (rushT > 0 ? .7 : 1) / (isSword() ? SWORD_SPD : myWType() === 'bow' ? BOW_SPD : 1) / (1 + accBonus('aspd') / 100);
   const mv = (hasted() ? 1 / HASTE : 1) * (isSword() || isTank() ? SWORD_SPD : 1);
-  const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${a + sb}~${b + sb}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', playerAC()], ['최대 HP', mx],
+  const r = [[isMage() ? '번개 데미지' : '공격 데미지', `${Math.round((a + sb) * enMul(P.eq.weapon))}~${Math.round((b + sb) * enMul(P.eq.weapon))}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', playerAC()], ['최대 HP', mx],
     ['HP 회복', `${regenAmt()} / 2초`], ['공격 속도', `초당 ${(1 / spd).toFixed(2)}회`], ['이동 속도', mv > 1 ? `+${Math.round((mv - 1) * 100)}%` : '보통']];
   if (isMage()) r.push(['정신력 충전', `+${wisPct()}%`]);
   if (blockPct()) r.push(['방패 막기', `${bfmt(blockPct())}%`]);
@@ -2631,7 +2631,7 @@ function nameError(n) {
   return '';
 }
 // 독 웅덩이: 그림 속 웅덩이 모양(타원) 안에 발이 있을 때만 아파요. 가장자리는 조금 봐줘요 (2026-12-09 사용자: 그림보다 넓었음)
-const POOL_W = 2.4;   // 웅덩이 그림 가로 (칸)
+const POOL_W = 1.5;   // 웅덩이 그림 가로 (칸)
 function inPool(f) {
   const [x, y] = playerFeet(), rx = CELL * POOL_W * .44, ry = CELL * POOL_W * .2, cy = f.y - CELL * POOL_W * .04;
   return ((x - f.x) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
