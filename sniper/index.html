@@ -2023,19 +2023,24 @@ function rigPose(av, dt) {
     const idle = st === 2 ? 'pidle' : st === 1 ? 'kneel' : 'aim', moving = m > 0.01;
     let cyc = 1;
     if (moving) {
-      const fw = Math.max(0, ca), bw = Math.max(0, -ca), rw = Math.max(0, sa), lw = Math.max(0, -sa), sum = fw + bw + rw + lw || 1;
+      // 대각선: 앞·뒤·옆 동작을 섞지 않고 가까운 한 쪽 동작을 고른 뒤 다리(골반)를 가는 쪽으로 돌림. 윗몸은 허리에서 되돌려 늘 겨눈 쪽을 봄
+      const aa = Math.abs(a), sg = a < 0 ? -1 : 1, wf = smooth(clamp((1.2 - aa) / 0.3, 0, 1)), wb = smooth(clamp((aa - 1.95) / 0.3, 0, 1)), wsd = 1 - wf - wb;
+      const lyT = clamp(wf * a + wsd * (a - sg * Math.PI / 2) + wb * wrapA(a - Math.PI), -1.05, 1.05);
+      R.ly = (R.ly ?? lyT) + (lyT - (R.ly ?? lyT)) * Math.min(1, dt * 10);
+      const rw = sg > 0 ? wsd : 0, lw = sg < 0 ? wsd : 0;
       if (st === 0) {
-        const run = clamp((sp - 1.8) / 1.8, 0, 1) * fw / sum;
-        const ws = [['walk', fw / sum - run], ['run', run], ['back', bw / sum], ['sr', rw / sum], ['sl', lw / sum]];
+        const run = clamp((sp - 1.8) / 1.8, 0, 1) * wf;
+        const ws = [['walk', wf - run], ['run', run], ['back', wb], ['sr', rw], ['sl', lw]];
         cyc = 0; for (const [k, w] of ws) cyc += RIG_SPD[k] * w;
         for (const [k, w] of ws) rigAdd(k, R.ph * RIG.C[k].dur, w * m, Q, HP);
       } else if (st === 1) {
-        const ws = [['cf', fw / sum], ['cb', bw / sum], ['cr', rw / sum], ['cl', lw / sum]];
+        const ws = [['cf', wf], ['cb', wb], ['cr', rw], ['cl', lw]];
         cyc = 0; for (const [k, w] of ws) cyc += RIG_SPD[k] * w;
         for (const [k, w] of ws) rigAdd(k, R.ph * RIG.C[k].dur, w * m, Q, HP);
       } else { const k = (av.mdz ?? -1) > 0.3 ? 'pb' : 'pf'; cyc = RIG_SPD[k]; rigAdd(k, R.ph * RIG.C[k].dur, m, Q, HP); }
       R.ph += sp / Math.max(0.3, cyc) * dt; av.walk = R.ph * Math.PI * 2;
     }
+    else R.ly = (R.ly || 0) * Math.max(0, 1 - dt * 8);
     R.it = (R.it || 0) + dt; rigAdd(idle, R.it, 1 - m, Q, HP);
     // 점프 (위아래로 빠르게 움직일 때)
     if (dt > 0) { const vy = (av.y - R.py) / dt; R.py = av.y; R.vy += (vy - R.vy) * Math.min(1, dt * 12); }
@@ -2057,17 +2062,17 @@ function rigPose(av, dt) {
   for (let b = 0; b < nb; b++) { const o = b * 5; if (Q[o + 4]) rigNorm(Q, o); else { const q = RIG.B[b].q; Q[o] = q[0]; Q[o + 1] = q[1]; Q[o + 2] = q[2]; Q[o + 3] = q[3]; } }
   // 뼈 자리 (몸 기준). 허리뼈 셋에 위아래로 겨누기·옆으로 기울이기를 나눠 더함
   const W = R.W, I = RIG.I, dead = av.dead && !av.hold;
-  const pitch = dead ? 0 : clamp(av.pitch, -1.1, 1.1) * (st === 2 ? 0.45 : 1), lean = dead ? 0 : Math.asin(clamp((av.leanX || 0) / 0.75, -0.6, 0.6));
+  const legY = dead || st === 2 ? 0 : (R.ly || 0) * m, pitch = dead ? 0 : clamp(av.pitch, -1.1, 1.1) * (st === 2 ? 0.45 : 1), lean = dead ? 0 : Math.asin(clamp((av.leanX || 0) / 0.75, -0.6, 0.6));
   for (const b of RIG.ord) {
     const B = RIG.B[b], o = b * 7, q = _qa.set(Q[b * 5], Q[b * 5 + 1], Q[b * 5 + 2], Q[b * 5 + 3]);
     if (B.p < 0) {                                     // 골반: 동작의 자리 (없으면 처음 자리)
       const hx = HP[6] ? HP[3] / HP[6] : B.t[0], hy = HP[6] ? HP[4] / HP[6] : B.t[1], hz = HP[6] ? HP[5] / HP[6] : B.t[2];
-      W[o] = -hx; W[o + 1] = hy; W[o + 2] = -hz; _qb.copy(_QR).multiply(q);
+      W[o] = -hx; W[o + 1] = hy; W[o + 2] = -hz; _qb.copy(_QR).multiply(q); if (legY) _qb.premultiply(_qp.setFromAxisAngle(_rY, -legY));
     } else {
       const p = B.p * 7; _qp.set(W[p + 3], W[p + 4], W[p + 5], W[p + 6]);
       _va.set(B.t[0], B.t[1], B.t[2]).applyQuaternion(_qp); W[o] = W[p] + _va.x; W[o + 1] = W[p + 1] + _va.y; W[o + 2] = W[p + 2] + _va.z;
       _qb.copy(_qp).multiply(q);
-      if (b === I.Spine || b === I.Spine1 || b === I.Spine2) { _qp.setFromEuler(_eu.set(pitch / 3, 0, -lean / 3, 'YXZ')); _qb.premultiply(_qp); }
+      if (b === I.Spine || b === I.Spine1 || b === I.Spine2) { _qp.setFromEuler(_eu.set(pitch / 3, legY / 3, -lean / 3, 'YXZ')); _qb.premultiply(_qp); }
     }
     W[o + 3] = _qb.x; W[o + 4] = _qb.y; W[o + 5] = _qb.z; W[o + 6] = _qb.w;
   }
