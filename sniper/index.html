@@ -1022,7 +1022,7 @@ function makeMapData(variant) {
   const inVillage = (x, z) => hill ? Math.abs(x + 20) < 6 || Math.abs(x - 60) < 6 || z > 104 : snow ? Math.abs(x - passX(z)) < passW(z) + 3 : town ? Math.abs(x) < 66 && z > -134 && z < 122 : Math.abs(x) < 41 && Math.abs(z) < 124;
   function tree(x, z, s, type, deco) {      // type 0 바늘잎, 1 넓은잎. deco: 맵 밖의 배경 나무(충돌 없음)
     const y = gy(x, z) - 0.25; D.trees.push({ x, y, z, s, type, rot: rnd() * 6.28, hue: rnd() });
-    if (!deco) wCyl(W, x, z, (type === 2 ? 0.14 : type ? 0.26 : 0.22) * s, y - 1, y + (type === 2 ? 4.4 : type ? 2.6 : 3.0) * s, 1);
+    if (!deco) wCyl(W, x, z, (type === 2 ? 0.14 : type ? 0.33 : 0.27) * s, y - 1, y + (type === 2 ? 4.4 : type ? 2.6 : 3.0) * s, 1);
   }
   function scatterTrees(n, x0, x1, z0, z1, smin, smax, gap) {
     for (let i = 0, tries = 0; i < n && tries < n * 40; tries++) {
@@ -2078,6 +2078,13 @@ function rigPose(av, dt) {
     if (j === 2) { _va.set(0, 0.1, 0.02).applyQuaternion(_qp.set(W[a0 + 3], W[a0 + 4], W[a0 + 5], W[a0 + 6])); x += _va.x; y += _va.y; z += _va.z; }      // 머리 가운데: 목 위 10cm
     J[j * 3] = x; J[j * 3 + 1] = y; J[j * 3 + 2] = z; });
   av.crawl = st === 2 && !dead ? 1 : 0;
+  // 서 있거나 앉아 있을 때 머리가 몸 둘레(충돌 원) 밖으로 많이 나가면 몸 전체를 뒤로 당김 (앞으로 숙인 동작에서 머리·어깨가 벽·나무에 박히지 않게)
+  if (!dead && st !== 2) {
+    const hx = J[6], hz = J[8], hd = Math.hypot(hx, hz), lim = 0.2;
+    if (hd > lim) { const k = (hd - lim) / hd, ox = -hx * k, oz = -hz * k;
+      for (let b = 0; b < nb; b++) { W[b * 7] += ox; W[b * 7 + 2] += oz; }
+      for (let j = 0; j < 15; j++) { J[j * 3] += ox; J[j * 3 + 2] += oz; } }
+  }
   // 총은 오른손에 붙어 다님: 겨눈 자세에서 오른손→왼손 방향을 오른손 기준으로 한 번 재 두고 그대로 돌림 (재장전 때 왼손이 떨어져도 총이 따라 돌지 않음)
   const rh = I.RightHand * 7; _qp.set(W[rh + 3], W[rh + 4], W[rh + 5], W[rh + 6]);
   if (!RIG.gd && !dead && st === 0 && m < 0.01 && !av.actK && !R.tr && R.air === 0 && R.hitT > 1) {
@@ -3506,7 +3513,7 @@ function stepBots(dt) {
     // 알아보는 정도: 보는 쪽 안에 있고 가리는 것이 없을 때 차오름
     let fa = yawTo(dx, dz) - av.yaw; fa = Math.abs(Math.atan2(Math.sin(fa), Math.cos(fa)));
     if (b.los && (fa < 1.05 || b.see >= 1)) {
-      const k = clamp(1.5 - dist / 270, 0.14, 1.4) * [1, 0.55, 0.28][P.stance] * (1 + Math.min(1, P.moving) * 0.9) * (b.alert > 0 ? 3 : 1);
+      const k = clamp(1.5 - dist / 270, 0.14, 1.4) * [1, 0.55, 0.28][P.stance] * (1 + Math.min(1, P.moving) * 0.9) * (b.alert > 0 ? 3 : clamp((STORY.t - 8) / 8, 0, 1));      // 시작하고 8초는 아직 나를 못 알아봄, 16초까지 서서히 (총을 쏘면 바로)
       b.see = Math.min(1.6, b.see + k * dt * 0.45);
     } else if (b.see > 0) b.see = Math.max(0, b.see - dt * (b.see >= 1 ? 0.12 : 0.3));
     if (b.see >= 1) {                                // 나를 봤음: 멈춰서 겨누고 쏨
