@@ -3560,6 +3560,22 @@ function bindUI() {
   // 설정 창 (2026-12-05 사용자): 효과음·배경음악 켜기/끄기와 크기, 게임 설명, 이어하기 코드, 캐릭터 선택, 쉬는 시간
   $('set-x').addEventListener('click', closeSet);
   $('setbox').addEventListener('pointerdown', e => { if (e.target.id === 'setbox') closeSet(); });   // 틀 바깥을 누르면 닫혀요
+  // 설정 창도 다른 창처럼 제목(또는 틀의 빈 곳)을 잡고 끌어서 옮겨요. 자리는 이 기기에 기억 (2026-12-09 사용자)
+  { const box = document.querySelector('.set-box'), ttl = $('set-title'); ttl.classList.add('grab');
+    const putSet = () => { const o = winPos.setbox; if (!o) { box.style.translate = ''; return; }
+      box.style.translate = ''; const r = box.getBoundingClientRect();   // 가운데 자리 기준으로 화면 밖으로 나가지 않게
+      o.x = clamp(o.x, -r.left, innerWidth - r.right); o.y = clamp(o.y, -r.top, innerHeight - r.top - 60);
+      box.style.translate = o.x + 'px ' + o.y + 'px'; };
+    box.addEventListener('pointerdown', e => {
+      if (e.button || (e.target !== box && e.target !== ttl)) return;
+      const o = winPos.setbox || { x: 0, y: 0 }, sx = e.clientX - o.x, sy = e.clientY - o.y;
+      box.setPointerCapture(e.pointerId); e.preventDefault();
+      const mv = ev => { winPos.setbox = { x: ev.clientX - sx, y: ev.clientY - sy }; putSet(); };
+      const up = () => { box.removeEventListener('pointermove', mv); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); try { localStorage.setItem('rpg-winpos', JSON.stringify(winPos)); } catch (e) {} };
+      box.addEventListener('pointermove', mv); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    });
+    new MutationObserver(() => { if (setOpen()) putSet(); }).observe($('setbox'), { attributes: true, attributeFilter: ['class'] });   // 열 때·게임 설명으로 바뀔 때 크기에 맞춰 다시
+    addEventListener('resize', () => { if (setOpen()) putSet(); }); }
   $('set-sfx').addEventListener('click', () => { const on = !(SND.on && SND.vol > 0); if (on && SND.vol <= 0) SND.vol = 1; SND.on = on; if (on) { SND.unlock(); SND.ui(); } renderSet(); });
   $('set-sfx-v').addEventListener('input', e => { const v = +e.target.value / 100; SND.vol = v; if ((v > 0) !== SND.on) { SND.on = v > 0; if (v > 0) SND.unlock(); } renderSet(); });
   $('set-sfx-v').addEventListener('change', () => SND.ui());   // 놓으면 그 크기로 한 번 들려줘요
