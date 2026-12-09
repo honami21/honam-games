@@ -1860,7 +1860,7 @@ const _mA = new Float32Array(45), _mB = new Float32Array(45), _mU = new THREE.Ve
 const wrapA = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 // 움직이는 몸: 다리·골반은 동작 그대로, 윗몸은 동작의 몸통 기울기만 따라감 (총은 늘 겨눈 쪽). 엎드려 기면 온몸이 동작 그대로
 function movePose(av, J, dt) {
-  const C = MOV.c, st = av.st, m = av.mv, a = Math.atan2(av.mdx, -av.mdz);      // a: 움직이는 쪽 (0 앞, + 오른쪽)
+  const C = MOV.c, st = av.st, m = av.mv * av.mw, a = Math.atan2(av.mdx, -av.mdz);      // a: 움직이는 쪽 (0 앞, + 오른쪽)
   let legYaw = 0, dir = 1, cyc = 1;
   if (st === 0) {
     av.back = av.back ? Math.abs(a) > 1.4 : Math.abs(a) > 1.75;
@@ -1921,8 +1921,9 @@ function poseAvatar(av, dt) {
     if (av.mdx === undefined) { av.mdx = 0; av.mdz = -1; av.ph = 0; }
     if (d > 1e-4 && d / dt < 12) { const c = Math.cos(av.yaw), s = Math.sin(av.yaw), kk = Math.min(1, dt * 8); av.mdx += ((ddx * c - ddz * s) / d - av.mdx) * kk; av.mdz += ((ddx * s + ddz * c) / d - av.mdz) * kk; }
   }
-  av.mv += ((av.speed > 0.25 ? 1 : 0) - av.mv) * Math.min(1, dt * 8);
-  if (MOV.ready) { if (av.mv > 0.01 && av.stK >= 1) movePose(av, J, dt); else av.crawl = 0; }
+  av.mv += ((av.speed > 0.25 ? 1 : 0) - av.mv) * Math.min(1, dt * (av.st ? 4.5 : 8));      // 앉거나 엎드려 있을 때는 움직임 동작으로 천천히 넘어감 (멈춘 자세와 모양이 많이 달라서)
+  av.mw = (av.mw ?? 1) + ((av.stK >= 1 ? 1 : 0) - (av.mw ?? 1)) * Math.min(1, dt * 6);      // 자세를 바꾸는 동안에는 움직임 동작을 잠깐 풀었다가 다시 서서히 입힘 (툭 바뀌지 않게)
+  if (MOV.ready) { if (av.mv * av.mw > 0.01) movePose(av, J, dt); else av.crawl = 0; }
   else if (av.st !== 2 && av.speed > 0.25) av.walk += Math.PI * 2 * (av.st === 1 ? 0.7 + av.speed * 0.15 : 0.6 + av.speed * 0.17) * dt;      // 걸음 박자: 빠를수록 보폭이 커지고 박자는 조금만 빨라짐
   if (!MOV.ready && av.mv > 0.01 && av.st !== 2) {                // (동작 파일이 없을 때) 걷기·달리기: 두 발을 번갈아 내디딤
     const crouch = av.st === 1, run = crouch ? 0 : clamp((av.speed - 3.4) / 1.4, 0, 1), m = av.mv;
@@ -2025,9 +2026,9 @@ function drawAvatars(dt) {
         const p = clamp(av.pitch, -1.2, 1.2) - (av.gdip || 0);
         let sy = Math.sin(p), cz = -Math.cos(p), dx = cz * s, dz = cz * c, lx = J[6] + 0.04, lz = J[8], ox = av.x + lx * c + lz * s, oy = av.y + J[7] - 0.075, oz = av.z - lx * s + lz * c;       // d: 겨눈 방향, o: 눈 아래 총열 선
         let upx = sy * s, upy = Math.cos(p), upz = sy * c, rx = c, ry = 0, rz = -s;          // 총의 위쪽 = 오른쪽 × 겨눈 방향
-        if (av.crawl > 0.5) {                          // 엎드려 길 때: 오른손에서 왼손 쪽으로 든 총
-          dx = WJ[24] - WJ[15]; sy = WJ[25] - WJ[16]; dz = WJ[26] - WJ[17]; const dl = Math.hypot(dx, sy, dz) || 1; dx /= dl; sy /= dl; dz /= dl;
-          ox = WJ[15] - dx * 0.12; oy = WJ[16] - sy * 0.12 + 0.03; oz = WJ[17] - dz * 0.12;
+        if (av.crawl > 0.5) {                          // 엎드려 길 때: 오른손에 쥐고 몸이 가는 쪽(골반에서 가슴 쪽)으로 눕혀 든 총
+          dx = WJ[3] - WJ[0]; sy = (WJ[4] - WJ[1]) * 0.3; dz = WJ[5] - WJ[2]; const dl = Math.hypot(dx, sy, dz) || 1; dx /= dl; sy /= dl; dz /= dl;
+          ox = WJ[15] - dx * 0.3; oy = Math.max(WJ[16] - sy * 0.3, av.y + 0.06); oz = WJ[17] - dz * 0.3;
           rx = -dz; ry = 0; rz = dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
           upx = ry * dz - rz * sy; upy = rz * dx - rx * dz; upz = rx * sy - ry * dx; if (upy < 0) { upx = -upx; upy = -upy; upz = -upz; }
         }
