@@ -2039,8 +2039,13 @@ function rigPose(av, dt) {
     R.it = (R.it || 0) + dt; rigAdd(idle, R.it, 1 - m, Q, HP);
     // 점프 (위아래로 빠르게 움직일 때)
     if (dt > 0) { const vy = (av.y - R.py) / dt; R.py = av.y; R.vy += (vy - R.vy) * Math.min(1, dt * 12); }
-    R.air = clamp(R.air + (Math.abs(R.vy) > 1.4 && st === 0 ? dt : -dt) * 6, 0, 1);
-    if (R.air > 0) rigOver('jump', 0.12 + clamp(0.3 - R.vy * 0.06, 0, 0.45), R.air, Q, HP);
+    // 점프: 뜬 순간부터 시간만 앞으로 흐르게 (내려올 때 동작이 거꾸로 돌아 다시 뛰는 것처럼 보이지 않게), 골반 높이는 동작 것을 쓰지 않음 (몸이 실제로 뜨므로)
+    const up = st === 0 && (R.jt >= 0 ? Math.abs(R.vy) > 0.3 || (av.y - R.y0 > 0.06 && R.jt < 1.2) : Math.abs(R.vy) > 1.4);      // 한 번 뜨면 땅에 닿을 때까지 뜬 것으로 (꼭대기에서 잠깐 풀리지 않게)
+    if (up && !(R.jt >= 0)) { R.jt = 0; R.y0 = av.y - Math.max(0, R.vy) * 0.1; }
+    if (!up) R.jt = -1;
+    if (up) R.jt += dt;
+    R.air = clamp(R.air + (up ? dt * 6 : -dt * 5), 0, 1);
+    if (R.air > 0) { const h3 = HP[3], h4 = HP[4], h5 = HP[5], h6 = HP[6]; rigOver('jump', 0.12 + Math.min(up ? R.jt : 0.4, 0.4), R.air, Q, HP); HP[3] = h3; HP[4] = h4; HP[5] = h5; HP[6] = h6; }
     // 자세 바꾸는 동작
     if (R.tr) { R.trT += dt * R.trS; const c = RIG.C[R.tr], t = R.trT + R.trSkip * (c ? c.dur : 0); if (!c || t >= c.dur) R.tr = null; else rigOver(R.tr, t, Math.min(1, (c.dur - t) / (0.18 * R.trS)), Q, HP); }
     // 재장전 (윗몸만, 박자표 3초 안에 맞춤)
