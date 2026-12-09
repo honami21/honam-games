@@ -1963,6 +1963,7 @@ async function loadRig() {
   RIG.B = H.bones; const nb = RIG.B.length; RIG.inv = RIG.B.map((b, i) => new THREE.Matrix4().fromArray(A.inv, i * 16));
   RIG.B.forEach((b, i) => { RIG.I[b.n] = i; });
   const ord = [], seen = new Set(); const add = i => { if (seen.has(i)) return; if (RIG.B[i].p >= 0) add(RIG.B[i].p); seen.add(i); ord.push(i); }; for (let i = 0; i < nb; i++) add(i); RIG.ord = ord;
+  RIG.sub = RIG.B.map((_, b) => ord.filter(i => { for (let k = i; k >= 0; k = RIG.B[k].p) if (k === b) return true; return false; }));
   for (const c of H.clips) {                           // 동작: 뼈마다 [돌림 4칸 또는 자리 3칸] × 장 수 (한 장뿐이면 늘 같은 값)
     const d = A['c_' + c.key], T = []; let o = 0;
     for (const [bi, sz, n] of c.tr) { const f = new Float32Array(n * sz); for (let i = 0; i < n * sz; i++) f[i] = d[o + i] / (sz === 4 ? 32767 : 4000); o += n * sz; T.push({ bi, sz, n, f }); }
@@ -2078,7 +2079,49 @@ function rigPose(av, dt) {
     _va.set(J[24] - J[15], J[25] - J[16], J[26] - J[17]).normalize(); const up = new THREE.Vector3(0, 1, 0).addScaledVector(_va, -_va.y).normalize(), qi = _qp.clone().invert();
     RIG.gd = _va.clone().applyQuaternion(qi); RIG.gu = up.applyQuaternion(qi);
   }
-  if (RIG.gd) { const g = av.gdir || (av.gdir = new Float32Array(6)); _va.copy(RIG.gd).applyQuaternion(_qp); g[0] = _va.x; g[1] = _va.y; g[2] = _va.z; _va.copy(RIG.gu).applyQuaternion(_qp); g[3] = _va.x; g[4] = _va.y; g[5] = _va.z; }
+  if (RIG.gd) {
+    // 겨눌 때는 총이 겨눈 쪽(위아래 포함)을 바로 향함. 재장전·뛰기·자세 바꾸기·기어가기 때만 손을 따라감
+    const aimT = !dead && av.actK !== 'r' && !R.tr && R.air < 0.5 && !(st === 2 && m > 0.01) && !(st === 0 && sp > 3.6 && m > 0.01) ? 1 : 0;
+    av.aimW = (av.aimW ?? aimT) + (aimT - (av.aimW ?? aimT)) * Math.min(1, dt * 8); const aw = av.aimW;
+    const g = av.gdir || (av.gdir = new Float32Array(9)), gp = clamp(av.pitch, -1.2, 1.2);
+    _va.copy(RIG.gd).applyQuaternion(_qp); _rgd.set(_va.x + (0 - _va.x) * aw, _va.y + (Math.sin(gp) - _va.y) * aw, _va.z + (-Math.cos(gp) - _va.z) * aw).normalize();
+    _va.copy(RIG.gu).applyQuaternion(_qp); _rgu.set(_va.x + (0 - _va.x) * aw, _va.y + (Math.cos(gp) - _va.y) * aw, _va.z + (Math.sin(gp) - _va.z) * aw);
+    _rgu.addScaledVector(_rgd, -_rgu.dot(_rgd)).normalize(); _rgr.crossVectors(_rgd, _rgu);
+    g[0] = _rgd.x; g[1] = _rgd.y; g[2] = _rgd.z; g[3] = _rgu.x; g[4] = _rgu.y; g[5] = _rgu.z;
+    g[6] = J[15] - _rgd.x * 0.06 + _rgu.x * 0.05; g[7] = J[16] - _rgd.y * 0.06 + _rgu.y * 0.05; g[8] = J[17] - _rgd.z * 0.06 + _rgu.z * 0.05;      // 총 자리 (오른손 위)
+    // 노리쇠: 오른손을 손잡이에서 떼어 노리쇠를 잡고 당겼다 밀고 돌아옴 (팔 두 마디 IK, 총은 그대로)
+    const bt = av.actK === 'b' ? av.actT ?? 0 : 9;
+    if (!dead && bt > -0.25 && bt < 1.0) {
+      const w = Math.min(env(bt, -0.25, 0.0), 1 - env(bt, 0.78, 1.0)); rigKey(K_BOLT, bt, _kh);
+      const bx = J[15] - _rgd.x * 0.1 + _rgu.x * 0.045, by = J[16] - _rgd.y * 0.1 + _rgu.y * 0.045, bz = J[17] - _rgd.z * 0.1 + _rgu.z * 0.045;      // 예전 총 기준점
+      const tx = bx + _rgd.x * _kh[0] + _rgr.x * _kh[1] + _rgu.x * _kh[2], ty = by + _rgd.y * _kh[0] + _rgr.y * _kh[1] + _rgu.y * _kh[2], tz = bz + _rgd.z * _kh[0] + _rgr.z * _kh[1] + _rgu.z * _kh[2];
+      const h = I.RightHand * 7; rigArmIK(W, I.RightArm, I.RightForeArm, I.RightHand, W[h] + (tx - J[15]) * w, W[h + 1] + (ty - J[16]) * w, W[h + 2] + (tz - J[17]) * w);
+      for (const j of [4, 5]) { const mp = RIG_MAP[j], a0 = I[mp[0]] * 7; let x = W[a0], y = W[a0 + 1], z = W[a0 + 2];
+        if (mp[1]) { const b0 = I[mp[1]] * 7, k = mp[2]; x += (W[b0] - x) * k; y += (W[b0 + 1] - y) * k; z += (W[b0 + 2] - z) * k; }
+        J[j * 3] = x; J[j * 3 + 1] = y; J[j * 3 + 2] = z; }
+    }
+  }
+}
+const _rgd = new THREE.Vector3(), _rgu = new THREE.Vector3(), _rgr = new THREE.Vector3(), _ik = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _iq = new THREE.Quaternion(), _iq2 = new THREE.Quaternion();
+// 열쇠 자세 사이를 부드럽게 이음 ('g' 열쇠만: 총 기준 앞뒤·옆·위)
+function rigKey(K, t, o) {
+  let i = 0; while (i < K.length - 1 && t > K[i + 1][0]) i++;
+  const A = K[i], B = K[Math.min(i + 1, K.length - 1)], u = B[0] > A[0] ? smooth(clamp((t - A[0]) / (B[0] - A[0]), 0, 1)) : 0;
+  for (let k = 0; k < 3; k++) o[k] = A[2 + k] + (B[2 + k] - A[2 + k]) * u;
+}
+// 뼈 b 와 그 아래 뼈들을 b 자리를 축으로 q 만큼 돌림 (몸 기준 W)
+function rigRot(W, b, q) {
+  const o = b * 7, px = W[o], py = W[o + 1], pz = W[o + 2];
+  for (const i of RIG.sub[b]) { const k = i * 7; _va.set(W[k] - px, W[k + 1] - py, W[k + 2] - pz).applyQuaternion(q); W[k] = px + _va.x; W[k + 1] = py + _va.y; W[k + 2] = pz + _va.z;
+    _qb.set(W[k + 3], W[k + 4], W[k + 5], W[k + 6]).premultiply(q); W[k + 3] = _qb.x; W[k + 4] = _qb.y; W[k + 5] = _qb.z; W[k + 6] = _qb.w; }
+}
+// 팔 두 마디 IK: 팔꿈치를 굽혀 어깨~손 거리를 맞추고, 팔 전체를 돌려 손을 (tx,ty,tz) 에 댐
+function rigArmIK(W, a, e, h, tx, ty, tz) {
+  const [S, E, H, T] = _ik; S.fromArray(W, a * 7); E.fromArray(W, e * 7); H.fromArray(W, h * 7); T.set(tx, ty, tz);
+  const l1 = S.distanceTo(E), l2 = E.distanceTo(H), d = clamp(S.distanceTo(T), Math.abs(l1 - l2) + 0.002, l1 + l2 - 0.002);
+  const u = S.clone().sub(E), v = H.clone().sub(E), cur = u.angleTo(v), des = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+  const ax = u.clone().cross(v); if (ax.lengthSq() > 1e-10) { _iq.setFromAxisAngle(ax.normalize(), des - cur); rigRot(W, e, _iq); }
+  H.fromArray(W, h * 7); _iq2.setFromUnitVectors(H.sub(S).normalize(), T.sub(S).normalize()); rigRot(W, a, _iq2);
 }
 const _eu = new THREE.Euler();
 // 그림 한 개에 이번 프레임 몸 하나를 입힘
@@ -2327,7 +2370,8 @@ function drawAvatars(dt) {
             rx = -dz; ry = 0; rz = dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
             upx = ry * dz - rz * sy; upy = rz * dx - rx * dz; upz = rx * sy - ry * dx; if (upy < 0) { upx = -upx; upy = -upy; upz = -upz; }
           }
-          ox = WJ[15] - dx * 0.06 + upx * 0.05; oy = WJ[16] - sy * 0.06 + upy * 0.05; oz = WJ[17] - dz * 0.06 + upz * 0.05;
+          if (g) { ox = av.x + g[6] * c + g[8] * s; oy = av.y + g[7]; oz = av.z - g[6] * s + g[8] * c; }
+          else { ox = WJ[15] - dx * 0.06 + upx * 0.05; oy = WJ[16] - sy * 0.06 + upy * 0.05; oz = WJ[17] - dz * 0.06 + upz * 0.05; }
         } else if (av.crawl > 0.5) {                          // 엎드려 길 때: 오른손에 쥐고 몸이 가는 쪽(골반에서 가슴 쪽)으로 눕혀 든 총
           dx = WJ[3] - WJ[0]; sy = (WJ[4] - WJ[1]) * 0.3; dz = WJ[5] - WJ[2]; const dl = Math.hypot(dx, sy, dz) || 1; dx /= dl; sy /= dl; dz /= dl;
           ox = WJ[15] - dx * 0.3; oy = Math.max(WJ[16] - sy * 0.3, av.y + 0.06); oz = WJ[17] - dz * 0.3;
