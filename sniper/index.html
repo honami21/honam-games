@@ -1858,8 +1858,17 @@ function solFrames(J) {
   const rx = uy * bz - uz * by, ry = uz * bx - ux * bz, rz = ux * by - uy * bx;
   const F = _F, T = F[0];
   mk(F[0], 0, 1, bx, by, bz, rx, ry, rz);
-  for (const [k, a, b, p] of [[1, 1, 2, 0], [2, 3, 4, 0], [4, 6, 7, 0], [6, 9, 10, 0], [8, 12, 13, 0]])
+  for (const [k, a, b, p] of [[1, 1, 2, 0], [6, 9, 10, 0], [8, 12, 13, 0]])
     mk(F[k], a, b, F[p].Z[0], F[p].Z[1], F[p].Z[2], T.X[0], T.X[1], T.X[2]);
+  for (const [k, a, b, c] of [[2, 3, 4, 5], [4, 6, 7, 8]]) {      // 위팔: 팔꿈치가 굽은 면을 따라 돌림 (아래팔이 위팔의 앞쪽으로 굽게). 덜 굽었으면 몸통 방향을 따름 → 팔을 들고 굽혀도 팔이 비틀려 납작해지지 않음
+    let ux = g(b, 0) - g(a, 0), uy = g(b, 1) - g(a, 1), uz = g(b, 2) - g(a, 2); const ul = Math.hypot(ux, uy, uz) || 1e-6; ux /= ul; uy /= ul; uz /= ul;
+    let fx = g(c, 0) - g(b, 0), fy = g(c, 1) - g(b, 1), fz = g(c, 2) - g(b, 2); const fl = Math.hypot(fx, fy, fz) || 1e-6; fx /= fl; fy /= fl; fz /= fl;
+    const d = ux * fx + uy * fy + uz * fz; let px = fx - ux * d, py = fy - uy * d, pz = fz - uz * d; const pl = Math.hypot(px, py, pz) || 1e-6;
+    const w = clamp((pl - 0.08) / 0.25, 0, 1), q = w * w * (3 - 2 * w), tz = T.Z;
+    let rx = tz[0] * (1 - q) - px / pl * q, ry = tz[1] * (1 - q) - py / pl * q, rz = tz[2] * (1 - q) - pz / pl * q;
+    if (Math.hypot(rx, ry, rz) < 0.2) { rx = -px; ry = -py; rz = -pz; }
+    mk(F[k], a, b, rx, ry, rz, T.X[0], T.X[1], T.X[2]);
+  }
   for (const [k, a, b, p] of [[3, 4, 5, 2], [5, 7, 8, 4], [7, 10, 11, 6], [9, 13, 14, 8]]) {     // 팔꿈치·무릎은 경첩: 위쪽 뼈의 옆 축(X)을 그대로 이어받음
     const f = F[k], X = F[p].X; mk(f, a, b, 0, 0, 1, 1, 0, 0);
     const Y = f.Y, d = X[0] * Y[0] + X[1] * Y[1] + X[2] * Y[2]; let xx = X[0] - Y[0] * d, xy = X[1] - Y[1] * d, xz = X[2] - Y[2] * d; const xl = Math.hypot(xx, xy, xz) || 1e-6; xx /= xl; xy /= xl; xz /= xl;
@@ -2058,7 +2067,7 @@ function poseAvatar(av, dt) {
   aimPose(av, J, p - av.gdip);
   const pg = p - av.gdip, dy = Math.sin(pg), dz = -Math.cos(pg), ax = J[6] + GUN_X, ay = J[7] - 0.075, az = J[8];       // 총열이 지나는 선: 오른눈 바로 아래에서 보는 쪽으로 (총을 다룰 때는 조금 내림)
   const gp = (s, ox, oy, o) => { o[0] = ax + ox; o[1] = ay + dy * s + oy; o[2] = az + dz * s; };
-  gp(0.05, 0.005, -0.085, _kh); J[15] = _kh[0]; J[16] = _kh[1]; J[17] = _kh[2];         // 오른손 (손잡이): 개머리 바로 앞, 총 아래
+  gp(0.1, 0.005, -0.095, _kh); J[15] = _kh[0]; J[16] = _kh[1]; J[17] = _kh[2];         // 오른손 (손잡이): 개머리 바로 앞, 총 아래
   gp(0.40, -0.015, -0.05, _kh); J[24] = _kh[0]; J[25] = _kh[1]; J[26] = _kh[2];          // 왼손 (총열 덮개 아래를 받침)
   if (ak) {
     const keyAt = (K, t, o) => {                         // 열쇠 자세 사이를 부드럽게 이음. 열쇠: [시각, 'g' 총 기준 (s, 옆, 위) | 'b' 허리띠]
@@ -2088,7 +2097,7 @@ function aimPose(av, J, pitch) {
   J[6] += 0.035; J[7] -= 0.02 + 0.01 * pr; J[8] -= 0.02;                                                  // 볼을 개머리에
 }
 // 총 다루는 손의 열쇠 자세 (박자표와 같은 시각)
-const K_BOLT = [[-0.25, 'g', 0.05, 0.005, -0.085], [0, 'g', 0.15, 0.065, 0.01], [0.06, 'g', 0.15, 0.07, 0.03], [0.32, 'g', 0.05, 0.07, 0.03], [0.44, 'g', 0.15, 0.07, 0.03], [0.78, 'g', 0.15, 0.065, 0.0], [1.0, 'g', 0.05, 0.005, -0.085]];
+const K_BOLT = [[-0.25, 'g', 0.1, 0.005, -0.095], [0, 'g', 0.15, 0.065, 0.01], [0.06, 'g', 0.15, 0.07, 0.03], [0.32, 'g', 0.05, 0.07, 0.03], [0.44, 'g', 0.15, 0.07, 0.03], [0.78, 'g', 0.15, 0.065, 0.0], [1.0, 'g', 0.1, 0.005, -0.095]];
 const K_MAG = [[0, 'g', 0.40, -0.015, -0.05], [0.28, 'g', 0.21, 0.0, -0.09], [0.5, 'g', 0.2, -0.02, -0.24], [0.92, 'b'], [1.05, 'b'], [1.38, 'g', 0.21, 0.0, -0.10], [1.6, 'g', 0.21, 0.0, -0.07], [1.74, 'g', 0.21, 0.0, -0.09], [2.05, 'g', 0.40, -0.015, -0.05]];
 const _ka = [0, 0, 0], _kb = [0, 0, 0], _kh = [0, 0, 0];
 function env(t, a, b) { return smooth(clamp((t - a) / (b - a), 0, 1)); }
