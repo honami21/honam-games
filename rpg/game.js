@@ -3434,8 +3434,8 @@ function migrateWeapons() {
   const w = P.eq.weapon;
   const want = myWType() + '1';
   if (w && (!WEAPONS[w.k] || WEAPONS[w.k].type !== myWType())) P.eq.weapon = { g: 'w', k: want, en: w ? w.en : 0 };
-  let c = 0; P.inv = P.inv.filter(it => { if (it.g === 'w' && !(WEAPONS[it.k] && WEAPONS[it.k].set)) { c += sellOf(it); return false; } return true; });   // 저승 무기는 그대로 둬요
-  if (c) { P.coins += c; log(`이제 ${HERO()}는 자기 무기만 써요. 가방의 다른 무기는 엽전 ${c}냥으로 바꿨어요`, 'sys'); }
+  // 가방 무기는 그대로 둬요 (예전엔 접속할 때마다 가방 무기를 엽전으로 바꿔 버려서 무기가 사라졌어요, 2026-12-09 고침). 없어진 무기 종류만 빼요
+  P.inv = P.inv.filter(it => !(it && it.g === 'w' && !WEAPONS[it.k]));
   if (P.eq.weapon && WEAPONS[P.eq.weapon.k].two && P.eq.shield) { P.inv.push(P.eq.shield); P.eq.shield = null; log(`${isBow() ? '활은' : isMage() ? '지팡이는' : '검사는 양손검이라'} 방패를 들 수 없어서 방패를 가방에 넣었어요`, 'sys'); }
 }
 // 궁수·마법사가 입고 있던 근접 방어구는 같은 단계 천 방어구로 한 번 바꿔 줘요 (강화·축복 그대로, 가방·창고는 그대로)
