@@ -368,7 +368,7 @@
   #w-inv h3 .sp { display:none; }
   #w-inv h3::before { content:'가방'; display:flex; align-items:center; justify-content:center; width:128px; aspect-ratio:600/127; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:16px; line-height:1; letter-spacing:1.3em; padding:1px 0 0 1.3em; text-shadow:0 2px 0 #4a1020; }   /* 정렬 버튼과 같은 틀, 글자 띄어 쓰고 정가운데 (2026-12-02 사용자) */
   #w-inv h3 .coins { position:absolute; left:30px; top:30px; transform:none; font-size:16px; color:#ffe9a8; text-shadow:0 1px 0 #4a1020; }
-  #w-inv h3 .coins { display:none !important; }   /* 엽전은 아래 정보창에만 (2026-12-02 사용자) */
+  @media (min-width:601px) { #w-inv h3 .coins { display:none !important; } }   /* 컴퓨터는 엽전을 아래 정보창에만 (2026-12-02 사용자), 휴대폰은 정보창에 엽전이 없어 가방 위에 보임 (2026-12-10) */
   #w-inv h3 .x { position:absolute; right:26px; top:26px; transform:none; width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }   /* 위·오른쪽 여백 같게 */
   #w-inv h3 .x::before, #w-inv h3 .x::after { background:#ffe9a8; }
   #w-inv .eqc { color:#e9dcff; font-size:12px; }
