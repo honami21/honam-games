@@ -1265,10 +1265,10 @@ function soloPick(k) {
   for (const b of $('soloMis').querySelectorAll('[data-k]')) b.classList.toggle('on', +b.dataset.k === k);
   showMission();
 }
-function soloDone(st) {                            // 성공: 실제 판처럼 3초 뒤 그 자리에 경보, 같은 미션을 다른 자리로 다시
+function soloDone(st) {                            // 성공: 실제 판처럼 4초 뒤 그 자리에 경보, 같은 미션을 다른 자리로 다시
   const x = me.x, z = me.z, k = S.kind;
   toast('미션 성공'); beep(660, 1320, 0.25, 'sine', 0.12);
-  setTimeout(() => { if (S.mode === 'solo') alarmAt(st, x, z); }, 3000);
+  setTimeout(() => { if (S.mode === 'solo') alarmAt(st, x, z); }, 4000);
   soloPick(k);
 }
 function sendM() {
