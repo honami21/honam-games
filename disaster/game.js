@@ -84,7 +84,7 @@ function makeRound(seed, level, force) {
   for (const D of R.dis) {
     const { s, e } = D;
     if (D.k === 'flood') {
-      const opts = level < 1 ? [3.2, 6.2, 6.2, 9.2] : level < 3 ? [6.2, 6.2, 9.2, 9.2] : [6.2, 9.2, 9.2, 11.8, 11.8];
+      const opts = level < 1 ? [6.2, 6.2, 9.2, 9.2] : level < 3 ? [6.2, 9.2, 9.8, 10.2] : [9.2, 9.8, 10.2, 11.8, 11.8];   // 9 넘으면 산꼭대기가 좁게만 남고, 11.8 은 산도 잠김
       const H = opts[Math.floor(r() * opts.length)], ang = r() * Math.PI * 2;
       const rise = Math.min(26 - Math.min(10, level * 2) + r() * 5, (R.dur - s) * 0.7), pause = level >= 1 && r() < 0.5;
       const mid = lerp(-0.6, H, 0.55);
@@ -96,6 +96,12 @@ function makeRound(seed, level, force) {
       const cnt = Math.min(order.length, Math.round(order.length * (0.6 + 0.07 * level + r() * 0.2)));
       for (let i = 0; i < cnt; i++) collapse(order[i], s + 5 + (e - s - 9) * (i + r() * 0.8) / cnt);
       for (let t = s + 3; t < e - 1; t += 3 + r() * 3.5) { const a = r() * Math.PI * 2; R.jolts.push({ t, ax: Math.cos(a), az: Math.sin(a), p: 4.5 + r() * 3 + Math.min(2, level * 0.4) }); }
+      // 산사태: 산비탈에서 돌과 흙이 굴러 내려와요. (지진 때는 산도 안전하지 않게)
+      const ns = Math.floor((e - s - 4) * (1.1 + 0.2 * level));
+      for (let i = 0; i < ns; i++) {
+        const t = s + 3 + (e - s - 4) * (i + r()) / ns, a = r() * Math.PI * 2, q = 1.5 + r() * 9, rr = 0.6 + r() * 0.6, roll = 6 + r() * 8, sp = r() * 6;
+        R.rocks.push({ t, x: HILL[0] + Math.cos(a) * q, z: HILL[1] + Math.sin(a) * q, r: rr, rx: Math.cos(a), rz: Math.sin(a), roll, sp, big: false });
+      }
       const nf = 5 + Math.min(5, level);
       for (let i = 0, tries = 0; i < nf && tries < 200; tries++) {
         const a = r() * Math.PI * 2, px = PLAZA[0] + (r() - 0.5) * 50, pz = PLAZA[1] + (r() - 0.5) * 50, len = 8 + r() * 8;
@@ -142,7 +148,8 @@ function makeRound(seed, level, force) {
   {
     const H = R.flood ? R.flood.H : -9;
     const cand = live.filter(b => b.tc === Infinity && b.top > H + 0.6).map(b => { const d = b.hr < 0.5 ? 1 : -1; return { x: b.cx + d * (b.x1 - b.x0) * 0.2, z: b.cz - d * (b.z1 - b.z0) * 0.2 }; });
-    cand.push({ x: HILL[0], z: HILL[1] });
+    if (baseH(HILL[0], HILL[1]) > H + 0.6) cand.push({ x: HILL[0], z: HILL[1] });
+    if (!cand.length) { const b = live.slice().sort((a, c) => c.top - a.top)[0]; cand.push({ x: b.cx, z: b.cz }); }
     const c = cand[Math.floor(r() * cand.length)];
     R.heli = { s: R.dur - HELI_SEC, x: c.x, z: c.z };
     // 마지막 고비: 헬기가 온 뒤 섬 전체에 돌이 쏟아져요 (헬기 자리만 빼고)
