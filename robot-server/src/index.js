@@ -20,6 +20,7 @@ export default {
 };
 
 const MAX_PLAYERS = 9;
+const MAX_GUARD = 2;          // 경비는 많아야 2명 (사용자 결정)
 const HIDE_SEC = 15;          // 스파이가 흩어지는 시간 (경비는 눈 가림)
 const SEEK_SEC = 300;         // 찾는 시간
 const END_SEC = 12;           // 결과 보여 주는 시간
@@ -121,12 +122,13 @@ export class RobotRoom {
       case 'pick': {                               // 방장이 경비를 고름 (아무도 안 고르면 자동)
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
         const q = this.players.get(String(m.id)); if (!q) return;
+        if (!q.pick && [...this.players.values()].filter(x => x.pick).length >= MAX_GUARD) return;   // 경비는 2명까지
         q.pick = !q.pick; this.sendFull();
         break;
       }
       case 'gN':                                   // 방장이 정한 경비 수 (0 = 자동)
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
-        this.gN = Math.max(0, Math.min(3, m.n | 0)); this.sendFull();
+        this.gN = Math.max(0, Math.min(MAX_GUARD, m.n | 0)); this.sendFull();
         break;
       case 'start':
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
@@ -247,7 +249,7 @@ export class RobotRoom {
     if (list.length < 2) return;
     // 경비 수: 방장이 고른 사람 수와 방장이 정한 수(없으면 6명 이하 1명, 7명 이상 2명) 중 큰 쪽, 스파이는 한 명 이상 남김
     const picked = list.filter(p => p.pick).length;
-    const nGuard = Math.max(1, Math.min(list.length - 1, Math.max(picked, this.gN || (list.length >= 7 ? 2 : 1))));
+    const nGuard = Math.max(1, Math.min(MAX_GUARD, list.length - 1, Math.max(picked, this.gN || (list.length >= 7 ? 2 : 1))));
     // 고른 사람이 먼저, 나머지는 경비를 덜 해 본 사람부터(같으면 무작위)
     const order = list.map(p => ({ p, k: (p.pick ? 0 : 1000) + p.gTurns + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
     const spawns = [...Array(12).keys()].sort(() => Math.random() - 0.5);
