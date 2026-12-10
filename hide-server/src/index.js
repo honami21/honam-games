@@ -26,6 +26,7 @@ const SHOT_DIST = 70;         // 페인트 총이 닿는 거리 (m)
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const PARTS = 6;
 const MAP_IDS = ['gym', 'class', 'science', 'library', 'office'];
+const MAX_SEEK = 2;           // 술래는 많아야 2명
 const MAX_MISS = 3;           // 술래가 이만큼 틀리면 더 못 쏨 (모든 술래가 그러면 숨는 팀 승리)
 const SKIN = 160;             // 몸 그림: 가로 160칸(앞면 80 + 뒷면 80) x 세로 100칸
 const SKIN_H = 100;
@@ -45,7 +46,7 @@ export class HideRoom {
     this.players = new Map();   // id -> player
     this.phase = 'lobby';
     this.endsAt = 0;
-    this.seekers = 1;
+    this.seekers = 0;           // 0 = 자동 (6명 이하 1명, 7명 이상 2명)
     this.map = 'gym';
     this.round = 0;
     this.result = null;
@@ -72,7 +73,7 @@ export class HideRoom {
     for (const p of this.players.values()) if (p.ws && p !== except) { try { p.ws.send(s); } catch (e) {} }
   }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws, miss: p.miss || 0 }; }
+  pick(p) { return { id: p.id, name: p.name, role: p.role, found: p.found, by: p.by || '', host: p.host, away: !p.ws, miss: p.miss || 0, pick: !!p.pick }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), seekers: this.seekers, map: this.map,
       round: this.round, result: this.result, players: [...this.players.values()].map(p => this.pick(p)) };
@@ -128,10 +129,17 @@ export class HideRoom {
       }
       case 'opt':
         if (!me.host || this.phase !== 'lobby') return;
-        if (m.seekers === 1 || m.seekers === 2) this.seekers = m.seekers;
+        if (m.seekers === 0 || m.seekers === 1 || m.seekers === 2) this.seekers = m.seekers;
         if (MAP_IDS.includes(m.map)) this.map = m.map;
         this.sendFull();
         break;
+      case 'pick': {                            // 방장이 술래를 고름 (아무도 안 고르면 자동)
+        if (!me.host || this.phase !== 'lobby') return;
+        const q = this.players.get(String(m.id)); if (!q) return;
+        if (!q.pick && [...this.players.values()].filter(x => x.pick).length >= MAX_SEEK) return;
+        q.pick = !q.pick; this.sendFull();
+        break;
+      }
       case 'start':
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
         this.start();
@@ -154,7 +162,7 @@ export class HideRoom {
       const names = new Set(live.map(q => q.name));
       for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
       p = { id: rid(), name, ws, host: !live.length, role: this.phase === 'lobby' ? 'hide' : 'watch', found: false,
-        skin: whiteSkin(), x: 0, y: 0, z: 0, r: 0, m: 0, o: 0 };
+        skin: whiteSkin(), sTurns: 0, x: 0, y: 0, z: 0, r: 0, m: 0, o: 0 };
       this.players.set(p.id, p);
     }
     if (typeof m.skin === 'string' && m.skin.length === SKIN_PX * 4) { try { const u = unb64(m.skin); if (u.length === SKIN_PX * 3) p.skin = u; } catch (e) {} }
@@ -180,9 +188,12 @@ export class HideRoom {
     const list = [...this.players.values()].filter(p => p.ws);
     if (list.length < 2) return;
     for (const p of this.players.values()) { p.role = 'hide'; p.found = false; p.by = ''; p.miss = 0; }
-    const n = Math.min(this.seekers, list.length - 1);
-    const pool = list.slice();
-    for (let i = 0; i < n; i++) pool.splice(Math.floor(Math.random() * pool.length), 1)[0].role = 'seek';
+    // 술래 수: 방장이 고른 사람 수와 방장이 정한 수(자동이면 6명 이하 1명, 7명 이상 2명) 중 큰 쪽, 숨는 사람은 한 명 이상 남김
+    const picked = list.filter(p => p.pick).length;
+    const n = Math.max(1, Math.min(MAX_SEEK, list.length - 1, Math.max(picked, this.seekers || (list.length >= 7 ? 2 : 1))));
+    // 고른 사람이 먼저, 나머지는 술래를 덜 해 본 사람부터(같으면 무작위)
+    const order = list.map(p => ({ p, k: (p.pick ? 0 : 1000) + (p.sTurns || 0) + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
+    order.slice(0, n).forEach(p => { p.role = 'seek'; p.sTurns = (p.sTurns || 0) + 1; });
     this.round++;
     this.result = null;
     this.setPhase('hide', HIDE_SEC);
