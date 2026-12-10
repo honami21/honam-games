@@ -180,7 +180,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
 try {
-  KBGM.init({ key:'robot', tracks:{ play:'../audio/home-bgm.mp3' } });
+  KBGM.init({ key:'robot', tracks:{ play:'audio/bgm-play.mp3' } });
   const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); $('topRight').insertBefore(b, $('fs-btn'));
   KBGM.calm();
 } catch (e) {}
