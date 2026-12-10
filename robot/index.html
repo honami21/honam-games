@@ -147,7 +147,7 @@
 <div id="lobby" class="hidden">
   <div class="code">방 코드<b id="codeTxt"></b></div>
   <div id="chips"></div>
-  <div id="gRow" class="hidden"><span>경비</span><button type="button" data-n="0">자동</button><button type="button" data-n="1">1명</button><button type="button" data-n="2">2명</button><button type="button" data-n="3">3명</button></div>
+  <div id="gRow" class="hidden"><span>경비</span><button type="button" data-n="0">자동</button><button type="button" data-n="1">1명</button><button type="button" data-n="2">2명</button></div>
   <button class="game-btn btn-primary hidden" id="startBtn">시작</button>
   <div class="hint" id="lobbyHint"></div>
 </div>
@@ -1362,11 +1362,11 @@ function drawLobby() {
   for (const p of m.players) {
     const c = document.createElement(my.host ? 'button' : 'span'); c.className = 'chip' + (p.id === S.you ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : '') + (p.pick ? ' guard' : '');
     c.textContent = p.name; if (p.pick) { const b = document.createElement('b'); b.textContent = '경비'; c.prepend(b); }
-    if (my.host) { c.type = 'button'; c.onclick = () => sendNet({ t: 'pick', id: p.id }); }
+    if (my.host) { c.type = 'button'; c.onclick = () => { if (!p.pick && m.players.filter(q => q.pick).length >= 2) toast('경비는 2명까지 고를 수 있어요'); else sendNet({ t: 'pick', id: p.id }); }; }
     $('chips').appendChild(c);
   }
   const live = m.players.filter(p => !p.away), n = live.length, pk = live.filter(p => p.pick).length, gN = m.gN || 0;
-  const ng = Math.max(1, Math.min(n - 1, Math.max(pk, gN || (n >= 7 ? 2 : 1))));
+  const ng = Math.max(1, Math.min(2, n - 1, Math.max(pk, gN || (n >= 7 ? 2 : 1))));
   $('gRow').classList.toggle('hidden', !my.host);
   for (const b of $('gRow').children) if (b.dataset) { const k = +b.dataset.n; b.classList.toggle('on', k === gN); b.disabled = k > 0 && k >= Math.max(2, n); }
   $('startBtn').classList.toggle('hidden', !my.host); $('startBtn').disabled = n < 2 || (pk > 0 && pk >= n);
