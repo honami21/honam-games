@@ -228,8 +228,11 @@ function storeCoins(dir) {
   if (n <= 0) return;
   if (dir > 0) { P.coins -= n; STORE.coins += n; log(`엽전 ${n.toLocaleString()}냥을 맡겼어요`, 'sys'); }
   else { STORE.coins -= n; P.coins += n; log(`엽전 ${n.toLocaleString()}냥을 찾았어요`, 'sys'); }
-  $('store-amt').value = ''; SND.coin(); save(true); renderStore(); renderInv(); updateHUD();
+  $('store-amt').value = ''; SND.coin(); save(true); renderStore(); renderInv(); updateHUD(); coinBoxNums();
 }
+function coinBoxNums() { $('cb-inv').textContent = P.coins.toLocaleString(); $('cb-st').textContent = STORE.coins.toLocaleString(); }
+function openCoinBox() { coinBoxNums(); $('store-amt').value = ''; $('coinbox').classList.remove('hidden'); SND.ui(); }
+function closeCoinBox() { $('coinbox').classList.add('hidden'); }
 function renderStore() {
   if (!STORE || !wins.includes('store')) return;
   const pages = Math.min(STORE_MAX / STORE_PAGE, Math.floor(STORE.items.length / STORE_PAGE) + 1); storePage = Math.min(storePage, pages - 1);
@@ -2304,7 +2307,7 @@ function closeWin(w, quiet) {
   $('w-' + w).classList.add('hidden'); wins = wins.filter(n => n !== w);
   if (winNpc && winNpc.w === w) winNpc = null;
   if (!wins.length) document.body.classList.remove('win-open'); document.body.classList.toggle('storing', wins.includes('store'));
-  if (w === 'inv') cancelEnchant();
+  if (w === 'inv') cancelEnchant(); if (w === 'store') closeCoinBox();
   hideTip(); if (!quiet) SND.ui();
 }
 function closeAllWins() { while (wins.length) closeWin(true); }
@@ -3403,6 +3406,7 @@ function escKey() {
   if (enchantPick) { cancelEnchant(); return; }
   if (aim) { setAim(null); return; }
   if (!$('qtybox').classList.contains('hidden')) { $('qtybox').classList.add('hidden'); return; }
+  if (!$('coinbox').classList.contains('hidden')) { closeCoinBox(); return; }
   if (!$('buyq').classList.contains('hidden')) { closeBuy(); return; }
   if (wins.length) { closeWin(); return; }
   openSet();
@@ -3434,8 +3438,8 @@ function migrateWeapons() {
   const w = P.eq.weapon;
   const want = myWType() + '1';
   if (w && (!WEAPONS[w.k] || WEAPONS[w.k].type !== myWType())) P.eq.weapon = { g: 'w', k: want, en: w ? w.en : 0 };
-  let c = 0; P.inv = P.inv.filter(it => { if (it.g === 'w' && !(WEAPONS[it.k] && WEAPONS[it.k].set)) { c += sellOf(it); return false; } return true; });   // 저승 무기는 그대로 둬요
-  if (c) { P.coins += c; log(`이제 ${HERO()}는 자기 무기만 써요. 가방의 다른 무기는 엽전 ${c}냥으로 바꿨어요`, 'sys'); }
+  // 가방 무기는 그대로 둬요 (예전엔 접속할 때마다 가방 무기를 엽전으로 바꿔 버려서 무기가 사라졌어요, 2026-12-09 고침). 없어진 무기 종류만 빼요
+  P.inv = P.inv.filter(it => !(it && it.g === 'w' && !WEAPONS[it.k]));
   if (P.eq.weapon && WEAPONS[P.eq.weapon.k].two && P.eq.shield) { P.inv.push(P.eq.shield); P.eq.shield = null; log(`${isBow() ? '활은' : isMage() ? '지팡이는' : '검사는 양손검이라'} 방패를 들 수 없어서 방패를 가방에 넣었어요`, 'sys'); }
 }
 // 궁수·마법사가 입고 있던 근접 방어구는 같은 단계 천 방어구로 한 번 바꿔 줘요 (강화·축복 그대로, 가방·창고는 그대로)
@@ -3560,6 +3564,22 @@ function bindUI() {
   // 설정 창 (2026-12-05 사용자): 효과음·배경음악 켜기/끄기와 크기, 게임 설명, 이어하기 코드, 캐릭터 선택, 쉬는 시간
   $('set-x').addEventListener('click', closeSet);
   $('setbox').addEventListener('pointerdown', e => { if (e.target.id === 'setbox') closeSet(); });   // 틀 바깥을 누르면 닫혀요
+  // 설정 창도 다른 창처럼 제목(또는 틀의 빈 곳)을 잡고 끌어서 옮겨요. 자리는 이 기기에 기억 (2026-12-09 사용자)
+  { const box = document.querySelector('.set-box'), ttl = $('set-title'); ttl.classList.add('grab');
+    const putSet = () => { const o = winPos.setbox; if (!o) { box.style.translate = ''; return; }
+      box.style.translate = ''; const r = box.getBoundingClientRect();   // 가운데 자리 기준으로 화면 밖으로 나가지 않게
+      o.x = clamp(o.x, -r.left, innerWidth - r.right); o.y = clamp(o.y, -r.top, innerHeight - r.top - 60);
+      box.style.translate = o.x + 'px ' + o.y + 'px'; };
+    box.addEventListener('pointerdown', e => {
+      if (e.button || (e.target !== box && e.target !== ttl)) return;
+      const o = winPos.setbox || { x: 0, y: 0 }, sx = e.clientX - o.x, sy = e.clientY - o.y;
+      box.setPointerCapture(e.pointerId); e.preventDefault();
+      const mv = ev => { winPos.setbox = { x: ev.clientX - sx, y: ev.clientY - sy }; putSet(); };
+      const up = () => { box.removeEventListener('pointermove', mv); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); try { localStorage.setItem('rpg-winpos', JSON.stringify(winPos)); } catch (e) {} };
+      box.addEventListener('pointermove', mv); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    });
+    new MutationObserver(() => { if (setOpen()) putSet(); }).observe($('setbox'), { attributes: true, attributeFilter: ['class'] });   // 열 때·게임 설명으로 바뀔 때 크기에 맞춰 다시
+    addEventListener('resize', () => { if (setOpen()) putSet(); }); }
   $('set-sfx').addEventListener('click', () => { const on = !(SND.on && SND.vol > 0); if (on && SND.vol <= 0) SND.vol = 1; SND.on = on; if (on) { SND.unlock(); SND.ui(); } renderSet(); });
   $('set-sfx-v').addEventListener('input', e => { const v = +e.target.value / 100; SND.vol = v; if ((v > 0) !== SND.on) { SND.on = v > 0; if (v > 0) SND.unlock(); } renderSet(); });
   $('set-sfx-v').addEventListener('change', () => SND.ui());   // 놓으면 그 크기로 한 번 들려줘요
@@ -3610,6 +3630,8 @@ document.querySelectorAll('.win').forEach(el => el.addEventListener('pointerdown
   longTip($('inv-grid'), '.slot', s => { const it = P.inv[+s.dataset.inv]; return it && gearInfo(it); });
   longTip($('store-grid'), '.slot', s => { const it = STORE.items[+s.dataset.st]; return it && gearInfo(it); });
   longTip($('bar'), '.bbtn.qs', s => { const id = qkeys()[+s.dataset.k]; return id && ITEMS[id] && gearInfo({ i: id, n: 1 }); });
+  $('store-coinb').addEventListener('click', e => { e.stopPropagation(); openCoinBox(); });
+  $('coinbox').addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'coinbox' || e.target.closest('[data-q="no"]')) closeCoinBox(); });
   $('store-in').addEventListener('click', () => storeCoins(1));
   $('store-out').addEventListener('click', () => storeCoins(-1));
   // 가방 ↔ 창고 끌어서 옮기기

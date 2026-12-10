@@ -267,8 +267,7 @@
   #qtybox button { flex:1; font:inherit; font-size:16px; padding:8px 0 6px; border:2px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; }
   #qtybox button.ok { background:var(--sun); }
   #qtybox input { width:70px; flex:none; font:inherit; font-size:18px; text-align:center; border:2px solid var(--line); border-radius:12px; }
-  .store-coin { display:flex; gap:6px; align-items:center; }
-  .store-coin input { flex:1; min-width:0; font:inherit; font-size:15px; padding:6px 10px; border:2px solid var(--line); border-radius:12px; background:#fff; }
+  .store-coin { display:flex; gap:6px; align-items:center; justify-content:center; }   /* [정렬][1][2][엽전] 가운데 (2026-12-09 사용자) */
   #eq-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:10px; }
   .eqc { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; color:var(--ink2); }
   #inv-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; }
@@ -369,7 +368,7 @@
   #w-inv h3 .sp { display:none; }
   #w-inv h3::before { content:'가방'; display:flex; align-items:center; justify-content:center; width:128px; aspect-ratio:600/127; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:16px; line-height:1; letter-spacing:1.3em; padding:1px 0 0 1.3em; text-shadow:0 2px 0 #4a1020; }   /* 정렬 버튼과 같은 틀, 글자 띄어 쓰고 정가운데 (2026-12-02 사용자) */
   #w-inv h3 .coins { position:absolute; left:30px; top:30px; transform:none; font-size:16px; color:#ffe9a8; text-shadow:0 1px 0 #4a1020; }
-  #w-inv h3 .coins { display:none !important; }   /* 엽전은 아래 정보창에만 (2026-12-02 사용자) */
+  @media (min-width:601px) { #w-inv h3 .coins { display:none !important; } }   /* 컴퓨터는 엽전을 아래 정보창에만 (2026-12-02 사용자), 휴대폰은 정보창에 엽전이 없어 가방 위에 보임 (2026-12-10) */
   #w-inv h3 .x { position:absolute; right:26px; top:26px; transform:none; width:30px; height:30px; background:#3a1d52; border-color:#d9a94a; }   /* 위·오른쪽 여백 같게 */
   #w-inv h3 .x::before, #w-inv h3 .x::after { background:#ffe9a8; }
   #w-inv .eqc { color:#e9dcff; font-size:12px; }
@@ -410,10 +409,21 @@
   #w-store .slot.bless { background:url(img/ui-slot2.png?v=1) center/100% 100% no-repeat; } #w-store .slot.bless::after { inset:3px; border-radius:8px; }
   #w-store .slot.hot { box-shadow:none; filter:drop-shadow(0 0 5px #ff6ad5); }
   #w-store .sortb, #w-store #store-pages button, #w-store .store-coin .game-btn, #w-shop .tab { height:30px; border:0; border-radius:0; box-shadow:none; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:15px; text-shadow:0 1px 0 #4a1020; padding:1px 14px 0; }
-  #w-store .sortb { min-width:64px; } #w-store .store-coin .game-btn { min-width:70px; transform:none; }
+  #w-store .sortb { min-width:64px; } #w-store .store-coin .game-btn { min-width:64px; transform:none; }
   #w-store #store-pages button { width:auto; min-width:40px; filter:brightness(.75); } #w-store #store-pages button.on { filter:none; color:#fff; }
-  #w-store .store-coin input { height:30px; border:1.5px solid #b8893a; border-radius:8px; background:#1d0f2b; color:#ffe9a8; font-size:14px; }
-  #w-store .store-coin input::placeholder { color:#9a86b8; }
+  /* 엽전 맡기기·찾기 창: 창고의 [엽전] 버튼으로 엶 (2026-12-09) */
+  #coinbox { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); pointer-events:auto; }
+  #coinbox.hidden { display:none; }
+  #coinbox .qb { width:min(320px, calc(100% - 24px)); padding:30px 30px 28px; text-align:center; border:0 solid transparent; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); color:#f3e9ff; font-family:'Do Hyeon',sans-serif; animation:setpop .18s ease-out; }
+  #coinbox .cb-t { font-size:20px; color:#ffe9a8; }
+  #coinbox .cb-have { display:flex; justify-content:center; gap:18px; margin-top:10px; font-size:15px; color:#cbb8e6; }
+  #coinbox .cb-have span { display:inline-flex; align-items:center; gap:4px; } #coinbox .cb-have img { width:18px; height:18px; } #coinbox .cb-have b { color:#ffe9a8; font-weight:normal; }
+  #coinbox input { display:block; width:100%; box-sizing:border-box; height:36px; margin-top:12px; font:inherit; font-size:16px; text-align:center; border:1.5px solid #b8893a; border-radius:8px; background:#1d0f2b; color:#ffe9a8; }
+  #coinbox input::placeholder { color:#9a86b8; }
+  #coinbox .qrow { display:flex; gap:6px; justify-content:center; margin-top:12px; }
+  #coinbox button { flex:1; height:34px; padding:1px 10px 0; border:0; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-family:'Do Hyeon',sans-serif; font-size:15px; text-shadow:0 1px 0 #4a1020; cursor:pointer; }
+  #coinbox button:hover { filter:brightness(1.2); }
+  @media (max-width:600px) { #coinbox .qb { border-image-width:36px; padding:24px 20px 22px; } }
   #w-shop .tabs { gap:8px; } #w-shop .tab { flex:1; height:34px; filter:brightness(.7); } #w-shop .tab.on { filter:none; color:#fff; }
   #shop-list { max-height:min(440px, calc(100vh - 360px)); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#6a5a34 transparent; }
   #w-shop .shop-it, #w-guide .reg { border:0 solid transparent; border-radius:0; background:none; border-image:url(img/ui-dock.png?v=3) 16 fill / 8px stretch; color:#f3e9ff; }
@@ -526,6 +536,8 @@
   .set-box { position:relative; width:min(400px,100%); max-height:100%; display:flex; flex-direction:column; padding:30px 34px 32px; border:0 solid transparent; background:linear-gradient(#3a0c38,#3a0c38) center/calc(100% - 40px) calc(100% - 40px) no-repeat; border-image:url(img/ui-panel.png?v=1) 200 fill / 44px stretch; filter:drop-shadow(0 12px 20px rgba(10,8,30,.5)); color:#f3e9ff; animation:setpop .18s ease-out; }
   @keyframes setpop { from { transform:scale(.96); } to { transform:none; } }
   #setbox.help .set-box { width:min(540px,100%); }
+  .set-title.grab { cursor:grab; touch-action:none; user-select:none; } .set-title.grab:active { cursor:grabbing; }
+  .set-box { touch-action:none; } .set-box > * { touch-action:auto; }
   .set-title { display:flex; align-items:center; justify-content:center; flex:none; width:140px; aspect-ratio:600/127; margin:0 auto 16px; background:url(img/btn-blank.png?v=1) center/100% 100% no-repeat; color:#ffe9a8; font-size:17px; line-height:1; padding-top:1px; letter-spacing:.2em; text-indent:.2em; text-shadow:0 2px 0 #4a1020; }
   #set-x { position:absolute; right:30px; top:30px; width:30px; height:30px; padding:0; border-radius:50%; border:2px solid #d9a94a; background:#3a1d52; cursor:pointer; font-size:0; }
   #set-x::before, #set-x::after { content:''; position:absolute; left:50%; top:50%; width:14px; height:2.6px; border-radius:2px; background:#ffe9a8; transform:translate(-50%,-50%) rotate(45deg); }
@@ -783,12 +795,18 @@
   <h3><span class="ttl">복덩 할아버지 · 창고</span> <span class="sp"></span><span class="coins"><img src="img/i-coin.png" alt=""><span id="store-coins">0</span></span><button class="x" type="button">×</button></h3>
   <div class="dim small store-hint">가방이나 창고의 물건을 누르거나 끌면 옮겨져요 · 내 캐릭터들이 함께 써요 <b id="store-count"></b></div>
   <div id="store-grid"></div>
-  <div class="store-coin"><button class="sortb" id="store-sort" type="button" title="종류별로 정렬">정렬</button><span id="store-pages"></span><input id="store-amt" type="number" min="0" inputmode="numeric" placeholder="엽전 (비우면 전부)"><button class="game-btn white small" id="store-in" type="button">맡기기</button><button class="game-btn sun small" id="store-out" type="button">찾기</button></div>
+  <div class="store-coin"><button class="sortb" id="store-sort" type="button" title="종류별로 정렬">정렬</button><span id="store-pages"></span><button class="game-btn small" id="store-coinb" type="button">엽전</button></div>
 </div>
 <div id="qtybox" class="hidden"><div class="qb">
   <div id="qty-title"></div><div id="qty-sum"></div>
   <div class="qrow" id="qty-pick"><button type="button" data-q="-10">-10</button><button type="button" data-q="-1">-1</button><input id="qty-n" type="number" min="1" inputmode="numeric"><button type="button" data-q="1">+1</button><button type="button" data-q="10">+10</button></div>
   <div class="qrow"><button type="button" data-q="all" id="qty-all">전부</button><button type="button" class="ok" data-q="ok" id="qty-ok">옮기기</button><button type="button" data-q="no">취소</button></div>
+</div></div>
+<div id="coinbox" class="hidden"><div class="qb">
+  <div class="cb-t">엽전</div>
+  <div class="cb-have"><span>가방 <img src="img/i-coin.png" alt=""><b id="cb-inv">0</b></span><span>창고 <img src="img/i-coin.png" alt=""><b id="cb-st">0</b></span></div>
+  <input id="store-amt" type="number" min="0" inputmode="numeric" placeholder="비우면 전부">
+  <div class="qrow"><button type="button" id="store-in">맡기기</button><button type="button" id="store-out">찾기</button><button type="button" data-q="no">닫기</button></div>
 </div></div>
 <div class="win hidden" id="w-guide">
   <h3><span class="ttl">순간이동 문</span> <span class="sp"></span><button class="x" type="button">×</button></h3>
@@ -926,8 +944,8 @@
 </div>
 
 <script src="../audio/bgm.js"></script>
-<script src="data.js?v=4"></script>
-<script src="game.js?v=4"></script>
+<script src="data.js?v=6"></script>
+<script src="game.js?v=5"></script>
 <script type="module">
 /* 이어하기 코드 저장 (Firebase Firestore rpg-saves/코드) */
 const firebaseConfig = {
