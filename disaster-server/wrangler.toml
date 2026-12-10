@@ -1,0 +1,15 @@
+# 재해 버티기 서버 (Cloudflare Worker + Durable Objects)
+# GitHub Actions(.github/workflows/disaster-server.yml)가 자동으로 올립니다.
+name = "honam-disaster"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+account_id = "965b43c97cc5a22617856908f510d050"
+
+[[durable_objects.bindings]]
+name = "DISASTER"
+class_name = "DisasterRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DisasterRoom"]
