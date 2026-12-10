@@ -676,7 +676,23 @@ function tickSound(td) {
   let w = 0; if (sndOn && fl && td > fl.s) { const d = waterAt(RD, camT.x, camT.z, td) - (camT.y - 1.5); w = 0.03 + 0.1 * Math.sin(Math.PI * clamp((td - fl.s) / fl.rise, 0, 1)) + (d > -3 ? 0.06 : 0); }
   rumbleG.gain.setTargetAtTime(q, t, 0.08); waterG.gain.setTargetAtTime(w, t, 0.3);
 }
-$('snd-btn').addEventListener('click', e => { sndOn = !sndOn; $('snd-wave').style.display = sndOn ? '' : 'none'; if (sndOn) audioInit(); e.currentTarget.blur(); });
+// 배경음악: 대기·둘러보기는 lobby, 예고부터는 play. 깨비샘 공용 음악은 쓰지 않음.
+const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+let musicOk = false;
+try {
+  KBGM.init({ key: 'disaster', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3' }, start: 'lobby' });
+  const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); $('topRight').insertBefore(b, $('fs-btn'));
+  KBGM.calm(); musicOk = true;
+} catch (e) {}
+let musicKey = '';
+function music() {
+  if (!musicOk) return;
+  const hot = S.mode === 'play' && (S.phase === 'warn' || S.phase === 'dis' || S.phase === 'end');
+  const k = (hot ? 'play' : 'lobby') + (S.mode === 'menu' || S.phase === 'end' ? '-calm' : '');
+  if (k === musicKey) return; musicKey = k;
+  KBGM.track(hot ? 'play' : 'lobby'); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
+}
+setInterval(music, 250);
 addEventListener('pointerdown', () => { audioInit(); if (AC && AC.state === 'suspended') AC.resume(); }, { capture: true });
 
 // =====================================================================
@@ -758,7 +774,7 @@ function onRoom(m) {
   }
   if (my.play && !my.alive && me.alive) me.alive = false;
   syncOthers(m);
-  if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
+  if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2, RD.level < 2 ? RD.dis.map(d => d.k) : []); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
   if (m.phase === 'dis' && prevPhase === 'warn') setTimeout(() => $('fore').classList.remove('on'), 1500);
   if (m.phase === 'end' && prevPhase !== 'end') showResult(m, my);
   showControls(); drawHud();
@@ -805,7 +821,7 @@ function showControls() {
   const w = S.mode === 'play' && !me.alive && S.phase !== 'end';
   $('watch').classList.toggle('hidden', !w); if (w) $('watch').textContent = others.size ? (TOUCH ? '관전 중 · 화면을 누르면 다른 사람' : '관전 중 · Space 로 다른 사람') : '관전 중';
 }
-function showFore(a, b, small) { $('foreA').textContent = a; const e = $('foreB'); e.textContent = b; e.style.whiteSpace = 'pre-line'; e.style.fontSize = small ? (TOUCH ? '22px' : '32px') : ''; $('fore').classList.add('on'); }
+function showFore(a, b, small, ics) { $('foreA').textContent = a; $('foreIc').innerHTML = (ics || []).map(k => '<img src="icon-' + k + '.png" alt="">').join(''); const e = $('foreB'); e.textContent = b; e.style.whiteSpace = 'pre-line'; e.style.fontSize = small ? (TOUCH ? '22px' : '32px') : ''; $('fore').classList.add('on'); }
 const PH_NAME = { look: '둘러보기', warn: '예고', dis: '버티기' };
 function drawHud() {
   const m = S.room; if (!m || S.mode !== 'play') return;
@@ -914,7 +930,7 @@ function frame(tms) {
   if (hurtT > 0) { hurtT = Math.max(0, hurtT - dt * 2.2); } $('hurt').style.opacity = hurtT;
   if (S.mode === 'play' && me.play && me.alive) {
     $('hpBar').firstChild.style.width = me.hp + '%'; $('hpBar').classList.toggle('low', me.hp < 40);
-    $('airBar').classList.toggle('hidden', me.air >= 1); $('airBar').firstChild.style.width = me.air * 100 + '%';
+    $('airRow').classList.toggle('hidden', me.air >= 1); $('airBar').firstChild.style.width = me.air * 100 + '%';
   }
   drawWater(td, t); drawRocks(td); tickParts(dt); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
   renderer.render(scene, camera);

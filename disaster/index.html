@@ -28,6 +28,7 @@
   .topbar .right{display:flex;gap:8px}
   .topbar a,.topbar button{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;border:2px solid #8fa3c4;border-radius:20px;padding:6px 13px;
     font-family:'Do Hyeon',sans-serif;font-size:16px;color:var(--txt);background:var(--panel);text-decoration:none;cursor:pointer;line-height:1.2;box-shadow:none}
+  .topbar .kbgm-btn{padding:6px 10px}
   .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
   #keys{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;pointer-events:none}
@@ -41,32 +42,33 @@
   #fore{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:41;pointer-events:none;text-align:center;opacity:0;transition:opacity .4s;width:92vw}
   #fore.on{opacity:1}
   #fore .a{font-size:19px;color:var(--acc);letter-spacing:4px;text-shadow:0 2px 6px #000c}
+  #fore .ic{display:flex;justify-content:center;gap:14px;margin-top:6px} #fore .ic:empty{display:none} #fore .ic img{width:64px;height:64px;filter:drop-shadow(0 3px 6px #000c)}
   #fore .b{font-size:46px;color:#fff;text-shadow:0 3px 10px #000d;margin-top:2px;word-break:keep-all;line-height:1.15}
   #toast{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:60;background:var(--panel);border:2px solid #8fa3c4;border-radius:18px;padding:9px 20px;font-size:21px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
   #toast.on{opacity:1}
   #bars{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);z-index:36;width:min(300px,60vw);pointer-events:none}
-  .bar{height:16px;border-radius:9px;background:rgba(12,16,24,.7);border:2px solid var(--line);overflow:hidden;margin-top:6px}
+  .brow{position:relative;display:flex;align-items:center;margin-top:6px} .brow img{position:absolute;left:-30px;top:50%;width:22px;height:22px;margin-top:-11px}
+  .bar{flex:1;height:16px;border-radius:9px;background:rgba(12,16,24,.7);border:2px solid var(--line);overflow:hidden}
   .bar i{display:block;height:100%;width:100%;background:#6fdc7a;transition:width .15s}
   #airBar i{background:var(--cyan)} #hpBar.low i{background:var(--red)}
   #watch{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:36;pointer-events:none}
   .screen,.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 16px 24px;z-index:20;overflow-y:auto;background:rgba(12,16,24,.5)}
   .modal{z-index:55;background:rgba(12,16,24,.25);pointer-events:none}
   #setModal{z-index:70;pointer-events:auto;background:rgba(12,16,24,.55)} #setModal .card{max-width:340px} #setModal h2{font-weight:400;font-size:28px;margin:2px 0 14px;color:var(--acc)}
-  .card{background:rgba(22,28,40,.93);border:3px solid #8fa3c4;border-radius:22px;padding:22px 20px 20px;width:100%;max-width:400px;margin:auto}
-  .title{font-size:38px;font-weight:400;color:#fff;margin-bottom:18px;letter-spacing:1px;line-height:1;white-space:nowrap}
-  .title i{font-style:normal;color:var(--red)}
+  .card{border-style:solid;border-width:26px;border-image:url(panel-frame.png) 80 fill / 26px stretch;padding:12px 10px 10px;width:100%;max-width:420px;margin:auto}
+  .logo{display:block;width:100%;height:auto;aspect-ratio:1400/205;margin:4px auto 18px}
   .field{display:flex;gap:8px;align-items:center}
   .field input{flex:1;min-width:0;padding:10px 14px;border-radius:16px;border:2px solid var(--line);background:#0f141d;color:var(--txt);font-size:18px;font-family:'Do Hyeon',sans-serif;-webkit-user-select:text;user-select:text;outline:none;text-align:center}
   .field input:focus{border-color:var(--cyan)} .field input::placeholder{color:#5d6b85}
   #codeInput{letter-spacing:6px;font-size:22px}
   .gap{height:12px}
-  .game-btn{height:46px;padding:0 20px;font-size:19px;color:var(--txt);background:#263042;border:2px solid #8fa3c4;border-radius:16px;cursor:pointer;white-space:nowrap;font-family:'Do Hyeon',sans-serif;transition:transform .08s}
+  .game-btn{height:46px;padding:0 6px;font-size:19px;color:var(--txt);background:none;border-style:solid;border-width:0 23px;border-image:url(btn-dark.png) 0 80 fill / 0 23px stretch;cursor:pointer;white-space:nowrap;font-family:'Do Hyeon',sans-serif;transition:transform .08s}
   .game-btn:active{transform:translateY(2px) scale(.97)} .game-btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn-primary{color:var(--ink);background:var(--acc);border-color:#fff1c2} .btn-sun{color:var(--ink);background:var(--cyan);border-color:#d6f7ff}
+  .btn-primary{color:var(--ink);border-image-source:url(btn-yellow.png)} .btn-sun{color:var(--ink);border-image-source:url(btn-blue.png)}
   .wide{width:100%}
   .msg:empty{display:none}
   .msg{font-size:15px;color:#ffb1aa;margin-top:10px;word-break:keep-all}
-  #lobby{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:15;width:min(420px,calc(100vw - 24px));background:rgba(22,28,40,.9);border:3px solid #8fa3c4;border-radius:22px;padding:12px 14px 12px;text-align:center}
+  #lobby{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:15;width:min(440px,calc(100vw - 24px));border-style:solid;border-width:26px;border-image:url(panel-frame.png) 80 fill / 26px stretch;padding:2px 8px 2px;text-align:center}
   #startBtn{min-width:150px}
   #lobby .code{font-size:15px;color:#9fb0cc} #lobby .code b{font-size:32px;color:var(--acc);font-family:Fredoka,sans-serif;font-weight:700;letter-spacing:5px;vertical-align:-3px;margin-left:8px}
   #chips,#resChips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 10px}
@@ -80,7 +82,7 @@
   #joy{position:fixed;left:26px;bottom:30px;width:124px;height:124px;border-radius:50%;background:rgba(22,28,40,.45);border:2px solid rgba(143,163,196,.7);z-index:30;touch-action:none}
   #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(233,241,255,.85);border:2px solid var(--ink)}
   .tbtn{position:fixed;z-index:30;width:78px;height:78px;border-radius:50%;background:var(--panel);border:2px solid #8fa3c4;color:var(--txt);display:flex;align-items:center;justify-content:center;touch-action:none}
-  .tbtn svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .tbtn img{width:48px;height:48px;pointer-events:none}
   .tbtn.on{background:#b98a12;border-color:var(--acc)}
   #jumpBtn{right:28px;bottom:40px}
   @media (max-width:700px), (max-height:500px){
@@ -88,10 +90,9 @@
     .topbar a,.topbar button{font-size:13px;padding:5px 9px;gap:4px}
     .topbar .t{display:none}
     #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px}
-    #fore .a{font-size:15px} #fore .b{font-size:30px}
+    #fore .a{font-size:15px} #fore .b{font-size:30px} #fore .ic img{width:44px;height:44px}
     #bars{bottom:14px;width:min(220px,34vw)} #watch{bottom:16px}
     #lobby{top:44px;padding:8px 10px}
-    .title{font-size:32px}
   }
 </style>
 </head>
@@ -104,7 +105,6 @@
   <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
   <button id="setBtn" type="button" title="설정" class="hidden"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
   <div class="right" id="topRight">
-    <button id="snd-btn" type="button" title="소리"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="snd-wave" d="M16.5 8.5a5 5 0 010 7"/></svg></button>
     <button id="fs-btn" type="button" title="전체화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="t" id="fs-txt">전체화면</span></button>
   </div>
 </div>
@@ -130,9 +130,9 @@
 </script>
 
 <div id="hud" class="hidden"><span class="pill" id="phaseTag"></span><span class="pill" id="aliveTag"></span><span class="pill" id="winTag"></span></div>
-<div id="fore"><div class="a" id="foreA"></div><div class="b" id="foreB"></div></div>
+<div id="fore"><div class="a" id="foreA"></div><div class="ic" id="foreIc"></div><div class="b" id="foreB"></div></div>
 <div id="toast"></div>
-<div id="bars" class="hidden"><div class="bar hidden" id="airBar"><i></i></div><div class="bar" id="hpBar"><i></i></div></div>
+<div id="bars" class="hidden"><div class="brow hidden" id="airRow"><img src="icon-air.png" alt=""><div class="bar" id="airBar"><i></i></div></div><div class="brow"><img src="icon-heart.png" alt=""><div class="bar" id="hpBar"><i></i></div></div></div>
 <div id="watch" class="pill hidden"></div>
 
 <div id="lobby" class="hidden">
@@ -144,7 +144,7 @@
 
 <div id="startScreen" class="screen">
   <div class="card">
-    <h1 class="title"><i>재난</i>에서 살아남기</h1>
+    <img class="logo" src="logo.png" alt="재난에서 살아남기" width="1400" height="205">
     <div class="field"><input id="nameInput" maxlength="8" placeholder="내 이름" autocomplete="off"></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="createBtn">방 만들기</button>
@@ -180,9 +180,10 @@
 
 <div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>드래그</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
-<button id="jumpBtn" class="tbtn hidden" type="button" aria-label="뛰기"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
+<button id="jumpBtn" class="tbtn hidden" type="button" aria-label="뛰기"><img src="icon-jump.png" alt=""></button>
 <div id="fade"></div>
 
+<script src="../audio/bgm.js"></script>
 <script type="module" src="game.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
