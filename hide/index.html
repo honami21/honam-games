@@ -1255,7 +1255,7 @@ function onPhase(prev) {
     }
     SFX.bell();
   } else if (S.phase === 'seek') {
-    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '신중하게! 3번 틀리면 끝나요' : '화면을 클릭하면 조준 시작 · 쏘기 (F) · 3번 틀리면 끝나요') : S.role === 'hide' ? '이제 움직일 수 없어요' : '');
+    toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '신중하게! 3번 틀리면 끝나요' : '화면을 클릭하면 조준 시작 · F 키로 쏘기 · 3번 틀리면 끝나요') : S.role === 'hide' ? '이제 움직일 수 없어요' : '');
     SFX.bell();
   } else if (S.phase === 'end') {
     showResult(); KBGM.calm(); KBGM.jingle();
@@ -1271,7 +1271,7 @@ function onCaught(id, by) {
   const p = S.players.get(id);
   const ch = chars.get(id);
   if (ch) { pops.push({ ch, t: 0 }); v3.copy(ch.g.position); v3.y += 1; for (let i = 0; i < 3; i++) setTimeout(() => ring(v3.clone(), SPLAT_C[(i * 2) % 6]), i * 90); }
-  if (id === S.me) { me.pose = 0; me.snap = null; pitch = 0.05; toast('들켰어요!', TOUCH ? '이제 같이 술래예요' : '이제 같이 술래예요 · 화면을 클릭하면 조준 시작'); SFX.miss(); }
+  if (id === S.me) { me.pose = 0; me.snap = null; pitch = 0.05; toast('들켰어요!', TOUCH ? '이제 같이 술래예요' : '이제 같이 술래예요 · 화면을 클릭하면 조준 시작 · F 키로 쏘기'); SFX.miss(); }
   else if (by === S.me) { toast((p ? p.name : '') + ' 찾았다!'); SFX.catch(); }
   else SFX.catch();
 }
@@ -1605,7 +1605,7 @@ document.addEventListener('mousemove', e => {
   if (!locked()) return;
   yaw -= e.movementX * 0.0024; pitch = Math.max(-1.25, Math.min(1.2, pitch + e.movementY * 0.0024));
 });
-canvas.addEventListener('mousedown', e => { if (locked() && e.button === 0) shoot(); });   // 잠긴 상태에서 클릭 = 쏘기
+// 컴퓨터에서는 클릭으로 쏘지 않고 F 키로만 쏴요 (실수 방지)
 document.addEventListener('pointerlockchange', () => { if (!locked() && wantLock()) toast('화면을 클릭하면 다시 조준해요'); });
 const drags = new Map(); let pinch = 0;
 canvas.addEventListener('pointerdown', e => {
