@@ -1308,7 +1308,7 @@ function onShot(m) {
     else { const o = others.get(m.id); if (o) { corpses.push(o.model); others.delete(m.id); } if (m.k === 'p') toast(mine ? '스파이를 잡았습니다' : '스파이 하나가 잡혔습니다', 3000); }
     beep(300, 60, 0.5, 'square', 0.1);
   }
-  if (m.k === 'd') { const p = S.room && S.room.players.find(q => q.id === m.by); if (p) p.miss = m.miss; toast(mine ? '훼방꾼이었습니다' : '경비가 훼방꾼에게 속았습니다', 3000); drawHud(); }
+  if (m.k === 'd') { const p = S.room && S.room.players.find(q => q.id === m.by); if (p) p.miss = m.miss; toast(mine ? '훼방꾼을 잡았습니다' : '훼방꾼이 잡혔습니다', 3000); drawHud(); }
   else if (m.k === 'n') {
     const p = S.room && S.room.players.find(q => q.id === m.by); if (p) p.miss = m.miss;
     toast(mine ? '진짜 작업 로봇이었습니다' : '경비가 작업 로봇을 쐈습니다', 3000); drawHud();

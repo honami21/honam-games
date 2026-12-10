@@ -181,8 +181,8 @@ export class RobotRoom {
       if (tg && tg.role === 'spy' && !tg.out) {
         tg.out = true; tg.decoyAt = now + DECOY_MS; this.release(tg);
         o.k = 'p'; o.id = tg.id;
-      } else if (tg && tg.role === 'decoy') {       // 훼방꾼을 쏘면 작업 로봇을 쏜 것과 같음
-        this.release(tg); tg.role = 'watch'; me.miss++;
+      } else if (tg && tg.role === 'decoy') {       // 훼방꾼을 쏘면 쓰러지기만 하고 경비 기회는 그대로 (사용자 결정)
+        this.release(tg); tg.role = 'watch';
         o.k = 'd'; o.id = tg.id; o.miss = me.miss;
       }
     } else if (m.k === 'n') {
