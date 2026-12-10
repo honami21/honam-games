@@ -1067,7 +1067,7 @@ function showControls() {
   $('workBtn').firstChild.src = guard ? 'icon-fire.png' : 'icon-work.png';
   $('cross').classList.toggle('hidden', !guard);
   if (!aimMode() && locked()) document.exitPointerLock();
-  const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = guard && my ? Math.max(0, 2 - (my.frz || 0)) : 0;
+  const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = guard && my ? Math.max(0, 1 - (my.frz || 0)) : 0;
   $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
   $('keyStop').classList.toggle('hidden', !guard); $('keyStopNum').textContent = left;
   $('runBtn').classList.toggle('hidden', !(TOUCH && play));
