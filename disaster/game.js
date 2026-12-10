@@ -545,11 +545,16 @@ function stepMe(dt, td) {
   jumpQ = false;
   me.vy -= 22 * dt; me.y += me.vy * dt;
   if (me.y <= g) {
-    if (!was || !me.on) { const drop = me.peak - g; if (drop > 3.5 && wl - g < 1) hurt((drop - 3.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
+    if (!was || !me.on) {
+      // 떨어진 높이에서 산비탈을 따라 내려간 만큼은 빼요. (비탈에서 뛰어도 다치지 않게, 건물·절벽에서 떨어질 때만)
+      let drop = me.peak - g;
+      const tg = terr(me.x, me.z);
+      if (g - tg < 0.05) { const gx = (terr(me.x + 0.75, me.z) - terr(me.x - 0.75, me.z)) / 1.5, gz = (terr(me.x, me.z + 0.75) - terr(me.x, me.z - 0.75)) / 1.5; drop -= Math.hypot(me.x - me.ax, me.z - me.az) * Math.hypot(gx, gz) * 1.2 + 0.5; }
+      if (drop > 4.5 && wl - g < 1) hurt((drop - 4.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
     me.y = g; me.vy = 0; me.on = true;
   } else if (was && me.on && me.vy <= 0 && me.y - g < STEP_UP + 0.15) { me.y = g; me.vy = 0; }
   else me.on = false;
-  if (me.on) me.peak = me.y; else if (me.y > me.peak) me.peak = me.y;
+  if (me.on) { me.peak = me.y; me.ax = me.x; me.az = me.z; } else if (me.y > me.peak) me.peak = me.y;
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
   if (wl2 > me.y + 1.45) { me.air -= dt / 3.5; if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
