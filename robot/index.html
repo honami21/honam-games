@@ -43,6 +43,10 @@
   #missTag{display:flex;gap:10px} #missTag:empty{display:none}
   .pips{display:flex;gap:2px;align-items:center} .pips i{width:20px;height:20px;background:url(icon-chance.png) center/contain no-repeat;opacity:.22} .pips i.on{opacity:1}
   #mis{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:40;background:var(--panel);border:2px solid var(--acc);border-radius:16px;padding:6px 16px 8px;font-size:17px;text-align:center;pointer-events:none;white-space:nowrap}
+  #soloMis{position:fixed;top:13px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:5px;max-width:calc(100vw - 380px);overflow-x:auto;scrollbar-width:none;padding:2px}
+  #soloMis::-webkit-scrollbar{display:none}
+  #soloMis button{flex:none;font-family:'Do Hyeon',sans-serif;font-size:15px;line-height:1.4;color:var(--txt);background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+  #soloMis button.on{background:#b98a12;border-color:var(--acc);color:#fff} #soloMis button:active{transform:scale(.95)}
   #mis .hold{height:5px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden} #mis .hold i{display:block;height:100%;width:0;background:var(--acc)}
   #toast{position:fixed;left:50%;top:28%;transform:translate(-50%,-50%);z-index:60;background:var(--panel);border:2px solid #8fa3c4;border-radius:18px;padding:9px 20px;font-size:21px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
   #toast.on{opacity:1}
@@ -85,7 +89,7 @@
   #resTitle{font-size:34px;font-weight:400;margin-bottom:8px} #resTitle.guard{color:#ffb1aa} #resTitle.spy{color:var(--acc)}
   #resCount{margin-top:14px;font-size:17px;color:#cfd8e6} #resCount b{display:inline-block;min-width:30px;font-family:Fredoka,sans-serif;font-weight:700;font-size:26px;color:var(--acc);vertical-align:-3px}
   #resBody{font-size:19px} .sub{font-size:16px;color:#9fb0cc;margin-top:10px}
-  @media (max-width:700px), (max-height:500px){ #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px} .pill.bar{min-width:96px} #mis{top:40px;font-size:14px;padding:4px 12px 6px} #hud #roleTag{display:none} }
+  @media (max-width:700px), (max-height:500px){ #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px} .pill.bar{min-width:96px} #mis{top:40px;font-size:14px;padding:4px 12px 6px} #soloMis{top:6px;max-width:calc(100vw - 200px)} #soloMis button{font-size:13px;padding:2px 10px} #hud #roleTag{display:none} }
   #joy{position:fixed;left:26px;bottom:30px;width:124px;height:124px;border-radius:50%;background:rgba(22,28,40,.45);border:2px solid rgba(143,163,196,.7);z-index:30;touch-action:none}
   #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(233,241,255,.85);border:2px solid var(--ink)}
   .tbtn{position:fixed;z-index:30;width:72px;height:72px;border-radius:50%;background:var(--panel);border:2px solid #8fa3c4;color:var(--txt);display:flex;align-items:center;justify-content:center;touch-action:none}
@@ -143,6 +147,7 @@
 </script>
 
 <div id="hud" class="hidden"><span class="pill" id="roleTag"></span><span class="pill" id="timeTag"></span><span class="pill bar"><i id="progBar"></i><img src="icon-secret.png" alt=""><b id="progTxt"></b></span><span class="pill" id="missTag"></span></div>
+<div id="soloMis" class="hidden"><button type="button" data-k="0">내부망 접속</button><button type="button" data-k="1">설계도 내려받기</button><button type="button" data-k="2">설비 망치기</button><button type="button" data-k="3">시제품 반출</button><button type="button" data-k="4">출입증 복사</button><button type="button" data-k="5">전원 차단</button></div>
 <div id="mis" class="hidden"><span id="misTxt"></span><div class="hold"><i id="holdBar"></i></div></div>
 <div id="toast"></div>
 <div id="cross" class="hidden"></div>
@@ -943,7 +948,7 @@ const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam
 const store = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
 const ACTN = ['stand', 'walk', 'run', 'panel', 'wrench', 'scan', 'charge', 'lift', 'drop', 'dead'];
 const GUARD_SPAWN = [[-1.5, 11.5], [1.5, 11.5]];
-const HOLD = 5;                                   // 미션 자리에서 버티는 시간(초)
+const HOLD = 5, HOLD2 = 2.5, TAIL = 5, TAIL_R = 2.2, holdT = () => S.kind === 5 ? HOLD2 : HOLD;                                   // 미션 자리에서 버티는 시간(초)
 const S = { mode: 'menu', code: '', name: store('robot-name') || '', pid: '', you: '', room: null, role: 'spy', phase: 'lobby', round: -1,
   off: 0, rtt: 1e9, safe: 0, stage: 0, target: -1, sentM: false, cool: 0, retry: 0 };
 let sim = null, models = [], ws = null;
@@ -1159,8 +1164,8 @@ function updateMe(dt, t) {
     if (fixed && me.actT >= s.min) {
       if (s.act === 'lift') me.carry = true; else { me.carry = false; beltBox(Math.max(-16.1, s.x), 1); }
       tick(0.12, 260, 0.12, 1.5);
-      sendNet({ t: 'm' }); leaveStation();
-    } else if (s && !S.sentM && S.mode === 'play' && S.role === 'spy' && S.phase === 'seek' && me.st === S.target && me.actT >= HOLD) { S.sentM = true; sendNet({ t: 'm' }); }
+      sendNet({ t: 'm' }); if (S.mode === 'solo' && S.kind === 3 && s.act === 'drop') soloDone(me.st); leaveStation();
+    } else if (s && !S.sentM && spyOn() && me.st === S.target && me.actT >= holdT()) { S.sentM = true; sendM(); }
     else if (moving || workTap) { if (me.st >= 0) leaveStation(); else me.act = 'stand'; }
   } else if (workTap && !frozen) {
     const i = nearestStation();
@@ -1204,6 +1209,7 @@ function addBeam(fx, fy, fz, tx, ty, tz) {
   beams.push({ m, g, t: 0.3 });
   beep(1500, 180, 0.22, 'sawtooth', 0.1);
 }
+const _tp = {};
 function botPos(i, out) { const b = sim.bots[i], m = models[i]; out.x = m.root.position.x; out.z = m.root.position.z; return b; }
 function fire() {
   if (S.phase !== 'seek' || S.cool > 0 || S.stunT > 0) return;
@@ -1235,22 +1241,65 @@ function fire() {
   sendNet(Object.assign({ t: 'shot', fx: me.x + me.dx * 0.5, fy: 1.25, fz: me.z + me.dz * 0.5, tx, ty, tz }, hit));
 }
 
+// ----- 혼자 둘러보기: 위쪽 미션 메뉴에서 고른 미션을 연습 (서버 없이 화면에서만 판정) -----
+const spyOn = () => S.role === 'spy' && !me.out && (S.mode === 'play' ? S.phase === 'seek' : S.mode === 'solo' && S.kind >= 0);
+const SOLO_POOL = [[9, 10, 11, 12, 13, 14, 32, 35, 36, 37], [22, 23, 24, 25, 26], [0, 1, 2, 3, 27, 28, 30, 31, 34, 33, 38, 39, 40]];
+const SOLO_P5 = [[27, 28, 30, 31], [34], [0, 1, 2, 3], [22, 23, 24, 25, 26], [32, 35, 36, 37], [33, 38, 39, 40]];
+const rpick = a => a[Math.floor(Math.random() * a.length)];
+function soloPick(k) {
+  S.kind = k; S.target = -1; S.target2 = -1; S.bot = -1; S.step = 0; S.tail = 0; S.sentM = false;
+  if (k >= 0 && k < 3) { const prev = S.soloLast; do S.target = rpick(SOLO_POOL[k]); while (S.target === prev); S.soloLast = S.target; }
+  else if (k === 4) { const live = sim.bots.map((b, i) => b.state !== 'dead' ? i : -1).filter(i => i >= 0); S.bot = live.length ? rpick(live) : -1; }
+  else if (k === 5) { const a = Math.floor(Math.random() * SOLO_P5.length), b = (a + 1 + Math.floor(Math.random() * (SOLO_P5.length - 1))) % SOLO_P5.length; S.target = rpick(SOLO_P5[a]); S.target2 = rpick(SOLO_P5[b]); }
+  for (const b of $('soloMis').children) b.classList.toggle('on', +b.dataset.k === k);
+  showMission();
+}
+function soloDone(st) {                            // 성공: 실제 판처럼 3초 뒤 그 자리에 경보, 같은 미션을 다른 자리로 다시
+  const x = me.x, z = me.z, k = S.kind;
+  toast('미션 성공'); beep(660, 1320, 0.25, 'sine', 0.12);
+  setTimeout(() => { if (S.mode === 'solo') alarmAt(st, x, z); }, 3000);
+  soloPick(k);
+}
+function sendM() {
+  if (S.mode !== 'solo') return sendNet({ t: 'm' });
+  if (S.kind === 5 && !S.step) { S.step = 1; S.target = S.target2; S.sentM = false; toast('첫 번째 차단 완료'); beep(520, 880, 0.18, 'sine', 0.1); showMission(); }
+  else soloDone(me.st);
+}
+function missionFrame(dt) {
+  const on = spyOn(), holding = on && me.st >= 0 && me.st === S.target;
+  let hk = holding ? Math.min(1, me.actT / holdT()) : 0;
+  if (S.role === 'spy' && S.kind === 4 && S.bot >= 0 && sim.bots[S.bot]) {          // 출입증 복사: 그 로봇 곁에 있는 동안 차고, 떨어지면 줄어듦
+    const b = botPos(S.bot, _tp), near = b.state !== 'dead' && on && (_tp.x - me.x) ** 2 + (_tp.z - me.z) ** 2 < TAIL_R * TAIL_R;
+    S.tail = near ? S.tail + dt : Math.max(0, S.tail - dt);
+    if (tailMark) { tailMark[0].position.set(_tp.x, 0.07, _tp.z); tailMark[1].position.set(_tp.x, 0.5, _tp.z); tailMark[2].position.set(_tp.x, 2.85, _tp.z); tailMark[3].position.set(_tp.x, 2.9, _tp.z); for (const m of tailMark) m.visible = b.state !== 'dead'; }
+    if (S.tail >= TAIL && !S.sentM) { S.sentM = true; if (S.mode === 'solo') soloDone(-1); else sendNet({ t: 'tail' }); }
+    hk = Math.min(1, S.tail / TAIL);
+  }
+  $('holdBar').style.width = hk * 100 + '%';
+  const carryNow = me.carry; if (carryNow !== S.lastCarry) { S.lastCarry = carryNow; showMission(); }
+}
 // ----- 스파이 미션 표시 -----
-const STAGE = ['내부망 접속', '설계도 내려받기', '설비 망치기', '시제품 반출'];
+const STAGE = ['내부망 접속', '설계도 내려받기', '설비 망치기', '시제품 반출', '출입증 복사', '전원 차단'];
+let tailMark = null;
 const marks = [];
 function markAt(i) { const s = ST[i], r = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.05, 8, 36), E(0xffc93c, 3)); r.rotation.x = Math.PI / 2; r.position.set(s.x, 0.06, s.z); scene.add(r); const g = glow(scene, 0xffc93c, 1.8, s.x, 0.5, s.z, 0.5); marks.push(r, g);
   if (roomAt(s.x, s.z)) { const b = add(scene, new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.5, fog: false }), s.x, RH + 1.6, s.z, false); b.receiveShadow = false; const g2 = glow(scene, 0xffc93c, 1.6, s.x, RH + 3, s.z, 0.8); marks.push(b, g2); } }   // 방 안 자리는 지붕 위에 표시
 function showMission() {
-  for (const m of marks) scene.remove(m); marks.length = 0;
-  const on = S.mode === 'play' && S.role === 'spy' && !me.out && (S.phase === 'seek' || S.phase === 'hide');
+  for (const m of marks) scene.remove(m); marks.length = 0; tailMark = null;
+  const on = (S.mode === 'play' && S.role === 'spy' && !me.out && (S.phase === 'seek' || S.phase === 'hide')) || (S.mode === 'solo' && S.kind >= 0);
   $('mis').classList.toggle('hidden', !on);
   if (!on) return;
   const k = S.kind >= 0 ? S.kind : S.stage % 4;
   let name = STAGE[k]; if (k === 2 && S.target >= 0 && (S.target < 4 || roomAt(ST[S.target].x, ST[S.target].z))) name = '시제품 바꿔치기';
-  if (k < 3 && S.target >= 0) name = zoneName(ST[S.target].x, ST[S.target].z) + ' · ' + name;
+  if ((k < 3 || k === 5) && S.target >= 0) name = zoneName(ST[S.target].x, ST[S.target].z) + ' · ' + name + (k === 5 ? (S.step ? ' (2/2)' : ' (1/2)') : '');
+  if (k === 4) {                                   // 따라붙을 로봇 발밑에 나만 보이는 고리
+    name = '출입증 복사: 표시된 로봇 곁에 붙어 있기';
+    if (S.bot >= 0) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 36), E(0xffc93c, 3)); r.rotation.x = Math.PI / 2; const g = glow(scene, 0xffc93c, 1.8, 0, 0.5, 0, 0.5); scene.add(r); const c = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 12), new THREE.MeshBasicMaterial({ color: 0xffc93c, fog: false, depthTest: false })); c.rotation.x = Math.PI; c.renderOrder = 18; scene.add(c); const g2 = glow(scene, 0xffc93c, 1.4, 0, 2.9, 0, 0.6); marks.push(r, g, c, g2); tailMark = [r, g, c, g2]; }
+  }
   if (k === 3) name = me.carry ? '시제품 반출: 컨베이어에 내려놓기' : '시제품 반출: 창고에서 상자 들기';
   $('misTxt').textContent = name;
-  if (k < 3) { if (S.target >= 0) markAt(S.target); }
+  if (k === 4) {}
+  else if (k < 3 || k === 5) { if (S.target >= 0) markAt(S.target); }
   else for (let i = 0; i < ST.length; i++) if (ST[i].act === (me.carry ? 'drop' : 'lift')) markAt(i);
 }
 const traces = [];
@@ -1258,8 +1307,8 @@ function traceAt(i) { const s = ST[i], g = glow(scene, 0xff3b30, 3, s.x, 2.2, s.
 // 경보: 미션이 성공한 자리에 5초 동안 사이렌, 구역 이름, 벽 너머로 보이는 빨간 기둥, 화면 가장자리 화살표
 const ALARM_T = 5, alarms = [];
 function siren() { for (let i = 0; i < 8; i++) setTimeout(() => beep(i % 2 ? 1040 : 620, i % 2 ? 620 : 1040, 0.3, 'square', 0.055), i * 310); }
-function alarmAt(i) {
-  const s = ST[i];
+function alarmAt(i, x, z) {
+  const s = i >= 0 ? ST[i] : { x: x || 0, z: z || 0 };
   const g = glow(scene, 0xff3b30, 4.5, s.x, 2.6, s.z, 1); g.material.depthTest = false; g.renderOrder = 20;
   const beam = add(scene, new THREE.CylinderGeometry(0.1, 0.1, 9, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.6, depthTest: false, fog: false }), s.x, 4.5, s.z, false); beam.receiveShadow = false; beam.renderOrder = 19;
   const ring = add(scene, new THREE.TorusGeometry(0.9, 0.07, 8, 36), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.9, depthTest: false, fog: false }), s.x, 0.08, s.z, false); ring.rotation.x = Math.PI / 2; ring.receiveShadow = false; ring.renderOrder = 19;
@@ -1306,7 +1355,8 @@ function setMode(m) {
   $('startScreen').classList.toggle('hidden', m !== 'menu');
   $('lobby').classList.toggle('hidden', m !== 'lobby');
   $('hud').classList.toggle('hidden', m !== 'play');
-  if (m !== 'play') { $('blind').classList.add('hidden'); $('resultModal').classList.add('hidden'); S.role = 'spy'; S.phase = 'lobby'; showMission(); }
+  if (m !== 'play') { $('blind').classList.add('hidden'); $('resultModal').classList.add('hidden'); S.role = 'spy'; S.phase = 'lobby'; S.kind = -1; S.target = -1; S.bot = -1; S.step = 0; clearAlarms(); for (const b of $('soloMis').children) b.classList.remove('on'); showMission(); }
+  $('soloMis').classList.toggle('hidden', m !== 'solo');
   meModel.root.visible = m === 'solo' || (m === 'play' && S.role !== 'watch' && !me.out);
   showControls();
 }
@@ -1339,8 +1389,8 @@ function onMsg(m) {
       S.safe = Math.max(S.safe, m.k);
       for (const [id, x, z, r, a] of m.p) { if (id === S.you) continue; const o = others.get(id); if (o) { o.tx = x; o.tz = z; o.tr = r; o.a = a; if (o.fresh) { o.x = x; o.z = z; o.r = r; o.fresh = false; } } }
       break;
-    case 'prog': if (S.room) { S.room.done = m.done; S.room.need = m.need; } alarmAt(m.st); drawHud(); break;
-    case 'mis': { const up = m.stage > S.stage; S.stage = m.stage; S.kind = m.kind >= 0 ? m.kind : m.stage % 4; S.target = m.target; if (m.carry) me.carry = true; S.sentM = false; if (up) { toast('기밀 확보'); beep(660, 1320, 0.25, 'sine', 0.12); } showMission(); break; }
+    case 'prog': if (S.room) { S.room.done = m.done; S.room.need = m.need; } alarmAt(m.st, m.x, m.z); drawHud(); break;
+    case 'mis': { const up = m.stage > S.stage; if (!up && m.step === 1 && !S.step) { toast('첫 번째 차단 완료'); beep(520, 880, 0.18, 'sine', 0.1); } S.bot = m.bot >= 0 ? m.bot : -1; S.step = m.step | 0; S.tail = 0; S.stage = m.stage; S.kind = m.kind >= 0 ? m.kind : m.stage % 4; S.target = m.target; if (m.carry) me.carry = true; S.sentM = false; if (up) { toast('기밀 확보'); beep(660, 1320, 0.25, 'sine', 0.12); } showMission(); break; }
     case 'shot': onShot(m); break;
     case 'stun': {
       const o = others.get(m.g);
@@ -1393,7 +1443,7 @@ function onRoom(m) {
   showMission(); drawHud(); showControls();
 }
 function startRound(m, my) {
-  S.round = m.round; S.safe = 0; S.stage = 0; S.kind = -1; S.target = -1; S.sentM = false; S.cool = 0; S.role = my.role; S.phase = m.phase; S.stunT = 0; $('stunFx').classList.add('hidden');
+  S.round = m.round; S.safe = 0; S.stage = 0; S.kind = -1; S.target = -1; S.bot = -1; S.step = 0; S.tail = 0; S.sentM = false; S.cool = 0; S.role = my.role; S.phase = m.phase; S.stunT = 0; $('stunFx').classList.add('hidden');
   newSim(m.seed, m.nbot); clearOthers();
   for (const t of traces) scene.remove(t.g); traces.length = 0; clearAlarms();
   me.out = my.out; me.carry = false; me.st = -1; me.act = 'stand'; me.code = my.code;
@@ -1459,6 +1509,7 @@ $('setLeave').onclick = () => {
   if (ws) { const w = ws; ws = null; try { w.close(1000, 'leave'); } catch (e) {} }
   clearOthers(); setMode('menu');
 };
+for (const b of $('soloMis').children) b.onclick = () => { const k = +b.dataset.k; soloPick(S.kind === k ? -1 : k); b.blur(); };
 $('soloBtn').onclick = () => { me.x = 0; me.z = -3; me.out = false; me.carry = false; me.st = -1; me.code = 100; setMode('solo'); first = true; };
 $('startBtn').onclick = () => sendNet({ t: 'start' });
 for (const b of $('gRow').querySelectorAll('button')) b.onclick = () => sendNet({ t: 'gN', n: +b.dataset.n });
@@ -1568,10 +1619,8 @@ function frame(now) {
       S.endLeft = left; $('resCount').innerHTML = `<b>${left}</b>초 뒤 대기실로 돌아가요`;
       if (left > 0 && left <= 3) beep(880, 880, 0.08, 'sine', 0.07);
     } else if (S.phase !== 'end') S.endLeft = -1;
-    const holding = S.role === 'spy' && me.st >= 0 && me.st === S.target && S.phase === 'seek';
-    $('holdBar').style.width = (holding ? Math.min(1, me.actT / HOLD) * 100 : 0) + '%';
-    const carryNow = me.carry; if (carryNow !== S.lastCarry) { S.lastCarry = carryNow; showMission(); }
   }
+  if (S.mode === 'play' || S.mode === 'solo') missionFrame(dt);
   for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.t -= dt; b.m.material.opacity = Math.max(0, b.t / 0.3) * 0.9; b.g.material.opacity = Math.max(0, b.t / 0.3); if (b.t <= 0) { scene.remove(b.m, b.g); b.m.geometry.dispose(); beams.splice(i, 1); } }
   for (let i = traces.length - 1; i >= 0; i--) { const b = traces[i]; b.t -= dt; b.g.material.opacity = b.t > 0 ? (Math.sin(t * 14) > 0 ? 0.9 : 0.15) : 0; if (b.t <= 0) { scene.remove(b.g); traces.splice(i, 1); } }
   for (let i = 0; i < marks.length; i += 2) { marks[i].material.emissiveIntensity = 2 + Math.sin(t * 4) * 1.5; marks[i + 1].material.opacity = 0.35 + Math.sin(t * 4) * 0.2; }

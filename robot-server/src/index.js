@@ -53,6 +53,10 @@ const POOLS = {
   2: [[[9, 10, 11, 12, 13, 14, 32, 35, 36, 37]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3, 27, 28, 30, 31, 34, 33, 38, 39, 40]], null],
   3: [[[9, 10, 11, 12, 13, 14], [32, 35, 36, 37]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3], [27, 28, 30, 31, 34], [33, 38, 39, 40]], null] };
 
+// 5판부터 미션 두 가지 추가: 4 출입증 복사(지정된 작업 로봇을 따라붙기) · 5 전원 차단(두 곳을 차례로)
+const POOL5 = [[27, 28, 30, 31], [34], [0, 1, 2, 3], [22, 23, 24, 25, 26], [32, 35, 36, 37], [33, 38, 39, 40]];
+const TAIL_MS = 5000, HOLD2_MS = 2500;
+
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
 const rid = () => Math.random().toString(36).slice(2, 10);
@@ -111,6 +115,10 @@ export class RobotRoom {
       }
       case 'release': this.release(me); break;
       case 'm': this.mission(me); break;
+      case 'tail':                                 // 출입증 복사: 화면이 5초 따라붙었다고 알림
+        if (me.role !== 'spy' || me.out || this.phase !== 'seek' || this.kindOf(me) !== 4 || me.bot < 0 || this.dead.has(me.bot) || Date.now() - me.mAt < TAIL_MS - 700) return;
+        this.complete(me, -1);
+        break;
       case 'shot': this.shot(me, m); break;
       case 'freeze': {                             // 경비의 전체 정지: 작업 로봇이 모두 멈춤
         const now = Date.now();
@@ -173,6 +181,11 @@ export class RobotRoom {
       if (p.role === 'spy' && this.phase === 'seek' && this.kindOf(p) === 3) this.complete(p, c.st);
       return;
     }
+    if (p.role === 'spy' && this.phase === 'seek' && this.kindOf(p) === 5) {       // 전원 차단: 첫 곳을 끝내면 둘째 곳으로
+      if (c.st !== p.target || held < HOLD2_MS - 700) return;
+      if (p.step === 0) { p.step = 1; p.target = p.target2; this.sendMis(p); } else this.complete(p, c.st);
+      return;
+    }
     if (p.role === 'spy' && this.phase === 'seek' && this.kindOf(p) < 3 && c.st === p.target && held >= HOLD_MS - 700) this.complete(p, c.st);
   }
 
@@ -180,19 +193,34 @@ export class RobotRoom {
   kindOf(p) { return this.ver >= 4 ? p.kind : p.stage % 4; }
   // 네 종류를 섞은 묶음에서 하나씩 꺼냄: 한 바퀴 다 돌기 전에는 같은 종류가 다시 안 나옴 (묶음이 바뀔 때도 바로 전과는 다르게)
   nextKind(p) {
-    if (!p.bag || !p.bag.length) { p.bag = [0, 1, 2, 3].sort(() => Math.random() - 0.5); if (p.bag[p.bag.length - 1] === p.kind) p.bag.reverse(); }
+    if (!p.bag || !p.bag.length) { p.bag = (this.ver >= 5 ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3]).sort(() => Math.random() - 0.5); if (p.bag[p.bag.length - 1] === p.kind) p.bag.reverse(); }
     p.kind = p.bag.pop();
   }
   complete(p, st) {
     p.stage++; this.done++; this.nextKind(p);
+    const x = +(p.x || 0).toFixed(1), z = +(p.z || 0).toFixed(1);      // 자리가 없는 미션(따라붙기)은 스파이가 있던 곳에 경보
     this.assign(p);
-    if (this.done >= this.need || this.ver < 5) { this.all({ t: 'prog', done: this.done, need: this.need, st }); if (this.done >= this.need) this.finish('spy', 'done'); return; }
+    if (this.done >= this.need || this.ver < 5) { this.all({ t: 'prog', done: this.done, need: this.need, st, x, z }); if (this.done >= this.need) this.finish('spy', 'done'); return; }
     const round = this.round;                      // 경보는 바로가 아니라 3초 뒤에 울림 (스파이가 자리를 뜰 틈)
-    setTimeout(() => { if (this.round === round && this.phase === 'seek') this.all({ t: 'prog', done: this.done, need: this.need, st }); }, ALARM_MS);
+    setTimeout(() => { if (this.round === round && this.phase === 'seek') this.all({ t: 'prog', done: this.done, need: this.need, st, x, z }); }, ALARM_MS);
   }
 
+  sendMis(p) { if (p.ws) this.send(p.ws, { t: 'mis', stage: p.stage, kind: this.kindOf(p), target: p.target, bot: p.bot, step: p.step, carry: p.carry }); }
   assign(p) {
-    const pool = POOLS[Math.min(this.ver, 3)][this.kindOf(p)];
+    const k = this.kindOf(p), spies = [...this.players.values()].filter(q => q !== p && q.role === 'spy');
+    p.bot = -1; p.step = 0; p.target2 = -1; p.mAt = Date.now();
+    if (k === 4) {                                 // 살아 있고 다른 스파이가 안 맡은 작업 로봇
+      const live = []; for (let b = 0; b < this.nbot; b++) if (!this.dead.has(b) && !spies.some(q => q.bot === b)) live.push(b);
+      p.bot = live.length ? live[rnd(live.length)] : -1; p.target = -1;
+      return this.sendMis(p);
+    }
+    if (k === 5) {                                 // 서로 다른 장소에서 한 자리씩
+      const taken = new Set(spies.map(q => q.target)), gs = POOL5.map(g => ({ g, k: Math.random() })).sort((a, b) => a.k - b.k).map(o => o.g);
+      const one = g => { let f = g.filter(s => !taken.has(s) && s !== p.target); if (!f.length) f = g; return f[rnd(f.length)]; };
+      p.target = one(gs[0]); p.target2 = one(gs[1]);
+      return this.sendMis(p);
+    }
+    const pool = POOLS[Math.min(this.ver, 3)][k];
     if (!pool) p.target = -1;
     else {
       const taken = new Set([...this.players.values()].filter(q => q !== p && q.role === 'spy').map(q => q.target));
@@ -201,7 +229,7 @@ export class RobotRoom {
       const g = groups[rnd(groups.length)]; let free = g.filter(ok); if (!free.length) free = g;
       p.target = free[rnd(free.length)];
     }
-    if (p.ws) this.send(p.ws, { t: 'mis', stage: p.stage, kind: this.kindOf(p), target: p.target });
+    this.sendMis(p);
   }
 
   shot(me, m) {
@@ -226,6 +254,7 @@ export class RobotRoom {
         this.dead.add(b); me.miss++;
         o.k = 'n'; o.bot = b; o.miss = me.miss;
         this.input({ y: 'k', b });
+        for (const q of this.players.values()) if (q.role === 'spy' && !q.out && q.bot === b) this.assign(q);   // 따라붙던 로봇이 쓰러지면 다른 로봇으로
       }
     }
     this.all(o);
@@ -257,7 +286,7 @@ export class RobotRoom {
     this.sendFull();
     if (this.phase !== 'lobby') {
       this.send(ws, { t: 'ins', list: this.inputs });
-      if (p.role === 'spy') this.send(ws, { t: 'mis', stage: p.stage, kind: this.kindOf(p), target: p.target, carry: p.carry });
+      if (p.role === 'spy') this.sendMis(p);
     }
     this.loop();
   }
@@ -283,7 +312,7 @@ export class RobotRoom {
     const order = list.map(p => ({ p, k: (p.pick ? 0 : 1000) + p.gTurns + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
     const spawns = [...Array(12).keys()].sort(() => Math.random() - 0.5);
     let code = 100, gi = 0;
-    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stunUsed = false; p.stunUntil = 0; p.stage = 0; p.kind = -1; p.bag = null; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
+    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stunUsed = false; p.stunUntil = 0; p.stage = 0; p.kind = -1; p.bag = null; p.bot = -1; p.step = 0; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
     order.forEach((p, i) => {
       p.role = i < nGuard ? 'guard' : 'spy'; p.wasSpy = p.role === 'spy';
       p.code = code++; p.look = rnd(6); p.head = rnd(3);
