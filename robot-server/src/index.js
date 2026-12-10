@@ -33,7 +33,7 @@ const FRZ_TICKS = 90;        // 전체 정지 3초
 const FRZ_USES = 2;          // 경비 한 명이 한 판에 쓸 수 있는 횟수
 const DECOY_MS = 5000;       // 잡힌 뒤 훼방꾼으로 다시 나오기까지
 // 훼방꾼이 다시 나오는 자리. robot/index.html 의 ROAM 과 같아야 해요.
-const ROAM = [[-20,-6],[-14,10],[0,-4],[8,8],[14.5,-2],[-4,13],[21,-8],[-22,17],[12,16],[-19,-15],[22,-15],[4,-6]];         // 미션 자리에서 버텨야 하는 시간
+const ROAM = [[-20,-6],[-14,10],[0,-4],[8,8],[14.5,-2],[-4,13],[21,-8],[-20,17],[12,16],[-19,-15],[22,-15],[4,-6]];         // 미션 자리에서 버텨야 하는 시간
 // 작업 자리의 동작. robot/index.html 의 ST 와 순서가 같아야 해요.
 const ACTS = ['wrench', 'panel', 'wrench', 'panel', 'drop', 'drop', 'drop', 'drop', 'drop',
   'charge', 'charge', 'charge', 'charge', 'charge', 'charge',
@@ -43,9 +43,12 @@ const ACTS = ['wrench', 'panel', 'wrench', 'panel', 'drop', 'drop', 'drop', 'dro
   'panel', 'scan', 'panel', 'scan', 'wrench', 'panel'];       // 35~: 서버실 3, 보관실 3 (맵 2판)
 // 미션은 이야기 순서로 이어져요: 내부망 접속 → 설계도 내려받기 → 바꿔치기·설비 망치기 → 시제품 반출
 // 맵 1판(방 없음)과 2판(제어실·서버실·보관실). 방을 만든 사람의 화면 판을 따라가요.
+// 판마다 단계별 자리. 단계 안의 [ ] 는 장소 묶음: 장소를 먼저 고르게 뽑고 그 안에서 자리를 뽑아요.
+// 1판 방 없음 · 2판 제어실·서버실·보관실 · 3판 충전실까지 막힘. 방을 만든 사람의 화면 판을 따라가요.
 const POOLS = {
-  1: [[9, 10, 11, 12, 13, 14], [22, 23, 24, 25, 26], [0, 1, 2, 3, 27, 28, 30, 31, 32, 34], null],
-  2: [[9, 10, 11, 12, 13, 14, 32, 35, 36, 37], [22, 23, 24, 25, 26], [0, 1, 2, 3, 27, 28, 30, 31, 34, 33, 38, 39, 40], null] };
+  1: [[[9, 10, 11, 12, 13, 14]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3, 27, 28, 30, 31, 32, 34]], null],
+  2: [[[9, 10, 11, 12, 13, 14, 32, 35, 36, 37]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3, 27, 28, 30, 31, 34, 33, 38, 39, 40]], null],
+  3: [[[9, 10, 11, 12, 13, 14], [32, 35, 36, 37]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3], [27, 28, 30, 31, 34], [33, 38, 39, 40]], null] };
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
@@ -170,7 +173,9 @@ export class RobotRoom {
     if (!pool) p.target = -1;
     else {
       const taken = new Set([...this.players.values()].filter(q => q !== p && q.role === 'spy').map(q => q.target));
-      let free = pool.filter(s => !taken.has(s) && s !== p.target); if (!free.length) free = pool;
+      const ok = s => !taken.has(s) && s !== p.target;
+      let groups = pool.filter(g => g.some(ok)); if (!groups.length) groups = pool;      // 장소부터 고르게 뽑음
+      const g = groups[rnd(groups.length)]; let free = g.filter(ok); if (!free.length) free = g;
       p.target = free[rnd(free.length)];
     }
     if (p.ws) this.send(p.ws, { t: 'mis', stage: p.stage, target: p.target });
@@ -213,7 +218,7 @@ export class RobotRoom {
       if (m.create && live.length) return this.reject(ws, 'taken');
       if (!m.create && !live.length) return this.reject(ws, 'none');
       if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
-      const ver = m.v === 2 ? 2 : 1;
+      const ver = POOLS[m.v] ? m.v : 1;
       if (!live.length) this.ver = ver; else if (ver !== this.ver) return this.reject(ws, 'ver');
       let name = clean(m.name) || '친구';
       const names = new Set(live.map(q => q.name));
