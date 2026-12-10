@@ -48,6 +48,7 @@
   #toast.on{opacity:1}
   #cross{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2.5px solid #ff6a5e;border-radius:50%;z-index:35;pointer-events:none;transition:transform .15s,opacity .15s}
   #cross::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}
+  #aimTip{position:fixed;left:50%;top:50%;transform:translate(-50%,34px);z-index:35;pointer-events:none;font-size:17px;color:#fff;text-shadow:0 2px 4px #000c;white-space:nowrap}
   #cross.wait{transform:scale(1.8);opacity:.35}
   #blind{position:fixed;inset:0;z-index:45;background:#141a24;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
   #blind .t1{font-size:24px;color:#ffb1aa} #blind .t2{font-family:Fredoka,sans-serif;font-weight:700;font-size:92px;line-height:1} #blind .t3{font-size:19px;color:#9fb0cc}
@@ -128,6 +129,7 @@
 <div id="mis" class="hidden"><span id="misTxt"></span><div class="hold"><i id="holdBar"></i></div></div>
 <div id="toast"></div>
 <div id="cross" class="hidden"></div>
+<div id="aimTip" class="hidden">화면을 누르면 조준</div>
 <div id="blind" class="hidden"><div class="t1">경비 로봇</div><div class="t2" id="blindNum">0</div><div class="t3">스파이가 숨어들고 있습니다</div></div>
 
 <div id="lobby" class="hidden">
@@ -896,11 +898,21 @@ addEventListener('keydown', e => { if (e.repeat || typing()) return; keys[e.code
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = Math.PI, camPitch = 0.62, camDist = 8.5, drag = null;
+// 경비(컴퓨터): 화면을 누르면 마우스가 조준점에 묶여, 마우스를 움직이면 시점이 돌고 누르면 조준점으로 쏨 (Esc 로 풀림)
+const aimMode = () => !TOUCH && S.role === 'guard' && S.mode === 'play' && !!canvas.requestPointerLock;
+const locked = () => document.pointerLockElement === canvas;
+const pitchLim = v => Math.min(1.25, Math.max(S.role === 'guard' ? 0.02 : 0.25, v));
+canvas.addEventListener('pointerdown', e => {
+  if (!aimMode()) return;
+  e.stopImmediatePropagation();
+  if (!locked()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+  else if (e.button === 0) workTap = true;
+});
+addEventListener('mousemove', e => { if (!locked()) return; camYaw -= e.movementX * 0.0026; camPitch = pitchLim(camPitch + e.movementY * 0.002); });
 canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; camYaw -= (e.clientX - drag.x) * 0.006; camPitch = Math.min(1.25, Math.max(S.role === 'guard' ? 0.02 : 0.25, camPitch + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; });
+canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; camYaw -= (e.clientX - drag.x) * 0.006; camPitch = pitchLim(camPitch + (e.clientY - drag.y) * 0.004); drag.x = e.clientX; drag.y = e.clientY; });
 const endDrag = e => {
   if (!drag || drag.id !== e.pointerId) return;
-  if (!TOUCH && S.role === 'guard' && S.mode === 'play' && performance.now() - drag.t < 300 && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) workTap = true;   // 짧게 누르면 쏘기
   drag = null;
 };
 canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
@@ -927,6 +939,7 @@ function showControls() {
   $('keyWork').lastChild.textContent = guard ? '쏘기' : '작업';
   $('workBtn').firstChild.src = guard ? 'icon-fire.png' : 'icon-work.png';
   $('cross').classList.toggle('hidden', !guard);
+  if (!aimMode() && locked()) document.exitPointerLock();
   const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = guard && my ? Math.max(0, 2 - (my.frz || 0)) : 0;
   $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
   $('keyStop').classList.toggle('hidden', !guard); $('keyStopNum').textContent = left;
@@ -1289,6 +1302,7 @@ function frame(now) {
   }
   for (const c of corpses) poseRobot(c, 'dead', false, 0, t, dt);
   playSteps(); playWork(dt);
+  { const am = aimMode(), lk = locked(); if (!am && lk) document.exitPointerLock(); $('aimTip').classList.toggle('hidden', !am || lk); }
   if (meModel.root.visible) {
     updateMe(dt, t);
     if (me.st >= 0 && me.act === 'charge') { const pi = PADS.indexOf(ST[me.st].z); if (pi >= 0) padRings[pi].on = 1; }
