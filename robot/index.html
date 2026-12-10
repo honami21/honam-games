@@ -874,6 +874,7 @@ function makeRobot(look, headType, guard) {
   if (headType === 0) { add(head, G.head0, paint, 0, 0.17, 0); add(head, G.visor, mVisor, 0, 0.19, 0.185); for (const x of [-0.09, 0.09]) add(head, G.eye, r.eyeMat, x, 0.19, 0.218, false); }
   else if (headType === 1) { add(head, G.head1, paint, 0, 0.15, 0); add(head, G.dome, paint, 0, 0.3, 0); add(head, G.visor, mVisor, 0, 0.17, 0.215); for (const x of [-0.09, 0.09]) add(head, G.eye, r.eyeMat, x, 0.17, 0.248, false); }
   else { add(head, G.head2, paint, 0, 0.13, 0); add(head, G.visor, mVisor, 0, 0.14, 0.165).scale.x = 1.2; for (const x of [-0.12, 0.12]) add(head, G.eye, r.eyeMat, x, 0.14, 0.198, false); }
+  r.top = 0.88 + 0.67 + (headType === 1 ? 0.53 : headType === 2 ? 0.26 : 0.34) + 0.03;     // 총알 판정 높이: 머리 꼭대기까지 (둥근 머리는 더 높음)
   const hw = headType === 2 ? 0.29 : headType === 1 ? 0.24 : 0.24, hh = headType === 1 ? 0.42 : headType === 2 ? 0.26 : 0.34;
   for (const s of [-1, 1]) { const e = add(head, G.ear, mJoint, s * hw, headType === 2 ? 0.13 : 0.17, 0); e.rotation.z = Math.PI / 2; }
   add(head, G.ant, mJoint, 0.12, hh + 0.1, -0.05, false); add(head, G.tip, r.eyeMat, 0.12, hh + 0.2, -0.05, false);
@@ -1241,8 +1242,8 @@ function fire() {
     if (A < 1e-9 || D < 0) return -1; const t = (-B - Math.sqrt(D)) / (2 * A), y = o.y + d.y * t; return (t > tmin && y > 0 && y < h) ? t : -1;
   };
   const P = {};
-  for (let i = 0; i < sim.bots.length; i++) { const b = botPos(i, P); const t = cyl(P.x, P.z, b.state === 'dead' ? 1.1 : 1.7); if (t > 0 && t < best) { best = t; hit = b.state === 'dead' ? { k: 'x' } : { k: 'n', bot: i }; } }
-  for (const [id, q] of others) { const t = cyl(q.x, q.z, 1.7); if (t > 0 && t < best) { best = t; hit = q.role !== 'guard' ? { k: 'p', id } : { k: 'x' }; } }
+  for (let i = 0; i < sim.bots.length; i++) { const b = botPos(i, P); const t = cyl(P.x, P.z, b.state === 'dead' ? 1.1 : models[i].top || 2.1); if (t > 0 && t < best) { best = t; hit = b.state === 'dead' ? { k: 'x' } : { k: 'n', bot: i }; } }
+  for (const [id, q] of others) { const t = cyl(q.x, q.z, q.model.top || 2.1); if (t > 0 && t < best) { best = t; hit = q.role !== 'guard' ? { k: 'p', id } : { k: 'x' }; } }
   const tx = o.x + d.x * best, ty = o.y + d.y * best, tz = o.z + d.z * best;
   const ax = tx - me.x, az = tz - me.z, al = Math.hypot(ax, az) || 1; me.dx = ax / al; me.dz = az / al;
   S.cool = 1.8; meModel.aimT = 0.6;
@@ -1536,7 +1537,8 @@ function soloRole(r, quiet) {                      // 혼자 둘러보기: 스�
   meModel.root.visible = true; showControls(); first = true;
   toast(g ? '경비 연습: 화면을 누르면 조준, F·Space 쏘기, Q 전체 정지' : '스파이 연습: 위쪽에서 미션을 고르세요', 3200);
 }
-$('soloBtn').onclick = () => { if (meModel.guard) setMe(me.look || 0, me.head || 0, false); me.x = 0; me.z = -3; me.out = false; me.carry = false; me.st = -1; me.code = 100; setMode('solo'); first = true; };
+$('soloBtn').onclick = () => { if (meModel.guard) setMe(me.look || 0, me.head || 0, false); if (sim.bots.some(b => b.state === 'dead')) newSim((Math.random() * 1e9) | 0, 30);   // 경비 연습에서 쓰러뜨린 로봇은 다시 들어오면 되살림
+  me.x = 0; me.z = -3; me.out = false; me.carry = false; me.st = -1; me.code = 100; setMode('solo'); first = true; };
 $('startBtn').onclick = () => sendNet({ t: 'start' });
 for (const b of $('gRow').querySelectorAll('button')) b.onclick = () => sendNet({ t: 'gN', n: +b.dataset.n });
 
@@ -1656,7 +1658,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 setMode('menu');
 setTimeout(() => $('fade').classList.add('off'), 350);
-if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, get meModel() { return meModel; }, me, S, ST, OBS, DBG, camera, others, get yaw() { return camYaw; }, scene, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
+if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, get models() { return models; }, get meModel() { return meModel; }, me, S, ST, OBS, DBG, camera, others, get yaw() { return camYaw; }, scene, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
