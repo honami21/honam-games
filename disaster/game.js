@@ -57,16 +57,17 @@ const terr = (x, z) => gridAt(HG, x, z);
 const warnSec = lv => lv < 2 ? 6 : lv < 4 ? 4 : 3;              // 서버(disaster-server)와 같아야 해요
 const disSec = lv => 60 + Math.min(30, lv * 6);
 const HELI_SEC = 15;                                            // 끝나기 이만큼 전에 구조 헬기가 옴 (서버와 같아야 해요)
-const NAME = { flood: '홍수', quake: '지진', rock: '낙석' };
-const CLUE = { flood: '바닷물이 멀리 빠져나갑니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다' };
+const NAME = { flood: '홍수', quake: '지진', rock: '낙석', bolt: '번개', hole: '싱크홀', lava: '화산', twist: '회오리', wind: '강풍', wave: '해일' };
+const CLUE = { lava: '산꼭대기에서 연기가 피어오릅니다', twist: '바람이 빙글빙글 돌기 시작합니다', wind: '나무들이 한쪽으로 크게 휩니다', wave: '바닷물이 멀리 빠져나갑니다', flood: '먹구름이 몰려오고 물이 불어납니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다', bolt: '머리카락이 쭈뼛 곤두섭니다', hole: '땅속에서 물 빠지는 소리가 납니다' };
+const ICONS = new Set(['flood', 'quake', 'rock']);          // 그림 아이콘이 있는 재해
 
 function makeRound(seed, level, force) {
   const r = mulberry(seed);
-  const R = { seed, level, dur: disSec(level), warn: warnSec(level), flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [] };
+  const R = { seed, level, dur: disSec(level), warn: warnSec(level), flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twist: null, wind: null, waves: [] };
   const fl = shuffle([4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
     floors: fl[i], y0: GROUND, top: GROUND + fl[i] * FLOOR, tc: Infinity, arm: Math.floor(r() * 4), col: Math.floor(r() * 6), hut: r() < 0.6, hr: r(), fallen: false, st: 0, pieces: [] }));
-  let kinds = shuffle(['flood', 'quake', 'rock'], r);
+  let kinds = shuffle(['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave'], r);
   const nr = r(), n = level <= 0 ? 1 : level < 3 ? 2 : (nr < 0.5 ? 2 : 3);
   kinds = kinds.slice(0, n);
   const chainRoll = r();
@@ -114,6 +115,48 @@ function makeRound(seed, level, force) {
         }
         if (ok) { R.fis.push(F); i++; }
       }
+    } else if (D.k === 'lava') {
+      // 화산: 산꼭대기에서 용암이 흘러내려 점점 넓어져요. 분화 때 돌도 튀어요.
+      R.lava = { s, full: s + Math.min(e - s - 4, 28 + r() * 10), R: 15 + Math.min(8, level * 1.5) + r() * 4 };
+      const nr = 10 + level * 2;
+      for (let i = 0; i < nr; i++) { const t = s + 1 + r() * (e - s - 2), a = r() * Math.PI * 2, q = 6 + r() * 20, rr = 0.6 + r() * 0.6, ra = r() * Math.PI * 2, sp = r() * 6; R.rocks.push({ t, x: HILL[0] + Math.cos(a) * q, z: HILL[1] + Math.sin(a) * q, r: rr, rx: Math.cos(ra), rz: Math.sin(ra), roll: 2, sp, big: false }); }
+    } else if (D.k === 'twist') {
+      // 회오리: 바다에서 들어와 섬을 가로질렀다가 되돌아가요. 지나가는 건물은 무너져요.
+      const a = r() * Math.PI * 2, off = (r() - 0.5) * 24, dx = Math.cos(a), dz = Math.sin(a);
+      const T = { s: s + 2, e: e - 2, ax: -dx * 55 - dz * off, az: -dz * 55 + dx * off, bx: dx * 55 + dz * off * 0.5, bz: dz * 55 - dx * off * 0.5, px: -dz, pz: dx, wob: 6 + r() * 6, ph: r() * 6, back: level >= 1 || r() < 0.5 };
+      R.twist = T;
+      for (let tt = T.s; tt < T.e; tt += 0.4) { const p = twistPos(T, tt); for (const b of live) if (p.x > b.x0 - 2.5 && p.x < b.x1 + 2.5 && p.z > b.z0 - 2.5 && p.z < b.z1 + 2.5) collapse(b, tt + 0.5); }
+    } else if (D.k === 'wind') {
+      // 강풍: 몇 초씩 방향을 바꿔 가며 불어요. 높은 곳일수록 세게 밀려요.
+      R.wind = { s, e, g: [] };
+      let t = s + 2, ang = r() * Math.PI * 2;
+      while (t < e - 2) { const dur = 3 + r() * 3; ang += (r() - 0.5) * 2.6; R.wind.g.push({ t, dur, dx: Math.cos(ang), dz: Math.sin(ang), p: 4 + r() * 3 + Math.min(3, level * 0.6) }); t += dur + 1 + r() * 2.5; }
+    } else if (D.k === 'wave') {
+      // 해일: 바다 쪽에서 큰 파도가 밀려와 섬을 지나가요. 방향이 매번 달라요.
+      const nw = 2 + (level >= 2 ? 1 : 0); let ang = r() * Math.PI * 2;
+      for (let i = 0; i < nw; i++) { const t = s + 1 + (e - s - 26) * (i + r() * 0.6) / nw, H = 4.5 + r() * 2.5 + Math.min(2, level * 0.4), sp = 8 + r() * 2; R.waves.push({ t, dx: Math.cos(ang), dz: Math.sin(ang), H, sp }); ang += Math.PI * (0.5 + r()); }
+    } else if (D.k === 'bolt') {
+      // 번개: 높은 옥상과 산꼭대기를 자주 노려요. 떨어지기 1.4초 전에 바닥에 빛이 모여요.
+      R.bolt = { s, e };
+      const cnt = Math.floor((e - s - 3) * (0.9 + 0.2 * level));
+      for (let i = 0; i < cnt; i++) {
+        const t = s + 3 + (e - s - 4) * (i + r()) / cnt, m = r(), a = r() * Math.PI * 2, q = r(), sd = Math.floor(r() * 1e6);
+        let x, z;
+        if (m < 0.5 && tall.length) { const b = tall[Math.floor(q * q * tall.length)]; x = lerp(b.x0 + 0.6, b.x1 - 0.6, r()); z = lerp(b.z0 + 0.6, b.z1 - 0.6, r()); }
+        else if (m < 0.72) { x = HILL[0] + Math.cos(a) * q * 5; z = HILL[1] + Math.sin(a) * q * 5; }
+        else { x = Math.cos(a) * Math.sqrt(q) * 34; z = Math.sin(a) * Math.sqrt(q) * 34; }
+        R.bolts.push({ t, x, z, sd });
+      }
+    } else if (D.k === 'hole') {
+      // 싱크홀: 빈 땅이 흙빛으로 변해 3초 흔들리다가 깊게 꺼져요.
+      const nh = 4 + Math.min(4, level);
+      for (let i = 0, tries = 0; i < nh && tries < 300; tries++) {
+        const a = r() * Math.PI * 2, q = 5 + r() * 29, rad = 3 + r() * 2.5, f = r(), x = Math.cos(a) * q, z = Math.sin(a) * q, h = baseH(x, z);
+        if (h < 0.8 || h > 9) continue;
+        if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + rad + 0.6 && Math.abs(z - L[1]) < L[3] / 2 + RING + rad + 0.6)) continue;
+        if (R.holes.some(H => Math.hypot(H.x - x, H.z - z) < H.rad + rad + 2)) continue;
+        R.holes.push({ t0: s + 3 + (e - s - 10) * (i + f) / nh, x, z, rad }); i++;
+      }
     } else if (D.k === 'rock') {
       R.rock = { s, e };
       const cnt = Math.floor((e - s - 3) * (4.5 + 0.6 * level));
@@ -148,7 +191,7 @@ function makeRound(seed, level, force) {
   {
     const H = R.flood ? R.flood.H : -9;
     const cand = live.filter(b => b.tc === Infinity && b.top > H + 0.6).map(b => { const d = b.hr < 0.5 ? 1 : -1; return { x: b.cx + d * (b.x1 - b.x0) * 0.2, z: b.cz - d * (b.z1 - b.z0) * 0.2 }; });
-    if (baseH(HILL[0], HILL[1]) > H + 0.6) cand.push({ x: HILL[0], z: HILL[1] });
+    if (!R.lava && baseH(HILL[0], HILL[1]) > H + 0.6) cand.push({ x: HILL[0], z: HILL[1] });
     if (!cand.length) { const b = live.slice().sort((a, c) => c.top - a.top)[0]; cand.push({ x: b.cx, z: b.cz }); }
     const c = cand[Math.floor(r() * cand.length)];
     R.heli = { s: R.dur - HELI_SEC, x: c.x, z: c.z };
@@ -163,6 +206,9 @@ function makeRound(seed, level, force) {
   }
   R.rocks.sort((a, b) => a.t - b.t);
   for (const k of R.rocks) R.events.push({ t: k.t, y: 'rock', k });
+  R.bolts.sort((a, b) => a.t - b.t);
+  for (const k of R.bolts) R.events.push({ t: k.t, y: 'bolt', k });
+  for (const H of R.holes) R.events.push({ t: H.t0 + 3, y: 'hole', H });
   for (const b of R.builds) if (b.tc < Infinity) R.events.push({ t: b.tc, y: 'fall', b });
   R.events.sort((a, b) => a.t - b.t);
   // 예고: 처음에는 이름을 알려 주고, 판이 쌓이면 단서만, 더 쌓이면 첫 재해의 단서만 줘요.
@@ -178,9 +224,30 @@ function waterBase(R, td) {
   return f.H;
 }
 function waterAt(R, x, z, td) {
-  const f = R.flood, L = waterBase(R, td); if (!f) return L;
+  const f = R.flood, L = waterBase(R, td) + (R.waves.length ? waveAt(R, x, z, td) : 0); if (!f) return L;
   const u = clamp((td - f.s) / f.rise, 0, 1);
   return L + 1.6 * Math.sin(Math.PI * u) * (f.dx * x + f.dz * z) / 40;
+}
+function twistPos(T, td) {
+  let u = clamp((td - T.s) / (T.e - T.s), 0, 1); if (T.back) u = u < 0.5 ? u * 2 : 2 - u * 2;
+  const w = Math.sin(u * Math.PI * 3 + T.ph) * T.wob;
+  return { x: lerp(T.ax, T.bx, u) + T.px * w, z: lerp(T.az, T.bz, u) + T.pz * w };
+}
+const lavaR = (R, td) => R.lava ? R.lava.R * sm((td - R.lava.s - 2) / (R.lava.full - R.lava.s - 2)) : 0;
+const lavaCov = (R, x, z, lr) => lr > 0 && Math.hypot(x - HILL[0], z - HILL[1]) * (0.75 + 0.5 * vnoise(x * 0.15 + 3, z * 0.15 + 9)) < lr;
+function windAt(R, td) {
+  const W = R.wind; if (!W) return null;
+  for (const g of W.g) { if (td < g.t - 1.2) break; if (td > g.t + g.dur) continue; const k = sm((td - g.t + 1.2) / 1.2) * sm((g.t + g.dur - td) / 0.8); return { dx: g.dx, dz: g.dz, p: g.p * k }; }
+  return null;
+}
+function waveAt(R, x, z, td) {
+  let h = 0;
+  for (const w of R.waves) {
+    const u = td - w.t; if (u < 0 || u > 240 / w.sp) continue;
+    const d = x * w.dx + z * w.dz - (-110 + u * w.sp); if (d > 2.5 || d < -26) continue;
+    h += (d > 0 ? w.H * (1 - d / 2.5) : w.H * (1 + d / 26)) * sm((240 / w.sp - u) / 4);
+  }
+  return h;
 }
 const fisDepth = (F, td) => { const u = td - F.t0; return u <= 0 ? 0 : u < 2 ? Math.min(0.3, u * 0.75) : 0.3 + 6.2 * sm((u - 2) / 1.5); };
 function quakeAmp(R, td) {
@@ -198,7 +265,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOW ? 1.25 : 2));
 renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-const SKY = { calm: new THREE.Color('#9fd3f0'), flood: new THREE.Color('#62788c'), quake: new THREE.Color('#c7b08a'), rock: new THREE.Color('#a89a98') };
+const SKY = { calm: new THREE.Color('#9fd3f0'), flood: new THREE.Color('#62788c'), quake: new THREE.Color('#c7b08a'), rock: new THREE.Color('#a89a98'), bolt: new THREE.Color('#454c63'), hole: new THREE.Color('#b9a98c'), lava: new THREE.Color('#7a3b2e'), twist: new THREE.Color('#6f7368'), wind: new THREE.Color('#a7b4bd'), wave: new THREE.Color('#5b7f95') };
 scene.background = SKY.calm.clone(); scene.fog = new THREE.Fog(scene.background.getHex(), 70, 210);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, 1.15); scene.add(hemi);
@@ -214,6 +281,7 @@ terrGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); terrGeo.se
 const terrMesh = new THREE.Mesh(terrGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 terrMesh.receiveShadow = true; terrMesh.frustumCulled = false; scene.add(terrMesh);
 const C_SAND = [0.89, 0.83, 0.62], C_GRASS = [0.50, 0.71, 0.38], C_GRASS2 = [0.57, 0.76, 0.42], C_STONE = [0.78, 0.76, 0.69], C_ROCK = [0.58, 0.55, 0.52], C_ROCK2 = [0.70, 0.68, 0.65], C_DARK = [0.20, 0.15, 0.13], C_DIRT = [0.50, 0.40, 0.29];
+const C_LAVA = [1, 0.42, 0.13], C_LAVA2 = [0.92, 0.27, 0.1];
 const triIdx = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
 function rebuildTerrain() {
   for (let k = 0; k < GV * GV; k++) HG[k] = baseG[k] - dentG[k] - fisG[k];
@@ -231,6 +299,7 @@ function rebuildTerrain() {
     if (Math.hypot(cx - PLAZA[0], cz - PLAZA[1]) < 8.5 && bs < 1.3) c = C_STONE;
     if (bs > 0.9) for (const L of LOTS) if (Math.abs(cx - L[0]) < L[2] / 2 + RING + 0.9 && Math.abs(cz - L[1]) < L[3] / 2 + RING + 0.9) c = C_STONE;
     if (bs > 5.5 + n * 2 || (hmax - hmin > 1.25 && bs > 2)) c = n > 0.5 ? C_ROCK : C_ROCK2;
+    if (curLava > 0 && bs > 0.6 && lavaCov(RD, cx, cz, curLava)) c = n > 0.5 ? C_LAVA : C_LAVA2;
     const sunk = bs - hs;
     let cr = c[0], cg = c[1], cb = c[2];
     if (sunk > 0.08) { const u = clamp(sunk / 0.8, 0, 1), d = sunk > 1.2 ? C_DARK : C_DIRT; cr = lerp(cr, d[0], u); cg = lerp(cg, d[1], u); cb = lerp(cb, d[2], u); }
@@ -243,7 +312,7 @@ function rebuildTerrain() {
 
 { const bed = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: new THREE.Color(C_SAND[0], C_SAND[1], C_SAND[2]) })); bed.position.y = -3.52; scene.add(bed); }
 // ---- 물 ----
-const WN = 44, WS = 5.5;
+const WN = 64, WS = 3.8;
 const waterGeo = new THREE.PlaneGeometry(WN * WS, WN * WS, WN, WN); waterGeo.rotateX(-Math.PI / 2);
 const waterMat = new THREE.MeshPhongMaterial({ color: 0x3f9fd0, flatShading: true, transparent: true, opacity: 0.8, shininess: 70, specular: 0x9fd8ff });
 const waterMesh = new THREE.Mesh(waterGeo, waterMat); waterMesh.frustumCulled = false; scene.add(waterMesh);
@@ -286,7 +355,7 @@ const partMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), ne
 partMesh.frustumCulled = false; scene.add(partMesh);
 const parts = Array.from({ length: MAXP }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, g: 0 }));
 let partI = 0;
-const PC = { dust: new THREE.Color('#bfb29a'), dirt: new THREE.Color('#7b6650'), water: new THREE.Color('#bfe6f5'), rock: new THREE.Color('#77706b') };
+const PC = { ember: new THREE.Color('#ff7a2a'), leaf: new THREE.Color('#7fae5a'), spark: new THREE.Color('#fff3b0'), dust: new THREE.Color('#bfb29a'), dirt: new THREE.Color('#7b6650'), water: new THREE.Color('#bfe6f5'), rock: new THREE.Color('#77706b') };
 function puff(x, y, z, n, col, spread, up, size, grav) {
   for (let i = 0; i < n; i++) {
     const p = parts[partI]; partMesh.setColorAt(partI, PC[col]); partI = (partI + 1) % MAXP;
@@ -318,7 +387,7 @@ const rainP = Array.from({ length: RAIN_N }, () => [Math.random() * 50 - 25, Mat
 //  판 세우기: 건물 조각을 놓고, 부딪히는 상자 목록을 만들어요.
 // =====================================================================
 let RD = null;            // 지금 판
-let pieces = [], solids = [], evPtr = 0, fisKey = '', lastTd = -999;
+let pieces = [], solids = [], evPtr = 0, fisKey = '', lastTd = -999, lastLava = -1, curLava = 0;
 
 function addPiece(b, x, y, z, sx, sy, sz, col, parent) {
   const r = RD._pr;
@@ -362,7 +431,7 @@ function roofTick(dt, td) {
 function buildRound(R) {
   for (const sp of roofLabs) { scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); } roofLabs.length = 0;
   RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995);
-  pieces = []; evPtr = 0; fisKey = ''; lastTd = -999;
+  pieces = []; evPtr = 0; fisKey = ''; lastTd = -999; lastLava = -1; curLava = 0;
   dentG.fill(0); fisG.fill(0);
   for (const b of R.builds) {
     b.pieces = []; b.fallen = false; b.st = -1; b.steps = [];
@@ -460,8 +529,9 @@ function dent(x, z, rad, depth) {
     const d = Math.hypot(G0 + i * GS - x, G0 + j * GS - z); if (d < rad) dentG[j * GV + i] = Math.min(1.6, dentG[j * GV + i] + depth * sm(1 - d / rad));
   }
 }
+const holeDepth = (H, td) => { const u = td - H.t0; return u <= 0 ? 0 : u < 3 ? 0.14 : 0.3 + 7.2 * sm((u - 3) / 0.8); };
 function updateFissures(td) {
-  let key = ''; for (const F of RD.fis) key += fisDepth(F, td).toFixed(2) + ',';
+  let key = ''; for (const F of RD.fis) key += fisDepth(F, td).toFixed(2) + ','; for (const H of RD.holes) key += holeDepth(H, td).toFixed(2) + ',';
   if (key === fisKey) return false;
   fisKey = key; fisG.fill(0);
   for (const F of RD.fis) {
@@ -472,6 +542,14 @@ function updateFissures(td) {
       const x = G0 + i * GS, z = G0 + j * GS, t = clamp(((x - F.ax) * ex + (z - F.az) * ez) / L2, 0, 1);
       const d = Math.hypot(x - F.ax - ex * t, z - F.az - ez * t), w = F.w * (0.75 + 0.5 * vnoise(i * 0.7 + F.ph, j * 0.7)) * Math.min(1, 0.35 + 3 * Math.min(t, 1 - t) + 0.4);
       const v = D * sm((w - d) / (w * 0.55)), o = j * GV + i; if (v > fisG[o]) fisG[o] = v;
+    }
+  }
+  for (const H of RD.holes) {
+    const D = holeDepth(H, td); if (D <= 0) continue;
+    const i0 = Math.max(0, Math.floor((H.x - H.rad - 2 - G0) / GS)), i1 = Math.min(GN, Math.ceil((H.x + H.rad + 2 - G0) / GS)), j0 = Math.max(0, Math.floor((H.z - H.rad - 2 - G0) / GS)), j1 = Math.min(GN, Math.ceil((H.z + H.rad + 2 - G0) / GS));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const d = Math.hypot(G0 + i * GS - H.x, G0 + j * GS - H.z), w = H.rad * (0.85 + 0.3 * vnoise(i * 0.8 + H.x, j * 0.8));
+      const v = D * sm((w - d) / 1.1 + 0.5), o = j * GV + i; if (v > fisG[o]) fisG[o] = v;
     }
   }
   return true;
@@ -487,6 +565,11 @@ function syncWorld(td) {
     if (ev.y === 'fall') {
       const b = ev.b; if (b.fallen) continue; b.fallen = true; sol = true;
       if (fresh) { onCollapse(b); }
+    } else if (ev.y === 'bolt') {
+      const k = ev.k; k.ty = topAt(k.x, k.z);
+      if (fresh) onBolt(k);
+    } else if (ev.y === 'hole') {
+      if (fresh) onHole(ev.H);
     } else if (ev.y === 'rock') {
       const k = ev.k; if (k.ty === null) k.ty = topAt(k.x, k.z);
       k.ground = k.ty <= terr(k.x, k.z) + 0.05;
@@ -495,7 +578,8 @@ function syncWorld(td) {
     }
   }
   if (sol) rebuildSolids();
-  if (RD.fis.length && updateFissures(td)) dirty = true;
+  if ((RD.fis.length || RD.holes.length) && updateFissures(td)) dirty = true;
+  if (RD.lava) { const lr = Math.round(lavaR(RD, td) * 2) / 2; if (lr !== lastLava) { lastLava = curLava = lr; dirty = true; } }
   if (dirty) { rebuildTerrain(); placeTrees(); }
   for (const b of RD.builds) drawBuild(b, td);
   lastTd = td;
@@ -576,7 +660,7 @@ const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || 
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
-const WHY = { water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물' };
+const WHY = { lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물' };
 
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
@@ -588,6 +672,21 @@ function onCollapse(b) {
   const d = Math.hypot(camera.position.x - b.cx, camera.position.z - b.cz);
   fx.shake = Math.max(fx.shake, clamp(1.4 - d / 45, 0.15, 1.2)); crash(clamp(1.2 - d / 60, 0.15, 1));
   if (me.x > b.x0 - RING - 2 && me.x < b.x1 + RING + 2 && me.z > b.z0 - RING - 2 && me.z < b.z1 + RING + 2 && me.y < b.top - 1.5) hurt(55, 'crush');
+}
+function onBolt(k) {
+  boltFlash = 1;
+  puff(k.x, k.ty, k.z, LOW ? 6 : 12, 'spark', 5, 6, 0.3, 9);
+  const d = Math.hypot(camera.position.x - k.x, camera.position.z - k.z);
+  burst(clamp(1.1 - d / 50, 0.15, 1), 2400, 0.25); setTimeout(() => burst(clamp(0.9 - d / 80, 0.2, 0.8), 110, 2.4), Math.min(1500, d * 12));
+  fx.shake = Math.max(fx.shake, clamp(0.7 - d / 40, 0, 0.6));
+  const dm = Math.hypot(me.x - k.x, me.z - k.z), wl = waterAt(RD, k.x, k.z, tdNow());
+  if (dm < 2.6 && Math.abs(me.y - k.ty) < 3) hurt(80, 'bolt');
+  else if (wl > k.ty + 0.2 && dm < 7.5 && waterAt(RD, me.x, me.z, tdNow()) > me.y + 0.3) hurt(45, 'shock');   // 물에 떨어지면 물속 사람이 감전
+}
+function onHole(H) {
+  for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283, q = Math.random() * H.rad; puff(H.x + Math.cos(a) * q, terr(H.x, H.z), H.z + Math.sin(a) * q, LOW ? 5 : 9, 'dirt', 5, 5, 0.45, 6); }
+  const d = Math.hypot(camera.position.x - H.x, camera.position.z - H.z);
+  crash(clamp(1.1 - d / 55, 0.15, 0.9)); fx.shake = Math.max(fx.shake, clamp(1 - d / 40, 0.1, 0.8));
 }
 function onRockHit(k) {
   puff(k.x, k.ty, k.z, k.big ? 22 : (LOW ? 5 : 8), k.ground ? 'dirt' : 'dust', k.big ? 9 : 5, k.big ? 8 : 5, k.big ? 0.6 : 0.32, 12);
@@ -616,6 +715,19 @@ function stepMe(dt, td) {
   me.moving = il > 0.1;
   if (me.moving) { const want = Math.atan2(mx, mz); let d = want - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 14); }
   if (RD.flood && depth > 0.4 && td > RD.flood.s && td < RD.flood.s + RD.flood.rise) { const c = Math.min(1.6, depth * 1.3); mx -= RD.flood.dx * c; mz -= RD.flood.dz * c; }
+  const wd = windAt(RD, td);
+  if (wd && wd.p > 0.05) { const k = wd.p * (0.35 + clamp((me.y - 1) / 8, 0, 0.75)) * (me.on ? 1 : 1.25) * (depth > 0.5 ? 0.4 : 1); mx += wd.dx * k; mz += wd.dz * k; }
+  if (RD.twist && td > RD.twist.s - 1 && td < RD.twist.e + 1) {
+    const p = twistPos(RD.twist, td), dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz) + 0.01;
+    if (d < 11) { const pull = (1 - d / 11) * 6.5; mx += (-dx / d * 0.9 - dz / d * 0.7) * pull; mz += (-dz / d * 0.9 + dx / d * 0.7) * pull; }
+    if (d < 3 && me.y - terr(me.x, me.z) < 7 && !(me.flungT > 0)) { me.flungT = 1.5; me.vy = 18; me.on = false; me.ex += -dz / d * 9 + dx / d * 6; me.ez += dx / d * 9 + dz / d * 6; hurt(12, 'twist'); }
+  }
+  me.flungT = Math.max(0, (me.flungT || 0) - dt);
+  for (const w of RD.waves) {                                       // 파도 앞머리에 휩쓸림
+    const u = td - w.t; if (u < 0 || u > 240 / w.sp) continue;
+    const d = me.x * w.dx + me.z * w.dz - (-110 + u * w.sp);
+    if (d < 1 && d > -7 && waterAt(RD, me.x, me.z, td) > me.y + 0.6) { mx += w.dx * 8; mz += w.dz * 8; if (!w.hitMe) { w.hitMe = true; hurt(20, 'wave'); } }
+  }
   mx += me.ex; mz += me.ez; const dk = Math.exp(-4 * dt); me.ex *= dk; me.ez *= dk;
   let nx = me.x + mx * dt, nz = me.z + mz * dt;
   if (blockedByTerrain(nx, nz)) { if (!blockedByTerrain(nx, me.z)) nz = me.z; else if (!blockedByTerrain(me.x, nz)) nx = me.x; else { nx = me.x; nz = me.z; } }
@@ -628,8 +740,18 @@ function stepMe(dt, td) {
     if (d2 > 1e-8) { const d = Math.sqrt(d2); nx = qx + dx / d * PR; nz = qz + dz / d * PR; }
     else { const a = nx - s.x0, b = s.x1 - nx, c = nz - s.z0, e = s.z1 - nz, m = Math.min(a, b, c, e); if (m === a) nx = s.x0 - PR; else if (m === b) nx = s.x1 + PR; else if (m === c) nz = s.z0 - PR; else nz = s.z1 + PR; }
   }
+  // 사람끼리 부딪힘: 겹치지 않게 서로 밀어냄 (각자 자기 화면에서)
+  if (S.mode !== 'menu') for (const o of others.values()) {
+    if (!o.alive || o.safe || Math.abs(o.y - me.y) > 1.5) continue;
+    const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz);
+    if (d >= 0.78) continue;
+    const ux = d > 1e-4 ? dx / d : Math.cos(me.yaw), uz = d > 1e-4 ? dz / d : Math.sin(me.yaw);
+    nx = o.x + ux * 0.78; nz = o.z + uz * 0.78;
+    if (blockedByTerrain(nx, nz)) { nx = me.x; nz = me.z; }
+  }
   me.x = nx; me.z = nz;
   let g = terr(nx, nz);
+  for (const o of others.values()) if (o.alive && !o.safe && Math.hypot(nx - o.x, nz - o.z) < 0.5 && o.y + 1.75 <= me.y + STEP_UP + 0.01 && o.y + 1.75 > g) g = o.y + 1.75;   // 다른 사람 머리 위에 올라설 수 있음
   for (const s of solids) if (nx > s.x0 - 0.22 && nx < s.x1 + 0.22 && nz > s.z0 - 0.22 && nz < s.z1 + 0.22 && s.y1 <= me.y + STEP_UP + 0.01 && s.y1 > g) g = s.y1;
   const was = me.on;
   if (jumpQ && me.on && depth < 1.1) { me.vy = 8; me.on = false; blip(300, 520, 0.09, 0.05); }
@@ -649,7 +771,8 @@ function stepMe(dt, td) {
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
   if (wl2 > me.y + 1.45) { me.air -= dt / 3.5; if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
-  if (gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2.8) hurt(999, 'crack');
+  if (RD.lava && me.y - terr(me.x, me.z) < 0.35 && lavaCov(RD, me.x, me.z, lavaR(RD, td))) hurt(75 * dt, 'lava');
+  if (gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2.8) hurt(999, RD.holes.some(H => Math.hypot(me.x - H.x, me.z - H.z) < H.rad + 1) ? 'hole' : 'crack');
   for (const k of RD.rocks) {
     const u = td - k.t; if (u < 0) break; if (u > 1.4 || k.hit || !k.ground || k.big) continue;
     const e = 1 - (1 - u / 1.4) ** 2, rx = k.x + k.rx * k.roll * e, rz = k.z + k.rz * k.roll * e;
@@ -663,12 +786,12 @@ function doPush() {
   if (!act || pushCd > 0) return;
   pushCd = 1.0; me.pushT = 0.35; blip(240, 120, 0.12, 0.06, 'triangle');
   const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
-  let best = null, bd = 2.1;
+  let best = null, bd = 2.5;
   for (const [id, o] of others) {
     if (!o.alive || o.safe) continue;
     const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz);
     if (d > bd || Math.abs(o.y - me.y) > 1.3) continue;
-    if (d > 0.9 && (dx * fx + dz * fz) / d < 0.3) continue;                      // 앞쪽에 있는 사람만
+    if (d > 1.1 && (dx * fx + dz * fz) / d < 0.1) continue;                      // 앞쪽에 있는 사람만
     best = id; bd = d;
   }
   if (!best) return;
@@ -688,10 +811,71 @@ function drawWater(td, t) {
   const u = fl ? clamp((td - fl.s) / fl.rise, 0, 1) : 0, tilt = fl ? 1.6 * Math.sin(Math.PI * u) / 40 : 0, amp = 0.16 + (fl && td > fl.s ? 0.2 * Math.sin(Math.PI * u) + 0.05 : 0);
   for (let i = 0; i < a.length; i += 3) {
     const x = a[i], z = a[i + 2];
-    a[i + 1] = base + (fl ? tilt * (fl.dx * x + fl.dz * z) : 0) + Math.sin(x * 0.21 + t * 1.3) * amp + Math.cos(z * 0.17 + t * 1.1 + x * 0.05) * amp;
+    a[i + 1] = base + (fl ? tilt * (fl.dx * x + fl.dz * z) : 0) + (RD.waves.length ? waveAt(RD, x, z, td) : 0) + Math.sin(x * 0.21 + t * 1.3) * amp + Math.cos(z * 0.17 + t * 1.1 + x * 0.05) * amp;
   }
   P.needsUpdate = true;
   waterMat.color.lerpColors(W_CALM, W_FLOOD, fl ? sm((td - fl.s) / 6) : 0);
+}
+// ---- 번개 ----
+let boltFlash = 0;
+const boltMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff6cf }), 40);
+const warnMesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.75, 1.15, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }), 12);
+for (const o of [boltMesh, warnMesh]) { o.frustumCulled = false; o.count = 0; o.renderOrder = 3; scene.add(o); }
+const UPV = new THREE.Vector3(0, 1, 0), PA = new THREE.Vector3(), PB = new THREE.Vector3();
+function drawBolts(td, t) {
+  let nb = 0, nw = 0;
+  for (const k of RD.bolts) {
+    const u = td - k.t; if (u < -1.4) break; if (u > 0.3) continue;
+    const y = u >= 0 && k.ty != null ? k.ty : topAt(k.x, k.z);
+    if (u < 0) {
+      if (nw < 12) { const s = 0.7 + (1 + u / 1.4) * 1.6 + 0.15 * Math.sin(t * 40); warnMesh.setMatrixAt(nw++, M.compose(V.set(k.x, y + 0.1, k.z), Q.identity(), V2.set(s, 1, s))); }
+      continue;
+    }
+    const rr = mulberry(k.sd + Math.floor(u * 20)), w = 0.32 * (1 - u / 0.3) + 0.06;
+    PA.set(k.x + (rr() - 0.5) * 8, y + 44, k.z + (rr() - 0.5) * 8);
+    for (let i = 1; i <= 10 && nb < 40; i++) {
+      const f = i / 10, j = i < 10 ? 2.2 : 0;
+      PB.set(lerp(PA.x, k.x, 1 / (11 - i)) + (rr() - 0.5) * j, lerp(PA.y, y, 1 / (11 - i)), lerp(PA.z, k.z, 1 / (11 - i)) + (rr() - 0.5) * j);
+      V.subVectors(PB, PA); const len = V.length(); Q.setFromUnitVectors(UPV, V.normalize());
+      boltMesh.setMatrixAt(nb++, M.compose(V2.addVectors(PA, PB).multiplyScalar(0.5), Q, PA.set(w, len, w)));
+      PA.copy(PB);
+    }
+  }
+  boltMesh.count = nb; warnMesh.count = nw; boltMesh.instanceMatrix.needsUpdate = true; warnMesh.instanceMatrix.needsUpdate = true;
+}
+// ---- 회오리 ----
+const twist = new THREE.Group(), twistRings = [];
+{ const mat = new THREE.MeshLambertMaterial({ color: 0x8b887e, transparent: true, opacity: 0.72, flatShading: true, side: THREE.DoubleSide, depthWrite: false });
+  for (let i = 0; i < 10; i++) { const r0 = 1.4 + i * 0.95, r1 = 1.4 + (i + 1) * 0.95; const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 3.2, 7, 1, true), mat); m.position.y = 1.6 + i * 3.1; twist.add(m); twistRings.push(m); }
+  twist.visible = false; scene.add(twist); }
+function drawTwist(td, dt) {
+  const T = RD.twist, on = S.mode === 'play' && T && td > T.s - 2 && td < T.e + 1.5;
+  twist.visible = !!on; if (!on) return;
+  const p = twistPos(T, td), k = sm((td - T.s + 2) / 2) * sm((T.e + 1.5 - td) / 1.5);
+  twist.position.set(p.x, Math.max(terr(p.x, p.z), waterAt(RD, p.x, p.z, td)) - 0.5, p.z); twist.scale.set(k, k, k);
+  twistRings.forEach((m, i) => { m.rotation.y += dt * (5 - i * 0.25); m.position.x = Math.sin(td * 1.3 + i * 0.5) * i * 0.18; m.position.z = Math.cos(td * 1.1 + i * 0.4) * i * 0.18; });
+  if (Math.random() < dt * 12) puff(p.x, twist.position.y + 0.5, p.z, 2, 'dirt', 6, 7, 0.3, 1);
+}
+// ---- 바람 줄기 ----
+const WIND_N = LOW ? 50 : 100, windPos = new Float32Array(WIND_N * 6), windP = Array.from({ length: WIND_N }, () => [Math.random() * 60 - 30, Math.random() * 14, Math.random() * 60 - 30]);
+const windGeo = new THREE.BufferGeometry(); windGeo.setAttribute('position', new THREE.BufferAttribute(windPos, 3));
+const windLines = new THREE.LineSegments(windGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); windLines.frustumCulled = false; windLines.visible = false; scene.add(windLines);
+function drawWind(td, dt) {
+  const wd = S.mode === 'play' ? windAt(RD, td) : null, on = wd && wd.p > 0.4;
+  windLines.visible = !!on; const tag = $('windTag');
+  if (!on) { tag.classList.add('hidden'); return; }
+  const sp = wd.p * 5, cx = camT.x, cy = camT.y, cz = camT.z;
+  for (let i = 0; i < WIND_N; i++) {
+    const p = windP[i]; p[0] += wd.dx * sp * dt; p[2] += wd.dz * sp * dt;
+    if (Math.abs(p[0]) > 30 || Math.abs(p[2]) > 30) { p[0] = -wd.dx * 28 + (Math.random() - 0.5) * 50 * Math.abs(wd.dz); p[2] = -wd.dz * 28 + (Math.random() - 0.5) * 50 * Math.abs(wd.dx); p[1] = Math.random() * 14; }
+    const o = i * 6, L = 1.2 + wd.p * 0.25;
+    windPos[o] = cx + p[0]; windPos[o + 1] = cy - 4 + p[1]; windPos[o + 2] = cz + p[2]; windPos[o + 3] = cx + p[0] + wd.dx * L; windPos[o + 4] = cy - 4 + p[1]; windPos[o + 5] = cz + p[2] + wd.dz * L;
+  }
+  windGeo.attributes.position.needsUpdate = true;
+  if (Math.random() < dt * 6) puff(camT.x - wd.dx * 10 + (Math.random() - 0.5) * 16, camT.y + Math.random() * 3, camT.z - wd.dz * 10 + (Math.random() - 0.5) * 16, 1, 'leaf', 0.5, 1, 0.18, 0.5);
+  // 화면 위 화살표: 바람이 부는 쪽
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+  tag.classList.remove('hidden'); $('windArrow').style.transform = 'rotate(' + Math.atan2(wd.dx * rx + wd.dz * rz, wd.dx * fx + wd.dz * fz) + 'rad)';
 }
 function drawRocks(td) {
   let n = 0, m = 0; const FLY = RD.level >= 4 ? 1.8 : 2.3;
@@ -716,10 +900,11 @@ const skyNow = new THREE.Color(), skyT = new THREE.Color();
 let mood = 0;
 function drawSky(td, dt) {
   skyT.copy(SKY.calm); let w = 0, dim = 0, wet = false;
-  for (const D of RD.dis) { const a = sm((td - D.s + 3) / 5); if (a > 0) { skyT.lerp(SKY[D.k], a * (w ? 0.5 : 1)); w++; dim = Math.max(dim, a); if (D.k === 'flood') wet = a > 0.5; } }
+  for (const D of RD.dis) { const a = sm((td - D.s + 3) / 5); if (a > 0) { skyT.lerp(SKY[D.k], a * (w ? 0.5 : 1)); w++; dim = Math.max(dim, a); if (D.k === 'flood' || D.k === 'bolt' || D.k === 'twist') wet = wet || a > 0.5; } }
   scene.background.lerp(skyT, Math.min(1, dt * 1.5)); scene.fog.color.copy(scene.background);
   mood = lerp(mood, dim, Math.min(1, dt * 1.5));
-  sun.intensity = 1.9 - mood * 0.8; hemi.intensity = 1.15 - mood * 0.2; scene.fog.near = 70 - mood * 30; scene.fog.far = 210 - mood * 70;
+  boltFlash = Math.max(0, boltFlash - dt * 4);
+  sun.intensity = 1.9 - mood * 0.8 + boltFlash * 1.5; hemi.intensity = 1.15 - mood * 0.2 + boltFlash * 1.2; $('flash').style.opacity = boltFlash * 0.35; scene.fog.near = 70 - mood * 30; scene.fog.far = 210 - mood * 70;
   rain.visible = wet;
   if (wet) {
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
@@ -764,14 +949,14 @@ function drawCamera(dt, td, t) {
 // =====================================================================
 //  소리 (모두 만들어 내는 소리)
 // =====================================================================
-let AC = null, noiseBuf = null, rumbleG = null, waterG = null, sndOn = true;
+let AC = null, noiseBuf = null, rumbleG = null, waterG = null, windG = null, sndOn = true;
 function audioInit() {
   if (AC || !sndOn) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const loop = (type, freq, q) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = AC.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(AC.destination); s.start(); return g; };
-    rumbleG = loop('lowpass', 85, 0.7); waterG = loop('bandpass', 620, 0.5);
+    rumbleG = loop('lowpass', 85, 0.7); waterG = loop('bandpass', 620, 0.5); windG = loop('bandpass', 420, 0.8);
   } catch (e) { AC = null; }
 }
 function burst(vol, freq, dur) {
@@ -789,7 +974,11 @@ function tickSound(td) {
   if (!AC) return; const t = AC.currentTime;
   const q = sndOn ? Math.min(1.2, quakeAmp(RD, td)) * 1.1 : 0, fl = RD.flood;
   let w = 0; if (sndOn && fl && td > fl.s) { const d = waterAt(RD, camT.x, camT.z, td) - (camT.y - 1.5); w = 0.03 + 0.1 * Math.sin(Math.PI * clamp((td - fl.s) / fl.rise, 0, 1)) + (d > -3 ? 0.06 : 0); }
-  rumbleG.gain.setTargetAtTime(q, t, 0.08); waterG.gain.setTargetAtTime(w, t, 0.3);
+  let wv = 0, rq = q; const wd = windAt(RD, td); if (wd) wv = wd.p * 0.018;
+  if (RD.twist && td > RD.twist.s - 2 && td < RD.twist.e + 1) { const p = twistPos(RD.twist, td), d = Math.hypot(p.x - camT.x, p.z - camT.z); wv += clamp(0.3 - d / 120, 0, 0.3); rq += clamp(0.7 - d / 60, 0, 0.6); }
+  for (const g of RD.waves) { const u = td - g.t; if (u > 0 && u < 240 / g.sp) { const d = Math.abs(camT.x * g.dx + camT.z * g.dz - (-110 + u * g.sp)); w += clamp(0.25 - d / 200, 0, 0.25); } }
+  if (!sndOn) wv = 0;
+  rumbleG.gain.setTargetAtTime(rq, t, 0.08); waterG.gain.setTargetAtTime(w, t, 0.3); windG.gain.setTargetAtTime(wv, t, 0.2);
 }
 // 배경음악: 대기·둘러보기는 lobby, 예고부터는 play. 깨비샘 공용 음악은 쓰지 않음.
 const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
@@ -869,7 +1058,7 @@ function onMsg(m) {
       break;
     case 'push': {
       const by = m.by === S.you ? me : others.get(m.by); if (by) by.pushT = 0.35;
-      if (m.id === S.you) { if (!me.safe && (S.mode === 'lobby' || me.alive)) { me.ex += m.dx * 11; me.ez += m.dz * 11; me.vy = Math.max(me.vy, 5); me.on = false; hurtT = Math.max(hurtT, 0.3); thud(0.5, 220); } }
+      if (m.id === S.you) { if (!me.safe && (S.mode === 'lobby' || me.alive)) { me.ex += m.dx * 15; me.ez += m.dz * 15; me.vy = Math.max(me.vy, 6); me.on = false; hurtT = Math.max(hurtT, 0.3); thud(0.5, 220); } }
       else { const o = others.get(m.id); if (o && Math.hypot(o.x - camT.x, o.z - camT.z) < 25) thud(0.25, 260); }
       break;
     }
@@ -915,7 +1104,7 @@ function onRoom(m) {
   if (my.play && !my.alive && me.alive) me.alive = false;
   if (my.safe) me.safe = true;
   syncOthers(m);
-  if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2, RD.level < 2 ? RD.dis.map(d => d.k) : []); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
+  if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2, RD.level < 2 ? RD.dis.map(d => d.k).filter(k => ICONS.has(k)) : []); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
   if (m.phase === 'dis' && prevPhase === 'warn') setTimeout(() => $('fore').classList.remove('on'), 1500);
   if (m.phase === 'end' && prevPhase !== 'end') showResult(m, my);
   showControls(); drawHud();
@@ -1070,6 +1259,8 @@ function frame(tms) {
     if (dustT <= 0) {
       dustT = 0.12;
       for (const b of RD.builds) if (b.st === 1) puff(lerp(b.x0 - 1, b.x1 + 1, Math.random()), b.y0 + Math.random() * (b.top - b.y0), Math.random() < 0.5 ? b.z0 - 0.5 : b.z1 + 0.5, 1, 'dust', 1.5, 1, 0.22, 2);
+      if (RD.lava) { const lr = lavaR(RD, td); if (lr > 1) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, q = lr * (0.3 + Math.random() * 0.6); const x = HILL[0] + Math.cos(a) * q, z = HILL[1] + Math.sin(a) * q; if (lavaCov(RD, x, z, lr)) puff(x, terr(x, z) + 0.2, z, 1, 'ember', 1, 3, 0.2, -0.5); } if (td > RD.lava.s && td < RD.lava.s + 3) puff(HILL[0], baseH(HILL[0], HILL[1]) + 1, HILL[1], 3, 'dust', 4, 9, 0.7, 2); }
+      for (const H of RD.holes) { const u = td - H.t0; if (u > 0 && u < 3.4) { const a = Math.random() * 6.283, q = Math.random() * H.rad; puff(H.x + Math.cos(a) * q, terr(H.x, H.z) + 0.1, H.z + Math.sin(a) * q, 1, 'dirt', 1.5, 2, 0.2, 5); } }
       for (const F of RD.fis) { const u = td - F.t0; if (u > 0 && u < 3.6) { const q = Math.random(); puff(lerp(F.ax, F.bx, q), GROUND, lerp(F.az, F.bz, q), 1, 'dirt', 2, 2.5, 0.22, 5); } }
     }
   }
@@ -1083,9 +1274,9 @@ function frame(tms) {
   if (H && S.mode === 'play' && S.phase === 'dis' && S.heli.left > 0 && me.play && me.alive && !me.safe && td >= H.s && tms - boardT > 900
     && Math.hypot(me.x - H.x, me.z - H.z) < 2.45 && Math.abs(me.y - heliY) < 1.6) { boardT = tms; sendNet({ t: 'board' }); }
   roofTick(dt, td); drawHeli(td, t);
-  drawWater(td, t); drawRocks(td); tickParts(dt); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
+  drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); tickParts(dt); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { S, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli };
+if (LOCAL || QS.has('debug')) window.__dz = { S, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt };

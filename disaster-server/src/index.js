@@ -84,7 +84,7 @@ export class DisasterRoom {
         const tg = this.players.get(String(m.id)), now = Date.now();
         if (!tg || tg === me || tg.safe || now - (me.pushAt || 0) < PUSH_GAP) return;
         if (this.phase !== 'lobby' && !(this.playing() && me.play && me.alive && tg.play && tg.alive)) return;
-        if (Math.hypot(me.x - tg.x, me.z - tg.z) > 3.2 || Math.abs(me.y - tg.y) > 2) return;
+        if (Math.hypot(me.x - tg.x, me.z - tg.z) > 3.6 || Math.abs(me.y - tg.y) > 2) return;
         me.pushAt = now;
         let dx = num(m.dx, 1), dz = num(m.dz, 1); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
         this.all({ t: 'push', by: me.id, id: tg.id, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });

@@ -21,6 +21,7 @@
   #view { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; outline:none; }
   #fade { position:fixed; inset:0; background:#141a24; z-index:90; pointer-events:none; transition:opacity .9s; }
   #fade.off { opacity:0; }
+  #flash { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:#eef4ff; }
   #hurt { position:fixed; inset:0; z-index:34; pointer-events:none; opacity:0; box-shadow:inset 0 0 120px 40px rgba(255,60,40,.75); }
   #under { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:rgba(30,80,120,.5); transition:opacity .2s; }
 
@@ -44,6 +45,8 @@
   #fore .a{font-size:19px;color:var(--acc);letter-spacing:4px;text-shadow:0 2px 6px #000c}
   #fore .ic{display:flex;justify-content:center;gap:14px;margin-top:6px} #fore .ic:empty{display:none} #fore .ic img{width:64px;height:64px;filter:drop-shadow(0 3px 6px #000c)}
   #fore .b{font-size:46px;color:#fff;text-shadow:0 3px 10px #000d;margin-top:2px;word-break:keep-all;line-height:1.15}
+  #windTag{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;width:52px;height:52px;border-radius:50%;background:var(--panel);border:2px solid var(--cyan);display:flex;align-items:center;justify-content:center;pointer-events:none}
+  #windTag svg{width:34px;height:34px;fill:none;stroke:var(--cyan);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
   #toast{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:60;background:var(--panel);border:2px solid #8fa3c4;border-radius:18px;padding:9px 20px;font-size:21px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
   #toast.on{opacity:1}
   #bars{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);z-index:36;width:min(300px,60vw);pointer-events:none}
@@ -100,6 +103,7 @@
 <canvas id="view" tabindex="-1"></canvas>
 <div id="under"></div>
 <div id="hurt"></div>
+<div id="flash"></div>
 
 <div class="topbar">
   <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
@@ -132,6 +136,7 @@
 <div id="hud" class="hidden"><span class="pill" id="phaseTag"></span><span class="pill" id="aliveTag"></span><span class="pill" id="winTag"></span><span class="pill hidden" id="heliTag"></span></div>
 <div id="fore"><div class="a" id="foreA"></div><div class="ic" id="foreIc"></div><div class="b" id="foreB"></div></div>
 <div id="toast"></div>
+<div id="windTag" class="hidden"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>
 <div id="bars" class="hidden"><div class="brow hidden" id="airRow"><img src="icon-air.png" alt=""><div class="bar" id="airBar"><i></i></div></div><div class="brow"><img src="icon-heart.png" alt=""><div class="bar" id="hpBar"><i></i></div></div></div>
 <div id="watch" class="pill hidden"></div>
 
