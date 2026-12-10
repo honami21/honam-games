@@ -54,6 +54,7 @@
   #blind .t1{font-size:24px;color:#ffb1aa} #blind .t2{font-family:Fredoka,sans-serif;font-weight:700;font-size:92px;line-height:1} #blind .t3{font-size:19px;color:#9fb0cc}
   .screen,.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 16px 24px;z-index:20;overflow-y:auto;background:rgba(12,16,24,.5)}
   .modal{z-index:55;background:rgba(12,16,24,.35);pointer-events:none}
+  #setModal{z-index:70;pointer-events:auto;background:rgba(12,16,24,.55)} #setModal .card{max-width:340px} #setModal h2{font-weight:400;font-size:28px;margin:2px 0 14px;color:var(--acc)}
   .card{border-style:solid;border-width:28px 21px 26px 24px;border-image:url(panel-frame.png) 80 60 75 70 fill / 28px 21px 26px 24px stretch;padding:14px 12px 12px;width:100%;max-width:420px;margin:auto}
   .logo{display:block;width:100%;height:auto;aspect-ratio:1200/306;margin:0 auto 16px}
   .title{font-size:40px;font-weight:400;color:var(--acc);margin-bottom:16px;letter-spacing:2px}
@@ -156,6 +157,16 @@
   </div>
 </div>
 
+<div id="setModal" class="modal hidden">
+  <div class="card">
+    <h2>설정</h2>
+    <button class="game-btn btn-primary wide" id="setResume">계속하기</button>
+    <div class="gap"></div>
+    <button class="game-btn wide" id="setLeave">방 나가기</button>
+    <div class="gap"></div>
+    <button class="game-btn wide" id="setHome">쉬는 시간으로</button>
+  </div>
+</div>
 <div id="resultModal" class="modal hidden">
   <div class="card">
     <h2 id="resTitle"></h2>
@@ -164,7 +175,7 @@
   </div>
 </div>
 
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span id="keyWork"><b>Space</b>작업</span><span id="keyStop" class="hidden"><b>Q</b>전체 정지 <i id="keyStopNum"></i></span><span><b>드래그</b>둘러보기</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span id="keyWork"><b>Space</b>작업</span><span id="keyStop" class="hidden"><b>Q</b>전체 정지 <i id="keyStopNum"></i></span><span id="keyLook"><b>드래그</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="runBtn" class="tbtn hidden" type="button" aria-label="달리기"><img src="icon-run.png" alt=""></button>
 <button id="stopBtn" class="tbtn hidden" type="button" aria-label="전체 정지"><img src="icon-stop.png" alt=""><b id="stopNum"></b></button>
@@ -894,11 +905,29 @@ function playWork(dt) {                             // 내가 작업할 때 나�
 // ----- 입력 -----
 const keys = {}; let joyX = 0, joyZ = 0, runHeld = false, workTap = false;
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
-addEventListener('keydown', e => { if (e.repeat || typing()) return; keys[e.code] = true; if (e.code === 'Space' || e.code === 'KeyF') { workTap = true; e.preventDefault(); } if (e.code === 'KeyQ') freeze(); });
+const setOpen = () => !$('setModal').classList.contains('hidden');
+let setAt = 0;
+function openSet() {
+  if (setOpen()) return;
+  for (const k in keys) keys[k] = false; workTap = false;
+  $('setLeave').classList.toggle('hidden', S.mode === 'menu'); $('setLeave').nextElementSibling.classList.toggle('hidden', S.mode === 'menu');
+  $('setLeave').textContent = S.mode === 'solo' ? '처음 화면으로' : '방 나가기';
+  $('setModal').classList.remove('hidden'); setAt = performance.now();
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+function closeSet(relock) {
+  $('setModal').classList.add('hidden');
+  if (relock && aimMode() && !locked()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+}
+document.addEventListener('pointerlockchange', () => { if (!locked() && aimMode() && !setOpen()) openSet(); });   // 조준 중 Esc → 설정 창
+addEventListener('keydown', e => {
+  if (e.code === 'Escape') { if (performance.now() - setAt < 400) return; if (setOpen()) closeSet(true); else if (!typing()) openSet(); return; }
+  if (setOpen()) { if (e.code === 'Space') e.preventDefault(); return; }
+  if (e.repeat || typing()) return; keys[e.code] = true; if (e.code === 'Space' || e.code === 'KeyF') { workTap = true; e.preventDefault(); } if (e.code === 'KeyQ') freeze(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = Math.PI, camPitch = 0.62, camDist = 8.5, drag = null;
-// 경비(컴퓨터): 화면을 누르면 마우스가 조준점에 묶여, 마우스를 움직이면 시점이 돌고 누르면 조준점으로 쏨 (Esc 로 풀림)
+// 경비(컴퓨터): 화면을 누르면 마우스가 조준점에 묶여 마우스로 시점을 돌림. 쏘기는 F·Space 만 (Esc 는 설정 창)
 const aimMode = () => !TOUCH && S.role === 'guard' && S.mode === 'play' && !!canvas.requestPointerLock;
 const locked = () => document.pointerLockElement === canvas;
 const pitchLim = v => Math.min(1.25, Math.max(S.role === 'guard' ? 0.02 : 0.25, v));
@@ -906,7 +935,6 @@ canvas.addEventListener('pointerdown', e => {
   if (!aimMode()) return;
   e.stopImmediatePropagation();
   if (!locked()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
-  else if (e.button === 0) workTap = true;
 });
 addEventListener('mousemove', e => { if (!locked()) return; camYaw -= e.movementX * 0.0026; camPitch = pitchLim(camPitch + e.movementY * 0.002); });
 canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; canvas.setPointerCapture(e.pointerId); });
@@ -936,7 +964,8 @@ function showControls() {
   const guard = S.mode === 'play' && S.role === 'guard';
   for (const id of ['joy', 'runBtn', 'workBtn']) $(id).classList.toggle('hidden', !(TOUCH && play));
   $('keys').classList.toggle('hidden', TOUCH || !play);
-  $('keyWork').lastChild.textContent = guard ? '쏘기' : '작업';
+  $('keyWork').lastChild.textContent = guard ? '쏘기' : '작업'; $('keyWork').firstChild.textContent = guard ? 'Space·F' : 'Space';
+  $('keyLook').firstChild.textContent = guard ? '마우스' : '드래그';
   $('workBtn').firstChild.src = guard ? 'icon-fire.png' : 'icon-work.png';
   $('cross').classList.toggle('hidden', !guard);
   if (!aimMode() && locked()) document.exitPointerLock();
@@ -1221,6 +1250,13 @@ const readName = () => { S.name = $('nameInput').value.trim().slice(0, 8); if (!
 $('createBtn').onclick = () => { if (!readName()) return; S.code = String(1000 + Math.floor(Math.random() * 9000)); S.pid = ''; S.rtt = 1e9; connect(true); };
 $('joinBtn').onclick = () => { if (!readName()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 4자리를 써 주세요'; return; } S.code = c; S.pid = ''; S.rtt = 1e9; connect(false); };
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
+$('setResume').onclick = () => closeSet(true);
+$('setHome').onclick = () => { location.href = '../'; };
+$('setLeave').onclick = () => {
+  closeSet(false);
+  if (ws) { const w = ws; ws = null; try { w.close(1000, 'leave'); } catch (e) {} }
+  clearOthers(); setMode('menu');
+};
 $('soloBtn').onclick = () => { me.x = 0; me.z = -3; me.out = false; me.carry = false; me.st = -1; me.code = 100; setMode('solo'); first = true; };
 $('startBtn').onclick = () => sendNet({ t: 'start' });
 
@@ -1330,7 +1366,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 setMode('menu');
 setTimeout(() => $('fade').classList.add('off'), 350);
-if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, me, S, ST, OBS, DBG, camera, others, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
+if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, get meModel() { return meModel; }, me, S, ST, OBS, DBG, camera, others, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
