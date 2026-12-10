@@ -1,0 +1,15 @@
+# 로봇 공장 대전 서버 (Cloudflare Worker + Durable Objects)
+# GitHub Actions(.github/workflows/robot-server.yml)가 자동으로 올립니다.
+name = "honam-robot"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+account_id = "965b43c97cc5a22617856908f510d050"
+
+[[durable_objects.bindings]]
+name = "ROBOT"
+class_name = "RobotRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RobotRoom"]
