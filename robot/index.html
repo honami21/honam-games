@@ -224,7 +224,7 @@ try {
 // =====================================================================
 //  맵 자료: 크기, 장애물, 작업 자리  (화면과 계산이 함께 씀)
 // =====================================================================
-const HX = 28, HZ = 20;                 // 공장 반 크기 (가로 56m, 세로 40m)
+const HX = 28, HZ = 20, RH = 3.3;                 // 공장 반 크기 (가로 56m, 세로 40m)
 const OBS = [];                         // {x0,x1,z0,z1,h}
 const ob = (x0, x1, z0, z1, h) => { OBS.push({ x0, x1, z0, z1, h }); };
 // 작업 자리: 서는 곳, 바라보는 쪽, 동작, 머무는 시간(초)
@@ -262,11 +262,15 @@ ob(-2, 0.6, 8, 10, 1.5);
 st(-0.7, 7.2, 0, 1, 'scan', 3, 6);
 const PILLARS = [[-17,-5],[-17,9],[12,-4],[12,9]];
 for (const [x, z] of PILLARS) ob(x - 0.45, x + 0.45, z - 0.45, z + 0.45, 7);
+// 가운데 가벽: 경비가 한자리에서 공장 전체를 훑어보지 못하게 시야를 끊음. [방향, 놓인 줄, 시작, 끝] (wall 과 같은 뜻)
+const PARTS = [['z', -4, -6.5, -0.5], ['z', 9.5, -6.5, -1], ['x', -2.5, -20, -14], ['x', 7, -19, -13.5], ['z', -5, 6, 10.5], ['x', 6.5, 8.5, 15]];
+const PT = 0.15;
+for (const [ax, c, a, b] of PARTS) { if (ax === 'x') ob(a, b, c - PT, c + PT, RH); else ob(c - PT, c + PT, a, b, RH); OBS[OBS.length - 1].part = true; }
 // 벽 배전함 점검
 ob(-23, -21, -19.6, -19.1, 2); ob(23, 25, -19.6, -19.1, 2); ob(27.1, 27.6, -13, -11, 2);
 st(-22, -18.3, 0, -1, 'scan', 3, 6); st(24, -18.3, 0, -1, 'panel', 3, 7); st(26.3, -12, 1, 0, 'scan', 3, 6);
 // 방: 벽(높이 RH)으로 막히고 문으로만 드나듦. 지붕은 화면에서만 그리고, 총알과 카메라는 따로 막음
-const RH = 3.3, WT = 0.15;
+const WT = 0.15;
 const ROOMS = [
   { name: '제어실', x0: -9, x1: 9, z0: 12.8, z1: HZ },
   { name: '서버실', x0: -HX, x1: -18, z0: -HZ, z1: -13 },
@@ -543,6 +547,7 @@ const anim = [];                         // 매 장면마다 부르는 함수들
 
 const mSteel = M(0x8c97a8, 0.85, 0.38), mDark = M(0x2b313c, 0.7, 0.45), mIron = M(0x4b5566, 0.75, 0.5);
 const mYellow = M(0xf2b632, 0.35, 0.5), mOrange = M(0xe8622c, 0.35, 0.5), mTeal = M(0x2e9c94, 0.4, 0.5), mBlue = M(0x3f6fb5, 0.4, 0.5), mWhite = M(0xdfe5ee, 0.3, 0.5);
+const mPart = M(0x5a6678, 0.6, 0.55), mPartY = M(0xf2b632, 0.35, 0.5), mPartI = M(0x4b5566, 0.75, 0.5), mPartT = M(0x2e9c94, 0.4, 0.5), PARTM = [mPart, mPartY, mPartI, mPartT];
 const mRubber = M(0x191c22, 0.1, 0.85), mCrate = M(0xb98a52, 0.05, 0.8), mCrate2 = M(0x8f6a3c, 0.05, 0.8), mGlass = M(0x0c1016, 0.9, 0.12);
 
 // ----- 바닥 -----
@@ -596,6 +601,10 @@ const mRubber = M(0x191c22, 0.1, 0.85), mCrate = M(0xb98a52, 0.05, 0.8), mCrate2
   for (let z = -15; z <= 15; z += 7.5) {
     const a = add(world, new THREE.PlaneGeometry(4.6, 1.6), mWin, -HX + 0.02, 5.4, z, false); a.rotation.y = Math.PI / 2;
     const b = add(world, new THREE.PlaneGeometry(4.6, 1.6), mWin, HX - 0.02, 5.4, z, false); b.rotation.y = -Math.PI / 2;
+  }
+  for (const [ax, c, a, b] of PARTS) {            // 가벽: 판 + 노란 받침 + 위 테두리 + 가운데 띠
+    const bx = (y0, y1, m, e, r = 0.03) => ax === 'x' ? boxAt(a - (e > PT ? 0.05 : 0), b + (e > PT ? 0.05 : 0), c - e, c + e, y0, y1, m, r) : boxAt(c - e, c + e, a - (e > PT ? 0.05 : 0), b + (e > PT ? 0.05 : 0), y0, y1, m, r);
+    bx(0.3, RH - 0.12, mPart, PT - 0.03); bx(0, 0.34, mPartY, PT + 0.06); bx(RH - 0.16, RH, mPartI, PT + 0.03); bx(1.55, 1.7, mPartT, PT);
   }
   for (const [x, z] of PILLARS) { boxAt(x - 0.4, x + 0.4, z - 0.4, z + 0.4, 0, 9.2, mIron, 0.04); boxAt(x - 0.5, x + 0.5, z - 0.5, z + 0.5, 0, 1.1, mYellow, 0.04); }
   const mTruss = M(0x3b4350, 0.7, 0.5);
@@ -1069,7 +1078,6 @@ if (TOUCH) {
   $('stopBtn').addEventListener('pointerdown', () => freeze());
   $('stunBtn').addEventListener('pointerdown', () => stunTry());
 }
-const GFOG = [9, 22];
 function showControls() {
   const play = S.mode === 'solo' || (S.mode === 'play' && S.role !== 'watch');
   const guard = S.mode === 'play' && S.role === 'guard';
@@ -1079,7 +1087,7 @@ function showControls() {
   $('keyLook').firstChild.textContent = guard ? '마우스' : '드래그';
   $('workBtn').firstChild.src = guard ? 'icon-fire.png' : 'icon-work.png';
   $('cross').classList.toggle('hidden', !guard);
-  scene.fog.near = guard ? GFOG[0] : 38; scene.fog.far = guard ? GFOG[1] : 95;      // 경비는 멀리가 어둠에 잠김
+  for (const m of PARTM) { m.transparent = !guard; m.opacity = guard ? 1 : 0.4; m.depthWrite = guard; m.needsUpdate = true; }      // 가벽은 경비에게만 꽉 막혀 보임 (스파이는 위에서 보므로 비쳐 보이게)
   if (!aimMode() && locked()) document.exitPointerLock();
   const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = guard && my ? Math.max(0, 1 - (my.frz || 0)) : 0;
   $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
@@ -1476,7 +1484,7 @@ function updateCamera(dt, snap, t) {
   for (const o of myRoom ? OBS : OBS.concat(ROOMS)) {    // 방 밖: 방은 지붕까지 막힌 상자
     if (o.name) o.h = RH;
     if (myRoom && !guard && o.room === myRoom) continue;      // 스파이 화면: 내가 있는 방의 벽은 카메라를 막지 않음(대신 걷어 냄)
-    if (o.h < 2.5) continue;
+    if (o.h < 2.5 || (o.part && !guard)) continue;
     let t0 = 0, t1 = dist, ok = true;
     for (const [p, d, lo, hi] of [[tx, dxn, o.x0 - 0.3, o.x1 + 0.3], [tz, dzn, o.z0 - 0.3, o.z1 + 0.3]]) {
       if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) { ok = false; break; } continue; }
@@ -1574,7 +1582,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 setMode('menu');
 setTimeout(() => $('fade').classList.add('off'), 350);
-if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, get meModel() { return meModel; }, me, S, ST, OBS, DBG, camera, others, get yaw() { return camYaw; }, scene, GFOG, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
+if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, get meModel() { return meModel; }, me, S, ST, OBS, DBG, camera, others, get yaw() { return camYaw; }, scene, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>

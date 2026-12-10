@@ -31,7 +31,7 @@ const TICK_MS = 1000 / 30;
 const HOLD_MS = 5000;
 const FRZ_TICKS = 90;        // 전체 정지 3초
 const FRZ_USES = 1;          // 경비 한 명이 한 판에 쓸 수 있는 횟수 (사용자 결정: 1번)
-const ALARM_MS = 3000;       // 미션 성공 뒤 경보까지 최소 시간 (여기에 0~2초가 더해짐)
+const ALARM_MS = 3000;       // 미션 성공 뒤 경보까지 (사용자 결정: 3초)
 const STUN_MS = 3000;         // 스파이가 경비 뒤통수를 쳐서 기절시키는 시간 (한 사람 한 판에 한 번)
 const DECOY_MS = 5000;       // 잡힌 뒤 훼방꾼으로 다시 나오기까지
 // 훼방꾼이 다시 나오는 자리. robot/index.html 의 ROAM 과 같아야 해요.
@@ -183,8 +183,8 @@ export class RobotRoom {
     p.stage++; this.done++; this.nextKind(p);
     this.assign(p);
     if (this.done >= this.need || this.ver < 5) { this.all({ t: 'prog', done: this.done, need: this.need, st }); if (this.done >= this.need) this.finish('spy', 'done'); return; }
-    const round = this.round;                      // 경보는 바로가 아니라 3~5초 뒤에 울림 (스파이가 자리를 뜰 틈)
-    setTimeout(() => { if (this.round === round && this.phase === 'seek') this.all({ t: 'prog', done: this.done, need: this.need, st }); }, ALARM_MS + Math.random() * 2000);
+    const round = this.round;                      // 경보는 바로가 아니라 3초 뒤에 울림 (스파이가 자리를 뜰 틈)
+    setTimeout(() => { if (this.round === round && this.phase === 'seek') this.all({ t: 'prog', done: this.done, need: this.need, st }); }, ALARM_MS);
   }
 
   assign(p) {
