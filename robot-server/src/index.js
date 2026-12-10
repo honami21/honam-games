@@ -178,7 +178,11 @@ export class RobotRoom {
 
   // 미션 종류: 0 내부망 접속 · 1 설계도 · 2 바꿔치기/망치기 · 3 반출. 4판부터는 스파이마다 무작위(바로 전과 다른 것)
   kindOf(p) { return this.ver >= 4 ? p.kind : p.stage % 4; }
-  nextKind(p) { const k = rnd(3); p.kind = p.kind >= 0 && k >= p.kind ? k + 1 : (p.kind >= 0 ? k : rnd(4)); }
+  // 네 종류를 섞은 묶음에서 하나씩 꺼냄: 한 바퀴 다 돌기 전에는 같은 종류가 다시 안 나옴 (묶음이 바뀔 때도 바로 전과는 다르게)
+  nextKind(p) {
+    if (!p.bag || !p.bag.length) { p.bag = [0, 1, 2, 3].sort(() => Math.random() - 0.5); if (p.bag[p.bag.length - 1] === p.kind) p.bag.reverse(); }
+    p.kind = p.bag.pop();
+  }
   complete(p, st) {
     p.stage++; this.done++; this.nextKind(p);
     this.assign(p);
@@ -279,7 +283,7 @@ export class RobotRoom {
     const order = list.map(p => ({ p, k: (p.pick ? 0 : 1000) + p.gTurns + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
     const spawns = [...Array(12).keys()].sort(() => Math.random() - 0.5);
     let code = 100, gi = 0;
-    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stunUsed = false; p.stunUntil = 0; p.stage = 0; p.kind = -1; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
+    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stunUsed = false; p.stunUntil = 0; p.stage = 0; p.kind = -1; p.bag = null; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
     order.forEach((p, i) => {
       p.role = i < nGuard ? 'guard' : 'spy'; p.wasSpy = p.role === 'spy';
       p.code = code++; p.look = rnd(6); p.head = rnd(3);
