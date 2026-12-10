@@ -617,7 +617,7 @@ const belt = { boxes: [], tex: null };
   const scr = add(world, new THREE.PlaneGeometry(1.6, 0.9), E(0x53f0a0, 1.6), 16.5, 2.1, -7.38, false);
   for (let i = 0; i < 3; i++) { const l = add(world, new THREE.SphereGeometry(0.09, 10, 8), E([0xff4d4d, 0xffc93c, 0x53f0a0][i], 3), 14.6 + i * 0.35, 2.75, -7.36, false); anim.push(tm => { l.material.emissiveIntensity = (Math.floor(tm * 2 + i) % 3 === 0) ? 4 : 0.5; }); }
   // 작업대 앞 작은 조작 기둥
-  for (const s of ST) if ((s.act === 'wrench' || s.act === 'panel') && s.z < -8) { boxAt(s.x - 0.25, s.x + 0.25, -9.2, -9.05, 0.98, 1.25, mDark, 0.02); add(world, new THREE.PlaneGeometry(0.4, 0.2), E(0x6fe3ff, 1.4), s.x, 1.12, -9.04, false); }
+  for (const s of ST) if ((s.act === 'wrench' || s.act === 'panel') && s.z < -8 && !roomAt(s.x, s.z)) { boxAt(s.x - 0.25, s.x + 0.25, -9.2, -9.05, 0.98, 1.25, mDark, 0.02); add(world, new THREE.PlaneGeometry(0.4, 0.2), E(0x6fe3ff, 1.4), s.x, 1.12, -9.04, false); }
   // 로봇 팔 두 대
   for (const ax of [-7, 5]) {
     boxAt(ax - 0.6, ax + 0.6, -12.9, -11.7, 0, 1.0, mDark, 0.06);
