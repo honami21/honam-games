@@ -1203,7 +1203,7 @@ function showMission() {
   const on = S.mode === 'play' && S.role === 'spy' && !me.out && (S.phase === 'seek' || S.phase === 'hide');
   $('mis').classList.toggle('hidden', !on);
   if (!on) return;
-  const k = S.stage % 4;
+  const k = S.kind >= 0 ? S.kind : S.stage % 4;
   let name = STAGE[k]; if (k === 2 && S.target >= 0 && (S.target < 4 || roomAt(ST[S.target].x, ST[S.target].z))) name = '시제품 바꿔치기';
   if (k < 3 && S.target >= 0) name = zoneName(ST[S.target].x, ST[S.target].z) + ' · ' + name;
   if (k === 3) name = me.carry ? '시제품 반출: 컨베이어에 내려놓기' : '시제품 반출: 창고에서 상자 들기';
@@ -1273,7 +1273,7 @@ function connect(create) {
   $('startMsg').textContent = '';
   try { ws = new WebSocket(SERVER + '/robot/' + S.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, v: 3 })); ping(); };
+  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, v: 4 })); ping(); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -1298,7 +1298,7 @@ function onMsg(m) {
       for (const [id, x, z, r, a] of m.p) { if (id === S.you) continue; const o = others.get(id); if (o) { o.tx = x; o.tz = z; o.tr = r; o.a = a; if (o.fresh) { o.x = x; o.z = z; o.r = r; o.fresh = false; } } }
       break;
     case 'prog': if (S.room) { S.room.done = m.done; S.room.need = m.need; } alarmAt(m.st); drawHud(); break;
-    case 'mis': { const up = m.stage > S.stage; S.stage = m.stage; S.target = m.target; if (m.carry) me.carry = true; S.sentM = false; if (up) { toast('기밀 확보'); beep(660, 1320, 0.25, 'sine', 0.12); } showMission(); break; }
+    case 'mis': { const up = m.stage > S.stage; S.stage = m.stage; S.kind = m.kind >= 0 ? m.kind : m.stage % 4; S.target = m.target; if (m.carry) me.carry = true; S.sentM = false; if (up) { toast('기밀 확보'); beep(660, 1320, 0.25, 'sine', 0.12); } showMission(); break; }
     case 'shot': onShot(m); break;
     case 'frz': toast('전체 정지', 2600); beep(880, 220, 0.5, 'square', 0.09); break;
     case 'tell': { const r = m.id === S.you ? meModel : (others.get(m.id) || {}).model; if (r) r.tellT = 4; if (m.id === S.you) toast('움직이다 들켰습니다', 2600); break; }
@@ -1344,7 +1344,7 @@ function onRoom(m) {
   showMission(); drawHud(); showControls();
 }
 function startRound(m, my) {
-  S.round = m.round; S.safe = 0; S.stage = 0; S.target = -1; S.sentM = false; S.cool = 0; S.role = my.role; S.phase = m.phase;
+  S.round = m.round; S.safe = 0; S.stage = 0; S.kind = -1; S.target = -1; S.sentM = false; S.cool = 0; S.role = my.role; S.phase = m.phase;
   newSim(m.seed, m.nbot); clearOthers();
   for (const t of traces) scene.remove(t.g); traces.length = 0; clearAlarms();
   me.out = my.out; me.carry = false; me.st = -1; me.act = 'stand'; me.code = my.code;
