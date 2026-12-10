@@ -77,7 +77,8 @@
   #startBtn{min-width:150px}
   #lobby .code{font-size:15px;color:#9fb0cc} #lobby .code b{font-size:32px;color:var(--acc);font-family:Fredoka,sans-serif;font-weight:700;letter-spacing:5px;vertical-align:-3px;margin-left:8px}
   #chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 10px}
-  .chip{font-size:15px;padding:2px 11px;border-radius:20px;background:#263042;border:2px solid var(--line)} .chip.me{border-color:var(--cyan)} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45}
+  .chip{font-size:15px;padding:2px 11px;border-radius:20px;background:#263042;border:2px solid var(--line);color:var(--txt);font-family:'Do Hyeon',sans-serif;line-height:1.4} button.chip{cursor:pointer} button.chip:active{transform:scale(.95)}
+  .chip.guard{background:#5a2328;border-color:#ff8a80} .chip.guard b{font-weight:400;font-size:12px;background:#ff8a80;color:#3a0f12;border-radius:8px;padding:0 6px;margin-right:5px;vertical-align:1px} .chip.me{border-color:var(--cyan)} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45}
   #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
   #resTitle{font-size:34px;font-weight:400;margin-bottom:8px} #resTitle.guard{color:#ffb1aa} #resTitle.spy{color:var(--acc)}
   #resBody{font-size:19px} .sub{font-size:16px;color:#9fb0cc;margin-top:10px}
@@ -1353,10 +1354,18 @@ function drawLobby() {
   const m = S.room, my = m.players.find(p => p.id === S.you);
   $('codeTxt').textContent = m.code;
   $('chips').innerHTML = '';
-  for (const p of m.players) { const c = document.createElement('span'); c.className = 'chip' + (p.id === S.you ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : ''); c.textContent = p.name; $('chips').appendChild(c); }
-  const n = m.players.filter(p => !p.away).length;
-  $('startBtn').classList.toggle('hidden', !my.host); $('startBtn').disabled = n < 2;
-  $('lobbyHint').textContent = my.host ? (n < 2 ? '2명부터 시작할 수 있어요' : `${n}명 · 경비 ${n >= 7 ? 2 : 1}명`) : '방장이 시작하기를 기다려요';
+  for (const p of m.players) {
+    const c = document.createElement(my.host ? 'button' : 'span'); c.className = 'chip' + (p.id === S.you ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : '') + (p.pick ? ' guard' : '');
+    c.textContent = p.name; if (p.pick) { const b = document.createElement('b'); b.textContent = '경비'; c.prepend(b); }
+    if (my.host) { c.type = 'button'; c.onclick = () => sendNet({ t: 'pick', id: p.id }); }
+    $('chips').appendChild(c);
+  }
+  const live = m.players.filter(p => !p.away), n = live.length, pk = live.filter(p => p.pick).length, auto = !pk || pk >= n;
+  const ng = auto ? (n >= 7 ? 2 : 1) : pk;
+  $('startBtn').classList.toggle('hidden', !my.host); $('startBtn').disabled = n < 2 || (pk > 0 && pk >= n);
+  $('lobbyHint').textContent = my.host
+    ? (n < 2 ? '2명부터 시작할 수 있어요' : pk >= n ? '스파이가 한 명은 있어야 해요' : `${n}명 · 경비 ${ng}명${auto ? ' (자동)' : ''} · 이름을 누르면 경비로 정해요`)
+    : (pk ? `경비 ${pk}명 · ` : '') + '방장이 시작하기를 기다려요';
 }
 function drawHud() {
   const m = S.room; if (!m || S.mode !== 'play') return;
