@@ -79,6 +79,8 @@
   #chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 10px}
   .chip{font-size:15px;padding:2px 11px;border-radius:20px;background:#263042;border:2px solid var(--line);color:var(--txt);font-family:'Do Hyeon',sans-serif;line-height:1.4} button.chip{cursor:pointer} button.chip:active{transform:scale(.95)}
   .chip.guard{background:#5a2328;border-color:#ff8a80} .chip.guard b{font-weight:400;font-size:12px;background:#ff8a80;color:#3a0f12;border-radius:8px;padding:0 6px;margin-right:5px;vertical-align:1px} .chip.me{border-color:var(--cyan)} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45}
+  #gRow{display:flex;gap:5px;justify-content:center;align-items:center;margin:-2px 0 10px;font-size:15px;color:#9fb0cc} #gRow span{margin-right:4px}
+  #gRow button{font-family:'Do Hyeon',sans-serif;font-size:15px;color:var(--txt);background:#263042;border:2px solid var(--line);border-radius:20px;padding:2px 11px;cursor:pointer} #gRow button.on{background:#5a2328;border-color:#ff8a80} #gRow button:disabled{opacity:.35;cursor:default}
   #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
   #resTitle{font-size:34px;font-weight:400;margin-bottom:8px} #resTitle.guard{color:#ffb1aa} #resTitle.spy{color:var(--acc)}
   #resCount{margin-top:14px;font-size:17px;color:#cfd8e6} #resCount b{display:inline-block;min-width:30px;font-family:Fredoka,sans-serif;font-weight:700;font-size:26px;color:var(--acc);vertical-align:-3px}
@@ -145,6 +147,7 @@
 <div id="lobby" class="hidden">
   <div class="code">방 코드<b id="codeTxt"></b></div>
   <div id="chips"></div>
+  <div id="gRow" class="hidden"><span>경비</span><button type="button" data-n="0">자동</button><button type="button" data-n="1">1명</button><button type="button" data-n="2">2명</button><button type="button" data-n="3">3명</button></div>
   <button class="game-btn btn-primary hidden" id="startBtn">시작</button>
   <div class="hint" id="lobbyHint"></div>
 </div>
@@ -1362,12 +1365,15 @@ function drawLobby() {
     if (my.host) { c.type = 'button'; c.onclick = () => sendNet({ t: 'pick', id: p.id }); }
     $('chips').appendChild(c);
   }
-  const live = m.players.filter(p => !p.away), n = live.length, pk = live.filter(p => p.pick).length, auto = !pk || pk >= n;
-  const ng = auto ? (n >= 7 ? 2 : 1) : pk;
+  const live = m.players.filter(p => !p.away), n = live.length, pk = live.filter(p => p.pick).length, gN = m.gN || 0;
+  const ng = Math.max(1, Math.min(n - 1, Math.max(pk, gN || (n >= 7 ? 2 : 1))));
+  $('gRow').classList.toggle('hidden', !my.host);
+  for (const b of $('gRow').children) if (b.dataset) { const k = +b.dataset.n; b.classList.toggle('on', k === gN); b.disabled = k > 0 && k >= Math.max(2, n); }
   $('startBtn').classList.toggle('hidden', !my.host); $('startBtn').disabled = n < 2 || (pk > 0 && pk >= n);
+  const how = pk >= ng ? '' : pk ? ` (${pk}명 고름, ${ng - pk}명 무작위)` : gN ? ' (무작위)' : ' (자동)';
   $('lobbyHint').textContent = my.host
-    ? (n < 2 ? '2명부터 시작할 수 있어요' : pk >= n ? '스파이가 한 명은 있어야 해요' : `${n}명 · 경비 ${ng}명${auto ? ' (자동)' : ''} · 이름을 누르면 경비로 정해요`)
-    : (pk ? `경비 ${pk}명 · ` : '') + '방장이 시작하기를 기다려요';
+    ? (n < 2 ? '2명부터 시작할 수 있어요' : pk >= n ? '스파이가 한 명은 있어야 해요' : `${n}명 · 경비 ${ng}명${how} · 이름을 누르면 경비로 정해요`)
+    : (n >= 2 ? `경비 ${ng}명 · ` : '') + '방장이 시작하기를 기다려요';
 }
 function drawHud() {
   const m = S.room; if (!m || S.mode !== 'play') return;
@@ -1404,6 +1410,7 @@ $('setLeave').onclick = () => {
 };
 $('soloBtn').onclick = () => { me.x = 0; me.z = -3; me.out = false; me.carry = false; me.st = -1; me.code = 100; setMode('solo'); first = true; };
 $('startBtn').onclick = () => sendNet({ t: 'start' });
+for (const b of $('gRow').querySelectorAll('button')) b.onclick = () => sendNet({ t: 'gN', n: +b.dataset.n });
 
 // ----- 카메라 -----
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();

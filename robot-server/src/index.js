@@ -56,7 +56,7 @@ export class RobotRoom {
     this.state = state;
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.round = 0; this.result = null; this.timer = null; this.code = '';
-    this.seed = 1; this.startAt = 0; this.nbot = 20; this.need = 0; this.done = 0; this.inputs = []; this.dead = new Set(); this.frzUntil = 0; this.ver = 1;
+    this.seed = 1; this.startAt = 0; this.nbot = 20; this.need = 0; this.done = 0; this.inputs = []; this.dead = new Set(); this.frzUntil = 0; this.ver = 1; this.gN = 0;
   }
 
   async fetch(req) {
@@ -75,7 +75,7 @@ export class RobotRoom {
   pick(p) { return { id: p.id, name: p.name, role: p.role, out: p.out, host: p.host, away: !p.ws, miss: p.miss, frz: p.frz, look: p.look, head: p.head, code: p.code, spawn: p.spawn, pick: !!p.pick }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
-      seed: this.seed, startAt: this.startAt, nbot: this.nbot, need: this.need, done: this.done, players: [...this.players.values()].map(p => this.pick(p)) };
+      seed: this.seed, startAt: this.startAt, nbot: this.nbot, need: this.need, done: this.done, gN: this.gN, players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
   curTick() { return Math.max(0, Math.floor((Date.now() - this.startAt) / TICK_MS)); }
@@ -124,6 +124,10 @@ export class RobotRoom {
         q.pick = !q.pick; this.sendFull();
         break;
       }
+      case 'gN':                                   // 방장이 정한 경비 수 (0 = 자동)
+        if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
+        this.gN = Math.max(0, Math.min(3, m.n | 0)); this.sendFull();
+        break;
       case 'start':
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
         this.start();
@@ -241,11 +245,11 @@ export class RobotRoom {
   start() {
     const list = [...this.players.values()].filter(p => p.ws);
     if (list.length < 2) return;
-    const picked = list.filter(p => p.pick);
-    const manual = picked.length > 0 && picked.length < list.length;
-    const nGuard = manual ? picked.length : list.length >= 7 ? 2 : 1;
-    // 방장이 고른 경비가 있으면 그 사람들, 없으면 경비를 덜 해 본 사람부터(같으면 무작위)
-    const order = list.map(p => ({ p, k: (manual ? (p.pick ? 0 : 1000) : 0) + p.gTurns + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
+    // 경비 수: 방장이 고른 사람 수와 방장이 정한 수(없으면 6명 이하 1명, 7명 이상 2명) 중 큰 쪽, 스파이는 한 명 이상 남김
+    const picked = list.filter(p => p.pick).length;
+    const nGuard = Math.max(1, Math.min(list.length - 1, Math.max(picked, this.gN || (list.length >= 7 ? 2 : 1))));
+    // 고른 사람이 먼저, 나머지는 경비를 덜 해 본 사람부터(같으면 무작위)
+    const order = list.map(p => ({ p, k: (p.pick ? 0 : 1000) + p.gTurns + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
     const spawns = [...Array(12).keys()].sort(() => Math.random() - 0.5);
     let code = 100, gi = 0;
     for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stage = 0; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
