@@ -56,6 +56,7 @@ const terr = (x, z) => gridAt(HG, x, z);
 // =====================================================================
 const warnSec = lv => lv < 2 ? 6 : lv < 4 ? 4 : 3;              // 서버(disaster-server)와 같아야 해요
 const disSec = lv => 60 + Math.min(30, lv * 6);
+const HELI_SEC = 15;                                            // 끝나기 이만큼 전에 구조 헬기가 옴 (서버와 같아야 해요)
 const NAME = { flood: '홍수', quake: '지진', rock: '낙석' };
 const CLUE = { flood: '바닷물이 멀리 빠져나갑니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다' };
 
@@ -134,6 +135,24 @@ function makeRound(seed, level, force) {
   if (R.flood && R.flood.H > 9.8 && !live.some(b => b.top > R.flood.H + 0.8 && b.tc === Infinity)) {
     const b = live.slice().sort((a, c) => c.top - a.top)[0];
     b.tc = Infinity; R.rocks = R.rocks.filter(k => k.b !== b);
+  }
+  // 옥상 정원: 넓이에 따라 2~5명. 넘치면 금이 가고 무너져요.
+  for (const b of R.builds) b.cap = clamp(Math.round((b.x1 - b.x0) * (b.z1 - b.z0) / 14), 2, 5);
+  // 구조 헬기: 끝나기 15초 전, 무너지지 않는 옥상이나 산꼭대기로 와요. 남은 사람의 절반만 탈 수 있어요.
+  {
+    const H = R.flood ? R.flood.H : -9;
+    const cand = live.filter(b => b.tc === Infinity && b.top > H + 0.6).map(b => { const d = b.hr < 0.5 ? 1 : -1; return { x: b.cx + d * (b.x1 - b.x0) * 0.2, z: b.cz - d * (b.z1 - b.z0) * 0.2 }; });
+    cand.push({ x: HILL[0], z: HILL[1] });
+    const c = cand[Math.floor(r() * cand.length)];
+    R.heli = { s: R.dur - HELI_SEC, x: c.x, z: c.z };
+    // 마지막 고비: 헬기가 온 뒤 섬 전체에 돌이 쏟아져요 (헬기 자리만 빼고)
+    const n = 34 + level * 4;
+    for (let i = 0; i < n; i++) {
+      const t = R.heli.s + 2 + (HELI_SEC - 3) * (i + r()) / n, a = r() * Math.PI * 2, q = Math.sqrt(r()) * 36, ra = r() * Math.PI * 2, rr = 0.7 + r() * 0.7, roll = 2 + r() * 5, sp = r() * 6;
+      const x = Math.cos(a) * q, z = Math.sin(a) * q;
+      if (Math.hypot(x - c.x, z - c.z) < 5.5) continue;
+      R.rocks.push({ t, x, z, r: rr, rx: Math.cos(ra), rz: Math.sin(ra), roll, sp, big: false });
+    }
   }
   R.rocks.sort((a, b) => a.t - b.t);
   for (const k of R.rocks) R.events.push({ t: k.t, y: 'rock', k });
@@ -307,13 +326,44 @@ function addPiece(b, x, y, z, sx, sy, sz, col, parent) {
   boxMesh.setColorAt(p.idx, col);
   return p;
 }
+const roofLabs = [];
+function drawLabel(b, n, over) {
+  const L = b.lab, x = L.ctx; x.clearRect(0, 0, 160, 80);
+  x.fillStyle = over ? 'rgba(200,40,30,.92)' : 'rgba(22,28,40,.82)'; x.beginPath(); x.roundRect(6, 10, 148, 60, 26); x.fill();
+  x.lineWidth = 5; x.strokeStyle = over ? '#ffd2cc' : (n ? '#ffc93c' : '#8fa3c4'); x.stroke();
+  x.fillStyle = '#fff'; x.font = '700 40px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n + ' / ' + b.cap, 80, 42);
+  L.tex.needsUpdate = true; L.key = n + '/' + b.cap + (over ? '!' : '');
+}
+const onRoof = (b, x, y, z) => x > b.x0 - 0.1 && x < b.x1 + 0.1 && z > b.z0 - 0.1 && z < b.z1 + 0.1 && y > b.top - 0.4;
+function roofTick(dt, td) {
+  const hot = S.mode === 'play' && (S.phase === 'warn' || S.phase === 'dis');
+  for (const b of RD.builds) {
+    if (!b.lab) continue;
+    if (b.fallen || S.mode !== 'play') { b.lab.sp.visible = false; continue; }
+    let n = 0;
+    const mine = me.play && me.alive && !me.safe && onRoof(b, me.x, me.y, me.z); if (mine) n++;
+    for (const o of others.values()) if (o.alive && !o.safe && onRoof(b, o.x, o.y, o.z)) n++;
+    const over = n > b.cap;
+    b.over = over && hot ? b.over + dt : Math.max(0, b.over - dt * 2);
+    if (n + '/' + b.cap + (over ? '!' : '') !== b.lab.key) drawLabel(b, n, over);
+    const k = over ? 1 + 0.12 * Math.sin(td * 14) : 1; b.lab.sp.scale.set(2 * k, 1 * k, 1); b.lab.sp.visible = true;
+    if (over && hot && mine && !b.warned) { b.warned = true; toast('옥상 정원 초과', 1800); blip(880, 660, 0.2, 0.07, 'square'); }
+    if (!over) b.warned = false;
+    if (b.over > 2.5 && !b.sentOver && b.tc - td > 3.5) { b.sentOver = true; sendNet({ t: 'over', b: b.i }); }
+  }
+}
 function buildRound(R) {
+  for (const sp of roofLabs) { scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); } roofLabs.length = 0;
   RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995);
   pieces = []; evPtr = 0; fisKey = ''; lastTd = -999;
   dentG.fill(0); fisG.fill(0);
   for (const b of R.builds) {
     b.pieces = []; b.fallen = false; b.st = -1; b.steps = [];
+    b.lab = null; b.over = 0; b.sentOver = false; b.warned = false;
     if (!b.floors) continue;
+    { const c = document.createElement('canvas'); c.width = 160; c.height = 80; const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.position.set(b.cx, b.top + 2.7, b.cz); sp.renderOrder = 4; sp.visible = false; scene.add(sp); roofLabs.push(sp);
+      b.lab = { sp, tex, ctx: c.getContext('2d'), key: '' }; }
     const wall = WALLS[b.col], hw = (b.x1 - b.x0) / 2, hd = (b.z1 - b.z0) / 2;
     for (let f = 0; f < b.floors; f++) for (let qx = 0; qx < 2; qx++) for (let qz = 0; qz < 2; qz++) {
       const low = f === 0 ? 1.5 : 0, cy = b.y0 + f * FLOOR + FLOOR / 2 - low / 2;
@@ -428,7 +478,7 @@ function syncWorld(td) {
   while (evPtr < RD.events.length && RD.events[evPtr].t <= td) {
     const ev = RD.events[evPtr++];
     if (ev.y === 'fall') {
-      const b = ev.b; b.fallen = true; sol = true;
+      const b = ev.b; if (b.fallen) continue; b.fallen = true; sol = true;
       if (fresh) { onCollapse(b); }
     } else if (ev.y === 'rock') {
       const k = ev.k; if (k.ty === null) k.ty = topAt(k.x, k.z);
@@ -463,25 +513,59 @@ function makeFigure(col, name) {
   }
   scene.add(g); return f;
 }
-function poseFigure(f, moving, air, dead, dt) {
+function poseFigure(f, moving, air, dead, dt, push) {
   f.fall = clamp(f.fall + (dead ? dt * 3 : -dt * 6), 0, 1);
   if (moving && !air) f.ph += dt * 11;
   const s = moving && !air ? Math.sin(f.ph) * 0.8 : 0, a = air ? 1 : 0;
   f.lL.rotation.x = s - a * 0.5; f.lR.rotation.x = -s + a * 0.3; f.aL.rotation.x = -s * 0.8 - a * 2.4; f.aR.rotation.x = s * 0.8 - a * 2.4;
+  if (push > 0) { f.aL.rotation.x = f.aR.rotation.x = -1.6; }
   f.g.rotation.x = -f.fall * 1.45; if (f.label) f.label.visible = !dead;
 }
 function dropFigure(f) { scene.remove(f.g); if (f.label) { f.label.material.map.dispose(); f.label.material.dispose(); } }
 
+// ---- 구조 헬기 ----
+const heli = new THREE.Group(), rotor = new THREE.Group();
+{ const mat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const box = (g, sx, sy, sz, x, y, z, m) => { const b = new THREE.Mesh(figGeo, m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
+  const body = mat(0xff8a3d), dark = mat(0x22303f), grey = mat(0x8a93a3), white = mat(0xf2f2ea);
+  box(heli, 3.2, 1.6, 1.8, 0, 0, 0, body); box(heli, 1.3, 1.1, 1.6, 1.45, 0.2, 0, dark); box(heli, 3.2, 0.3, 1.82, 0, -0.35, 0, white);
+  box(heli, 3.6, 0.38, 0.38, -3.2, 0.35, 0, body); box(heli, 0.55, 1.2, 0.14, -4.85, 0.9, 0, body); box(heli, 0.14, 0.9, 0.9, -4.85, 0.5, 0.2, grey);
+  box(heli, 3.4, 0.14, 0.14, 0, -1.15, 0.75, grey); box(heli, 3.4, 0.14, 0.14, 0, -1.15, -0.75, grey);
+  for (const sx of [-0.9, 0.9]) for (const sz of [-0.75, 0.75]) box(heli, 0.12, 0.5, 0.12, sx, -0.9, sz, grey);
+  box(heli, 0.3, 0.4, 0.3, 0, 1, 0, grey);
+  box(rotor, 8.5, 0.06, 0.32, 0, 0, 0, dark); box(rotor, 0.32, 0.06, 8.5, 0, 0, 0, dark); rotor.position.y = 1.25; heli.add(rotor);
+  heli.visible = false; scene.add(heli); }
+const ringMesh = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.45, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 44, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+const ropeMesh = new THREE.Mesh(figGeo, new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }));
+for (const o of [ringMesh, beamMesh, ropeMesh]) { o.visible = false; o.renderOrder = 3; scene.add(o); }
+let heliY = 0;
+const HFAR = new THREE.Vector3(), HNEAR = new THREE.Vector3();
+function drawHeli(td, t) {
+  const H = RD.heli, on = S.mode === 'play' && H && td >= H.s - 4 && td < RD.dur + 8;
+  heli.visible = !!on; const lit = on && td >= H.s && td < RD.dur && S.heli.left > 0;
+  ringMesh.visible = beamMesh.visible = !!lit; ropeMesh.visible = on && td >= H.s && td < RD.dur;
+  if (!on) return;
+  heliY = topAt(H.x, H.z);
+  HNEAR.set(H.x, heliY + 7.5 + Math.sin(t * 1.7) * 0.25, H.z); HFAR.set(H.x + 70, heliY + 32, H.z + 24);
+  const u = td < RD.dur ? sm((td - (H.s - 4)) / 4) : 1 - sm((td - RD.dur) / 6);
+  heli.position.lerpVectors(HFAR, HNEAR, u); heli.rotation.set(0, Math.atan2(-24, -70) + Math.PI / 2 + Math.PI, (1 - u) * 0.25);
+  rotor.rotation.y = t * 24;
+  ringMesh.position.set(H.x, heliY + 0.08, H.z); const k = 1 + 0.06 * Math.sin(t * 6); ringMesh.scale.set(k, 1, k);
+  beamMesh.position.set(H.x, heliY + 22, H.z);
+  const top = heli.position.y - 1.2, len = Math.max(0.1, top - heliY - 1.2); ropeMesh.position.set(H.x, heliY + 1.2 + len / 2, H.z); ropeMesh.scale.set(0.07, len, 0.07);
+}
+
 // =====================================================================
 //  상태
 // =====================================================================
-const S = { mode: 'menu', solo: false, code: '', you: '', pid: '', name: '', room: null, round: -1, phase: 'lobby', off: 0, rtt: 1e9, retry: 0, t0: 0 };
-const me = { x: 0, y: 1, z: 0, vy: 0, yaw: 0, on: true, hp: 100, air: 1, alive: false, play: false, peak: 1, ex: 0, ez: 0, ry: 1, moving: false, fig: null, col: 0 };
+const S = { heli: { seats: 0, left: 0 }, mode: 'menu', solo: false, code: '', you: '', pid: '', name: '', room: null, round: -1, phase: 'lobby', off: 0, rtt: 1e9, retry: 0, t0: 0 };
+const me = { x: 0, y: 1, z: 0, vy: 0, yaw: 0, on: true, hp: 100, air: 1, alive: false, play: false, peak: 1, ex: 0, ez: 0, ry: 1, moving: false, fig: null, col: 0, safe: false, pushT: 0 };
 const others = new Map();
 let camYaw = 0.6, camPitch = 0.42, camDist = 11, watchId = null, hurtT = 0;
 const now = () => Date.now() + S.off;
 const tdNow = () => S.phase === 'lobby' || S.mode === 'menu' ? -999 : (now() - S.t0) / 1000;
-const canHurt = () => me.play && me.alive && (S.phase === 'look' || S.phase === 'warn' || S.phase === 'dis');
+const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || S.phase === 'warn' || S.phase === 'dis');
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
@@ -566,9 +650,27 @@ function stepMe(dt, td) {
   }
   for (const j of RD.jolts) if (!j.done && td >= j.t && td < j.t + 0.5) { j.done = true; if (me.on) { me.ex += j.ax * j.p; me.ez += j.az * j.p; } }
 }
+let pushCd = 0, boardT = 0;
+function doPush() {
+  const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe);
+  if (!act || pushCd > 0) return;
+  pushCd = 1.0; me.pushT = 0.35; blip(240, 120, 0.12, 0.06, 'triangle');
+  const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
+  let best = null, bd = 2.1;
+  for (const [id, o] of others) {
+    if (!o.alive || o.safe) continue;
+    const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz);
+    if (d > bd || Math.abs(o.y - me.y) > 1.3) continue;
+    if (d > 0.9 && (dx * fx + dz * fz) / d < 0.3) continue;                      // 앞쪽에 있는 사람만
+    best = id; bd = d;
+  }
+  if (!best) return;
+  const o = others.get(best), l = Math.hypot(o.x - me.x, o.z - me.z) || 1;
+  sendNet({ t: 'push', id: best, dx: +((o.x - me.x) / l * 0.6 + fx * 0.4).toFixed(3), dz: +((o.z - me.z) / l * 0.6 + fz * 0.4).toFixed(3) });
+}
 function spawnMe(slot, keep) {
   const a = slot / 20 * Math.PI * 2, rad = 3 + (slot % 3) * 1.6;
-  me.x = PLAZA[0] + Math.cos(a) * rad; me.z = PLAZA[1] + Math.sin(a) * rad; me.y = me.ry = me.peak = topAt(me.x, me.z); me.vy = 0; me.on = true; me.hp = keep ? Math.min(100, Math.max(1, me.hp) + 40) : 100; me.air = 1; me.ex = me.ez = 0;
+  me.x = PLAZA[0] + Math.cos(a) * rad; me.z = PLAZA[1] + Math.sin(a) * rad; me.y = me.ry = me.peak = topAt(me.x, me.z); me.vy = 0; me.on = true; me.hp = keep ? Math.min(100, Math.max(1, me.hp) + 40) : 100; me.air = 1; me.ex = me.ez = 0; me.safe = false;
 }
 
 // =====================================================================
@@ -625,6 +727,7 @@ const camT = new THREE.Vector3(5, 3, 2); let camNear = 11;
 function drawCamera(dt, td, t) {
   let tx = me.x, ty = me.ry + 1.5, tz = me.z;
   if (S.mode === 'menu') { camYaw += dt * 0.06; tx = 2; ty = 4; tz = 0; }
+  else if (me.safe && heli.visible) { tx = heli.position.x; ty = heli.position.y - 1; tz = heli.position.z; }
   else if (!me.alive && S.phase !== 'lobby') { const o = others.get(watchId); if (o && o.alive) { tx = o.x; ty = o.y + 1.5; tz = o.z; } }
   camT.x = lerp(camT.x, tx, Math.min(1, dt * 12)); camT.y = lerp(camT.y, ty, Math.min(1, dt * 12)); camT.z = lerp(camT.z, tz, Math.min(1, dt * 12));
   let dist = S.mode === 'menu' ? 46 : camDist; const pitch = S.mode === 'menu' ? 0.5 : camPitch;
@@ -713,18 +816,22 @@ function makeSolo() {
   const R = { phase: 'lobby', endsAt: 0, round: 0, result: null, seed: 1, level: 0, t0: 0, dur: 60, warn: 6 };
   const full = () => onMsg({ t: 'room', code: '', ...R, now: Date.now(), players: [{ ...p }] });
   const start = () => {
-    p.play = p.alive = true; p.why = ''; p.spawn = Math.floor(Math.random() * 20);
+    p.play = p.alive = true; p.why = ''; p.safe = false; R.seats = R.left = 0; p.spawn = Math.floor(Math.random() * 20);
     R.level = Math.min(8, p.streak); R.seed = QS.has('seed') ? +QS.get('seed') : 1 + Math.floor(Math.random() * 2147483000); R.warn = warnSec(R.level); R.dur = disSec(R.level);
     R.round++; R.result = null; const look = QS.has('fast') ? 2 : 15; R.t0 = Date.now() + (look + R.warn) * 1000; R.phase = 'look'; R.endsAt = Date.now() + look * 1000; full();
   };
   const finish = () => { const win = p.alive; if (win) { p.wins++; p.streak++; } else p.streak = 0; R.result = { win: win ? ['me'] : [], n: 1 }; R.phase = 'end'; R.endsAt = Date.now() + 7000; full(); };
   const timer = setInterval(() => {
+    if (R.phase === 'dis' && !R.seats && p.alive && Date.now() >= R.t0 + (R.dur - HELI_SEC) * 1000) { R.seats = R.left = 1; onMsg({ t: 'heli', seats: 1, left: 1 }); }
     if (!R.endsAt || Date.now() < R.endsAt) return;
     if (R.phase === 'look') { R.phase = 'warn'; R.endsAt = R.t0; full(); }
     else if (R.phase === 'warn') { R.phase = 'dis'; R.endsAt = R.t0 + R.dur * 1000; full(); }
     else if (R.phase === 'dis') finish(); else if (R.phase === 'end') start();
   }, 100);
-  return { msg(m) { if (m.t === 'dead' && p.alive) { p.alive = false; p.why = m.why; R.endsAt = Math.min(R.endsAt, Date.now() + 2500); R.phase = 'dis'; full(); } }, start, stop() { clearInterval(timer); } };
+  return { msg(m) {
+    if (m.t === 'board' && R.left > 0 && p.alive && !p.safe && R.phase === 'dis') { p.safe = true; R.left--; onMsg({ t: 'boarded', id: 'me', left: R.left, seats: R.seats }); return; }
+    if (m.t === 'over') { onMsg({ t: 'crack', b: m.b, at: Date.now() }); return; }
+    if (m.t === 'dead' && p.alive && !p.safe) { p.alive = false; p.why = m.why; R.endsAt = Math.min(R.endsAt, Date.now() + 2500); R.phase = 'dis'; full(); } }, start, stop() { clearInterval(timer); } };
 }
 
 function connect(create) {
@@ -753,6 +860,27 @@ function onMsg(m) {
     case 's':
       for (const [id, x, y, z, r, a] of m.p) { if (id === S.you) continue; const o = others.get(id); if (o) { o.tx = x; o.ty = y; o.tz = z; o.tr = r; o.a = a; if (o.fresh) { o.x = x; o.y = y; o.z = z; o.r = r; o.fresh = false; } } }
       break;
+    case 'push': {
+      const by = m.by === S.you ? me : others.get(m.by); if (by) by.pushT = 0.35;
+      if (m.id === S.you) { if (!me.safe && (S.mode === 'lobby' || me.alive)) { me.ex += m.dx * 11; me.ez += m.dz * 11; me.vy = Math.max(me.vy, 5); me.on = false; hurtT = Math.max(hurtT, 0.3); thud(0.5, 220); } }
+      else { const o = others.get(m.id); if (o && Math.hypot(o.x - camT.x, o.z - camT.z) < 25) thud(0.25, 260); }
+      break;
+    }
+    case 'crack': {
+      const b = RD.builds[m.b]; if (!b || b.fallen || !S.t0) break;
+      const tc = (m.at - S.t0) / 1000 + 3;
+      if (tc < b.tc) { b.tc = tc; b.st = -1; let i = evPtr; while (i < RD.events.length && RD.events[i].t <= tc) i++; RD.events.splice(i, 0, { t: tc, y: 'fall', b }); }
+      if (onRoof(b, me.x, me.y, me.z) && me.alive) toast('옥상이 무너집니다', 2400);
+      burst(0.5, 300, 1.2);
+      break;
+    }
+    case 'heli': S.heli.seats = m.seats; S.heli.left = m.left; if (S.mode === 'play') { toast('구조 헬기 도착 · ' + m.seats + '자리', 3200); blip(523, 784, 0.35, 0.08, 'square'); } drawHud(); break;
+    case 'boarded': {
+      S.heli.seats = m.seats; S.heli.left = m.left;
+      if (m.id === S.you) { me.safe = true; toast('구조되었습니다', 3000); blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); showControls(); }
+      else { const o = others.get(m.id); if (o) o.safe = true; const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' 구조 · 남은 자리 ' + m.left, 1800); }
+      drawHud(); break;
+    }
     case 'die': { if (m.id === S.you) break; const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' 탈락 · ' + (WHY[m.why] || ''), 2200); break; }
   }
 }
@@ -766,7 +894,7 @@ function onRoom(m) {
     if (S.mode !== 'lobby') { S.phase = 'lobby'; S.round = -1; buildRound(CALM()); me.play = false; me.alive = true; spawnMe(my.col); setMode('lobby'); }
     syncOthers(m); drawLobby(); return;
   }
-  S.phase = m.phase; S.t0 = m.t0;
+  S.phase = m.phase; S.t0 = m.t0; S.heli.seats = m.seats || 0; S.heli.left = m.left || 0;
   if (S.round !== m.round) {                              // 새 판
     S.round = m.round;
     const f = solo && QS.get('k') ? QS.get('k').split(',').filter(k => NAME[k]) : null;
@@ -778,6 +906,7 @@ function onRoom(m) {
     if (!my.play) toast('다음 판부터 함께합니다', 3000);
   }
   if (my.play && !my.alive && me.alive) me.alive = false;
+  if (my.safe) me.safe = true;
   syncOthers(m);
   if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2, RD.level < 2 ? RD.dis.map(d => d.k) : []); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
   if (m.phase === 'dis' && prevPhase === 'warn') setTimeout(() => $('fore').classList.remove('on'), 1500);
@@ -793,7 +922,7 @@ function syncOthers(m) {
     seen.add(p.id);
     let o = others.get(p.id);
     if (!o) { o = { fig: makeFigure(p.col, p.name), x: PLAZA[0], y: 1, z: PLAZA[1], r: 0, tx: PLAZA[0], ty: 1, tz: PLAZA[1], tr: 0, a: 0, fresh: true, alive: true }; others.set(p.id, o); }
-    o.alive = m.phase === 'lobby' || p.alive; o.name = p.name;
+    o.alive = m.phase === 'lobby' || p.alive; o.name = p.name; o.safe = !!p.safe && m.phase !== 'lobby';
   }
   for (const [id, o] of others) if (!seen.has(id)) { dropFigure(o.fig); others.delete(id); }
 }
@@ -819,12 +948,12 @@ function setMode(m) {
   showControls();
 }
 function showControls() {
-  const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive);
+  const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe);
   $('keys').classList.toggle('hidden', !act || TOUCH || S.mode === 'play');
-  $('joy').classList.toggle('hidden', !act || !TOUCH); $('jumpBtn').classList.toggle('hidden', !act || !TOUCH);
-  $('bars').classList.toggle('hidden', !(S.mode === 'play' && me.play && me.alive));
-  const w = S.mode === 'play' && !me.alive && S.phase !== 'end';
-  $('watch').classList.toggle('hidden', !w); if (w) $('watch').textContent = others.size ? (TOUCH ? '관전 중 · 화면을 누르면 다른 사람' : '관전 중 · Space 로 다른 사람') : '관전 중';
+  $('joy').classList.toggle('hidden', !act || !TOUCH); $('jumpBtn').classList.toggle('hidden', !act || !TOUCH); $('pushBtn').classList.toggle('hidden', !act || !TOUCH);
+  $('bars').classList.toggle('hidden', !(S.mode === 'play' && me.play && me.alive && !me.safe));
+  const w = S.mode === 'play' && (!me.alive || me.safe) && S.phase !== 'end';
+  $('watch').classList.toggle('hidden', !w); if (w) $('watch').textContent = me.safe ? '구조됨 · 헬기에서 지켜보는 중' : others.size ? (TOUCH ? '관전 중 · 화면을 누르면 다른 사람' : '관전 중 · Space 로 다른 사람') : '관전 중';
 }
 function showFore(a, b, small, ics) { $('foreA').textContent = a; $('foreIc').innerHTML = (ics || []).map(k => '<img src="icon-' + k + '.png" alt="">').join(''); const e = $('foreB'); e.textContent = b; e.style.whiteSpace = 'pre-line'; e.style.fontSize = small ? (TOUCH ? '22px' : '32px') : ''; $('fore').classList.add('on'); }
 const PH_NAME = { look: '둘러보기', warn: '예고', dis: '버티기' };
@@ -835,6 +964,7 @@ function drawHud() {
   const play = m.players.filter(p => p.play), my = m.players.find(p => p.id === S.you);
   $('aliveTag').innerHTML = '남은 사람<b>' + play.filter(p => p.alive && !p.away).length + '</b>';
   $('winTag').innerHTML = '생존<b>' + (my ? my.wins : 0) + '</b>' + (my && my.streak > 1 ? ' 연속<b>' + my.streak + '</b>' : '');
+  const hz = $('heliTag'); hz.classList.toggle('hidden', !S.heli.seats || m.phase !== 'dis'); hz.innerHTML = '헬기 자리<b>' + S.heli.left + '</b>';
   if (m.phase === 'end') $('resCount').innerHTML = '다음 판까지 <b>' + left + '</b>';
 }
 setInterval(drawHud, 250);
@@ -868,11 +998,12 @@ $('setLeave').addEventListener('click', () => { openSet(false); leave(); }); $('
 
 // ---- 조작 ----
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
-function nextWatch() { const ids = [...others].filter(([, o]) => o.alive).map(([id]) => id); if (!ids.length) return; watchId = ids[(ids.indexOf(watchId) + 1) % ids.length]; }
+function nextWatch() { const ids = [...others].filter(([, o]) => o.alive && !o.safe).map(([id]) => id); if (!ids.length) return; watchId = ids[(ids.indexOf(watchId) + 1) % ids.length]; }
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && S.mode !== 'menu') { openSet($('setModal').classList.contains('hidden')); return; }
   if (typing() || S.mode === 'menu') return;
   keys[e.code] = true;
+  if (e.code === 'KeyF' && !e.repeat) doPush();
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (S.mode === 'play' && !me.alive) nextWatch(); else jumpQ = true; } }
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -895,6 +1026,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
   const end = e => { if (e.pointerId !== id) return; id = null; joyX = joyZ = 0; knob.style.transform = ''; };
   joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jumpQ = true; });
+  $('pushBtn').addEventListener('pointerdown', e => { e.preventDefault(); doPush(); });
 }
 
 // =====================================================================
@@ -907,21 +1039,23 @@ function frame(tms) {
   const dt = Math.min(0.05, (tms - last) / 1000), t = tms / 1000; last = tms;
   const td = tdNow();
   syncWorld(td);
-  const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive);
+  const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe);
+  pushCd = Math.max(0, pushCd - dt); me.pushT = Math.max(0, me.pushT - dt);
   if (act && $('setModal').classList.contains('hidden')) stepMe(dt, td); else if (act) { jumpQ = false; }
-  if (S.mode === 'play' && !me.alive) { const o = others.get(watchId); if (!o || !o.alive) nextWatch(); }
+  if (S.mode === 'play' && !me.alive) { const o = others.get(watchId); if (!o || !o.alive || o.safe) nextWatch(); }
   // 내 모형
   if (me.fig) {
-    const show = S.mode === 'lobby' || (S.mode === 'play' && me.play);
+    const show = S.mode === 'lobby' || (S.mode === 'play' && me.play && !me.safe);
     me.fig.g.visible = show; me.ry = lerp(me.ry, me.y, Math.min(1, dt * 22)); if (Math.abs(me.ry - me.y) > 1.2 || !me.on) me.ry = me.y;
-    me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt);
+    me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT);
   }
   for (const o of others.values()) {
     const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04;
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
-    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, !!(o.a & 2), !o.alive, dt);
+    o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
+    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, !!(o.a & 2), !o.alive, dt, o.pushT);
   }
-  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || me.alive)) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }
+  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }
   // 판 안의 알림과 먼지
   if (S.mode === 'play' && S.phase === 'dis') {
     RD.dis.forEach((D, i) => { if (i > 0 && td >= D.s && td < D.s + 1 && !S.told[i]) { S.told[i] = true; if (RD.level < 2) toast(NAME[D.k], 2600); blip(520, 520, 0.2, 0.07, 'square'); } });
@@ -937,9 +1071,14 @@ function frame(tms) {
     $('hpBar').firstChild.style.width = me.hp + '%'; $('hpBar').classList.toggle('low', me.hp < 40);
     $('airRow').classList.toggle('hidden', me.air >= 1); $('airBar').firstChild.style.width = me.air * 100 + '%';
   }
+  // 구조 헬기 타기
+  const H = RD.heli;
+  if (H && S.mode === 'play' && S.phase === 'dis' && S.heli.left > 0 && me.play && me.alive && !me.safe && td >= H.s && tms - boardT > 900
+    && Math.hypot(me.x - H.x, me.z - H.z) < 2.45 && Math.abs(me.y - heliY) < 1.6) { boardT = tms; sendNet({ t: 'board' }); }
+  roofTick(dt, td); drawHeli(td, t);
   drawWater(td, t); drawRocks(td); tickParts(dt); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { S, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; } };
+if (LOCAL || QS.has('debug')) window.__dz = { S, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli };

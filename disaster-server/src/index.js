@@ -24,6 +24,8 @@ const LOOK_SEC = 15;          // 둘러보는 시간
 const END_SEC = 9;            // 결과 보여 주는 시간
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const MAX_LEVEL = 8;
+const HELI_SEC = 15;          // 끝나기 이만큼 전에 구조 헬기가 옴 (disaster/game.js 의 makeRound 와 같아야 해요)
+const PUSH_GAP = 1000;        // 밀치기 다시 쓰기까지 (ms)
 // 난이도에 따른 예고 시간과 재해 시간. disaster/index.html 의 혼자 하기와 같아야 해요.
 const warnSec = lv => lv < 2 ? 6 : lv < 4 ? 4 : 3;
 const disSec = lv => 60 + Math.min(30, lv * 6);
@@ -38,7 +40,7 @@ export class DisasterRoom {
     this.state = state;
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.round = 0; this.result = null; this.timer = null; this.code = '';
-    this.seed = 1; this.level = 0; this.t0 = 0; this.dur = 60; this.warn = 6;
+    this.seed = 1; this.level = 0; this.t0 = 0; this.dur = 60; this.warn = 6; this.seats = 0; this.left = 0; this.cracked = new Set();
   }
 
   async fetch(req) {
@@ -54,10 +56,10 @@ export class DisasterRoom {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.ws) { try { p.ws.send(s); } catch (e) {} } }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn }; }
+  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
-      seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, players: [...this.players.values()].map(p => this.pick(p)) };
+      seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
   playing() { return this.phase === 'look' || this.phase === 'warn' || this.phase === 'dis'; }
@@ -73,11 +75,34 @@ export class DisasterRoom {
         me.x = num(m.x, 80); me.y = num(m.y, 80); me.z = num(m.z, 80); me.r = num(m.r, 10); me.a = Math.max(0, Math.min(15, m.a | 0));
         break;
       case 'dead':
-        if (!this.playing() || !me.play || !me.alive) return;
+        if (!this.playing() || !me.play || !me.alive || me.safe) return;
         me.alive = false; me.why = clean(m.why).slice(0, 6);
         this.all({ t: 'die', id: me.id, why: me.why });
         this.sendFull(); this.checkEnd();
         break;
+      case 'push': {                               // 밀치기: 가까이 있는 사람을 밀어냄
+        const tg = this.players.get(String(m.id)), now = Date.now();
+        if (!tg || tg === me || tg.safe || now - (me.pushAt || 0) < PUSH_GAP) return;
+        if (this.phase !== 'lobby' && !(this.playing() && me.play && me.alive && tg.play && tg.alive)) return;
+        if (Math.hypot(me.x - tg.x, me.z - tg.z) > 3.2 || Math.abs(me.y - tg.y) > 2) return;
+        me.pushAt = now;
+        let dx = num(m.dx, 1), dz = num(m.dz, 1); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        this.all({ t: 'push', by: me.id, id: tg.id, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
+        break;
+      }
+      case 'over': {                               // 옥상 정원이 넘쳐서 건물에 금이 감 (판마다 한 번)
+        const b = m.b | 0;
+        if ((this.phase !== 'warn' && this.phase !== 'dis') || b < 0 || b > 31 || this.cracked.has(b)) return;
+        this.cracked.add(b);
+        this.all({ t: 'crack', b, at: Date.now() });
+        break;
+      }
+      case 'board': {                              // 구조 헬기 타기: 먼저 온 사람부터, 자리만큼
+        if (this.phase !== 'dis' || !this.seats || this.left <= 0 || !me.play || !me.alive || me.safe) return;
+        me.safe = true; this.left--;
+        this.all({ t: 'boarded', id: me.id, left: this.left, seats: this.seats });
+        break;
+      }
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
         this.start();
@@ -124,12 +149,12 @@ export class DisasterRoom {
     const list = [...this.players.values()].filter(p => p.ws);
     if (!list.length) { this.phase = 'lobby'; this.endsAt = 0; this.sendFull(); return; }
     const spawns = [...Array(MAX_PLAYERS).keys()].sort(() => Math.random() - 0.5);
-    for (const p of this.players.values()) { p.play = false; p.alive = false; p.why = ''; }
+    for (const p of this.players.values()) { p.play = false; p.alive = false; p.why = ''; p.safe = false; }
     for (const p of list) { p.play = true; p.alive = true; p.spawn = spawns.pop(); p.x = p.z = 0; p.y = 1; }
     this.level = Math.min(MAX_LEVEL, Math.max(0, ...list.map(p => p.streak)));
     this.seed = 1 + rnd(2147483000);
     this.warn = warnSec(this.level); this.dur = disSec(this.level);
-    this.round++; this.result = null;
+    this.round++; this.result = null; this.seats = 0; this.left = 0; this.cracked = new Set();
     const now = Date.now();
     this.t0 = now + (LOOK_SEC + this.warn) * 1000;
     this.phase = 'look'; this.endsAt = now + LOOK_SEC * 1000;
@@ -170,8 +195,13 @@ export class DisasterRoom {
       changed = false;
     }
     if (changed) this.sendFull();
+    if (this.phase === 'dis' && !this.seats && now >= this.t0 + (this.dur - HELI_SEC) * 1000) {   // 구조 헬기 도착: 남은 사람의 절반만 탈 수 있음
+      const alive = [...this.players.values()].filter(p => p.play && p.alive && p.ws).length;
+      this.seats = this.left = Math.max(1, Math.ceil(alive / 2));
+      this.all({ t: 'heli', seats: this.seats, left: this.left });
+    }
     const snap = [], lobby = this.phase === 'lobby';
-    for (const p of this.players.values()) if (p.ws && (lobby || (p.play && p.alive))) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.a]);
+    for (const p of this.players.values()) if (p.ws && !p.safe && (lobby || (p.play && p.alive))) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.a]);
     this.all({ t: 's', p: snap });
   }
 }
