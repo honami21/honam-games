@@ -1069,6 +1069,7 @@ if (TOUCH) {
   $('stopBtn').addEventListener('pointerdown', () => freeze());
   $('stunBtn').addEventListener('pointerdown', () => stunTry());
 }
+const GFOG = [9, 22];
 function showControls() {
   const play = S.mode === 'solo' || (S.mode === 'play' && S.role !== 'watch');
   const guard = S.mode === 'play' && S.role === 'guard';
@@ -1078,6 +1079,7 @@ function showControls() {
   $('keyLook').firstChild.textContent = guard ? '마우스' : '드래그';
   $('workBtn').firstChild.src = guard ? 'icon-fire.png' : 'icon-work.png';
   $('cross').classList.toggle('hidden', !guard);
+  scene.fog.near = guard ? GFOG[0] : 38; scene.fog.far = guard ? GFOG[1] : 95;      // 경비는 멀리가 어둠에 잠김
   if (!aimMode() && locked()) document.exitPointerLock();
   const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = guard && my ? Math.max(0, 1 - (my.frz || 0)) : 0;
   $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
@@ -1305,7 +1307,7 @@ function connect(create) {
   $('startMsg').textContent = '';
   try { ws = new WebSocket(SERVER + '/robot/' + S.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, v: 4 })); ping(); };
+  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, v: 5 })); ping(); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -1572,7 +1574,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 setMode('menu');
 setTimeout(() => $('fade').classList.add('off'), 350);
-if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, get meModel() { return meModel; }, me, S, ST, OBS, DBG, camera, others, get yaw() { return camYaw; }, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
+if (LOCAL || QS.has('debug')) window.__rb = { get sim() { return sim; }, get meModel() { return meModel; }, me, S, ST, OBS, DBG, camera, others, get yaw() { return camYaw; }, scene, GFOG, set cam(v) { [camYaw, camPitch, camDist] = v; }, blockedAt, findPath, net: sendNet, tap() { workTap = true; } };
 </script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
