@@ -46,6 +46,7 @@ const ACTS = ['wrench', 'panel', 'wrench', 'panel', 'drop', 'drop', 'drop', 'dro
 // 판마다 단계별 자리. 단계 안의 [ ] 는 장소 묶음: 장소를 먼저 고르게 뽑고 그 안에서 자리를 뽑아요.
 // 1판 방 없음 · 2판 제어실·서버실·보관실 · 3판 충전실까지 막힘. 방을 만든 사람의 화면 판을 따라가요.
 const POOLS = {
+  // 4판(미션 순서 무작위)은 3판 자리를 그대로 씀
   1: [[[9, 10, 11, 12, 13, 14]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3, 27, 28, 30, 31, 32, 34]], null],
   2: [[[9, 10, 11, 12, 13, 14, 32, 35, 36, 37]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3, 27, 28, 30, 31, 34, 33, 38, 39, 40]], null],
   3: [[[9, 10, 11, 12, 13, 14], [32, 35, 36, 37]], [[22, 23, 24, 25, 26]], [[0, 1, 2, 3], [27, 28, 30, 31, 34], [33, 38, 39, 40]], null] };
@@ -155,21 +156,24 @@ export class RobotRoom {
     if (act === 'drop') {
       if (held < 1100 || !p.carry) return;
       p.carry = false;
-      if (p.role === 'spy' && this.phase === 'seek' && p.stage % 4 === 3) this.complete(p, c.st);
+      if (p.role === 'spy' && this.phase === 'seek' && this.kindOf(p) === 3) this.complete(p, c.st);
       return;
     }
-    if (p.role === 'spy' && this.phase === 'seek' && p.stage % 4 < 3 && c.st === p.target && held >= HOLD_MS - 700) this.complete(p, c.st);
+    if (p.role === 'spy' && this.phase === 'seek' && this.kindOf(p) < 3 && c.st === p.target && held >= HOLD_MS - 700) this.complete(p, c.st);
   }
 
+  // 미션 종류: 0 내부망 접속 · 1 설계도 · 2 바꿔치기/망치기 · 3 반출. 4판부터는 스파이마다 무작위(바로 전과 다른 것)
+  kindOf(p) { return this.ver >= 4 ? p.kind : p.stage % 4; }
+  nextKind(p) { const k = rnd(3); p.kind = p.kind >= 0 && k >= p.kind ? k + 1 : (p.kind >= 0 ? k : rnd(4)); }
   complete(p, st) {
-    p.stage++; this.done++;
+    p.stage++; this.done++; this.nextKind(p);
     this.all({ t: 'prog', done: this.done, need: this.need, st });
     this.assign(p);
     if (this.done >= this.need) this.finish('spy', 'done');
   }
 
   assign(p) {
-    const pool = POOLS[this.ver][p.stage % 4];
+    const pool = POOLS[Math.min(this.ver, 3)][this.kindOf(p)];
     if (!pool) p.target = -1;
     else {
       const taken = new Set([...this.players.values()].filter(q => q !== p && q.role === 'spy').map(q => q.target));
@@ -178,7 +182,7 @@ export class RobotRoom {
       const g = groups[rnd(groups.length)]; let free = g.filter(ok); if (!free.length) free = g;
       p.target = free[rnd(free.length)];
     }
-    if (p.ws) this.send(p.ws, { t: 'mis', stage: p.stage, target: p.target });
+    if (p.ws) this.send(p.ws, { t: 'mis', stage: p.stage, kind: this.kindOf(p), target: p.target });
   }
 
   shot(me, m) {
@@ -218,13 +222,13 @@ export class RobotRoom {
       if (m.create && live.length) return this.reject(ws, 'taken');
       if (!m.create && !live.length) return this.reject(ws, 'none');
       if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
-      const ver = POOLS[m.v] ? m.v : 1;
+      const ver = m.v >= 1 && m.v <= 4 ? m.v | 0 : 1;
       if (!live.length) this.ver = ver; else if (ver !== this.ver) return this.reject(ws, 'ver');
       let name = clean(m.name) || '친구';
       const names = new Set(live.map(q => q.name));
       for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
       p = { id: rid(), name, ws, host: !live.length, role: this.phase === 'lobby' ? 'spy' : 'watch', out: false, miss: 0, look: 0, head: 0, code: 0, spawn: 0,
-        x: 0, z: 0, r: 0, a: 0, stage: 0, target: -1, carry: false, claim: null, gTurns: 0, frz: 0, decoyAt: 0, wasSpy: false };
+        x: 0, z: 0, r: 0, a: 0, stage: 0, kind: -1, target: -1, carry: false, claim: null, gTurns: 0, frz: 0, decoyAt: 0, wasSpy: false };
       this.players.set(p.id, p);
     }
     p.seen = Date.now(); p.awayAt = 0;
@@ -233,7 +237,7 @@ export class RobotRoom {
     this.sendFull();
     if (this.phase !== 'lobby') {
       this.send(ws, { t: 'ins', list: this.inputs });
-      if (p.role === 'spy') this.send(ws, { t: 'mis', stage: p.stage, target: p.target, carry: p.carry });
+      if (p.role === 'spy') this.send(ws, { t: 'mis', stage: p.stage, kind: this.kindOf(p), target: p.target, carry: p.carry });
     }
     this.loop();
   }
@@ -259,7 +263,7 @@ export class RobotRoom {
     const order = list.map(p => ({ p, k: (p.pick ? 0 : 1000) + p.gTurns + Math.random() * 0.9 })).sort((a, b) => a.k - b.k).map(o => o.p);
     const spawns = [...Array(12).keys()].sort(() => Math.random() - 0.5);
     let code = 100, gi = 0;
-    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stage = 0; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
+    for (const p of this.players.values()) { p.role = 'watch'; p.out = false; p.miss = 0; p.frz = 0; p.decoyAt = 0; p.wasSpy = false; p.stage = 0; p.kind = -1; p.target = -1; p.carry = false; p.claim = null; p.a = 0; }
     order.forEach((p, i) => {
       p.role = i < nGuard ? 'guard' : 'spy'; p.wasSpy = p.role === 'spy';
       p.code = code++; p.look = rnd(6); p.head = rnd(3);
@@ -274,7 +278,7 @@ export class RobotRoom {
     this.round++; this.result = null;
     this.startAt = Date.now() + 1200;
     this.setPhase('hide', HIDE_SEC);
-    for (const p of this.players.values()) if (p.role === 'spy') this.assign(p);
+    for (const p of this.players.values()) if (p.role === 'spy') { this.nextKind(p); this.assign(p); }
   }
 
   setPhase(ph, sec) { this.phase = ph; this.endsAt = sec ? Date.now() + sec * 1000 : 0; this.sendFull(); }
