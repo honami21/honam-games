@@ -131,6 +131,7 @@
   .modal p { font-size:17px; line-height:1.5; margin-top:8px; word-break:keep-all; }
   .modal .names { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-top:6px; }
   .modal .sub { font-size:15px; color:var(--ink2); margin-top:12px; }
+  #resSub b { display:inline-block; min-width:28px; font-family:Fredoka,sans-serif; font-weight:700; font-size:24px; color:var(--coral); vertical-align:-2px; }
   .btn-row { display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
 
   @media (max-width:760px), (pointer:coarse){
@@ -1345,7 +1346,7 @@ function showResult() {
   else line('모두 찾았어요', []);
   const found = [...S.players.values()].filter(p => p.found);
   if (found.length) line('찾은 기록', found.map(p => p.by + ' → ' + p.name));
-  $('resSub').textContent = '잠시 뒤 대기실로 돌아가요';
+  $('resSub').textContent = ''; S.endLeft = -1;   // 남은 초는 frame()에서 채워요
   $('resBtns').innerHTML = '';
   if (mine && mine.host) { const b = document.createElement('button'); b.className = 'game-btn btn-primary'; b.textContent = '바로 다시 하기'; b.onclick = () => send({ t: 'start' }); $('resBtns').appendChild(b); }
   $('resultModal').classList.remove('hidden');
@@ -1953,6 +1954,10 @@ function frame(now) {
     $('timeTag').innerHTML = (S.phase === 'hide' ? '숨는 시간 ' : S.phase === 'seek' ? '찾는 시간 ' : '다음 판 ') + '<b>' + fmt(left) + '</b>';
     const blind = S.phase === 'hide' && S.role === 'seek';
     $('blind').classList.toggle('hidden', !blind);
+    if (S.phase === 'end') {   // 결과 창: 대기실로 돌아가기까지 남은 초
+      const n = Math.max(0, Math.ceil(left));
+      if (n !== S.endLeft) { S.endLeft = n; $('resSub').innerHTML = '<b>' + n + '</b>초 뒤 대기실로 돌아가요'; if (n > 0 && n <= 3) SFX.tick(); }
+    }
     if (blind) { const n = String(Math.max(0, Math.ceil(left))); if ($('blindNum').textContent !== n) { $('blindNum').textContent = n; if (+n <= 5 && +n > 0) SFX.tick(); } }
   } else $('blind').classList.add('hidden');
 
