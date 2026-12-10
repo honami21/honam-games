@@ -66,7 +66,7 @@ function makeRound(seed, level, force) {
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
     floors: fl[i], y0: GROUND, top: GROUND + fl[i] * FLOOR, tc: Infinity, arm: Math.floor(r() * 4), col: Math.floor(r() * 6), hut: r() < 0.6, hr: r(), fallen: false, st: 0, pieces: [] }));
   let kinds = shuffle(['flood', 'quake', 'rock'], r);
-  const n = level <= 0 ? 1 : level === 1 ? (r() < 0.5 ? 1 : 2) : level < 4 ? 2 : (r() < 0.5 ? 2 : 3);
+  const nr = r(), n = level <= 0 ? 1 : level < 3 ? 2 : (nr < 0.5 ? 2 : 3);
   kinds = kinds.slice(0, n);
   const chainRoll = r();
   if (force) kinds = force;
@@ -78,24 +78,26 @@ function makeRound(seed, level, force) {
   });
   const live = R.builds.filter(b => b.floors > 0);
   const collapse = (b, t) => { if (t < b.tc) b.tc = t; };
+  const tall = live.slice().sort((a, c) => c.floors - a.floors);
 
   for (const D of R.dis) {
     const { s, e } = D;
     if (D.k === 'flood') {
-      const opts = level < 2 ? [3.2, 3.2, 6.2] : level < 4 ? [3.2, 6.2, 6.2, 9.2] : [6.2, 9.2, 9.2, 11.8];
+      const opts = level < 1 ? [3.2, 6.2, 6.2, 9.2] : level < 3 ? [6.2, 6.2, 9.2, 9.2] : [6.2, 9.2, 9.2, 11.8, 11.8];
       const H = opts[Math.floor(r() * opts.length)], ang = r() * Math.PI * 2;
-      const rise = Math.min(34 - Math.min(12, level * 2) + r() * 6, (R.dur - s) * 0.7), pause = level >= 1 && r() < 0.5;
+      const rise = Math.min(26 - Math.min(10, level * 2) + r() * 5, (R.dur - s) * 0.7), pause = level >= 1 && r() < 0.5;
       const mid = lerp(-0.6, H, 0.55);
       R.flood = { s, H, dx: Math.cos(ang), dz: Math.sin(ang), rise: rise + (pause ? 5 : 0),
         keys: pause ? [[s, -0.6], [s + rise * 0.45, mid], [s + rise * 0.45 + 5, mid], [s + rise + 5, H]] : [[s, -0.6], [s + rise, H]] };
     } else if (D.k === 'quake') {
       R.quake = { s, e };
-      const order = shuffle(live.slice(), r), cnt = Math.min(order.length, Math.round(order.length * (0.45 + 0.08 * level + r() * 0.2)));
+      const order = shuffle(live.slice(), r).map(b => ({ b, k: -b.floors + r() * 1.6 })).sort((a, c) => a.k - c.k).map(o => o.b);      // 높은 건물이 먼저 무너지기 쉬움
+      const cnt = Math.min(order.length, Math.round(order.length * (0.6 + 0.07 * level + r() * 0.2)));
       for (let i = 0; i < cnt; i++) collapse(order[i], s + 5 + (e - s - 9) * (i + r() * 0.8) / cnt);
-      for (let t = s + 3; t < e - 1; t += 4 + r() * 4) { const a = r() * Math.PI * 2; R.jolts.push({ t, ax: Math.cos(a), az: Math.sin(a), p: 3 + r() * 2.5 }); }
-      const nf = 3 + Math.min(4, level);
+      for (let t = s + 3; t < e - 1; t += 3 + r() * 3.5) { const a = r() * Math.PI * 2; R.jolts.push({ t, ax: Math.cos(a), az: Math.sin(a), p: 4.5 + r() * 3 + Math.min(2, level * 0.4) }); }
+      const nf = 5 + Math.min(5, level);
       for (let i = 0, tries = 0; i < nf && tries < 200; tries++) {
-        const a = r() * Math.PI * 2, px = PLAZA[0] + (r() - 0.5) * 50, pz = PLAZA[1] + (r() - 0.5) * 50, len = 7 + r() * 6;
+        const a = r() * Math.PI * 2, px = PLAZA[0] + (r() - 0.5) * 50, pz = PLAZA[1] + (r() - 0.5) * 50, len = 8 + r() * 8;
         const F = { t0: s + 5 + (e - s - 12) * (i + r()) / nf, ax: px - Math.cos(a) * len, az: pz - Math.sin(a) * len, bx: px + Math.cos(a) * len, bz: pz + Math.sin(a) * len, w: 2 + r() * 0.8, ph: r() * 10 };
         let ok = true;
         for (let q = 0; q <= 12 && ok; q++) {
@@ -107,18 +109,20 @@ function makeRound(seed, level, force) {
       }
     } else if (D.k === 'rock') {
       R.rock = { s, e };
-      const cnt = Math.floor((e - s - 3) * (3 + 0.5 * level));
+      const cnt = Math.floor((e - s - 3) * (4.5 + 0.6 * level));
       let cx = 0, cz = 0, cl = 0;
       for (let i = 0; i < cnt; i++) {
         const t = s + 3 + (e - s - 3.5) * (i + r()) / cnt, a = r() * Math.PI * 2, q = Math.sqrt(r()), mode = r();
         let x, z;
         if (cl > 0) { cl--; x = cx + Math.cos(a) * q * 6; z = cz + Math.sin(a) * q * 6; }
-        else if (mode < 0.4) { x = HILL[0] + Math.cos(a) * q * 15; z = HILL[1] + Math.sin(a) * q * 15; }
+        else if (mode < 0.22 && live.length) { const b = tall[Math.floor(q * q * tall.length) % tall.length]; x = lerp(b.x0 - 1, b.x1 + 1, r()); z = lerp(b.z0 - 1, b.z1 + 1, r()); }   // 옥상을 노림
+        else if (mode < 0.34) { x = HILL[0] + Math.cos(a) * q * 5; z = HILL[1] + Math.sin(a) * q * 5; }                      // 산꼭대기를 노림
+        else if (mode < 0.5) { x = HILL[0] + Math.cos(a) * q * 15; z = HILL[1] + Math.sin(a) * q * 15; }
         else { x = Math.cos(a) * q * 36; z = Math.sin(a) * q * 36; if (mode > 0.93) { cx = x; cz = z; cl = 5; } }
         const ra = r() * Math.PI * 2;
         R.rocks.push({ t, x, z, r: 0.7 + r() * 0.8, rx: Math.cos(ra), rz: Math.sin(ra), roll: 2 + r() * 7, sp: r() * 6, big: false });
       }
-      const nb = Math.min(live.length, 1 + (level >= 2 ? 1 : 0) + (level >= 5 ? 1 : 0)), tg = shuffle(live.slice(), r);
+      const nb = Math.min(live.length, 2 + (level >= 2 ? 1 : 0) + (level >= 5 ? 1 : 0)), tg = shuffle(live.slice(), r);
       for (let i = 0; i < nb; i++) {
         const b = tg[i], t = s + 8 + (e - s - 12) * (i + r()) / nb;
         R.rocks.push({ t, x: b.cx, z: b.cz, r: 2.3, rx: 0, rz: 0, roll: 0, sp: r() * 6, big: true, b });
@@ -548,7 +552,7 @@ function stepMe(dt, td) {
   if (me.on) me.peak = me.y; else if (me.y > me.peak) me.peak = me.y;
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
-  if (wl2 > me.y + 1.45) { me.air -= dt / 5; if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
+  if (wl2 > me.y + 1.45) { me.air -= dt / 3.5; if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
   if (gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2.8) hurt(999, 'crack');
   for (const k of RD.rocks) {
     const u = td - k.t; if (u < 0) break; if (u > 1.4 || k.hit || !k.ground || k.big) continue;
@@ -557,9 +561,9 @@ function stepMe(dt, td) {
   }
   for (const j of RD.jolts) if (!j.done && td >= j.t && td < j.t + 0.5) { j.done = true; if (me.on) { me.ex += j.ax * j.p; me.ez += j.az * j.p; } }
 }
-function spawnMe(slot) {
+function spawnMe(slot, keep) {
   const a = slot / 20 * Math.PI * 2, rad = 3 + (slot % 3) * 1.6;
-  me.x = PLAZA[0] + Math.cos(a) * rad; me.z = PLAZA[1] + Math.sin(a) * rad; me.y = me.ry = me.peak = topAt(me.x, me.z); me.vy = 0; me.on = true; me.hp = 100; me.air = 1; me.ex = me.ez = 0;
+  me.x = PLAZA[0] + Math.cos(a) * rad; me.z = PLAZA[1] + Math.sin(a) * rad; me.y = me.ry = me.peak = topAt(me.x, me.z); me.vy = 0; me.on = true; me.hp = keep ? Math.min(100, Math.max(1, me.hp) + 40) : 100; me.air = 1; me.ex = me.ez = 0;
 }
 
 // =====================================================================
@@ -746,7 +750,8 @@ function onRoom(m) {
     S.round = m.round;
     const f = solo && QS.get('k') ? QS.get('k').split(',').filter(k => NAME[k]) : null;
     buildRound(makeRound(m.seed, m.level, f));
-    me.play = my.play; me.alive = my.play && my.alive; if (me.play) spawnMe(my.spawn);
+    const kept = me.play && me.alive && my.streak > 0;            // 연속 생존이면 체력이 40만 회복됨
+    me.play = my.play; me.alive = my.play && my.alive; if (me.play) spawnMe(my.spawn, kept);
     $('resultModal').classList.add('hidden'); S.told = {};
     if (S.mode !== 'play') setMode('play');
     if (!my.play) toast('다음 판부터 함께합니다', 3000);
