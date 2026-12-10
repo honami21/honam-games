@@ -101,6 +101,7 @@
 
 <div class="topbar">
   <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
+  <button id="setBtn" type="button" title="설정" class="hidden"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
   <div class="right" id="topRight">
     <button id="fs-btn" type="button" title="전체화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="t" id="fs-txt">전체화면</span></button>
   </div>
@@ -1120,6 +1121,8 @@ function traceAt(i) { const s = ST[i], g = glow(scene, 0xff3b30, 3, s.x, 2.2, s.
 const toast = (s, ms = 2200) => { const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), ms); };
 function setMode(m) {
   S.mode = m;
+  $('home-link').classList.toggle('hidden', m !== 'menu');                 // 게임 중에는 설정 창(Esc)의 쉬는 시간으로
+  $('setBtn').classList.toggle('hidden', m === 'menu' || !TOUCH);       // 휴대폰은 Esc 가 없어 설정 단추
   $('startScreen').classList.toggle('hidden', m !== 'menu');
   $('lobby').classList.toggle('hidden', m !== 'lobby');
   $('hud').classList.toggle('hidden', m !== 'play');
@@ -1250,6 +1253,7 @@ const readName = () => { S.name = $('nameInput').value.trim().slice(0, 8); if (!
 $('createBtn').onclick = () => { if (!readName()) return; S.code = String(1000 + Math.floor(Math.random() * 9000)); S.pid = ''; S.rtt = 1e9; connect(true); };
 $('joinBtn').onclick = () => { if (!readName()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 4자리를 써 주세요'; return; } S.code = c; S.pid = ''; S.rtt = 1e9; connect(false); };
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
+$('setBtn').onclick = () => openSet();
 $('setResume').onclick = () => closeSet(true);
 $('setHome').onclick = () => { location.href = '../'; };
 $('setLeave').onclick = () => {
