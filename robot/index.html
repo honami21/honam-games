@@ -1100,8 +1100,8 @@ function showControls() {
   for (const m of PARTM) { m.transparent = !guard; m.opacity = guard ? 1 : 0.4; m.depthWrite = guard; m.needsUpdate = true; }      // 가벽은 경비에게만 꽉 막혀 보임 (스파이는 위에서 보므로 비쳐 보이게)
   if (!aimMode() && locked()) document.exitPointerLock();
   const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = S.mode === 'solo' ? (guard ? 1 : 0) : guard && my ? Math.max(0, FRZ_USES - (my.frz || 0)) : 0;
-  $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
-  $('keyStop').classList.toggle('hidden', !guard); $('keyStopNum').textContent = left;
+  $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = S.mode === 'solo' ? '' : left;
+  $('keyStop').classList.toggle('hidden', !guard); $('keyStopNum').textContent = S.mode === 'solo' ? '' : left;      // 남은 횟수 (연습은 제한 없어 숨김)
   $('runBtn').classList.toggle('hidden', !(TOUCH && play));
   const sp = S.mode === 'play' && (S.role === 'spy' || S.role === 'decoy') && !(my && my.stun);
   $('stunBtn').classList.toggle('hidden', !(TOUCH && sp)); $('keyStun').classList.toggle('hidden', !sp);
