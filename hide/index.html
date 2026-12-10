@@ -420,6 +420,7 @@ function patterned(geo, m, w, h, d) {
 // ===== 맵 =====
 const statics = [];      // 눌러서 색을 뽑을 수 있는 것 (+카메라 충돌)
 const colliders = [];    // {x0,x1,y0,y1,z0,z1}
+const fences = [];       // 벽 꼭대기 위로 세운 보이지 않는 담: 점프로 벽을 넘어 맵 밖으로 못 나가요 (움직임 밀어내기에만 씀)
 const decos = [];        // 부딪히지 않는 얇은 장식 (칠판·게시판 등). 맵을 다 만든 뒤 sealMap 이 정리해요
 const MAP = new THREE.Group(); scene.add(MAP);   // 지금 맵의 모든 것
 // 강당은 농구 코트(가운데)는 그대로 두고 그 바깥만 눌러서 다른 맵과 같은 크기(40x22m)로 맞춰요
@@ -825,6 +826,7 @@ function loadMap(id) {
   for (const o of [...MAP.children]) { MAP.remove(o); if (o.geometry) o.geometry.dispose(); }
   statics.length = 0; colliders.length = 0; decos.length = 0;
   curMap = id; mapInfo = MAPS[id]; mapInfo.build(); sealMap();
+  fences.length = 0; for (const c of colliders) if (c.y1 >= 2.9) fences.push({ x0: c.x0, x1: c.x1, z0: c.z0, z1: c.z1, y0: c.y1, y1: 99 });
   MAP.updateMatrixWorld(true);
   // 빛에 음영이 없으니, 상자 모서리에 옅은 선을 그려 모양이 보이게 해요 (선은 한 번에 그림)
   const pts = [], v = new THREE.Vector3();
@@ -1671,8 +1673,9 @@ function groundAt(x, z, y) {
   for (const c of colliders) if (x > c.x0 - R * .7 && x < c.x1 + R * .7 && z > c.z0 - R * .7 && z < c.z1 + R * .7 && c.y1 <= y + STEP && c.y1 > g) g = c.y1;
   return g;
 }
-function push(p) {
-  for (const c of colliders) {
+function push(p) { pushOut(p, colliders); pushOut(p, fences); const B = mapInfo.b; p.x = Math.max(B[0], Math.min(B[1], p.x)); p.z = Math.max(B[2], Math.min(B[3], p.z)); }
+function pushOut(p, list) {
+  for (const c of list) {
     if (c.y1 <= p.y + STEP || c.y0 >= p.y + HGT) continue;
     const cx = Math.max(c.x0, Math.min(p.x, c.x1)), cz = Math.max(c.z0, Math.min(p.z, c.z1));
     let dx = p.x - cx, dz = p.z - cz; const d = Math.hypot(dx, dz);
@@ -1683,7 +1686,6 @@ function push(p) {
       } else { p.x = cx + dx / d * R; p.z = cz + dz / d * R; }
     }
   }
-  const B = mapInfo.b; p.x = Math.max(B[0], Math.min(B[1], p.x)); p.z = Math.max(B[2], Math.min(B[3], p.z));
 }
 // 멈췄을 때 가까운 벽이 있으면 종이처럼 등을 대고 착 붙어요
 function snapWall() {
