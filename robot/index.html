@@ -1053,6 +1053,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = Math.PI, camPitch = 0.62, camDist = 8.5, drag = null;
 // 경비(컴퓨터): 화면을 누르면 마우스가 조준점에 묶여 마우스로 시점을 돌림. 쏘기는 F·Space 만 (Esc 는 설정 창)
+const FRZ_USES = 2;                                // 경비 한 명이 한 판에 쓰는 전체 정지 횟수 (서버와 같게)
 const isGuard = () => S.role === 'guard' && (S.mode === 'play' || S.mode === 'solo');      // 혼자 둘러보기의 경비 연습도 포함
 const aimMode = () => !TOUCH && isGuard() && !!canvas.requestPointerLock;
 const locked = () => document.pointerLockElement === canvas;
@@ -1097,7 +1098,7 @@ function showControls() {
   $('cross').classList.toggle('hidden', !guard);
   for (const m of PARTM) { m.transparent = !guard; m.opacity = guard ? 1 : 0.4; m.depthWrite = guard; m.needsUpdate = true; }      // 가벽은 경비에게만 꽉 막혀 보임 (스파이는 위에서 보므로 비쳐 보이게)
   if (!aimMode() && locked()) document.exitPointerLock();
-  const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = S.mode === 'solo' ? (guard ? 1 : 0) : guard && my ? Math.max(0, 1 - (my.frz || 0)) : 0;
+  const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = S.mode === 'solo' ? (guard ? 1 : 0) : guard && my ? Math.max(0, FRZ_USES - (my.frz || 0)) : 0;
   $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
   $('keyStop').classList.toggle('hidden', !guard); $('keyStopNum').textContent = left;
   $('runBtn').classList.toggle('hidden', !(TOUCH && play));
@@ -1632,7 +1633,6 @@ function frame(now) {
     if (me.st >= 0 && me.act === 'charge') { const pi = PADS.indexOf(ST[me.st].z); if (pi >= 0) padRings[pi].on = 1; }
   } else workTap = false;
   if (S.mode === 'play') {
-    S.cool = Math.max(0, S.cool - dt); $('cross').classList.toggle('wait', S.cool > 0);
     sendT -= dt;
     if (sendT <= 0 && S.role !== 'watch' && !me.out) {          // 내 위치는 바뀔 때만 1초 10번, 그대로면 1초에 한 번
       const a = Math.max(0, ACTN.indexOf(me.act)) | (me.carry ? 16 : 0), msg = `${me.x.toFixed(2)},${me.z.toFixed(2)},${Math.atan2(me.dx, me.dz).toFixed(2)},${a}`;
@@ -1645,7 +1645,7 @@ function frame(now) {
       if (left > 0 && left <= 3) beep(880, 880, 0.08, 'sine', 0.07);
     } else if (S.phase !== 'end') S.endLeft = -1;
   }
-  if (S.mode === 'play' || S.mode === 'solo') missionFrame(dt);
+  if (S.mode === 'play' || S.mode === 'solo') { missionFrame(dt); S.cool = Math.max(0, S.cool - dt); $('cross').classList.toggle('wait', S.cool > 0); }
   for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.t -= dt; b.m.material.opacity = Math.max(0, b.t / 0.3) * 0.9; b.g.material.opacity = Math.max(0, b.t / 0.3); if (b.t <= 0) { scene.remove(b.m, b.g); b.m.geometry.dispose(); beams.splice(i, 1); } }
   for (let i = traces.length - 1; i >= 0; i--) { const b = traces[i]; b.t -= dt; b.g.material.opacity = b.t > 0 ? (Math.sin(t * 14) > 0 ? 0.9 : 0.15) : 0; if (b.t <= 0) { scene.remove(b.g); traces.splice(i, 1); } }
   for (let i = 0; i < marks.length; i += 2) { marks[i].material.emissiveIntensity = 2 + Math.sin(t * 4) * 1.5; marks[i + 1].material.opacity = 0.35 + Math.sin(t * 4) * 0.2; }
