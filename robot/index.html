@@ -81,6 +81,7 @@
   .chip.guard{background:#5a2328;border-color:#ff8a80} .chip.guard b{font-weight:400;font-size:12px;background:#ff8a80;color:#3a0f12;border-radius:8px;padding:0 6px;margin-right:5px;vertical-align:1px} .chip.me{border-color:var(--cyan)} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45}
   #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
   #resTitle{font-size:34px;font-weight:400;margin-bottom:8px} #resTitle.guard{color:#ffb1aa} #resTitle.spy{color:var(--acc)}
+  #resCount{margin-top:14px;font-size:17px;color:#cfd8e6} #resCount b{display:inline-block;min-width:30px;font-family:Fredoka,sans-serif;font-weight:700;font-size:26px;color:var(--acc);vertical-align:-3px}
   #resBody{font-size:19px} .sub{font-size:16px;color:#9fb0cc;margin-top:10px}
   @media (max-width:700px), (max-height:500px){ #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px} .pill.bar{min-width:96px} #mis{top:40px;font-size:14px;padding:4px 12px 6px} #hud #roleTag{display:none} }
   #joy{position:fixed;left:26px;bottom:30px;width:124px;height:124px;border-radius:50%;background:rgba(22,28,40,.45);border:2px solid rgba(143,163,196,.7);z-index:30;touch-action:none}
@@ -180,6 +181,7 @@
     <h2 id="resTitle"></h2>
     <div id="resBody"></div>
     <div class="sub" id="resSub"></div>
+    <div id="resCount"></div>
   </div>
 </div>
 
@@ -1504,6 +1506,10 @@ function frame(now) {
     }
     const left = Math.max(0, Math.ceil((S.room.endsAt - srvNow()) / 1000)), txt = S.phase === 'end' ? '' : `${(left / 60) | 0}:${String(left % 60).padStart(2, '0')}`;
     if (txt !== lastTime) { lastTime = txt; $('timeTag').textContent = txt; $('blindNum').textContent = left; }
+    if (S.phase === 'end' && S.endLeft !== left) {               // 결과 창: 대기실로 돌아가기까지 남은 초
+      S.endLeft = left; $('resCount').innerHTML = `<b>${left}</b>초 뒤 대기실로 돌아가요`;
+      if (left > 0 && left <= 3) beep(880, 880, 0.08, 'sine', 0.07);
+    } else if (S.phase !== 'end') S.endLeft = -1;
     const holding = S.role === 'spy' && me.st >= 0 && me.st === S.target && S.phase === 'seek';
     $('holdBar').style.width = (holding ? Math.min(1, me.actT / HOLD) * 100 : 0) + '%';
     const carryNow = me.carry; if (carryNow !== S.lastCarry) { S.lastCarry = carryNow; showMission(); }
