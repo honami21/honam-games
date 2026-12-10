@@ -1283,7 +1283,8 @@ const STAGE = ['내부망 접속', '설계도 내려받기', '설비 망치기',
 let tailMark = null;
 const marks = [];
 function markAt(i) { const s = ST[i], r = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.05, 8, 36), E(0xffc93c, 3)); r.rotation.x = Math.PI / 2; r.position.set(s.x, 0.06, s.z); scene.add(r); const g = glow(scene, 0xffc93c, 1.8, s.x, 0.5, s.z, 0.5); marks.push(r, g);
-  if (roomAt(s.x, s.z)) { const b = add(scene, new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.5, fog: false }), s.x, RH + 1.6, s.z, false); b.receiveShadow = false; const g2 = glow(scene, 0xffc93c, 1.6, s.x, RH + 3, s.z, 0.8); marks.push(b, g2); } }   // 방 안 자리는 지붕 위에 표시
+  // 하늘까지 솟는 노란 선: 벽·지붕 너머로도 보여서 멀리서도 자리를 찾음 (스파이 본인 화면에만)
+  const b = add(scene, new THREE.CylinderGeometry(0.11, 0.11, 14, 8), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.8, fog: false, depthTest: false }), s.x, 7, s.z, false); b.receiveShadow = false; b.renderOrder = 18; const g2 = glow(scene, 0xffc93c, 1.6, s.x, RH + 3, s.z, 0.8); marks.push(b, g2); }   // 방 안 자리는 지붕 위에 표시
 function showMission() {
   for (const m of marks) scene.remove(m); marks.length = 0; tailMark = null;
   const on = (S.mode === 'play' && S.role === 'spy' && !me.out && (S.phase === 'seek' || S.phase === 'hide')) || (S.mode === 'solo' && S.kind >= 0);
