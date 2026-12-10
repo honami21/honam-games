@@ -46,6 +46,8 @@
   #soloMis{position:fixed;top:13px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:5px;max-width:calc(100vw - 380px);overflow-x:auto;scrollbar-width:none;padding:2px}
   #soloMis::-webkit-scrollbar{display:none}
   #soloMis button{flex:none;font-family:'Do Hyeon',sans-serif;font-size:15px;line-height:1.4;color:var(--txt);background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+  #soloMis .seg{flex:none;display:flex;gap:0;margin-right:6px} #soloMis .seg button:first-child{border-radius:20px 0 0 20px;border-right-width:1px} #soloMis .seg button:last-child{border-radius:0 20px 20px 0;border-left-width:1px}
+  #soloMis .seg button.on{background:#2f5d9a;border-color:#7fb2ff} #soloMis.guard [data-k]{display:none}
   #soloMis button.on{background:#b98a12;border-color:var(--acc);color:#fff} #soloMis button:active{transform:scale(.95)}
   #mis .hold{height:5px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden} #mis .hold i{display:block;height:100%;width:0;background:var(--acc)}
   #toast{position:fixed;left:50%;top:28%;transform:translate(-50%,-50%);z-index:60;background:var(--panel);border:2px solid #8fa3c4;border-radius:18px;padding:9px 20px;font-size:21px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
@@ -147,7 +149,7 @@
 </script>
 
 <div id="hud" class="hidden"><span class="pill" id="roleTag"></span><span class="pill" id="timeTag"></span><span class="pill bar"><i id="progBar"></i><img src="icon-secret.png" alt=""><b id="progTxt"></b></span><span class="pill" id="missTag"></span></div>
-<div id="soloMis" class="hidden"><button type="button" data-k="0">내부망 접속</button><button type="button" data-k="1">설계도 내려받기</button><button type="button" data-k="2">설비 망치기</button><button type="button" data-k="3">시제품 반출</button><button type="button" data-k="4">출입증 복사</button><button type="button" data-k="5">전원 차단</button></div>
+<div id="soloMis" class="hidden"><span class="seg"><button type="button" data-r="spy" class="on">스파이</button><button type="button" data-r="guard">경비</button></span><button type="button" data-k="0">내부망 접속</button><button type="button" data-k="1">설계도 내려받기</button><button type="button" data-k="2">설비 망치기</button><button type="button" data-k="3">시제품 반출</button><button type="button" data-k="4">출입증 복사</button><button type="button" data-k="5">전원 차단</button></div>
 <div id="mis" class="hidden"><span id="misTxt"></span><div class="hold"><i id="holdBar"></i></div></div>
 <div id="toast"></div>
 <div id="cross" class="hidden"></div>
@@ -1051,7 +1053,8 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = Math.PI, camPitch = 0.62, camDist = 8.5, drag = null;
 // 경비(컴퓨터): 화면을 누르면 마우스가 조준점에 묶여 마우스로 시점을 돌림. 쏘기는 F·Space 만 (Esc 는 설정 창)
-const aimMode = () => !TOUCH && S.role === 'guard' && S.mode === 'play' && !!canvas.requestPointerLock;
+const isGuard = () => S.role === 'guard' && (S.mode === 'play' || S.mode === 'solo');      // 혼자 둘러보기의 경비 연습도 포함
+const aimMode = () => !TOUCH && isGuard() && !!canvas.requestPointerLock;
 const locked = () => document.pointerLockElement === canvas;
 const pitchLim = v => Math.min(1.25, Math.max(S.role === 'guard' ? 0.02 : 0.25, v));
 canvas.addEventListener('pointerdown', e => {
@@ -1085,7 +1088,7 @@ if (TOUCH) {
 }
 function showControls() {
   const play = S.mode === 'solo' || (S.mode === 'play' && S.role !== 'watch');
-  const guard = S.mode === 'play' && S.role === 'guard';
+  const guard = isGuard();
   for (const id of ['joy', 'runBtn', 'workBtn']) $(id).classList.toggle('hidden', !(TOUCH && play));
   $('keys').classList.toggle('hidden', TOUCH || !play);
   $('keyWork').lastChild.textContent = guard ? '쏘기' : '작업'; $('keyWork').firstChild.textContent = guard ? 'Space·F' : 'Space';
@@ -1094,7 +1097,7 @@ function showControls() {
   $('cross').classList.toggle('hidden', !guard);
   for (const m of PARTM) { m.transparent = !guard; m.opacity = guard ? 1 : 0.4; m.depthWrite = guard; m.needsUpdate = true; }      // 가벽은 경비에게만 꽉 막혀 보임 (스파이는 위에서 보므로 비쳐 보이게)
   if (!aimMode() && locked()) document.exitPointerLock();
-  const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = guard && my ? Math.max(0, 1 - (my.frz || 0)) : 0;
+  const my = S.room && S.room.players && S.room.players.find(p => p.id === S.you), left = S.mode === 'solo' ? (guard ? 1 : 0) : guard && my ? Math.max(0, 1 - (my.frz || 0)) : 0;
   $('stopBtn').classList.toggle('hidden', !(TOUCH && guard)); $('stopBtn').classList.toggle('off', !left); $('stopNum').textContent = left;
   $('keyStop').classList.toggle('hidden', !guard); $('keyStopNum').textContent = left;
   $('runBtn').classList.toggle('hidden', !(TOUCH && play));
@@ -1127,7 +1130,10 @@ function collide(o, r) {
     else { const l = o.x - b.x0, rr = b.x1 - o.x, u = o.z - b.z0, dn = b.z1 - o.z, m = Math.min(l, rr, u, dn); if (m === l) o.x = b.x0 - r; else if (m === rr) o.x = b.x1 + r; else if (m === u) o.z = b.z0 - r; else o.z = b.z1 + r; }
   }
 }
-function freeze() { if (S.mode === 'play' && S.role === 'guard' && S.phase === 'seek' && !(S.stunT > 0)) sendNet({ t: 'freeze' }); }
+function freeze() {
+  if (S.mode === 'solo' && isGuard()) { if (sim.freeze <= 0) { sim.addInput({ k: sim.tick + 1, y: 'f', n: 90 }); toast('전체 정지', 2600); beep(880, 220, 0.5, 'square', 0.09); } return; }   // 연습: 횟수 제한 없음
+  if (S.mode === 'play' && S.role === 'guard' && S.phase === 'seek' && !(S.stunT > 0)) sendNet({ t: 'freeze' });
+}
 // ----- 스파이의 뒤통수 기절: 경비 등 뒤 2.5m 안, 뒤쪽 반원에서만 (한 판에 한 번) -----
 function stunTarget() {
   if (S.mode !== 'play' || (S.role !== 'spy' && S.role !== 'decoy') || me.out || S.phase !== 'seek') return null;
@@ -1148,7 +1154,7 @@ function updateStun(dt) {
 function stunTry() { const id = stunTarget(); if (id) { sendNet({ t: 'stun', id }); S.stunReady = null; } }
 function leaveStation() { if (me.st >= 0) release(me.st); me.st = -1; me.act = 'stand'; S.sentM = false; }
 function updateMe(dt, t) {
-  const guard = S.mode === 'play' && S.role === 'guard';
+  const guard = isGuard();
   const frozen = me.out || (S.mode === 'play' && (S.phase === 'end' || (guard && (S.phase === 'hide' || S.stunT > 0))));
   let ix = joyX, iz = joyZ;
   if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
@@ -1212,8 +1218,9 @@ function addBeam(fx, fy, fz, tx, ty, tz) {
 const _tp = {};
 function botPos(i, out) { const b = sim.bots[i], m = models[i]; out.x = m.root.position.x; out.z = m.root.position.z; return b; }
 function fire() {
-  if (S.phase !== 'seek' || S.cool > 0 || S.stunT > 0) return;
-  const my = S.room && S.room.players.find(p => p.id === S.you); if (!my || my.miss >= 3) return;
+  const solo = S.mode === 'solo';
+  if (S.cool > 0 || (!solo && (S.phase !== 'seek' || S.stunT > 0))) return;
+  const my = S.room && S.room.players.find(p => p.id === S.you); if (!solo && (!my || my.miss >= 3)) return;
   const o = camera.position, d = new THREE.Vector3(); camera.getWorldDirection(d);
   const tmin = Math.max(0.5, (me.x - o.x) * d.x + (1.3 - o.y) * d.y + (me.z - o.z) * d.z + 0.3);
   let best = 200, hit = { k: 'x' };
@@ -1238,7 +1245,10 @@ function fire() {
   const tx = o.x + d.x * best, ty = o.y + d.y * best, tz = o.z + d.z * best;
   const ax = tx - me.x, az = tz - me.z, al = Math.hypot(ax, az) || 1; me.dx = ax / al; me.dz = az / al;
   S.cool = 1.8; meModel.aimT = 0.6;
-  sendNet(Object.assign({ t: 'shot', fx: me.x + me.dx * 0.5, fy: 1.25, fz: me.z + me.dz * 0.5, tx, ty, tz }, hit));
+  const shot = Object.assign({ t: 'shot', fx: me.x + me.dx * 0.5, fy: 1.25, fz: me.z + me.dz * 0.5, tx, ty, tz }, hit);
+  if (!solo) return sendNet(shot);
+  if (hit.k === 'n') sim.addInput({ k: sim.tick + 1, y: 'k', b: hit.bot });      // 연습: 맞은 작업 로봇은 바로 쓰러짐 (기회는 줄지 않음)
+  onShot(Object.assign(shot, { by: S.you }));
 }
 
 // ----- 혼자 둘러보기: 위쪽 미션 메뉴에서 고른 미션을 연습 (서버 없이 화면에서만 판정) -----
@@ -1251,7 +1261,7 @@ function soloPick(k) {
   if (k >= 0 && k < 3) { const prev = S.soloLast; do S.target = rpick(SOLO_POOL[k]); while (S.target === prev); S.soloLast = S.target; }
   else if (k === 4) { const live = sim.bots.map((b, i) => b.state !== 'dead' ? i : -1).filter(i => i >= 0); S.bot = live.length ? rpick(live) : -1; }
   else if (k === 5) { const a = Math.floor(Math.random() * SOLO_P5.length), b = (a + 1 + Math.floor(Math.random() * (SOLO_P5.length - 1))) % SOLO_P5.length; S.target = rpick(SOLO_P5[a]); S.target2 = rpick(SOLO_P5[b]); }
-  for (const b of $('soloMis').children) b.classList.toggle('on', +b.dataset.k === k);
+  for (const b of $('soloMis').querySelectorAll('[data-k]')) b.classList.toggle('on', +b.dataset.k === k);
   showMission();
 }
 function soloDone(st) {                            // 성공: 실제 판처럼 3초 뒤 그 자리에 경보, 같은 미션을 다른 자리로 다시
@@ -1330,7 +1340,7 @@ function updateAlarms(dt, t) {
   if (!a) { $('alarm').classList.add('hidden'); ar.classList.add('hidden'); return; }
   $('alarm').classList.toggle('dim', Math.sin(t * 12) <= 0);
   // 경비 화면: 경보 자리가 화면 밖이면 가장자리 화살표
-  let show = S.mode === 'play' && S.role === 'guard';
+  let show = isGuard();
   if (show) {
     _av.set(a.x, 1.5, a.z).applyMatrix4(camera.matrixWorldInverse);
     const behind = _av.z > 0; _av.applyMatrix4(camera.projectionMatrix);
@@ -1356,7 +1366,7 @@ function setMode(m) {
   $('startScreen').classList.toggle('hidden', m !== 'menu');
   $('lobby').classList.toggle('hidden', m !== 'lobby');
   $('hud').classList.toggle('hidden', m !== 'play');
-  if (m !== 'play') { $('blind').classList.add('hidden'); $('resultModal').classList.add('hidden'); S.role = 'spy'; S.phase = 'lobby'; S.kind = -1; S.target = -1; S.bot = -1; S.step = 0; clearAlarms(); for (const b of $('soloMis').children) b.classList.remove('on'); showMission(); }
+  if (m !== 'play') { $('blind').classList.add('hidden'); $('resultModal').classList.add('hidden'); S.role = 'spy'; S.phase = 'lobby'; S.kind = -1; S.target = -1; S.bot = -1; S.step = 0; clearAlarms(); for (const b of $('soloMis').querySelectorAll('[data-k]')) b.classList.remove('on'); soloRole('spy', true); showMission(); }
   $('soloMis').classList.toggle('hidden', m !== 'solo');
   meModel.root.visible = m === 'solo' || (m === 'play' && S.role !== 'watch' && !me.out);
   showControls();
@@ -1510,8 +1520,22 @@ $('setLeave').onclick = () => {
   if (ws) { const w = ws; ws = null; try { w.close(1000, 'leave'); } catch (e) {} }
   clearOthers(); setMode('menu');
 };
-for (const b of $('soloMis').children) b.onclick = () => { const k = +b.dataset.k; soloPick(S.kind === k ? -1 : k); b.blur(); };
-$('soloBtn').onclick = () => { me.x = 0; me.z = -3; me.out = false; me.carry = false; me.st = -1; me.code = 100; setMode('solo'); first = true; };
+for (const b of $('soloMis').querySelectorAll('[data-k]')) b.onclick = () => { const k = +b.dataset.k; soloPick(S.kind === k ? -1 : k); b.blur(); };
+for (const b of $('soloMis').querySelectorAll('[data-r]')) b.onclick = () => { soloRole(b.dataset.r); b.blur(); };
+function soloRole(r, quiet) {                      // 혼자 둘러보기: 스파이 ↔ 경비 연습
+  const g = r === 'guard'; if (S.role === r && !quiet) return;
+  if (me.st >= 0) leaveStation(); me.carry = false; me.act = 'stand';
+  if (S.mode === 'solo') soloPick(-1);
+  S.role = r; S.cool = 0;
+  for (const b of $('soloMis').querySelectorAll('[data-r]')) b.classList.toggle('on', b.dataset.r === r);
+  $('soloMis').classList.toggle('guard', g);
+  if (quiet) return;
+  const x = me.x, z = me.z; setMe(me.look || 0, me.head || 0, g); me.x = x; me.z = z;
+  if (g) { camPitch = 0.3; camDist = 5.5; } else { if (locked()) document.exitPointerLock(); camPitch = 0.62; camDist = 8.5; }
+  meModel.root.visible = true; showControls(); first = true;
+  toast(g ? '경비 연습: 화면을 누르면 조준, F·Space 쏘기, Q 전체 정지' : '스파이 연습: 위쪽에서 미션을 고르세요', 3200);
+}
+$('soloBtn').onclick = () => { if (meModel.guard) setMe(me.look || 0, me.head || 0, false); me.x = 0; me.z = -3; me.out = false; me.carry = false; me.st = -1; me.code = 100; setMode('solo'); first = true; };
 $('startBtn').onclick = () => sendNet({ t: 'start' });
 for (const b of $('gRow').querySelectorAll('button')) b.onclick = () => sendNet({ t: 'gN', n: +b.dataset.n });
 
@@ -1521,7 +1545,7 @@ function updateCamera(dt, snap, t) {
   if (S.mode === 'menu' || S.mode === 'lobby' || (S.mode === 'play' && S.role === 'watch' && !me.out)) {   // 천천히 도는 구경 화면
     const a = t * 0.05; camera.position.set(Math.sin(a) * 21, 8.4, Math.cos(a) * 15); camera.lookAt(0, 0, 0); camPos.copy(camera.position); for (const r of ROOMS) r.roof.visible = true; for (const g of WALLG) g.visible = true; return;
   }
-  const guard = S.mode === 'play' && S.role === 'guard';
+  const guard = isGuard();
   let tx = me.x, ty = 1.5, tz = me.z;
   if (guard) { const rx = Math.cos(camYaw), rz = -Math.sin(camYaw); tx -= rx * 1.0; tz -= rz * 1.0; ty = 1.95; }   // 어깨 너머
   const cp = Math.cos(camPitch), dxn = Math.sin(camYaw) * cp, dyn = Math.sin(camPitch), dzn = Math.cos(camYaw) * cp;
