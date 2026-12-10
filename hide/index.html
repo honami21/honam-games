@@ -325,6 +325,7 @@ const SFX = {
   catch: () => { beep(660, .12, 'triangle', .14); setTimeout(() => beep(990, .18, 'triangle', .14), 110); },
   bell: () => { beep(784, .25, 'sine', .12); setTimeout(() => beep(1046, .35, 'sine', .12), 160); },
   tick: () => beep(1200, .05, 'sine', .05),
+  end: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? .45 : .14, 'triangle', .12), i * 120)),   // 판이 끝났을 때 짧은 소리
 };
 
 // ===== 3D 기본 =====
@@ -1258,7 +1259,7 @@ function onPhase(prev) {
     toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '신중하게! 3번 틀리면 끝나요' : '화면을 클릭하면 조준 시작 · F 키로 쏘기 · 3번 틀리면 끝나요') : S.role === 'hide' ? '이제 움직일 수 없어요' : '');
     SFX.bell();
   } else if (S.phase === 'end') {
-    showResult(); KBGM.calm(); KBGM.jingle();
+    showResult(); KBGM.calm(); SFX.end();
   } else if (S.phase === 'lobby') {
     KBGM.calm();
     if (prev === 'none') lobbySpot();
