@@ -38,9 +38,13 @@ const ACTS = ['wrench', 'panel', 'wrench', 'panel', 'drop', 'drop', 'drop', 'dro
   'charge', 'charge', 'charge', 'charge', 'charge', 'charge',
   'lift', 'lift', 'lift', 'lift', 'lift', 'lift', 'lift',
   'panel', 'panel', 'panel', 'panel', 'panel',
-  'wrench', 'scan', 'panel', 'wrench', 'scan', 'scan', 'panel', 'scan'];
+  'wrench', 'scan', 'panel', 'wrench', 'scan', 'scan', 'panel', 'scan',
+  'panel', 'scan', 'panel', 'scan', 'wrench', 'panel'];       // 35~: 서버실 3, 보관실 3 (맵 2판)
 // 미션은 이야기 순서로 이어져요: 내부망 접속 → 설계도 내려받기 → 바꿔치기·설비 망치기 → 시제품 반출
-const POOL = [[9, 10, 11, 12, 13, 14], [22, 23, 24, 25, 26], [0, 1, 2, 3, 27, 28, 30, 31, 32, 34], null];
+// 맵 1판(방 없음)과 2판(제어실·서버실·보관실). 방을 만든 사람의 화면 판을 따라가요.
+const POOLS = {
+  1: [[9, 10, 11, 12, 13, 14], [22, 23, 24, 25, 26], [0, 1, 2, 3, 27, 28, 30, 31, 32, 34], null],
+  2: [[9, 10, 11, 12, 13, 14, 32, 35, 36, 37], [22, 23, 24, 25, 26], [0, 1, 2, 3, 27, 28, 30, 31, 34, 33, 38, 39, 40], null] };
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
@@ -52,7 +56,7 @@ export class RobotRoom {
     this.state = state;
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.round = 0; this.result = null; this.timer = null; this.code = '';
-    this.seed = 1; this.startAt = 0; this.nbot = 20; this.need = 0; this.done = 0; this.inputs = []; this.dead = new Set(); this.frzUntil = 0;
+    this.seed = 1; this.startAt = 0; this.nbot = 20; this.need = 0; this.done = 0; this.inputs = []; this.dead = new Set(); this.frzUntil = 0; this.ver = 1;
   }
 
   async fetch(req) {
@@ -150,7 +154,7 @@ export class RobotRoom {
   }
 
   assign(p) {
-    const pool = POOL[p.stage % 4];
+    const pool = POOLS[this.ver][p.stage % 4];
     if (!pool) p.target = -1;
     else {
       const taken = new Set([...this.players.values()].filter(q => q !== p && q.role === 'spy').map(q => q.target));
@@ -197,6 +201,8 @@ export class RobotRoom {
       if (m.create && live.length) return this.reject(ws, 'taken');
       if (!m.create && !live.length) return this.reject(ws, 'none');
       if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
+      const ver = m.v === 2 ? 2 : 1;
+      if (!live.length) this.ver = ver; else if (ver !== this.ver) return this.reject(ws, 'ver');
       let name = clean(m.name) || '친구';
       const names = new Set(live.map(q => q.name));
       for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
