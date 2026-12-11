@@ -92,7 +92,7 @@
   #shopModal{z-index:72;pointer-events:auto;background:rgba(12,16,24,.9)} #shopModal .card{max-width:460px}
   .shopTop{display:flex;gap:12px;align-items:center;margin-bottom:12px} #shopView{width:170px;height:190px;flex:none;border-radius:14px;background:rgba(255,255,255,.05)}
   .shopSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;align-items:center} #shopCoins{font-size:19px;border-color:var(--acc)} #shopAct:disabled{opacity:.5}
-  #shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-height:150px;align-content:start}
+  #shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;height:214px;overflow-y:auto;align-content:start;padding-right:2px}
   #shopGrid button{font-family:'Do Hyeon',sans-serif;font-size:15px;padding:6px 2px;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:var(--txt);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
   #shopGrid button i{font-style:normal;font-family:Fredoka,'Do Hyeon',sans-serif;font-size:14px;color:var(--acc)} #shopGrid button.own i{color:#9fb0cc;font-family:'Do Hyeon',sans-serif} #shopGrid button.on{border-color:#6fdc7a} #shopGrid button.on i{color:#8fe39a;font-family:'Do Hyeon',sans-serif}
   #shopGrid button.sel{background:#263042;border-color:var(--acc)}
@@ -282,7 +282,7 @@
         <button class="game-btn wide" id="shopClose">닫기</button>
       </div>
     </div>
-    <div class="htabs" id="shopTabs"><button data-c="hat">모자</button><button data-c="body">옷</button><button data-c="back">등</button><button data-c="fx">효과</button><button data-c="face">표정</button></div>
+    <div class="htabs" id="shopTabs"><button data-c="hair">머리</button><button data-c="hat">모자</button><button data-c="body">옷</button><button data-c="back">등</button><button data-c="fx">효과</button><button data-c="face">표정</button></div>
     <div id="shopGrid"></div>
   </div>
 </div>
