@@ -641,10 +641,11 @@ const SHOP = {
   hat: { band: ['머리띠', 200], cap: ['야구 모자', 300], beanie: ['비니', 400], hard: ['안전모', 500], shark: ['상어 지느러미', 800], tophat: ['신사 모자', 1200], prop: ['프로펠러 모자', 1500], crown: ['왕관', 2000], halo: ['천사 고리', 2500] },
   body: { stripe: ['줄무늬 옷', 400], fire: ['소방관', 600], rescue: ['구조대', 600], neon: ['형광 조끼', 800], suit: ['정장', 1000], space: ['우주복', 1500], gold: ['황금 옷', 3000] },
   back: { pack: ['배낭', 300], tube: ['튜브', 500], tank: ['산소통', 700], balloon: ['풍선', 900], cape: ['망토', 1200], jet: ['제트팩', 1800], wings: ['날개', 2500] },
-  fx: { leaf: ['나뭇잎 발자국', 800], water: ['물방울 발자국', 800], spark: ['반짝이 발자국', 1500], ember: ['불꽃 발자국', 2000] }
+  fx: { leaf: ['나뭇잎 발자국', 800], water: ['물방울 발자국', 800], spark: ['반짝이 발자국', 1500], ember: ['불꽃 발자국', 2000] },
+  face: { smile: ['웃는 얼굴', 300], wink: ['윙크', 400], sleepy: ['졸린 얼굴', 400], angry: ['화난 얼굴', 500], wow: ['놀란 얼굴', 500], cry: ['우는 얼굴', 500], tongue: ['메롱', 600], cat: ['고양이 입', 700], cool: ['선글라스', 800], heart: ['하트 눈', 1200] }
 };
-const CATS = ['hat', 'body', 'back', 'fx'];
-const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '' }; })();
+const CATS = ['hat', 'body', 'back', 'fx', 'face'];
+const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '' }; })();
 for (const c of CATS) if (SAVE.on[c] && !(SHOP[c][SAVE.on[c]] && SAVE.own.includes(c + ':' + SAVE.on[c]))) SAVE.on[c] = '';
 const saveNow = () => { try { localStorage.setItem('disaster-save', JSON.stringify(SAVE)); } catch (e) {} };
 const skinStr = on => CATS.map(c => (on || SAVE.on)[c] || '').join(',');
@@ -672,8 +673,38 @@ function bodyLook(id, col) {
   }
   return { t: base, a: base, p: PANTS };
 }
+// 얼굴: 머리 앞면에 붙이는 그림. 기본 눈코입은 모두에게 있고, 표정은 상점에서 사요.
+const faceGeo = new THREE.PlaneGeometry(0.34, 0.34), FACES = new Map();
+function faceMat(id) {
+  let m = FACES.get(id); if (m) return m;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const x = cv.getContext('2d'); x.scale(1.5, 1.5);
+  const INK = '#2b211c'; x.fillStyle = INK; x.strokeStyle = INK; x.lineWidth = 3.5; x.lineCap = 'round'; x.lineJoin = 'round';
+  const dot = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, 6.283); x.fill(); };
+  const line = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
+  const arc = (cx, cy, r, a, b) => { x.beginPath(); x.arc(cx, cy, r, a, b); x.stroke(); };
+  const eyes = () => { dot(21, 27, 4); dot(43, 27, 4); };
+  const nose = () => { x.save(); x.strokeStyle = 'rgba(120,80,50,.75)'; x.lineWidth = 3; line(32, 33, 30, 39, 33.5, 39); x.restore(); };
+  const smile = () => arc(32, 44, 8, 0.15 * Math.PI, 0.85 * Math.PI), frown = () => arc(32, 54, 8, 1.2 * Math.PI, 1.8 * Math.PI);
+  if (id !== 'cool') nose();
+  switch (id) {
+    case 'smile': eyes(); smile(); break;
+    case 'wink': dot(21, 27, 4); arc(43, 29, 4.5, 1.1 * Math.PI, 1.9 * Math.PI); smile(); break;
+    case 'sleepy': line(16, 28, 26, 28); line(38, 28, 48, 28); line(27, 48, 37, 48); break;
+    case 'angry': eyes(); x.lineWidth = 4; line(14, 18, 27, 22); line(50, 18, 37, 22); x.lineWidth = 3.5; frown(); break;
+    case 'wow': x.fillStyle = '#fff'; dot(21, 26, 6.5); dot(43, 26, 6.5); x.fillStyle = INK; dot(21, 26, 3.2); dot(43, 26, 3.2); arc(21, 26, 6.5, 0, 6.283); arc(43, 26, 6.5, 0, 6.283); dot(32, 49, 4.5); break;
+    case 'cry': arc(21, 29, 4.5, 1.1 * Math.PI, 1.9 * Math.PI); arc(43, 29, 4.5, 1.1 * Math.PI, 1.9 * Math.PI); x.fillStyle = '#5fb8f0'; x.fillRect(18.5, 31, 5, 13); x.fillRect(40.5, 31, 5, 13); frown(); break;
+    case 'tongue': eyes(); x.fillStyle = INK; x.beginPath(); x.arc(32, 44, 8, 0, Math.PI); x.fill(); x.fillStyle = '#ff7f8e'; x.fillRect(28.5, 46, 7, 9); break;
+    case 'cat': eyes(); arc(28, 44, 4, 0, Math.PI); arc(36, 44, 4, 0, Math.PI); x.lineWidth = 2; line(6, 40, 16, 42); line(6, 47, 16, 46); line(58, 40, 48, 42); line(58, 47, 48, 46); break;
+    case 'cool': x.fillRect(11, 21, 19, 12); x.fillRect(34, 21, 19, 12); x.fillRect(8, 22, 48, 3.5); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(14, 23, 5, 3); x.fillRect(37, 23, 5, 3); arc(34, 42, 8, 0.2 * Math.PI, 0.7 * Math.PI); break;
+    case 'heart': x.fillStyle = '#ff4d6d'; for (const cx of [21, 43]) { x.beginPath(); x.moveTo(cx, 33); x.lineTo(cx - 7, 25); x.lineTo(cx - 3.5, 20.5); x.lineTo(cx, 24); x.lineTo(cx + 3.5, 20.5); x.lineTo(cx + 7, 25); x.closePath(); x.fill(); } smile(); break;
+    default: eyes(); line(26, 48, 38, 48);
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(id, m); return m;
+}
 function dressFigure(f, skin) {
-  const [hat, body, back, fx] = String(skin || '').split(','), H = f.head, T = f.torso;
+  const [hat, body, back, fx, face] = String(skin || '').split(','), H = f.head, T = f.torso;
+  { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
   f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet'; f.fxT = 0; f.spin = null;
   switch (hat) {
     case 'band': bx(H, 0xff6a5e, 0.37, 0.07, 0.37, 0, 0.27, 0); break;
@@ -756,7 +787,10 @@ function shopAct() {
 function tickShop(dt) {
   if (!shop.open || !shop.fig) return;
   const fxk = shop.fig.fx;
-  shop.fig.g.rotation.y += dt * 0.9; poseFigure(shop.fig, !!fxk, false, false, dt, 0); if (shop.fig.spin) shop.fig.spin.rotation.y += dt * 9;
+  // 표정 탭에서는 얼굴이 잘 보이게 가까이에서 앞모습을 보여 줘요
+  if (shop.cat === 'face') { shop.swT = (shop.swT || 0) + dt; shop.fig.g.rotation.y = Math.sin(shop.swT * 1.2) * 0.6; shop.cam.position.set(0, 0.72, 2.3); shop.cam.lookAt(0, 0.5, 0); }
+  else { shop.fig.g.rotation.y += dt * 0.9; shop.cam.position.set(0, 0.4, 4.4); shop.cam.lookAt(0, 0.2, 0); }
+  poseFigure(shop.fig, !!fxk, false, false, dt, 0); if (shop.fig.spin) shop.fig.spin.rotation.y += dt * 9;
   // 걸음 효과 미리 보기: 발밑에서 조각이 피어올라요
   if (!shop.parts) { shop.parts = []; for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(figGeo, new THREE.MeshBasicMaterial()); m.visible = false; shop.scene.add(m); shop.parts.push({ m, life: 0, vx: 0, vy: 0, vz: 0 }); } shop.pT = 0; shop.pI = 0; }
   shop.pT -= dt;
