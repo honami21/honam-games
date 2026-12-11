@@ -201,6 +201,8 @@
     <button class="game-btn btn-primary wide" id="setResume">계속하기</button>
     <div class="gap"></div>
     <button class="game-btn wide" id="setLeave">방 나가기</button>
+    <div class="gap"></div>
+    <button class="game-btn wide" id="setHome">쉬는 시간으로</button>
   </div>
 </div>
 <div id="resultModal" class="modal hidden">
@@ -1046,7 +1048,7 @@ let setAt = 0;
 function openSet() {
   if (setOpen()) return;
   for (const k in keys) keys[k] = false; workTap = false;
-  $('setLeave').classList.toggle('hidden', S.mode === 'menu'); $('setLeave').previousElementSibling.classList.toggle('hidden', S.mode === 'menu');
+  $('setLeave').classList.toggle('hidden', S.mode === 'menu'); $('setLeave').nextElementSibling.classList.toggle('hidden', S.mode === 'menu');
   $('setLeave').textContent = S.mode === 'solo' ? '처음 화면으로' : '방 나가기';
   $('setModal').classList.remove('hidden'); setAt = performance.now();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -1373,7 +1375,7 @@ function updateAlarms(dt, t) {
 const toast = (s, ms = 2200) => { const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), ms); };
 function setMode(m) {
   S.mode = m;
-  $('home-link').classList.toggle('hidden', m !== 'menu');                 // 쉬는 시간 단추는 첫 화면에만 (게임 중 실수로 나가는 일 막기, 사용자 요청)
+  $('home-link').classList.toggle('hidden', m !== 'menu');                 // 게임 중에는 설정 창(Esc)의 쉬는 시간으로
   $('setBtn').classList.toggle('hidden', m === 'menu' || !TOUCH);       // 휴대폰은 Esc 가 없어 설정 단추
   $('startScreen').classList.toggle('hidden', m !== 'menu');
   $('lobby').classList.toggle('hidden', m !== 'lobby');
@@ -1526,7 +1528,7 @@ $('joinBtn').onclick = () => { if (!readName()) return; const c = $('codeInput')
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
 $('setBtn').onclick = () => openSet();
 $('setResume').onclick = () => closeSet(true);
-
+$('setHome').onclick = () => { location.href = '../'; };
 $('setLeave').onclick = () => {
   closeSet(false);
   if (ws) { const w = ws; ws = null; try { w.close(1000, 'leave'); } catch (e) {} }
