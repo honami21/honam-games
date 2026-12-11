@@ -1289,6 +1289,7 @@ const pops = [];
 // ===== 화면 =====
 function showStart(msg) {
   $('startScreen').classList.remove('hidden');
+  $('home-link').style.visibility = '';
   ['lobby', 'hud', 'paint', 'joy', 'jumpBtn', 'catchBtn', 'aim', 'blind', 'resultModal'].forEach(id => $(id).classList.add('hidden'));
   $('startMsg').textContent = msg || '';
   $('createBtn').disabled = $('joinBtn').disabled = false;
@@ -1304,6 +1305,7 @@ function updateUI() {
   const lobby = S.phase === 'lobby', mine = S.players.get(S.me), host = mine && mine.host;
   $('lobby').classList.toggle('hidden', !lobby);
   $('hud').classList.toggle('hidden', lobby);
+  $('home-link').style.visibility = lobby ? '' : 'hidden';  // 게임 중엔 실수로 나가지 않게 숨김
   if (lobby) {
     $('codeTxt').textContent = S.code;
     $('chips').innerHTML = '';
