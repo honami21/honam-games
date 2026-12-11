@@ -21,6 +21,10 @@
   #view { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; outline:none; }
   #fade { position:fixed; inset:0; background:#141a24; z-index:90; pointer-events:none; transition:opacity .9s; }
   #fade.off { opacity:0; }
+  #dark { position:fixed; inset:0; z-index:32; pointer-events:none; opacity:0; transition:opacity .6s; background:radial-gradient(circle at 50% 56%, rgba(4,6,12,0) 0, rgba(4,6,12,0) 8vmin, rgba(4,6,12,.97) 24vmin); }
+  #perks { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:36; display:flex; gap:6px; pointer-events:none; }
+  #perks .pill { font-size:15px; padding:3px 12px; } #perks .good { border-color:#6fdc7a; color:#c9f5cf; } #perks .bad { border-color:var(--red); color:#ffd2cc; } #perks .item { border-color:var(--acc); }
+  #cloudTag { position:fixed; left:50%; top:128px; transform:translateX(-50%); z-index:41; pointer-events:none; font-size:22px; border-color:var(--red); padding:7px 18px; } #cloudTag b { font-size:26px; margin:0 10px 0 8px; color:var(--red); }
   #flash { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:#eef4ff; }
   #hurt { position:fixed; inset:0; z-index:34; pointer-events:none; opacity:0; box-shadow:inset 0 0 120px 40px rgba(255,60,40,.75); }
   #under { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:rgba(30,80,120,.5); transition:opacity .2s; }
@@ -95,6 +99,7 @@
     #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px}
     #fore .a{font-size:15px} #fore .b{font-size:30px} #fore .ic img{width:44px;height:44px}
     #bars{bottom:14px;width:min(220px,34vw)} #watch{bottom:16px}
+    #perks{bottom:auto;top:40px} #perks .pill{font-size:12px;padding:2px 8px} #cloudTag{top:70px;font-size:16px;padding:4px 12px} #cloudTag b{font-size:19px}
     #lobby{top:44px;padding:8px 10px}
   }
   /* 컴퓨터 첫 화면: 메뉴 창을 색칠 숨바꼭질과 같은 크기로 (--p = 원래 1px 크기) */
@@ -116,6 +121,7 @@
 <div id="under"></div>
 <div id="hurt"></div>
 <div id="flash"></div>
+<div id="dark"></div>
 
 <div class="topbar">
   <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
@@ -148,6 +154,8 @@
 <div id="hud" class="hidden"><span class="pill" id="phaseTag"></span><span class="pill" id="aliveTag"></span><span class="pill" id="winTag"></span><span class="pill hidden" id="heliTag"></span></div>
 <div id="fore"><div class="a" id="foreA"></div><div class="ic" id="foreIc"></div><div class="b" id="foreB"></div></div>
 <div id="toast"></div>
+<div id="perks"></div>
+<div id="cloudTag" class="pill hidden"></div>
 <div id="windTag" class="hidden"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>
 <div id="bars" class="hidden"><div class="brow hidden" id="airRow"><img src="icon-air.png" alt=""><div class="bar" id="airBar"><i></i></div></div><div class="brow"><img src="icon-heart.png" alt=""><div class="bar" id="hpBar"><i></i></div></div></div>
 <div id="watch" class="pill hidden"></div>

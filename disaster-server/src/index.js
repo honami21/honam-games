@@ -26,6 +26,12 @@ const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남�
 const MAX_LEVEL = 8;
 const HELI_SEC = 15;          // 끝나기 이만큼 전에 구조 헬기가 옴 (disaster/game.js 의 makeRound 와 같아야 해요)
 const PUSH_GAP = 1000;        // 밀치기 다시 쓰기까지 (ms)
+const CLOUD_MS = 10000;       // 먹구름이 붙고 벼락이 치기까지
+const CLOUD_PASS_MS = 2000;   // 떠넘긴 뒤 적어도 이만큼은 남음
+// 뽑기 카드: 판마다 한 장. 연속으로 살아남을수록 나쁜 카드가 잘 나와요.
+const CARDS_GOOD = ['fast', 'jump', 'tough', 'lungs'], CARDS_BAD = ['slow', 'weak', 'light', 'short'];
+const cardFor = streak => { const L = Math.random() < (streak <= 0 ? 0.7 : streak === 1 ? 0.5 : streak === 2 ? 0.35 : 0.2) ? CARDS_GOOD : CARDS_BAD; return L[rnd(L.length)]; };
+const EVENTS = ['swap', 'dark', 'float'];   // 돌발 사건: 자리 뒤바뀜, 암전, 몸이 가벼워짐
 // 난이도에 따른 예고 시간과 재해 시간. disaster/index.html 의 혼자 하기와 같아야 해요.
 const warnSec = lv => lv < 2 ? 6 : lv < 4 ? 4 : 3;
 const disSec = lv => 60 + Math.min(30, lv * 6);
@@ -41,6 +47,7 @@ export class DisasterRoom {
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.round = 0; this.result = null; this.timer = null; this.code = '';
     this.seed = 1; this.level = 0; this.t0 = 0; this.dur = 60; this.warn = 6; this.seats = 0; this.left = 0; this.cracked = new Set();
+    this.ev = null; this.evDone = true; this.cloud = null; this.cloudT = []; this.cloudN = 0; this.taken = {};
   }
 
   async fetch(req) {
@@ -56,10 +63,10 @@ export class DisasterRoom {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.ws) { try { p.ws.send(s); } catch (e) {} } }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe }; }
+  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe, card: p.card || '' }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
-      seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, players: [...this.players.values()].map(p => this.pick(p)) };
+      seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
   playing() { return this.phase === 'look' || this.phase === 'warn' || this.phase === 'dis'; }
@@ -88,6 +95,17 @@ export class DisasterRoom {
         me.pushAt = now;
         let dx = num(m.dx, 1), dz = num(m.dz, 1); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
         this.all({ t: 'push', by: me.id, id: tg.id, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
+        if (this.cloud && this.cloud.id === me.id && this.phase === 'dis') {      // 먹구름을 떠넘김
+          this.cloud = { id: tg.id, at: Math.max(this.cloud.at, now + CLOUD_PASS_MS) };
+          this.all({ t: 'cloud', id: tg.id, at: this.cloud.at, from: me.id });
+        }
+        break;
+      }
+      case 'crate': {                              // 행운 상자: 먼저 닿은 사람이 가짐
+        const i = m.i | 0;
+        if (!this.playing() || !me.play || !me.alive || me.safe || i < 0 || i > 15 || this.taken[i]) return;
+        this.taken[i] = me.id;
+        this.all({ t: 'crate', i, id: me.id });
         break;
       }
       case 'over': {                               // 옥상 정원이 넘쳐서 건물에 금이 감 (판마다 한 번)
@@ -150,11 +168,14 @@ export class DisasterRoom {
     if (!list.length) { this.phase = 'lobby'; this.endsAt = 0; this.sendFull(); return; }
     const spawns = [...Array(MAX_PLAYERS).keys()].sort(() => Math.random() - 0.5);
     for (const p of this.players.values()) { p.play = false; p.alive = false; p.why = ''; p.safe = false; }
-    for (const p of list) { p.play = true; p.alive = true; p.spawn = spawns.pop(); p.x = p.z = 0; p.y = 1; }
+    for (const p of list) { p.play = true; p.alive = true; p.spawn = spawns.pop(); p.x = p.z = 0; p.y = 1; p.card = cardFor(p.streak); }
     this.level = Math.min(MAX_LEVEL, Math.max(0, ...list.map(p => p.streak)));
     this.seed = 1 + rnd(2147483000);
     this.warn = warnSec(this.level); this.dur = disSec(this.level);
     this.round++; this.result = null; this.seats = 0; this.left = 0; this.cracked = new Set();
+    this.ev = { k: EVENTS[rnd(EVENTS.length)], t: Math.round(this.dur * (0.3 + Math.random() * 0.15)) }; this.evDone = false;
+    this.cloud = null; this.cloudN = 0; this.taken = {};
+    this.cloudT = [this.dur * (0.08 + Math.random() * 0.1), this.dur * (0.5 + Math.random() * 0.1)];
     const now = Date.now();
     this.t0 = now + (LOOK_SEC + this.warn) * 1000;
     this.phase = 'look'; this.endsAt = now + LOOK_SEC * 1000;
@@ -173,10 +194,37 @@ export class DisasterRoom {
     for (const p of ps) {
       if (p.alive && p.ws) { p.wins++; p.streak++; win.push(p.id); } else { p.streak = 0; p.alive = false; }
     }
-    this.result = { win, n: ps.length };
+    this.result = { win, n: ps.length }; this.cloud = null;
     this.wiped = false;
     this.phase = 'end'; this.endsAt = Date.now() + END_SEC * 1000;
     this.sendFull();
+  }
+
+  // 운에 맡기는 것들: 돌발 사건과 먹구름
+  chance(now) {
+    const td = (now - this.t0) / 1000;
+    const live = () => [...this.players.values()].filter(p => p.play && p.alive && p.ws && !p.safe);
+    if (!this.evDone && this.ev && td >= this.ev.t) {
+      this.evDone = true;
+      if (this.ev.k === 'swap') {                  // 모두의 자리를 서로 뒤바꿈
+        const c = live().sort(() => Math.random() - 0.5);
+        if (c.length >= 2) {
+          const pos = c.map(p => [p.x, p.y, p.z]), m = [];
+          c.forEach((p, i) => { const q = pos[(i + 1) % c.length]; p.x = q[0]; p.y = q[1]; p.z = q[2]; m.push([p.id, +q[0].toFixed(2), +q[1].toFixed(2), +q[2].toFixed(2)]); });
+          this.all({ t: 'swap', m });
+        }
+      }
+    }
+    if (!this.cloud && this.cloudN < this.cloudT.length && td >= this.cloudT[this.cloudN]) {
+      this.cloudN++;
+      const c = live();
+      if (c.length >= 2) { const p = c[rnd(c.length)]; this.cloud = { id: p.id, at: now + CLOUD_MS }; this.all({ t: 'cloud', id: p.id, at: this.cloud.at }); }
+    }
+    if (this.cloud) {
+      const h = this.players.get(this.cloud.id);
+      if (!h || !h.play || !h.alive || h.safe || !h.ws) { this.cloud = null; this.all({ t: 'cloud', id: null }); }
+      else if (now >= this.cloud.at) { this.all({ t: 'zap', id: h.id, x: +h.x.toFixed(2), y: +h.y.toFixed(2), z: +h.z.toFixed(2) }); this.cloud = null; }
+    }
   }
 
   loop() { if (!this.timer) this.timer = setInterval(() => this.tick(), 100); }
@@ -200,6 +248,7 @@ export class DisasterRoom {
       this.seats = this.left = Math.max(1, Math.ceil(alive / 2));
       this.all({ t: 'heli', seats: this.seats, left: this.left });
     }
+    if (this.phase === 'dis') this.chance(now);
     const snap = [], lobby = this.phase === 'lobby';
     for (const p of this.players.values()) if (p.ws && !p.safe && (lobby || (p.play && p.alive))) snap.push([p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.r.toFixed(2), p.a]);
     this.all({ t: 's', p: snap });

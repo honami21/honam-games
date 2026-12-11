@@ -63,7 +63,7 @@ const ICONS = new Set(['flood', 'quake', 'rock']);          // 그림 아이콘�
 
 function makeRound(seed, level, force) {
   const r = mulberry(seed);
-  const R = { seed, level, dur: disSec(level), warn: warnSec(level), flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twist: null, wind: null, waves: [] };
+  const R = { seed, level, dur: disSec(level), warn: warnSec(level), crates: [], foreK: [], fake: false, flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twist: null, wind: null, waves: [] };
   const fl = shuffle([4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
     floors: fl[i], y0: GROUND, top: GROUND + fl[i] * FLOOR, tc: Infinity, arm: Math.floor(r() * 4), col: Math.floor(r() * 6), hut: r() < 0.6, hr: r(), fallen: false, st: 0, pieces: [] }));
@@ -214,6 +214,24 @@ function makeRound(seed, level, force) {
   // 예고: 처음에는 이름을 알려 주고, 판이 쌓이면 단서만, 더 쌓이면 첫 재해의 단서만 줘요.
   const ks = R.dis.map(d => d.k);
   R.fore = level < 2 ? ks.map(k => NAME[k]).join(chain ? ' 다음 ' : ' · ') : level < 4 ? ks.map(k => CLUE[k]).join('\n') : CLUE[ks[0]];
+  // 오보: 가끔 예고가 빗나가요 (첫 판과 재해를 지정한 연습은 빼고). 앞의 계산이 달라지지 않게 따로 뽑아요.
+  const q = mulberry((seed ^ 0x5eed5) | 0);
+  R.foreK = ks.slice(); R.fake = false;
+  if (level >= 1 && !force && q() < 0.18) {
+    const rest = shuffle(Object.keys(NAME).filter(k => !ks.includes(k)), q).slice(0, ks.length);
+    R.fake = true; R.foreK = rest;
+    R.fore = level < 2 ? rest.map(k => NAME[k]).join(chain ? ' 다음 ' : ' · ') : level < 4 ? rest.map(k => CLUE[k]).join('\n') : CLUE[rest[0]];
+  }
+  // 행운 상자: 무작위 자리에 낙하산으로 떨어져요. 안에 든 것도 무작위(꽝도 있음).
+  R.crates = [];
+  {
+    const ITEMS = ['vest', 'vest', 'helmet', 'helmet', 'spring', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', 'dud'], n = 5 + (level >= 3 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      let x = 0, z = 0;
+      for (let k = 0; k < 20; k++) { const a = q() * 6.283, d = Math.sqrt(q()) * 33; x = Math.cos(a) * d; z = Math.sin(a) * d; if (baseH(x, z) > 0.6) break; }
+      R.crates.push({ i, x, z, t: i === 0 ? -1 : 4 + (R.dur - HELI_SEC - 10) * (i - 1 + q()) / (n - 1), item: ITEMS[Math.floor(q() * ITEMS.length)] });
+    }
+  }
   return R;
 }
 
@@ -651,7 +669,7 @@ function drawHeli(td, t) {
 //  상태
 // =====================================================================
 const S = { heli: { seats: 0, left: 0 }, mode: 'menu', solo: false, code: '', you: '', pid: '', name: '', room: null, round: -1, phase: 'lobby', off: 0, rtt: 1e9, retry: 0, t0: 0 };
-const me = { x: 0, y: 1, z: 0, vy: 0, yaw: 0, on: true, hp: 100, air: 1, alive: false, play: false, peak: 1, ex: 0, ez: 0, ry: 1, moving: false, fig: null, col: 0, safe: false, pushT: 0 };
+const me = { x: 0, y: 1, z: 0, vy: 0, yaw: 0, on: true, hp: 100, air: 1, alive: false, play: false, peak: 1, ex: 0, ez: 0, ry: 1, moving: false, fig: null, col: 0, safe: false, pushT: 0, card: '', items: {} };
 const others = new Map();
 let camYaw = 0.6, camPitch = 0.42, camDist = 11, watchId = null, hurtT = 0;
 const now = () => Date.now() + S.off;
@@ -660,10 +678,12 @@ const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || 
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
-const WHY = { lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물' };
+const WHY = { lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' };
 
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
+  if (me.items.helmet && d > 8 && HELMET.has(why)) { me.items.helmet = false; toast('헬멧이 막았습니다', 2200); thud(0.4, 500); drawPerks(); return; }
+  d *= me.card === 'tough' ? 0.7 : me.card === 'weak' ? 1.3 : 1;
   me.hp -= d; hurtT = 1; if (d > 8) thud(0.4, 300);
   if (me.hp <= 0) { me.hp = 0; me.alive = false; toast(WHY[why] || '탈락', 3000); sendNet({ t: 'dead', why }); showControls(); }
 }
@@ -697,6 +717,96 @@ function onRockHit(k) {
 }
 
 // =====================================================================
+//  운에 맡기는 것들: 뽑기 카드, 행운 상자, 먹구름 떠넘기기, 돌발 사건
+// =====================================================================
+const CARD = { fast: ['빠른 발', 1], jump: ['높은 점프', 1], tough: ['튼튼한 몸', 1], lungs: ['큰 숨', 1], slow: ['느린 발', 0], weak: ['약한 몸', 0], light: ['가벼운 몸', 0], short: ['짧은 숨', 0] };
+const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝' };
+const ITEM_TIP = { vest: '물속에서도 숨이 줄지 않습니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다' };
+const HELMET = new Set(['rock', 'bolt', 'crush', 'zap']);
+const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다', float: '몸이 가벼워집니다' };
+const EV_LEN = { dark: 10, float: 12 };
+const evOn = (k, td) => !!S.ev && S.ev.k === k && S.phase === 'dis' && td >= S.ev.t && td < S.ev.t + EV_LEN[k];
+function drawPerks() {
+  const el = $('perks'), on = S.mode === 'play' && me.play && me.alive && !me.safe && S.phase !== 'end';
+  let h = '';
+  if (on && CARD[me.card]) h += '<span class="pill ' + (CARD[me.card][1] ? 'good' : 'bad') + '">' + CARD[me.card][0] + '</span>';
+  if (on) for (const k in me.items) if (me.items[k]) h += '<span class="pill item">' + ITEM[k] + '</span>';
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+}
+setInterval(drawPerks, 250);
+function giveItem(k) {
+  if (k === 'heal') { me.hp = Math.min(100, me.hp + 40); toast('구급상자 · 체력 회복', 2400); blip(523, 784, 0.25, 0.08); }
+  else if (k === 'dud') { toast('꽝', 2000); me.vy = 13; me.on = false; const a = Math.random() * 6.283; me.ex += Math.cos(a) * 9; me.ez += Math.sin(a) * 9; hurt(15, 'boom'); crash(0.7); fx.shake = Math.max(fx.shake, 0.8); }
+  else { me.items[k] = true; toast(ITEM[k] + ' · ' + ITEM_TIP[k], 2800); blip(523, 784, 0.25, 0.08); }
+  drawPerks();
+}
+// ---- 행운 상자 ----
+const crates = [];
+{ const wood = new THREE.MeshLambertMaterial({ color: 0xc98f4a, flatShading: true }), band = new THREE.MeshLambertMaterial({ color: 0xffc93c }), silk = new THREE.MeshLambertMaterial({ color: 0xf2f2ea, flatShading: true, side: THREE.DoubleSide });
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Group(), b = new THREE.Mesh(figGeo, wood); b.castShadow = true; g.add(b);
+    const s1 = new THREE.Mesh(figGeo, band); s1.scale.set(1.04, 0.2, 1.04); g.add(s1);
+    const s2 = new THREE.Mesh(figGeo, band); s2.scale.set(0.2, 1.04, 1.04); g.add(s2);
+    const ch = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.1, 6, 1, true), silk); ch.position.y = 2.7; g.add(ch);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 26, 8, 1, true), lightMat); beam.position.y = 13; beam.renderOrder = 3; g.add(beam);
+    g.visible = false; scene.add(g); crates.push({ g, ch, beam });
+  } }
+const crateY = (c, td) => Math.max(topAt(c.x, c.z), waterAt(RD, c.x, c.z, td) - 0.15) + 0.5;
+function drawCrates(td, t, tms) {
+  const L = RD.crates;
+  for (let i = 0; i < crates.length; i++) {
+    const o = crates[i], c = L[i], on = !!c && S.mode === 'play' && S.phase !== 'end' && !c.taken && td >= c.t - 4;
+    o.g.visible = on; if (!on) continue;
+    const gy = crateY(c, td), u = clamp((td - (c.t - 4)) / 4, 0, 1);
+    o.g.position.set(c.x, gy + (1 - u) * 30 + (u >= 1 ? 0.12 * Math.sin(t * 3 + i) : 0), c.z); o.g.rotation.y = u >= 1 ? t * 0.8 + i : i;
+    o.ch.visible = u < 1; o.beam.visible = u >= 1;
+    if (u >= 1 && !c.landed) { c.landed = true; puff(c.x, gy, c.z, 6, 'dust', 3, 2, 0.25, 4); }
+    if (u >= 1 && me.play && me.alive && !me.safe && tms - (c.ask || 0) > 800 && Math.hypot(me.x - c.x, me.z - c.z) < 1.5 && Math.abs(me.y - (gy - 0.5)) < 2.2) { c.ask = tms; sendNet({ t: 'crate', i }); }
+  }
+}
+// ---- 먹구름 ----
+const cloudG = new THREE.Group();
+{ const m = new THREE.MeshLambertMaterial({ color: 0x3a3f4d, flatShading: true });
+  for (const [x, y, z, r] of [[0, 0, 0, 0.7], [0.75, -0.05, 0.1, 0.5], [-0.75, -0.08, -0.1, 0.54], [0.2, 0.36, 0, 0.47], [-0.3, 0.05, 0.5, 0.4]]) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); b.position.set(x, y, z); cloudG.add(b); }
+  cloudG.visible = false; scene.add(cloudG); }
+const cloudLab = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const ctx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })); sp.scale.set(1.5, 1.5, 1); sp.renderOrder = 5; sp.visible = false; scene.add(sp);
+  return { ctx, tex, sp, n: -1 };
+})();
+function cloudHolder() { const c = S.cloud; if (!c) return null; if (c.id === S.you) return me.alive && !me.safe ? me : null; const o = others.get(c.id); return o && o.alive && !o.safe ? o : null; }
+function drawCloud(t) {
+  const h = S.mode === 'play' && S.phase === 'dis' ? cloudHolder() : null, tag = $('cloudTag');
+  cloudG.visible = cloudLab.sp.visible = !!h;
+  const mine = !!h && S.cloud.id === S.you; tag.classList.toggle('hidden', !mine);
+  if (!h) { cloudLab.n = -1; return; }
+  const left = Math.max(0, Math.ceil((S.cloud.at - now()) / 1000)), y = (h === me ? me.ry : h.y) + 2.9;
+  cloudG.position.set(h.x, y + 0.1 * Math.sin(t * 5), h.z); cloudG.rotation.y = t * 0.6;
+  const k = left <= 3 ? 1 + 0.14 * Math.sin(t * 20) : 1; cloudG.scale.set(k, k, k);
+  cloudLab.sp.position.set(h.x, y + 1.3, h.z);
+  if (cloudLab.n !== left) {
+    cloudLab.n = left; const x = cloudLab.ctx; x.clearRect(0, 0, 96, 96);
+    x.font = '700 72px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = '#1b2230'; x.strokeText(left, 48, 52);
+    x.fillStyle = left <= 3 ? '#ff6a5e' : '#ffc93c'; x.fillText(left, 48, 52); cloudLab.tex.needsUpdate = true;
+    if (mine) { tag.innerHTML = '먹구름<b>' + left + '</b>' + (TOUCH ? '밀쳐서 넘기세요' : 'F 로 밀쳐서 넘기세요'); blip(left <= 3 ? 880 : 440, left <= 3 ? 880 : 440, 0.08, 0.07, 'square'); }
+  }
+}
+function onZap(m) {
+  const mine = m.id === S.you, o = mine ? me : others.get(m.id), x = o ? o.x : m.x, y = o ? o.y : m.y, z = o ? o.z : m.z, td = tdNow();
+  S.cloud = null;
+  if (S.mode !== 'play') return;
+  let i = 0; while (i < RD.bolts.length && RD.bolts[i].t <= td) i++;
+  RD.bolts.splice(i, 0, { t: td, x, z, ty: y, sd: (Math.random() * 1e9) | 0 });
+  boltFlash = 1; puff(x, y, z, LOW ? 6 : 12, 'spark', 5, 6, 0.3, 9);
+  const d = Math.hypot(camera.position.x - x, camera.position.z - z);
+  burst(clamp(1.1 - d / 50, 0.15, 1), 2400, 0.25); setTimeout(() => burst(clamp(0.9 - d / 80, 0.2, 0.8), 110, 2.4), Math.min(1500, d * 12));
+  fx.shake = Math.max(fx.shake, clamp(0.7 - d / 40, 0, 0.6));
+  if (mine) { hurt(70, 'zap'); me.vy = Math.max(me.vy, 7); me.on = false; }
+  else if (Math.hypot(me.x - x, me.z - z) < 2.5 && Math.abs(me.y - y) < 3) hurt(30, 'zap');
+}
+
+// =====================================================================
 //  내 움직임
 // =====================================================================
 const keys = {}; let jumpQ = false, joyX = 0, joyZ = 0;
@@ -709,17 +819,17 @@ function stepMe(dt, td) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   const wl = waterAt(RD, me.x, me.z, td), depth = wl - me.y;
-  let sp = 6.5; if (depth > 1) sp *= 0.4; else if (depth > 0.45) sp *= 0.6;
+  let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (depth > 1) sp *= 0.4; else if (depth > 0.45) sp *= 0.6;
   const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
   let mx = (cy * ix + sy * iz) * sp, mz = (-sy * ix + cy * iz) * sp;
   me.moving = il > 0.1;
   if (me.moving) { const want = Math.atan2(mx, mz); let d = want - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 14); }
   if (RD.flood && depth > 0.4 && td > RD.flood.s && td < RD.flood.s + RD.flood.rise) { const c = Math.min(1.6, depth * 1.3); mx -= RD.flood.dx * c; mz -= RD.flood.dz * c; }
   const wd = windAt(RD, td);
-  if (wd && wd.p > 0.05) { const k = wd.p * (0.35 + clamp((me.y - 1) / 8, 0, 0.75)) * (me.on ? 1 : 1.25) * (depth > 0.5 ? 0.4 : 1); mx += wd.dx * k; mz += wd.dz * k; }
+  if (wd && wd.p > 0.05) { const k = wd.p * (0.35 + clamp((me.y - 1) / 8, 0, 0.75)) * (me.on ? 1 : 1.25) * (depth > 0.5 ? 0.4 : 1) * (me.items.heavy ? 0.25 : me.card === 'light' ? 1.5 : 1); mx += wd.dx * k; mz += wd.dz * k; }
   if (RD.twist && td > RD.twist.s - 1 && td < RD.twist.e + 1) {
     const p = twistPos(RD.twist, td), dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz) + 0.01;
-    if (d < 11) { const pull = (1 - d / 11) * 6.5; mx += (-dx / d * 0.9 - dz / d * 0.7) * pull; mz += (-dz / d * 0.9 + dx / d * 0.7) * pull; }
+    if (d < 11) { const pull = (1 - d / 11) * 6.5 * (me.items.heavy ? 0.4 : 1); mx += (-dx / d * 0.9 - dz / d * 0.7) * pull; mz += (-dz / d * 0.9 + dx / d * 0.7) * pull; }
     if (d < 3 && me.y - terr(me.x, me.z) < 7 && !(me.flungT > 0)) { me.flungT = 1.5; me.vy = 18; me.on = false; me.ex += -dz / d * 9 + dx / d * 6; me.ez += dx / d * 9 + dz / d * 6; hurt(12, 'twist'); }
   }
   me.flungT = Math.max(0, (me.flungT || 0) - dt);
@@ -754,23 +864,23 @@ function stepMe(dt, td) {
   for (const o of others.values()) if (o.alive && !o.safe && Math.hypot(nx - o.x, nz - o.z) < 0.5 && o.y + 1.75 <= me.y + STEP_UP + 0.01 && o.y + 1.75 > g) g = o.y + 1.75;   // 다른 사람 머리 위에 올라설 수 있음
   for (const s of solids) if (nx > s.x0 - 0.22 && nx < s.x1 + 0.22 && nz > s.z0 - 0.22 && nz < s.z1 + 0.22 && s.y1 <= me.y + STEP_UP + 0.01 && s.y1 > g) g = s.y1;
   const was = me.on;
-  if (jumpQ && me.on && depth < 1.1) { me.vy = 8; me.on = false; blip(300, 520, 0.09, 0.05); }
+  if (jumpQ && me.on && depth < 1.1) { me.vy = 8 * (me.card === 'jump' ? 1.22 : 1) * (me.items.spring ? 1.4 : 1); me.on = false; blip(300, 520, 0.09, 0.05); }
   jumpQ = false;
-  me.vy -= 22 * dt; me.y += me.vy * dt;
+  const flo = evOn('float', td); me.vy -= (flo ? 8 : 22) * dt; me.y += me.vy * dt;
   if (me.y <= g) {
     if (!was || !me.on) {
       // 떨어진 높이에서 산비탈을 따라 내려간 만큼은 빼요. (비탈에서 뛰어도 다치지 않게, 건물·절벽에서 떨어질 때만)
       let drop = me.peak - g;
       const tg = terr(me.x, me.z);
       if (g - tg < 0.05) { const gx = (terr(me.x + 0.75, me.z) - terr(me.x - 0.75, me.z)) / 1.5, gz = (terr(me.x, me.z + 0.75) - terr(me.x, me.z - 0.75)) / 1.5; drop -= Math.hypot(me.x - me.ax, me.z - me.az) * Math.hypot(gx, gz) * 1.2 + 0.5; }
-      if (drop > 4.5 && wl - g < 1) hurt((drop - 4.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
+      if (drop > 4.5 && wl - g < 1 && !flo) hurt((drop - 4.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
     me.y = g; me.vy = 0; me.on = true;
   } else if (was && me.on && me.vy <= 0 && me.y - g < STEP_UP + 0.15) { me.y = g; me.vy = 0; }
   else me.on = false;
   if (me.on) { me.peak = me.y; me.ax = me.x; me.az = me.z; } else if (me.y > me.peak) me.peak = me.y;
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
-  if (wl2 > me.y + 1.45) { me.air -= dt / 3.5; if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
+  if (wl2 > me.y + 1.45) { me.air -= dt / 3.5 * (me.items.vest ? 0 : me.card === 'lungs' ? 0.5 : me.card === 'short' ? 1.6 : 1); if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
   if (RD.lava && me.y - terr(me.x, me.z) < 0.35 && lavaCov(RD, me.x, me.z, lavaR(RD, td))) hurt(75 * dt, 'lava');
   if (gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2.8) hurt(999, RD.holes.some(H => Math.hypot(me.x - H.x, me.z - H.z) < H.rad + 1) ? 'hole' : 'crack');
   for (const k of RD.rocks) {
@@ -778,7 +888,7 @@ function stepMe(dt, td) {
     const e = 1 - (1 - u / 1.4) ** 2, rx = k.x + k.rx * k.roll * e, rz = k.z + k.rz * k.roll * e;
     if (Math.hypot(me.x - rx, me.z - rz) < k.r + 0.45 && Math.abs(me.y - terr(rx, rz)) < 2) { k.hit = true; hurt(35, 'rock'); me.ex += k.rx * 6; me.ez += k.rz * 6; }
   }
-  for (const j of RD.jolts) if (!j.done && td >= j.t && td < j.t + 0.5) { j.done = true; if (me.on) { me.ex += j.ax * j.p; me.ez += j.az * j.p; } }
+  for (const j of RD.jolts) if (!j.done && td >= j.t && td < j.t + 0.5) { j.done = true; if (me.on && !me.items.heavy) { me.ex += j.ax * j.p; me.ez += j.az * j.p; } }
 }
 let pushCd = 0, boardT = 0;
 // 창이 가려져 화면이 멈춘 상태(다른 탭 등)에서 밀려도 바로 날아가게: 1초를 미리 계산하고 자리를 알림
@@ -1020,8 +1130,10 @@ function makeSolo() {
   const R = { phase: 'lobby', endsAt: 0, round: 0, result: null, seed: 1, level: 0, t0: 0, dur: 60, warn: 6 };
   const full = () => onMsg({ t: 'room', code: '', ...R, now: Date.now(), players: [{ ...p }] });
   const start = () => {
-    p.play = p.alive = true; p.why = ''; p.safe = false; R.seats = R.left = 0; p.spawn = Math.floor(Math.random() * 20);
+    p.play = p.alive = true; p.why = ''; p.safe = false; R.seats = R.left = 0; R.taken = [];
+    p.card = QS.get('card') || (Math.random() < (p.streak <= 0 ? 0.7 : p.streak === 1 ? 0.5 : p.streak === 2 ? 0.35 : 0.2) ? ['fast', 'jump', 'tough', 'lungs'] : ['slow', 'weak', 'light', 'short'])[Math.floor(Math.random() * 4)]; p.spawn = Math.floor(Math.random() * 20);
     R.level = Math.min(8, p.streak); R.seed = QS.has('seed') ? +QS.get('seed') : 1 + Math.floor(Math.random() * 2147483000); R.warn = warnSec(R.level); R.dur = disSec(R.level);
+    R.ev = { k: QS.get('ev') || (Math.random() < 0.5 ? 'dark' : 'float'), t: QS.has('ev') ? 4 : Math.round(R.dur * (0.3 + Math.random() * 0.15)) };
     R.round++; R.result = null; const look = QS.has('fast') ? 2 : 15; R.t0 = Date.now() + (look + R.warn) * 1000; R.phase = 'look'; R.endsAt = Date.now() + look * 1000; full();
   };
   const finish = () => { const win = p.alive; if (win) { p.wins++; p.streak++; } else p.streak = 0; R.result = { win: win ? ['me'] : [], n: 1 }; R.phase = 'end'; R.endsAt = Date.now() + 7000; full(); };
@@ -1034,6 +1146,7 @@ function makeSolo() {
   }, 100);
   return { msg(m) {
     if (m.t === 'board' && R.left > 0 && p.alive && !p.safe && R.phase === 'dis') { p.safe = true; R.left--; onMsg({ t: 'boarded', id: 'me', left: R.left, seats: R.seats }); return; }
+    if (m.t === 'crate' && p.alive && !R.taken.includes(m.i)) { R.taken.push(m.i); onMsg({ t: 'crate', i: m.i, id: 'me' }); return; }
     if (m.t === 'over') { onMsg({ t: 'crack', b: m.b, at: Date.now() }); return; }
     if (m.t === 'dead' && p.alive && !p.safe) { p.alive = false; p.why = m.why; R.endsAt = Math.min(R.endsAt, Date.now() + 2500); R.phase = 'dis'; full(); } }, start, stop() { clearInterval(timer); } };
 }
@@ -1066,7 +1179,7 @@ function onMsg(m) {
       break;
     case 'push': {
       const by = m.by === S.you ? me : others.get(m.by); if (by) by.pushT = 0.35;
-      if (m.id === S.you) { if (!me.safe && (S.mode === 'lobby' || me.alive)) { me.ex += m.dx * 15; me.ez += m.dz * 15; me.vy = Math.max(me.vy, 6); me.on = false; hurtT = Math.max(hurtT, 0.3); thud(0.5, 220); if (document.hidden) pushedHidden(); } }
+      if (m.id === S.you) { if (me.items.heavy && S.mode === 'play') { thud(0.3, 400); } else if (!me.safe && (S.mode === 'lobby' || me.alive)) { const pk = me.card === 'light' && S.mode === 'play' ? 24 : 15; me.ex += m.dx * pk; me.ez += m.dz * pk; me.vy = Math.max(me.vy, 6); me.on = false; hurtT = Math.max(hurtT, 0.3); thud(0.5, 220); if (document.hidden) pushedHidden(); } }
       else { const o = others.get(m.id); if (o && Math.hypot(o.x - camT.x, o.z - camT.z) < 25) thud(0.25, 260); }
       break;
     }
@@ -1085,6 +1198,31 @@ function onMsg(m) {
       else { const o = others.get(m.id); if (o) o.safe = true; const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' 구조 · 남은 자리 ' + m.left, 1800); }
       drawHud(); break;
     }
+    case 'crate': {
+      const c = RD.crates[m.i]; if (!c || c.taken || S.mode !== 'play') break;
+      c.taken = true; puff(c.x, crateY(c, tdNow()), c.z, 10, c.item === 'dud' ? 'spark' : 'dust', 4, 5, 0.3, 6);
+      if (m.id === S.you) giveItem(c.item);
+      else { if (c.item === 'dud') thud(0.5, 200); const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' · ' + ITEM[c.item], 1800); }
+      break;
+    }
+    case 'cloud': {
+      if (!m.id) { S.cloud = null; break; }
+      S.cloud = { id: m.id, at: m.at };
+      if (m.id === S.you) { toast('먹구름이 붙었습니다', 2400); blip(220, 110, 0.4, 0.1, 'sawtooth'); hurtT = Math.max(hurtT, 0.4); }
+      else if (m.from === S.you) toast('먹구름을 넘겼습니다', 1800);
+      else if (!m.from) { const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast('먹구름 · ' + p.name, 2200); }
+      break;
+    }
+    case 'zap': onZap(m); break;
+    case 'swap': {
+      if (S.mode !== 'play') break;
+      for (const [id, x, y, z] of m.m) {
+        if (id === S.you) { if (me.alive && !me.safe) { me.x = me.ax = x; me.z = me.az = z; me.y = me.ry = me.peak = y; me.vy = 0; me.ex = me.ez = 0; } }
+        else { const o = others.get(id); if (o) { o.x = o.tx = x; o.y = o.ty = y; o.z = o.tz = z; } }
+      }
+      boltFlash = 0.8; toast(EVN.swap, 2600); blip(784, 392, 0.3, 0.09, 'square');
+      break;
+    }
     case 'die': { if (m.id === S.you) break; const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' 탈락 · ' + (WHY[m.why] || ''), 2200); break; }
   }
 }
@@ -1095,10 +1233,11 @@ function onRoom(m) {
   const my = m.players.find(p => p.id === S.you); if (!my) return;
   const prevPhase = S.phase;
   if (m.phase === 'lobby') {
+    S.ev = null; S.cloud = null; me.card = ''; me.items = {};
     if (S.mode !== 'lobby') { S.phase = 'lobby'; S.round = -1; buildRound(CALM()); me.play = false; me.alive = true; spawnMe(my.col); setMode('lobby'); }
     syncOthers(m); drawLobby(); return;
   }
-  S.phase = m.phase; S.t0 = m.t0; S.heli.seats = m.seats || 0; S.heli.left = m.left || 0;
+  S.phase = m.phase; S.t0 = m.t0; S.heli.seats = m.seats || 0; S.heli.left = m.left || 0; S.ev = m.ev || null; S.cloud = m.cloud || null;
   if (S.round !== m.round) {                              // 새 판
     S.round = m.round;
     const f = solo && QS.get('k') ? QS.get('k').split(',').filter(k => NAME[k]) : null;
@@ -1107,12 +1246,15 @@ function onRoom(m) {
     me.play = my.play; me.alive = my.play && my.alive; if (me.play) spawnMe(my.spawn, kept);
     $('resultModal').classList.add('hidden'); S.told = {};
     if (S.mode !== 'play') setMode('play');
+    me.items = {}; me.card = my.play ? my.card || '' : '';
     if (!my.play) toast('다음 판부터 함께합니다', 3000);
+    else if (CARD[me.card]) { const c = me.card; setTimeout(() => { if (me.card === c && S.mode === 'play') { toast('이번 판 카드 · ' + CARD[c][0], 3400); blip(CARD[c][1] ? 660 : 330, CARD[c][1] ? 880 : 220, 0.25, 0.08); } }, 700); }
   }
+  if (m.taken) for (const i of m.taken) if (RD.crates[i]) RD.crates[i].taken = true;
   if (my.play && !my.alive && me.alive) me.alive = false;
   if (my.safe) me.safe = true;
   syncOthers(m);
-  if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2, RD.level < 2 ? RD.dis.map(d => d.k).filter(k => ICONS.has(k)) : []); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
+  if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2, RD.level < 2 ? RD.foreK.filter(k => ICONS.has(k)) : []); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
   if (m.phase === 'dis' && prevPhase === 'warn') setTimeout(() => $('fore').classList.remove('on'), 1500);
   if (m.phase === 'end' && prevPhase !== 'end') showResult(m, my);
   showControls(); drawHud();
@@ -1262,6 +1404,8 @@ function frame(tms) {
   if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }
   // 판 안의 알림과 먼지
   if (S.mode === 'play' && S.phase === 'dis') {
+    if (RD.fake && td >= 0.3 && !S.told.fake) { S.told.fake = true; toast('예보가 빗나갔습니다' + (RD.level < 2 ? ' · ' + NAME[RD.dis[0].k] : ''), 3200); blip(330, 220, 0.3, 0.09, 'square'); }
+    if (S.ev && td >= S.ev.t && td < S.ev.t + 2 && !S.told.ev) { S.told.ev = true; if (S.ev.k !== 'swap') { toast(EVN[S.ev.k], 2800); blip(784, 392, 0.3, 0.09, 'square'); } }
     RD.dis.forEach((D, i) => { if (i > 0 && td >= D.s && td < D.s + 1 && !S.told[i]) { S.told[i] = true; if (RD.level < 2) toast(NAME[D.k], 2600); blip(520, 520, 0.2, 0.07, 'square'); } });
     dustT -= dt;
     if (dustT <= 0) {
@@ -1281,10 +1425,11 @@ function frame(tms) {
   const H = RD.heli;
   if (H && S.mode === 'play' && S.phase === 'dis' && S.heli.left > 0 && me.play && me.alive && !me.safe && td >= H.s && tms - boardT > 900
     && Math.hypot(me.x - H.x, me.z - H.z) < 2.45 && Math.abs(me.y - heliY) < 1.6) { boardT = tms; sendNet({ t: 'board' }); }
-  roofTick(dt, td); drawHeli(td, t);
+  roofTick(dt, td); drawHeli(td, t); drawCrates(td, t, tms); drawCloud(t);
+  $('dark').style.opacity = S.mode === 'play' && evOn('dark', td) ? 1 : 0;
   drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); tickParts(dt); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { S, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt };
+if (LOCAL || QS.has('debug')) window.__dz = { S, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, crateY };
