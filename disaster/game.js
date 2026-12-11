@@ -805,7 +805,7 @@ function drawShop() {
   $('shopCoins').innerHTML = '코인<b>' + coinTxt(SAVE.coins) + '</b>';
   document.querySelectorAll('#shopTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === shop.cat));
   const L = SHOP[shop.cat];
-  $('shopGrid').innerHTML = Object.keys(L).map(k => { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
+  $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
   const a = $('shopAct'), k = shop.sel;
   if (!k) { a.textContent = '아이템을 고르세요'; a.disabled = true; }
   else { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = !own && SAVE.coins < price; a.textContent = on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
