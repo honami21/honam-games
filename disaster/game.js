@@ -889,7 +889,7 @@ function onRockHit(k) {
 // =====================================================================
 const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 오래 버팁니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
 const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝' };
-const ITEM_TIP = { vest: '물속에서도 숨이 줄지 않습니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다' };
+const ITEM_TIP = { vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다' };
 const HELMET = new Set(['rock', 'bolt', 'crush', 'zap']);
 const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다', float: '몸이 가벼워집니다' };
 const EV_LEN = { dark: 10, float: 12 };
@@ -987,7 +987,7 @@ function stepMe(dt, td) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   const wl = waterAt(RD, me.x, me.z, td), depth = wl - me.y;
-  let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (depth > 1) sp *= 0.4; else if (depth > 0.45) sp *= 0.6;
+  let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (me.items.vest && depth > 0.45) sp *= 0.7; else if (depth > 1) sp *= 0.4; else if (depth > 0.45) sp *= 0.6;
   const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
   let mx = (cy * ix + sy * iz) * sp, mz = (-sy * ix + cy * iz) * sp;
   me.moving = il > 0.1;
@@ -1031,6 +1031,7 @@ function stepMe(dt, td) {
   let g = terr(nx, nz);
   for (const o of others.values()) if (o.alive && !o.safe && Math.hypot(nx - o.x, nz - o.z) < 0.5 && o.y + 1.75 <= me.y + STEP_UP + 0.01 && o.y + 1.75 > g) g = o.y + 1.75;   // 다른 사람 머리 위에 올라설 수 있음
   for (const s of solids) if (nx > s.x0 - 0.22 && nx < s.x1 + 0.22 && nz > s.z0 - 0.22 && nz < s.z1 + 0.22 && s.y1 <= me.y + STEP_UP + 0.01 && s.y1 > g) g = s.y1;
+  if (me.items.vest) { const fl = waterAt(RD, nx, nz, td) - 1.15; if (fl > g) g = fl; }     // 구명조끼: 물 위에 떠서 헤엄침 (어깨까지만 잠김)
   const was = me.on;
   if (jumpQ && me.on && depth < 1.1) { me.vy = 8 * (me.card === 'jump' ? 1.22 : 1) * (me.items.spring ? 1.4 : 1); me.on = false; blip(300, 520, 0.09, 0.05); }
   jumpQ = false;
