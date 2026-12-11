@@ -23,23 +23,31 @@ const MAX_PLAYERS = 25;
 const INTRO_SEC = 8;          // 판 소개 5초 + 셋 둘 하나 3초
 const END_SEC = 7;            // 통과·탈락 보여 주는 시간
 const CHAMP_SEC = 10;         // 우승자 보여 주는 시간
-const LIMIT = { race: 150, fall: 150 };   // 판 제한 시간(초)
+// 판 목록 (race/game.js 의 MAPS 와 같아야 해요). cat: race 먼저 들어오기, surv 버티기, tail 꼬리 잡기
+const MAPS = {
+  mix: { cat: 'race', lim: 150 }, roll: { cat: 'race', lim: 150 }, belt: { cat: 'race', lim: 150 }, doors: { cat: 'race', lim: 130 }, step: { cat: 'race', lim: 170 },
+  jump: { cat: 'surv', lim: 90 }, isle: { cat: 'surv', lim: 85 }, wall: { cat: 'surv', lim: 90 }, tail: { cat: 'tail', lim: 75 },
+  fall: { cat: 'surv', lim: 150 }, flag: { cat: 'race', lim: 120 }
+};
+const POOL = ['mix', 'roll', 'belt', 'doors', 'step', 'jump', 'isle', 'wall', 'tail'], RACES = ['mix', 'roll', 'belt', 'doors', 'step'], FINALS = ['fall', 'flag', 'jump'];
+const roundsOf = n => n >= 16 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : n === 2 ? 1 : 2;     // 인원에 따른 판 수 (혼자 시험하면 2판)
+const finalOf = n => n >= 16 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : 2;                                 // 결승에 올라가는 사람 수
+const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 48);
+const pickOne = a => a[rnd(a.length)];
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
-const TILE_MAX = 400, DOOR_MAX = 32;
+const TILE_MAX = 400, DOOR_MAX = 40;
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
 const rid = () => Math.random().toString(36).slice(2, 10);
 const rnd = n => Math.floor(Math.random() * n);
-// 레이스에서 통과하는 사람 수 (race/game.js 의 혼자 하기와 같아야 해요)
-const qualOf = n => n <= 2 ? n : Math.max(2, Math.ceil(n * 0.6));
 
 export class RaceRoom {
   constructor(state, env) {
     this.state = state;
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.timer = null; this.code = '';
-    this.kinds = []; this.ri = 0; this.round = 0; this.seed = 1; this.t0 = 0; this.qual = 0; this.n0 = 0;
+    this.kinds = []; this.quota = []; this.ri = 0; this.round = 0; this.seed = 1; this.t0 = 0; this.qual = 0; this.n0 = 0; this.tails = []; this.tailAt = {};
     this.goals = []; this.outs = []; this.tiles = {}; this.doors = []; this.result = null; this.closing = false;
   }
 
@@ -56,14 +64,16 @@ export class RaceRoom {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.ws) { try { p.ws.send(s); } catch (e) {} } }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, done: p.done, col: p.col, slot: p.slot, wins: p.wins }; }
+  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, done: p.done, col: p.col, slot: p.slot, wins: p.wins, skin: p.skin || '' }; }
   full() {
-    return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, ri: this.ri, kinds: this.kinds, kind: this.kinds[this.ri] || '',
+    return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, ri: this.ri, rn: this.kinds.length, kind: this.kinds[this.ri] || '', cat: this.cat(), fin: this.fin(), tails: this.tails,
       seed: this.seed, t0: this.t0, qual: this.qual, n0: this.n0, goals: this.goals, tiles: this.tiles, doors: this.doors, result: this.result, max: MAX_PLAYERS,
       players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
   kind() { return this.kinds[this.ri]; }
+  cat() { const m = MAPS[this.kind()]; return m ? m.cat : ''; }
+  fin() { return this.kinds.length > 0 && this.ri >= this.kinds.length - 1; }
   racing() { return [...this.players.values()].filter(p => p.play && p.alive && !p.done && p.ws); }
 
   onMsg(ws, raw) {
@@ -77,14 +87,14 @@ export class RaceRoom {
         me.x = num(m.x, 400); me.y = num(m.y, 400); me.z = num(m.z, 400); me.r = num(m.r, 10); me.a = Math.max(0, Math.min(63, m.a | 0));
         break;
       case 'goal':                                 // 결승선 통과: 먼저 온 순서대로
-        if (this.phase !== 'play' || this.kind() !== 'race' || !me.play || !me.alive || me.done || this.goals.length >= this.qual) return;
-        if (Date.now() < this.t0 + 8000) return;   // 너무 빠른 통과는 믿지 않음
+        if (this.phase !== 'play' || this.cat() !== 'race' || !me.play || !me.alive || me.done || this.goals.length >= this.qual) return;
+        if (Date.now() < this.t0 + 6000) return;   // 너무 빠른 통과는 믿지 않음
         me.done = true; this.goals.push(me.id);
         this.all({ t: 'goal', id: me.id, n: this.goals.length, qual: this.qual });
         this.sendFull(); this.checkEnd();
         break;
-      case 'out':                                  // 떨어져서 탈락 (결승 판)
-        if (this.phase !== 'play' || this.kind() !== 'fall' || !me.play || !me.alive) return;
+      case 'out':                                  // 떨어져서 탈락 (버티기 판)
+        if (this.phase !== 'play' || this.cat() !== 'surv' || !me.play || !me.alive) return;
         me.alive = false; this.outs.push(me.id);
         this.all({ t: 'out', id: me.id });
         this.sendFull(); this.checkEnd();
@@ -98,7 +108,7 @@ export class RaceRoom {
       }
       case 'door': {                               // 진짜 문이 열림
         const i = m.i | 0;
-        if (this.phase !== 'play' || this.kind() !== 'race' || !me.play || i < 0 || i >= DOOR_MAX || this.doors.includes(i)) return;
+        if (this.phase !== 'play' || this.cat() !== 'race' || !me.play || i < 0 || i >= DOOR_MAX || this.doors.includes(i)) return;
         this.doors.push(i);
         this.all({ t: 'door', i, by: me.id });
         break;
@@ -120,9 +130,24 @@ export class RaceRoom {
         this.all({ t: 'bump', by: me.id, id: tg.id, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
         break;
       }
+      case 'steal': {                              // 꼬리 잡기: 꼬리 있는 사람에게 가까이 가서 빼앗음
+        const tg = this.players.get(String(m.id)), now = Date.now();
+        if (this.phase !== 'play' || this.cat() !== 'tail' || !tg || tg === me || !me.play || !tg.play) return;
+        const i = this.tails.indexOf(tg.id);
+        if (i < 0 || this.tails.includes(me.id) || now < (this.tailAt[tg.id] || 0) + 1200 || now < (me.stealAt || 0) + 500) return;
+        if (Math.hypot(me.x - tg.x, me.z - tg.z) > 3.4 || Math.abs(me.y - tg.y) > 2.5) return;
+        me.stealAt = now; this.tails[i] = me.id; this.tailAt[me.id] = now;
+        this.all({ t: 'steal', by: me.id, id: tg.id, tails: this.tails });
+        break;
+      }
+      case 'skin': {                               // 꾸미기 바꿈 (모양만)
+        const now = Date.now(); if (now - (me.skinAt || 0) < 300) return;
+        me.skinAt = now; me.skin = skinOf(m.skin); this.sendFull();
+        break;
+      }
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
-        this.startMatch();
+        this.startMatch(Array.isArray(m.maps) ? m.maps.filter(k => MAPS[k]).slice(0, 5) : null);
         break;
       case 'ping': this.send(ws, { t: 'pong', now: Date.now(), k: m.k }); break;
     }
@@ -132,7 +157,7 @@ export class RaceRoom {
     let p = m.pid && this.players.get(String(m.pid));
     if (p) {                                   // 다시 연결
       if (p.ws && p.ws !== ws) { try { p.ws.close(4000, 'replaced'); } catch (e) {} }
-      p.ws = ws; p.name = clean(m.name) || p.name;
+      p.ws = ws; p.name = clean(m.name) || p.name; p.skin = skinOf(m.skin);
     } else {
       const live = [...this.players.values()];
       if (m.create && live.length) return this.reject(ws, 'taken');
@@ -143,7 +168,7 @@ export class RaceRoom {
       for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
       const used = new Set(live.map(q => q.col));
       let col = 0; while (used.has(col)) col++;
-      p = { id: rid(), name, ws, host: !live.length, play: false, alive: false, done: false, wins: 0, col, slot: col, x: 0, y: 0, z: 0, r: 0, a: 0 };
+      p = { id: rid(), skin: skinOf(m.skin), name, ws, host: !live.length, play: false, alive: false, done: false, wins: 0, col, slot: col, x: 0, y: 0, z: 0, r: 0, a: 0 };
       this.players.set(p.id, p);
     }
     p.awayAt = 0;
@@ -162,10 +187,21 @@ export class RaceRoom {
     this.sendFull(); this.checkEnd();
   }
 
-  startMatch() {
+  startMatch(maps) {
     const list = [...this.players.values()].filter(p => p.ws);
     if (!list.length) return;
-    this.kinds = ['race', 'fall']; this.ri = 0;
+    const n = list.length, R = roundsOf(n), f = Math.min(finalOf(n), n);
+    if (maps && maps.length) this.kinds = maps;       // 시험용: 방장이 판을 정함
+    else {
+      const used = [pickOne(RACES)];                   // 첫 판은 레이스
+      while (used.length < R - 1) { const k = pickOne(POOL); if (!used.includes(k)) used.push(k); }
+      if (R === 1) used.length = 0;
+      const fins = FINALS.filter(k => !used.includes(k));
+      this.kinds = [...used, pickOne(fins)];
+    }
+    const K = this.kinds.length;
+    this.quota = []; for (let i = 1; i < K; i++) this.quota.push(Math.max(f, Math.round(n * Math.pow(f / n, i / (K - 1)))));
+    this.ri = 0;
     for (const p of this.players.values()) { p.play = false; p.alive = false; p.done = false; }
     for (const p of list) p.play = true;
     this.startRound();
@@ -177,10 +213,13 @@ export class RaceRoom {
     const slots = [...Array(MAX_PLAYERS).keys()].sort(() => Math.random() - 0.5);
     for (const p of this.players.values()) { p.alive = false; p.done = false; if (!p.ws) p.play = false; }
     for (const p of list) { p.alive = true; p.slot = slots.pop(); p.x = p.z = 0; p.y = 0; }
-    this.n0 = list.length;
-    this.qual = this.kind() === 'race' ? qualOf(list.length) : 1;
+    const n = this.n0 = list.length;
+    if (this.fin()) this.qual = 1;
+    else { let q = this.quota[this.ri] || 1; if (q >= n) q = Math.max(1, Math.min(n - 1, Math.ceil(n * 0.7))); this.qual = n === 1 ? 1 : q; }
+    if (this.cat() === 'tail' && n < 3 && !this.fin()) { this.kinds[this.ri] = pickOne(RACES); }      // 꼬리 잡기는 셋 이상일 때만
     this.seed = 1 + rnd(2147483000);
-    this.goals = []; this.outs = []; this.tiles = {}; this.doors = []; this.result = null; this.closing = false;
+    this.goals = []; this.outs = []; this.tiles = {}; this.doors = []; this.result = null; this.closing = false; this.timeUp = false;
+    this.tails = this.cat() === 'tail' ? list.map(p => p.id).sort(() => Math.random() - 0.5).slice(0, this.qual) : []; this.tailAt = {};
     this.round++;
     const now = Date.now();
     this.t0 = now + INTRO_SEC * 1000;
@@ -190,26 +229,32 @@ export class RaceRoom {
 
   checkEnd() {
     if (this.phase !== 'play' || this.closing) return;
-    if (this.kind() === 'race') {
-      if (this.goals.length >= this.qual || !this.racing().length) { this.closing = true; this.endsAt = Math.min(this.endsAt, Date.now() + 1800); }
-    } else {
-      const left = this.racing().length;
-      if (left <= (this.n0 >= 2 ? 1 : 0)) { this.closing = true; this.endsAt = Math.min(this.endsAt, Date.now() + 1800); }
+    const soon = () => { this.closing = true; this.endsAt = Math.min(this.endsAt, Date.now() + 1800); };
+    const cat = this.cat();
+    if (cat === 'race') { if (this.goals.length >= this.qual || !this.racing().length) soon(); }
+    else if (cat === 'surv') { if (this.racing().length <= (this.n0 <= this.qual ? 0 : this.qual)) soon(); }
+    else if (cat === 'tail') {                       // 꼬리 가진 사람이 나가면 다른 사람에게 넘어감
+      const live = this.racing();
+      this.tails.forEach((id, i) => { const p = this.players.get(id); if (p && p.ws && p.play) return; const c = live.filter(q => !this.tails.includes(q.id)); if (c.length) { this.tails[i] = pickOne(c).id; this.all({ t: 'steal', by: this.tails[i], id, tails: this.tails }); } });
+      if (!live.length) soon();
     }
   }
 
   finish() {
-    const ps = [...this.players.values()].filter(p => p.play);
+    const ps = [...this.players.values()].filter(p => p.play), cat = this.cat(), live = ps.filter(p => p.ws);
     let pass;
-    if (this.kind() === 'race') pass = this.goals.slice(0, this.qual);
-    else {
-      pass = ps.filter(p => p.alive && p.ws).map(p => p.id);
-      if (!pass.length && this.outs.length) pass = [this.outs[this.outs.length - 1]];     // 모두 떨어졌으면 마지막에 떨어진 사람
-    }
+    if (cat === 'race') {
+      pass = this.goals.slice(0, this.qual);
+      if (!pass.length) pass = live.slice().sort((a, b) => b.z - a.z).slice(0, this.qual).map(p => p.id);        // 아무도 못 들어오면 멀리 간 순서
+    } else if (cat === 'surv') {
+      pass = live.filter(p => p.alive).map(p => p.id);
+      for (let i = this.outs.length - 1; i >= 0 && pass.length < this.qual; i--) { const p = this.players.get(this.outs[i]); if (p && p.ws && !pass.includes(p.id)) pass.push(p.id); }   // 모자라면 늦게 떨어진 순서
+    } else pass = this.tails.filter(id => { const p = this.players.get(id); return p && p.ws && p.play; });
+    if (!pass.length && live.length) pass = [live[0].id];
     const set = new Set(pass);
     for (const p of ps) if (!set.has(p.id)) { p.play = false; p.alive = false; }
-    const last = this.ri >= this.kinds.length - 1 || pass.length <= 1;
-    this.result = { pass, n: ps.length, kind: this.kind(), last };
+    const last = this.fin() || pass.length <= 1;
+    this.result = { pass, n: ps.length, kind: this.kind(), cat, last };
     this.phase = 'end'; this.endsAt = Date.now() + END_SEC * 1000;
     this.sendFull();
   }
@@ -224,7 +269,7 @@ export class RaceRoom {
   }
 
   toLobby() {
-    this.phase = 'lobby'; this.endsAt = 0; this.kinds = []; this.ri = 0; this.result = null;
+    this.phase = 'lobby'; this.endsAt = 0; this.kinds = []; this.ri = 0; this.result = null; this.tails = [];
     for (const p of this.players.values()) { p.play = false; p.alive = false; p.done = false; }
     this.sendFull();
   }
@@ -238,7 +283,7 @@ export class RaceRoom {
     if (!this.players.size) { clearInterval(this.timer); this.timer = null; this.phase = 'lobby'; this.round = 0; return; }
     if (!this.host()) { const first = [...this.players.values()].find(p => p.ws) || this.players.values().next().value; first.host = true; changed = true; }
     if (this.endsAt && now >= this.endsAt) {
-      if (this.phase === 'intro') { this.phase = 'play'; this.endsAt = this.t0 + LIMIT[this.kind()] * 1000; this.sendFull(); this.checkEnd(); }
+      if (this.phase === 'intro') { this.phase = 'play'; this.endsAt = this.t0 + MAPS[this.kind()].lim * 1000; this.sendFull(); this.checkEnd(); }
       else if (this.phase === 'play') this.finish();
       else if (this.phase === 'end') { if (this.result && this.result.last) this.champ(); else { this.ri++; this.startRound(); } }
       else if (this.phase === 'champ') this.toLobby();
