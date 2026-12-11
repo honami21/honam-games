@@ -1339,6 +1339,11 @@ $('joinBtn').addEventListener('click', () => { if (!nameOk()) return; const c = 
 $('soloBtn').addEventListener('click', () => { S.name = $('nameInput').value.trim().slice(0, 8) || '나'; solo = makeSolo(); S.you = 'me'; solo.start(); });
 $('startBtn').addEventListener('click', () => sendNet({ t: 'start' }));
 const openSet = on => { $('setModal').classList.toggle('hidden', !on); };
+const helpTab = i => { document.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); };
+const openHelp = on => { $('helpModal').classList.toggle('hidden', !on); if (on) helpTab(0); };
+document.querySelectorAll('.htabs button').forEach(b => b.addEventListener('click', () => helpTab(+b.dataset.t)));
+for (const id of ['helpBtn', 'helpBtn2', 'setHelp']) $(id).addEventListener('click', () => { if (id === 'setHelp') openSet(false); openHelp(true); });
+$('helpClose').addEventListener('click', () => openHelp(false));
 $('setBtn').addEventListener('click', () => openSet(true)); $('setResume').addEventListener('click', () => openSet(false));
 $('setLeave').addEventListener('click', () => { openSet(false); leave(); }); $('setHome').addEventListener('click', () => { location.href = '../'; });
 
@@ -1346,6 +1351,7 @@ $('setLeave').addEventListener('click', () => { openSet(false); leave(); }); $('
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
 function nextWatch() { const ids = [...others].filter(([, o]) => o.alive && !o.safe).map(([id]) => id); if (!ids.length) return; watchId = ids[(ids.indexOf(watchId) + 1) % ids.length]; }
 addEventListener('keydown', e => {
+  if (!$('helpModal').classList.contains('hidden')) { if (e.code === 'Escape') openHelp(false); return; }
   if (e.code === 'Escape' && S.mode !== 'menu') { openSet($('setModal').classList.contains('hidden')); return; }
   if (typing() || S.mode === 'menu') return;
   keys[e.code] = true;
@@ -1387,7 +1393,7 @@ function frame(tms) {
   syncWorld(td);
   const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe);
   pushCd = Math.max(0, pushCd - dt); me.pushT = Math.max(0, me.pushT - dt);
-  if (act && $('setModal').classList.contains('hidden')) stepMe(dt, td); else if (act) { jumpQ = false; }
+  if (act && $('setModal').classList.contains('hidden') && $('helpModal').classList.contains('hidden')) stepMe(dt, td); else if (act) { jumpQ = false; }
   if (S.mode === 'play' && !me.alive) { const o = others.get(watchId); if (!o || !o.alive || o.safe) nextWatch(); }
   // 내 모형
   if (me.fig) {

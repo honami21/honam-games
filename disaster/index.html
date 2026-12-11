@@ -82,6 +82,13 @@
   .chip{font-size:15px;padding:2px 11px;border-radius:20px;background:#263042;border:2px solid var(--line);color:var(--txt);line-height:1.4}
   .chip.me{border-color:var(--cyan)} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45} .chip.win{background:#2c5a36;border-color:#6fdc7a}
   .chip b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-left:6px}
+  #helpModal{z-index:72;pointer-events:auto;background:rgba(12,16,24,.9)} #helpModal .card{max-width:460px}
+  .htabs{display:flex;gap:4px;margin:0 0 12px} .htabs button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:17px;padding:7px 0;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:#9fb0cc;cursor:pointer} .htabs button.on{border-color:var(--acc);color:var(--acc)}
+  .hpage{min-height:316px;display:flex;flex-direction:column;justify-content:center;gap:4px} .hpage.hidden{display:none}
+  .hrow{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.04);text-align:left;font-size:16px}
+  .hrow img{width:26px;height:26px;flex:none} .hrow b{font-weight:400;color:var(--acc);min-width:84px;flex:none} .hrow span{color:var(--txt);word-break:keep-all}
+  .hrow.good b{color:#8fe39a} .hrow.bad b{color:#ff9a90} .hsub{margin:0 0 4px;font-size:15px;color:#9fb0cc}
+  #lobby .lbtns{justify-content:center} #lobby .lbtns .game-btn{min-width:130px}
   #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
   #resTitle{font-size:38px;font-weight:400;margin-bottom:6px} #resTitle.win{color:#8ff09a} #resTitle.lose{color:#ffb1aa}
   #resBody{font-size:18px;color:#cfd8e6} .sub{font-size:16px;color:#9fb0cc;margin-top:8px}
@@ -163,7 +170,7 @@
 <div id="lobby" class="hidden">
   <div class="code">방 코드<b id="codeTxt"></b></div>
   <div id="chips"></div>
-  <button class="game-btn btn-primary hidden" id="startBtn">시작</button>
+  <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
   <div class="hint" id="lobbyHint"></div>
 </div>
 
@@ -179,7 +186,7 @@
       <button class="game-btn btn-sun" id="joinBtn">들어가기</button>
     </div>
     <div class="gap"></div>
-    <button class="game-btn wide" id="soloBtn">혼자 해 보기</button>
+    <div class="field"><button class="game-btn wide" id="soloBtn">혼자 해 보기</button><button class="game-btn wide" id="helpBtn">게임 방법</button></div>
     <div class="msg" id="startMsg"></div>
   </div>
 </div>
@@ -189,9 +196,65 @@
     <h2>설정</h2>
     <button class="game-btn btn-primary wide" id="setResume">계속하기</button>
     <div class="gap"></div>
+    <button class="game-btn wide" id="setHelp">게임 방법</button>
+    <div class="gap"></div>
     <button class="game-btn wide" id="setLeave">방 나가기</button>
     <div class="gap"></div>
     <button class="game-btn wide" id="setHome">쉬는 시간으로</button>
+  </div>
+</div>
+<div id="helpModal" class="modal hidden">
+  <div class="card">
+    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="1">재난</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button></div>
+    <div class="hpage" data-p="0">
+      <div class="hrow"><b>둘러보기</b><span>15초 동안 섬을 둘러봅니다</span></div>
+      <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
+      <div class="hrow"><b>버티기</b><span>끝까지 살아남으면 생존 1회</span></div>
+      <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다</span></div>
+      <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
+      <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
+      <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="1">
+      <div class="hrow"><img src="icon-flood.png" alt=""><b>홍수</b><span>높은 옥상이나 산으로</span></div>
+      <div class="hrow"><img src="icon-quake.png" alt=""><b>지진</b><span>높은 건물부터 무너집니다</span></div>
+      <div class="hrow"><img src="icon-rock.png" alt=""><b>낙석</b><span>바닥 표시를 피하세요</span></div>
+      <div class="hrow"><img src="icon-bolt.png" alt=""><b>번개</b><span>빛 고리를 피하세요, 물속은 감전</span></div>
+      <div class="hrow"><img src="icon-hole.png" alt=""><b>싱크홀</b><span>흙빛 땅에서 벗어나세요</span></div>
+      <div class="hrow"><img src="icon-lava.png" alt=""><b>화산</b><span>산에서 멀리</span></div>
+      <div class="hrow"><img src="icon-twist.png" alt=""><b>회오리</b><span>가까이 가면 끌려갑니다</span></div>
+      <div class="hrow"><img src="icon-wind.png" alt=""><b>강풍</b><span>높은 곳일수록 세게 밀립니다</span></div>
+      <div class="hrow"><img src="icon-wave.png" alt=""><b>해일</b><span>바다에서 큰 파도가 옵니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="2">
+      <p class="hsub">판마다 한 장씩 무작위로 받습니다</p>
+      <div class="hrow good"><b>빠른 발</b><span>더 빨리 달립니다</span></div>
+      <div class="hrow good"><b>높은 점프</b><span>더 높이 뜁니다</span></div>
+      <div class="hrow good"><b>튼튼한 몸</b><span>덜 다칩니다</span></div>
+      <div class="hrow good"><b>큰 숨</b><span>물속에서 오래 버팁니다</span></div>
+      <div class="hrow bad"><b>느린 발</b><span>느리게 달립니다</span></div>
+      <div class="hrow bad"><b>약한 몸</b><span>더 크게 다칩니다</span></div>
+      <div class="hrow bad"><b>가벼운 몸</b><span>밀치기와 바람에 멀리 밀립니다</span></div>
+      <div class="hrow bad"><b>짧은 숨</b><span>물속에서 금방 숨이 찹니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="3">
+      <p class="hsub">빛기둥 상자에 먼저 닿으면 가집니다</p>
+      <div class="hrow"><b>구명조끼</b><span>물속에서도 숨이 줄지 않습니다</span></div>
+      <div class="hrow"><b>헬멧</b><span>낙석·번개를 한 번 막습니다</span></div>
+      <div class="hrow"><b>스프링 신발</b><span>높이 뜁니다</span></div>
+      <div class="hrow"><b>무거운 신발</b><span>밀리지 않습니다</span></div>
+      <div class="hrow"><b>구급상자</b><span>체력을 채웁니다</span></div>
+      <div class="hrow bad"><b>꽝</b><span>터져서 날아갑니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="4">
+      <div class="hrow"><b>먹구름</b><span>10초 뒤 벼락, 밀쳐서 넘기세요</span></div>
+      <div class="hrow"><b>자리 바꾸기</b><span>모두의 자리가 뒤바뀝니다</span></div>
+      <div class="hrow"><b>암전</b><span>10초 동안 깜깜해집니다</span></div>
+      <div class="hrow"><b>가벼운 몸</b><span>모두 높이 떠오릅니다</span></div>
+      <div class="hrow"><b>오보</b><span>예고와 다른 재난이 옵니다</span></div>
+    </div>
+    <div class="gap"></div>
+    <button class="game-btn btn-primary wide" id="helpClose">닫기</button>
   </div>
 </div>
 <div id="resultModal" class="modal hidden">
