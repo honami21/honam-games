@@ -781,22 +781,30 @@ function stepMe(dt, td) {
   for (const j of RD.jolts) if (!j.done && td >= j.t && td < j.t + 0.5) { j.done = true; if (me.on) { me.ex += j.ax * j.p; me.ez += j.az * j.p; } }
 }
 let pushCd = 0, boardT = 0;
+// 창이 가려져 화면이 멈춘 상태(다른 탭 등)에서 밀려도 바로 날아가게: 1초를 미리 계산하고 자리를 알림
+function pushedHidden() {
+  const td = tdNow(); for (let i = 0; i < 30; i++) stepMe(1 / 30, td);
+  sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: 2 });
+}
 function doPush() {
   const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe);
   if (!act || pushCd > 0) return;
   pushCd = 1.0; me.pushT = 0.35; blip(240, 120, 0.12, 0.06, 'triangle');
   const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
   let best = null, bd = 2.5;
+  let bs = Infinity;
   for (const [id, o] of others) {
     if (!o.alive || o.safe) continue;
     const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz);
-    if (d > bd || Math.abs(o.y - me.y) > 1.3) continue;
-    if (d > 1.1 && (dx * fx + dz * fz) / d < 0.1) continue;                      // 앞쪽에 있는 사람만
-    best = id; bd = d;
+    if (d > 2.5 || Math.abs(o.y - me.y) > 1.3) continue;
+    const front = d > 0.01 ? (dx * fx + dz * fz) / d : 1;
+    if (d > 1.6 && front < -0.2) continue;                                       // 멀면 앞쪽 사람만, 가까우면 어느 쪽이든
+    const sc = d - front * 0.8; if (sc < bs) { bs = sc; best = id; }
   }
   if (!best) return;
-  const o = others.get(best), l = Math.hypot(o.x - me.x, o.z - me.z) || 1;
-  sendNet({ t: 'push', id: best, dx: +((o.x - me.x) / l * 0.6 + fx * 0.4).toFixed(3), dz: +((o.z - me.z) / l * 0.6 + fz * 0.4).toFixed(3) });
+  const o = others.get(best), l = Math.hypot(o.x - me.x, o.z - me.z) || 1, ux = (o.x - me.x) / l, uz = (o.z - me.z) / l;
+  me.yaw = Math.atan2(ux, uz);                                                   // 미는 사람 쪽으로 몸을 돌림
+  sendNet({ t: 'push', id: best, dx: +ux.toFixed(3), dz: +uz.toFixed(3) });
 }
 function spawnMe(slot, keep) {
   const a = slot / 20 * Math.PI * 2, rad = 3 + (slot % 3) * 1.6;
@@ -1058,7 +1066,7 @@ function onMsg(m) {
       break;
     case 'push': {
       const by = m.by === S.you ? me : others.get(m.by); if (by) by.pushT = 0.35;
-      if (m.id === S.you) { if (!me.safe && (S.mode === 'lobby' || me.alive)) { me.ex += m.dx * 15; me.ez += m.dz * 15; me.vy = Math.max(me.vy, 6); me.on = false; hurtT = Math.max(hurtT, 0.3); thud(0.5, 220); } }
+      if (m.id === S.you) { if (!me.safe && (S.mode === 'lobby' || me.alive)) { me.ex += m.dx * 15; me.ez += m.dz * 15; me.vy = Math.max(me.vy, 6); me.on = false; hurtT = Math.max(hurtT, 0.3); thud(0.5, 220); if (document.hidden) pushedHidden(); } }
       else { const o = others.get(m.id); if (o && Math.hypot(o.x - camT.x, o.z - camT.z) < 25) thud(0.25, 260); }
       break;
     }
