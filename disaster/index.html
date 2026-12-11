@@ -91,7 +91,7 @@
   .tbtn{position:fixed;z-index:30;width:78px;height:78px;border-radius:50%;background:var(--panel);border:2px solid #8fa3c4;color:var(--txt);display:flex;align-items:center;justify-content:center;touch-action:none}
   .tbtn img{width:48px;height:48px;pointer-events:none}
   .tbtn.on{background:#b98a12;border-color:var(--acc)}
-  #jumpBtn{right:28px;bottom:40px} #pushBtn{right:120px;bottom:30px;width:66px;height:66px} #pushBtn svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  #jumpBtn{right:28px;bottom:40px} #pushBtn{right:120px;bottom:30px;width:66px;height:66px} #pushBtn img{width:42px;height:42px}
   @media (max-width:700px), (max-height:500px){
     .topbar{top:6px;left:6px;right:6px}
     .topbar a,.topbar button{font-size:13px;padding:5px 9px;gap:4px}
@@ -205,7 +205,7 @@
 
 <div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>드래그</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
-<button id="pushBtn" class="tbtn hidden" type="button" aria-label="밀치기"><svg viewBox="0 0 24 24"><path d="M4 12h9M9 7l5 5-5 5M17 5v14M21 5v14"/></svg></button>
+<button id="pushBtn" class="tbtn hidden" type="button" aria-label="밀치기"><img src="icon-push.png" alt=""></button>
 <button id="jumpBtn" class="tbtn hidden" type="button" aria-label="뛰기"><img src="icon-jump.png" alt=""></button>
 <div id="fade"></div>
 
