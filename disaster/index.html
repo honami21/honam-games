@@ -96,6 +96,9 @@
   #shopGrid button{font-family:'Do Hyeon',sans-serif;font-size:15px;padding:6px 2px;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:var(--txt);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
   #shopGrid button i{font-style:normal;font-family:Fredoka,'Do Hyeon',sans-serif;font-size:14px;color:var(--acc)} #shopGrid button.own i{color:#9fb0cc;font-family:'Do Hyeon',sans-serif} #shopGrid button.on{border-color:#6fdc7a} #shopGrid button.on i{color:#8fe39a;font-family:'Do Hyeon',sans-serif}
   #shopGrid button.sel{background:#263042;border-color:var(--acc)}
+  .rank{display:flex;align-items:center;gap:10px;width:100%;padding:5px 12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:18px;text-align:left;border:2px solid transparent}
+  .rank b{font-family:Fredoka,sans-serif;font-weight:700;width:22px;text-align:center;color:#9fb0cc} .rank.top b{color:var(--acc)} .rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank i{font-style:normal;font-family:Fredoka,sans-serif;font-weight:700} .rank em{font-style:normal;font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);min-width:48px;text-align:right} .rank.me{border-color:var(--cyan)}
   #resCoin{display:inline-block;border-color:var(--acc);margin-bottom:4px} #resCoin.hidden{display:none}
   #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
   #resTitle{font-size:38px;font-weight:400;margin-bottom:6px} #resTitle.win{color:#8ff09a} #resTitle.lose{color:#ffb1aa}
@@ -220,11 +223,12 @@
     <div class="hpage" data-p="0">
       <div class="hrow"><b>둘러보기</b><span>15초 동안 섬을 둘러봅니다</span></div>
       <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
-      <div class="hrow"><b>버티기</b><span>끝까지 살아남으면 생존 1회</span></div>
+      <div class="hrow"><b>버티기</b><span>살아남으면 100점, 헬기를 타면 200점</span></div>
       <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다</span></div>
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
       <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
+      <div class="hrow"><b>5판 경기</b><span>점수 1~3위는 코인을 더 받습니다</span></div>
     </div>
     <div class="hpage hidden" data-p="1">
       <div class="hrow"><img src="icon-flood.png" alt=""><b>홍수</b><span>높은 옥상이나 산으로</span></div>

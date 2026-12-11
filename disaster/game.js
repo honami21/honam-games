@@ -644,7 +644,7 @@ const SHOP = {
   fx: { leaf: ['나뭇잎 발자국', 800], water: ['물방울 발자국', 800], spark: ['반짝이 발자국', 1500], ember: ['불꽃 발자국', 2000] }
 };
 const CATS = ['hat', 'body', 'back', 'fx'];
-const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '' }, s.on || {}), paid: s.paid || '' }; })();
+const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '' }; })();
 for (const c of CATS) if (SAVE.on[c] && !(SHOP[c][SAVE.on[c]] && SAVE.own.includes(c + ':' + SAVE.on[c]))) SAVE.on[c] = '';
 const saveNow = () => { try { localStorage.setItem('disaster-save', JSON.stringify(SAVE)); } catch (e) {} };
 const skinStr = on => CATS.map(c => (on || SAVE.on)[c] || '').join(',');
@@ -755,7 +755,13 @@ function shopAct() {
 }
 function tickShop(dt) {
   if (!shop.open || !shop.fig) return;
-  shop.fig.g.rotation.y += dt * 0.9; poseFigure(shop.fig, false, false, false, dt, 0); if (shop.fig.spin) shop.fig.spin.rotation.y += dt * 9;
+  const fxk = shop.fig.fx;
+  shop.fig.g.rotation.y += dt * 0.9; poseFigure(shop.fig, !!fxk, false, false, dt, 0); if (shop.fig.spin) shop.fig.spin.rotation.y += dt * 9;
+  // 걸음 효과 미리 보기: 발밑에서 조각이 피어올라요
+  if (!shop.parts) { shop.parts = []; for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(figGeo, new THREE.MeshBasicMaterial()); m.visible = false; shop.scene.add(m); shop.parts.push({ m, life: 0, vx: 0, vy: 0, vz: 0 }); } shop.pT = 0; shop.pI = 0; }
+  shop.pT -= dt;
+  if (fxk && shop.pT <= 0) { shop.pT = 0.07; const q = shop.parts[shop.pI]; shop.pI = (shop.pI + 1) % shop.parts.length; const a = Math.random() * 6.283, sz = fxk === 'spark' ? 0.06 : 0.08; q.m.material.color.copy(PC[fxk]); q.m.scale.set(sz, sz, sz); q.m.position.set(Math.cos(a) * 0.22, -0.9, Math.sin(a) * 0.22); q.vx = Math.cos(a) * 0.5; q.vz = Math.sin(a) * 0.5; q.vy = 0.9 + Math.random() * 0.8; q.life = 0.9; q.m.visible = true; }
+  for (const q of shop.parts) { if (q.life <= 0) continue; q.life -= dt; q.vy -= 2.2 * dt; q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.rotation.x += dt * 4; q.m.rotation.y += dt * 3; if (q.life <= 0 || q.m.position.y < -0.97) { q.life = 0; q.m.visible = false; } }
   shop.r.render(shop.scene, shop.cam);
 }
 
@@ -801,6 +807,7 @@ const others = new Map();
 let camYaw = 0.6, camPitch = 0.42, camDist = 11, watchId = null, hurtT = 0;
 const now = () => Date.now() + S.off;
 const tdNow = () => S.phase === 'lobby' || S.mode === 'menu' ? -999 : (now() - S.t0) / 1000;
+const isEnd = () => S.phase === 'end' || S.phase === 'final';
 const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || S.phase === 'warn' || S.phase === 'dis');
 
 let toastT = 0;
@@ -854,7 +861,7 @@ const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다
 const EV_LEN = { dark: 10, float: 12 };
 const evOn = (k, td) => !!S.ev && S.ev.k === k && S.phase === 'dis' && td >= S.ev.t && td < S.ev.t + EV_LEN[k];
 function drawPerks() {
-  const el = $('perks'), on = S.mode === 'play' && me.play && me.alive && !me.safe && S.phase !== 'end';
+  const el = $('perks'), on = S.mode === 'play' && me.play && me.alive && !me.safe && !isEnd();
   let h = '';
   if (on && CARD[me.card]) h += '<span class="pill ' + (CARD[me.card][1] ? 'good' : 'bad') + '">' + CARD[me.card][0] + '</span>';
   if (on) for (const k in me.items) if (me.items[k]) h += '<span class="pill item">' + ITEM[k] + '</span>';
@@ -883,7 +890,7 @@ const crateY = (c, td) => Math.max(topAt(c.x, c.z), waterAt(RD, c.x, c.z, td) - 
 function drawCrates(td, t, tms) {
   const L = RD.crates;
   for (let i = 0; i < crates.length; i++) {
-    const o = crates[i], c = L[i], on = !!c && S.mode === 'play' && S.phase !== 'end' && !c.taken && td >= c.t - 4;
+    const o = crates[i], c = L[i], on = !!c && S.mode === 'play' && !isEnd() && !c.taken && td >= c.t - 4;
     o.g.visible = on; if (!on) continue;
     const gy = crateY(c, td), u = clamp((td - (c.t - 4)) / 4, 0, 1);
     o.g.position.set(c.x, gy + (1 - u) * 30 + (u >= 1 ? 0.12 * Math.sin(t * 3 + i) : 0), c.z); o.g.rotation.y = u >= 1 ? t * 0.8 + i : i;
@@ -1236,8 +1243,8 @@ try {
 let musicKey = '';
 function music() {
   if (!musicOk) return;
-  const hot = S.mode === 'play' && (S.phase === 'warn' || S.phase === 'dis' || S.phase === 'end');
-  const k = (hot ? 'play' : 'lobby') + (S.mode === 'menu' || S.phase === 'end' ? '-calm' : '');
+  const hot = S.mode === 'play' && (S.phase === 'warn' || S.phase === 'dis' || isEnd());
+  const k = (hot ? 'play' : 'lobby') + (S.mode === 'menu' || isEnd() ? '-calm' : '');
   if (k === musicKey) return; musicKey = k;
   KBGM.track(hot ? 'play' : 'lobby'); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
 }
@@ -1385,6 +1392,7 @@ function onRoom(m) {
   if (m.phase === 'warn' && prevPhase !== 'warn') { showFore('예고', RD.fore, RD.level >= 2, RD.level < 2 ? RD.foreK.filter(k => ICONS.has(k)) : []); blip(660, 660, 0.18, 0.08, 'square'); setTimeout(() => blip(660, 660, 0.18, 0.08, 'square'), 300); }
   if (m.phase === 'dis' && prevPhase === 'warn') setTimeout(() => $('fore').classList.remove('on'), 1500);
   if (m.phase === 'end' && prevPhase !== 'end') showResult(m, my);
+  if (m.phase === 'final' && prevPhase !== 'final') showFinal(m, my);
   showControls(); drawHud();
 }
 function syncOthers(m) {
@@ -1427,7 +1435,7 @@ function showControls() {
   $('keys').classList.toggle('hidden', !act || TOUCH || S.mode === 'play');
   $('joy').classList.toggle('hidden', !act || !TOUCH); $('jumpBtn').classList.toggle('hidden', !act || !TOUCH); $('pushBtn').classList.toggle('hidden', !act || !TOUCH);
   $('bars').classList.toggle('hidden', !(S.mode === 'play' && me.play && me.alive && !me.safe));
-  const w = S.mode === 'play' && (!me.alive || me.safe) && S.phase !== 'end';
+  const w = S.mode === 'play' && (!me.alive || me.safe) && !isEnd();
   $('watch').classList.toggle('hidden', !w); if (w) $('watch').textContent = me.safe ? '구조됨 · 헬기에서 지켜보는 중' : others.size ? (TOUCH ? '관전 중 · 화면을 누르면 다른 사람' : '관전 중 · Space 로 다른 사람') : '관전 중';
 }
 function showFore(a, b, small, ics) { $('foreA').textContent = a; $('foreIc').innerHTML = (ics || []).map(k => '<img src="icon-' + k + '.png" alt="">').join(''); const e = $('foreB'); e.textContent = b; e.style.whiteSpace = 'pre-line'; e.style.fontSize = small ? (TOUCH ? '22px' : '32px') : ''; $('fore').classList.add('on'); }
@@ -1435,22 +1443,23 @@ const PH_NAME = { look: '둘러보기', warn: '예고', dis: '버티기' };
 function drawHud() {
   const m = S.room; if (!m || S.mode !== 'play') return;
   const left = Math.max(0, Math.ceil((m.endsAt - now()) / 1000)), t = $('phaseTag');
-  t.className = 'pill ' + m.phase; t.innerHTML = m.phase === 'end' ? '끝' : PH_NAME[m.phase] + '<b>' + left + '</b>';
+  t.className = 'pill ' + m.phase; t.innerHTML = m.phase === 'end' || m.phase === 'final' ? '끝' : (m.mr ? m.mr + '/' + m.mrN + ' · ' : '') + PH_NAME[m.phase] + '<b>' + left + '</b>';
   const play = m.players.filter(p => p.play), my = m.players.find(p => p.id === S.you);
   $('aliveTag').innerHTML = '남은 사람<b>' + play.filter(p => p.alive && !p.away).length + '</b>';
-  $('winTag').innerHTML = '생존<b>' + (my ? my.wins : 0) + '</b>' + (my && my.streak > 1 ? ' 연속<b>' + my.streak + '</b>' : '');
+  $('winTag').innerHTML = m.mr ? '점수<b>' + (my && my.pts || 0) + '</b>' : '생존<b>' + (my ? my.wins : 0) + '</b>' + (my && my.streak > 1 ? ' 연속<b>' + my.streak + '</b>' : '');
   const hz = $('heliTag'); hz.classList.toggle('hidden', !S.heli.seats || m.phase !== 'dis'); hz.innerHTML = '헬기 자리<b>' + S.heli.left + '</b>';
-  if (m.phase === 'end') $('resCount').innerHTML = '다음 판까지 <b>' + left + '</b>';
+  if (m.phase === 'end') $('resCount').innerHTML = (m.result && m.result.last ? '최종 순위까지 <b>' : '다음 판까지 <b>') + left + '</b>';
+  if (m.phase === 'final') $('resCount').innerHTML = '대기실까지 <b>' + left + '</b>';
 }
 setInterval(drawHud, 250);
 function chipsHtml(m, winSet) {
-  return m.players.filter(p => winSet ? winSet.has(p.id) : true).map(p => '<span class="chip' + (p.id === S.you ? ' me' : '') + (p.host && !winSet ? ' host' : '') + (p.away ? ' away' : '') + (winSet ? ' win' : '') + '">' + p.name + (p.wins ? '<b>' + p.wins + '</b>' : '') + '</span>').join('');
+  return m.players.filter(p => winSet ? winSet.has(p.id) : true).map(p => '<span class="chip' + (p.id === S.you ? ' me' : '') + (p.host && !winSet ? ' host' : '') + (p.away ? ' away' : '') + (winSet ? ' win' : '') + '">' + p.name + (p.pts ? '<b>' + p.pts + '</b>' : !m.mrN && p.wins ? '<b>' + p.wins + '</b>' : '') + '</span>').join('');
 }
 function drawLobby() {
   const m = S.room, my = m.players.find(p => p.id === S.you);
   $('codeTxt').textContent = m.code; $('chips').innerHTML = chipsHtml(m, null);
   $('startBtn').classList.toggle('hidden', !my.host);
-  $('lobbyHint').textContent = my.host ? '시작하면 판이 계속 이어집니다' : '방장이 시작하기를 기다립니다';
+  $('lobbyHint').textContent = my.host ? '시작하면 5판을 겨룹니다' : '방장이 시작하기를 기다립니다';
 }
 function showResult(m, my) {
   const win = new Set(m.result.win), ok = win.has(S.you), t = $('resTitle');
@@ -1460,6 +1469,18 @@ function showResult(m, my) {
   const got = ok && my.play ? payCoins(m, me.safe || !!my.safe) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? '헬기 생존' : '생존') + ' · 코인<b>+' + got + '</b>';
   $('resultModal').classList.remove('hidden'); $('fore').classList.remove('on');
   if (ok) { blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); }
+}
+// 5판이 끝난 뒤 최종 순위: 1~3위는 코인을 더 받아요
+function showFinal(m, my) {
+  const L = (m.result && m.result.final) || [], mine = L.find(r => r.id === S.you), t = $('resTitle');
+  t.className = 'win'; t.textContent = '최종 순위';
+  $('resBody').textContent = mine ? mine.rank + '위 · ' + mine.pts + '점' : '';
+  $('resChips').innerHTML = L.slice(0, 8).map(r => '<div class="rank' + (r.id === S.you ? ' me' : '') + (r.rank <= 3 ? ' top' : '') + '"><b>' + r.rank + '</b><span>' + r.name + '</span><i>' + r.pts + '</i>' + (r.bonus ? '<em>+' + r.bonus + '</em>' : '<em></em>') + '</div>').join('');
+  let got = 0;
+  if (mine && mine.bonus) { const key = S.code + ':final:' + m.round + ':' + m.seed; if (SAVE.paid2 !== key) { SAVE.paid2 = key; SAVE.coins += mine.bonus; saveNow(); got = mine.bonus; } }
+  $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (mine ? mine.rank : '') + '위 · 코인<b>+' + got + '</b>';
+  $('resultModal').classList.remove('hidden'); $('fore').classList.remove('on');
+  blip(523, 523, 0.15, 0.1); setTimeout(() => blip(659, 659, 0.15, 0.1), 160); setTimeout(() => blip(784, 784, 0.4, 0.1), 320);
 }
 
 const nameOk = () => { S.name = $('nameInput').value.trim().slice(0, 8); if (!S.name) { $('startMsg').textContent = '이름을 적어 주세요'; return false; } store('disaster-name', S.name); return true; };
