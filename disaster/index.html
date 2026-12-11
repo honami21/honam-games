@@ -88,7 +88,15 @@
   .hrow{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.04);text-align:left;font-size:16px}
   .hrow img{width:26px;height:26px;flex:none} .hrow b{font-weight:400;color:var(--acc);min-width:84px;flex:none} .hrow span{color:var(--txt);word-break:keep-all}
   .hrow.good b{color:#8fe39a} .hrow.bad b{color:#ff9a90} .hsub{margin:0 0 4px;font-size:15px;color:#9fb0cc}
-  #lobby .lbtns{justify-content:center} #lobby .lbtns .game-btn{min-width:130px}
+  #lobby .lbtns{justify-content:center} #lobby .lbtns .game-btn{min-width:104px}
+  #shopModal{z-index:72;pointer-events:auto;background:rgba(12,16,24,.9)} #shopModal .card{max-width:460px}
+  .shopTop{display:flex;gap:12px;align-items:center;margin-bottom:12px} #shopView{width:170px;height:190px;flex:none;border-radius:14px;background:rgba(255,255,255,.05)}
+  .shopSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;align-items:center} #shopCoins{font-size:19px;border-color:var(--acc)} #shopAct:disabled{opacity:.5}
+  #shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-height:150px;align-content:start}
+  #shopGrid button{font-family:'Do Hyeon',sans-serif;font-size:15px;padding:6px 2px;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:var(--txt);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
+  #shopGrid button i{font-style:normal;font-family:Fredoka,'Do Hyeon',sans-serif;font-size:14px;color:var(--acc)} #shopGrid button.own i{color:#9fb0cc;font-family:'Do Hyeon',sans-serif} #shopGrid button.on{border-color:#6fdc7a} #shopGrid button.on i{color:#8fe39a;font-family:'Do Hyeon',sans-serif}
+  #shopGrid button.sel{background:#263042;border-color:var(--acc)}
+  #resCoin{display:inline-block;border-color:var(--acc);margin-bottom:4px} #resCoin.hidden{display:none}
   #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
   #resTitle{font-size:38px;font-weight:400;margin-bottom:6px} #resTitle.win{color:#8ff09a} #resTitle.lose{color:#ffb1aa}
   #resBody{font-size:18px;color:#cfd8e6} .sub{font-size:16px;color:#9fb0cc;margin-top:8px}
@@ -106,6 +114,7 @@
     #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px}
     #fore .a{font-size:15px} #fore .b{font-size:30px} #fore .ic img{width:44px;height:44px}
     #bars{bottom:14px;width:min(220px,34vw)} #watch{bottom:16px}
+    #shopView{width:120px;height:136px} #shopGrid button{font-size:13px}
     #perks{bottom:auto;top:40px} #perks .pill{font-size:12px;padding:2px 8px} #cloudTag{top:70px;font-size:16px;padding:4px 12px} #cloudTag b{font-size:19px}
     #lobby{top:44px;padding:8px 10px}
   }
@@ -170,7 +179,7 @@
 <div id="lobby" class="hidden">
   <div class="code">방 코드<b id="codeTxt"></b></div>
   <div id="chips"></div>
-  <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
+  <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="shopBtn2">꾸미기</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
   <div class="hint" id="lobbyHint"></div>
 </div>
 
@@ -186,7 +195,9 @@
       <button class="game-btn btn-sun" id="joinBtn">들어가기</button>
     </div>
     <div class="gap"></div>
-    <div class="field"><button class="game-btn wide" id="soloBtn">혼자 해 보기</button><button class="game-btn wide" id="helpBtn">게임 방법</button></div>
+    <button class="game-btn wide" id="soloBtn">혼자 해 보기</button>
+    <div class="gap"></div>
+    <div class="field"><button class="game-btn wide" id="shopBtn">꾸미기</button><button class="game-btn wide" id="helpBtn">게임 방법</button></div>
     <div class="msg" id="startMsg"></div>
   </div>
 </div>
@@ -257,11 +268,26 @@
     <button class="game-btn btn-primary wide" id="helpClose">닫기</button>
   </div>
 </div>
+<div id="shopModal" class="modal hidden">
+  <div class="card">
+    <div class="shopTop">
+      <canvas id="shopView"></canvas>
+      <div class="shopSide">
+        <span class="pill" id="shopCoins"></span>
+        <button class="game-btn btn-primary wide" id="shopAct"></button>
+        <button class="game-btn wide" id="shopClose">닫기</button>
+      </div>
+    </div>
+    <div class="htabs" id="shopTabs"><button data-c="hat">모자</button><button data-c="body">옷</button><button data-c="back">등</button><button data-c="fx">효과</button></div>
+    <div id="shopGrid"></div>
+  </div>
+</div>
 <div id="resultModal" class="modal hidden">
   <div class="card">
     <h2 id="resTitle"></h2>
     <div id="resBody"></div>
     <div id="resChips"></div>
+    <div class="pill hidden" id="resCoin"></div>
     <div class="sub" id="resCount"></div>
   </div>
 </div>

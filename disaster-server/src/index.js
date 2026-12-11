@@ -38,6 +38,7 @@ const disSec = lv => 60 + Math.min(30, lv * 6);
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
+const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 48);   // 꾸미기(모양만): 모자,옷,등,효과
 const rid = () => Math.random().toString(36).slice(2, 10);
 const rnd = n => Math.floor(Math.random() * n);
 
@@ -63,7 +64,7 @@ export class DisasterRoom {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.ws) { try { p.ws.send(s); } catch (e) {} } }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe, card: p.card || '' }; }
+  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe, card: p.card || '', skin: p.skin || '' }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
       seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
@@ -121,6 +122,11 @@ export class DisasterRoom {
         this.all({ t: 'boarded', id: me.id, left: this.left, seats: this.seats });
         break;
       }
+      case 'skin': {                               // 꾸미기 바꿈
+        const now = Date.now(); if (now - (me.skinAt || 0) < 300) return;
+        me.skinAt = now; me.skin = skinOf(m.skin); this.sendFull();
+        break;
+      }
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
         this.start();
@@ -133,7 +139,7 @@ export class DisasterRoom {
     let p = m.pid && this.players.get(String(m.pid));
     if (p) {                                   // 다시 연결
       if (p.ws && p.ws !== ws) { try { p.ws.close(4000, 'replaced'); } catch (e) {} }
-      p.ws = ws; p.name = clean(m.name) || p.name;
+      p.ws = ws; p.name = clean(m.name) || p.name; p.skin = skinOf(m.skin);
     } else {
       const live = [...this.players.values()];
       if (m.create && live.length) return this.reject(ws, 'taken');
@@ -144,7 +150,7 @@ export class DisasterRoom {
       for (let i = 2; names.has(name); i++) name = clean(m.name).slice(0, 6) + i;
       const used = new Set(live.map(q => q.col));
       let col = 0; while (used.has(col)) col++;
-      p = { id: rid(), name, ws, host: !live.length, play: false, alive: false, why: '', wins: 0, streak: 0, col, spawn: 0, x: 0, y: 0, z: 0, r: 0, a: 0 };
+      p = { id: rid(), skin: skinOf(m.skin), name, ws, host: !live.length, play: false, alive: false, why: '', wins: 0, streak: 0, col, spawn: 0, x: 0, y: 0, z: 0, r: 0, a: 0 };
       this.players.set(p.id, p);
     }
     p.awayAt = 0;
