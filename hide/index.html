@@ -65,6 +65,11 @@
   .chip.me { border-color:var(--coral); }
   .chip.host { background:#fff1c9; border-color:var(--sun-d); }
   .chip.away { opacity:.45; }
+  button.chip { font-family:inherit; color:var(--ink); cursor:pointer; line-height:inherit; } button.chip:active { transform:scale(.95); }
+  .chip.seek { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .chip.seek b { font-weight:normal; font-size:12px; background:var(--sun); color:var(--ink); border-radius:8px; padding:0 6px; margin-right:5px; vertical-align:1px; }
+  .segLbl { font-size:15px; color:var(--ink2); margin-right:-2px; }
+  .seg button:disabled { opacity:.35; cursor:default; }
   #lobby .row { display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; }
   .seg { display:inline-flex; border:2.5px solid var(--ink); border-radius:20px; overflow:hidden; }
   .seg button { border:none; background:#fff; padding:5px 12px; font-size:15px; cursor:pointer; color:var(--ink); }
@@ -131,6 +136,7 @@
   .modal p { font-size:17px; line-height:1.5; margin-top:8px; word-break:keep-all; }
   .modal .names { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-top:6px; }
   .modal .sub { font-size:15px; color:var(--ink2); margin-top:12px; }
+  #resSub b { display:inline-block; min-width:28px; font-family:Fredoka,sans-serif; font-weight:700; font-size:24px; color:var(--coral); vertical-align:-2px; }
   .btn-row { display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
 
   @media (max-width:760px), (pointer:coarse){
@@ -232,7 +238,7 @@
   <div id="chips"></div>
   <div class="row" id="mapRow"><div class="seg" id="mapSeg"></div></div>
   <div class="row" id="hostRow">
-    <div class="seg" id="seekSeg"><button data-n="1">술래 1명</button><button data-n="2">술래 2명</button></div>
+    <span class="segLbl">술래</span><div class="seg" id="seekSeg"><button data-n="0">자동</button><button data-n="1">1명</button><button data-n="2">2명</button></div>
     <button class="game-btn btn-primary" id="startBtn">시작</button>
   </div>
   <div class="hint" id="lobbyHint"></div>
@@ -325,6 +331,7 @@ const SFX = {
   catch: () => { beep(660, .12, 'triangle', .14); setTimeout(() => beep(990, .18, 'triangle', .14), 110); },
   bell: () => { beep(784, .25, 'sine', .12); setTimeout(() => beep(1046, .35, 'sine', .12), 160); },
   tick: () => beep(1200, .05, 'sine', .05),
+  end: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? .45 : .14, 'triangle', .12), i * 120)),   // 판이 끝났을 때 짧은 소리
 };
 
 // ===== 3D 기본 =====
@@ -418,6 +425,7 @@ function patterned(geo, m, w, h, d) {
 // ===== 맵 =====
 const statics = [];      // 눌러서 색을 뽑을 수 있는 것 (+카메라 충돌)
 const colliders = [];    // {x0,x1,y0,y1,z0,z1}
+const fences = [];       // 벽 꼭대기 위로 세운 보이지 않는 담: 점프로 벽을 넘어 맵 밖으로 못 나가요 (움직임 밀어내기에만 씀)
 const decos = [];        // 부딪히지 않는 얇은 장식 (칠판·게시판 등). 맵을 다 만든 뒤 sealMap 이 정리해요
 const MAP = new THREE.Group(); scene.add(MAP);   // 지금 맵의 모든 것
 // 강당은 농구 코트(가운데)는 그대로 두고 그 바깥만 눌러서 다른 맵과 같은 크기(40x22m)로 맞춰요
@@ -823,6 +831,7 @@ function loadMap(id) {
   for (const o of [...MAP.children]) { MAP.remove(o); if (o.geometry) o.geometry.dispose(); }
   statics.length = 0; colliders.length = 0; decos.length = 0;
   curMap = id; mapInfo = MAPS[id]; mapInfo.build(); sealMap();
+  fences.length = 0; for (const c of colliders) if (c.y1 >= 2.9) fences.push({ x0: c.x0, x1: c.x1, z0: c.z0, z1: c.z1, y0: c.y1, y1: 99 });
   MAP.updateMatrixWorld(true);
   // 빛에 음영이 없으니, 상자 모서리에 옅은 선을 그려 모양이 보이게 해요 (선은 한 번에 그림)
   const pts = [], v = new THREE.Vector3();
@@ -1158,7 +1167,7 @@ const dropChar = ch => { scene.remove(ch.g); if (ch.fold) { scene.remove(ch.fold
 
 // ===== 상태 =====
 const S = {
-  ws: null, code: '', me: null, name: '', phase: 'none', endsAt: 0, off: 0, seekers: 1, players: new Map(), round: 0,
+  ws: null, code: '', me: null, name: '', phase: 'none', endsAt: 0, off: 0, seekers: 0, players: new Map(), round: 0,
   cur: 0xef5b5b, recent: [], brush: 2, role: 'hide', result: null, retry: 0, closing: false,
 };
 const chars = new Map();   // id -> char
@@ -1258,7 +1267,7 @@ function onPhase(prev) {
     toast(S.role === 'seek' ? '찾아라!' : '술래가 출발했어요', S.role === 'seek' ? (TOUCH ? '신중하게! 3번 틀리면 끝나요' : '화면을 클릭하면 조준 시작 · F 키로 쏘기 · 3번 틀리면 끝나요') : S.role === 'hide' ? '이제 움직일 수 없어요' : '');
     SFX.bell();
   } else if (S.phase === 'end') {
-    showResult(); KBGM.calm(); KBGM.jingle();
+    showResult(); KBGM.calm(); SFX.end();
   } else if (S.phase === 'lobby') {
     KBGM.calm();
     if (prev === 'none') lobbySpot();
@@ -1298,18 +1307,26 @@ function updateUI() {
   if (lobby) {
     $('codeTxt').textContent = S.code;
     $('chips').innerHTML = '';
-    for (const p of S.players.values()) {
-      const s = document.createElement('span');
-      s.className = 'chip' + (p.id === S.me ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : '');
-      s.textContent = p.name; $('chips').appendChild(s);
+    const all = [...S.players.values()];
+    for (const p of all) {
+      const s = document.createElement(host ? 'button' : 'span');
+      s.className = 'chip' + (p.id === S.me ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : '') + (p.pick ? ' seek' : '');
+      s.textContent = p.name; if (p.pick) { const b = document.createElement('b'); b.textContent = '술래'; s.prepend(b); }
+      if (host) { s.type = 'button'; s.onclick = () => { if (!p.pick && all.filter(q => q.pick).length >= 2) toast('술래는 2명까지 고를 수 있어요'); else send({ t: 'pick', id: p.id }); }; }
+      $('chips').appendChild(s);
     }
+    const live = all.filter(p => !p.away), nl = live.length, pk = live.filter(p => p.pick).length, sN = S.seekers || 0;
+    const ns = Math.max(1, Math.min(2, nl - 1, Math.max(pk, sN || (nl >= 7 ? 2 : 1))));
     $('hostRow').classList.toggle('hidden', !host);
-    [...$('seekSeg').children].forEach(b => b.classList.toggle('on', +b.dataset.n === S.seekers));
+    [...$('seekSeg').children].forEach(b => { const k = +b.dataset.n; b.classList.toggle('on', k === sN); b.disabled = k > 0 && k >= Math.max(2, nl); });
     $('mapRow').classList.toggle('hidden', !host);
     [...$('mapSeg').children].forEach(b => b.classList.toggle('on', b.dataset.m === curMap));
     const n = [...S.players.values()].filter(p => !p.away).length;
-    $('startBtn').disabled = n < 2;
-    $('lobbyHint').textContent = host ? (n < 2 ? '친구가 들어오면 시작할 수 있어요 (최대 20명)' : n + '명 모였어요') : mapInfo.name + ' · 방장이 시작하기를 기다려요 · ' + n + '명';
+    $('startBtn').disabled = n < 2 || (pk > 0 && pk >= n);
+    const how = pk >= ns ? '' : pk ? ` (${pk}명 고름, ${ns - pk}명 무작위)` : sN ? ' (무작위)' : ' (자동)';
+    $('lobbyHint').textContent = host
+      ? (n < 2 ? '친구가 들어오면 시작할 수 있어요 (최대 20명)' : pk >= n ? '숨는 사람이 한 명은 있어야 해요' : `${n}명 · 술래 ${ns}명${how} · 이름을 누르면 술래로 정해요`)
+      : mapInfo.name + ' · ' + (n >= 2 ? `술래 ${ns}명 · ` : '') + '방장이 시작하기를 기다려요 · ' + n + '명';
   }
   const aiming = S.role === 'seek' && S.phase === 'seek';
   $('catchBtn').classList.toggle('hidden', !aiming || !TOUCH); $('aim').classList.toggle('hidden', !aiming);
@@ -1344,7 +1361,7 @@ function showResult() {
   else line('모두 찾았어요', []);
   const found = [...S.players.values()].filter(p => p.found);
   if (found.length) line('찾은 기록', found.map(p => p.by + ' → ' + p.name));
-  $('resSub').textContent = '잠시 뒤 대기실로 돌아가요';
+  $('resSub').textContent = ''; S.endLeft = -1;   // 남은 초는 frame()에서 채워요
   $('resBtns').innerHTML = '';
   if (mine && mine.host) { const b = document.createElement('button'); b.className = 'game-btn btn-primary'; b.textContent = '바로 다시 하기'; b.onclick = () => send({ t: 'start' }); $('resBtns').appendChild(b); }
   $('resultModal').classList.remove('hidden');
@@ -1380,7 +1397,7 @@ $('joinBtn').onclick = () => {
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
 for (const id in MAPS) { const b = document.createElement('button'); b.dataset.m = id; b.textContent = MAPS[id].name; $('mapSeg').appendChild(b); }
 $('mapSeg').onclick = e => { const id = e.target.dataset.m; if (id) send({ t: 'opt', map: id }); };
-$('seekSeg').onclick = e => { const n = +e.target.dataset.n; if (n) send({ t: 'opt', seekers: n }); };
+$('seekSeg').onclick = e => { const d = e.target.dataset.n; if (d != null) send({ t: 'opt', seekers: +d }); };
 $('startBtn').onclick = () => send({ t: 'start' });
 
 // ===== 색칠 =====
@@ -1669,8 +1686,9 @@ function groundAt(x, z, y) {
   for (const c of colliders) if (x > c.x0 - R * .7 && x < c.x1 + R * .7 && z > c.z0 - R * .7 && z < c.z1 + R * .7 && c.y1 <= y + STEP && c.y1 > g) g = c.y1;
   return g;
 }
-function push(p) {
-  for (const c of colliders) {
+function push(p) { pushOut(p, colliders); pushOut(p, fences); const B = mapInfo.b; p.x = Math.max(B[0], Math.min(B[1], p.x)); p.z = Math.max(B[2], Math.min(B[3], p.z)); }
+function pushOut(p, list) {
+  for (const c of list) {
     if (c.y1 <= p.y + STEP || c.y0 >= p.y + HGT) continue;
     const cx = Math.max(c.x0, Math.min(p.x, c.x1)), cz = Math.max(c.z0, Math.min(p.z, c.z1));
     let dx = p.x - cx, dz = p.z - cz; const d = Math.hypot(dx, dz);
@@ -1681,7 +1699,6 @@ function push(p) {
       } else { p.x = cx + dx / d * R; p.z = cz + dz / d * R; }
     }
   }
-  const B = mapInfo.b; p.x = Math.max(B[0], Math.min(B[1], p.x)); p.z = Math.max(B[2], Math.min(B[3], p.z));
 }
 // 멈췄을 때 가까운 벽이 있으면 종이처럼 등을 대고 착 붙어요
 function snapWall() {
@@ -1952,6 +1969,10 @@ function frame(now) {
     $('timeTag').innerHTML = (S.phase === 'hide' ? '숨는 시간 ' : S.phase === 'seek' ? '찾는 시간 ' : '다음 판 ') + '<b>' + fmt(left) + '</b>';
     const blind = S.phase === 'hide' && S.role === 'seek';
     $('blind').classList.toggle('hidden', !blind);
+    if (S.phase === 'end') {   // 결과 창: 대기실로 돌아가기까지 남은 초
+      const n = Math.max(0, Math.ceil(left));
+      if (n !== S.endLeft) { S.endLeft = n; $('resSub').innerHTML = '<b>' + n + '</b>초 뒤 대기실로 돌아가요'; if (n > 0 && n <= 3) SFX.tick(); }
+    }
     if (blind) { const n = String(Math.max(0, Math.ceil(left))); if ($('blindNum').textContent !== n) { $('blindNum').textContent = n; if (+n <= 5 && +n > 0) SFX.tick(); } }
   } else $('blind').classList.add('hidden');
 
