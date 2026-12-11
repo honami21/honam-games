@@ -720,16 +720,18 @@ function dressFigure(f, skin) {
   const top = c => { bx(H, c, 0.37, 0.07, 0.37, 0, 0.325, 0); bx(H, c, 0.37, 0.05, 0.03, 0, 0.3, 0.175); };
   const rear = (c, yb) => bx(H, c, 0.37, 0.34 - yb, 0.05, 0, (0.34 + yb) / 2, -0.19);
   const side = (c, yb) => { for (const sx of [-1, 1]) bx(H, c, 0.04, 0.34 - yb, 0.24, sx * 0.188, (0.34 + yb) / 2, -0.07); };
+  // 머리 위를 덮는 모자를 쓰면 위로 솟는 머리 조각은 그리지 않아요(모자를 뚫고 나오지 않게)
+  const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw'].includes(hat);
   switch (hair) {
     case 'short': top(0x3b2a20); rear(0x3b2a20, 0.12); break;
-    case 'spiky': top(0x23262e); rear(0x23262e, 0.14); for (const [x, z] of [[-0.1, 0.08], [0.1, 0.08], [0, -0.02], [-0.11, -0.1], [0.11, -0.1]]) bx(H, 0x23262e, 0.09, 0.12, 0.09, x, 0.41, z, 0.2, 0.8, 0.2); break;
+    case 'spiky': top(0x23262e); rear(0x23262e, 0.14); if (!cov) for (const [x, z] of [[-0.1, 0.08], [0.1, 0.08], [0, -0.02], [-0.11, -0.1], [0.11, -0.1]]) bx(H, 0x23262e, 0.09, 0.12, 0.09, x, 0.41, z, 0.2, 0.8, 0.2); break;
     case 'bob': top(0x23262e); rear(0x23262e, 0.03); side(0x23262e, 0.06); break;
     case 'long': top(0x6b4226); rear(0x6b4226, -0.32); side(0x6b4226, -0.04); break;
     case 'pink': top(0xff8fc0); rear(0xff8fc0, -0.32); side(0xff8fc0, -0.04); break;
-    case 'curl': for (const [x, y, z, r] of [[0, 0.36, 0, 0.17], [-0.13, 0.33, 0.05, 0.11], [0.13, 0.33, 0.05, 0.11], [-0.14, 0.27, -0.12, 0.12], [0.14, 0.27, -0.12, 0.12], [0, 0.26, -0.17, 0.13], [-0.17, 0.2, -0.02, 0.08], [0.17, 0.2, -0.02, 0.08]]) bx(H, 0x8a5a2b, r, r, r, x, y, z, 0, 0, 0, ballGeo); break;
+    case 'curl': if (cov) top(0x8a5a2b); for (const [x, y, z, r] of [[0, 0.36, 0, 0.17], [-0.13, 0.33, 0.05, 0.11], [0.13, 0.33, 0.05, 0.11], [-0.14, 0.27, -0.12, 0.12], [0.14, 0.27, -0.12, 0.12], [0, 0.26, -0.17, 0.13], [-0.17, 0.2, -0.02, 0.08], [0.17, 0.2, -0.02, 0.08]]) if (!cov || y < 0.3) bx(H, 0x8a5a2b, r, r, r, x, y, z, 0, 0, 0, ballGeo); break;
     case 'pony': top(0x6b4226); rear(0x6b4226, 0.1); bx(H, 0xff6a9a, 0.1, 0.06, 0.07, 0, 0.27, -0.235); bx(H, 0x6b4226, 0.11, 0.32, 0.1, 0, 0.11, -0.275, -0.25); break;
     case 'twin': top(0x23262e); rear(0x23262e, 0.1); for (const sx of [-1, 1]) { bx(H, 0xff6a9a, 0.07, 0.07, 0.09, sx * 0.21, 0.22, -0.06); bx(H, 0x23262e, 0.1, 0.32, 0.1, sx * 0.235, 0.05, -0.06, 0, 0, sx * 0.2); } break;
-    case 'bun': top(0x3b2a20); rear(0x3b2a20, 0.1); for (const sx of [-1, 1]) bx(H, 0x3b2a20, 0.09, 0.09, 0.09, sx * 0.14, 0.42, -0.04, 0, 0, 0, ballGeo); break;
+    case 'bun': top(0x3b2a20); rear(0x3b2a20, 0.1); if (!cov) for (const sx of [-1, 1]) bx(H, 0x3b2a20, 0.09, 0.09, 0.09, sx * 0.14, 0.42, -0.04, 0, 0, 0, ballGeo); break;
     case 'braid': top(0xe9c46a); rear(0xe9c46a, 0.1); for (let i = 0; i < 4; i++) bx(H, 0xe9c46a, 0.1 - i * 0.012, 0.1, 0.09, (i % 2 ? 0.02 : -0.02), 0.06 - i * 0.1, -0.24, 0, 0.6); bx(H, 0xff6a9a, 0.08, 0.05, 0.08, 0, -0.37, -0.24); break;
   }
   switch (hat) {
