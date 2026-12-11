@@ -719,7 +719,7 @@ function onRockHit(k) {
 // =====================================================================
 //  운에 맡기는 것들: 뽑기 카드, 행운 상자, 먹구름 떠넘기기, 돌발 사건
 // =====================================================================
-const CARD = { fast: ['빠른 발', 1], jump: ['높은 점프', 1], tough: ['튼튼한 몸', 1], lungs: ['큰 숨', 1], slow: ['느린 발', 0], weak: ['약한 몸', 0], light: ['가벼운 몸', 0], short: ['짧은 숨', 0] };
+const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 오래 버팁니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
 const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝' };
 const ITEM_TIP = { vest: '물속에서도 숨이 줄지 않습니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다' };
 const HELMET = new Set(['rock', 'bolt', 'crush', 'zap']);
@@ -1248,7 +1248,7 @@ function onRoom(m) {
     if (S.mode !== 'play') setMode('play');
     me.items = {}; me.card = my.play ? my.card || '' : '';
     if (!my.play) toast('다음 판부터 함께합니다', 3000);
-    else if (CARD[me.card]) { const c = me.card; setTimeout(() => { if (me.card === c && S.mode === 'play') { toast('이번 판 카드 · ' + CARD[c][0], 3400); blip(CARD[c][1] ? 660 : 330, CARD[c][1] ? 880 : 220, 0.25, 0.08); } }, 700); }
+    else if (CARD[me.card]) { const c = me.card; setTimeout(() => { if (me.card === c && S.mode === 'play') { toast('이번 판 카드 · ' + CARD[c][0] + ' · ' + CARD[c][2], 4200); blip(CARD[c][1] ? 660 : 330, CARD[c][1] ? 880 : 220, 0.25, 0.08); } }, 700); }
   }
   if (m.taken) for (const i of m.taken) if (RD.crates[i]) RD.crates[i].taken = true;
   if (my.play && !my.alive && me.alive) me.alive = false;
