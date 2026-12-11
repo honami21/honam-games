@@ -117,9 +117,20 @@ function makeRound(seed, level, force) {
       }
     } else if (D.k === 'lava') {
       // 화산: 산꼭대기에서 용암이 흘러내려 점점 넓어져요. 분화 때 돌도 튀어요.
-      R.lava = { s, full: s + Math.min(e - s - 4, 28 + r() * 10), R: 15 + Math.min(8, level * 1.5) + r() * 4 };
+      R.lava = { s, full: s + Math.min(e - s - 4, 28 + r() * 10), R: 15 + Math.min(8, level * 1.5) + r() * 4, v: 2 + Math.min(1.5, level * 0.3) + r() * 0.6, riv: [], fr: 0 };
+      // 용암 강: 판마다 다른 두세 갈래로 섬을 가로질러 바다까지 흘러요.
+      const base = Math.atan2(-HILL[1], -HILL[0]), offs = level >= 3 ? [-0.85, 0, 0.85] : [-0.55, 0.55];
+      for (const o of offs) { const a = base + o + (r() - 0.5) * 0.45; R.lava.riv.push({ ca: Math.cos(a), sa: Math.sin(a), ph: r() * 6.283, amp: 3 + r() * 3, w: 1.7 + r() * 0.5 }); }
+      // 분화: 산 둘레에 돌이 튀어요.
       const nr = 10 + level * 2;
-      for (let i = 0; i < nr; i++) { const t = s + 1 + r() * (e - s - 2), a = r() * Math.PI * 2, q = 6 + r() * 20, rr = 0.6 + r() * 0.6, ra = r() * Math.PI * 2, sp = r() * 6; R.rocks.push({ t, x: HILL[0] + Math.cos(a) * q, z: HILL[1] + Math.sin(a) * q, r: rr, rx: Math.cos(ra), rz: Math.sin(ra), roll: 2, sp, big: false }); }
+      for (let i = 0; i < nr; i++) { const t = s + 1 + r() * (e - s - 2), a = r() * Math.PI * 2, q = 6 + r() * 20, rr = 0.6 + r() * 0.6, ra = r() * Math.PI * 2, sp = r() * 6; R.rocks.push({ t, x: HILL[0] + Math.cos(a) * q, z: HILL[1] + Math.sin(a) * q, r: rr, rx: Math.cos(ra), rz: Math.sin(ra), roll: 2, sp, big: false, fire: true }); }
+      // 화산탄: 불덩이가 섬 전체로 날아가 떨어지고, 떨어진 자리에 불이 잠깐 남아요. 일부는 옥상을 노려요.
+      const tall = R.builds.filter(b => b.floors > 0), nb = Math.floor((e - s - 5) * (1.3 + 0.25 * level));
+      for (let i = 0; i < nb; i++) {
+        const t = s + 4 + (e - s - 5) * (i + r()) / nb, a = r() * Math.PI * 2, q = Math.sqrt(r()) * 36, m = r(), pick = tall.length ? tall[Math.floor(r() * tall.length)] : null, jx = (r() - 0.5) * 5, jz = (r() - 0.5) * 5;
+        const x = m < 0.3 && pick ? pick.cx + jx : Math.cos(a) * q, z = m < 0.3 && pick ? pick.cz + jz : Math.sin(a) * q;
+        R.rocks.push({ t, x, z, r: 0.7 + r() * 0.45, rx: 0, rz: 0, roll: 0, sp: r() * 6, big: false, fire: true });
+      }
     } else if (D.k === 'twist') {
       // 회오리: 바다에서 들어와 섬을 가로질렀다가 되돌아가요. 지나가는 건물은 무너져요.
       const a = r() * Math.PI * 2, off = (r() - 0.5) * 24, dx = Math.cos(a), dz = Math.sin(a);
@@ -252,7 +263,19 @@ function twistPos(T, td) {
   return { x: lerp(T.ax, T.bx, u) + T.px * w, z: lerp(T.az, T.bz, u) + T.pz * w };
 }
 const lavaR = (R, td) => R.lava ? R.lava.R * sm((td - R.lava.s - 2) / (R.lava.full - R.lava.s - 2)) : 0;
-const lavaCov = (R, x, z, lr) => lr > 0 && Math.hypot(x - HILL[0], z - HILL[1]) * (0.75 + 0.5 * vnoise(x * 0.15 + 3, z * 0.15 + 9)) < lr;
+const lavaF = (R, td) => R.lava ? clamp((td - R.lava.s - 5) * R.lava.v, 0, 90) : 0;      // 용암 강이 산에서 흘러간 거리
+function lavaCov(R, x, z, lr) {
+  if (!(lr > 0)) return false;
+  const dx = x - HILL[0], dz = z - HILL[1];
+  if (Math.hypot(dx, dz) * (0.75 + 0.5 * vnoise(x * 0.15 + 3, z * 0.15 + 9)) < lr) return true;
+  const f = R.lava.fr; if (!(f > 4)) return false;
+  for (const v of R.lava.riv) {
+    const d = dx * v.ca + dz * v.sa; if (d < 4 || d > f) continue;
+    const l = dz * v.ca - dx * v.sa - Math.sin(d * 0.15 + v.ph) * v.amp * Math.min(1, d / 14);
+    if (Math.abs(l) < v.w * (0.8 + 0.4 * vnoise(x * 0.3 + 1, z * 0.3 + 5)) * Math.min(1, (f - d) / 3 + 0.35)) return true;
+  }
+  return false;
+}
 function windAt(R, td) {
   const W = R.wind; if (!W) return null;
   for (const g of W.g) { if (td < g.t - 1.2) break; if (td > g.t + g.dur) continue; const k = sm((td - g.t + 1.2) / 1.2) * sm((g.t + g.dur - td) / 0.8); return { dx: g.dx, dz: g.dz, p: g.p * k }; }
@@ -362,11 +385,15 @@ const TREES = [];
 const treeMesh = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), TREES.length);
 treeMesh.castShadow = true; treeMesh.frustumCulled = false; scene.add(treeMesh);
 
-const MAXROCK = 96;
+const MAXROCK = 96, FIRE_SEC = 5;
 const rockMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x77706b, flatShading: true }), MAXROCK);
 rockMesh.castShadow = true; rockMesh.frustumCulled = false; rockMesh.count = 0; scene.add(rockMesh);
 const markMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5a1410, transparent: true, opacity: 0.5, depthWrite: false }), 40);
 markMesh.frustumCulled = false; markMesh.count = 0; markMesh.renderOrder = 2; scene.add(markMesh);
+// 화산탄이 떨어진 자리에 남는 불
+const fireMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.8, depthWrite: false }), 40);
+fireMesh.frustumCulled = false; fireMesh.count = 0; fireMesh.renderOrder = 2; scene.add(fireMesh);
+const C_ROCKN = new THREE.Color(1, 1, 1), C_ROCKF = new THREE.Color(2.3, 0.75, 0.25);
 
 const MAXP = LOW ? 160 : 360;
 const partMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), MAXP);
@@ -597,7 +624,7 @@ function syncWorld(td) {
   }
   if (sol) rebuildSolids();
   if ((RD.fis.length || RD.holes.length) && updateFissures(td)) dirty = true;
-  if (RD.lava) { const lr = Math.round(lavaR(RD, td) * 2) / 2; if (lr !== lastLava) { lastLava = curLava = lr; dirty = true; } }
+  if (RD.lava) { const lr = Math.round(lavaR(RD, td) * 2) / 2, f = lavaF(RD, td), key = lr + Math.round(f / 1.5) * 1000; RD.lava.fr = f; if (key !== lastLava) { lastLava = key; curLava = lr; dirty = true; } }
   if (dirty) { rebuildTerrain(); placeTrees(); }
   for (const b of RD.builds) drawBuild(b, td);
   lastTd = td;
@@ -1013,8 +1040,8 @@ function onZap(m) {
   const d = Math.hypot(camera.position.x - x, camera.position.z - z);
   burst(clamp(1.1 - d / 50, 0.15, 1), 2400, 0.25); setTimeout(() => burst(clamp(0.9 - d / 80, 0.2, 0.8), 110, 2.4), Math.min(1500, d * 12));
   fx.shake = Math.max(fx.shake, clamp(0.7 - d / 40, 0, 0.6));
-  if (mine) { hurt(50, 'zap'); me.vy = Math.max(me.vy, 7); me.on = false; }
-  else if (Math.hypot(me.x - x, me.z - z) < 2.5 && Math.abs(me.y - y) < 3) hurt(30, 'zap');
+  if (mine) { hurt(35, 'zap'); me.vy = Math.max(me.vy, 7); me.on = false; }
+  else if (Math.hypot(me.x - x, me.z - z) < 2.5 && Math.abs(me.y - y) < 3) hurt(20, 'zap');
 }
 
 // =====================================================================
@@ -1093,10 +1120,12 @@ function stepMe(dt, td) {
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
   if (wl2 > me.y + 1.45) { me.air -= dt / 3.5 * (me.items.vest ? 0 : me.card === 'lungs' ? 0.5 : me.card === 'short' ? 1.6 : 1); if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
-  if (RD.lava && me.y - terr(me.x, me.z) < 0.35 && lavaCov(RD, me.x, me.z, lavaR(RD, td))) hurt(75 * dt, 'lava');
+  if (RD.lava && me.y - terr(me.x, me.z) < 0.35 && gridAt(baseG, me.x, me.z) > 0.6 && lavaCov(RD, me.x, me.z, lavaR(RD, td))) hurt(75 * dt, 'lava');
   if (gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2.8) hurt(999, RD.holes.some(H => Math.hypot(me.x - H.x, me.z - H.z) < H.rad + 1) ? 'hole' : 'crack');
   for (const k of RD.rocks) {
-    const u = td - k.t; if (u < 0) break; if (u > 1.4 || k.hit || !k.ground || k.big) continue;
+    const u = td - k.t; if (u < 0) break;
+    if (k.fire && u < FIRE_SEC && k.ty !== null && Math.hypot(me.x - k.x, me.z - k.z) < k.r + 1.0 && Math.abs(me.y - (k.ground ? terr(k.x, k.z) : k.ty)) < 1.2) hurt(40 * dt, 'lava');
+    if (u > 1.4 || k.hit || !k.ground || k.big) continue;
     const e = 1 - (1 - u / 1.4) ** 2, rx = k.x + k.rx * k.roll * e, rz = k.z + k.rz * k.roll * e;
     if (Math.hypot(me.x - rx, me.z - rz) < k.r + 0.45 && Math.abs(me.y - terr(rx, rz)) < 2) { k.hit = true; hurt(35, 'rock'); me.ex += k.rx * 6; me.ez += k.rz * 6; }
   }
@@ -1208,7 +1237,7 @@ function drawWind(td, dt) {
   tag.classList.remove('hidden'); $('windArrow').style.transform = 'rotate(' + Math.atan2(wd.dx * rx + wd.dz * rz, wd.dx * fx + wd.dz * fz) + 'rad)';
 }
 function drawRocks(td) {
-  let n = 0, m = 0; const FLY = RD.level >= 4 ? 1.8 : 2.3;
+  let n = 0, m = 0, q = 0; const FLY = RD.level >= 4 ? 1.8 : 2.3;
   for (const k of RD.rocks) {
     const u = td - k.t; if (u < -FLY) break; if (u > 7 || n >= MAXROCK) continue;
     if (k.ty === null) { if (u < 0) k.ty0 = topAt(k.x, k.z); }
@@ -1222,9 +1251,11 @@ function drawRocks(td) {
       const e = 1 - (1 - Math.min(1, u / 1.4)) ** 2, go = k.ground ? k.roll * e : 0; x += k.rx * go; z += k.rz * go;
       y = (k.big ? lerp(ty, Math.min(ty, GROUND + 0.9), Math.min(1, u * 1.1) ** 2) : k.ground ? terr(x, z) : Math.min(ty, topAt(k.x, k.z))) + k.r * 0.55; if (u > 5) sc *= Math.max(0, 1 - (u - 5) / 2);
     }
+    if (k.fire && u >= 0 && u < FIRE_SEC && q < 40) { const s = (k.r + 1.0) * Math.min(1, u * 4) * Math.min(1, (FIRE_SEC - u) / 1.2) * (0.92 + 0.08 * Math.sin(td * 9 + k.sp)); fireMesh.setMatrixAt(q++, M.compose(V.set(k.x, (k.ground ? terr(k.x, k.z) : ty) + 0.12, k.z), Q.identity(), V2.set(s, 1, s))); if (Math.random() < 0.12) puff(k.x + (Math.random() - 0.5) * k.r * 2, (k.ground ? terr(k.x, k.z) : ty) + 0.2, k.z + (Math.random() - 0.5) * k.r * 2, 1, 'ember', 1, 3, 0.2, -0.5); }
+    rockMesh.setColorAt(n, k.fire ? C_ROCKF : C_ROCKN);
     E.set(k.sp + td * (u < 0 ? 5 : Math.max(0, 1.4 - u) * 3), k.sp * 2, td * 2 * (u < 0 ? 1 : 0)); rockMesh.setMatrixAt(n++, M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(sc, sc * 0.85, sc)));
   }
-  rockMesh.count = n; markMesh.count = m; rockMesh.instanceMatrix.needsUpdate = true; markMesh.instanceMatrix.needsUpdate = true;
+  rockMesh.count = n; markMesh.count = m; fireMesh.count = q; rockMesh.instanceMatrix.needsUpdate = true; markMesh.instanceMatrix.needsUpdate = true; fireMesh.instanceMatrix.needsUpdate = true; if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
 }
 const skyNow = new THREE.Color(), skyT = new THREE.Color();
 let mood = 0;
