@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="apple-touch-icon" href="/icons/icon-180.png"/>
+<link rel="icon" type="image/png" href="/icons/icon-192.png"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="apple-mobile-web-app-title" content="깨비샘과 쉬는 시간"/>
+<meta name="theme-color" content="#1b2230"/>
+<title>재난에서 살아남기 - 깨비샘과 쉬는 시간</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#1b2230; --line:#3a4660; --panel:rgba(22,28,40,.82); --txt:#e9f1ff; --acc:#ffc93c; --cyan:#6fe3ff; --red:#ff6a5e; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#141a24; font-family:'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:var(--txt); }
+  body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .hidden { display:none !important; }
+  #view { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; outline:none; }
+  #fade { position:fixed; inset:0; background:#141a24; z-index:90; pointer-events:none; transition:opacity .9s; }
+  #fade.off { opacity:0; }
+  #dark { position:fixed; inset:0; z-index:32; pointer-events:none; opacity:0; transition:opacity .6s; background:radial-gradient(circle at 50% 56%, rgba(4,6,12,0) 0, rgba(4,6,12,0) 8vmin, rgba(4,6,12,.97) 24vmin); }
+  #perks { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:36; display:flex; gap:6px; pointer-events:none; }
+  #perks .pill { font-size:15px; padding:3px 12px; } #perks .good { border-color:#6fdc7a; color:#c9f5cf; } #perks .bad { border-color:var(--red); color:#ffd2cc; } #perks .item { border-color:var(--acc); }
+  #cloudTag { position:fixed; left:50%; top:128px; transform:translateX(-50%); z-index:41; pointer-events:none; font-size:22px; border-color:var(--red); padding:7px 18px; } #cloudTag b { font-size:26px; margin:0 10px 0 8px; color:var(--red); }
+  #flash { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:#eef4ff; }
+  #hurt { position:fixed; inset:0; z-index:34; pointer-events:none; opacity:0; box-shadow:inset 0 0 120px 40px rgba(255,60,40,.75); }
+  #under { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:rgba(30,80,120,.5); transition:opacity .2s; }
+
+  .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;justify-content:space-between;pointer-events:none}
+  .topbar .right{display:flex;gap:8px}
+  .topbar a,.topbar button{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;border:2px solid #8fa3c4;border-radius:20px;padding:6px 13px;
+    font-family:'Do Hyeon',sans-serif;font-size:16px;color:var(--txt);background:var(--panel);text-decoration:none;cursor:pointer;line-height:1.2;box-shadow:none}
+  .topbar .kbgm-btn{padding:6px 10px}
+  .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+  #keys{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;pointer-events:none}
+  #keys span{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:5px 12px;font-size:15px;white-space:nowrap}
+  #keys b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-right:5px}
+
+  .pill{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:5px 14px;font-size:17px;white-space:nowrap;line-height:1.25}
+  .pill b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-left:6px}
+  #hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:8px;align-items:center;pointer-events:none}
+  #heliTag{border-color:var(--acc)} #phaseTag.dis{border-color:var(--red)} #phaseTag.warn{border-color:var(--acc)}
+  #fore{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:41;pointer-events:none;text-align:center;opacity:0;transition:opacity .4s;width:92vw}
+  #fore.on{opacity:1}
+  #fore .a{font-size:19px;color:var(--acc);letter-spacing:4px;text-shadow:0 2px 6px #000c}
+  #fore .ic{display:flex;justify-content:center;gap:14px;margin-top:6px} #fore .ic:empty{display:none} #fore .ic img{width:64px;height:64px;filter:drop-shadow(0 3px 6px #000c)}
+  #fore .b{font-size:46px;color:#fff;text-shadow:0 3px 10px #000d;margin-top:2px;word-break:keep-all;line-height:1.15}
+  #windTag{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;width:52px;height:52px;border-radius:50%;background:var(--panel);border:2px solid var(--cyan);display:flex;align-items:center;justify-content:center;pointer-events:none}
+  #windTag svg{width:34px;height:34px;fill:none;stroke:var(--cyan);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  #toast{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:60;background:var(--panel);border:2px solid #8fa3c4;border-radius:18px;padding:9px 20px;font-size:21px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  #toast.on{opacity:1}
+  #bars{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);z-index:36;width:min(300px,60vw);pointer-events:none}
+  .brow{position:relative;display:flex;align-items:center;margin-top:6px} .brow img{position:absolute;left:-30px;top:50%;width:22px;height:22px;margin-top:-11px}
+  .bar{flex:1;height:16px;border-radius:9px;background:rgba(12,16,24,.7);border:2px solid var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;background:#6fdc7a;transition:width .15s}
+  #airBar i{background:var(--cyan)} #hpBar.low i{background:var(--red)}
+  #watch{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:36;pointer-events:none}
+  .screen,.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 16px 24px;z-index:20;overflow-y:auto;background:rgba(12,16,24,.5)}
+  .modal{z-index:55;background:rgba(12,16,24,.25);pointer-events:none}
+  #setModal{z-index:70;pointer-events:auto;background:rgba(12,16,24,.55)} #setModal .card{max-width:340px} #setModal h2{font-weight:400;font-size:28px;margin:2px 0 14px;color:var(--acc)}
+  .card{border-style:solid;border-width:26px;border-image:url(panel-frame.png) 80 fill / 26px stretch;padding:12px 10px 10px;width:100%;max-width:420px;margin:auto}
+  .logo{display:block;width:100%;height:auto;aspect-ratio:1400/205;margin:4px auto 18px}
+  .field{display:flex;gap:8px;align-items:center}
+  .field input{flex:1;min-width:0;padding:10px 14px;border-radius:16px;border:2px solid var(--line);background:#0f141d;color:var(--txt);font-size:18px;font-family:'Do Hyeon',sans-serif;-webkit-user-select:text;user-select:text;outline:none;text-align:center}
+  .field input:focus{border-color:var(--cyan)} .field input::placeholder{color:#5d6b85}
+  #codeInput{letter-spacing:6px;font-size:22px}
+  .gap{height:12px}
+  .game-btn{height:46px;padding:0 6px;font-size:19px;color:var(--txt);background:none;border-style:solid;border-width:0 23px;border-image:url(btn-dark.png) 0 80 fill / 0 23px stretch;cursor:pointer;white-space:nowrap;font-family:'Do Hyeon',sans-serif;transition:transform .08s}
+  .game-btn:active{transform:translateY(2px) scale(.97)} .game-btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{color:var(--ink);border-image-source:url(btn-yellow.png)} .btn-sun{color:var(--ink);border-image-source:url(btn-blue.png)}
+  .wide{width:100%}
+  .msg:empty{display:none}
+  .msg{font-size:15px;color:#ffb1aa;margin-top:10px;word-break:keep-all}
+  #lobby{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:15;width:min(440px,calc(100vw - 24px));border-style:solid;border-width:26px;border-image:url(panel-frame.png) 80 fill / 26px stretch;padding:2px 8px 2px;text-align:center}
+  #startBtn{min-width:150px}
+  #lobby .code{font-size:15px;color:#9fb0cc} #lobby .code b{font-size:32px;color:var(--acc);font-family:Fredoka,sans-serif;font-weight:700;letter-spacing:5px;vertical-align:-3px;margin-left:8px}
+  #chips,#resChips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 10px}
+  .chip{font-size:15px;padding:2px 11px;border-radius:20px;background:#263042;border:2px solid var(--line);color:var(--txt);line-height:1.4}
+  .chip.me{border-color:var(--cyan)} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45} .chip.win{background:#2c5a36;border-color:#6fdc7a}
+  .chip b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-left:6px}
+  #helpModal{z-index:72;pointer-events:auto;background:rgba(12,16,24,.9)} #helpModal .card{max-width:460px}
+  .htabs{display:flex;gap:4px;margin:0 0 12px} .htabs button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:17px;padding:7px 0;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:#9fb0cc;cursor:pointer} .htabs button.on{border-color:var(--acc);color:var(--acc)}
+  .hpage{min-height:316px;display:flex;flex-direction:column;justify-content:center;gap:4px} .hpage.hidden{display:none}
+  .hrow{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.04);text-align:left;font-size:16px}
+  .hrow img{width:26px;height:26px;flex:none} .hrow b{font-weight:400;color:var(--acc);min-width:84px;flex:none} .hrow span{color:var(--txt);word-break:keep-all}
+  .hrow.good b{color:#8fe39a} .hrow.bad b{color:#ff9a90} .hsub{margin:0 0 4px;font-size:15px;color:#9fb0cc}
+  #lobby .lbtns{justify-content:center} #lobby .lbtns .game-btn{min-width:130px}
+  #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
+  #resTitle{font-size:38px;font-weight:400;margin-bottom:6px} #resTitle.win{color:#8ff09a} #resTitle.lose{color:#ffb1aa}
+  #resBody{font-size:18px;color:#cfd8e6} .sub{font-size:16px;color:#9fb0cc;margin-top:8px}
+  #resCount b{display:inline-block;min-width:26px;font-family:Fredoka,sans-serif;font-weight:700;font-size:24px;color:var(--acc);vertical-align:-3px}
+  #joy{position:fixed;left:26px;bottom:30px;width:124px;height:124px;border-radius:50%;background:rgba(22,28,40,.45);border:2px solid rgba(143,163,196,.7);z-index:30;touch-action:none}
+  #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(233,241,255,.85);border:2px solid var(--ink)}
+  .tbtn{position:fixed;z-index:30;width:78px;height:78px;border-radius:50%;background:var(--panel);border:2px solid #8fa3c4;color:var(--txt);display:flex;align-items:center;justify-content:center;touch-action:none}
+  .tbtn img{width:48px;height:48px;pointer-events:none}
+  .tbtn.on{background:#b98a12;border-color:var(--acc)}
+  #jumpBtn{right:28px;bottom:40px} #pushBtn{right:120px;bottom:30px;width:66px;height:66px} #pushBtn img{width:42px;height:42px}
+  @media (max-width:700px), (max-height:500px){
+    .topbar{top:6px;left:6px;right:6px}
+    .topbar a,.topbar button{font-size:13px;padding:5px 9px;gap:4px}
+    .topbar .t{display:none}
+    #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px}
+    #fore .a{font-size:15px} #fore .b{font-size:30px} #fore .ic img{width:44px;height:44px}
+    #bars{bottom:14px;width:min(220px,34vw)} #watch{bottom:16px}
+    #perks{bottom:auto;top:40px} #perks .pill{font-size:12px;padding:2px 8px} #cloudTag{top:70px;font-size:16px;padding:4px 12px} #cloudTag b{font-size:19px}
+    #lobby{top:44px;padding:8px 10px}
+  }
+  /* 컴퓨터 첫 화면: 메뉴 창을 색칠 숨바꼭질과 같은 크기로 (--p = 원래 1px 크기) */
+  @media (min-width:761px) and (pointer:fine){
+    #startScreen { --w:max(440px, min(45vw, 72vh)); --p:calc(var(--w) / 440); }
+    #startScreen .card { width:max(var(--w), min(45vw, calc(var(--w) * 1.25))); max-width:none; border-width:calc(var(--p) * 26); border-image-width:calc(var(--p) * 26); padding:calc(var(--p) * 30) calc(var(--p) * 30) calc(var(--p) * 22); }
+    #startScreen .logo { max-width:calc(var(--p) * 380); margin:calc(var(--p) * 4) auto calc(var(--p) * 22); }
+    #startScreen .field { gap:calc(var(--p) * 8); }
+    #startScreen .field input { padding:calc(var(--p) * 10) calc(var(--p) * 14); border-radius:calc(var(--p) * 16); border-width:calc(var(--p) * 2); font-size:calc(var(--p) * 18); }
+    #startScreen #codeInput { font-size:calc(var(--p) * 22); letter-spacing:calc(var(--p) * 6); }
+    #startScreen .gap { height:calc(var(--p) * 12); }
+    #startScreen .game-btn { height:calc(var(--p) * 46); padding:0 calc(var(--p) * 6); font-size:calc(var(--p) * 19); border-width:0 calc(var(--p) * 23); border-image-width:0 calc(var(--p) * 23); }
+    #startScreen .msg { font-size:calc(var(--p) * 15); margin-top:calc(var(--p) * 10); }
+  }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="-1"></canvas>
+<div id="under"></div>
+<div id="hurt"></div>
+<div id="flash"></div>
+<div id="dark"></div>
+
+<div class="topbar">
+  <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
+  <button id="setBtn" type="button" title="설정" class="hidden"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+  <div class="right" id="topRight">
+    <button id="fs-btn" type="button" title="전체화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="t" id="fs-txt">전체화면</span></button>
+  </div>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('fs-btn'),t=document.getElementById('fs-txt'),d=document,el=d.documentElement;
+  var can=d.fullscreenEnabled||d.webkitFullscreenEnabled;
+  var framed=false;try{framed=window.top!==window;}catch(e){framed=true;}
+  if(!can){
+    if(framed){t.textContent='새 창으로';b.title='새 창으로 크게 열기';b.addEventListener('click',function(){window.open(location.href,'_blank');});}
+    else b.style.display='none';
+    return;
+  }
+  var cur=function(){return d.fullscreenElement||d.webkitFullscreenElement;};
+  b.addEventListener('click',function(){
+    if(cur()){(d.exitFullscreen||d.webkitExitFullscreen).call(d);}
+    else{var pr=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(pr&&pr.catch)pr.catch(function(){});}
+    b.blur();
+  });
+  var upd=function(){t.textContent=cur()?'나가기':'전체화면';};
+  d.addEventListener('fullscreenchange',upd);d.addEventListener('webkitfullscreenchange',upd);
+})();
+</script>
+
+<div id="hud" class="hidden"><span class="pill" id="phaseTag"></span><span class="pill" id="aliveTag"></span><span class="pill" id="winTag"></span><span class="pill hidden" id="heliTag"></span></div>
+<div id="fore"><div class="a" id="foreA"></div><div class="ic" id="foreIc"></div><div class="b" id="foreB"></div></div>
+<div id="toast"></div>
+<div id="perks"></div>
+<div id="cloudTag" class="pill hidden"></div>
+<div id="windTag" class="hidden"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>
+<div id="bars" class="hidden"><div class="brow hidden" id="airRow"><img src="icon-air.png" alt=""><div class="bar" id="airBar"><i></i></div></div><div class="brow"><img src="icon-heart.png" alt=""><div class="bar" id="hpBar"><i></i></div></div></div>
+<div id="watch" class="pill hidden"></div>
+
+<div id="lobby" class="hidden">
+  <div class="code">방 코드<b id="codeTxt"></b></div>
+  <div id="chips"></div>
+  <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
+  <div class="hint" id="lobbyHint"></div>
+</div>
+
+<div id="startScreen" class="screen">
+  <div class="card">
+    <img class="logo" src="logo.png" alt="재난에서 살아남기" width="1400" height="205">
+    <div class="field"><input id="nameInput" maxlength="8" placeholder="내 이름" autocomplete="off"></div>
+    <div class="gap"></div>
+    <button class="game-btn btn-primary wide" id="createBtn">방 만들기</button>
+    <div class="gap"></div>
+    <div class="field">
+      <input id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="방 코드" autocomplete="off">
+      <button class="game-btn btn-sun" id="joinBtn">들어가기</button>
+    </div>
+    <div class="gap"></div>
+    <div class="field"><button class="game-btn wide" id="soloBtn">혼자 해 보기</button><button class="game-btn wide" id="helpBtn">게임 방법</button></div>
+    <div class="msg" id="startMsg"></div>
+  </div>
+</div>
+
+<div id="setModal" class="modal hidden">
+  <div class="card">
+    <h2>설정</h2>
+    <button class="game-btn btn-primary wide" id="setResume">계속하기</button>
+    <div class="gap"></div>
+    <button class="game-btn wide" id="setHelp">게임 방법</button>
+    <div class="gap"></div>
+    <button class="game-btn wide" id="setLeave">방 나가기</button>
+    <div class="gap"></div>
+    <button class="game-btn wide" id="setHome">쉬는 시간으로</button>
+  </div>
+</div>
+<div id="helpModal" class="modal hidden">
+  <div class="card">
+    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="1">재난</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button></div>
+    <div class="hpage" data-p="0">
+      <div class="hrow"><b>둘러보기</b><span>15초 동안 섬을 둘러봅니다</span></div>
+      <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
+      <div class="hrow"><b>버티기</b><span>끝까지 살아남으면 생존 1회</span></div>
+      <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다</span></div>
+      <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
+      <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
+      <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="1">
+      <div class="hrow"><img src="icon-flood.png" alt=""><b>홍수</b><span>높은 옥상이나 산으로</span></div>
+      <div class="hrow"><img src="icon-quake.png" alt=""><b>지진</b><span>높은 건물부터 무너집니다</span></div>
+      <div class="hrow"><img src="icon-rock.png" alt=""><b>낙석</b><span>바닥 표시를 피하세요</span></div>
+      <div class="hrow"><img src="icon-bolt.png" alt=""><b>번개</b><span>빛 고리를 피하세요, 물속은 감전</span></div>
+      <div class="hrow"><img src="icon-hole.png" alt=""><b>싱크홀</b><span>흙빛 땅에서 벗어나세요</span></div>
+      <div class="hrow"><img src="icon-lava.png" alt=""><b>화산</b><span>산에서 멀리</span></div>
+      <div class="hrow"><img src="icon-twist.png" alt=""><b>회오리</b><span>가까이 가면 끌려갑니다</span></div>
+      <div class="hrow"><img src="icon-wind.png" alt=""><b>강풍</b><span>높은 곳일수록 세게 밀립니다</span></div>
+      <div class="hrow"><img src="icon-wave.png" alt=""><b>해일</b><span>바다에서 큰 파도가 옵니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="2">
+      <p class="hsub">판마다 한 장씩 무작위로 받습니다</p>
+      <div class="hrow good"><b>빠른 발</b><span>더 빨리 달립니다</span></div>
+      <div class="hrow good"><b>높은 점프</b><span>더 높이 뜁니다</span></div>
+      <div class="hrow good"><b>튼튼한 몸</b><span>덜 다칩니다</span></div>
+      <div class="hrow good"><b>큰 숨</b><span>물속에서 오래 버팁니다</span></div>
+      <div class="hrow bad"><b>느린 발</b><span>느리게 달립니다</span></div>
+      <div class="hrow bad"><b>약한 몸</b><span>더 크게 다칩니다</span></div>
+      <div class="hrow bad"><b>가벼운 몸</b><span>밀치기와 바람에 멀리 밀립니다</span></div>
+      <div class="hrow bad"><b>짧은 숨</b><span>물속에서 금방 숨이 찹니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="3">
+      <p class="hsub">빛기둥 상자에 먼저 닿으면 가집니다</p>
+      <div class="hrow"><b>구명조끼</b><span>물속에서도 숨이 줄지 않습니다</span></div>
+      <div class="hrow"><b>헬멧</b><span>낙석·번개를 한 번 막습니다</span></div>
+      <div class="hrow"><b>스프링 신발</b><span>높이 뜁니다</span></div>
+      <div class="hrow"><b>무거운 신발</b><span>밀리지 않습니다</span></div>
+      <div class="hrow"><b>구급상자</b><span>체력을 채웁니다</span></div>
+      <div class="hrow bad"><b>꽝</b><span>터져서 날아갑니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="4">
+      <div class="hrow"><b>먹구름</b><span>10초 뒤 벼락, 밀쳐서 넘기세요</span></div>
+      <div class="hrow"><b>자리 바꾸기</b><span>모두의 자리가 뒤바뀝니다</span></div>
+      <div class="hrow"><b>암전</b><span>10초 동안 깜깜해집니다</span></div>
+      <div class="hrow"><b>가벼운 몸</b><span>모두 높이 떠오릅니다</span></div>
+      <div class="hrow"><b>오보</b><span>예고와 다른 재난이 옵니다</span></div>
+    </div>
+    <div class="gap"></div>
+    <button class="game-btn btn-primary wide" id="helpClose">닫기</button>
+  </div>
+</div>
+<div id="resultModal" class="modal hidden">
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <div id="resBody"></div>
+    <div id="resChips"></div>
+    <div class="sub" id="resCount"></div>
+  </div>
+</div>
+
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>드래그</b>둘러보기</span><span><b>Esc</b>설정</span></div>
+<div id="joy" class="hidden"><div id="knob"></div></div>
+<button id="pushBtn" class="tbtn hidden" type="button" aria-label="밀치기"><img src="icon-push.png" alt=""></button>
+<button id="jumpBtn" class="tbtn hidden" type="button" aria-label="뛰기"><img src="icon-jump.png" alt=""></button>
+<div id="fade"></div>
+
+<script src="../audio/bgm.js"></script>
+<script type="module" src="game.js"></script>
+<script src="../keynav.js"></script>
+<script src="../credit.js"></script>
+</body>
+</html>
