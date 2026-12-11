@@ -936,7 +936,7 @@ function onZap(m) {
   const d = Math.hypot(camera.position.x - x, camera.position.z - z);
   burst(clamp(1.1 - d / 50, 0.15, 1), 2400, 0.25); setTimeout(() => burst(clamp(0.9 - d / 80, 0.2, 0.8), 110, 2.4), Math.min(1500, d * 12));
   fx.shake = Math.max(fx.shake, clamp(0.7 - d / 40, 0, 0.6));
-  if (mine) { hurt(70, 'zap'); me.vy = Math.max(me.vy, 7); me.on = false; }
+  if (mine) { hurt(50, 'zap'); me.vy = Math.max(me.vy, 7); me.on = false; }
   else if (Math.hypot(me.x - x, me.z - z) < 2.5 && Math.abs(me.y - y) < 3) hurt(30, 'zap');
 }
 
