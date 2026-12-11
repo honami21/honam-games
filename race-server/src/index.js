@@ -25,7 +25,7 @@ const END_SEC = 7;            // 통과·탈락 보여 주는 시간
 const CHAMP_SEC = 10;         // 우승자 보여 주는 시간
 // 판 목록 (race/game.js 의 MAPS 와 같아야 해요). cat: race 먼저 들어오기, surv 버티기, tail 꼬리 잡기
 const MAPS = {
-  mix: { cat: 'race', lim: 150 }, roll: { cat: 'race', lim: 150 }, belt: { cat: 'race', lim: 150 }, doors: { cat: 'race', lim: 130 }, step: { cat: 'race', lim: 170 },
+  mix: { cat: 'race', lim: 180 }, roll: { cat: 'race', lim: 180 }, belt: { cat: 'race', lim: 180 }, doors: { cat: 'race', lim: 170 }, step: { cat: 'race', lim: 190 },
   jump: { cat: 'surv', lim: 90 }, isle: { cat: 'surv', lim: 85 }, wall: { cat: 'surv', lim: 90 }, tail: { cat: 'tail', lim: 75 },
   fall: { cat: 'surv', lim: 150 }, flag: { cat: 'race', lim: 120 }
 };
@@ -35,7 +35,7 @@ const finalOf = n => n >= 16 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : 2;                
 const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 48);
 const pickOne = a => a[rnd(a.length)];
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
-const TILE_MAX = 400, DOOR_MAX = 40;
+const TILE_MAX = 400, DOOR_MAX = 80;
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
@@ -127,7 +127,7 @@ export class RaceRoom {
         if (Math.hypot(me.x - tg.x, me.z - tg.z) > 3.2 || Math.abs(me.y - tg.y) > 2.5) return;
         me.bumpAt = now;
         let dx = num(m.dx, 1), dz = num(m.dz, 1); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-        this.all({ t: 'bump', by: me.id, id: tg.id, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
+        this.all({ t: 'bump', by: me.id, id: tg.id, p: m.p ? 1 : 0, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
         break;
       }
       case 'steal': {                              // 꼬리 잡기: 꼬리 있는 사람에게 가까이 가서 빼앗음

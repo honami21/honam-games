@@ -104,7 +104,7 @@
   .tbtn{position:fixed;z-index:30;width:78px;height:78px;border-radius:50%;background:var(--panel);border:2px solid #fff8ec;color:var(--txt);display:flex;align-items:center;justify-content:center;touch-action:none}
   .tbtn svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
   .tbtn.on{background:#b98a12;border-color:var(--acc)}
-  #jumpBtn{right:26px;bottom:34px} #diveBtn{right:116px;bottom:22px;width:68px;height:68px} #grabBtn{right:34px;bottom:124px;width:62px;height:62px} #diveBtn svg,#grabBtn svg{width:34px;height:34px}
+  #jumpBtn{right:26px;bottom:34px} #diveBtn{right:116px;bottom:22px;width:68px;height:68px} #grabBtn{right:34px;bottom:124px;width:62px;height:62px} #pushBtn{right:112px;bottom:102px;width:62px;height:62px} #diveBtn svg,#grabBtn svg,#pushBtn svg{width:34px;height:34px}
   @media (max-width:700px), (max-height:500px){
     .topbar{top:6px;left:6px;right:6px}
     .topbar a,.topbar button{font-size:13px;padding:5px 9px;gap:4px}
@@ -249,6 +249,7 @@
       <p><b>점프</b> Space</p>
       <p><b>다이브</b> Shift. 몸을 던져 조금 더 멀리 가거나 높은 막대 밑으로 지나갑니다.</p>
       <p><b>잡기</b> E 를 누르고 있기. 앞사람을 붙잡거나 꼬리를 빼앗습니다.</p>
+      <p><b>밀치기</b> F. 바로 앞사람을 밀어 비틀거리게 합니다.</p>
       <p>달리다 서로 세게 부딪히면 <b>비틀거리고</b>, 더 세게 부딪히면 <b>넘어집니다</b>.</p>
     </div>
     <div class="hpage hidden" data-p="2">
@@ -274,9 +275,10 @@
   </div>
 </div>
 
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>Shift</b>다이브</span><span><b>E</b>잡기</span><span><b>드래그</b>둘러보기</span><span><b>Esc</b>설정</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>Shift</b>다이브</span><span><b>E</b>잡기</span><span><b>F</b>밀치기</span><span><b>드래그</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="grabBtn" class="tbtn hidden" type="button" aria-label="잡기"><svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 013 0V11M10 10.5V5a1.5 1.5 0 013 0v5.5M13 10.5V6a1.5 1.5 0 013 0v6M16 11.5V9a1.5 1.5 0 013 0v6c0 3.5-2.5 6-6 6h-1c-2.5 0-4-1-5.5-3L4 14.5c-.8-1.2.8-2.6 2-1.5l1 1"/></svg></button>
+<button id="pushBtn" class="tbtn hidden" type="button" aria-label="밀치기"><svg viewBox="0 0 24 24"><path d="M4 9h9M4 15h9M13 6v12M17 9l3 3-3 3"/></svg></button>
 <button id="diveBtn" class="tbtn hidden" type="button" aria-label="다이브"><svg viewBox="0 0 24 24"><path d="M4 8c5-3 11-3 16 3M20 11l-5-.5M20 11l-1.5-4.5M5 17h14"/></svg></button>
 <button id="jumpBtn" class="tbtn hidden" type="button" aria-label="점프"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
 <div id="fade"></div>
