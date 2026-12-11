@@ -583,7 +583,7 @@ function placeFigure(f, x, y, z, yaw, show, td, nowMs, a, dt) {
   f.g.position.set(x, y, z); f.g.rotation.y = yaw;
   const gy = groundAt(x, z, y + 0.3, td, nowMs);
   if (gy > -1e8 && y - gy < 14) { const k = clamp(1 - (y - gy) / 7, 0.3, 1); f.blob.visible = true; f.blob.position.set(x, gy + 0.03, z); f.blob.scale.set(0.55 * k, 1, 0.55 * k); }
-  if (f.fx && (a & 1) && !(a & 2)) { f.fxT -= dt; if (f.fxT <= 0) { f.fxT = 0.09; const c = f.fx === 'bubble' ? 'conf1' : f.fx === 'star' ? 'star' : f.fx === 'heart' ? 'heart' : CONF[Math.floor(Math.random() * 5)]; puff(x, y + 0.15, z, 1, c, 0.6, 2.2, 0.11, 3); } }
+  if (f.fx && (a & 1) && !(a & 2)) { f.fxT -= dt; if (f.fxT <= 0) { f.fxT = 0.09; const c = f.fx === 'bubble' ? 'conf1' : f.fx === 'star' ? 'star' : f.fx === 'heart' ? 'heart' : CONF[Math.floor(Math.random() * 5)]; puff(x, y + 0.2, z, 2, c, 0.8, 2.6, 0.17, 3); } }
 }
 function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.blob) scene.remove(f.blob); if (f.label) { f.label.material.map.dispose(); f.label.material.dispose(); } }
 
@@ -864,6 +864,14 @@ function tickShop(dt) {
   if (shop.cat === 'face') { shop.fig.g.rotation.y = Math.sin(shop.swT * 1.2) * 0.6; shop.cam.position.set(0, 0.3, 2.6); shop.cam.lookAt(0, 0.2, 0); }
   else { shop.fig.g.rotation.y += dt * 0.9; shop.cam.position.set(0, 0.5, 4.6); shop.cam.lookAt(0, 0.05, 0); }
   poseFigure(shop.fig, shop.fig.fx || shop.fig.spin ? 1 : 0, dt, 0);
+  // 걸음 효과 미리 보기 (상점 화면 전용 알갱이)
+  if (!shop.pts) { shop.pts = []; for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ transparent: true })); m.visible = false; shop.scene.add(m); shop.pts.push({ m, life: 0, vx: 0, vy: 0, vz: 0 }); } shop.ptT = 0; shop.ptI = 0; }
+  const fxk = shop.fig.fx; shop.ptT -= dt;
+  if (fxk && shop.ptT <= 0) {
+    shop.ptT = 0.07; const q = shop.pts[shop.ptI = (shop.ptI + 1) % shop.pts.length], ck = fxk === 'bubble' ? 'conf1' : fxk === 'star' ? 'star' : fxk === 'heart' ? 'heart' : CONF[Math.floor(Math.random() * 5)];
+    q.life = 1; q.m.material.color.copy(PC[ck]); q.m.position.set((Math.random() - 0.5) * 1.3, -0.65, (Math.random() - 0.5) * 0.9); q.vx = (Math.random() - 0.5) * 0.7; q.vy = 1 + Math.random() * 0.9; q.vz = (Math.random() - 0.5) * 0.5; q.m.visible = true;
+  }
+  for (const q of shop.pts) { if (q.life <= 0) continue; q.life -= dt * 0.95; if (q.life <= 0) { q.m.visible = false; continue; } q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.scale.setScalar(0.1 * (0.5 + q.life * 0.6)); q.m.material.opacity = Math.min(1, q.life * 1.6); }
   shop.r.render(shop.scene, shop.cam);
 }
 // 판이 끝났을 때 코인
