@@ -24,6 +24,10 @@ const LOOK_SEC = 15;          // 둘러보는 시간
 const END_SEC = 9;            // 결과 보여 주는 시간
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const MAX_LEVEL = 8;
+const MATCH_ROUNDS = 5;       // 한 경기는 5판
+const FINAL_SEC = 15;         // 최종 순위를 보여 주는 시간
+const BONUS = [300, 200, 100]; // 1~3위 추가 코인
+const PTS_WIN = 100, PTS_HELI = 200;
 const HELI_SEC = 15;          // 끝나기 이만큼 전에 구조 헬기가 옴 (disaster/game.js 의 makeRound 와 같아야 해요)
 const PUSH_GAP = 1000;        // 밀치기 다시 쓰기까지 (ms)
 const CLOUD_MS = 10000;       // 먹구름이 붙고 벼락이 치기까지
@@ -48,7 +52,7 @@ export class DisasterRoom {
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.round = 0; this.result = null; this.timer = null; this.code = '';
     this.seed = 1; this.level = 0; this.t0 = 0; this.dur = 60; this.warn = 6; this.seats = 0; this.left = 0; this.cracked = new Set();
-    this.ev = null; this.evDone = true; this.cloud = null; this.cloudT = []; this.cloudN = 0; this.taken = {};
+    this.mr = 0; this.ev = null; this.evDone = true; this.cloud = null; this.cloudT = []; this.cloudN = 0; this.taken = {};
   }
 
   async fetch(req) {
@@ -64,10 +68,10 @@ export class DisasterRoom {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.ws) { try { p.ws.send(s); } catch (e) {} } }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe, card: p.card || '', skin: p.skin || '' }; }
+  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe, card: p.card || '', skin: p.skin || '', pts: p.pts || 0 }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
-      seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
+      seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, mr: this.mr, mrN: MATCH_ROUNDS, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
   playing() { return this.phase === 'look' || this.phase === 'warn' || this.phase === 'dis'; }
@@ -129,7 +133,7 @@ export class DisasterRoom {
       }
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
-        this.start();
+        this.start(true);
         break;
       case 'ping': this.send(ws, { t: 'pong', now: Date.now(), k: m.k }); break;
     }
@@ -169,9 +173,11 @@ export class DisasterRoom {
     this.sendFull(); this.checkEnd();
   }
 
-  start() {
+  start(fresh) {
     const list = [...this.players.values()].filter(p => p.ws);
-    if (!list.length) { this.phase = 'lobby'; this.endsAt = 0; this.sendFull(); return; }
+    if (!list.length) { this.toLobby(); return; }
+    if (fresh || !this.mr) { this.mr = 1; for (const p of this.players.values()) { p.pts = 0; p.wins = 0; p.streak = 0; p.played = false; } } else this.mr++;
+    for (const p of list) p.played = true;
     const spawns = [...Array(MAX_PLAYERS).keys()].sort(() => Math.random() - 0.5);
     for (const p of this.players.values()) { p.play = false; p.alive = false; p.why = ''; p.safe = false; }
     for (const p of list) { p.play = true; p.alive = true; p.spawn = spawns.pop(); p.x = p.z = 0; p.y = 1; p.card = cardFor(p.streak); }
@@ -198,9 +204,9 @@ export class DisasterRoom {
     const ps = [...this.players.values()].filter(p => p.play);
     const win = [];
     for (const p of ps) {
-      if (p.alive && p.ws) { p.wins++; p.streak++; win.push(p.id); } else { p.streak = 0; p.alive = false; }
+      if (p.alive && p.ws) { p.wins++; p.streak++; p.pts = (p.pts || 0) + (p.safe ? PTS_HELI : PTS_WIN); win.push(p.id); } else { p.streak = 0; p.alive = false; }
     }
-    this.result = { win, n: ps.length }; this.cloud = null;
+    this.result = { win, n: ps.length, last: this.mr >= MATCH_ROUNDS }; this.cloud = null;
     this.wiped = false;
     this.phase = 'end'; this.endsAt = Date.now() + END_SEC * 1000;
     this.sendFull();
@@ -233,6 +239,19 @@ export class DisasterRoom {
     }
   }
 
+  final() {                                      // 5판 점수로 순위를 매김. 같은 점수는 같은 등수, 0점은 추가 코인 없음
+    const ps = [...this.players.values()].filter(p => p.played).sort((a, b) => (b.pts || 0) - (a.pts || 0));
+    const list = ps.map(p => { const rank = 1 + ps.filter(q => (q.pts || 0) > (p.pts || 0)).length; return { id: p.id, name: p.name, pts: p.pts || 0, rank, bonus: (p.pts || 0) > 0 && rank <= BONUS.length ? BONUS[rank - 1] : 0 }; });
+    this.result = { win: [], n: ps.length, final: list };
+    this.phase = 'final'; this.endsAt = Date.now() + FINAL_SEC * 1000;
+    this.sendFull();
+  }
+  toLobby() {
+    this.phase = 'lobby'; this.endsAt = 0; this.mr = 0;
+    for (const p of this.players.values()) { p.play = false; p.alive = false; p.safe = false; }
+    this.sendFull();
+  }
+
   loop() { if (!this.timer) this.timer = setInterval(() => this.tick(), 100); }
 
   tick() {
@@ -245,7 +264,8 @@ export class DisasterRoom {
       if (this.phase === 'look') { this.phase = 'warn'; this.endsAt = this.t0; this.sendFull(); }
       else if (this.phase === 'warn') { this.phase = 'dis'; this.endsAt = this.t0 + this.dur * 1000; this.sendFull(); }
       else if (this.phase === 'dis') this.finish();
-      else if (this.phase === 'end') this.start();        // 다음 판으로 바로 이어짐
+      else if (this.phase === 'end') { if (this.mr >= MATCH_ROUNDS) this.final(); else this.start(false); }   // 5판까지 이어지고 최종 순위
+      else if (this.phase === 'final') this.toLobby();
       changed = false;
     }
     if (changed) this.sendFull();
