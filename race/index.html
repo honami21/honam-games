@@ -43,6 +43,7 @@
   #fore .a{font-size:20px;color:var(--acc);letter-spacing:4px;text-shadow:0 2px 0 var(--ink),0 3px 8px #0008}
   #fore .b{font-size:60px;color:#fff;text-shadow:0 4px 0 var(--ink),0 6px 14px #0008;margin-top:2px;word-break:keep-all;line-height:1.1}
   #fore .c{font-size:22px;color:#fff;text-shadow:0 2px 0 var(--ink),0 3px 8px #0008;margin-top:8px;word-break:keep-all}
+  #cue{position:fixed;left:50%;top:54px;transform:translateX(-50%);z-index:39;width:min(330px,38vw);height:auto;pointer-events:none}
   #count{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:42;pointer-events:none;font-family:Fredoka,'Do Hyeon',sans-serif;font-weight:700;font-size:150px;line-height:1;color:var(--acc);text-shadow:0 6px 0 var(--ink),0 10px 24px #0008;opacity:0}
   #count.go{font-family:'Do Hyeon',sans-serif;font-weight:400;color:#fff;font-size:110px}
   #count.pop{animation:pop .9s ease-out forwards}
@@ -126,7 +127,7 @@
     #lobby{padding:0 4px;border-width:18px;border-image-width:18px} #lobby .code b{font-size:24px} #chips{margin:4px 0 6px} #lobby .hint{margin-top:4px;font-size:13px}
     #resTitle{font-size:32px} #resTitle.champ{font-size:38px} #resBody{font-size:16px}
 .modal.win .card{padding:0 4px} .modal.win h2{font-size:22px;margin-bottom:6px} .tabs{margin-bottom:6px} .tabs button{font-size:14px;padding:2px 10px}
-    #shopView{height:150px;width:130px} #shopGrid{height:118px} #shopBar{margin-top:8px} .hpage{height:140px;font-size:15px} #soloGrid{gap:6px;grid-template-columns:repeat(4,1fr);margin-bottom:8px}
+    #shopView{height:150px;width:130px} #shopGrid{height:118px} #shopBar{margin-top:8px} .hpage{height:140px;font-size:15px} #cue{width:200px;top:48px} #soloGrid{gap:6px;grid-template-columns:repeat(4,1fr);margin-bottom:8px}
   }
   @media (min-width:1100px) and (min-height:680px) and (pointer:fine){ .modal.win .card{zoom:1.35} }
   /* 컴퓨터 첫 화면: 메뉴 창을 색칠 숨바꼭질과 같은 크기로 (--p = 원래 1px 크기) */
@@ -178,6 +179,7 @@
 
 <div id="hud" class="hidden"><span class="pill" id="phaseTag"></span><span class="pill" id="qualTag"></span></div>
 <div id="fore"><div class="a" id="foreA"></div><div class="b" id="foreB"></div><div class="c" id="foreC"></div></div>
+<canvas id="cue" class="hidden" width="520" height="330"></canvas>
 <div id="count"></div>
 <div id="toast"></div>
 <div id="watch" class="pill hidden"></div>
@@ -258,6 +260,8 @@
       <p><b>레이스</b> 장치를 피해 결승선까지. 먼저 들어온 순서대로 통과합니다. 떨어지면 지나온 자리에서 다시 시작합니다.</p>
       <p><b>버티기</b> 떨어지면 탈락. 정해진 인원이 남으면 끝납니다.</p>
       <p><b>꼬리 잡기</b> 시간이 끝났을 때 꼬리를 달고 있는 사람이 통과합니다.</p>
+      <p><b>기억과 셈</b> 그림 자리를 외우거나 개수를 세어, 불린 그림 타일 위에 서 있어야 합니다. 틀린 타일은 꺼집니다.</p>
+      <p><b>점수 모으기</b> 고리를 통과하거나 빛 안에 머물러 점수를 먼저 다 채우면 통과합니다.</p>
       <p><b>결승</b> 마지막까지 남거나 깃발을 먼저 잡은 한 명이 우승합니다.</p>
     </div>
     <div class="hpage hidden" data-p="3">

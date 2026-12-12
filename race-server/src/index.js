@@ -27,15 +27,17 @@ const CHAMP_SEC = 10;         // 우승자 보여 주는 시간
 const MAPS = {
   mix: { cat: 'race', lim: 180 }, roll: { cat: 'race', lim: 180 }, belt: { cat: 'race', lim: 180 }, doors: { cat: 'race', lim: 170 }, step: { cat: 'race', lim: 190 },
   jump: { cat: 'surv', lim: 90 }, isle: { cat: 'surv', lim: 85 }, wall: { cat: 'surv', lim: 90 }, tail: { cat: 'tail', lim: 75 },
-  fall: { cat: 'surv', lim: 150 }, flag: { cat: 'race', lim: 120 }
+  fall: { cat: 'surv', lim: 150 }, flag: { cat: 'race', lim: 120 },
+  drum: { cat: 'surv', lim: 90 }, snow: { cat: 'surv', lim: 80 }, match: { cat: 'surv', lim: 82 }, count: { cat: 'surv', lim: 82 },
+  hoop: { cat: 'race', pts: true, lim: 120 }, spot: { cat: 'race', pts: true, lim: 120 }      // pts: 점수를 먼저 채우면 통과
 };
-const POOL = ['mix', 'roll', 'belt', 'doors', 'step', 'jump', 'isle', 'wall', 'tail'], RACES = ['mix', 'roll', 'belt', 'doors', 'step'], FINALS = ['fall', 'flag', 'jump'];
+const POOL = ['mix', 'roll', 'belt', 'doors', 'step', 'jump', 'isle', 'wall', 'tail', 'drum', 'snow', 'match', 'count', 'hoop', 'spot'], RACES = ['mix', 'roll', 'belt', 'doors', 'step'], FINALS = ['fall', 'flag', 'jump'];
 const roundsOf = n => n >= 16 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : n === 2 ? 1 : 2;     // 인원에 따른 판 수 (혼자 시험하면 2판)
 const finalOf = n => n >= 16 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : 2;                                 // 결승에 올라가는 사람 수
 const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 48);
 const pickOne = a => a[rnd(a.length)];
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
-const TILE_MAX = 400, DOOR_MAX = 80;
+const TILE_MAX = 400, DOOR_MAX = 80, HOOP_MAX = 400;
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
@@ -64,10 +66,10 @@ export class RaceRoom {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.ws) { try { p.ws.send(s); } catch (e) {} } }
   host() { for (const p of this.players.values()) if (p.host) return p; return null; }
-  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, done: p.done, col: p.col, slot: p.slot, wins: p.wins, skin: p.skin || '' }; }
+  pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, done: p.done, col: p.col, slot: p.slot, wins: p.wins, skin: p.skin || '', sc: p.sc || 0 }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, ri: this.ri, rn: this.kinds.length, kind: this.kinds[this.ri] || '', cat: this.cat(), fin: this.fin(), tails: this.tails,
-      seed: this.seed, t0: this.t0, qual: this.qual, n0: this.n0, goals: this.goals, tiles: this.tiles, doors: this.doors, result: this.result, max: MAX_PLAYERS,
+      seed: this.seed, t0: this.t0, qual: this.qual, n0: this.n0, goals: this.goals, tiles: this.tiles, doors: this.doors, hoops: Object.keys(this.hoops || {}).map(Number), result: this.result, max: MAX_PLAYERS,
       players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
@@ -113,6 +115,17 @@ export class RaceRoom {
         this.all({ t: 'door', i, by: me.id });
         break;
       }
+      case 'hoop': {                               // 고리 통과: 먼저 지나간 사람만 점수 (여섯 번째마다 황금 고리 3점)
+        const i = m.i | 0;
+        if (this.phase !== 'play' || this.kind() !== 'hoop' || !me.play || !me.alive || me.done || i < 0 || i >= HOOP_MAX || this.hoops[i]) return;
+        this.hoops[i] = me.id; me.sc = (me.sc || 0) + (i % 6 === 5 ? 3 : 1);
+        this.all({ t: 'hoop', i, by: me.id, sc: me.sc });
+        break;
+      }
+      case 'sc':                                   // 빛 구역 판: 채운 정도(0~100)를 알림
+        if (this.phase !== 'play' || this.kind() !== 'spot' || !me.play || me.done) return;
+        me.sc = Math.max(0, Math.min(100, m.v | 0));
+        break;
       case 'grab': {                               // 붙잡기: 붙잡힌 사람 화면이 느려짐
         const tg = this.players.get(String(m.id)), now = Date.now();
         if (!tg || tg === me || now - (me.grabAt || 0) < 150) return;
@@ -147,7 +160,7 @@ export class RaceRoom {
       }
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
-        this.startMatch(Array.isArray(m.maps) ? m.maps.filter(k => MAPS[k]).slice(0, 5) : null);
+        this.startMatch(Array.isArray(m.maps) ? m.maps.filter(k => MAPS[k]).slice(0, 5) : null, m.v | 0);
         break;
       case 'ping': this.send(ws, { t: 'pong', now: Date.now(), k: m.k }); break;
     }
@@ -187,14 +200,15 @@ export class RaceRoom {
     this.sendFull(); this.checkEnd();
   }
 
-  startMatch(maps) {
+  startMatch(maps, v) {
+    const pool = v >= 2 ? POOL : POOL.slice(0, 9);     // 옛 화면(v 없음)에는 새 판 6개를 안 냄
     const list = [...this.players.values()].filter(p => p.ws);
     if (!list.length) return;
     const n = list.length, R = roundsOf(n), f = Math.min(finalOf(n), n);
     if (maps && maps.length) this.kinds = maps;       // 시험용: 방장이 판을 정함
     else {
       const used = [pickOne(RACES)];                   // 첫 판은 레이스
-      while (used.length < R - 1) { const k = pickOne(POOL); if (!used.includes(k)) used.push(k); }
+      while (used.length < R - 1) { const k = pickOne(pool); if (!used.includes(k)) used.push(k); }
       if (R === 1) used.length = 0;
       const fins = FINALS.filter(k => !used.includes(k));
       this.kinds = [...used, pickOne(fins)];
@@ -218,7 +232,8 @@ export class RaceRoom {
     else { let q = this.quota[this.ri] || 1; if (q >= n) q = Math.max(1, Math.min(n - 1, Math.ceil(n * 0.7))); this.qual = n === 1 ? 1 : q; }
     if (this.cat() === 'tail' && n < 3 && !this.fin()) { this.kinds[this.ri] = pickOne(RACES); }      // 꼬리 잡기는 셋 이상일 때만
     this.seed = 1 + rnd(2147483000);
-    this.goals = []; this.outs = []; this.tiles = {}; this.doors = []; this.result = null; this.closing = false; this.timeUp = false;
+    this.goals = []; this.outs = []; this.tiles = {}; this.doors = []; this.hoops = {}; this.result = null; this.closing = false; this.timeUp = false;
+    for (const p of this.players.values()) p.sc = 0;
     this.tails = this.cat() === 'tail' ? list.map(p => p.id).sort(() => Math.random() - 0.5).slice(0, this.qual) : []; this.tailAt = {};
     this.round++;
     const now = Date.now();
@@ -245,6 +260,8 @@ export class RaceRoom {
     let pass;
     if (cat === 'race') {
       pass = this.goals.slice(0, this.qual);
+      const pts = MAPS[this.kind()] && MAPS[this.kind()].pts;
+      if (pts) { for (const p of live.slice().sort((a, b) => (b.sc || 0) - (a.sc || 0))) { if (pass.length >= this.qual) break; if (!pass.includes(p.id)) pass.push(p.id); } }   // 점수 판: 모자라면 점수 높은 순서
       if (!pass.length) pass = live.slice().sort((a, b) => b.z - a.z).slice(0, this.qual).map(p => p.id);        // 아무도 못 들어오면 멀리 간 순서
     } else if (cat === 'surv') {
       pass = live.filter(p => p.alive).map(p => p.id);
