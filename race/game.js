@@ -1362,7 +1362,7 @@ $('soloBtn').addEventListener('click', () => { if (QS.get('k') && MAPS[QS.get('k
 $('soloGrid').innerHTML = '<button class="game-btn btn-primary" data-k="">무작위 5판</button>' + Object.keys(MAPS).filter(k => k !== 'tail').map(k => '<button class="game-btn" data-k="' + k + '">' + MAPS[k].name + '</button>').join('');
 $('soloGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startSolo(b.dataset.k); });
 $('soloClose').addEventListener('click', () => modal('soloModal', false));
-$('startBtn').addEventListener('click', () => { const mp = QS.get('maps'); sendNet(mp ? { t: 'start', maps: mp.split(',') } : { t: 'start' }); });
+$('startBtn').addEventListener('click', () => { const mp = QS.get('maps'); sendNet(mp ? { t: 'start', v: 2, maps: mp.split(',') } : { t: 'start', v: 2 }); });
 const helpTab = i => { document.querySelectorAll('#helpTabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); };
 document.querySelectorAll('#helpTabs button').forEach(b => b.addEventListener('click', () => helpTab(+b.dataset.t)));
 for (const id of ['helpBtn', 'helpBtn2', 'setHelp']) $(id).addEventListener('click', () => { modal('setModal', false); helpTab(0); modal('helpModal', true); });

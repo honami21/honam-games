@@ -160,7 +160,7 @@ export class RaceRoom {
       }
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
-        this.startMatch(Array.isArray(m.maps) ? m.maps.filter(k => MAPS[k]).slice(0, 5) : null);
+        this.startMatch(Array.isArray(m.maps) ? m.maps.filter(k => MAPS[k]).slice(0, 5) : null, m.v | 0);
         break;
       case 'ping': this.send(ws, { t: 'pong', now: Date.now(), k: m.k }); break;
     }
@@ -200,14 +200,15 @@ export class RaceRoom {
     this.sendFull(); this.checkEnd();
   }
 
-  startMatch(maps) {
+  startMatch(maps, v) {
+    const pool = v >= 2 ? POOL : POOL.slice(0, 9);     // 옛 화면(v 없음)에는 새 판 6개를 안 냄
     const list = [...this.players.values()].filter(p => p.ws);
     if (!list.length) return;
     const n = list.length, R = roundsOf(n), f = Math.min(finalOf(n), n);
     if (maps && maps.length) this.kinds = maps;       // 시험용: 방장이 판을 정함
     else {
       const used = [pickOne(RACES)];                   // 첫 판은 레이스
-      while (used.length < R - 1) { const k = pickOne(POOL); if (!used.includes(k)) used.push(k); }
+      while (used.length < R - 1) { const k = pickOne(pool); if (!used.includes(k)) used.push(k); }
       if (R === 1) used.length = 0;
       const fins = FINALS.filter(k => !used.includes(k));
       this.kinds = [...used, pickOne(fins)];
