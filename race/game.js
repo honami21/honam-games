@@ -899,6 +899,7 @@ function drawCamera(dt, t) {
 // =====================================================================
 //  상점 창
 // =====================================================================
+const COIN_IMG = '<img class="ci" src="icon-coin.png" alt="코인">';
 const shop = { open: false, cat: 'col', sel: '', r: null, scene: null, cam: null, fig: null, look: '', swT: 0 };
 function shopFigure() {
   const on = Object.assign({}, SAVE.on); if (shop.sel) on[shop.cat] = shop.sel;
@@ -907,7 +908,7 @@ function shopFigure() {
   shop.fig = makeFigure(me.col >= 0 ? me.col : 0, '', look, shop.scene); shop.fig.g.position.y = -0.72;
 }
 function drawShop() {
-  $('shopCoins').innerHTML = '코인<b>' + coinTxt(SAVE.coins) + '</b>';
+  $('shopCoins').innerHTML = COIN_IMG + '<b>' + coinTxt(SAVE.coins) + '</b>';
   document.querySelectorAll('#shopTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === shop.cat));
   const L = SHOP[shop.cat];
   $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '">' + (L[k][2] ? '<em style="background:' + L[k][2] + '"></em>' : '') + '<span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
@@ -1124,7 +1125,7 @@ function drawHud() {
   $('phaseTag').innerHTML = (m.rn > 1 ? (m.ri + 1) + ' / ' + m.rn + ' · ' : '') + MAPS[m.kind].name + (m.phase === 'play' ? '<b>' + left + '</b>' : '');
   const alive = m.players.filter(p => p.play && p.alive && !p.away).length, q = $('qualTag');
   if (m.cat === 'race') q.innerHTML = '통과<b>' + m.goals.length + ' / ' + m.qual + '</b>';
-  else if (m.cat === 'tail') q.innerHTML = '꼬리<b>' + (hasTail(S.you) ? '있음' : '없음') + '</b>';
+  else if (m.cat === 'tail') q.innerHTML = '<img class="ci" src="icon-tail.png" alt="꼬리"><b>' + (hasTail(S.you) ? '있음' : '없음') + '</b>';
   else q.innerHTML = '남은 사람<b>' + alive + (!m.fin && m.n0 > m.qual ? ' / ' + m.qual : '') + '</b>';
   q.classList.toggle('bad', m.cat === 'tail' && me.play && !hasTail(S.you));
   if (m.phase === 'end') $('resCount').innerHTML = (m.result && m.result.last ? '' : '다음 판까지 <b>' + left + '</b>');
@@ -1138,7 +1139,7 @@ function drawLobby() {
   $('startBtn').classList.toggle('hidden', !my.host);
   $('lobbyHint').textContent = my.host ? m.players.length + '명 · 시작을 누르면 경기가 시작됩니다' : '방장이 시작하기를 기다립니다';
 }
-function showCoin(n, label) { const e = $('resCoin'); e.classList.toggle('hidden', !n); if (n) { e.innerHTML = label + ' · 코인<b>+' + n + '</b>'; setTimeout(SFX.coin, 600); } }
+function showCoin(n, label) { const e = $('resCoin'); e.classList.toggle('hidden', !n); if (n) { e.innerHTML = label + ' ' + COIN_IMG + '<b>+' + n + '</b>'; setTimeout(SFX.coin, 600); } }
 function showResult(m, my) {
   const pass = new Set(m.result.pass), ok = pass.has(S.you), was = me.play, t = $('resTitle'), R = m.result;
   t.className = ok ? 'win' : 'lose'; t.textContent = !was ? '판 끝' : ok ? '통과' : '탈락';
@@ -1277,5 +1278,25 @@ function frame(tms) {
 }
 requestAnimationFrame(frame);
 setMode('menu');
+// 배경음악: 대기실 lobby, 레이스 race, 버티기·꼬리 잡기 survive, 결승 final. 깨비샘 공용 음악은 쓰지 않음.
+const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+let musicOk = false, musicKey = '', winEl = null;
+try {
+  KBGM.init({ key: 'race', tracks: { lobby: 'audio/bgm-lobby.mp3', race: 'audio/bgm-race.mp3', survive: 'audio/bgm-survive.mp3', final: 'audio/bgm-final.mp3' }, start: 'lobby' });
+  const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); $('topRight').insertBefore(b, $('fs-btn'));
+  KBGM.calm(); musicOk = true;
+} catch (e) {}
+function music() {
+  if (!musicOk) return;
+  const m = S.room, inRound = S.mode === 'play' && m && (S.phase === 'intro' || S.phase === 'play' || S.phase === 'end');
+  const tr = !inRound ? 'lobby' : m.fin ? 'final' : m.cat === 'race' ? 'race' : 'survive';
+  const quiet = S.mode === 'menu' || S.phase === 'end' || S.phase === 'champ';
+  const k = tr + (quiet ? '-calm' : '') + (S.phase === 'champ' && S.mode === 'play' ? '-win' : '');
+  if (k === musicKey) return; const was = musicKey; musicKey = k;
+  KBGM.track(tr); if (quiet) KBGM.calm(); else KBGM.full();
+  if (k.endsWith('-win') && !was.endsWith('-win') && KBGM.on) { try { if (!winEl) winEl = new Audio('audio/jingle-win.mp3'); winEl.currentTime = 0; winEl.volume = Math.min(1, KBGM.vol * 1.4); const pr = winEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  else if (!k.endsWith('-win') && winEl && !winEl.paused) winEl.pause();
+}
+setInterval(music, 250);
 setTimeout(() => $('fade').classList.add('off'), 120);
 if (LOCAL || QS.has('debug')) window.__race = { S, me, others, groundAt, G, SAVE, saveNow, now, spinAng, spinW, get W() { return W; }, keys, sendNet, set jump(v) { jumpQ = v; }, set dive(v) { diveQ = v; }, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; } };
