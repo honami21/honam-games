@@ -32,7 +32,7 @@ const MAPS = {
   hoop: { cat: 'race', pts: true, lim: 120 }, spot: { cat: 'race', pts: true, lim: 120 }      // pts: 점수를 먼저 채우면 통과
 };
 const POOL = ['mix', 'roll', 'belt', 'doors', 'step', 'jump', 'isle', 'wall', 'tail', 'drum', 'snow', 'match', 'count', 'hoop', 'spot'], RACES = ['mix', 'roll', 'belt', 'doors', 'step'], FINALS = ['fall', 'flag', 'jump'];
-const roundsOf = n => n >= 16 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : n === 2 ? 1 : 2;     // 인원에 따른 판 수 (혼자 시험하면 2판)
+const roundsOf = n => n >= 2 ? 5 : 2;                          // 판 수: 둘 이상이면 항상 5판 (혼자 시험하면 2판)
 const finalOf = n => n >= 16 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : 2;                                 // 결승에 올라가는 사람 수
 const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 48);
 const pickOne = a => a[rnd(a.length)];
@@ -229,8 +229,8 @@ export class RaceRoom {
     for (const p of list) { p.alive = true; p.slot = slots.pop(); p.x = p.z = 0; p.y = 0; }
     const n = this.n0 = list.length;
     if (this.fin()) this.qual = 1;
-    else { let q = this.quota[this.ri] || 1; if (q >= n) q = Math.max(1, Math.min(n - 1, Math.ceil(n * 0.7))); this.qual = n === 1 ? 1 : q; }
-    if (this.cat() === 'tail' && n < 3 && !this.fin()) { this.kinds[this.ri] = pickOne(RACES); }      // 꼬리 잡기는 셋 이상일 때만
+    else { let q = this.quota[this.ri] || 1; if (q >= n) q = n; /* 남은 사람이 통과 인원 이하면 그 판은 탈락 없이 모두 올라감 */ this.qual = n === 1 ? 1 : q; }
+    if (this.cat() === 'tail' && (n < 3 || this.qual >= n) && !this.fin()) { this.kinds[this.ri] = pickOne(RACES); }      // 꼬리 잡기는 셋 이상일 때만
     this.seed = 1 + rnd(2147483000);
     this.goals = []; this.outs = []; this.tiles = {}; this.doors = []; this.hoops = {}; this.result = null; this.closing = false; this.timeUp = false;
     for (const p of this.players.values()) p.sc = 0;
@@ -267,6 +267,7 @@ export class RaceRoom {
       pass = live.filter(p => p.alive).map(p => p.id);
       for (let i = this.outs.length - 1; i >= 0 && pass.length < this.qual; i--) { const p = this.players.get(this.outs[i]); if (p && p.ws && !pass.includes(p.id)) pass.push(p.id); }   // 모자라면 늦게 떨어진 순서
     } else pass = this.tails.filter(id => { const p = this.players.get(id); return p && p.ws && p.play; });
+    if (!this.fin() && this.n0 <= this.qual) pass = live.map(p => p.id);      // 탈락 없는 판: 모두 통과
     if (!pass.length && live.length) pass = [live[0].id];
     const set = new Set(pass);
     for (const p of ps) if (!set.has(p.id)) { p.play = false; p.alive = false; }
