@@ -763,7 +763,7 @@ function showResult(kind) {
   $('resTitle').className = kind === 'clear' || st.endless ? 'win' : 'lose';
   $('resStars').innerHTML = kind === 'clear' ? stars(st3) : ''; $('resStars').classList.toggle('hidden', kind !== 'clear');
   $('resBody').innerHTML = S.DIFFS[d].name + (st.crew0 > 1 ? ' · ' + st.crew0 + '명' : '') + '<br>' + body;
-  $('resParts').innerHTML = '부품<b>+' + parts + '</b><span style="color:#9fb6d6">보유 ' + SAVE.parts + '</span>';
+  $('resParts').innerHTML = '<i class="pi"></i>부품<b>+' + parts + '</b><span style="color:#9fb6d6">보유 ' + SAVE.parts + '</span>';
   $('resEndless').classList.toggle('hidden', kind !== 'clear');
   const host = GS.mode === 'solo' || (ROOM && ROOM.players.some(p => p.id === NET.you && p.host));
   $('resAgain').textContent = GS.mode === 'solo' ? '다시 하기' : '대기실로'; $('resAgain').classList.toggle('hidden', !host);
@@ -793,7 +793,7 @@ $('helpClose').addEventListener('click', () => $('helpModal').classList.add('hid
 const canPay = () => !LIVE || !window.KPOINT || KPOINT.info().pts >= KPOINT.COST;
 const payPoint = () => { if (!LIVE || !window.KPOINT) return true; if (KPOINT.spend(KPOINT.COST)) return true; $('startMsg').textContent = NO_POINT; return false; };
 const NO_POINT = '포인트가 없어요. 한 판에 1점을 씁니다';
-function menuInfo() { $('partsTag').innerHTML = '부품<b>' + SAVE.parts + '</b>' + (LIVE && window.KPOINT ? '<span style="color:#9fb6d6">포인트 ' + KPOINT.info().pts + '점 · 한 판 1점</span>' : ''); }
+function menuInfo() { $('partsTag').innerHTML = '<i class="pi"></i>부품<b>' + SAVE.parts + '</b>' + (LIVE && window.KPOINT ? '<span style="color:#9fb6d6">포인트 ' + KPOINT.info().pts + '점 · 한 판 1점</span>' : ''); }
 let ws = null, ROOM = null, soloDiff = 'easy';
 const NET = { you: '', pid: '', code: '', retry: 0, name: '' };
 $('nameInput').value = SAVE.name || '';
