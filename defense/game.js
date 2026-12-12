@@ -2,6 +2,16 @@
 // 전투 계산은 sim.js 가 해요. 여기서는 그 결과를 3D로 그리고, 누른 것을 명령으로 바꿔 넣어요.
 import * as THREE from './three.module.min.js';
 import * as S from './sim.js';
+import { loadKit } from './kit.js';
+
+// 3D 모형 묶음(Kenney Tower Defense Kit, CC0). 못 불러오면 도형으로 만든 예비 모형을 써요.
+const KIT_NAMES = ['snow-tile', 'snow-tile-straight', 'snow-tile-corner-square', 'snow-tile-end', 'snow-tile-spawn', 'snow-tile-tree', 'snow-tile-tree-double', 'snow-tile-tree-quad', 'snow-tile-rock', 'snow-tile-crystal', 'snow-tile-hill',
+  'snow-detail-rocks-large', 'snow-detail-rocks', 'snow-detail-crystal', 'snow-detail-crystal-large', 'snow-detail-tree-large', 'spawn-round',
+  'tower-round-bottom-a', 'tower-round-middle-a', 'tower-round-middle-b', 'tower-round-middle-c', 'tower-round-top-a', 'tower-round-top-c', 'tower-round-roof-a', 'tower-round-crystals',
+  'tower-square-bottom-a', 'tower-square-bottom-b', 'tower-square-middle-a', 'tower-square-middle-b', 'tower-square-middle-c', 'tower-square-top-a', 'tower-square-top-b', 'tower-square-roof-a',
+  'weapon-turret', 'weapon-cannon', 'weapon-ballista', 'enemy-ufo-a', 'enemy-ufo-a-weapon', 'enemy-ufo-b', 'enemy-ufo-c', 'enemy-ufo-c-weapon', 'enemy-ufo-d-weapon', 'enemy-ufo-beam'];
+let KIT = null;
+if (!new URLSearchParams(location.search).has('nokit')) { try { KIT = await Promise.race([loadKit(KIT_NAMES, 'models/'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); } catch (e) { KIT = null; console.warn('모형을 불러오지 못해 예비 모형을 씁니다', e); } }
 
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
@@ -21,10 +31,10 @@ const DIFF_IDS = ['easy', 'normal', 'hard'];
 const PARTS = { easy: 10, normal: 25, hard: 60 }, PARTS_MORE = { easy: 2, normal: 4, hard: 8 }, CREW_BONUS = [0, 1, 1.1, 1.2, 1.3];
 
 const TCOL = { pulse: 0xffc93c, arc: 0xb98cff, rail: 0xff6a5e, ice: 0x6fe3ff };
-const ECOL = { N: 0x8fa9d0, S: 0x5fd1c0, R: 0xffb347, P: 0x6f7c92, F: 0xc79bff, B: 0xe0503f };
+const ECOL = KIT ? { N: 0xf2654a, S: 0x4fc97a, R: 0x9a6bff, P: 0x8f8fb5, F: 0x4fa8ff, B: 0xffc93c } : { N: 0x8fa9d0, S: 0x5fd1c0, R: 0xffb347, P: 0x6f7c92, F: 0xc79bff, B: 0xe0503f };
 const PCOL = [0x5fb0ff, 0xff8fb1, 0x7ddc7a, 0xffb347];
 const hex = c => '#' + c.toString(16).padStart(6, '0');
-const ROLE = { pulse: '한 기씩 빠르게', arc: '여럿을 한 번에 · 비행기 못 맞힘', rail: '장갑 무시 · 긴 사거리', ice: '적을 느리게' };
+const ROLE = { pulse: '한 기씩 빠르게', arc: '여럿을 한 번에 · 고공선 못 맞힘', rail: '장갑 무시 · 긴 사거리', ice: '적을 느리게' };
 
 // =====================================================================
 //  소리 (모두 만들어 내는 소리)
@@ -92,7 +102,76 @@ const padG = new THREE.Group(), towerG = new THREE.Group(), enemyG = new THREE.G
 scene.add(padG, towerG, enemyG, fxG, barG);
 const padMesh = {};          // 받침대 id → { g, top, x, z }
 
+// 모형 묶음으로 만드는 맵: 2m 칸마다 눈 타일을 깔고, 길 칸에는 얼음 길 타일을 방향 맞춰 놓아요
+const CS = 2, TILE_Y = -0.2, PAD_Y = 0.2;
+function buildKitWorld() {
+  const R = rng(11), M4 = (x, y, z, ry, sc) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sc, sc, sc));
+  const road = new Map(), key = (x, z) => x + ',' + z, link = (x, z, dx, dz) => { const k = key(x, z); if (!road.has(k)) road.set(k, { x, z, d: [] }); road.get(k).d.push(dx + ',' + dz); };
+  const P = MAP.path;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
+    for (let k = 0; k < n; k++) { link(ax + dx * CS * k, az + dz * CS * k, dx, dz); link(ax + dx * CS * (k + 1), az + dz * CS * (k + 1), -dx, -dz); }
+  }
+  const lists = {}, put = (name, x, z, ry) => (lists[name] || (lists[name] = [])).push(M4(x, TILE_Y, z, ry, CS * 1.02));
+  const ROT = { '0,1': 0, '1,0': Math.PI / 2, '0,-1': Math.PI, '-1,0': -Math.PI / 2 };        // 타일의 +z 쪽 열린 곳을 이 방향으로
+  const [sx, sz] = P[0], [ex, ez] = P[P.length - 1];
+  for (const c of road.values()) {
+    const d = [...new Set(c.d)];
+    if (c.x === sx && c.z === sz) put('snow-tile-spawn', c.x, c.z, ROT[d[0]]);
+    else if (d.length === 1) put('snow-tile-end', c.x, c.z, ROT[d[0]]);
+    else if (d.includes('1,0') && d.includes('-1,0')) put('snow-tile-straight', c.x, c.z, Math.PI / 2);
+    else if (d.includes('0,1') && d.includes('0,-1')) put('snow-tile-straight', c.x, c.z, 0);
+    else { for (const k in ROT) { const [a, b] = k.split(',').map(Number), right = b + ',' + (-a); if (d.includes(k) && d.includes(right)) put('snow-tile-corner-square', c.x, c.z, ROT[k]); } }   // 모서리: +z 와 +x 가 열림
+  }
+  put('snow-tile-end', sx - CS, sz, Math.PI / 2);
+  const nearPad = (x, z, r) => MAP.pads.some(p => Math.hypot(x - p[1], z - p[2]) < r);
+  for (let x = -16; x <= 48; x += CS) for (let z = -16; z <= 36; z += CS) {
+    if (road.has(key(x, z)) || (x === sx - CS && z === sz)) continue;
+    const far = x < -4 || x > 36 || z < -4 || z > 24, t = R(), ry = Math.floor(R() * 4) * Math.PI / 2;
+    let name = 'snow-tile';
+    if (!nearPad(x, z, 2.5) && !(x > 30 && Math.abs(z - ez) < 5)) {
+      const q = far ? 0.3 : 0.07;
+      if (t < q * 0.3) name = 'snow-tile-tree'; else if (t < q * 0.5) name = 'snow-tile-tree-double'; else if (t < q * 0.62) name = 'snow-tile-tree-quad';
+      else if (t < q * 0.76) name = 'snow-tile-rock'; else if (t < q * 0.88) name = 'snow-tile-crystal'; else if (t < q) name = 'snow-tile-hill';
+    }
+    put(name, x, z, ry);
+  }
+  for (const n in lists) world.add(KIT.many(n, lists[n], n !== 'snow-tile' && n !== 'snow-tile-straight'));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0xeeeef6 })); far.rotation.x = -Math.PI / 2; far.position.set(16, TILE_Y + 0.04, 10); far.userData.flat = 1; world.add(far);
+  // 길 바닥: 눈밭과 구별되게 얼음빛으로
+  { const E = [[sx - CS * 1.4, sz], ...P]; for (let i = 0; i < E.length - 1; i++) { const [ax, az] = E[i], [bx, bz] = E[i + 1], hx = Math.abs(bx - ax) > 0.01, L = Math.abs(bx - ax) + Math.abs(bz - az) + 1.5;
+    const r = box(hx ? L : 1.5, 0.06, hx ? 1.5 : L, 0x8fb0d8, (ax + bx) / 2, 0.0, (az + bz) / 2); r.userData.flat = 1; r.receiveShadow = true; world.add(r); } }
+  // 방향 화살표
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.abs(bx - ax) + Math.abs(bz - az), n = Math.floor(L / 4), dx = Math.sign(bx - ax), dz = Math.sign(bz - az);
+    for (let k = 1; k <= n; k++) { const t = (k - 0.5) / n, ch = cone(0.3, 0.6, 3, 0xd8ecff, ax + (bx - ax) * t, 0.04, az + (bz - az) * t, 0.8); ch.scale.y = 0.02; ch.rotation.y = Math.atan2(dx, dz); ch.scale.z = 0.5; ch.userData.flat = 1; world.add(ch); }
+  }
+  // 입구 둘레 바위, 수정
+  const deco = (n, x, z, sc, ry) => { const g = KIT.get(n); g.position.set(x, PAD_Y, z); g.scale.setScalar(sc); g.rotation.y = ry || 0; world.add(g); return g; };
+  deco('snow-detail-rocks-large', sx - 3.2, sz - 2.6, 3.4, 0.4); deco('snow-detail-rocks-large', sx - 3.4, sz + 2.8, 3.2, 2.2); deco('snow-detail-rocks', sx - 5.5, sz, 3.6, 1); deco('snow-detail-crystal-large', sx - 1.2, sz + 3.2, 2.2, 0);
+  // 기지: 큰 탑 + 안테나 불빛
+  const base = new THREE.Group(); base.position.set(ex + 2.4, PAD_Y - 0.1, ez);
+  let y = 0; for (const n of ['tower-square-bottom-b', 'tower-square-middle-a', 'tower-square-top-b', 'tower-square-roof-a']) { const g = KIT.get(n, n.includes('roof') ? 135 : 290, 1, n.includes('roof') ? 1 : 0.9); g.position.y = y; base.add(g); y += KIT.box(n).max.y * (n.includes('top') ? 0.62 : 1); }
+  base.scale.setScalar(3.6);
+  beacon = ball(0.09, 0xff5544, 0, y + 0.2, 0); beacon.material = new THREE.MeshBasicMaterial({ color: 0xff5544 }); base.add(beacon);
+  world.add(base); baseG = base;
+  // 받침대
+  for (const [id, x, z] of MAP.pads) {
+    const g = new THREE.Group(); g.position.set(x, PAD_Y, z);
+    const pd = KIT.get('spawn-round'); pd.scale.setScalar(2.3); g.add(pd);
+    const top = new THREE.Mesh(G('disc', () => new THREE.CircleGeometry(1, 12)), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.8, depthWrite: false })); top.rotation.x = -Math.PI / 2; top.position.y = 0.36; top.scale.setScalar(0.62); g.add(top);
+    const ring = new THREE.Mesh(G('ring', () => new THREE.TorusGeometry(1.22, 0.09, 5, 20)), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.3; ring.visible = false; g.add(ring);
+    padG.add(g); padMesh[id] = { g, top, ring, x, z };
+  }
+  // 둘레 산
+  for (let i = 0; i < 26; i++) {
+    const a = i / 26 * Math.PI * 2 + R() * 0.2, r = 52 + R() * 26, h = 12 + R() * 16;
+    const m = cone(9 + R() * 8, h, 5 + (i % 3), i % 2 ? 0xdcdcec : 0xcfd0e6, 16 + Math.cos(a) * r * 1.25, h / 2 - 0.5, 10 + Math.sin(a) * r); m.rotation.y = R() * 3; world.add(m);
+    world.add(cone(3 + R() * 2.5, h * 0.3, 5, 0xffffff, m.position.x, h * 0.86, m.position.z));
+  }
+}
 function buildWorld() {
+  if (KIT) return buildKitWorld();
   // 눈밭
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshLambertMaterial({ color: 0xf0f6ff }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(16, -0.02, 10); world.add(ground); ground.userData.flat = 1;
@@ -162,7 +241,27 @@ const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xfffff
 function updateSnow(dt, time) { for (let i = 0; i < SNOW_N; i++) { const k = i * 3; snowPos[k + 1] -= dt * (2.2 + (i % 5) * 0.4); snowPos[k] += dt * (0.8 + Math.sin(time + i) * 0.5); if (snowPos[k + 1] < 0) { snowPos[k + 1] = 22; snowPos[k] = -14 + Math.random() * 62; } } snowGeo.attributes.position.needsUpdate = true; }
 
 // ── 포탑 모형 ──
+// 모형 묶음 포탑: 받침·중간·꼭대기를 쌓고 맨 위에 무기를 얹어요. 단계가 오르면 한 층씩 높아져요.
+const TK = {
+  pulse: { hue: 135, parts: ['tower-square-bottom-a', 'tower-square-middle-a', 'tower-square-middle-b', 'tower-square-top-a'], head: 'weapon-turret', headB: 'weapon-cannon', hh: 35, hs: [1.1, 1.25, 1.45] },
+  arc:   { hue: 0,   parts: ['tower-square-bottom-b', 'tower-square-middle-c', 'tower-square-middle-a', 'tower-square-top-b'], head: 'tower-round-crystals', headB: 'tower-round-crystals', hh: 0, hs: [0.85, 1.0, 1.15], spin: 1 },
+  rail:  { hue: 0,   parts: ['tower-round-bottom-a', 'tower-round-middle-a', 'tower-round-middle-b', 'tower-round-top-a'], head: 'weapon-cannon', headB: 'weapon-ballista', hh: 0, hs: [1.2, 1.4, 1.65] },
+  ice:   { hue: 180, parts: ['tower-round-bottom-a', 'tower-round-middle-c', 'tower-round-middle-a', 'tower-round-top-c'], head: 'snow-detail-crystal', headB: 'snow-detail-crystal-large', hh: 270, hs: [1.5, 1.8, 2.1], spin: 1 }
+};
+const TOWER_S = 1.9;
+function mkTowerKit(k, lv, br, ghost) {
+  const T = TK[k], op = ghost ? 0.55 : 1, g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); body.add(head);
+  body.scale.setScalar(TOWER_S); body.position.y = PAD_Y + 0.18;
+  const names = [T.parts[0]]; if (lv >= 2) names.push(T.parts[1]); if (lv >= 3) names.push(T.parts[2]); names.push(T.parts[3]);
+  let y = 0;
+  names.forEach((n, i) => { const m = KIT.get(n, T.hue, op); m.position.y = y; body.add(m); const h = KIT.box(n).max.y; y += i === names.length - 1 ? h * 0.55 : h; });
+  const b = lv === 3 && br === 'b', hm = KIT.get(b ? T.headB : T.head, T.hh, op, k === 'ice' ? 1.15 : 1), hs = T.hs[lv - 1] * (b && k === 'arc' ? 1.3 : 1);
+  head.add(hm); head.position.y = y; head.userData.s = hs; head.scale.setScalar(hs);
+  g.userData.head = head; g.userData.my = (PAD_Y + 0.18) + (y + 0.3 * hs) * TOWER_S; g.userData.len = 0.5 * hs * TOWER_S;
+  return g;
+}
 function mkTower(k, lv, br, ghost) {
+  if (KIT) return mkTowerKit(k, lv, br, ghost);
   const o = ghost ? 0.5 : 1, c = TCOL[k], dark = 0x2c3d5c, steel = 0x8ea3bf;
   const g = new THREE.Group(), head = new THREE.Group(); g.add(head); g.userData.head = head;
   g.add(cyl(0.72, 0.86, 0.5, 8, dark, 0, 0.62, 0, o));
@@ -198,7 +297,15 @@ function mkTower(k, lv, br, ghost) {
   return ghost ? g : shade(g);
 }
 // ── 적 모형 ── 앞은 +z
+const EK = { N: ['enemy-ufo-a', 0, 1.5, 0.3], S: ['enemy-ufo-b', 0, 1.05, 0.25], R: ['enemy-ufo-c', 0, 1.3, 0.3], P: ['enemy-ufo-d-weapon', 0, 2.0, 0.3], F: ['enemy-ufo-a-weapon', 205, 1.5, 3.0], B: ['enemy-ufo-c-weapon', 130, 4.4, 0.9] };
+function mkEnemyKit(k) {
+  const [n, hue, sc, y] = EK[k], g = new THREE.Group(), b = KIT.get(n, hue); b.scale.setScalar(sc); b.position.y = y; g.add(b);
+  g.userData.kit = b; g.userData.y = y; g.userData.spin = !n.includes('weapon');
+  if (k === 'B') { const beam = KIT.get('enemy-ufo-beam', 0, 0.55); beam.scale.set(1.6, 1.0, 1.6); beam.position.y = 0; g.add(beam); g.userData.beam = { material: KIT.mat(0, 0.55) }; }
+  return g;
+}
 function mkEnemy(k) {
+  if (KIT) return mkEnemyKit(k);
   const g = new THREE.Group(), c = ECOL[k], dark = 0x27344d;
   if (k === 'N') { g.add(box(0.8, 0.55, 1.0, c, 0, 0.55, 0), box(0.96, 0.3, 1.1, dark, 0, 0.2, 0), box(0.5, 0.3, 0.3, 0xffe9a8, 0, 0.72, 0.42), cyl(0.05, 0.05, 0.5, 4, dark, 0.25, 1.05, -0.3)); }
   else if (k === 'S') { g.add(ball(0.36, c, 0, 0.42, 0, 1, 1), box(0.22, 0.14, 0.1, 0x10202e, 0, 0.48, 0.32), box(0.7, 0.08, 0.2, dark, 0, 0.12, 0)); }
@@ -216,7 +323,7 @@ function mkEnemy(k) {
   g.scale.setScalar(k === 'B' ? 1.1 : 1.3);
   return shade(g);
 }
-const E_TOP = { N: 1.9, S: 1.4, R: 1.5, P: 2.4, F: 4.3, B: 4.0 }, E_MID = { N: 0.8, S: 0.5, R: 0.5, P: 1.0, F: 3.2, B: 1.5 };
+const E_TOP = KIT ? { N: 1.5, S: 1.1, R: 1.3, P: 2.0, F: 4.3, B: 4.6 } : { N: 1.9, S: 1.4, R: 1.5, P: 2.4, F: 4.3, B: 4.0 }, E_MID = KIT ? { N: 0.7, S: 0.5, R: 0.6, P: 0.9, F: 3.4, B: 2.2 } : { N: 0.8, S: 0.5, R: 0.5, P: 1.0, F: 3.2, B: 1.5 };
 
 // 사거리 원과 미리 보기
 const rangeRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
@@ -344,10 +451,11 @@ function syncEnemies(alpha, dt, time) {
     const sg = PI.seg[_v[2]], want = Math.atan2(sg.bx - sg.ax, sg.bz - sg.az);
     let dy = want - o.g.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     o.g.rotation.y += dy * Math.min(1, dt * 10);
-    o.g.position.set(o.x, e.k === 'S' ? Math.abs(Math.sin(time * 9 + e.id)) * 0.12 : 0, o.z);
+    o.g.position.set(o.x, !KIT && e.k === 'S' ? Math.abs(Math.sin(time * 9 + e.id)) * 0.12 : 0, o.z);
     const u = o.g.userData;
     if (u.rotor) { u.rotor.rotation.y = time * 30; u.rotor2.rotation.y = time * 30; u.body.position.y = 2.5 + Math.sin(time * 3 + e.id) * 0.15; }
     if (u.drill) u.drill.rotation.z = time * 9;
+    if (u.kit) { u.kit.position.y = u.y + Math.sin(time * 3 + e.id) * 0.08; if (u.spin) u.kit.rotation.y = time * 2 + e.id; u.kit.rotation.x = u.spin ? 0 : 0.08; if (u.beam) u.beam.material.opacity = 0.4 + 0.2 * Math.sin(time * 8); }
     o.slow = e.st > 0;
     const f = clamp(e.hp / e.mhp, 0, 1), show = f < 1 || e.k === 'B';
     o.bar.visible = show;
@@ -384,8 +492,8 @@ function showEvents() {
       const pm = padMesh[e.pad], tw = towers[e.pad]; if (!pm) continue;
       const tgt = enemies.get(e.ids[0]), ty = tgt ? E_MID[tgt.k] : 0.5, tx = e.x, tz = e.z;
       if (tw) { tw.yaw = Math.atan2(tx - pm.x, tz - pm.z); tw.kick = 1; }
-      const my = e.k === 'arc' ? 2.8 : e.k === 'ice' ? 2.6 : 1.6;
-      if (e.k === 'pulse' || e.k === 'rail') { const a = Math.atan2(tx - pm.x, tz - pm.z), L = e.k === 'rail' ? 2.6 : 1.5; puff(pm.x + Math.sin(a) * L, my, pm.z + Math.cos(a) * L, e.k === 'rail' ? 0xffb1a6 : 0xfff0a8, e.k === 'rail' ? 0.7 : 0.4); }
+      const my = tw && tw.g.userData.my ? tw.g.userData.my : e.k === 'arc' ? 2.8 : e.k === 'ice' ? 2.6 : 1.6;
+      if (e.k === 'pulse' || e.k === 'rail') { const a = Math.atan2(tx - pm.x, tz - pm.z), L = tw && tw.g.userData.len ? tw.g.userData.len : e.k === 'rail' ? 2.6 : 1.5; puff(pm.x + Math.sin(a) * L, my, pm.z + Math.cos(a) * L, e.k === 'rail' ? 0xffb1a6 : 0xfff0a8, e.k === 'rail' ? 0.7 : 0.4); }
       if (e.k === 'pulse') { beam(pm.x, my, pm.z, tx, ty, tz, e.br === 'b' ? 0xfff6c9 : 0xffe17a, e.br === 'b' ? 0.14 : 0.08, 0.09); SND.pulse(); }
       else if (e.k === 'rail') { beam(pm.x, my, pm.z, tx, ty, tz, 0xffd9d3, 0.2, 0.26); beam(pm.x, my, pm.z, tx, ty, tz, 0xff5544, 0.34, 0.16); if (e.br === 'b') ringFx(tx, 0.2, tz, 3, 0xff8a7e, 0.3); SND.rail(); }
       else if (e.k === 'arc') { beam(pm.x, my, pm.z, tx, ty, tz, 0xd9c2ff, 0.1, 0.12); ringFx(tx, 0.2, tz, e.br === 'b' ? 4.6 : 3.2, 0xb98cff, 0.38); SND.arc(); }
@@ -396,7 +504,7 @@ function showEvents() {
     } else if (e.e === 'leak') { hurt(); SND.leak(); }
     else if (e.e === 'wave') {
       const boss = GS.st && GS.st.q.some(q => q[1] === 'B');
-      banner(boss ? '보스' : '웨이브', boss ? '굴착기가 옵니다' : e.n + (e.n <= S.CLEAR_WAVE ? ' / ' + S.CLEAR_WAVE : ''), 1700); boss ? SND.boss() : SND.wave();
+      banner(boss ? '보스' : '웨이브', boss ? '모선이 옵니다' : e.n + (e.n <= S.CLEAR_WAVE ? ' / ' + S.CLEAR_WAVE : ''), 1700); boss ? SND.boss() : SND.wave();
     }
     else if (e.e === 'place') SND.place(); else if (e.e === 'up') SND.up(); else if (e.e === 'sell') SND.sell();
     else if (e.e === 'give' && e.to === GS.me) toast(GS.names[e.p] + '에게서 ' + e.a + ' 받음');
@@ -543,8 +651,9 @@ function updateMarks(time) {
     const p = padMesh[id], free = st && id in st.pads && !st.pads[id];
     p.ring.visible = !!st && (GS.sel === id || (GS.hover === id && !PHONE));
     if (p.ring.visible) p.ring.material.color.setHex(GS.sel === id ? 0xffc93c : 0xffffff);
-    p.top.material.color.setHex(free && GS.kind ? 0x9fe8ff : 0xcfe0f2);
-    if (free && GS.kind) p.top.material.emissive.setHex(0x0a4a66).multiplyScalar(0.6 + 0.4 * Math.sin(time * 5)); else p.top.material.emissive.setHex(0);
+    p.top.material.color.setHex(free && GS.kind ? 0x9fe8ff : 0xcfe0f2); if (KIT) p.top.visible = !!(free && GS.kind);
+    if (KIT) p.top.material.opacity = 0.6 + 0.25 * Math.sin(time * 5);
+    else if (free && GS.kind) p.top.material.emissive.setHex(0x0a4a66).multiplyScalar(0.6 + 0.4 * Math.sin(time * 5)); else p.top.material.emissive.setHex(0);
   }
   let r = 0, at = null, col = 0xffffff, gsig = '';
   const id = GS.sel || (!PHONE && GS.hover);
@@ -557,7 +666,7 @@ function updateMarks(time) {
   if (at) { rangeRing.position.x = rangeDisc.position.x = at.x; rangeRing.position.z = rangeDisc.position.z = at.z; rangeRing.scale.setScalar(r); rangeDisc.scale.setScalar(r); rangeRing.material.color.setHex(col); rangeDisc.material.color.setHex(col); }
   if (gsig !== ghostSig) {
     ghostSig = gsig; if (ghost) { scene.remove(ghost); ghost = null; }
-    if (gsig) { ghost = mkTower(GS.kind, 1, '', true); ghost.scale.setScalar(1.2); ghost.position.set(at.x, 0, at.z); scene.add(ghost); }
+    if (gsig) { ghost = mkTower(GS.kind, 1, '', true); ghost.scale.setScalar(KIT ? 1 : 1.2); ghost.position.set(at.x, 0, at.z); scene.add(ghost); }
   }
 }
 
@@ -800,10 +909,10 @@ function frame(now) {
   updateMarks(time);
   for (const id in towers) {
     const t = towers[id], g = t.g, h = g.userData.head, k = t.sig[0];
-    if (g.userData.pop < 1) { g.userData.pop = Math.min(1, g.userData.pop + dt * 6); const s = g.userData.pop; g.scale.setScalar(s * (2 - s) * 1.2); }
+    if (g.userData.pop < 1) { g.userData.pop = Math.min(1, g.userData.pop + dt * 6); const s = g.userData.pop; g.scale.setScalar(s * (2 - s) * (KIT ? 1 : 1.2)); }
     if (k === 'a' || k === 'i') h.rotation.y += dt * (k === 'a' ? 1.6 : 0.7);
     else { let d = (t.yaw || 0) - h.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; h.rotation.y += d * Math.min(1, dt * 18); }
-    if (t.kick > 0) { t.kick = Math.max(0, t.kick - dt * 7); h.scale.setScalar(1 + t.kick * 0.12); }
+    if (t.kick > 0) { t.kick = Math.max(0, t.kick - dt * 7); h.scale.setScalar((h.userData.s || 1) * (1 + t.kick * 0.14)); }
   }
   if (ghost) ghost.rotation.y = time * 1.2;
   if (beacon) beacon.material.color.setHex(Math.sin(time * 4) > 0 ? 0xff5544 : 0x7a2a22);
@@ -814,4 +923,4 @@ function frame(now) {
 }
 menuInfo();
 requestAnimationFrame(frame);
-if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, cam, padMesh, camera };
+if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, cam, padMesh, camera, renderer };

@@ -37,12 +37,12 @@ export const TOWER_IDS = ['pulse', 'arc', 'rail', 'ice'];
 
 // ── 적 ──
 export const ENEMIES = {
-  N: { name: '정비기', hp: 28, spd: 2.6, arm: 0, pay: 4, leak: 1 },
-  S: { name: '군집기', hp: 12, spd: 3, arm: 0, pay: 2, leak: 1 },
-  R: { name: '질주기', hp: 20, spd: 4.6, arm: 0, pay: 4, leak: 1 },
-  P: { name: '장갑기', hp: 105, spd: 2.15, arm: 5, pay: 9, leak: 3 },
-  F: { name: '비행기', hp: 34, spd: 3.3, arm: 0, pay: 5, leak: 2, fly: true },   // 파동탑이 못 맞혀요
-  B: { name: '굴착기', hp: 1550, spd: 1.65, arm: 4, pay: 0, leak: 20, slowMul: 0.5, boss: true }
+  N: { name: '정찰선', hp: 28, spd: 2.6, arm: 0, pay: 4, leak: 1 },
+  S: { name: '소형선', hp: 12, spd: 3, arm: 0, pay: 2, leak: 1 },
+  R: { name: '쾌속선', hp: 20, spd: 4.6, arm: 0, pay: 4, leak: 1 },
+  P: { name: '장갑선', hp: 105, spd: 2.15, arm: 5, pay: 9, leak: 3 },
+  F: { name: '고공선', hp: 34, spd: 3.3, arm: 0, pay: 5, leak: 2, fly: true },   // 파동탑이 못 맞혀요
+  B: { name: '모선', hp: 1550, spd: 1.65, arm: 4, pay: 0, leak: 20, slowMul: 0.5, boss: true }
 };
 
 // ── 맵 ── pads: 인원수에 따라 앞에서부터 8 / 10 / 12 / 14곳을 써요
