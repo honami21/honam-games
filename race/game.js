@@ -888,12 +888,15 @@ function stepMe(dt, td) {
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   const steer = !frozen && me.down <= 0 && !me.diving && me.getup <= 0;
   // 잡기 (꼬리 잡기 판에서는 꼬리 빼앗기)
-  me.pushT = Math.max(0, (me.pushT || 0) - dt); me.pushCd = Math.max(0, (me.pushCd || 0) - dt);
+  me.freeT = Math.max(0, (me.freeT || 0) - dt); me.pushT = Math.max(0, (me.pushT || 0) - dt); me.pushCd = Math.max(0, (me.pushCd || 0) - dt);
   if (pushQ) {      // 밀치기: 앞에 있는 가까운 사람을 밀어냄
     pushQ = false;
-    if (steer && me.pushCd <= 0 && !me.diving && me.heldT <= 0) {
+    if (steer && me.pushCd <= 0 && !me.diving) {
       me.pushCd = 0.8; me.pushT = 0.28; const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw); let best = null, bd = 2.1, px = fx, pz = fz;
       for (const [id, o] of others) { if (!o.alive || Math.abs(o.y - me.y) > 1.6) continue; const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz); const dot = d > 0.01 ? (dx * fx + dz * fz) / d : 1; if (d < bd && (d < 1.1 || dot > 0.35)) { bd = d; best = id; if (dot > 0.35) { px = fx; pz = fz; } else { px = dx / d; pz = dz / d; } } }   // 앞이 아니면 나에게서 멀어지는 쪽으로
+      if (me.heldT > 0 && me.heldBy && others.get(me.heldBy)) {      // 뿌리치기: 나를 잡은 사람을 밀어내고 풀려남
+        const o = others.get(me.heldBy), dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || 1; best = me.heldBy; px = dx / d; pz = dz / d; me.heldT = 0; me.freeT = 0.8;
+      }
       if (best) { sendNet({ t: 'bump', id: best, p: 1, dx: px, dz: pz }); SFX.thunk(); } else SFX.jump();
     }
   }
@@ -1201,12 +1204,12 @@ function onMsg(m) {
     case 'door': { const d = W.doors[m.i]; if (d && !d.open) openDoor(d, 1, false); break; }
     case 'grab': {
       const by = m.by === S.you ? me : others.get(m.by); if (by && by !== me) by.grabT = 0.4;
-      if (m.id === S.you && active()) { if (me.heldT <= 0) SFX.grab(); me.heldT = 0.45; const o = others.get(m.by); if (o) { const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz); if (d > 1.1) { me.ex += dx / d * 0.9; me.ez += dz / d * 0.9; } } }
+      if (m.id === S.you && active() && !(me.freeT > 0)) { if (me.heldT <= 0) SFX.grab(); me.heldT = 0.45; me.heldBy = m.by; const o = others.get(m.by); if (o) { const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz); if (d > 1.1) { me.ex += dx / d * 0.9; me.ez += dz / d * 0.9; } } }
       break;
     }
     case 'bump':
       if (m.p) {      // 밀치기: 땅에선 비틀거리며 밀리고, 공중에선 넘어짐
-        if (m.id === S.you && active() && me.down <= 0) { if (me.on) { me.stag = 0.55; me.stagCd = 0.5; me.ex += m.dx * 8.5; me.ez += m.dz * 8.5; me.vx *= 0.3; me.vz *= 0.3; SFX.oof(); } else { knock(m.dx, m.dz, 7, 4, 0.6); SFX.hit(); } shake = 0.2; puff(me.x, me.y + 0.8, me.z, 5, 'dust', 3, 3, 0.14, 9); }
+        if (m.id === S.you && active() && me.down <= 0) { me.grabT = 0; me.grabCd = Math.max(me.grabCd, 1.5); me.grabbing = false; if (me.on) { me.stag = 0.55; me.stagCd = 0.5; me.ex += m.dx * 8.5; me.ez += m.dz * 8.5; me.vx *= 0.3; me.vz *= 0.3; SFX.oof(); } else { knock(m.dx, m.dz, 7, 4, 0.6); SFX.hit(); } shake = 0.2; puff(me.x, me.y + 0.8, me.z, 5, 'dust', 3, 3, 0.14, 9); }
         else { const o = others.get(m.id); if (o && Math.hypot(o.x - camT.x, o.z - camT.z) < 20) SFX.thunk(); }
         break;
       }
