@@ -892,9 +892,9 @@ function stepMe(dt, td) {
   if (pushQ) {      // 밀치기: 앞에 있는 가까운 사람을 밀어냄
     pushQ = false;
     if (steer && me.pushCd <= 0 && !me.diving && me.heldT <= 0) {
-      me.pushCd = 0.8; me.pushT = 0.28; const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw); let best = null, bd = 2.1;
-      for (const [id, o] of others) { if (!o.alive || Math.abs(o.y - me.y) > 1.6) continue; const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz); if (d < bd && (d < 1.1 || (dx * fx + dz * fz) / d > 0.35)) { bd = d; best = id; } }
-      if (best) { sendNet({ t: 'bump', id: best, p: 1, dx: fx, dz: fz }); SFX.thunk(); } else SFX.jump();
+      me.pushCd = 0.8; me.pushT = 0.28; const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw); let best = null, bd = 2.1, px = fx, pz = fz;
+      for (const [id, o] of others) { if (!o.alive || Math.abs(o.y - me.y) > 1.6) continue; const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz); const dot = d > 0.01 ? (dx * fx + dz * fz) / d : 1; if (d < bd && (d < 1.1 || dot > 0.35)) { bd = d; best = id; if (dot > 0.35) { px = fx; pz = fz; } else { px = dx / d; pz = dz / d; } } }   // 앞이 아니면 나에게서 멀어지는 쪽으로
+      if (best) { sendNet({ t: 'bump', id: best, p: 1, dx: px, dz: pz }); SFX.thunk(); } else SFX.jump();
     }
   }
   const wantGrab = (keys.KeyE || grabHeld) && steer && me.grabCd <= 0;
