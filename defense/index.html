@@ -50,7 +50,7 @@
   #dock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:42;display:flex;gap:8px;align-items:stretch}
   .tcard{width:92px;padding:8px 4px 6px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--txt);font-family:'Do Hyeon',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .08s}
   .tcard:active{transform:translateY(2px)}
-  .tcard .dot{width:30px;height:30px;border-radius:10px;border:2px solid rgba(255,255,255,.55)}
+  .tcard .dot{width:40px;height:40px;margin:-3px 0 -2px;background:center/contain no-repeat}
   .tcard .n{font-size:16px} .tcard .c{font-family:Fredoka,sans-serif;font-weight:700;font-size:15px;color:var(--acc)}
   .tcard.sel{border-color:var(--acc);background:#2a3c5e} .tcard.poor{opacity:.45} .tcard.poor .c{color:#ff9a90}
   .tcard kbd{position:absolute;margin:-4px 0 0 -70px;font-family:Fredoka,sans-serif;font-size:12px;color:#9fb6d6}
@@ -100,7 +100,7 @@
   #resBody{font-size:18px;color:#cfe0f5;line-height:1.5} #resBody b{font-family:Fredoka,sans-serif;font-weight:700;color:#fff}
   #resParts{margin:10px 0 2px;border-color:var(--acc);font-size:19px}
   .hrow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);text-align:left;font-size:16px;margin-top:4px}
-  .hrow i{width:16px;height:16px;border-radius:5px;flex:none} .hrow b{font-weight:400;color:var(--acc);min-width:64px;flex:none} .hrow span{color:var(--txt);word-break:keep-all}
+  .hrow i{width:16px;height:16px;border-radius:5px;flex:none} .hrow img{width:34px;height:34px;margin:-6px -2px -6px -4px;flex:none} .hrow b{font-weight:400;color:var(--acc);min-width:102px;flex:none} .hrow img+b{min-width:64px} .hrow span{color:var(--txt);word-break:keep-all}
   h2.mh{font-weight:400;font-size:28px;margin:0 0 12px;color:var(--acc)}
 
   /* 사용자 그림: 창 틀·단추·아이콘·로고 */
@@ -111,7 +111,8 @@
   .btn-primary{border-image-source:url(btn-yellow.png)} .btn-sun{border-image-source:url(btn-blue.png)}
   #readyBtn{background:none;border:0 solid transparent;border-image:url(btn-yellow.png) 70 80 fill / 20px 23px;border-radius:0}
   #readyBtn.wait{background:none;border-image-source:url(btn-dark.png)}
-  #hpTag i,#moneyTag i,#waveTag i,.pill i.pi{width:20px;height:20px;margin:-3px 0;border-radius:0;transform:none;background:center/contain no-repeat}
+  #hpTag i,#moneyTag i,#waveTag i,.pill i.pi,#next .pill i{width:20px;height:20px;margin:-3px 0;border-radius:0;transform:none;background:center/contain no-repeat}
+  #next .pill i{width:24px;height:24px;margin:-5px 0 -5px -3px}
   #hpTag i{background-image:url(icon-base.png)} #moneyTag i{background-image:url(icon-money.png)} #waveTag i{background-image:url(icon-wave.png)} .pill i.pi{background-image:url(icon-parts.png)}
 
   @media (max-width:760px), (max-height:520px){
@@ -123,7 +124,7 @@
     #next{top:40px} #next .pill{font-size:13px;padding:2px 8px}
     #mates{top:70px;left:6px} #mates .pill{font-size:13px}
     #banner .a{font-size:15px} #banner .b{font-size:30px}
-    #dock{bottom:8px;gap:4px} .tcard{width:62px;padding:6px 2px 4px;border-radius:13px} .tcard .dot{width:22px;height:22px;border-radius:7px} .tcard .n{font-size:14px} .tcard .c{font-size:13px} .tcard kbd{display:none}
+    #dock{bottom:8px;gap:4px} .tcard{width:62px;padding:6px 2px 4px;border-radius:13px} .tcard .dot{width:32px;height:32px} .tcard .n{font-size:14px} .tcard .c{font-size:13px} .tcard kbd{display:none}
     #readyBtn{width:70px;font-size:16px} #readyBtn b{font-size:13px} #speedBtn{width:40px;font-size:14px;border-radius:13px}
     #panel{right:50%;top:auto;bottom:92px;transform:translateX(50%);width:min(340px,calc(100vw - 16px));border-width:12px;padding:0 2px}
     #panel h3{font-size:19px;display:inline} #panel .own{display:inline;margin-left:8px} #panel .st{font-size:14px;line-height:1.35}
@@ -154,7 +155,7 @@
 <div class="topbar">
   <div class="left">
     <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
-    <button id="setBtn" type="button" title="설정" class="hidden"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+    <button id="setBtn" type="button" title="설정" class="hidden"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
   <div class="right" id="topRight">
     <button id="sndBtn" type="button" title="소리"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndWave" d="M16.5 8.5a5 5 0 010 7"/></svg></button>
@@ -234,10 +235,10 @@
     <div class="hrow"><b>목표</b><span>12웨이브 동안 기지를 지킵니다</span></div>
     <div class="hrow"><b>설치</b><span>포탑을 고르고 받침대를 두 번 누릅니다</span></div>
     <div class="hrow"><b>강화</b><span>세운 포탑을 눌러 강화·판매합니다</span></div>
-    <div class="hrow"><i style="background:#ffc93c"></i><b>펄스탑</b><span>한 기씩 빠르게 쏩니다</span></div>
-    <div class="hrow"><i style="background:#b98cff"></i><b>파동탑</b><span>여럿을 한 번에, 고공선은 못 맞힙니다</span></div>
-    <div class="hrow"><i style="background:#ff6a5e"></i><b>관통탑</b><span>장갑을 뚫고 멀리 쏩니다</span></div>
-    <div class="hrow"><i style="background:#6fe3ff"></i><b>서리탑</b><span>적을 느리게 합니다</span></div>
+    <div class="hrow"><img src="icon-pulse.png" alt=""><b>펄스탑</b><span>한 기씩 빠르게 쏩니다</span></div>
+    <div class="hrow"><img src="icon-arc.png" alt=""><b>파동탑</b><span>여럿을 한 번에, 고공선은 못 맞힙니다</span></div>
+    <div class="hrow"><img src="icon-rail.png" alt=""><b>관통탑</b><span>장갑을 뚫고 멀리 쏩니다</span></div>
+    <div class="hrow"><img src="icon-ice.png" alt=""><b>서리탑</b><span>적을 느리게 합니다</span></div>
     <div class="hrow"><b>보스</b><span>12웨이브의 모선이 기지에 닿으면 집니다</span></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="helpClose">닫기</button>

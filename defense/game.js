@@ -540,7 +540,7 @@ const stars = n => STAR(n >= 1) + STAR(n >= 2) + STAR(n >= 3);
 let dockSig = '', nextSig = '', panelSig = '';
 function buildDock() {
   let h = '';
-  S.TOWER_IDS.forEach((k, i) => { h += '<button class="tcard" data-k="' + k + '" type="button"><kbd>' + (i + 1) + '</kbd><span class="dot" style="background:' + hex(TCOL[k]) + '"></span><span class="n">' + S.TOWERS[k].name + '</span><span class="c">' + S.TOWERS[k].lv[0].cost + '</span></button>'; });
+  S.TOWER_IDS.forEach((k, i) => { h += '<button class="tcard" data-k="' + k + '" type="button"><kbd>' + (i + 1) + '</kbd><span class="dot" style="background-image:url(icon-' + k + '.png)"></span><span class="n">' + S.TOWERS[k].name + '</span><span class="c">' + S.TOWERS[k].lv[0].cost + '</span></button>'; });
   if (GS.mode === 'solo') h += '<button id="speedBtn" type="button">x1</button>';
   h += '<button id="readyBtn" type="button"></button>';
   $('dock').innerHTML = h;
@@ -581,7 +581,7 @@ function updateHud() {
     if ((nw <= S.CLEAR_WAVE || st.endless) && st.phase !== 'lost' && st.phase !== 'clear') {
       const cnt = {}; for (const q of S.schedule(st, nw)) cnt[q[1]] = (cnt[q[1]] || 0) + 1;
       h = '<span class="pill lab">' + (st.phase === 'wave' ? '다음' : '이번') + '</span>';
-      for (const k of ['N', 'S', 'R', 'P', 'F', 'B']) if (cnt[k]) h += '<span class="pill"><i style="background:' + hex(ECOL[k]) + '"></i>' + S.ENEMIES[k].name + '<b>' + cnt[k] + '</b></span>';
+      for (const k of ['N', 'S', 'R', 'P', 'F', 'B']) if (cnt[k]) h += '<span class="pill"><i style="background-image:url(icon-enemy-' + k.toLowerCase() + '.png)"></i>' + S.ENEMIES[k].name + '<b>' + cnt[k] + '</b></span>';
     }
     $('next').innerHTML = h;
   }
@@ -923,4 +923,4 @@ function frame(now) {
 }
 menuInfo();
 requestAnimationFrame(frame);
-if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, cam, padMesh, camera, renderer };
+if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy };
