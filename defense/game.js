@@ -101,7 +101,7 @@ function buildWorld() {
     const n = Math.floor((L - 2.6) / 2.4), dx = Math.sign(bx - ax), dz = Math.sign(bz - az);
     for (let k = 1; k <= n; k++) {
       const t = k / (n + 1), ch = cone(0.38, 0.7, 3, 0x6b8cb3, ax + (bx - ax) * t, 0.115, az + (bz - az) * t);
-      ch.scale.y = 0.02; ch.rotation.y = Math.atan2(dx, dz) + Math.PI; ch.scale.z = 0.55; world.add(ch);
+      ch.scale.y = 0.02; ch.rotation.y = Math.atan2(dx, dz); ch.scale.z = 0.55; world.add(ch);
     }
   }
   // 입구: 얼음 굴
