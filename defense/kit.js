@@ -68,9 +68,11 @@ export async function loadKit(names, dir) {
 }
 
 // 색으로만 칠한 모형 묶음(Kenney Nature Kit·Space Kit, CC0). 재질 이름별로 색을 바꿔 칠해요(pal = { 재질 이름: 색 }).
-export async function loadFlat(names, dir) {
+export async function loadFlat(names, dir, center) {
   const L = new GLTFLoader(), models = {}, mats = {}, boxes = {};
-  await Promise.all(names.map(n => L.loadAsync(dir + n + '.glb').then(g => { g.scene.updateMatrixWorld(true); models[n] = g.scene; })));
+  await Promise.all(names.map(n => L.loadAsync(dir + n + '.glb').then(g => { let sc = g.scene;
+    if (center) { const bx = new THREE.Box3().setFromObject(sc); sc.position.x -= (bx.min.x + bx.max.x) / 2; sc.position.z -= (bx.min.z + bx.max.z) / 2; const w = new THREE.Group(); w.add(sc); sc = w; }      // 원점이 칸 모서리인 묶음은 가운데로 옮겨요
+    sc.updateMatrixWorld(true); models[n] = sc; })));
   function mat(src, pal, palKey, op) {
     const k = src.name + '|' + palKey + '|' + (op || 1);
     if (mats[k]) return mats[k];

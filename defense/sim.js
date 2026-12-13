@@ -81,8 +81,12 @@ export const ENEMIES = {
   // 4번 맵부터
   ,C: { name: '잠복선', hp: 40, spd: 3.2, arm: 0, pay: 5, leak: 1, cloak: [T(2), T(1.5)] }        // 2초 보였다가 1.5초 모래 속에 숨어요(숨은 동안은 못 노림, 범위 공격은 맞음)
   ,W: { name: '폭풍선', hp: 2000, spd: 1.5, arm: 4, pay: 0, leak: 20, slowMul: 0.5, boss: true, rage: [0.5, 1.4] }   // 체력이 절반 아래면 빨라져요
+  // 5번 맵부터
+  ,T: { name: '수송선', hp: 110, spd: 2.0, arm: 2, pay: 7, leak: 3, split: ['R', 3] }                 // 터지면 쾌속선 셋이 나와요
+  ,Z: { name: '방패선', hp: 80, spd: 2.5, arm: 0, pay: 6, leak: 2, cap: 14 }                           // 한 번에 14 넘는 피해는 방패가 막아요
+  ,X: { name: '사령선', hp: 2400, spd: 1.5, arm: 5, pay: 0, leak: 20, slowMul: 0.5, boss: true, spawn: ['R', 2, T(4)], cloak: [T(6), T(2)] }   // 쾌속선을 내보내고, 가끔 보호막을 켜요(그동안 못 노림)
 };
-export const ENEMY_IDS = ['N', 'S', 'R', 'C', 'D', 'M', 'P', 'F', 'B', 'Q', 'W'];
+export const ENEMY_IDS = ['N', 'S', 'R', 'C', 'D', 'Z', 'M', 'T', 'P', 'F', 'B', 'Q', 'W', 'X'];
 
 // ── 맵 ── pads: 인원수에 따라 앞에서부터 8 / 10 / 12 / 14곳을 써요
 export const MAPS = {
@@ -165,9 +169,29 @@ export const MAPS = {
       { bonus: 66, g: [['P', 10, 1], ['C', 12, 0.7], ['M', 3, 1.5]], x: [['F', 11, 0.7]] },
       { bonus: 0, g: [['W', 1, 1], ['C', 10, 0.8], ['P', 7, 1], ['M', 3, 2]], x: [['F', 9, 0.8]] }
     ]
+  },
+  // 5번 맵: 입구 두 곳이 일찍 합쳐지고(8,14), 길이 한 번 엇갈려요(16,14). 수송선·방패선·사령선이 나와요
+  space: {
+    name: '우주 기지', reward: 3, hp: 1.15, boss: 0.9,
+    path: [[0, 4], [8, 4], [8, 14], [26, 14], [26, 4], [16, 4], [16, 22], [32, 22]],
+    path2: [[0, 22], [8, 22], [8, 14], [26, 14], [26, 4], [16, 4], [16, 22], [32, 22]],
+    waves: [
+      { bonus: 44, g: [['N', 8, 1.4]] },
+      { bonus: 48, g: [['R', 8, 0.9], ['N', 6, 1]] },
+      { bonus: 50, g: [['Z', 4, 1.8], ['S', 12, 0.45]] },
+      { bonus: 52, g: [['C', 6, 1.2], ['N', 10, 0.8]] },
+      { bonus: 54, g: [['T', 3, 2.5], ['Z', 5, 1.4]], x: [['F', 5, 1.1]] },
+      { bonus: 56, g: [['P', 4, 2], ['R', 14, 0.6]] },
+      { bonus: 58, g: [['Z', 10, 0.9], ['C', 8, 0.9], ['M', 2, 2.5]], x: [['F', 7, 0.9]] },
+      { bonus: 60, g: [['T', 6, 1.6], ['P', 5, 1.5]] },
+      { bonus: 62, g: [['D', 8, 1.1], ['Z', 10, 0.8], ['M', 3, 2]], x: [['F', 9, 0.8]] },
+      { bonus: 64, g: [['S', 44, 0.2], ['T', 6, 1.4]] },
+      { bonus: 66, g: [['P', 10, 1], ['Z', 12, 0.7], ['C', 10, 0.8], ['M', 3, 1.5]], x: [['F', 11, 0.7]] },
+      { bonus: 0, g: [['X', 1, 1], ['T', 5, 1.6], ['Z', 10, 0.9], ['P', 6, 1.2]], x: [['F', 9, 0.8]] }
+    ]
   }
 };
-export const MAP_IDS = ['ice', 'grass', 'river', 'desert'];
+export const MAP_IDS = ['ice', 'grass', 'river', 'desert', 'space'];
 export const PAD_COUNT = [0, 8, 10, 12, 14];
 export const TOWER_CAP = [0, 8, 5, 4, 4];      // 한 사람이 세울 수 있는 포탑 수
 
@@ -526,7 +550,7 @@ export function step(st, pi, ev) {
       for (let h = 0; h < hits.length; h++) {
         const e = hits[h], E = ENEMIES[e.k];
         let base = S.chain ? S.chain[h] : S.dmg; if (S.bossMul && E.boss) base = Math.round(base * S.bossMul);
-        const dmg = S.pierce ? base : Math.max(SLOW_FLOOR, base - E.arm);
+        let dmg = S.pierce ? base : Math.max(SLOW_FLOOR, base - E.arm); if (E.cap && dmg > E.cap) dmg = E.cap;
         e.hp -= dmg;
         if (S.slow && S.slow >= e.sf) { e.sf = S.slow; e.st = S.slowDur; e.sh = S.hard ? 1 : 0; }
         if (e.hp <= 0) { st.kills++; if (E.split) spawnKids(st, e, E.split[0], E.split[1], 0.1); pay(st, E.pay * CREW[st.crew].hp); if (ev) ev.push({ e: 'kill', id: e.id, k: e.k, d: e.d, r: e.r | 0 }); }
