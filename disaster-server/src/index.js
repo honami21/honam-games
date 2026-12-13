@@ -31,7 +31,7 @@ const PTS_WIN = 100, PTS_HELI = 200;
 const HELI_SEC = 15;          // 끝나기 이만큼 전에 구조 헬기가 옴 (disaster/game.js 의 makeRound 와 같아야 해요)
 const PUSH_GAP = 1000;        // 밀치기 다시 쓰기까지 (ms)
 const CLOUD_MS = 10000;       // 먹구름이 붙고 벼락이 치기까지
-const CLOUD_PASS_MS = 2000;   // 떠넘긴 뒤 적어도 이만큼은 남음
+const CLOUD_MAX = 5;           // 이 번째로 받은 사람은 받자마자 벼락을 맞음 (받을 때마다 시간은 처음부터)
 // 뽑기 카드: 판마다 한 장. 연속으로 살아남을수록 나쁜 카드가 잘 나와요.
 const CARDS_GOOD = ['fast', 'jump', 'tough', 'lungs'], CARDS_BAD = ['slow', 'weak', 'light', 'short'];
 const cardFor = streak => { const L = Math.random() < (streak <= 0 ? 0.7 : streak === 1 ? 0.5 : streak === 2 ? 0.35 : 0.2) ? CARDS_GOOD : CARDS_BAD; return L[rnd(L.length)]; };
@@ -101,8 +101,9 @@ export class DisasterRoom {
         let dx = num(m.dx, 1), dz = num(m.dz, 1); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
         this.all({ t: 'push', by: me.id, id: tg.id, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
         if (this.cloud && this.cloud.id === me.id && this.phase === 'dis') {      // 먹구름을 떠넘김
-          this.cloud = { id: tg.id, at: Math.max(this.cloud.at, now + CLOUD_PASS_MS) };
-          this.all({ t: 'cloud', id: tg.id, at: this.cloud.at, from: me.id });
+          const n = (this.cloud.n || 1) + 1;
+          this.cloud = { id: tg.id, at: n >= CLOUD_MAX ? now + 500 : now + CLOUD_MS, n };
+          this.all({ t: 'cloud', id: tg.id, at: this.cloud.at, from: me.id, n });
         }
         break;
       }
@@ -230,7 +231,7 @@ export class DisasterRoom {
     if (!this.cloud && this.cloudN < this.cloudT.length && td >= this.cloudT[this.cloudN]) {
       this.cloudN++;
       const c = live();
-      if (c.length >= 2) { const p = c[rnd(c.length)]; this.cloud = { id: p.id, at: now + CLOUD_MS }; this.all({ t: 'cloud', id: p.id, at: this.cloud.at }); }
+      if (c.length >= 2) { const p = c[rnd(c.length)]; this.cloud = { id: p.id, at: now + CLOUD_MS, n: 1 }; this.all({ t: 'cloud', id: p.id, at: this.cloud.at, n: 1 }); }
     }
     if (this.cloud) {
       const h = this.players.get(this.cloud.id);

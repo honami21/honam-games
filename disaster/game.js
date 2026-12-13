@@ -1040,7 +1040,7 @@ function drawCloud(t) {
     cloudLab.n = left; const x = cloudLab.ctx; x.clearRect(0, 0, 96, 96);
     x.font = '700 72px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = '#1b2230'; x.strokeText(left, 48, 52);
     x.fillStyle = left <= 3 ? '#ff6a5e' : '#ffc93c'; x.fillText(left, 48, 52); cloudLab.tex.needsUpdate = true;
-    if (mine) { tag.innerHTML = '먹구름<b>' + left + '</b>' + (TOUCH ? '밀쳐서 넘기세요' : 'F 로 밀쳐서 넘기세요'); blip(left <= 3 ? 880 : 440, left <= 3 ? 880 : 440, 0.08, 0.07, 'square'); }
+    if (mine) { tag.innerHTML = '먹구름 ' + (S.cloud.n || 1) + '/5<b>' + left + '</b>' + (TOUCH ? '밀쳐서 넘기세요' : 'F 로 밀쳐서 넘기세요'); blip(left <= 3 ? 880 : 440, left <= 3 ? 880 : 440, 0.08, 0.07, 'square'); }
   }
 }
 function onZap(m) {
@@ -1053,8 +1053,7 @@ function onZap(m) {
   const d = Math.hypot(camera.position.x - x, camera.position.z - z);
   burst(clamp(1.1 - d / 50, 0.15, 1), 2400, 0.25); setTimeout(() => burst(clamp(0.9 - d / 80, 0.2, 0.8), 110, 2.4), Math.min(1500, d * 12));
   fx.shake = Math.max(fx.shake, clamp(0.7 - d / 40, 0, 0.6));
-  if (mine) { hurt(35, 'zap'); me.vy = Math.max(me.vy, 7); me.on = false; }
-  else if (Math.hypot(me.x - x, me.z - z) < 2.5 && Math.abs(me.y - y) < 3) hurt(20, 'zap');
+  if (mine) { hurt(35, 'zap'); me.vy = Math.max(me.vy, 7); me.on = false; }      // 옆 사람은 다치지 않아요
 }
 
 // =====================================================================
@@ -1070,7 +1069,7 @@ function stepMe(dt, td) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   const wl = waterAt(RD, me.x, me.z, td), depth = wl - me.y;
-  let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (me.items.vest && depth > 0.45) sp *= 0.7; else if (depth > 1) sp *= 0.4; else if (depth > 0.45) sp *= 0.6;
+  let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (S.cloud && S.cloud.id === S.you && S.phase === 'dis') sp *= 1.25;      // 먹구름을 든 동안은 더 빨리 달려요 if (me.items.vest && depth > 0.45) sp *= 0.7; else if (depth > 1) sp *= 0.4; else if (depth > 0.45) sp *= 0.6;
   const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
   let mx = (cy * ix + sy * iz) * sp, mz = (-sy * ix + cy * iz) * sp;
   me.moving = il > 0.1;
@@ -1464,8 +1463,8 @@ function onMsg(m) {
     }
     case 'cloud': {
       if (!m.id) { S.cloud = null; break; }
-      S.cloud = { id: m.id, at: m.at };
-      if (m.id === S.you) { toast('먹구름이 붙었습니다', 2400); blip(220, 110, 0.4, 0.1, 'sawtooth'); hurtT = Math.max(hurtT, 0.4); }
+      S.cloud = { id: m.id, at: m.at, n: m.n || 1 };
+      if (m.id === S.you) { toast(m.n >= 5 ? '다섯 번째 먹구름' : '먹구름이 붙었습니다 · 달리기가 빨라집니다', 2400); blip(220, 110, 0.4, 0.1, 'sawtooth'); hurtT = Math.max(hurtT, 0.4); }
       else if (m.from === S.you) toast('먹구름을 넘겼습니다', 1800);
       else if (!m.from) { const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast('먹구름 · ' + p.name, 2200); }
       break;
