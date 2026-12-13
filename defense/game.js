@@ -3,6 +3,7 @@
 import * as THREE from './three.module.min.js';
 import * as S from './sim.js';
 import { loadKit } from './kit.js';
+import { saveScore, loadRanks, scoreOf } from './rank.js';
 
 // 3D 모형 묶음(Kenney Tower Defense Kit, CC0). 못 불러오면 도형으로 만든 예비 모형을 써요.
 const KIT_NAMES = ['snow-tile', 'snow-tile-straight', 'snow-tile-corner-square', 'snow-tile-end', 'snow-tile-spawn', 'snow-tile-tree', 'snow-tile-tree-double', 'snow-tile-tree-quad', 'snow-tile-rock', 'snow-tile-crystal', 'snow-tile-hill',
@@ -804,8 +805,38 @@ function showResult(kind) {
   const host = GS.mode === 'solo' || (ROOM && ROOM.players.some(p => p.id === NET.you && p.host));
   $('resAgain').textContent = GS.mode === 'solo' ? '다시 하기' : '대기실로'; $('resAgain').classList.toggle('hidden', !host);
   GS.sel = null; GS.kind = '';
+  // 랭킹: 한 웨이브라도 막았으면 올릴 수 있어요 (인원별 순위)
+  GS.rec = st.cleared >= 1 ? { score: scoreOf(st.cleared, d, st.cleared >= S.CLEAR_WAVE ? st.clearHp : 0), wave: st.cleared, hp: st.cleared >= S.CLEAR_WAVE ? st.clearHp : 0, diff: d, crew: st.crew0, map: st.map } : null;
+  $('resRank').classList.toggle('hidden', !GS.rec); $('rkSave').disabled = false; $('rkMsg').textContent = ''; $('rkMsg').className = 'msg';
+  if (GS.rec) { try { if (!$('rkSchool').value) $('rkSchool').value = localStorage.getItem('lastSchool') || ''; } catch (e) {} if (!$('rkName').value) $('rkName').value = SAVE.name || ''; }
   $('resultModal').classList.remove('hidden');
 }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let rankMe = '';
+$('rkSave').addEventListener('click', async () => {
+  const school = $('rkSchool').value.trim(), name = $('rkName').value.trim(), r = GS.rec, msg = (t, err) => { $('rkMsg').textContent = t; $('rkMsg').className = 'msg' + (err ? ' err' : ''); };
+  if (!r) return;
+  if (!school || !name) { msg('학교 이름과 내 이름을 모두 써 주세요', true); return; }
+  $('rkSave').disabled = true; msg('올리는 중');
+  try {
+    const out = await saveScore(Object.assign({ school, name }, r)); rankMe = out.id;
+    try { localStorage.setItem('lastSchool', school); } catch (e) {}
+    msg(out.kept ? '예전 최고 기록 ' + out.best.toLocaleString() + '점이 그대로 남아요' : out.renew ? '최고 기록을 새로 썼어요 · ' + r.score.toLocaleString() + '점' : '올렸어요 · ' + r.score.toLocaleString() + '점');
+  } catch (e) { console.error(e); $('rkSave').disabled = false; msg('올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요', true); }
+});
+async function showRanks(crew) {
+  for (const b of $('rankTabs').children) b.classList.toggle('on', +b.dataset.c === crew);
+  const list = $('rankList'); list.innerHTML = '<div class="rempty">불러오는 중</div>';
+  try {
+    const rows = await loadRanks(crew);
+    if (!$('rankTabs').querySelector('.on') || +$('rankTabs').querySelector('.on').dataset.c !== crew) return;
+    list.innerHTML = rows.length ? rows.map((d, i) => '<div class="rrow' + (d.id === rankMe ? ' me' : '') + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(d.name || '이름 없음') + '<small>' + esc(d.school || '') + '</small></span><span class="sc">' + (d.score || 0).toLocaleString() + '<small>' + (d.wave || 0) + '웨이브 · ' + ((S.DIFFS[d.diff] || {}).name || '') + '</small></span></div>').join('') : '<div class="rempty">아직 기록이 없어요</div>';
+    const me = list.querySelector('.me'); if (me) me.scrollIntoView({ block: 'center' });
+  } catch (e) { console.error(e); list.innerHTML = '<div class="rempty">랭킹을 불러오지 못했어요</div>'; }
+}
+$('rankBtn').addEventListener('click', () => { $('rankModal').classList.remove('hidden'); showRanks(1); });
+$('rankTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showRanks(+b.dataset.c); });
+$('rankClose').addEventListener('click', () => $('rankModal').classList.add('hidden'));
 $('resEndless').addEventListener('click', () => { act({ t: 'endless' }); });
 $('resLeave').addEventListener('click', leave);
 $('resAgain').addEventListener('click', () => {

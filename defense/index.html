@@ -84,7 +84,7 @@
   .game-btn{height:46px;padding:0 16px;font-size:19px;color:var(--txt);background:#22324f;border:2px solid var(--line);border-bottom-width:2px;border-radius:16px;cursor:pointer;white-space:nowrap;font-family:'Do Hyeon',sans-serif;transition:transform .08s}
   .game-btn:active{transform:translateY(2px) scale(.98)} .game-btn:disabled{opacity:.45;cursor:not-allowed}
   .btn-primary{color:var(--ink);background:var(--acc);border-color:#b98a12} .btn-sun{color:var(--ink);background:#9fd8ff;border-color:#4f8fc0}
-  .wide{width:100%}
+  .wide{width:100%} .field .game-btn.wide{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px}
   .msg:empty{display:none} .msg{font-size:15px;color:#ffb1aa;margin-top:10px;word-break:keep-all}
   #partsTag{margin-bottom:14px;border-color:var(--acc)}
   #lobby .code{font-size:15px;color:#9fb6d6;margin-bottom:8px} #lobby .code b{font-size:32px;color:var(--acc);font-family:Fredoka,sans-serif;font-weight:700;letter-spacing:5px;vertical-align:-3px;margin-left:8px}
@@ -103,6 +103,16 @@
   #resParts{margin:10px 0 2px;border-color:var(--acc);font-size:19px}
   .hrow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);text-align:left;font-size:16px;margin-top:4px}
   .hrow i{width:16px;height:16px;border-radius:5px;flex:none} .hrow img{width:34px;height:34px;margin:-6px -2px -6px -4px;flex:none} .hrow b{font-weight:400;color:var(--acc);min-width:102px;flex:none} .hrow img+b{min-width:64px} .hrow span{color:var(--txt);word-break:keep-all}
+  #resRank{margin-top:12px} #resRank .field input{font-size:16px;padding:8px 10px} #rkMsg{color:#9fd8ff} #rkMsg.err{color:#ffb1aa}
+  #rankTabs{display:flex;gap:6px;margin-bottom:10px}
+  #rankTabs button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:17px;padding:7px 0;border-radius:14px;border:2px solid var(--line);background:#0c1424;color:#9fb6d6;cursor:pointer}
+  #rankTabs button.on{border-color:var(--acc);color:var(--acc);background:#2a3c5e}
+  #rankList{height:min(46vh,330px);overflow-y:auto;text-align:left;touch-action:pan-y}
+  .rrow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin-top:4px;font-size:16px}
+  .rrow.me{background:rgba(255,201,60,.2)} .rrow .no{width:26px;text-align:center;font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);flex:none}
+  .rrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rrow .nm small{display:block;font-size:12px;color:#9fb6d6}
+  .rrow .sc{text-align:right;flex:none;font-family:Fredoka,sans-serif;font-weight:700;color:#fff} .rrow .sc small{display:block;font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:12px;color:#9fb6d6}
+  .rempty{padding:40px 0;text-align:center;color:#9fb6d6;font-size:16px}
   h2.mh{font-weight:400;font-size:28px;margin:0 0 12px;color:var(--acc)}
 
   /* 사용자 그림: 창 틀·단추·아이콘·로고 */
@@ -206,7 +216,7 @@
       <button class="game-btn btn-sun" id="joinBtn">들어가기</button>
     </div>
     <div class="gap"></div>
-    <div class="field"><button class="game-btn wide" id="soloBtn">혼자 하기</button><button class="game-btn wide" id="helpBtn">게임 방법</button></div>
+    <div class="field"><button class="game-btn wide" id="soloBtn">혼자 하기</button><button class="game-btn wide" id="helpBtn">게임 방법</button><button class="game-btn wide" id="rankBtn">랭킹</button></div>
     <div class="msg" id="startMsg"></div>
   </div>
 </div>
@@ -246,12 +256,27 @@
     <button class="game-btn btn-primary wide" id="helpClose">닫기</button>
   </div>
 </div>
+<div id="rankModal" class="modal hidden" style="z-index:72">
+  <div class="card" style="max-width:440px">
+    <h2 class="mh">랭킹</h2>
+    <div id="rankTabs"><button data-c="1" class="on">혼자</button><button data-c="2">2명</button><button data-c="3">3명</button><button data-c="4">4명</button></div>
+    <div id="rankList"></div>
+    <div class="gap"></div>
+    <button class="game-btn btn-primary wide" id="rankClose">닫기</button>
+  </div>
+</div>
 <div id="resultModal" class="modal hidden" style="background:rgba(10,18,32,.35)">
   <div class="card" style="max-width:400px">
     <h2 id="resTitle"></h2>
     <div id="resStars" class="stars"></div>
     <div id="resBody"></div>
     <div class="pill" id="resParts"></div>
+    <div id="resRank" class="hidden">
+      <div class="field"><input id="rkSchool" maxlength="20" placeholder="학교 이름" autocomplete="off"><input id="rkName" maxlength="8" placeholder="내 이름" autocomplete="off"></div>
+      <div class="gap"></div>
+      <button class="game-btn btn-sun wide" id="rkSave">랭킹에 올리기</button>
+      <div class="msg" id="rkMsg"></div>
+    </div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide hidden" id="resEndless">무한 웨이브 도전</button>
     <div class="gap"></div>
@@ -263,6 +288,7 @@
 <script src="../points.js"></script>
 <script src="../audio/bgm.js"></script>
 <script type="module" src="game.js"></script>
+<script src="../rank.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>
