@@ -6,34 +6,64 @@ export const TICK = 0.05;
 export const U = 12;                       // 돈 1 = 12 단위
 const T = s => Math.round(s / TICK);       // 초 → 틱
 
-// ── 포탑 ── lv: 1~3단계. br: 3단계 갈래(a = 기본, b = 다른 길)
+// ── 포탑 ── lv: 1~5단계(4·5단계는 부품 상점에서 연 사람만). br: 3단계 갈래(a = 기본, b = 다른 길, up = 갈래 b 의 4·5단계)
 export const TOWERS = {
   pulse: { name: '펄스탑', mode: 'first', lv: [
       { cost: 90, dmg: 8, per: T(0.9), rng: 6 },
       { cost: 100, dmg: 13, per: T(0.8), rng: 7 },
-      { cost: 185, dmg: 19, per: T(0.75), rng: 8 }],
+      { cost: 185, dmg: 19, per: T(0.75), rng: 8 },
+      { cost: 260, dmg: 26, per: T(0.65), rng: 8.5 },
+      { cost: 400, dmg: 34, per: T(0.55), rng: 9, pierce: true, fx: '장갑 무시' }],
     br: { a: { name: '연사형', d: '빠르게 쏩니다' },
-          b: { name: '철갑형', d: '느리지만 장갑을 뚫습니다', cost: 185, dmg: 27, per: T(1.2), rng: 9, pierce: true } } },
+          b: { name: '철갑형', d: '느리지만 장갑을 뚫습니다', cost: 185, dmg: 27, per: T(1.2), rng: 9, pierce: true,
+            up: [{ cost: 260, dmg: 40, per: T(1.1), rng: 9.5 }, { cost: 400, dmg: 58, per: T(1), rng: 10, splash: 2.6, max: 2, fx: '2기 관통' }] } } },
   arc: { name: '파동탑', mode: 'first', splash: 3.2, max: 4, ground: true, lv: [
       { cost: 150, dmg: 13, per: T(2), rng: 7 },
       { cost: 145, dmg: 21, per: T(1.8), rng: 7.5 },
-      { cost: 220, dmg: 30, per: T(1.65), rng: 8 }],
+      { cost: 220, dmg: 30, per: T(1.65), rng: 8 },
+      { cost: 300, dmg: 44, per: T(1.55), rng: 8.5, max: 5 },
+      { cost: 460, dmg: 60, per: T(1.4), rng: 9, max: 6, ground: false, fx: '고공선도 맞힘' }],
     br: { a: { name: '강타형', d: '4기까지 세게 때립니다' },
-          b: { name: '확산형', d: '약하지만 8기까지 넓게 때립니다', cost: 220, dmg: 20, per: T(1.65), rng: 8, splash: 4.6, max: 8 } } },
+          b: { name: '확산형', d: '약하지만 8기까지 넓게 때립니다', cost: 220, dmg: 20, per: T(1.65), rng: 8, splash: 4.6, max: 8,
+            up: [{ cost: 300, dmg: 29, per: T(1.55), rng: 8.5, splash: 5, max: 10 }, { cost: 460, dmg: 38, per: T(1.4), rng: 9, splash: 5.4, max: 12, ground: false, fx: '고공선도 맞힘' }] } } },
   rail: { name: '관통탑', mode: 'strong', pierce: true, lv: [
       { cost: 210, dmg: 30, per: T(2), rng: 10 },
       { cost: 175, dmg: 48, per: T(1.9), rng: 11 },
-      { cost: 270, dmg: 72, per: T(1.8), rng: 12 }],
+      { cost: 270, dmg: 72, per: T(1.8), rng: 12 },
+      { cost: 360, dmg: 105, per: T(1.7), rng: 13 },
+      { cost: 540, dmg: 150, per: T(1.55), rng: 14, bossMul: 1.5, fx: '모선에게 1.5배' }],
     br: { a: { name: '중포형', d: '한 기를 아주 세게 때립니다' },
-          b: { name: '꿰뚫기형', d: '가까운 적 3기를 함께 뚫습니다', cost: 270, dmg: 46, per: T(1.8), rng: 11, splash: 3, max: 3 } } },
+          b: { name: '꿰뚫기형', d: '가까운 적 3기를 함께 뚫습니다', cost: 270, dmg: 46, per: T(1.8), rng: 11, splash: 3, max: 3,
+            up: [{ cost: 360, dmg: 66, per: T(1.7), rng: 12, splash: 3.3, max: 4 }, { cost: 540, dmg: 92, per: T(1.55), rng: 13, splash: 3.6, max: 5, bossMul: 1.5, fx: '모선에게 1.5배' }] } } },
   ice: { name: '서리탑', mode: 'first', slowDur: T(1.5), lv: [
       { cost: 120, dmg: 2, per: T(1.15), rng: 6, slow: 0.25 },
       { cost: 100, dmg: 3, per: T(1.05), rng: 7, slow: 0.35 },
-      { cost: 160, dmg: 4, per: T(1), rng: 7, slow: 0.45 }],
+      { cost: 160, dmg: 4, per: T(1), rng: 7, slow: 0.45 },
+      { cost: 220, dmg: 6, per: T(0.9), rng: 7.5, slow: 0.52 },
+      { cost: 340, dmg: 8, per: T(0.8), rng: 8, slow: 0.6, hard: true, fx: '모선도 그대로 늦춤' }],
     br: { a: { name: '혹한형', d: '한 기를 크게 늦춥니다' },
-          b: { name: '눈보라형', d: '주변 6기를 함께 늦춥니다', cost: 160, dmg: 4, per: T(1), rng: 7, slow: 0.3, splash: 3.2, max: 6 } } }
+          b: { name: '눈보라형', d: '주변 6기를 함께 늦춥니다', cost: 160, dmg: 4, per: T(1), rng: 7, slow: 0.3, splash: 3.2, max: 6,
+            up: [{ cost: 220, dmg: 6, per: T(0.9), rng: 7.5, slow: 0.36, splash: 3.6, max: 8 }, { cost: 340, dmg: 8, per: T(0.8), rng: 8, slow: 0.42, splash: 4, max: 10, slowDur: T(2.5), fx: '오래 늦춤' }] } } },
+  // 부품 상점에서 여는 포탑 (3단계까지, 갈래 없음)
+  aa: { name: '대공탑', mode: 'first', air: true, lv: [
+      { cost: 110, dmg: 16, per: T(0.5), rng: 9 },
+      { cost: 110, dmg: 24, per: T(0.45), rng: 10 },
+      { cost: 180, dmg: 34, per: T(0.4), rng: 11 }] },
+  bolt: { name: '번개탑', mode: 'first', jump: 3.5, lv: [
+      { cost: 170, dmg: 14, per: T(1.2), rng: 7, chain: [14, 10, 7] },
+      { cost: 130, dmg: 22, per: T(1.1), rng: 7.5, chain: [22, 16, 11, 8] },
+      { cost: 230, dmg: 32, per: T(1), rng: 8, chain: [32, 24, 18, 13, 10] }] },
+  sup: { name: '지원탑', mode: 'first', aura: true, lv: [
+      { cost: 200, rng: 5, spd: 0.88, add: 0.5 },
+      { cost: 160, rng: 6, spd: 0.8, add: 1 },
+      { cost: 260, rng: 7, spd: 0.72, add: 1.5 }] }
 };
-export const TOWER_IDS = ['pulse', 'arc', 'rail', 'ice'];
+export const TOWER_IDS = ['pulse', 'arc', 'rail', 'ice'], NEW_IDS = ['aa', 'bolt', 'sup'], ALL_IDS = TOWER_IDS.concat(NEW_IDS);
+// ── 부품 상점에서 가져오는 것(한 사람마다) ── 글자 10개: 포탑 4종의 최고 단계(3~5) + 새 포탑 3종(0/1) + 연구 3가지(0~3: 시작 돈, 판매 환급, 기지 체력)
+export const LOAD0 = '3333000000', RES_MONEY = 10, RES_SELL = 5, RES_HP = 1;
+export const capOf = (P, k) => { const i = TOWER_IDS.indexOf(k); return i < 0 || !P ? 3 : +P.l[i]; };
+export const owns = (P, k) => { const i = NEW_IDS.indexOf(k); return i < 0 ? TOWER_IDS.includes(k) : P.l[4 + i] === '1'; };
+export const resOf = (P, i) => +P.l[7 + i];
 
 // ── 적 ──
 export const ENEMIES = {
@@ -134,12 +164,12 @@ export function newMatch(opt) {
   const crew = Math.max(1, Math.min(4, opt.crew || 1)), D = DIFFS[opt.diff] || DIFFS.easy, mapId = opt.map || 'ice';
   const st = {
     map: mapId, diff: opt.diff in DIFFS ? opt.diff : 'easy', crew, crew0: crew,
-    tick: 0, phase: 'prep', wave: 0, prep: -1, hp: BASE_HP, nextId: 1, wt: 0,
+    tick: 0, phase: 'prep', wave: 0, prep: -1, hp: BASE_HP, hpMax: BASE_HP, nextId: 1, wt: 0,
     pl: [], pads: {}, en: [], q: [], qi: 0, bonus: 0,
     kills: 0, leaks: 0, cleared: 0, clearHp: 0, endless: false, speedMul: D.spd
   };
   const start = Math.round(D.start * CREW[crew].start) * U;
-  for (let i = 0; i < crew; i++) st.pl.push({ m: start, ready: false, gone: false, n: 0 });
+  for (let i = 0; i < crew; i++) st.pl.push({ m: start, ready: false, gone: false, n: 0, l: LOAD0, ld: 0 });
   return st;
 }
 export const padList = st => MAPS[st.map].pads.slice(0, PAD_COUNT[st.crew0]);
@@ -195,15 +225,28 @@ export const money = (st, p) => Math.floor(st.pl[p].m / U);
 // 포탑의 지금 능력치
 export function statOf(tw) {
   const d = TOWERS[tw.k];
-  if (tw.lv === 3 && tw.br === 'b') return Object.assign({}, d, d.br.b);
+  if (tw.lv >= 3 && tw.br === 'b') return Object.assign({}, d, d.br.b, tw.lv > 3 ? d.br.b.up[tw.lv - 4] : null);
   return Object.assign({}, d, d.lv[tw.lv - 1]);
 }
-export function upCost(tw, br) {
+// 다음 단계 값. cap = 그 포탑 주인이 연 최고 단계(없으면 3). 더 못 올리면 -1
+export function upCost(tw, br, cap) {
   const d = TOWERS[tw.k];
-  if (tw.lv >= 3) return -1;
-  return tw.lv === 2 && br === 'b' ? d.br.b.cost : d.lv[tw.lv].cost;
+  if (tw.lv >= Math.min(d.lv.length, cap || 3)) return -1;
+  if (tw.lv === 2 && br === 'b' && d.br) return d.br.b.cost;
+  if (tw.lv >= 3 && tw.br === 'b') return d.br.b.up[tw.lv - 3].cost;
+  return d.lv[tw.lv].cost;
 }
-export const sellValue = tw => Math.floor(tw.spent * SELL);
+export const sellValue = (tw, res) => res ? Math.floor(tw.spent * (60 + RES_SELL * res) / 100) : Math.floor(tw.spent * SELL);
+// 가까운 지원탑이 주는 도움: { spd: 쏘는 간격에 곱함, add: 사거리에 더함 }. 여러 개면 가장 좋은 것 하나만
+export function buffOf(st, tw) {
+  let spd = 1, add = 0;
+  for (const id in st.pads) {
+    const s = st.pads[id]; if (!s || s === tw || !TOWERS[s.k].aura) continue;
+    const A = TOWERS[s.k].lv[s.lv - 1], dx = s.x - tw.x, dz = s.z - tw.z;
+    if (dx * dx + dz * dz <= A.rng * A.rng + 1e-9) { if (A.spd < spd) spd = A.spd; if (A.add > add) add = A.add; }
+  }
+  return spd < 1 ? { spd, add } : null;
+}
 const active = st => st.pl.reduce((n, p) => n + (p.gone ? 0 : 1), 0);
 function pay(st, amount) {          // 팀이 번 돈을 남아 있는 사람끼리 똑같이
   const n = active(st); if (!n) return;
@@ -218,7 +261,7 @@ export function command(st, c, ev) {
   const map = MAPS[st.map];
   switch (c.t) {
     case 'place': {
-      if (st.pads[c.pad] || !TOWERS[c.k]) return false;
+      if (st.pads[c.pad] || !TOWERS[c.k] || !owns(P, c.k)) return false;
       const ref = st.diff === 'ref' ? map.padsRef.find(p => p[0] === c.pad) : null;
       const xy = st.diff === 'ref' ? (ref ? [ref[1], ref[2]] : null) : cellXY(st.map, c.pad);
       if (!xy) return false;
@@ -232,7 +275,7 @@ export function command(st, c, ev) {
     }
     case 'up': {
       const tw = st.pads[c.pad]; if (!tw || !mine(st, tw, c.p)) return false;
-      const br = tw.lv === 2 ? (c.br === 'b' ? 'b' : 'a') : '', cost = upCost(tw, br);
+      const br = tw.lv === 2 && TOWERS[tw.k].br ? (c.br === 'b' ? 'b' : 'a') : tw.br, cost = upCost(tw, br, capOf(st.pl[tw.o], tw.k));
       if (cost < 0 || P.m < cost * U) return false;
       P.m -= cost * U; tw.lv++; tw.br = br; tw.spent += cost;
       if (ev) ev.push({ e: 'up', pad: c.pad, p: c.p });
@@ -240,7 +283,7 @@ export function command(st, c, ev) {
     }
     case 'sell': {
       const tw = st.pads[c.pad]; if (!tw || !mine(st, tw, c.p)) return false;
-      P.m += sellValue(tw) * U; if (st.pl[tw.o] && !st.pl[tw.o].gone) st.pl[tw.o].n--;
+      P.m += sellValue(tw, resOf(P, 1)) * U; if (st.pl[tw.o] && !st.pl[tw.o].gone) st.pl[tw.o].n--;
       delete st.pads[c.pad];
       if (ev) ev.push({ e: 'sell', pad: c.pad, p: c.p });
       return true;
@@ -254,6 +297,14 @@ export function command(st, c, ev) {
       if (!to || to.gone || c.to === c.p || a <= 0 || P.m < a * U) return false;
       P.m -= a * U; to.m += a * U;
       if (ev) ev.push({ e: 'give', p: c.p, to: c.to, a });
+      return true;
+    }
+    case 'load': {          // 판을 시작하자마자 한 번: 내가 상점에서 연 것
+      const l = String(c.l || '');
+      if (P.ld || st.wave !== 0 || st.phase !== 'prep' || st.diff === 'ref' || !/^[3-5]{4}[01]{3}[0-3]{3}$/.test(l)) return false;
+      P.ld = 1; P.l = l; P.m += resOf(P, 0) * RES_MONEY * U;
+      let h = 0; for (const p of st.pl) h = Math.max(h, resOf(p, 2));
+      st.hpMax = BASE_HP + h * RES_HP; st.hp = st.hpMax;
       return true;
     }
     case 'ready': {
@@ -311,7 +362,7 @@ export function step(st, pi, ev) {
   for (let i = 0; i < st.en.length; i++) {
     const e = st.en[i], E = ENEMIES[e.k];
     let v = E.spd * st.speedMul;
-    if (e.st > 0) { v *= 1 - e.sf * (E.slowMul || 1); e.st--; if (e.st === 0) e.sf = 0; }
+    if (e.st > 0) { v *= 1 - e.sf * (e.sh ? 1 : (E.slowMul || 1)); e.st--; if (e.st === 0) e.sf = 0; }
     e.d += v * TICK;
     if (e.d >= len) {
       st.hp -= E.leak; st.leaks++; e.hp = 0; e.out = 1;
@@ -324,13 +375,14 @@ export function step(st, pi, ev) {
   if (st.en.length) {
     const ids = Object.keys(st.pads).sort();
     for (const id of ids) {
-      const tw = st.pads[id]; if (!tw) continue;
+      const tw = st.pads[id]; if (!tw || TOWERS[tw.k].aura) continue;
       if (tw.cd > 0) { tw.cd--; if (tw.cd > 0) continue; }
-      const S = statOf(tw), r2 = S.rng * S.rng;
+      const S = statOf(tw), buff = buffOf(st, tw), rr = S.rng + (buff ? buff.add : 0), r2 = rr * rr;
       let best = null, bx = 0, bz = 0;
       for (const e of st.en) {
         if (e.hp <= 0) continue;
         if (S.ground && ENEMIES[e.k].fly) continue;
+        if (S.air && !ENEMIES[e.k].fly) continue;
         posAt(pi, e.d, _p);
         const dx = _p[0] - tw.x, dz = _p[1] - tw.z;
         if (dx * dx + dz * dz > r2 + 1e-9) continue;
@@ -339,9 +391,23 @@ export function step(st, pi, ev) {
             : (e.d > best.d || (e.d === best.d && e.id < best.id)))) { best = e; bx = _p[0]; bz = _p[1]; }
       }
       if (!best) continue;
-      tw.cd = S.per; tw.aim = best.id;
+      tw.cd = buff ? Math.max(2, Math.round(S.per * buff.spd)) : S.per; tw.aim = best.id;
       const hits = [best];
-      if (S.splash) {
+      if (S.chain) {          // 번개: 맞은 적에서 가장 가까운 다음 적으로 옮겨 감
+        let cx = bx, cz = bz;
+        for (let i = 1; i < S.chain.length; i++) {
+          let nx = null, nd = 0, px = 0, pz = 0;
+          for (const e of st.en) {
+            if (e.hp <= 0 || hits.includes(e)) continue;
+            posAt(pi, e.d, _p);
+            const dx = _p[0] - cx, dz = _p[1] - cz, dd = dx * dx + dz * dz;
+            if (dd > S.jump * S.jump + 1e-9) continue;
+            if (!nx || dd < nd || (dd === nd && e.id < nx.id)) { nx = e; nd = dd; px = _p[0]; pz = _p[1]; }
+          }
+          if (!nx) break;
+          hits.push(nx); cx = px; cz = pz;
+        }
+      } else if (S.splash) {
         const near = [];
         for (const e of st.en) {
           if (e === best || e.hp <= 0) continue;
@@ -353,11 +419,12 @@ export function step(st, pi, ev) {
         near.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
         for (let i = 0; i < near.length && hits.length < S.max; i++) hits.push(near[i][2]);
       }
-      for (const e of hits) {
-        const E = ENEMIES[e.k];
-        const dmg = S.pierce ? S.dmg : Math.max(SLOW_FLOOR, S.dmg - E.arm);
+      for (let h = 0; h < hits.length; h++) {
+        const e = hits[h], E = ENEMIES[e.k];
+        let base = S.chain ? S.chain[h] : S.dmg; if (S.bossMul && E.boss) base = Math.round(base * S.bossMul);
+        const dmg = S.pierce ? base : Math.max(SLOW_FLOOR, base - E.arm);
         e.hp -= dmg;
-        if (S.slow && S.slow >= e.sf) { e.sf = S.slow; e.st = TOWERS.ice.slowDur; }
+        if (S.slow && S.slow >= e.sf) { e.sf = S.slow; e.st = S.slowDur; e.sh = S.hard ? 1 : 0; }
         if (e.hp <= 0) { st.kills++; pay(st, E.pay * CREW[st.crew].hp); if (ev) ev.push({ e: 'kill', id: e.id, k: e.k, d: e.d }); }
       }
       if (ev) ev.push({ e: 'shot', pad: id, k: tw.k, br: tw.br, lv: tw.lv, ids: hits.map(e => e.id), x: bx, z: bz });

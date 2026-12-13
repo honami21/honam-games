@@ -26,7 +26,7 @@ const AWAY_PLAY = 20000;      // 판 도중 끊기면 이만큼 기다렸다가 
 const AWAY_LOBBY = 8000;      // 대기실에서는 이만큼
 const MAX_LOG = 6000;
 const DIFFS = ['easy', 'normal', 'hard'];
-const CMDS = { place: 1, up: 1, sell: 1, mode: 1, give: 1, ready: 1, endless: 1 };
+const CMDS = { place: 1, up: 1, sell: 1, mode: 1, give: 1, ready: 1, endless: 1, load: 1 };
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const rid = () => Math.random().toString(36).slice(2, 10);
@@ -103,6 +103,7 @@ export class DefenseRoom {
         if (c.br != null) o.br = c.br === 'b' ? 'b' : 'a';
         if (c.m != null) o.m = c.m === 'strong' ? 'strong' : 'first';
         if (c.to != null) o.to = c.to | 0;
+        if (c.l != null) o.l = String(c.l).slice(0, 10);          // 상점에서 연 것(글자 10개)
         if (c.a != null) o.a = Math.max(0, Math.min(9999, c.a | 0));
         this.stamp(o);
         break;

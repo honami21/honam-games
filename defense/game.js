@@ -24,18 +24,25 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PHONE = matchMedia('(pointer:coarse)').matches;
 
 // ── 저장(이 기기) ── 부품, 별, 최고 웨이브
-const SAVE = (() => { let d = null; try { d = JSON.parse(store('defense-save') || 'null'); } catch (e) {} return Object.assign({ parts: 0, stars: {}, best: {}, paid: {}, name: '', snd: 1 }, d || {}); })();
+const SAVE = (() => { let d = null; try { d = JSON.parse(store('defense-save') || 'null'); } catch (e) {} return Object.assign({ parts: 0, stars: {}, best: {}, paid: {}, name: '', snd: 1, shop: null }, d || {}); })();
+if (!SAVE.shop || !Array.isArray(SAVE.shop.cap) || !Array.isArray(SAVE.shop.own) || !Array.isArray(SAVE.shop.res)) SAVE.shop = { cap: [3, 3, 3, 3], own: [0, 0, 0], res: [0, 0, 0] };
+// 상점에서 연 것을 글자 10개로 (sim.js 의 load 명령)
+const loadStr = () => [0, 1, 2, 3].map(i => clamp(SAVE.shop.cap[i] | 0, 3, 5)).join('') + [0, 1, 2].map(i => SAVE.shop.own[i] ? 1 : 0).join('') + [0, 1, 2].map(i => clamp(SAVE.shop.res[i] | 0, 0, 3)).join('');
+const SHOP = { lv4: 60, lv5: 150, tower: { aa: 100, bolt: 150, sup: 200 }, res: [
+  { n: '시작 자금', icon: 'icon-money.png', cost: [30, 60, 100], d: l => '판을 시작할 때 돈 +' + S.RES_MONEY * l },
+  { n: '판매 환급', icon: 'icon-money.png', cost: [30, 60, 100], d: l => '팔 때 ' + (60 + S.RES_SELL * l) + '% 돌려받음' },
+  { n: '기지 보강', icon: 'icon-base.png', cost: [40, 80, 120], d: l => '기지 체력 ' + (S.BASE_HP + S.RES_HP * l) }] };
 const saveNow = () => store('defense-save', JSON.stringify(SAVE));
 const starKey = (map, diff) => map + '|' + diff;
 const openLevel = () => (SAVE.stars[starKey('ice', 'normal')] ? 2 : SAVE.stars[starKey('ice', 'easy')] ? 1 : 0);
 const DIFF_IDS = ['easy', 'normal', 'hard'];
 const PARTS = { easy: 10, normal: 25, hard: 60 }, PARTS_MORE = { easy: 2, normal: 4, hard: 8 }, CREW_BONUS = [0, 1, 1.1, 1.2, 1.3];
 
-const TCOL = { pulse: 0xffc93c, arc: 0xb98cff, rail: 0xff6a5e, ice: 0x6fe3ff };
+const TCOL = { pulse: 0xffc93c, arc: 0xb98cff, rail: 0xff6a5e, ice: 0x6fe3ff, aa: 0x7ddc7a, bolt: 0xfff06a, sup: 0xff9ad5 };
 const ECOL = KIT ? { N: 0xf2654a, S: 0x4fc97a, R: 0x9a6bff, P: 0x8f8fb5, F: 0x4fa8ff, B: 0xffc93c } : { N: 0x8fa9d0, S: 0x5fd1c0, R: 0xffb347, P: 0x6f7c92, F: 0xc79bff, B: 0xe0503f };
 const PCOL = [0x5fb0ff, 0xff8fb1, 0x7ddc7a, 0xffb347];
 const hex = c => '#' + c.toString(16).padStart(6, '0');
-const ROLE = { pulse: '한 기씩 빠르게', arc: '여럿을 한 번에 · 고공선 못 맞힘', rail: '장갑 무시 · 긴 사거리', ice: '적을 느리게' };
+const ROLE = { pulse: '한 기씩 빠르게', arc: '여럿을 한 번에 · 고공선 못 맞힘', rail: '장갑 무시 · 긴 사거리', ice: '적을 느리게', aa: '고공선만 노림 · 빠르고 멀리', bolt: '번개가 옆의 적으로 옮겨 감', sup: '주변 포탑을 더 빠르고 멀리 쏘게 함' };
 
 // =====================================================================
 //  소리 (모두 만들어 내는 소리)
@@ -54,6 +61,8 @@ const SND = {
   arc: () => blip('arc', 240, 90, 0.28, 0.09, 'sine', 0.1),
   rail: () => blip('rail', 1500, 160, 0.22, 0.07, 'sawtooth', 0.1),
   ice: () => blip('ice', 1900, 2600, 0.12, 0.03, 'sine', 0.12),
+  aa: () => blip('aa', 1200, 900, 0.05, 0.03, 'square', 0.08),
+  bolt: () => blip('bolt', 2400, 300, 0.16, 0.05, 'sawtooth', 0.1),
   kill: () => blip('kill', 300, 120, 0.1, 0.05, 'triangle', 0.06),
   leak: () => { blip('leak', 150, 60, 0.45, 0.22, 'sawtooth', 0.2); },
   place: () => blip('place', 420, 640, 0.12, 0.09, 'triangle'),
@@ -246,17 +255,22 @@ const TK = {
   pulse: { hue: 135, parts: ['tower-square-bottom-a', 'tower-square-middle-a', 'tower-square-middle-b', 'tower-square-top-a'], head: 'weapon-turret', headB: 'weapon-cannon', hh: 35, hs: [1.1, 1.25, 1.45] },
   arc:   { hue: 0,   parts: ['tower-square-bottom-b', 'tower-square-middle-c', 'tower-square-middle-a', 'tower-square-top-b'], head: 'tower-round-crystals', headB: 'tower-round-crystals', hh: 0, hs: [0.85, 1.0, 1.15], spin: 1 },
   rail:  { hue: 0,   parts: ['tower-round-bottom-a', 'tower-round-middle-a', 'tower-round-middle-b', 'tower-round-top-a'], head: 'weapon-cannon', headB: 'weapon-ballista', hh: 0, hs: [1.2, 1.4, 1.65] },
-  ice:   { hue: 180, parts: ['tower-round-bottom-a', 'tower-round-middle-c', 'tower-round-middle-a', 'tower-round-top-c'], head: 'snow-detail-crystal', headB: 'snow-detail-crystal-large', hh: 270, hs: [1.5, 1.8, 2.1], spin: 1 }
+  ice:   { hue: 180, parts: ['tower-round-bottom-a', 'tower-round-middle-c', 'tower-round-middle-a', 'tower-round-top-c'], head: 'snow-detail-crystal', headB: 'snow-detail-crystal-large', hh: 270, hs: [1.5, 1.8, 2.1], spin: 1 },
+  aa:    { hue: 250, parts: ['tower-square-bottom-b', 'tower-square-middle-b', 'tower-square-middle-c', 'tower-square-top-a'], head: 'weapon-ballista', headB: 'weapon-ballista', hh: 250, hs: [1.25, 1.45, 1.65] },
+  bolt:  { hue: 60,  parts: ['tower-round-bottom-a', 'tower-round-middle-b', 'tower-round-middle-c', 'tower-round-top-c'], head: 'tower-round-crystals', headB: 'tower-round-crystals', hh: 145, hs: [0.9, 1.05, 1.2], spin: 1 },
+  sup:   { hue: 300, parts: ['tower-square-bottom-a', 'tower-square-middle-c', 'tower-square-middle-b', 'tower-square-top-b'], head: 'tower-square-roof-a', headB: 'tower-square-roof-a', hh: 300, hs: [0.8, 0.9, 1.0], spin: 1 }
 };
+const SPIN = { arc: 1.6, ice: 0.7, bolt: 1.6, sup: 0.5 };
 const TOWER_S = 1.9;
 function mkTowerKit(k, lv, br, ghost) {
   const T = TK[k], op = ghost ? 0.55 : 1, g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); body.add(head);
   body.scale.setScalar(TOWER_S); body.position.y = PAD_Y;
-  const names = [T.parts[0]]; if (lv >= 2) names.push(T.parts[1]); if (lv >= 3) names.push(T.parts[2]); names.push(T.parts[3]);
+  const names = [T.parts[0]]; if (lv >= 2) names.push(T.parts[1]); if (lv >= 3) names.push(T.parts[2]); if (lv >= 4) names.push(T.parts[1]); names.push(T.parts[3]);
   let y = 0;
   names.forEach((n, i) => { const m = KIT.get(n, T.hue, op); m.position.y = y; body.add(m); const h = KIT.box(n).max.y; y += i === names.length - 1 ? h * 0.55 : h; });
-  const b = lv === 3 && br === 'b', hm = KIT.get(b ? T.headB : T.head, T.hh, op, k === 'ice' ? 1.15 : 1), hs = T.hs[lv - 1] * (b && k === 'arc' ? 1.3 : 1);
+  const b = lv >= 3 && br === 'b', hm = KIT.get(b ? T.headB : T.head, T.hh, op, k === 'ice' ? 1.15 : 1), hs = T.hs[Math.min(lv, 3) - 1] * (b && k === 'arc' ? 1.3 : 1) * (lv === 5 ? 1.22 : lv === 4 ? 1.1 : 1);
   head.add(hm); head.position.y = y; head.userData.s = hs; head.scale.setScalar(hs);
+  if (lv === 5 && !ghost) { const r = new THREE.Mesh(G('halo', () => new THREE.TorusGeometry(0.46, 0.05, 6, 24)), new THREE.MeshBasicMaterial({ color: 0xffd95a })); r.rotation.x = Math.PI / 2; r.position.y = y - 0.06; body.add(r); }
   g.userData.head = head; g.userData.my = (PAD_Y) + (y + 0.3 * hs) * TOWER_S; g.userData.len = 0.5 * hs * TOWER_S;
   return g;
 }
@@ -265,8 +279,16 @@ function mkTower(k, lv, br, ghost) {
   const o = ghost ? 0.5 : 1, c = TCOL[k], dark = 0x2c3d5c, steel = 0x8ea3bf;
   const g = new THREE.Group(), head = new THREE.Group(); g.add(head); g.userData.head = head;
   g.add(cyl(0.72, 0.86, 0.5, 8, dark, 0, 0.62, 0, o));
-  const top = lv === 3;
-  if (k === 'pulse') {
+  const top = lv >= 3;
+  if (k === 'aa') {
+    head.position.y = 1.25; head.add(box(0.8, 0.5, 0.8, c, 0, 0, 0, o));
+    for (const x of [-0.22, 0.22]) { const b = box(0.14, 0.14, 1.0 + lv * 0.15, steel, x, 0.35, 0.45, o); b.rotation.x = -0.55; head.add(b); }
+  } else if (k === 'bolt') {
+    head.position.y = 0.9; head.add(cyl(0.2, 0.3, 1.4, 6, steel, 0, 0.7, 0, o), ball(0.3 + lv * 0.06, c, 0, 1.65, 0, o, 1));
+  } else if (k === 'sup') {
+    head.position.y = 0.9; head.add(cyl(0.25, 0.35, 1.0, 6, steel, 0, 0.5, 0, o));
+    for (let i = 0; i < lv; i++) { const t = new THREE.Mesh(G('tor', () => new THREE.TorusGeometry(1, 0.16, 5, 10)), M(c, o)); t.rotation.x = Math.PI / 2; t.scale.setScalar(0.7 - i * 0.12); t.position.y = 1.1 + i * 0.3; head.add(t); }
+  } else if (k === 'pulse') {
     head.position.y = 1.25;
     head.add(box(0.9, 0.62, 1.0, c, 0, 0, 0, o), box(0.5, 0.3, 0.5, steel, 0, 0.42, -0.1, o));
     const long = top && br === 'b';
@@ -364,7 +386,8 @@ const SNAP_EVERY = 40, SNAP_KEEP = 45;
 let events = [];
 
 function startMatch(mode, diff, crew, me, names, id) {
-  GS.st = S.newMatch({ diff, crew }); GS.mode = mode; GS.me = me; GS.names = names; GS.id = id;
+  GS.st = S.newMatch({ diff, crew }); if (mode === 'solo') S.command(GS.st, { t: 'load', p: me, l: loadStr() });
+  GS.mode = mode; GS.me = me; GS.names = names; GS.id = id;
   GS.acc = 0; GS.speed = 1; GS.paused = false; GS.log = []; GS.li = 0; GS.snaps = []; GS.shown = ''; GS.sel = null; GS.kind = ''; GS.prev = new Map();
   GS.banWave = 0; GS.placed = false; nextSig = ''; panelSig = ''; dockSig = '';
   clearObjects();
@@ -372,7 +395,7 @@ function startMatch(mode, diff, crew, me, names, id) {
   $('startScreen').classList.add('hidden'); $('lobby').classList.add('hidden'); $('resultModal').classList.add('hidden');
   $('hud').classList.remove('hidden'); $('dock').classList.remove('hidden'); $('next').classList.remove('hidden'); $('setBtn').classList.remove('hidden');
   $('mates').classList.toggle('hidden', crew < 2);
-  buildDock(); fitCamera();
+  GS.mode = mode; GS.me = me; buildDock(); fitCamera();
   banner('준비', '포탑을 세우세요', 2600);
 }
 function endMatch() {
@@ -431,7 +454,7 @@ function syncTowers() {
       const g = mkTower(tw.k, tw.lv, tw.br); g.position.set(tw.x, 0, tw.z);
       if (st.crew0 > 1) { const r = new THREE.Mesh(G('ring', () => new THREE.TorusGeometry(1.22, 0.09, 5, 20)), new THREE.MeshBasicMaterial({ color: PCOL[tw.o] })); r.rotation.x = Math.PI / 2; r.scale.setScalar(0.82); r.position.y = 0.42; g.add(r); }
       g.scale.setScalar(0.01); g.userData.pop = 0;
-      towerG.add(g); towers[id] = { g, sig, yaw: cam.yaw ? -Math.PI / 2 : 0 };
+      towerG.add(g); towers[id] = { g, sig, k: tw.k, yaw: cam.yaw ? -Math.PI / 2 : 0 };
     }
   }
 }
@@ -498,6 +521,12 @@ function showEvents() {
       if (e.k === 'pulse') { beam(pm.x, my, pm.z, tx, ty, tz, e.br === 'b' ? 0xfff6c9 : 0xffe17a, e.br === 'b' ? 0.14 : 0.08, 0.09); SND.pulse(); }
       else if (e.k === 'rail') { beam(pm.x, my, pm.z, tx, ty, tz, 0xffd9d3, 0.2, 0.26); beam(pm.x, my, pm.z, tx, ty, tz, 0xff5544, 0.34, 0.16); if (e.br === 'b') ringFx(tx, 0.2, tz, 3, 0xff8a7e, 0.3); SND.rail(); }
       else if (e.k === 'arc') { beam(pm.x, my, pm.z, tx, ty, tz, 0xd9c2ff, 0.1, 0.12); ringFx(tx, 0.2, tz, e.br === 'b' ? 4.6 : 3.2, 0xb98cff, 0.38); SND.arc(); }
+      else if (e.k === 'aa') { beam(pm.x, my, pm.z, tx, ty, tz, 0xb8ffb0, 0.09, 0.08); puff(tx, ty, tz, 0xd8ffd0, 0.5); SND.aa(); }
+      else if (e.k === 'bolt') {
+        let px = pm.x, py = my, pz = pm.z;
+        e.ids.forEach((id, i) => { const o = enemies.get(id); if (!o) return; const y = E_MID[o.k]; beam(px, py, pz, o.x, y, o.z, i ? 0xfff27a : 0xffffff, i ? 0.1 : 0.16, 0.16); puff(o.x, y, o.z, 0xfff6a8, 0.6); px = o.x; py = y; pz = o.z; });
+        SND.bolt();
+      }
       else { beam(pm.x, my, pm.z, tx, ty, tz, 0xc9f5ff, 0.09, 0.14); ringFx(tx, 0.2, tz, e.br === 'b' ? 3.2 : 0.9, 0x6fe3ff, 0.4); SND.ice(); }
     } else if (e.e === 'kill') {
       S.posAt(PI, e.d, _v); puff(_v[0], E_MID[e.k], _v[1], e.k === 'B' ? 0xffc93c : 0xffffff, e.k === 'B' ? 5 : e.k === 'P' ? 1.6 : 0.9); bits(_v[0], E_MID[e.k], _v[1], ECOL[e.k], e.k === 'B' ? 26 : e.k === 'P' ? 9 : 5, e.k === 'B' ? 7 : 3.5); SND.kill();
@@ -540,8 +569,10 @@ const stars = n => STAR(n >= 1) + STAR(n >= 2) + STAR(n >= 3);
 
 let dockSig = '', nextSig = '', panelSig = '';
 function buildDock() {
-  let h = '';
-  S.TOWER_IDS.forEach((k, i) => { h += '<button class="tcard" data-k="' + k + '" type="button"><kbd>' + (i + 1) + '</kbd><span class="dot" style="background-image:url(icon-' + k + '.png)"></span><span class="n">' + S.TOWERS[k].name + '</span><span class="c">' + S.TOWERS[k].lv[0].cost + '</span></button>'; });
+  const me = GS.st.pl[GS.me]; GS.dockL = me.l; GS.kinds = S.ALL_IDS.filter(k => S.owns(me, k));
+  let h = '<div id="cards"' + (GS.kinds.length > 4 ? ' class="many"' : '') + '>';
+  GS.kinds.forEach((k, i) => { h += '<button class="tcard" data-k="' + k + '" type="button"><kbd>' + (i + 1) + '</kbd><span class="dot" style="background-image:url(icon-' + k + '.png)"></span><span class="n">' + S.TOWERS[k].name + '</span><span class="c">' + S.TOWERS[k].lv[0].cost + '</span></button>'; });
+  h += '</div>'; document.body.classList.toggle('dock2', GS.kinds.length > 4);
   if (GS.mode === 'solo') h += '<button id="speedBtn" type="button">x1</button>';
   h += '<button id="readyBtn" type="button"></button>';
   $('dock').innerHTML = h;
@@ -563,6 +594,7 @@ function ready() { const st = GS.st; if (st && st.phase === 'prep' && !st.pl[GS.
 
 function updateHud() {
   const st = GS.st, me = st.pl[GS.me], m = S.money(st, GS.me);
+  if (GS.dockL !== me.l) { buildDock(); dockSig = ''; cancelSig = ''; }
   setTxt('hpTxt', String(st.hp)); $('hpTag').classList.toggle('low', st.hp <= 6);
   setTxt('moneyTxt', String(m));
   setTxt('waveTxt', (st.wave || 1) + (st.endless || st.wave > S.CLEAR_WAVE ? '' : ' / ' + S.CLEAR_WAVE));
@@ -597,15 +629,20 @@ function updateHud() {
 }
 $('mates').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.give) act({ t: 'give', to: +b.dataset.give, a: 50 }); });
 
-const statLine = (s) => '공격 <b>' + s.dmg + '</b> · 간격 <b>' + (s.per * S.TICK).toFixed(2).replace(/0$/, '') + '초</b> · 사거리 <b>' + s.rng + '</b>' + (s.slow ? ' · 감속 <b>' + Math.round(s.slow * 100) + '%</b>' : '') + (s.max ? ' · 최대 <b>' + s.max + '기</b>' : '');
+const sec = t => (t * S.TICK).toFixed(2).replace(/0$/, '');
+const pctOf = v => Math.round((1 - v) * 100);
+const statLine = (s) => s.aura ? '주변 포탑 간격 <b>-' + pctOf(s.spd) + '%</b> · 사거리 <b>+' + s.add + '</b> · 범위 <b>' + s.rng + '</b>'
+  : '공격 <b>' + (s.chain ? s.chain.join(' · ') : s.dmg) + '</b> · 간격 <b>' + sec(s.per) + '초</b> · 사거리 <b>' + s.rng + '</b>' + (s.slow ? ' · 감속 <b>' + Math.round(s.slow * 100) + '%</b>' : '') + (s.max ? ' · 최대 <b>' + s.max + '기</b>' : '') + (s.fx ? ' · <em>' + s.fx + '</em>' : '');
 function diffLine(a, b) {
   const out = [];
+  if (b.aura) { out.push('간격 -' + pctOf(a.spd) + ' → <em>-' + pctOf(b.spd) + '%</em>', '사거리 +' + a.add + ' → <em>+' + b.add + '</em>', '범위 ' + a.rng + ' → <em>' + b.rng + '</em>'); return out.join(' · '); }
   if (b.dmg !== a.dmg) out.push('공격 ' + a.dmg + ' → <em>' + b.dmg + '</em>');
+  if (b.chain && b.chain.length !== a.chain.length) out.push('연쇄 ' + a.chain.length + ' → <em>' + b.chain.length + '기</em>');
   if (b.per !== a.per) out.push('간격 ' + (a.per * S.TICK).toFixed(2) + ' → <em>' + (b.per * S.TICK).toFixed(2) + '</em>');
   if (b.rng !== a.rng) out.push('사거리 ' + a.rng + ' → <em>' + b.rng + '</em>');
   if ((b.slow || 0) !== (a.slow || 0)) out.push('감속 ' + Math.round((a.slow || 0) * 100) + ' → <em>' + Math.round(b.slow * 100) + '%</em>');
   if ((b.max || 1) !== (a.max || 1)) out.push('대상 ' + (a.max || 1) + ' → <em>' + b.max + '기</em>');
-  if (b.pierce && !a.pierce) out.push('<em>장갑 무시</em>');
+  if (b.fx && b.fx !== a.fx) out.push('<em>' + b.fx + '</em>'); else if (b.pierce && !a.pierce) out.push('<em>장갑 무시</em>');
   return out.join(' · ');
 }
 // 포탑을 고른 동안: 그 카드 바로 위에 작은 취소 단추 (설명 창이 떠 있으면 숨김)
@@ -625,7 +662,8 @@ function updatePanel() {
   updateCancel(!!tw || !!kind);
   if (!tw && !kind) { if (panelSig) { panelSig = ''; el.classList.add('hidden'); } return; }
   const canPut = !tw && !!GS.kind && !!id && !!S.cellXY(st.map, id);
-  const sig = id + '|' + (tw ? tw.k + tw.lv + tw.br + tw.o + tw.mode : kind + canPut + GS.kind + innerWidth) + '|' + m + '|' + me.n + '|' + me.gone;
+  const buff = tw && !S.TOWERS[tw.k].aura ? S.buffOf(st, tw) : null;
+  const sig = id + '|' + (tw ? tw.k + tw.lv + tw.br + tw.o + tw.mode + (buff ? buff.spd : '') + st.pl[tw.o].l : kind + canPut + GS.kind + innerWidth) + '|' + m + '|' + me.n + '|' + me.gone;
   if (sig === panelSig) return; panelSig = sig;
   let h = '';
   if (!tw) {
@@ -635,12 +673,17 @@ function updatePanel() {
       '<button class="pbtn" data-act="cancel">취소' + (PHONE ? '' : '<small>마우스 오른쪽 단추 · Esc</small>') + '</button></div>' : '');
   } else {
     const d = S.TOWERS[tw.k], s = S.statOf(tw), mine = tw.o === GS.me || st.pl[tw.o].gone;
-    h = '<h3>' + d.name + ' ' + tw.lv + '단계' + (tw.br ? ' · ' + d.br[tw.br].name : '') + '</h3>' + (st.crew0 > 1 ? '<div class="own">' + (tw.o === GS.me ? '내 포탑' : GS.names[tw.o] + '의 포탑') + '</div>' : '<div class="own">' + ROLE[tw.k] + '</div>') + '<div class="st">' + statLine(s) + '</div>';
+    const who = st.crew0 > 1 ? (tw.o === GS.me ? '내 포탑' : GS.names[tw.o] + '의 포탑') : ROLE[tw.k];
+    h = '<h3>' + d.name + ' ' + tw.lv + '단계' + (tw.br ? ' · ' + d.br[tw.br].name : '') + '</h3><div class="own">' + who + (buff ? ' · 지원 받는 중' : '') + '</div><div class="st">' + statLine(s) + '</div>';
     if (mine && !me.gone) {
       h += '<div class="acts">';
-      if (tw.lv === 1) { const n = Object.assign({}, d, d.lv[1]); h += '<button class="pbtn main" data-act="up" ' + (m < n.cost ? 'disabled' : '') + '>강화<b>' + n.cost + '</b><small>' + diffLine(s, n) + '</small></button>'; }
-      else if (tw.lv === 2) for (const br of ['a', 'b']) { const n = br === 'a' ? Object.assign({}, d, d.lv[2]) : Object.assign({}, d, d.br.b); h += '<button class="pbtn main" data-act="up" data-br="' + br + '" ' + (m < n.cost ? 'disabled' : '') + '>' + d.br[br].name + '<b>' + n.cost + '</b><small>' + d.br[br].d + '</small></button>'; }
-      h += '<div class="pbtn row2"><button class="pbtn" data-act="mode">' + (tw.mode === 'strong' ? '체력 많은 적' : '맨 앞 적') + '<small>노리는 적</small></button><button class="pbtn" data-act="sell">판매<b>+' + S.sellValue(tw) + '</b></button></div></div>';
+      if (tw.lv === 2 && d.br) for (const br of ['a', 'b']) { const n = br === 'a' ? Object.assign({}, d, d.lv[2]) : Object.assign({}, d, d.br.b); h += '<button class="pbtn main" data-act="up" data-br="' + br + '" ' + (m < n.cost ? 'disabled' : '') + '>' + d.br[br].name + '<b>' + n.cost + '</b><small>' + d.br[br].d + '</small></button>'; }
+      else if (tw.lv < d.lv.length) {
+        const cost = S.upCost(tw, tw.br, S.capOf(st.pl[tw.o], tw.k));
+        if (cost >= 0) h += '<button class="pbtn main" data-act="up" ' + (m < cost ? 'disabled' : '') + '>강화<b>' + cost + '</b><small>' + diffLine(s, S.statOf({ k: tw.k, lv: tw.lv + 1, br: tw.br })) + '</small></button>';
+        else h += '<button class="pbtn" disabled>' + (tw.lv + 1) + '단계<small>상점에서 열 수 있어요</small></button>';
+      }
+      h += '<div class="pbtn row2">' + (d.aura ? '' : '<button class="pbtn" data-act="mode">' + (tw.mode === 'strong' ? '체력 많은 적' : '맨 앞 적') + '<small>노리는 적</small></button>') + '<button class="pbtn" data-act="sell">판매<b>+' + S.sellValue(tw, S.resOf(me, 1)) + '</b></button></div></div>';
     }
   }
   el.innerHTML = h; el.classList.remove('hidden');
@@ -686,7 +729,7 @@ function updateMarks(time) {
   const selTw = st && GS.sel ? st.pads[GS.sel] : null, hovTw = st && !PHONE && GS.hover ? st.pads[GS.hover] : null;
   selRing.visible = !!selTw; if (selTw) selRing.position.set(selTw.x, 0.5, selTw.z);
   cellMark.visible = false;
-  if (selTw || (hovTw && !GS.kind)) { const tw = selTw || hovTw; r = S.statOf(tw).rng; col = TCOL[tw.k]; at = tw; }
+  if (selTw || (hovTw && !GS.kind)) { const tw = selTw || hovTw, bf = S.TOWERS[tw.k].aura ? null : S.buffOf(st, tw); r = S.statOf(tw).rng + (bf ? bf.add : 0); col = TCOL[tw.k]; at = tw; }
   else if (st && GS.kind) {
     const id = PHONE ? GS.sel : (GS.hover || GS.sel), xy = id ? S.cellXY(st.map, id) : null, raw = id ? id.split(',').map(Number) : null;
     if (raw && raw.length === 2 && !st.pads[id]) {
@@ -758,7 +801,7 @@ addEventListener('contextmenu', e => { if (!GS.st || e.target.closest('input')) 
 addEventListener('keydown', e => {
   if (!GS.st || e.repeat) return;
   if (document.querySelector('.modal:not(.hidden)')) { if (e.key === 'Escape' && !$('setModal').classList.contains('hidden')) closeSet(); return; }
-  if (e.key >= '1' && e.key <= '4') pickKind(S.TOWER_IDS[+e.key - 1]);
+  if (e.key >= '1' && e.key <= '7') { if (GS.kinds[+e.key - 1]) pickKind(GS.kinds[+e.key - 1]); }
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (GS.kind && GS.sel && !GS.st.pads[GS.sel]) place(GS.sel); else ready(); }
   else if (e.key === 'Escape') { if (GS.sel || GS.kind) { GS.sel = null; GS.kind = ''; } else openSet(); }
 });
@@ -783,7 +826,7 @@ function showResult(kind) {
       parts = Math.round((PARTS[d] + (had ? 0 : PARTS[d]) + (st3 === 3 && had < 3 ? PARTS[d] / 2 : 0)) * mult);
       SAVE.paid[GS.id + 'c'] = 1; SAVE.stars[key] = Math.max(had, st3);
     }
-    body = '남은 기지 체력 <b>' + st.clearHp + '</b> / ' + S.BASE_HP + (had ? '' : '<br>첫 클리어 보상 2배');
+    body = '남은 기지 체력 <b>' + st.clearHp + '</b> / ' + st.hpMax + (had ? '' : '<br>첫 클리어 보상 2배');
     SND.win();
   } else {
     if (!SAVE.paid[GS.id + 'e']) {
@@ -806,7 +849,7 @@ function showResult(kind) {
   $('resAgain').textContent = GS.mode === 'solo' ? '다시 하기' : '대기실로'; $('resAgain').classList.toggle('hidden', !host);
   GS.sel = null; GS.kind = '';
   // 랭킹: 한 웨이브라도 막았으면 올릴 수 있어요 (인원별 순위)
-  GS.rec = st.cleared >= 1 ? { score: scoreOf(st.cleared, d, st.cleared >= S.CLEAR_WAVE ? st.clearHp : 0), wave: st.cleared, hp: st.cleared >= S.CLEAR_WAVE ? st.clearHp : 0, diff: d, crew: st.crew0, map: st.map } : null;
+  GS.rec = st.cleared >= 1 ? { score: scoreOf(st.cleared, d, st.cleared >= S.CLEAR_WAVE ? st.clearHp : 0), wave: st.cleared, hp: st.cleared >= S.CLEAR_WAVE ? Math.min(S.BASE_HP, st.clearHp) : 0, diff: d, crew: st.crew0, map: st.map } : null;
   $('resRank').classList.toggle('hidden', !GS.rec); $('rkSave').disabled = false; $('rkMsg').textContent = ''; $('rkMsg').className = 'msg';
   if (GS.rec) { try { if (!$('rkSchool').value) $('rkSchool').value = localStorage.getItem('lastSchool') || ''; } catch (e) {} if (!$('rkName').value) $('rkName').value = SAVE.name || ''; }
   $('resultModal').classList.remove('hidden');
@@ -843,6 +886,35 @@ $('resAgain').addEventListener('click', () => {
   if (GS.mode === 'solo') { const d = GS.st.diff; if (!payPoint()) { leave(); return; } startMatch('solo', d, 1, 0, ['나'], 's' + Date.now()); }
   else if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'lobby' }));
 });
+
+// 부품 상점: 포탑 4·5단계 열기, 새 포탑, 연구. 값이 싼 것부터 보여 줘요
+let shopTab = 'up', shopAsk = '';
+function shopItems(tab) {
+  const sh = SAVE.shop, out = [];
+  if (tab === 'up') S.TOWER_IDS.forEach((k, i) => {
+    const d = S.TOWERS[k], fa = d.lv[4].fx, fb = d.br.b.up[1].fx;
+    out.push({ id: 'c4' + i, icon: 'icon-' + k + '.png', n: d.name + ' 4단계', d: '3단계보다 더 세고 빠르게', cost: SHOP.lv4, have: sh.cap[i] >= 4, buy: () => { sh.cap[i] = 4; } });
+    out.push({ id: 'c5' + i, icon: 'icon-' + k + '.png', n: d.name + ' 5단계', d: fa === fb ? fa : d.br.a.name + ' ' + fa + ' · ' + d.br.b.name + ' ' + fb, cost: SHOP.lv5, have: sh.cap[i] >= 5, lock: sh.cap[i] < 4 ? '4단계 먼저' : '', buy: () => { sh.cap[i] = 5; } });
+  });
+  else if (tab === 'new') S.NEW_IDS.forEach((k, i) => out.push({ id: 'n' + i, icon: 'icon-' + k + '.png', n: S.TOWERS[k].name, d: ROLE[k], cost: SHOP.tower[k], have: !!sh.own[i], buy: () => { sh.own[i] = 1; } }));
+  else SHOP.res.forEach((r, i) => { const l = sh.res[i] | 0, max = l >= 3; out.push({ id: 'r' + i, icon: r.icon, n: r.n + ' <em>' + l + ' / 3</em>', d: r.d(max ? 3 : l + 1), cost: r.cost[Math.min(l, 2)], have: max, buy: () => { sh.res[i] = l + 1; } }); });
+  return out.map((o, i) => [o, i]).sort((a, b) => a[0].cost - b[0].cost || a[1] - b[1]).map(a => a[0]);
+}
+function drawShop() {
+  for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.t === shopTab);
+  $('shopParts').innerHTML = '<i class="pi"></i>부품<b>' + SAVE.parts + '</b>';
+  $('shopList').innerHTML = shopItems(shopTab).map(o => '<div class="srow"><img src="' + o.icon + '" alt=""><span class="nm">' + o.n + '<small>' + o.d + '</small></span>' +
+    (o.have ? '<span class="have">' + (shopTab === 'res' ? '끝' : '열림') + '</span>' : '<button type="button" class="pbtn main" data-buy="' + o.id + '" ' + (o.lock || SAVE.parts < o.cost ? 'disabled' : '') + '>' + (shopAsk === o.id ? '한 번 더' : o.lock ? o.lock : '<i class="pi"></i>' + o.cost) + '</button>') + '</div>').join('');
+}
+$('shopBtn').addEventListener('click', () => { shopAsk = ''; drawShop(); $('shopModal').classList.remove('hidden'); });
+$('shopTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { shopTab = b.dataset.t; shopAsk = ''; drawShop(); } });
+$('shopList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-buy]'); if (!b || b.disabled) return;
+  const o = shopItems(shopTab).find(x => x.id === b.dataset.buy); if (!o || o.have || o.lock || SAVE.parts < o.cost) return;
+  if (shopAsk !== o.id) { shopAsk = o.id; drawShop(); return; }          // 한 번 더 눌러야 삼
+  SAVE.parts -= o.cost; o.buy(); saveNow(); shopAsk = ''; audioInit(); SND.up(); drawShop(); menuInfo();
+});
+$('shopClose').addEventListener('click', () => $('shopModal').classList.add('hidden'));
 
 // 설정
 function openSet() { if (!GS.st) return; $('setModal').classList.remove('hidden'); if (GS.mode === 'solo') GS.paused = true; }
@@ -940,6 +1012,7 @@ function onMsg(m) {
       startMatch('net', m.diff, m.order.length, me, names, id);
       GS.t0 = m.t0; GS.log = m.log.slice(); if (GS.rtt > 900) GS.off = m.now - Date.now();
       const t = netTick(); if (t > 0) advance(t, null);
+      if (!m.log.some(e => e[1].t === 'load' && e[1].p === me)) ws.send(JSON.stringify({ t: 'cmd', c: { t: 'load', l: loadStr() } }));
       break;
     }
     case 'cmd':
@@ -975,9 +1048,9 @@ function frame(now) {
   }
   updateMarks(time);
   for (const id in towers) {
-    const t = towers[id], g = t.g, h = g.userData.head, k = t.sig[0];
+    const t = towers[id], g = t.g, h = g.userData.head;
     if (g.userData.pop < 1) { g.userData.pop = Math.min(1, g.userData.pop + dt * 6); const s = g.userData.pop; g.scale.setScalar(s * (2 - s) * (KIT ? 1 : 1.2)); }
-    if (k === 'a' || k === 'i') h.rotation.y += dt * (k === 'a' ? 1.6 : 0.7);
+    if (SPIN[t.k]) h.rotation.y += dt * SPIN[t.k];
     else { let d = (t.yaw || 0) - h.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; h.rotation.y += d * Math.min(1, dt * 18); }
     if (t.kick > 0) { t.kick = Math.max(0, t.kick - dt * 7); h.scale.setScalar((h.userData.s || 1) * (1 + t.kick * 0.14)); }
   }
@@ -990,4 +1063,4 @@ function frame(now) {
 }
 menuInfo();
 requestAnimationFrame(frame);
-if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, saveNow, loadStr, menuInfo, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };

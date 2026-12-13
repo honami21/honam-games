@@ -9,7 +9,10 @@ const cover = {};
 // 봇이 고르는 칸: 대충·생각 봇은 길을 조금이라도 덮는 좋은 칸 60곳, 미리보기 봇은 가장 좋은 칸들
 const WIDE = S.bestCells('ice', 60, 6), TOP = [...new Set([...S.bestCells('ice', 12, 6), ...S.bestCells('ice', 6, 10)].map(c => c[0]))];
 for (const [id, x, z] of WIDE.concat(TOP.map(id => [id, ...S.cellXY('ice', id)]))) { cover[id] = {}; for (const r of [6, 7, 10]) { let c = 0; const p = [0, 0, 0]; for (let d = 0; d < pi.len; d += 0.25) { S.posAt(pi, d, p); if ((p[0] - x) ** 2 + (p[1] - z) ** 2 <= r * r) c += 0.25; } cover[id][r] = c; } }
-const RNG_OF = { pulse: 6, arc: 7, rail: 10, ice: 6 };
+const RNG_OF = { pulse: 6, arc: 7, rail: 10, ice: 6, aa: 10, bolt: 7, sup: 6 };
+// 상점에서 연 것을 넣어 보기: LOAD=5555111333 node tools/defense/tune.mjs ...
+const LOAD = process.env.LOAD || '';
+const start = (diff, crew) => { const st = S.newMatch({ diff, crew }); if (LOAD) for (let p = 0; p < crew; p++) S.command(st, { t: 'load', p, l: LOAD }); return st; };
 
 const clone = st => JSON.parse(JSON.stringify(st));
 // 다음 웨이브를 미리 돌려 보고 잃는 체력을 돌려줌 (모두 준비한 것으로)
@@ -25,14 +28,14 @@ function actions(st, p, crew, extra) {
   const acts = [], m = S.money(st, p) + (extra || 0);
   for (const id of new Set([...TOP, ...Object.keys(st.pads)])) {
     const tw = st.pads[id];
-    if (!tw) { if (st.pl[p].n < S.TOWER_CAP[crew]) for (const t of S.TOWER_IDS) if (S.TOWERS[t].lv[0].cost <= m) acts.push({ t: 'place', p, pad: id, k: t, c: S.TOWERS[t].lv[0].cost }); }
-    else if (tw.o === p && tw.lv < 3) for (const br of tw.lv === 2 ? ['a', 'b'] : ['a']) if (S.upCost(tw, br) <= m) acts.push({ t: 'up', p, pad: id, br, c: S.upCost(tw, br) });
+    if (!tw) { if (st.pl[p].n < S.TOWER_CAP[crew]) for (const t of S.ALL_IDS) if (S.owns(st.pl[p], t) && S.TOWERS[t].lv[0].cost <= m) acts.push({ t: 'place', p, pad: id, k: t, c: S.TOWERS[t].lv[0].cost }); }
+    else if (tw.o === p) for (const br of tw.lv === 2 && S.TOWERS[tw.k].br ? ['a', 'b'] : ['a']) { const c = S.upCost(tw, br, S.capOf(st.pl[p], tw.k)); if (c >= 0 && c <= m) acts.push({ t: 'up', p, pad: id, br, c }); }
   }
   return acts;
 }
 // 잘하는 사람 흉내: 다음 웨이브를 미리 돌려 보고 새는 만큼만 사고, 남는 돈은 모아서 보스(또는 몇 웨이브 뒤)에 가장 효과 큰 것을 삼
 function playAhead(diff, crew, endless, log) {
-  const st = S.newMatch({ diff, crew }); let guard = 0;
+  const st = start(diff, crew); let guard = 0;
   const improve = (asWave, extra) => {
     for (let k = 0; k < 30; k++) {
       const loss = trial(st, asWave); if (loss === 0) return true;
@@ -57,7 +60,7 @@ function playAhead(diff, crew, endless, log) {
   return st;
 }
 function play(diff, crew, kind, seed, endless) {
-  const R = rng(seed), st = S.newMatch({ diff, crew });
+  const R = rng(seed), st = start(diff, crew);
   const pick = (arr, w) => { let s = 0; for (const a of arr) s += w(a); let r = R() * s; for (const a of arr) { r -= w(a); if (r <= 0) return a; } return arr[arr.length - 1]; };
   let guard = 0;
   while (st.phase !== 'lost' && guard++ < 400) {
@@ -71,8 +74,8 @@ function play(diff, crew, kind, seed, endless) {
         const all = Object.values(st.pads).filter(Boolean);
         for (const id of new Set([...WIDE.map(c => c[0]), ...Object.keys(st.pads)])) {
           const tw = st.pads[id];
-          if (!tw) { if (st.pl[p].n < S.TOWER_CAP[crew]) for (const t of S.TOWER_IDS) if (S.TOWERS[t].lv[0].cost <= m) acts.push({ t: 'place', p, pad: id, k: t }); }
-          else if (tw.o === p && tw.lv < 3) for (const br of tw.lv === 2 ? ['a', 'b'] : ['a']) if (S.upCost(tw, br) <= m) acts.push({ t: 'up', p, pad: id, br });
+          if (!tw) { if (st.pl[p].n < S.TOWER_CAP[crew]) for (const t of S.ALL_IDS) if (S.owns(st.pl[p], t) && S.TOWERS[t].lv[0].cost <= m) acts.push({ t: 'place', p, pad: id, k: t }); }
+          else if (tw.o === p) for (const br of tw.lv === 2 && S.TOWERS[tw.k].br ? ['a', 'b'] : ['a']) { const c = S.upCost(tw, br, S.capOf(st.pl[p], tw.k)); if (c >= 0 && c <= m) acts.push({ t: 'up', p, pad: id, br }); }
         }
         if (!acts.length) break;
         let a;
@@ -105,8 +108,8 @@ for (const diff of ['easy', 'normal', 'hard']) { if (only && only !== 'all' && o
   for (let i = 0; i < N; i++) { r.push(play(diff, crew, 'random', i + 1)); s.push(play(diff, crew, 'smart', i + 1)); }
   const win = x => x.phase === 'clear';
   const a = playAhead(diff, crew), e = process.env.ENDLESS ? playAhead(diff, crew, true) : null;
-  console.log(diff.padEnd(7), crew, '   |      ', pct(r, win), pct(r, x => win(x) && x.hp >= 18), avg(r, x => x.cleared).padStart(5),
-    '       |      ', pct(s, win), pct(s, x => win(x) && x.hp >= 18), avg(s, x => x.cleared).padStart(5),
+  console.log(diff.padEnd(7), crew, '   |      ', pct(r, win), pct(r, x => win(x) && x.clearHp >= 18), avg(r, x => x.cleared).padStart(5),
+    '       |      ', pct(s, win), pct(s, x => win(x) && x.clearHp >= 18), avg(s, x => x.cleared).padStart(5),
     '      |   ', a.phase, 'w' + a.cleared, 'hp' + a.hp, e ? '무한 w' + e.cleared : '');
 } }
 if (process.env.LOG) { const a = playAhead(process.env.LOG, +process.env.CREW || 1, false, true); console.log(a.phase, a.cleared, a.hp, JSON.stringify(a.pads), a.pl.map(p => p.m / 12)); }
