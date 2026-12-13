@@ -92,6 +92,9 @@
   #chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:0 0 12px}
   .chip{font-size:16px;padding:3px 12px;border-radius:20px;background:#22324f;border:2px solid var(--line);color:var(--txt);line-height:1.4;display:inline-flex;align-items:center;gap:6px}
   .chip i{width:11px;height:11px;border-radius:50%} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45}
+  #maps{display:flex;gap:6px;margin-bottom:8px}
+  #maps button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:18px;padding:8px 0;border-radius:14px;border:2px solid var(--line);background:#0c1424;color:#9fb6d6;cursor:pointer;line-height:1.2}
+  #maps button.on{border-color:var(--cyan);color:var(--cyan);background:#2a3c5e} #maps button:disabled{opacity:.4;cursor:not-allowed}
   #diffs{display:flex;gap:6px;margin-bottom:12px}
   #diffs button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:18px;padding:9px 0 7px;border-radius:14px;border:2px solid var(--line);background:#0c1424;color:#9fb6d6;cursor:pointer;line-height:1.2}
   #diffs button.on{border-color:var(--acc);color:var(--acc);background:#2a3c5e} #diffs button:disabled{opacity:.4;cursor:not-allowed}
@@ -237,6 +240,7 @@
   <div class="card">
     <div class="code" id="codeRow">방 코드<b id="codeTxt"></b></div>
     <div id="chips"></div>
+    <div id="maps"></div>
     <div id="diffs"></div>
     <div class="field"><button class="game-btn wide" id="leaveBtn">나가기</button><button class="game-btn btn-primary wide" id="startBtn">시작</button></div>
     <div class="hint" id="lobbyHint"></div>

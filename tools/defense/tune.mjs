@@ -2,17 +2,18 @@
 // 쓰는 법: node tools/defense/tune.mjs [판 수]
 import * as S from '../../defense/sim.js';
 const N = +process.argv[2] || 300;
-const pi = S.pathInfo(S.MAPS.ice.path);
+const MAP = process.env.MAP || 'ice';
+const pi = S.pathInfo(S.MAPS[MAP].path);
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // 받침대마다 사거리 안에 들어오는 길 길이
 const cover = {};
 // 봇이 고르는 칸: 대충·생각 봇은 길을 조금이라도 덮는 좋은 칸 60곳, 미리보기 봇은 가장 좋은 칸들
-const WIDE = S.bestCells('ice', 60, 6), TOP = [...new Set([...S.bestCells('ice', 12, 6), ...S.bestCells('ice', 6, 10)].map(c => c[0]))];
-for (const [id, x, z] of WIDE.concat(TOP.map(id => [id, ...S.cellXY('ice', id)]))) { cover[id] = {}; for (const r of [6, 7, 10]) { let c = 0; const p = [0, 0, 0]; for (let d = 0; d < pi.len; d += 0.25) { S.posAt(pi, d, p); if ((p[0] - x) ** 2 + (p[1] - z) ** 2 <= r * r) c += 0.25; } cover[id][r] = c; } }
+const WIDE = S.bestCells(MAP, 60, 6), TOP = [...new Set([...S.bestCells(MAP, 12, 6), ...S.bestCells(MAP, 6, 10)].map(c => c[0]))];
+for (const [id, x, z] of WIDE.concat(TOP.map(id => [id, ...S.cellXY(MAP, id)]))) { cover[id] = {}; for (const r of [6, 7, 10]) { let c = 0; const p = [0, 0, 0]; for (let d = 0; d < pi.len; d += 0.25) { S.posAt(pi, d, p); if ((p[0] - x) ** 2 + (p[1] - z) ** 2 <= r * r) c += 0.25; } cover[id][r] = c; } }
 const RNG_OF = { pulse: 6, arc: 7, rail: 10, ice: 6, aa: 10, bolt: 7, sup: 6 };
 // 상점에서 연 것을 넣어 보기: LOAD=5555111333 node tools/defense/tune.mjs ...
 const LOAD = process.env.LOAD || '';
-const start = (diff, crew) => { const st = S.newMatch({ diff, crew }); if (LOAD) for (let p = 0; p < crew; p++) S.command(st, { t: 'load', p, l: LOAD }); return st; };
+const start = (diff, crew) => { const st = S.newMatch({ diff, crew, map: MAP }); if (LOAD) for (let p = 0; p < crew; p++) S.command(st, { t: 'load', p, l: LOAD }); return st; };
 
 const clone = st => JSON.parse(JSON.stringify(st));
 // 다음 웨이브를 미리 돌려 보고 잃는 체력을 돌려줌 (모두 준비한 것으로)
@@ -66,7 +67,7 @@ function play(diff, crew, kind, seed, endless) {
   while (st.phase !== 'lost' && guard++ < 400) {
     if (st.phase === 'clear') { if (!endless) break; S.command(st, { t: 'endless', p: 0 }); }
     // 준비 시간: 사람마다 살 것을 고름
-    const next = S.waveOf(st, st.wave + 1), hasP = next.g.some(g => g[0] === 'P' || g[0] === 'B'), hasF = S.DIFFS[diff].fly && next.x;
+    const next = S.waveOf(st, st.wave + 1), hasP = next.g.some(g => g[0] === 'P' || S.ENEMIES[g[0]].boss), hasF = S.DIFFS[diff].fly && next.x;
     for (let p = 0; p < crew; p++) {
       for (let k = 0; k < 12; k++) {
         if (R() < (kind === 'random' ? 0.3 : 0.08)) break;

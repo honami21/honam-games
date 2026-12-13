@@ -72,8 +72,12 @@ export const ENEMIES = {
   R: { name: '쾌속선', hp: 20, spd: 4.6, arm: 0, pay: 4, leak: 1 },
   P: { name: '장갑선', hp: 105, spd: 2.15, arm: 5, pay: 9, leak: 3 },
   F: { name: '고공선', hp: 34, spd: 3.3, arm: 0, pay: 5, leak: 2, fly: true },   // 파동탑이 못 맞혀요
-  B: { name: '모선', hp: 1550, spd: 1.65, arm: 4, pay: 0, leak: 20, slowMul: 0.5, boss: true }
+  B: { name: '모선', hp: 1550, spd: 1.65, arm: 4, pay: 0, leak: 20, slowMul: 0.5, boss: true },
+  // 2번 맵부터
+  D: { name: '분열선', hp: 64, spd: 2.4, arm: 0, pay: 5, leak: 2, split: ['S', 2] },                 // 터지면 소형선 둘로 갈라져요
+  Q: { name: '여왕선', hp: 1900, spd: 1.5, arm: 5, pay: 0, leak: 20, slowMul: 0.5, boss: true, spawn: ['S', 2, T(4)] }   // 가는 동안 소형선을 계속 내보내요
 };
+export const ENEMY_IDS = ['N', 'S', 'R', 'D', 'P', 'F', 'B', 'Q'];
 
 // ── 맵 ── pads: 인원수에 따라 앞에서부터 8 / 10 / 12 / 14곳을 써요
 export const MAPS = {
@@ -98,8 +102,28 @@ export const MAPS = {
       { bonus: 66, g: [['P', 9, 1.1], ['R', 18, 0.55]], x: [['F', 10, 0.7]] },
       { bonus: 0, g: [['B', 1, 1], ['S', 24, 0.27], ['P', 6, 1.1]], x: [['F', 8, 0.8]] }
     ]
+  },
+  // 2번 맵: 길이 한 번 엇갈려요(20,12). 분열선과 여왕선이 나와요
+  grass: {
+    name: '초원 기지', reward: 1.5, hp: 1.25, boss: 1.4,          // 이 맵의 적은 체력이 더 많아요
+    path: [[0, 20], [20, 20], [20, 4], [8, 4], [8, 12], [28, 12], [28, 0], [32, 0]],
+    waves: [
+      { bonus: 44, g: [['N', 8, 1.5]] },
+      { bonus: 48, g: [['N', 6, 1.2], ['S', 10, 0.5]] },
+      { bonus: 50, g: [['R', 8, 0.9], ['N', 6, 1]] },
+      { bonus: 52, g: [['D', 3, 2.2], ['S', 12, 0.4]] },
+      { bonus: 54, g: [['R', 12, 0.7], ['D', 3, 1.8]], x: [['F', 5, 1.1]] },
+      { bonus: 56, g: [['P', 4, 2], ['N', 12, 0.7]] },
+      { bonus: 58, g: [['D', 6, 1.4], ['R', 12, 0.6]], x: [['F', 7, 0.9]] },
+      { bonus: 60, g: [['P', 6, 1.5], ['S', 28, 0.28]] },
+      { bonus: 62, g: [['D', 8, 1.1], ['P', 5, 1.4]], x: [['F', 9, 0.8]] },
+      { bonus: 64, g: [['S', 40, 0.22], ['P', 8, 1.2]] },
+      { bonus: 66, g: [['P', 10, 1], ['D', 8, 1], ['R', 14, 0.5]], x: [['F', 11, 0.7]] },
+      { bonus: 0, g: [['Q', 1, 1], ['D', 6, 1.2], ['P', 7, 1]], x: [['F', 9, 0.8]] }
+    ]
   }
 };
+export const MAP_IDS = ['ice', 'grass'];
 export const PAD_COUNT = [0, 8, 10, 12, 14];
 export const TOWER_CAP = [0, 8, 5, 4, 4];      // 한 사람이 세울 수 있는 포탑 수
 
@@ -143,13 +167,13 @@ export function waveOf(st, n) {
 }
 // 이번 웨이브의 생성 순서표: [틱, 종류, 체력]
 export function schedule(st, n) {
-  const w = waveOf(st, n), D = DIFFS[st.diff], C = CREW[st.crew], q = [];
+  const w = waveOf(st, n), D = DIFFS[st.diff], C = CREW[st.crew], MP = MAPS[st.map], q = [];
   const cm = D.cnt * C.cnt * (w.more || 1), grow = w.grow || 1;
   let t0 = 0;
   const add = (g, start) => {
     const [k, c, iv] = g, E = ENEMIES[k];
     const count = E.boss ? c : Math.max(1, Math.round(c * cm)), gap = E.boss ? iv : iv / (cm > 1 ? Math.sqrt(cm) : 1);
-    const hp = Math.max(1, Math.round(E.hp * grow * (E.boss ? D.boss * C.boss : D.hp * C.hp)));
+    const hp = Math.max(1, Math.round(E.hp * grow * (E.boss ? D.boss * C.boss * (MP.boss || 1) : D.hp * C.hp * (MP.hp || 1))));
     for (let i = 0; i < count; i++) q.push([Math.ceil((start + i * gap) / TICK - 1e-9), k, hp]);
     return start + (count - 1) * gap;
   };
@@ -161,10 +185,10 @@ export function schedule(st, n) {
 
 // 새 판. players: 사람 수(1~4)
 export function newMatch(opt) {
-  const crew = Math.max(1, Math.min(4, opt.crew || 1)), D = DIFFS[opt.diff] || DIFFS.easy, mapId = opt.map || 'ice';
+  const crew = Math.max(1, Math.min(4, opt.crew || 1)), D = DIFFS[opt.diff] || DIFFS.easy, mapId = MAPS[opt.map] ? opt.map : 'ice';
   const st = {
     map: mapId, diff: opt.diff in DIFFS ? opt.diff : 'easy', crew, crew0: crew,
-    tick: 0, phase: 'prep', wave: 0, prep: -1, hp: BASE_HP, hpMax: BASE_HP, nextId: 1, wt: 0,
+    tick: 0, phase: 'prep', wave: 0, prep: -1, hp: BASE_HP, hpMax: BASE_HP, nextId: 1, wt: 0, hf: 1,
     pl: [], pads: {}, en: [], q: [], qi: 0, bonus: 0,
     kills: 0, leaks: 0, cleared: 0, clearHp: 0, endless: false, speedMul: D.spd
   };
@@ -335,12 +359,18 @@ function startWave(st, ev) {
   st.wave++; st.phase = 'wave'; st.wt = 0;
   const n = active(st); if (n && n !== st.crew && st.crew0 > 1) st.crew = Math.max(1, n);   // 나간 사람만큼 다음 웨이브부터 줄어요
   st.q = schedule(st, st.wave); st.qi = 0; st.bonus = waveOf(st, st.wave).bonus;
+  st.hf = (waveOf(st, st.wave).grow || 1) * DIFFS[st.diff].hp * CREW[st.crew].hp * (MAPS[st.map].hp || 1);          // 이번 웨이브 보통 적의 체력 배수(갈라져 나오는 적에 씀)
   for (const id in st.pads) if (st.pads[id]) st.pads[id].cd = 0;
   for (const p of st.pl) p.ready = false;
   if (ev) ev.push({ e: 'wave', n: st.wave });
 }
 
 const _p = [0, 0, 0];
+// 갈라지거나 내보낸 적: e 바로 뒤에 n기
+function spawnKids(st, e, k, n, back) {
+  const hp = Math.max(1, Math.round(ENEMIES[k].hp * st.hf));
+  for (let i = 0; i < n; i++) st.en.push({ id: st.nextId++, k, hp, mhp: hp, d: Math.max(0, e.d - back - i * 0.7), sf: 0, st: 0 });
+}
 // 한 틱. ev 를 주면 화면에 쓸 사건(발사·처치·통과)을 담아 줘요
 export function step(st, pi, ev) {
   st.tick++;
@@ -364,6 +394,7 @@ export function step(st, pi, ev) {
     let v = E.spd * st.speedMul;
     if (e.st > 0) { v *= 1 - e.sf * (e.sh ? 1 : (E.slowMul || 1)); e.st--; if (e.st === 0) e.sf = 0; }
     e.d += v * TICK;
+    if (E.spawn && e.d < len) { e.sc = (e.sc || 0) + 1; if (e.sc >= E.spawn[2]) { e.sc = 0; spawnKids(st, e, E.spawn[0], E.spawn[1], 1.2); if (ev) ev.push({ e: 'spawn', id: e.id }); } }
     if (e.d >= len) {
       st.hp -= E.leak; st.leaks++; e.hp = 0; e.out = 1;
       if (ev) ev.push({ e: 'leak', k: e.k, dmg: E.leak });
@@ -425,7 +456,7 @@ export function step(st, pi, ev) {
         const dmg = S.pierce ? base : Math.max(SLOW_FLOOR, base - E.arm);
         e.hp -= dmg;
         if (S.slow && S.slow >= e.sf) { e.sf = S.slow; e.st = S.slowDur; e.sh = S.hard ? 1 : 0; }
-        if (e.hp <= 0) { st.kills++; pay(st, E.pay * CREW[st.crew].hp); if (ev) ev.push({ e: 'kill', id: e.id, k: e.k, d: e.d }); }
+        if (e.hp <= 0) { st.kills++; if (E.split) spawnKids(st, e, E.split[0], E.split[1], 0.1); pay(st, E.pay * CREW[st.crew].hp); if (ev) ev.push({ e: 'kill', id: e.id, k: e.k, d: e.d }); }
       }
       if (ev) ev.push({ e: 'shot', pad: id, k: tw.k, br: tw.br, lv: tw.lv, ids: hits.map(e => e.id), x: bx, z: bz });
     }

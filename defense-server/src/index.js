@@ -26,6 +26,7 @@ const AWAY_PLAY = 20000;      // 판 도중 끊기면 이만큼 기다렸다가 
 const AWAY_LOBBY = 8000;      // 대기실에서는 이만큼
 const MAX_LOG = 6000;
 const DIFFS = ['easy', 'normal', 'hard'];
+const MAPS = ['ice', 'grass'];
 const CMDS = { place: 1, up: 1, sell: 1, mode: 1, give: 1, ready: 1, endless: 1, load: 1 };
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
@@ -77,6 +78,10 @@ export class DefenseRoom {
       case 'diff':
         if (!me.host || this.phase !== 'lobby' || !DIFFS.includes(m.diff)) return;
         this.diff = m.diff; this.sendFull();
+        break;
+      case 'map':                                  // 방장이 맵을 바꾸면 난이도는 쉬움부터
+        if (!me.host || this.phase !== 'lobby' || !MAPS.includes(m.map) || m.map === this.map) return;
+        this.map = m.map; this.diff = 'easy'; this.sendFull();
         break;
       case 'host': {                              // 방장 넘기기
         const to = this.players.get(String(m.id));
