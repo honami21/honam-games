@@ -1100,7 +1100,7 @@ function query(x, y, R, cb) {
   for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
     const a = grid.get(gkey(cx, cy)); if (!a) continue;
     for (const e of a) {
-      if (e.dead) continue;
+      if (e.dead || e.hidden) continue;
       const dx = e.x - x, dy = e.y - y, rr = R + e.r;
       if (dx * dx + dy * dy <= rr * rr) cb(e, dx, dy);
     }
@@ -1109,7 +1109,7 @@ function query(x, y, R, cb) {
 function nearest(x, y, maxR, skip) {
   let best = null, bd = maxR * maxR;
   for (const e of G.enemies) {
-    if (e.dead || e.prop || (skip && skip.has(e.id))) continue;
+    if (e.dead || e.prop || e.hidden || (skip && skip.has(e.id))) continue;
     const dx = e.x - x, dy = e.y - y, d = dx * dx + dy * dy;
     if (d < bd) { bd = d; best = e; }
   }
@@ -1223,7 +1223,7 @@ function banner(t, s) {
 
 /* ---------- 피해 주고 받기 ---------- */
 function hitEnemy(e, dmg, kx, ky, kb, src) {
-  if (e.dead) return;
+  if (e.dead || e.hidden) return;
   let tgt = e;
   if (e.parent) { tgt = e.parent; dmg *= .5; e.flash = .1; }   // 몸통은 18마디라 한꺼번에 많이 맞아서 반만 전해요
   if (tgt.dead) return;
@@ -1252,7 +1252,6 @@ function killEnemy(e, src) {
     if (Math.random() < .25) healP(1, true);
   }
   if (e.type === 'turtle') ringShot(e, 'bubble', 150, 10, 9, Math.random());
-  if (e.type === 'fog') for (let i = 0; i < 2; i++) makeEnemy('fogmini', e.x + rnd(-12, 12), e.y + rnd(-12, 12));
   if (e.type === 'cloud') for (let i = 0; i < 2; i++) makeEnemy('mini', e.x + rnd(-12, 12), e.y + rnd(-12, 12));
   if (e.elite) addPick('chest', e.x, e.y);
   if (e.boss) {
@@ -1630,18 +1629,17 @@ function updateEnemies(dt) {
     let sp = e.spd * (G.t < e.slowT ? .55 : 1), vx = dx * sp, vy = dy * sp;
     e.stT -= dt;
     switch (e.type) {
-      case 'snake': { const w = Math.sin(G.t * 7 + e.ph) * .6; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
-      case 'bat': case 'dfly': { const w = Math.sin(G.t * 5 + e.ph) * .9; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
-      case 'fox': case 'otter':
+      case 'bat': { const w = Math.sin(G.t * 5 + e.ph) * .9; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
+      case 'fox':
         if (e.st === 1) { vx = vy = 0; if (e.stT <= 0) { e.st = 2; e.stT = .55; e.dx = dx; e.dy = dy; } }
         else if (e.st === 2) { vx = e.dx * 400; vy = e.dy * 400; if (e.stT <= 0) { e.st = 0; e.stT = rnd(2.5, 4); } }
         else if (e.stT <= 0 && d < 330) { e.st = 1; e.stT = .45; }
         break;
-      case 'scare': case 'catfish':
+      case 'scare':
         if (d < 260) { vx = -dy * sp * .8; vy = dx * sp * .8; }
-        if (e.stT <= 0) { e.stT = 2.8; if (d < 560) shootAt(e, e.type === 'catfish' ? 'bubble' : 'straw', 210, 0, 1, 8); }
+        if (e.stT <= 0) { e.stT = 2.8; if (d < 560) shootAt(e, 'straw', 210, 0, 1, 8); }
         break;
-      case 'toad': case 'clam':
+      case 'toad':
         if (e.st === 0) { vx = vy = 0; if (e.stT <= 0) { e.st = 1; e.stT = .55; e.dx = dx; e.dy = dy; } }
         else { vx = e.dx * 270; vy = e.dy * 270; if (e.stT <= 0) { e.st = 0; e.stT = rnd(.6, 1); } }
         break;
@@ -1662,6 +1660,38 @@ function updateEnemies(dt) {
         else { const w = Math.sin(G.t * 2 + e.ph) * .35; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; }
         break;
       case 'carp': e.face = 1; break;
+      case 'tadpole': { // 꼬리를 쳐서 툭툭 끊어 헤엄쳐요
+        const k = .25 + 1.5 * Math.max(0, Math.sin(G.t * 6 + e.ph)); vx *= k; vy *= k; break; }
+      case 'dfly': // 공중에 멈춰 떠 있다가 일직선으로 쌩 날아와요
+        if (e.st === 1) { vx = e.dx * 430; vy = e.dy * 430; if (e.stT <= 0) { e.st = 0; e.stT = rnd(1.1, 1.8); } }
+        else { vx *= .25; vy = vy * .25 + Math.sin(G.t * 9 + e.ph) * 30; if (e.stT <= 0 && d < 520) { e.st = 1; e.stT = .38; e.dx = dx; e.dy = dy; } }
+        break;
+      case 'snail': // 느릿느릿 기어 오며 미끈한 점액을 남겨요 (밟으면 느려져요)
+        if (e.stT <= 0) { e.stT = 1.6; if (G.haz.length < 40) addHaz({ k: 'slime', x: e.x, y: e.y + e.r * .5, r: 24, warn: 0, life: 4 }); }
+        break;
+      case 'snake': { // 난간을 따라 미끄러지다가 깨비샘과 줄이 맞으면 다리를 세로로 가로질러요
+        if (!e.rail) e.rail = e.y < 0 ? -1 : 1;
+        if (e.st === 1) { vx = 0; vy = -e.rail * 330; if (-e.rail * e.y > BRIDGE_HALF - 24) { e.rail = -e.rail; e.st = 0; e.stT = .6; } }
+        else { const ry = e.rail * (BRIDGE_HALF - 24); vx = Math.sign(dx) * sp; vy = clamp(ry - e.y, -1, 1) * sp; if (e.stT <= 0 && Math.abs(p.x - e.x) < 46 && Math.abs(ry - e.y) < 30) e.st = 1; }
+        break; }
+      case 'otter': // 강물로 풍덩 숨었다가 깨비샘 등 뒤에서 튀어나와요
+        if (e.st === 1) { vx = vy = 0; if (e.stT <= 0) { const s2 = -(Math.sign(p.fx) || 1); e.x = p.x + s2 * rnd(110, 160); e.y = stripY(p.y + rnd(-40, 40), 20); e.hidden = false; e.st = 2; e.stT = .5; if (G.fx.length < 160) G.fx.push({ k: 'splash', x: e.x, y: e.y + 10, t: 0, life: .6 }); } }
+        else if (e.st === 2) { vx = vy = 0; if (e.stT <= 0) { e.st = 0; e.stT = rnd(3.5, 5); } }
+        else if (e.stT <= 0 && d < 300) { e.st = 1; e.stT = 1.1; e.hidden = true; if (G.fx.length < 160) G.fx.push({ k: 'splash', x: e.x, y: e.y + 10, t: 0, life: .6 }); }
+        break;
+      case 'catfish': // 거리를 두고 서서, 난간에 튕기는 물방울 세 발을 뱉어요
+        if (d < 260) { vx = -dx * sp; vy = -dy * sp; } else if (d < 380) { vx = -dy * sp * .5; vy = dx * sp * .5; }
+        if (e.stT <= 0) { e.stT = 3.2; if (d < 600) { const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) { const a = a0 + i * .45; G.eb.push({ k: 'bubble', x: e.x, y: e.y, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, r: 10, dmg: 8, t: 0, life: 7, bounce: true }); } } }
+        break;
+      case 'clam': // 입을 벌리면 깨비샘을 끌어당기고, 탁 닫으며 물어요
+        if (e.st === 1) { if (d < 250 && !G.god) { const pull = 95 * (1 - d / 250) + 25; p.x -= dx * pull * dt; p.y = stripY(p.y - dy * pull * dt, 20); } if (e.stT <= 0) { e.st = 2; e.stT = .3; if (d < e.r + 44) damagePlayer(e.dmg * 1.3); } }
+        else if (e.st === 2) { if (e.stT <= 0) { e.st = 0; e.stT = rnd(2.4, 3.2); } }
+        else if (e.stT <= 0 && d < 320) { e.st = 1; e.stT = 1.6; }
+        vx = vy = 0; break;
+      case 'fog': // 물안개로 흩어지면 빠르고 맞지 않아요. 다시 뭉치면 느려져요.
+        if (e.st === 1) { vx *= 2.2; vy *= 2.2; if (e.stT <= 0) { e.st = 0; e.stT = rnd(2, 2.8); e.hidden = false; } }
+        else { vx *= .6; vy *= .6; if (e.stT <= 0) { e.st = 1; e.stT = 1.3; e.hidden = true; } }
+        break;
       case 'zara': updateZara(e, dx, dy, d, dt); vx = e.vx; vy = e.vy; break;
       case 'gwisin': updateGwisin(e, dx, dy, d, dt); vx = e.vx; vy = e.vy; break;
       case 'dragon': updateDragon(e, dt); vx = vy = 0; break;
@@ -1695,7 +1725,7 @@ function updateEnemies(dt) {
     if (Math.abs(vx) > 2) e.face = vx < 0 ? -1 : 1;
     // 깨비샘과 부딪히기
     const ddx = p.x - e.x, ddy = p.y - e.y, rr = e.r + p.r * .8;
-    if (ddx * ddx + ddy * ddy < rr * rr && MONSTERS[e.type].dmg) { if (e.type === 'mulgwi' && G.t >= p.inv) grabPlayer(1.2); damagePlayer(e.dmg); }
+    if (!e.hidden && ddx * ddx + ddy * ddy < rr * rr && MONSTERS[e.type].dmg) { if (e.type === 'mulgwi' && G.t >= p.inv) grabPlayer(1.2); damagePlayer(e.dmg); }
     // 너무 멀어지면 앞쪽으로 다시 데려와요
     if (!e.boss && !e.parent && !e.elite && !e.straight && !e.climb && d > farR) { const [x, y] = spawnPos(); e.x = x; e.y = y; }
     if ((e.elite || e.boss) && e.type !== 'dragon' && d > farR * 1.6 && !e.parent) { const [x, y] = spawnPos(); e.x = x; e.y = y; if (e.segs) e.segs.forEach(s => { s.x = x; s.y = y; }); }
@@ -1737,6 +1767,7 @@ function updateHaz(dt) {
   const p = G.p;
   for (const h of G.haz) {
     h.t += dt;
+    if (h.k === 'slime') { if (!G.god && Math.abs(p.x - h.x) < h.r * 1.3 && Math.abs(p.y + 20 - h.y) < h.r * .8) p.slowT = Math.max(p.slowT || 0, G.t + .25); continue; }
     if (h.t >= h.warn && !h.hit && h.t < h.warn + h.life) {
       let on = false;
       if (h.k === 'hand') on = Math.hypot(p.x - h.x, p.y - h.y) < h.r + p.r * .6;
@@ -1824,6 +1855,7 @@ function updateEB(dt) {
   const p = G.p;
   for (const b of G.eb) {
     b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.bounce && Math.abs(b.y) > BRIDGE_HALF - 4 && Math.sign(b.y) === Math.sign(b.vy)) b.vy = -b.vy;
     if (b.t > b.life) { b.dead = true; continue; }
     const dx = p.x - b.x, dy = p.y - b.y, rr = b.r + p.r * .7;
     if (dx * dx + dy * dy < rr * rr) { damagePlayer(b.dmg); b.dead = true; }
@@ -2023,7 +2055,7 @@ function drawMonster(e) {
   const key = e.type === 'imugi' ? 'b-imugi-head' : e.type === 'seg' ? 'b-imugi-body' : e.type === 'lantern' ? 'lantern' : (M.boss ? 'b-' : 'm-') + (e.type === 'mini' ? 'cloud' : e.type === 'fogmini' ? 'fog' : e.type);
   // 그림자
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * .85, e.r * .85, e.r * .3, 0, 0, TAU); ctx.fill();
-  if ((e.type === 'fox' || e.type === 'otter') && e.st === 1 || e.type === 'gumiho' && e.st === 1) {
+  if (e.type === 'fox' && e.st === 1 || e.type === 'gumiho' && e.st === 1) {
     ctx.strokeStyle = 'rgba(255,80,80,.5)'; ctx.lineWidth = e.r * .8; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + (p.x - e.x) * 1.4, e.y + (p.y - e.y) * 1.4); ctx.stroke();
   }
   if (e.type === 'zara' && e.st === 1) {
@@ -2044,14 +2076,18 @@ function drawMonster(e) {
     if (e.flash > 0) { ctx.globalAlpha = .55; circle(e.x, e.y, e.r * 1.05, '#fff'); ctx.globalAlpha = 1; }
     return;
   }
+  if (e.type === 'otter' && e.hidden) return;   // 물속에 숨었어요
+  if (e.type === 'clam' && e.st === 1) { ctx.strokeStyle = `rgba(200,170,255,${.35 + .25 * Math.sin(G.t * 14)})`; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.arc(e.x, e.y, 250 - (G.t * 120) % 60, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+  if (e.type === 'dfly' && e.st === 1) { ctx.strokeStyle = 'rgba(160,240,255,.35)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x - e.dx * 60, e.y - e.dy * 60); ctx.stroke(); }
   if (e.climb) ctx.globalAlpha = .75;
+  if (e.type === 'fog' && e.hidden) ctx.globalAlpha = .3;
   if (e.type === 'eodum') { const gr = ctx.createRadialGradient(e.x, e.y, e.r * .5, e.x, e.y, e.r * 2.2); gr.addColorStop(0, 'rgba(20,10,40,.6)'); gr.addColorStop(1, 'rgba(20,10,40,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 2.2, 0, TAU); ctx.fill(); }
   if (e.type === 'lantern') { const gr = ctx.createRadialGradient(e.x, e.y, 4, e.x, e.y, 70); gr.addColorStop(0, 'rgba(255,190,90,.45)'); gr.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(e.x, e.y, 70, 0, TAU); ctx.fill(); }
   let h = e.r * (e.type === 'imugi' ? 2.6 : M.boss ? 3.1 : e.type === 'seg' ? 2.2 : 2.7);
   if (e.type === 'mini' || e.type === 'fogmini') h = e.r * 2.6;
   if (e.type === 'mulgwi') h = e.r * 3.2;
   if (e.type === 'lantern') h = e.r * 3.6;
-  const y = e.y + bob - ((e.type === 'toad' || e.type === 'clam') && e.st === 1 ? Math.sin((1 - e.stT / .55) * Math.PI) * 26 : 0);
+  const y = e.y + bob - (e.type === 'toad' && e.st === 1 ? Math.sin((1 - e.stT / .55) * Math.PI) * 26 : 0);
   if (e.type === 'seg' && IMG[key]) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.atan2(e.prev.y - e.y, e.prev.x - e.x)); const im = IMG[key]; const w = h * im.width / im.height; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
   } else if (e.type === 'imugi' && IMG[key]) {
@@ -2273,6 +2309,7 @@ function drawRail(y, x0, w, t, front) {
   }
 }
 function drawHaz(h, camX) {
+  if (h.k === 'slime') { const a = Math.min(1, (h.life - h.t) * .8) * .45; ctx.fillStyle = `rgba(170,220,150,${a})`; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r * 1.3, h.r * .6, 0, 0, TAU); ctx.fill(); ctx.fillStyle = `rgba(230,255,220,${a})`; ctx.beginPath(); ctx.ellipse(h.x - h.r * .4, h.y - h.r * .15, h.r * .3, h.r * .12, 0, 0, TAU); ctx.fill(); return; }
   const warn = h.t < h.warn, q = warn ? h.t / h.warn : (h.t - h.warn) / h.life, pulse = .5 + .5 * Math.sin(h.t * 18);
   if (h.k === 'hand') {
     if (warn) { ctx.globalAlpha = .25 + .25 * q; circle(h.x, h.y, h.r, '#3aa0d8'); ctx.globalAlpha = .6 + .3 * pulse; ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(h.x, h.y, h.r * (1.15 - q * .15), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; return; }
