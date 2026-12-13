@@ -352,8 +352,9 @@ function useSkill(i, at) {
 // 전사 기본 공격: 바라보는 쪽 앞 한 칸(정면과 양옆 비스듬히)의 몬스터도 모두 맞아요 (2026-12-06 사용자)
 function frontCleave(tg) {
   const p = player, dx = Math.sign(tg.x - p.x), dy = Math.sign(tg.y - p.y);
-  units.filter(u => u !== tg && u.kind === 'mon' && !u.dying && units.includes(u) && fightDist(p.x, p.y, u) <= reachTo(u) && Math.sign(u.x - p.x) * dx + Math.sign(u.y - p.y) * dy > 0).forEach(u => doHit(u, 'club', 1, false));
+  units.filter(u => u !== tg && u.kind === 'mon' && !u.dying && units.includes(u) && fightDist(p.x, p.y, u) <= reachTo(u) && Math.sign(u.x - p.x) * dx + Math.sign(u.y - p.y) * dy > 0).forEach(u => { cleaveHit = true; try { doHit(u, 'club', 1, false); } finally { cleaveHit = false; } });   // 덤으로 맞는 몬스터는 절반 데미지 (2026-12-14 사용자)
 }
+let cleaveHit = false;
 // 전사 스킬: 도발·철벽
 function tankSkill(s) {
   const p = player; skName = s.name + '!';
@@ -1493,6 +1494,7 @@ function doHit(m, type, mult = 1, sk = mult !== 1) {
   if (m.d.clone) { fbPop(m); return; }   // 분신은 한 대 맞으면 펑
   const att = playerAttacker(); if (sk) att.hit += 100;   // 스킬은 거의 빗나가지 않아요
   const r = rollAttack(att, { ac: m.d.ac, lv: m.d.lv });
+  if (cleaveHit && r.dmg > 0) r.dmg = Math.max(1, Math.floor(r.dmg * .5));
   if (sk && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
   else if (!r.miss && !r.block && isSword()) gainSp(r.crit ? COURAGE.crit : COURAGE.hit);
   else if (!r.miss && !r.block && isMage()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (!player.moving && !player.mv ? FOCUS.still : 1) * (1 + wisPct() / 100));   // 마법사 정신력: 궁수 집중과 같고, 지혜만큼 더 차요
