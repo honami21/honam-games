@@ -631,6 +631,15 @@ const MONSTERS = {
   mulgwi: { name:'물귀신',     hp:42,  spd:44,  dmg:7,  r:17, xp:3, kb:.6,  color:'#7fb6c9' },
   crab:   { name:'집게 게',    hp:24,  spd:92,  dmg:6,  r:15, xp:2, kb:1,   color:'#e0603a' },
   carp:   { name:'잉어',       hp:16,  spd:0,   dmg:6,  r:15, xp:1, kb:0,   color:'#f0a03c' },
+  tadpole:{ name:'올챙이',     hp:8,   spd:62,  dmg:4,  r:14, xp:1, kb:1,   color:'#4a5a6a' },
+  dfly:   { name:'물잠자리',   hp:7,   spd:100, dmg:4,  r:13, xp:1, kb:1.2, color:'#3fb0c8' },
+  snail:  { name:'우렁이',     hp:45,  spd:46,  dmg:7,  r:19, xp:3, kb:.5,  color:'#c9a77a' },
+  snake:  { name:'물뱀',       hp:24,  spd:118, dmg:7,  r:15, xp:2, kb:1.1, color:'#4f8f6a' },
+  otter:  { name:'수달',       hp:50,  spd:72,  dmg:10, r:17, xp:3, kb:.8,  color:'#8a5a3a' },
+  catfish:{ name:'메기',       hp:65,  spd:48,  dmg:8,  r:18, xp:4, kb:.7,  color:'#6a6a5a' },
+  clam:   { name:'큰조개',     hp:130, spd:0,   dmg:14, r:23, xp:6, kb:.3,  color:'#d9c6e6' },
+  fog:    { name:'물안개 귀신', hp:95,  spd:56,  dmg:10, r:21, xp:5, kb:.6,  color:'#9fb8cc' },
+  fogmini:{ name:'꼬마 물안개', hp:25,  spd:80,  dmg:6,  r:12, xp:1, kb:1,   color:'#b8cad8' },
   turtle: { name:'돌거북',     hp:800, spd:40,  dmg:13, r:34, xp:40, kb:0,  color:'#7d8a7a', elite:true },
   zara:   { name:'자라 장군',  hp:14000, spd:84, dmg:17, r:46, xp:150, kb:0, color:'#5f8f5a', boss:true, bonus:2500 },
   gwisin: { name:'물귀신 대장', hp:30000, spd:66, dmg:24, r:48, xp:300, kb:0, color:'#5aa0b8', boss:true, bonus:5000 },
@@ -694,27 +703,27 @@ const EVENTS = [
 /* ---- 달빛 강 다리: 위아래는 난간, 좌우로 끝없이 ---- */
 const BRIDGE_HALF = 235;   // 다리 한가운데에서 난간까지 (위아래로 이만큼만 다닐 수 있어요)
 const BRIDGE_WAVES = [
-  { t:0,  max:34,  mix:[['dust',1]] },
-  { t:1,  max:55,  mix:[['dust',3],['crab',1]] },
-  { t:2,  max:75,  mix:[['crab',2],['dust',2],['bat',1]] },
-  { t:3,  max:90,  mix:[['mulgwi',1],['crab',2],['bat',2]] },
-  { t:4,  max:95,  mix:[['mulgwi',2],['crab',2],['egg',1]] },
-  { t:5,  max:105, mix:[['mulgwi',2],['broom',2],['crab',1]] },
-  { t:6,  max:115, mix:[['crab',3],['mulgwi',2],['bat',1]] },
-  { t:7,  max:70,  mix:[['crab',2],['dust',1]] },              // 자라 장군 등장
-  { t:8,  max:130, mix:[['mulgwi',2],['fox',2],['crab',2]] },
-  { t:9,  max:145, mix:[['mulgwi',2],['scare',1],['crab',2]] },
-  { t:10, max:160, mix:[['crab',3],['mulgwi',2],['egg',2]] },
-  { t:11, max:170, mix:[['toad',1],['mulgwi',2],['crab',2]] },
-  { t:12, max:185, mix:[['mulgwi',3],['crab',2],['bat',2]] },
-  { t:13, max:200, mix:[['cloud',2],['mulgwi',2],['crab',2]] },
-  { t:14, max:110, mix:[['bat',2],['mulgwi',1]] },             // 물귀신 대장 등장
-  { t:15, max:215, mix:[['mulgwi',3],['crab',2],['fox',2],['cloud',1]] },
-  { t:16, max:230, mix:[['toad',2],['mulgwi',2],['crab',2]] },
-  { t:17, max:250, mix:[['crab',3],['scare',1],['toad',2],['mulgwi',2]] },
-  { t:18, max:270, mix:[['mulgwi',3],['cloud',2],['toad',2],['crab',2]] },
-  { t:19, max:290, mix:[['toad',2],['cloud',2],['mulgwi',3],['crab',3],['bat',2]] },
-  { t:20, max:120, mix:[['bat',2],['crab',1]] },               // 흑룡 등장
+  { t:0,  max:34,  mix:[['tadpole',1]] },
+  { t:1,  max:55,  mix:[['tadpole',3],['dfly',1]] },
+  { t:2,  max:75,  mix:[['tadpole',2],['dfly',2],['crab',1]] },
+  { t:3,  max:90,  mix:[['crab',2],['snail',1],['dfly',2]] },
+  { t:4,  max:95,  mix:[['snail',2],['mulgwi',1],['tadpole',1]] },
+  { t:5,  max:105, mix:[['snake',2],['snail',2],['dfly',1]] },
+  { t:6,  max:115, mix:[['snake',3],['crab',1],['mulgwi',1]] },
+  { t:7,  max:70,  mix:[['crab',2],['tadpole',1]] },             // 자라 장군 등장
+  { t:8,  max:130, mix:[['otter',2],['snake',2],['dfly',1]] },
+  { t:9,  max:145, mix:[['otter',2],['catfish',1],['mulgwi',2]] },
+  { t:10, max:160, mix:[['catfish',1],['snail',2],['crab',2]] },
+  { t:11, max:170, mix:[['clam',1],['catfish',1],['otter',2]] },
+  { t:12, max:185, mix:[['clam',2],['snake',2],['mulgwi',2]] },
+  { t:13, max:200, mix:[['fog',2],['clam',1],['crab',1]] },
+  { t:14, max:110, mix:[['dfly',2],['mulgwi',1]] },              // 물귀신 대장 등장
+  { t:15, max:215, mix:[['fog',2],['catfish',1],['otter',2],['mulgwi',1]] },
+  { t:16, max:230, mix:[['clam',2],['fog',2],['snake',2]] },
+  { t:17, max:250, mix:[['otter',2],['catfish',1],['clam',2],['crab',2]] },
+  { t:18, max:270, mix:[['mulgwi',2],['fog',2],['clam',2],['snake',2]] },
+  { t:19, max:290, mix:[['clam',2],['fog',2],['otter',2],['catfish',1],['crab',2],['mulgwi',2]] },
+  { t:20, max:120, mix:[['dfly',2],['crab',1]] },                // 흑룡 등장
 ];
 const BRIDGE_EVENTS = [
   { at:180,  type:'carp', n:30 },
@@ -729,17 +738,17 @@ const BRIDGE_EVENTS = [
   { at:630,  type:'elite' },
   { at:660,  type:'ring', m:'mulgwi', n:32 },
   { at:720,  type:'elite' },
-  { at:780,  type:'swarm', m:'crab', n:30 },
+  { at:780,  type:'swarm', m:'otter', n:30 },
   { at:800,  type:'elite' },
   { at:840,  type:'boss', m:'gwisin' },
   { at:900,  type:'elite' },
   { at:930,  type:'carp', n:70 },
   { at:960,  type:'elite' },
-  { at:990,  type:'ring', m:'cloud', n:30 },
-  { at:1020, type:'swarm', m:'bat', n:90 },
+  { at:990,  type:'ring', m:'fog', n:30 },
+  { at:1020, type:'swarm', m:'dfly', n:90 },
   { at:1050, type:'elite' },
   { at:1080, type:'carp', n:90 },
-  { at:1110, type:'ring', m:'toad', n:28 },
+  { at:1110, type:'ring', m:'clam', n:28 },
   { at:1140, type:'elite' },
   { at:1200, type:'boss', m:'dragon' },
 ];
@@ -763,7 +772,7 @@ const IMG_NAMES = [
   'ggobi-run2','ggobi-run3','ggobi-run4','ggobi-down1','ggobi-down2','ggobi-idle-down','ggobi-up1','ggobi-up2','ggobi-idle-up','ggobi-idle','ggobi-hurt','fx-slash','fx-ring','fx-bolt','fx-gust','fx-vortex','fx-crack','fx-poof','fx-sparkle','chest-open',
   'fx-wisp','fx-ewisp','fx-ink','fx-straw','fx-foxfire','fx-dark','fx-tornado','fx-magpie','fx-dart','fx-fireball',
   'd-tree','d-pine','d-rock','d-jar','d-tower','d-grass','d-flower','d-mush',
-  'm-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
+  'm-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
 ];
 </script>
 <script>
@@ -1243,6 +1252,7 @@ function killEnemy(e, src) {
     if (Math.random() < .25) healP(1, true);
   }
   if (e.type === 'turtle') ringShot(e, 'bubble', 150, 10, 9, Math.random());
+  if (e.type === 'fog') for (let i = 0; i < 2; i++) makeEnemy('fogmini', e.x + rnd(-12, 12), e.y + rnd(-12, 12));
   if (e.type === 'cloud') for (let i = 0; i < 2; i++) makeEnemy('mini', e.x + rnd(-12, 12), e.y + rnd(-12, 12));
   if (e.elite) addPick('chest', e.x, e.y);
   if (e.boss) {
@@ -1620,17 +1630,18 @@ function updateEnemies(dt) {
     let sp = e.spd * (G.t < e.slowT ? .55 : 1), vx = dx * sp, vy = dy * sp;
     e.stT -= dt;
     switch (e.type) {
-      case 'bat': { const w = Math.sin(G.t * 5 + e.ph) * .9; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
-      case 'fox':
+      case 'snake': { const w = Math.sin(G.t * 7 + e.ph) * .6; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
+      case 'bat': case 'dfly': { const w = Math.sin(G.t * 5 + e.ph) * .9; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
+      case 'fox': case 'otter':
         if (e.st === 1) { vx = vy = 0; if (e.stT <= 0) { e.st = 2; e.stT = .55; e.dx = dx; e.dy = dy; } }
         else if (e.st === 2) { vx = e.dx * 400; vy = e.dy * 400; if (e.stT <= 0) { e.st = 0; e.stT = rnd(2.5, 4); } }
         else if (e.stT <= 0 && d < 330) { e.st = 1; e.stT = .45; }
         break;
-      case 'scare':
+      case 'scare': case 'catfish':
         if (d < 260) { vx = -dy * sp * .8; vy = dx * sp * .8; }
-        if (e.stT <= 0) { e.stT = 2.8; if (d < 560) shootAt(e, 'straw', 210, 0, 1, 8); }
+        if (e.stT <= 0) { e.stT = 2.8; if (d < 560) shootAt(e, e.type === 'catfish' ? 'bubble' : 'straw', 210, 0, 1, 8); }
         break;
-      case 'toad':
+      case 'toad': case 'clam':
         if (e.st === 0) { vx = vy = 0; if (e.stT <= 0) { e.st = 1; e.stT = .55; e.dx = dx; e.dy = dy; } }
         else { vx = e.dx * 270; vy = e.dy * 270; if (e.stT <= 0) { e.st = 0; e.stT = rnd(.6, 1); } }
         break;
@@ -1714,7 +1725,7 @@ function updateGumiho(e, dx, dy, d, dt) {
 }
 /* ---------- 달빛 강 다리 요괴 ---------- */
 // 하늘을 나는 요괴 (강물 위로도 다녀요)
-const FLY = { bat: 1, cloud: 1, mini: 1, egg: 1, carp: 1, dragon: 1, seg: 1 };
+const FLY = { dfly: 1, fog: 1, fogmini: 1, bat: 1, cloud: 1, mini: 1, egg: 1, carp: 1, dragon: 1, seg: 1 };
 function grabPlayer(t) {
   const p = G.p; if (G.god) return;
   if (!(p.slowT > G.t)) addText(p.x, p.y - 44, '붙잡혔어요!', '#9fdcff');
@@ -2009,10 +2020,10 @@ function drawMonster(e) {
   const p = G.p, M = MONSTERS[e.type];
   const bob = Math.sin(G.t * 8 + e.ph) * 1.5;
   const flip = e.type === 'seg' ? false : e.face < 0;
-  const key = e.type === 'imugi' ? 'b-imugi-head' : e.type === 'seg' ? 'b-imugi-body' : e.type === 'lantern' ? 'lantern' : (M.boss ? 'b-' : 'm-') + (e.type === 'mini' ? 'cloud' : e.type);
+  const key = e.type === 'imugi' ? 'b-imugi-head' : e.type === 'seg' ? 'b-imugi-body' : e.type === 'lantern' ? 'lantern' : (M.boss ? 'b-' : 'm-') + (e.type === 'mini' ? 'cloud' : e.type === 'fogmini' ? 'fog' : e.type);
   // 그림자
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * .85, e.r * .85, e.r * .3, 0, 0, TAU); ctx.fill();
-  if (e.type === 'fox' && e.st === 1 || e.type === 'gumiho' && e.st === 1) {
+  if ((e.type === 'fox' || e.type === 'otter') && e.st === 1 || e.type === 'gumiho' && e.st === 1) {
     ctx.strokeStyle = 'rgba(255,80,80,.5)'; ctx.lineWidth = e.r * .8; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + (p.x - e.x) * 1.4, e.y + (p.y - e.y) * 1.4); ctx.stroke();
   }
   if (e.type === 'zara' && e.st === 1) {
@@ -2037,10 +2048,10 @@ function drawMonster(e) {
   if (e.type === 'eodum') { const gr = ctx.createRadialGradient(e.x, e.y, e.r * .5, e.x, e.y, e.r * 2.2); gr.addColorStop(0, 'rgba(20,10,40,.6)'); gr.addColorStop(1, 'rgba(20,10,40,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 2.2, 0, TAU); ctx.fill(); }
   if (e.type === 'lantern') { const gr = ctx.createRadialGradient(e.x, e.y, 4, e.x, e.y, 70); gr.addColorStop(0, 'rgba(255,190,90,.45)'); gr.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(e.x, e.y, 70, 0, TAU); ctx.fill(); }
   let h = e.r * (e.type === 'imugi' ? 2.6 : M.boss ? 3.1 : e.type === 'seg' ? 2.2 : 2.7);
-  if (e.type === 'mini') h = e.r * 2.6;
+  if (e.type === 'mini' || e.type === 'fogmini') h = e.r * 2.6;
   if (e.type === 'mulgwi') h = e.r * 3.2;
   if (e.type === 'lantern') h = e.r * 3.6;
-  const y = e.y + bob - (e.type === 'toad' && e.st === 1 ? Math.sin((1 - e.stT / .55) * Math.PI) * 26 : 0);
+  const y = e.y + bob - ((e.type === 'toad' || e.type === 'clam') && e.st === 1 ? Math.sin((1 - e.stT / .55) * Math.PI) * 26 : 0);
   if (e.type === 'seg' && IMG[key]) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.atan2(e.prev.y - e.y, e.prev.x - e.x)); const im = IMG[key]; const w = h * im.width / im.height; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
   } else if (e.type === 'imugi' && IMG[key]) {
