@@ -129,7 +129,7 @@ function buildKitWorld() {
     const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
     for (let k = 0; k < n; k++) { link(ax + dx * CS * k, az + dz * CS * k, dx, dz); link(ax + dx * CS * (k + 1), az + dz * CS * (k + 1), -dx, -dz); }
   }
-  const lists = {}, put = (name, x, z, ry) => (lists[name] || (lists[name] = [])).push(M4(x, TILE_Y, z, ry, CS * 1.02));
+  const lists = {}, put = (name, x, z, ry) => (lists[name] || (lists[name] = [])).push(M4(x, TILE_Y, z, ry, CS * 1.002));
   const ROT = { '0,1': 0, '1,0': Math.PI / 2, '0,-1': Math.PI, '-1,0': -Math.PI / 2 };        // 타일의 +z 쪽 열린 곳을 이 방향으로
   const [sx, sz] = P[0], [ex, ez] = P[P.length - 1];
   for (const c of road.values()) {

@@ -37,12 +37,28 @@ export async function loadKit(names, dir) {
   }
   const boxes = {};
   function box(name) { return boxes[name] || (boxes[name] = new THREE.Box3().setFromObject(models[name])); }
+  // 타일 옆면(칸 가장자리의 세로 벽)을 뺀 모양. 옆 칸과 맞닿은 벽이 윗면과 겹쳐 점선처럼 보이는 것을 막아요
+  const stripped = new Map();
+  function noSides(geo) {
+    if (stripped.has(geo)) return stripped.get(geo);
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(), P = g.attributes.position, keep = [];
+    for (let i = 0; i < P.count; i += 3) {
+      let ex = 0, ez = 0;
+      for (let k = 0; k < 3; k++) { if (Math.abs(Math.abs(P.getX(i + k)) - 0.5) < 0.002) ex++; if (Math.abs(Math.abs(P.getZ(i + k)) - 0.5) < 0.002) ez++; }
+      const sx = Math.sign(P.getX(i)) === Math.sign(P.getX(i + 1)) && Math.sign(P.getX(i)) === Math.sign(P.getX(i + 2));
+      const sz = Math.sign(P.getZ(i)) === Math.sign(P.getZ(i + 1)) && Math.sign(P.getZ(i)) === Math.sign(P.getZ(i + 2));
+      if (!((ex === 3 && sx) || (ez === 3 && sz))) keep.push(i, i + 1, i + 2);
+    }
+    const out = new THREE.BufferGeometry();
+    for (const n in g.attributes) { const A = g.attributes[n], arr = new A.array.constructor(keep.length * A.itemSize); keep.forEach((v, j) => { for (let c = 0; c < A.itemSize; c++) arr[j * A.itemSize + c] = A.array[v * A.itemSize + c]; }); out.setAttribute(n, new THREE.BufferAttribute(arr, A.itemSize, A.normalized)); }
+    stripped.set(geo, out); return out;
+  }
   // 같은 모형을 여러 곳에: mats = [Matrix4…]
   function many(name, list, cast) {
     const out = new THREE.Group(), tmp = new THREE.Matrix4();
     models[name].traverse(m => {
       if (!m.isMesh) return;
-      const im = new THREE.InstancedMesh(m.geometry, mat(0), list.length);
+      const im = new THREE.InstancedMesh(noSides(m.geometry), mat(0), list.length);
       list.forEach((M, i) => { tmp.multiplyMatrices(M, m.matrixWorld); im.setMatrixAt(i, tmp); });
       im.castShadow = !!cast; im.receiveShadow = true; im.frustumCulled = false; out.add(im);
     });
