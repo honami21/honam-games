@@ -76,8 +76,10 @@ export const ENEMIES = {
   // 2번 맵부터
   D: { name: '분열선', hp: 64, spd: 2.4, arm: 0, pay: 5, leak: 2, split: ['S', 2] },                 // 터지면 소형선 둘로 갈라져요
   Q: { name: '여왕선', hp: 1900, spd: 1.5, arm: 5, pay: 0, leak: 20, slowMul: 0.5, boss: true, spawn: ['S', 2, T(4)] }   // 가는 동안 소형선을 계속 내보내요
+  // 3번 맵부터
+  ,M: { name: '수리선', hp: 70, spd: 2.5, arm: 1, pay: 6, leak: 2, heal: [6, 3.5, T(1)] }      // 1초마다 가까운 적을 고쳐요
 };
-export const ENEMY_IDS = ['N', 'S', 'R', 'D', 'P', 'F', 'B', 'Q'];
+export const ENEMY_IDS = ['N', 'S', 'R', 'D', 'M', 'P', 'F', 'B', 'Q'];
 
 // ── 맵 ── pads: 인원수에 따라 앞에서부터 8 / 10 / 12 / 14곳을 써요
 export const MAPS = {
@@ -121,9 +123,29 @@ export const MAPS = {
       { bonus: 66, g: [['P', 10, 1], ['D', 8, 1], ['R', 14, 0.5]], x: [['F', 11, 0.7]] },
       { bonus: 0, g: [['Q', 1, 1], ['D', 6, 1.2], ['P', 7, 1]], x: [['F', 9, 0.8]] }
     ]
+  },
+  // 3번 맵: 입구가 두 곳(path, path2). 적이 번갈아 나와서 (26,12)에서 합쳐져요. 강(x = 14)에는 포탑을 못 세워요
+  river: {
+    name: '강가 기지', reward: 2, hp: 0.65, boss: 0.7, water: 14,
+    path: [[0, 2], [8, 2], [8, 8], [20, 8], [20, 2], [26, 2], [26, 12], [32, 12]],
+    path2: [[0, 22], [8, 22], [8, 16], [20, 16], [20, 22], [26, 22], [26, 12], [32, 12]],
+    waves: [
+      { bonus: 44, g: [['N', 10, 1.2]] },
+      { bonus: 48, g: [['N', 8, 1], ['S', 12, 0.45]] },
+      { bonus: 50, g: [['R', 10, 0.8], ['N', 8, 0.9]] },
+      { bonus: 52, g: [['P', 4, 2], ['S', 14, 0.4]] },
+      { bonus: 54, g: [['M', 2, 3], ['N', 14, 0.7]], x: [['F', 6, 1.1]] },
+      { bonus: 56, g: [['D', 6, 1.5], ['R', 12, 0.6]] },
+      { bonus: 58, g: [['P', 6, 1.5], ['M', 2, 2.5], ['S', 20, 0.3]], x: [['F', 8, 0.9]] },
+      { bonus: 60, g: [['D', 8, 1.2], ['P', 6, 1.4]] },
+      { bonus: 62, g: [['R', 18, 0.5], ['M', 4, 2], ['P', 6, 1.3]], x: [['F', 10, 0.8]] },
+      { bonus: 64, g: [['S', 44, 0.2], ['D', 8, 1]] },
+      { bonus: 66, g: [['P', 12, 0.9], ['M', 4, 1.5], ['D', 8, 1]], x: [['F', 12, 0.7]] },
+      { bonus: 0, g: [['B', 2, 1], ['M', 4, 2], ['P', 8, 1], ['S', 24, 0.25]], x: [['F', 10, 0.8]] }
+    ]
   }
 };
-export const MAP_IDS = ['ice', 'grass'];
+export const MAP_IDS = ['ice', 'grass', 'river'];
 export const PAD_COUNT = [0, 8, 10, 12, 14];
 export const TOWER_CAP = [0, 8, 5, 4, 4];      // 한 사람이 세울 수 있는 포탑 수
 
@@ -156,6 +178,15 @@ export function posAt(pi, d, out) {
   out[0] = g.ax + (g.bx - g.ax) * f; out[1] = g.az + (g.bz - g.az) * f; out[2] = i; return out;
 }
 
+// 맵의 길 정보. 입구가 두 곳이면 둘째 길이 .alt 에 들어 있어요
+const _paths = {};
+export function pathsOf(mapId) {
+  if (_paths[mapId]) return _paths[mapId];
+  const M = MAPS[mapId], pi = pathInfo(M.path);
+  if (M.path2) pi.alt = pathInfo(M.path2);
+  return (_paths[mapId] = pi);
+}
+const routeOf = (pi, e) => (e.r && pi.alt ? pi.alt : pi);
 // 12웨이브 뒤(무한)의 웨이브: 앞 웨이브를 돌려 쓰면서 점점 세져요
 function endlessWave(map, n) {
   const k = n - CLEAR_WAVE, bossWave = k % 5 === 0, base = map.waves[bossWave ? 11 : 6 + ((k - 1) % 5)];
@@ -174,7 +205,7 @@ export function schedule(st, n) {
     const [k, c, iv] = g, E = ENEMIES[k];
     const count = E.boss ? c : Math.max(1, Math.round(c * cm)), gap = E.boss ? iv : iv / (cm > 1 ? Math.sqrt(cm) : 1);
     const hp = Math.max(1, Math.round(E.hp * grow * (E.boss ? D.boss * C.boss * (MP.boss || 1) : D.hp * C.hp * (MP.hp || 1))));
-    for (let i = 0; i < count; i++) q.push([Math.ceil((start + i * gap) / TICK - 1e-9), k, hp]);
+    for (let i = 0; i < count; i++) q.push([Math.ceil((start + i * gap) / TICK - 1e-9), k, hp, MP.path2 ? i % 2 : 0]);       // 입구가 둘이면 번갈아
     return start + (count - 1) * gap;
   };
   for (const g of w.g) t0 = add(g, t0) + GROUP_GAP;
@@ -206,28 +237,31 @@ export const cellId = (x, z) => x + ',' + z;
 const _cells = {};
 export function cellsOf(mapId) {
   if (_cells[mapId]) return _cells[mapId];
-  const P = MAPS[mapId].path, road = new Set(), deco = new Map(), keep = new Set();
-  for (let i = 0; i < P.length - 1; i++) {
-    const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
-    for (let k = 0; k <= n; k++) road.add(cellId(ax + dx * CS * k, az + dz * CS * k));
+  const MP = MAPS[mapId], road = new Set(), deco = new Map(), keep = new Set(), water = new Set();
+  for (const P of MP.path2 ? [MP.path, MP.path2] : [MP.path]) {
+    for (let i = 0; i < P.length - 1; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
+      for (let k = 0; k <= n; k++) road.add(cellId(ax + dx * CS * k, az + dz * CS * k));
+    }
+    const [sx, sz] = P[0], [ex, ez] = P[P.length - 1];
+    road.add(cellId(sx - CS, sz));
+    for (let x = sx - 4 * CS; x <= sx - CS; x += CS) for (let z = sz - 2 * CS; z <= sz + 2 * CS; z += CS) keep.add(cellId(x, z));     // 입구 둘레
+    for (let x = ex; x <= ex + 3 * CS; x += CS) for (let z = ez - 2 * CS; z <= ez + 2 * CS; z += CS) keep.add(cellId(x, z));         // 기지 둘레
   }
-  const [sx, sz] = P[0], [ex, ez] = P[P.length - 1];
-  road.add(cellId(sx - CS, sz));
-  for (let x = sx - 4 * CS; x <= sx - CS; x += CS) for (let z = sz - 2 * CS; z <= sz + 2 * CS; z += CS) keep.add(cellId(x, z));     // 입구 둘레
-  for (let x = ex; x <= ex + 3 * CS; x += CS) for (let z = ez - 2 * CS; z <= ez + 2 * CS; z += CS) keep.add(cellId(x, z));         // 기지 둘레
+  if (MP.water != null) for (let z = FIELD.z0; z <= FIELD.z1; z += CS) water.add(cellId(MP.water, z));
   let seed = 20261213 + mapId.length * 7919;
   const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed % 1000; };
   for (let x = FIELD.x0; x <= FIELD.x1; x += CS) for (let z = FIELD.z0; z <= FIELD.z1; z += CS) {
     const t = rnd(), ry = rnd() % 4, id = cellId(x, z);
-    if (road.has(id) || keep.has(id)) continue;
+    if (road.has(id) || keep.has(id) || water.has(id)) continue;
     const inside = x >= BUILD.x0 && x <= BUILD.x1 && z >= BUILD.z0 && z <= BUILD.z1, q = inside ? 80 : 300;
     if (t >= q) continue;
     const u = t * 100 / q;
     deco.set(id, [u < 30 ? 0 : u < 50 ? 1 : u < 62 ? 2 : u < 76 ? 3 : u < 88 ? 4 : 5, ry]);
   }
   const free = new Set();
-  for (let x = BUILD.x0; x <= BUILD.x1; x += CS) for (let z = BUILD.z0; z <= BUILD.z1; z += CS) { const id = cellId(x, z); if (!road.has(id) && !keep.has(id) && !deco.has(id)) free.add(id); }
-  return (_cells[mapId] = { road, deco, keep, free });
+  for (let x = BUILD.x0; x <= BUILD.x1; x += CS) for (let z = BUILD.z0; z <= BUILD.z1; z += CS) { const id = cellId(x, z); if (!road.has(id) && !keep.has(id) && !deco.has(id) && !water.has(id)) free.add(id); }
+  return (_cells[mapId] = { road, deco, keep, free, water });
 }
 // 칸 이름 → [x, z]. 설치할 수 없는 칸이면 null
 export function cellXY(mapId, id) {
@@ -236,10 +270,10 @@ export function cellXY(mapId, id) {
 }
 // 길을 많이 덮는 칸부터 n개 (봇·안내용). r = 사거리
 export function bestCells(mapId, n, r) {
-  const pi = pathInfo(MAPS[mapId].path), out = [], v = [0, 0], r2 = (r || 6) * (r || 6);
+  const p0 = pathsOf(mapId), out = [], v = [0, 0], r2 = (r || 6) * (r || 6);
   for (const id of cellsOf(mapId).free) {
     const [x, z] = cellXY(mapId, id); let c = 0;
-    for (let d = 0; d <= pi.len; d += 0.5) { posAt(pi, d, v); if ((v[0] - x) * (v[0] - x) + (v[1] - z) * (v[1] - z) <= r2) c++; }
+    for (const pi of p0.alt ? [p0, p0.alt] : [p0]) for (let d = 0; d <= pi.len; d += 0.5) { posAt(pi, d, v); if ((v[0] - x) * (v[0] - x) + (v[1] - z) * (v[1] - z) <= r2) c++; }
     out.push([id, x, z, c]);
   }
   out.sort((a, b) => b[3] - a[3] || (a[0] < b[0] ? -1 : 1));
@@ -369,7 +403,7 @@ const _p = [0, 0, 0];
 // 갈라지거나 내보낸 적: e 바로 뒤에 n기
 function spawnKids(st, e, k, n, back) {
   const hp = Math.max(1, Math.round(ENEMIES[k].hp * st.hf));
-  for (let i = 0; i < n; i++) st.en.push({ id: st.nextId++, k, hp, mhp: hp, d: Math.max(0, e.d - back - i * 0.7), sf: 0, st: 0 });
+  for (let i = 0; i < n; i++) st.en.push({ id: st.nextId++, k, hp, mhp: hp, d: Math.max(0, e.d - back - i * 0.7), sf: 0, st: 0, r: e.r | 0 });
 }
 // 한 틱. ev 를 주면 화면에 쓸 사건(발사·처치·통과)을 담아 줘요
 export function step(st, pi, ev) {
@@ -384,17 +418,30 @@ export function step(st, pi, ev) {
   }
   // 1) 생성
   while (st.qi < st.q.length && st.q[st.qi][0] <= st.wt) {
-    const [, k, hp] = st.q[st.qi++];
-    st.en.push({ id: st.nextId++, k, hp, mhp: hp, d: 0, sf: 0, st: 0 });
+    const [, k, hp, r] = st.q[st.qi++];
+    st.en.push({ id: st.nextId++, k, hp, mhp: hp, d: 0, sf: 0, st: 0, r: r | 0 });
   }
   // 2) 이동·통과
-  const len = pi.len;
+  const off = pi.alt ? pi.len - pi.alt.len : 0;          // 둘째 길의 적을 '기지까지 남은 거리'로 견주려고
   for (let i = 0; i < st.en.length; i++) {
-    const e = st.en[i], E = ENEMIES[e.k];
+    const e = st.en[i], E = ENEMIES[e.k], len = routeOf(pi, e).len;
     let v = E.spd * st.speedMul;
     if (e.st > 0) { v *= 1 - e.sf * (e.sh ? 1 : (E.slowMul || 1)); e.st--; if (e.st === 0) e.sf = 0; }
     e.d += v * TICK;
     if (E.spawn && e.d < len) { e.sc = (e.sc || 0) + 1; if (e.sc >= E.spawn[2]) { e.sc = 0; spawnKids(st, e, E.spawn[0], E.spawn[1], 1.2); if (ev) ev.push({ e: 'spawn', id: e.id }); } }
+    if (E.heal && e.d < len) {
+      e.hc = (e.hc || 0) + 1;
+      if (e.hc >= E.heal[2]) {
+        e.hc = 0; const amt = Math.max(1, Math.round(E.heal[0] * st.hf)); let any = false;
+        posAt(routeOf(pi, e), e.d, _p); const hx = _p[0], hz = _p[1];
+        for (const o of st.en) {
+          if (o === e || o.hp <= 0 || o.hp >= o.mhp || o.out) continue;
+          posAt(routeOf(pi, o), o.d, _p); const dx = _p[0] - hx, dz = _p[1] - hz;
+          if (dx * dx + dz * dz <= E.heal[1] * E.heal[1] + 1e-9) { o.hp = Math.min(o.mhp, o.hp + amt); any = true; }
+        }
+        if (any && ev) ev.push({ e: 'heal', id: e.id });
+      }
+    }
     if (e.d >= len) {
       st.hp -= E.leak; st.leaks++; e.hp = 0; e.out = 1;
       if (ev) ev.push({ e: 'leak', k: e.k, dmg: E.leak });
@@ -409,17 +456,18 @@ export function step(st, pi, ev) {
       const tw = st.pads[id]; if (!tw || TOWERS[tw.k].aura) continue;
       if (tw.cd > 0) { tw.cd--; if (tw.cd > 0) continue; }
       const S = statOf(tw), buff = buffOf(st, tw), rr = S.rng + (buff ? buff.add : 0), r2 = rr * rr;
-      let best = null, bx = 0, bz = 0;
+      let best = null, bk = 0, bx = 0, bz = 0;
       for (const e of st.en) {
         if (e.hp <= 0) continue;
         if (S.ground && ENEMIES[e.k].fly) continue;
         if (S.air && !ENEMIES[e.k].fly) continue;
-        posAt(pi, e.d, _p);
+        posAt(routeOf(pi, e), e.d, _p);
         const dx = _p[0] - tw.x, dz = _p[1] - tw.z;
         if (dx * dx + dz * dz > r2 + 1e-9) continue;
+        const ek = e.r ? e.d + off : e.d;
         if (!best || (tw.mode === 'strong'
-            ? (e.hp > best.hp || (e.hp === best.hp && (e.d > best.d || (e.d === best.d && e.id < best.id))))
-            : (e.d > best.d || (e.d === best.d && e.id < best.id)))) { best = e; bx = _p[0]; bz = _p[1]; }
+            ? (e.hp > best.hp || (e.hp === best.hp && (ek > bk || (ek === bk && e.id < best.id))))
+            : (ek > bk || (ek === bk && e.id < best.id)))) { best = e; bk = ek; bx = _p[0]; bz = _p[1]; }
       }
       if (!best) continue;
       tw.cd = buff ? Math.max(2, Math.round(S.per * buff.spd)) : S.per; tw.aim = best.id;
@@ -430,7 +478,7 @@ export function step(st, pi, ev) {
           let nx = null, nd = 0, px = 0, pz = 0;
           for (const e of st.en) {
             if (e.hp <= 0 || hits.includes(e)) continue;
-            posAt(pi, e.d, _p);
+            posAt(routeOf(pi, e), e.d, _p);
             const dx = _p[0] - cx, dz = _p[1] - cz, dd = dx * dx + dz * dz;
             if (dd > S.jump * S.jump + 1e-9) continue;
             if (!nx || dd < nd || (dd === nd && e.id < nx.id)) { nx = e; nd = dd; px = _p[0]; pz = _p[1]; }
@@ -443,7 +491,7 @@ export function step(st, pi, ev) {
         for (const e of st.en) {
           if (e === best || e.hp <= 0) continue;
           if (S.ground && ENEMIES[e.k].fly) continue;
-          posAt(pi, e.d, _p);
+          posAt(routeOf(pi, e), e.d, _p);
           const dx = _p[0] - bx, dz = _p[1] - bz, dd = dx * dx + dz * dz;
           if (dd <= S.splash * S.splash + 1e-9) near.push([dd, e.id, e]);
         }
@@ -456,7 +504,7 @@ export function step(st, pi, ev) {
         const dmg = S.pierce ? base : Math.max(SLOW_FLOOR, base - E.arm);
         e.hp -= dmg;
         if (S.slow && S.slow >= e.sf) { e.sf = S.slow; e.st = S.slowDur; e.sh = S.hard ? 1 : 0; }
-        if (e.hp <= 0) { st.kills++; if (E.split) spawnKids(st, e, E.split[0], E.split[1], 0.1); pay(st, E.pay * CREW[st.crew].hp); if (ev) ev.push({ e: 'kill', id: e.id, k: e.k, d: e.d }); }
+        if (e.hp <= 0) { st.kills++; if (E.split) spawnKids(st, e, E.split[0], E.split[1], 0.1); pay(st, E.pay * CREW[st.crew].hp); if (ev) ev.push({ e: 'kill', id: e.id, k: e.k, d: e.d, r: e.r | 0 }); }
       }
       if (ev) ev.push({ e: 'shot', pad: id, k: tw.k, br: tw.br, lv: tw.lv, ids: hits.map(e => e.id), x: bx, z: bz });
     }

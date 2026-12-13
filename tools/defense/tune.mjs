@@ -3,13 +3,13 @@
 import * as S from '../../defense/sim.js';
 const N = +process.argv[2] || 300;
 const MAP = process.env.MAP || 'ice';
-const pi = S.pathInfo(S.MAPS[MAP].path);
+const pi = S.pathsOf(MAP);
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // 받침대마다 사거리 안에 들어오는 길 길이
 const cover = {};
 // 봇이 고르는 칸: 대충·생각 봇은 길을 조금이라도 덮는 좋은 칸 60곳, 미리보기 봇은 가장 좋은 칸들
 const WIDE = S.bestCells(MAP, 60, 6), TOP = [...new Set([...S.bestCells(MAP, 12, 6), ...S.bestCells(MAP, 6, 10)].map(c => c[0]))];
-for (const [id, x, z] of WIDE.concat(TOP.map(id => [id, ...S.cellXY(MAP, id)]))) { cover[id] = {}; for (const r of [6, 7, 10]) { let c = 0; const p = [0, 0, 0]; for (let d = 0; d < pi.len; d += 0.25) { S.posAt(pi, d, p); if ((p[0] - x) ** 2 + (p[1] - z) ** 2 <= r * r) c += 0.25; } cover[id][r] = c; } }
+for (const [id, x, z] of WIDE.concat(TOP.map(id => [id, ...S.cellXY(MAP, id)]))) { cover[id] = {}; for (const r of [6, 7, 10]) { let c = 0; const p = [0, 0, 0]; for (const q of pi.alt ? [pi, pi.alt] : [pi]) for (let d = 0; d < q.len; d += 0.25) { S.posAt(q, d, p); if ((p[0] - x) ** 2 + (p[1] - z) ** 2 <= r * r) c += 0.25; } cover[id][r] = c; } }
 const RNG_OF = { pulse: 6, arc: 7, rail: 10, ice: 6, aa: 10, bolt: 7, sup: 6 };
 // 상점에서 연 것을 넣어 보기: LOAD=5555111333 node tools/defense/tune.mjs ...
 const LOAD = process.env.LOAD || '';

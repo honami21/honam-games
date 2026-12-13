@@ -8,7 +8,7 @@ import { saveScore, loadRanks, scoreOf } from './rank.js';
 // 3D 모형 묶음(Kenney Tower Defense Kit, CC0). 못 불러오면 도형으로 만든 예비 모형을 써요.
 const KIT_NAMES = ['snow-tile', 'snow-tile-straight', 'snow-tile-corner-square', 'snow-tile-end', 'snow-tile-spawn', 'snow-tile-tree', 'snow-tile-tree-double', 'snow-tile-tree-quad', 'snow-tile-rock', 'snow-tile-crystal', 'snow-tile-hill',
   'snow-detail-rocks-large', 'snow-detail-rocks', 'snow-detail-crystal', 'snow-detail-crystal-large', 'snow-detail-tree-large', 'spawn-round',
-  'tile', 'tile-straight', 'tile-corner-square', 'tile-end', 'tile-spawn', 'tile-tree', 'tile-tree-double', 'tile-tree-quad', 'tile-rock', 'tile-crystal', 'tile-hill', 'tile-crossing', 'detail-rocks-large', 'detail-rocks', 'detail-crystal-large', 'enemy-ufo-b-weapon',
+  'tile', 'tile-straight', 'tile-corner-square', 'tile-end', 'tile-spawn', 'tile-tree', 'tile-tree-double', 'tile-tree-quad', 'tile-rock', 'tile-crystal', 'tile-hill', 'tile-crossing', 'detail-rocks-large', 'detail-rocks', 'detail-crystal-large', 'enemy-ufo-b-weapon', 'tile-split', 'tile-river-straight', 'tile-river-bridge', 'enemy-ufo-d',
   'tower-round-bottom-a', 'tower-round-middle-a', 'tower-round-middle-b', 'tower-round-middle-c', 'tower-round-top-a', 'tower-round-top-c', 'tower-round-roof-a', 'tower-round-crystals',
   'tower-square-bottom-a', 'tower-square-bottom-b', 'tower-square-middle-a', 'tower-square-middle-b', 'tower-square-middle-c', 'tower-square-top-a', 'tower-square-top-b', 'tower-square-roof-a',
   'weapon-turret', 'weapon-cannon', 'weapon-ballista', 'enemy-ufo-a', 'enemy-ufo-a-weapon', 'enemy-ufo-b', 'enemy-ufo-c', 'enemy-ufo-c-weapon', 'enemy-ufo-d-weapon', 'enemy-ufo-beam'];
@@ -35,14 +35,15 @@ const SHOP = { lv4: 60, lv5: 150, tower: { aa: 100, bolt: 150, sup: 200 }, res: 
   { n: '기지 보강', icon: 'icon-base.png', cost: [40, 80, 120], d: l => '기지 체력 ' + (S.BASE_HP + S.RES_HP * l) }] };
 const saveNow = () => store('defense-save', JSON.stringify(SAVE));
 const starKey = (map, diff) => map + '|' + diff;
-const mapOpen = m => m === 'ice' || !!SAVE.stars[starKey('ice', 'easy')];      // 2번 맵은 1번 맵 쉬움을 깨면 열려요
+const mapOpen = m => { const i = S.MAP_IDS.indexOf(m); return i <= 0 || !!SAVE.stars[starKey(S.MAP_IDS[i - 1], 'easy')]; };      // 앞 맵 쉬움을 깨면 다음 맵이 열려요
+const routeOf = e => (e.r && PI.alt ? PI.alt : PI);
 const openLevel = (m = 'ice') => (!mapOpen(m) ? -1 : SAVE.stars[starKey(m, 'normal')] ? 2 : SAVE.stars[starKey(m, 'easy')] ? 1 : 0);
 const BOSS = {}; for (const k in S.ENEMIES) if (S.ENEMIES[k].boss) BOSS[k] = 1;
 const DIFF_IDS = ['easy', 'normal', 'hard'];
 const PARTS = { easy: 10, normal: 25, hard: 60 }, PARTS_MORE = { easy: 2, normal: 4, hard: 8 }, CREW_BONUS = [0, 1, 1.1, 1.2, 1.3];
 
 const TCOL = { pulse: 0xffc93c, arc: 0xb98cff, rail: 0xff6a5e, ice: 0x6fe3ff, aa: 0x7ddc7a, bolt: 0xfff06a, sup: 0xff9ad5 };
-const ECOL = KIT ? { N: 0xf2654a, S: 0x4fc97a, R: 0x9a6bff, P: 0x8f8fb5, F: 0x4fa8ff, B: 0xffc93c, D: 0xffa24a, Q: 0xff6fb0 } : { N: 0x8fa9d0, S: 0x5fd1c0, R: 0xffb347, P: 0x6f7c92, F: 0xc79bff, B: 0xe0503f, D: 0xffa24a, Q: 0xff6fb0 };
+const ECOL = KIT ? { N: 0xf2654a, S: 0x4fc97a, R: 0x9a6bff, P: 0x8f8fb5, F: 0x4fa8ff, B: 0xffc93c, D: 0xffa24a, Q: 0xff6fb0, M: 0x7dff9a } : { N: 0x8fa9d0, S: 0x5fd1c0, R: 0xffb347, P: 0x6f7c92, F: 0xc79bff, B: 0xe0503f, D: 0xffa24a, Q: 0xff6fb0, M: 0x7dff9a };
 const PCOL = [0x5fb0ff, 0xff8fb1, 0x7ddc7a, 0xffb347];
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const ROLE = { pulse: '한 기씩 빠르게', arc: '여럿을 한 번에 · 고공선 못 맞힘', rail: '장갑 무시 · 긴 사거리', ice: '적을 느리게', aa: '고공선만 노림 · 빠르고 멀리', bolt: '번개가 옆의 적으로 옮겨 감', sup: '주변 포탑을 더 빠르고 멀리 쏘게 함' };
@@ -129,7 +130,8 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 // 맵마다 지형을 한 번 만들어 두고, 고른 맵만 보여요
 const THEME = {
   ice:   { pre: 'snow-', bg: 0xbcd9f2, far: 0xeeeef6, road: 0x8fb0d8, arrow: 0xd8ecff, hill: [0xdcdcec, 0xcfd0e6], cap: 0xffffff, snow: true, dot: 0x2f8fe6 },
-  grass: { pre: '', bg: 0xbfe8f7, far: 0x54c489, road: 0, arrow: 0xfff3d6, hill: [0x5db57f, 0x4da570], cap: 0x8ad9a2, snow: false, dot: 0xffffff }
+  grass: { pre: '', bg: 0xbfe8f7, far: 0x54c489, road: 0, arrow: 0xfff3d6, hill: [0x5db57f, 0x4da570], cap: 0x8ad9a2, snow: false, dot: 0xffffff },
+  river: { pre: '', bg: 0xcdeaf5, far: 0x54c489, road: 0, arrow: 0xfff3d6, hill: [0x6aa98a, 0x5b9a7c], cap: 0xdff3ea, snow: false, dot: 0xffffff }
 };
 let MAP_ID = '', MAP = null, PI = null, TH = null, world = null;
 const worlds = {};
@@ -142,43 +144,49 @@ const CS = 2, TILE_Y = -0.2, PAD_Y = 0.2;
 function buildKitWorld() {
   const R = rng(11), M4 = (x, y, z, ry, sc) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sc, sc, sc));
   const road = new Map(), key = (x, z) => x + ',' + z, link = (x, z, dx, dz) => { const k = key(x, z); if (!road.has(k)) road.set(k, { x, z, d: [] }); road.get(k).d.push(dx + ',' + dz); };
-  const P = MAP.path, pre = TH.pre;
-  for (let i = 0; i < P.length - 1; i++) {
-    const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
+  const PATHS = MAP.path2 ? [MAP.path, MAP.path2] : [MAP.path], P = MAP.path, pre = TH.pre;
+  for (const Q of PATHS) for (let i = 0; i < Q.length - 1; i++) {
+    const [ax, az] = Q[i], [bx, bz] = Q[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
     for (let k = 0; k < n; k++) { link(ax + dx * CS * k, az + dz * CS * k, dx, dz); link(ax + dx * CS * (k + 1), az + dz * CS * (k + 1), -dx, -dz); }
   }
   const lists = {}, put = (name, x, z, ry) => (lists[name] || (lists[name] = [])).push(M4(x, TILE_Y, z, ry, CS * 1.002));
   const ROT = { '0,1': 0, '1,0': Math.PI / 2, '0,-1': Math.PI, '-1,0': -Math.PI / 2 };        // 타일의 +z 쪽 열린 곳을 이 방향으로
-  const [sx, sz] = P[0], [ex, ez] = P[P.length - 1];
+  const [sx, sz] = P[0], [ex, ez] = P[P.length - 1], CELLS = S.cellsOf(MAP_ID), starts = new Set(PATHS.map(Q => key(Q[0][0], Q[0][1])));
   for (const c of road.values()) {
     const d = [...new Set(c.d)];
-    if (c.x === sx && c.z === sz) put(pre + 'tile-spawn', c.x, c.z, ROT[d[0]]);
+    if (CELLS.water.has(key(c.x, c.z))) put(pre + 'tile-river-bridge', c.x, c.z, 0);            // 강을 건너는 다리(길은 가로)
+    else if (starts.has(key(c.x, c.z))) put(pre + 'tile-spawn', c.x, c.z, ROT[d[0]]);
     else if (d.length === 4) put(pre + 'tile-crossing', c.x, c.z, 0);
+    else if (d.length === 3) { for (const k in ROT) if (!d.includes(k)) { const [a, b2] = k.split(',').map(Number); put(pre + 'tile-split', c.x, c.z, ROT[(-a) + ',' + (-b2)]); } }   // 세 갈래: 막힌 쪽이 -z
     else if (d.length === 1) put(pre + 'tile-end', c.x, c.z, ROT[d[0]]);
     else if (d.includes('1,0') && d.includes('-1,0')) put(pre + 'tile-straight', c.x, c.z, Math.PI / 2);
     else if (d.includes('0,1') && d.includes('0,-1')) put(pre + 'tile-straight', c.x, c.z, 0);
-    else { for (const k in ROT) { const [a, b] = k.split(',').map(Number), right = b + ',' + (-a); if (d.includes(k) && d.includes(right)) put(pre + 'tile-corner-square', c.x, c.z, ROT[k]); } }   // 모서리: +z 와 +x 가 열림
+    else { for (const k in ROT) { const [a, b2] = k.split(',').map(Number), right = b2 + ',' + (-a); if (d.includes(k) && d.includes(right)) put(pre + 'tile-corner-square', c.x, c.z, ROT[k]); } }   // 모서리: +z 와 +x 가 열림
   }
-  put(pre + 'tile-end', sx - CS, sz, Math.PI / 2);
-  const CELLS = S.cellsOf(MAP_ID);
+  const ends = new Set(PATHS.map(Q => key(Q[0][0] - CS, Q[0][1])));
+  for (const Q of PATHS) put(pre + 'tile-end', Q[0][0] - CS, Q[0][1], Math.PI / 2);
   for (let x = S.FIELD.x0; x <= S.FIELD.x1; x += CS) for (let z = S.FIELD.z0; z <= S.FIELD.z1; z += CS) {
-    if (road.has(key(x, z)) || (x === sx - CS && z === sz)) continue;
+    if (road.has(key(x, z)) || ends.has(key(x, z))) continue;
+    if (CELLS.water.has(key(x, z))) { put(pre + 'tile-river-straight', x, z, 0); continue; }
     const d = CELLS.deco.get(S.cellId(x, z));
     put(d ? pre + 'tile-' + S.DECO[d[0]] : pre + 'tile', x, z, d ? d[1] * Math.PI / 2 : 0);
   }
-  for (const n in lists) world.add(KIT.many(n, lists[n], n !== pre + 'tile' && n !== pre + 'tile-straight'));
+  for (const n in lists) world.add(KIT.many(n, lists[n], n !== pre + 'tile' && n !== pre + 'tile-straight' && n !== pre + 'tile-river-straight'));
   const far = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: TH.far })); far.rotation.x = -Math.PI / 2; far.position.set(16, TILE_Y + 0.04, 10); far.userData.flat = 1; world.add(far);
   // 길 바닥: 눈밭과 구별되게 얼음빛으로
   if (TH.road) { const E = [[sx - CS * 1.4, sz], ...P]; for (let i = 0; i < E.length - 1; i++) { const [ax, az] = E[i], [bx, bz] = E[i + 1], hx = Math.abs(bx - ax) > 0.01, L = Math.abs(bx - ax) + Math.abs(bz - az) + 1.5;
     const r = box(hx ? L : 1.5, 0.06, hx ? 1.5 : L, TH.road, (ax + bx) / 2, 0.0, (az + bz) / 2); r.userData.flat = 1; r.receiveShadow = true; world.add(r); } }
   // 방향 화살표
-  for (let i = 0; i < P.length - 1; i++) {
-    const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.abs(bx - ax) + Math.abs(bz - az), n = Math.floor(L / 4), dx = Math.sign(bx - ax), dz = Math.sign(bz - az);
-    for (let k = 1; k <= n; k++) { const t = (k - 0.5) / n, ch = cone(0.3, 0.6, 3, TH.arrow, ax + (bx - ax) * t, TH.road ? 0.04 : 0.01, az + (bz - az) * t, 0.8); ch.scale.y = 0.02; ch.rotation.y = Math.atan2(dx, dz); ch.scale.z = 0.5; ch.userData.flat = 1; world.add(ch); }
+  const arrowAt = new Set();
+  for (const Q of PATHS) for (let i = 0; i < Q.length - 1; i++) {
+    const [ax, az] = Q[i], [bx, bz] = Q[i + 1], L = Math.abs(bx - ax) + Math.abs(bz - az), n = Math.floor(L / 4), dx = Math.sign(bx - ax), dz = Math.sign(bz - az);
+    for (let k = 1; k <= n; k++) { const t = (k - 0.5) / n, ak = (ax + (bx - ax) * t).toFixed(1) + ',' + (az + (bz - az) * t).toFixed(1); if (arrowAt.has(ak)) continue; arrowAt.add(ak); const ch = cone(0.3, 0.6, 3, TH.arrow, ax + (bx - ax) * t, TH.road ? 0.04 : 0.01, az + (bz - az) * t, 0.8); ch.scale.y = 0.02; ch.rotation.y = Math.atan2(dx, dz); ch.scale.z = 0.5; ch.userData.flat = 1; world.add(ch); }
   }
   // 입구 둘레 바위, 수정
   const deco = (n, x, z, sc, ry) => { const g = KIT.get(n); g.position.set(x, PAD_Y, z); g.scale.setScalar(sc); g.rotation.y = ry || 0; world.add(g); return g; };
-  deco(pre + 'detail-rocks-large', sx - 3.2, sz - 2.6, 3.4, 0.4); deco(pre + 'detail-rocks-large', sx - 3.4, sz + 2.8, 3.2, 2.2); deco(pre + 'detail-rocks', sx - 5.5, sz, 3.6, 1); deco(pre + 'detail-crystal-large', sx - 1.2, sz + 3.2, 2.2, 0);
+  for (const Q of PATHS) { const sx = Q[0][0], sz = Q[0][1];
+    deco(pre + 'detail-rocks-large', sx - 3.2, sz - 2.6, 3.4, 0.4); deco(pre + 'detail-rocks-large', sx - 3.4, sz + 2.8, 3.2, 2.2); deco(pre + 'detail-rocks', sx - 5.5, sz, 3.6, 1); deco(pre + 'detail-crystal-large', sx - 1.2, sz + 3.2, 2.2, 0);
+  }
   // 기지: 큰 탑 + 안테나 불빛
   const base = new THREE.Group(); base.position.set(ex + 2.4, PAD_Y - 0.1, ez);
   let y = 0; for (const n of ['tower-square-bottom-b', 'tower-square-middle-a', 'tower-square-top-b', 'tower-square-roof-a']) { const g = KIT.get(n, n.includes('roof') ? 135 : 290, 1, n.includes('roof') ? 1 : 0.9); g.position.y = y; base.add(g); y += KIT.box(n).max.y * (n.includes('top') ? 0.62 : 1); }
@@ -322,7 +330,7 @@ function mkTower(k, lv, br, ghost) {
   return ghost ? g : shade(g);
 }
 // ── 적 모형 ── 앞은 +z
-const EK = { N: ['enemy-ufo-a', 0, 1.5, 0.3], S: ['enemy-ufo-b', 0, 1.05, 0.25], R: ['enemy-ufo-c', 0, 1.3, 0.3], P: ['enemy-ufo-d-weapon', 0, 2.0, 0.3], F: ['enemy-ufo-a-weapon', 205, 1.5, 3.0], B: ['enemy-ufo-c-weapon', 130, 4.4, 0.9], D: ['enemy-ufo-b-weapon', 40, 1.9, 0.3], Q: ['enemy-ufo-a-weapon', 300, 4.6, 0.9] };
+const EK = { N: ['enemy-ufo-a', 0, 1.5, 0.3], S: ['enemy-ufo-b', 0, 1.05, 0.25], R: ['enemy-ufo-c', 0, 1.3, 0.3], P: ['enemy-ufo-d-weapon', 0, 2.0, 0.3], F: ['enemy-ufo-a-weapon', 205, 1.5, 3.0], B: ['enemy-ufo-c-weapon', 130, 4.4, 0.9], D: ['enemy-ufo-b-weapon', 40, 1.9, 0.3], M: ['enemy-ufo-d', 100, 1.7, 0.3], Q: ['enemy-ufo-a-weapon', 300, 4.6, 0.9] };
 function mkEnemyKit(k) {
   const [n, hue, sc, y] = EK[k], g = new THREE.Group(), b = KIT.get(n, hue); b.scale.setScalar(sc); b.position.y = y; g.add(b);
   g.userData.kit = b; g.userData.y = y; g.userData.spin = !n.includes('weapon');
@@ -331,7 +339,7 @@ function mkEnemyKit(k) {
 }
 function mkEnemy(k) {
   if (KIT) return mkEnemyKit(k);
-  const g = new THREE.Group(), c = ECOL[k], dark = 0x27344d; k = k === 'D' ? 'N' : k === 'Q' ? 'B' : k;
+  const g = new THREE.Group(), c = ECOL[k], dark = 0x27344d; k = k === 'D' || k === 'M' ? 'N' : k === 'Q' ? 'B' : k;
   if (k === 'N') { g.add(box(0.8, 0.55, 1.0, c, 0, 0.55, 0), box(0.96, 0.3, 1.1, dark, 0, 0.2, 0), box(0.5, 0.3, 0.3, 0xffe9a8, 0, 0.72, 0.42), cyl(0.05, 0.05, 0.5, 4, dark, 0.25, 1.05, -0.3)); }
   else if (k === 'S') { g.add(ball(0.36, c, 0, 0.42, 0, 1, 1), box(0.22, 0.14, 0.1, 0x10202e, 0, 0.48, 0.32), box(0.7, 0.08, 0.2, dark, 0, 0.12, 0)); }
   else if (k === 'R') { const w = cone(0.42, 1.5, 4, c, 0, 0.42, 0.1); w.rotation.x = Math.PI / 2; w.scale.z = 0.3; g.add(w, box(0.9, 0.16, 0.3, dark, 0, 0.18, -0.4), box(0.2, 0.3, 0.5, 0xfff0c9, 0, 0.62, -0.25)); }
@@ -348,7 +356,7 @@ function mkEnemy(k) {
   g.scale.setScalar(BOSS[k] ? 1.1 : 1.3);
   return shade(g);
 }
-const E_TOP = KIT ? { N: 1.5, S: 1.1, R: 1.3, P: 2.0, F: 4.3, B: 4.6, D: 1.8, Q: 4.8 } : { N: 1.9, S: 1.4, R: 1.5, P: 2.4, F: 4.3, B: 4.0, D: 1.9, Q: 4.0 }, E_MID = KIT ? { N: 0.7, S: 0.5, R: 0.6, P: 0.9, F: 3.4, B: 2.2, D: 0.8, Q: 2.2 } : { N: 0.8, S: 0.5, R: 0.5, P: 1.0, F: 3.2, B: 1.5, D: 0.8, Q: 1.5 };
+const E_TOP = KIT ? { N: 1.5, S: 1.1, R: 1.3, P: 2.0, F: 4.3, B: 4.6, D: 1.8, Q: 4.8, M: 1.7 } : { N: 1.9, S: 1.4, R: 1.5, P: 2.4, F: 4.3, B: 4.0, D: 1.9, Q: 4.0, M: 1.9 }, E_MID = KIT ? { N: 0.7, S: 0.5, R: 0.6, P: 0.9, F: 3.4, B: 2.2, D: 0.8, Q: 2.2, M: 0.8 } : { N: 0.8, S: 0.5, R: 0.5, P: 1.0, F: 3.2, B: 1.5, D: 0.8, Q: 1.5, M: 0.8 };
 
 // 사거리 원과 미리 보기
 const rangeRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
@@ -475,8 +483,8 @@ function syncEnemies(alpha, dt, time) {
       enemyG.add(g); barG.add(bar); o = { g, k: e.k, bar, fg, x: 0, z: 0 }; enemies.set(e.id, o);
     }
     const pd = GS.prev.has(e.id) ? GS.prev.get(e.id) : e.d, d = pd + (e.d - pd) * alpha;
-    S.posAt(PI, d, _v); o.x = _v[0]; o.z = _v[1];
-    const sg = PI.seg[_v[2]], want = Math.atan2(sg.bx - sg.ax, sg.bz - sg.az);
+    const RP = routeOf(e); S.posAt(RP, d, _v); o.x = _v[0]; o.z = _v[1];
+    const sg = RP.seg[_v[2]], want = Math.atan2(sg.bx - sg.ax, sg.bz - sg.az);
     let dy = want - o.g.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     o.g.rotation.y += dy * Math.min(1, dt * 10);
     o.g.position.set(o.x, !KIT && e.k === 'S' ? Math.abs(Math.sin(time * 9 + e.id)) * 0.12 : 0, o.z);
@@ -533,9 +541,10 @@ function showEvents() {
       }
       else { beam(pm.x, my, pm.z, tx, ty, tz, 0xc9f5ff, 0.09, 0.14); ringFx(tx, 0.2, tz, e.br === 'b' ? 3.2 : 0.9, 0x6fe3ff, 0.4); SND.ice(); }
     } else if (e.e === 'kill') {
-      S.posAt(PI, e.d, _v); puff(_v[0], E_MID[e.k], _v[1], BOSS[e.k] ? 0xffc93c : 0xffffff, BOSS[e.k] ? 5 : e.k === 'P' ? 1.6 : 0.9); bits(_v[0], E_MID[e.k], _v[1], ECOL[e.k], BOSS[e.k] ? 26 : e.k === 'P' ? 9 : 5, BOSS[e.k] ? 7 : 3.5); SND.kill();
+      S.posAt(routeOf(e), e.d, _v); puff(_v[0], E_MID[e.k], _v[1], BOSS[e.k] ? 0xffc93c : 0xffffff, BOSS[e.k] ? 5 : e.k === 'P' ? 1.6 : 0.9); bits(_v[0], E_MID[e.k], _v[1], ECOL[e.k], BOSS[e.k] ? 26 : e.k === 'P' ? 9 : 5, BOSS[e.k] ? 7 : 3.5); SND.kill();
       if (BOSS[e.k]) { for (let i = 0; i < 6; i++) setTimeout(() => puff(_v[0] + (Math.random() - 0.5) * 4, 1 + Math.random() * 2, _v[1] + (Math.random() - 0.5) * 4, 0xff8a3c, 2.2), i * 90); SND.boss(); }
     } else if (e.e === 'leak') { hurt(); SND.leak(); }
+    else if (e.e === 'heal') { const o = enemies.get(e.id); if (o) ringFx(o.x, 0.3, o.z, 3.5, 0x7dff9a, 0.5); }
     else if (e.e === 'wave') {
       const bq = GS.st && GS.st.q.find(q => BOSS[q[1]]), boss = !!bq;
       banner(boss ? '보스' : '웨이브', boss ? S.ENEMIES[bq[1]].name + '이 옵니다' : e.n + (e.n <= S.CLEAR_WAVE ? ' / ' + S.CLEAR_WAVE : ''), 1700); boss ? SND.boss() : SND.wave();
@@ -724,7 +733,7 @@ dots.frustumCulled = false; dots.visible = false; dots.count = 0; scene.add(dots
 function setMap(id) {
   if (!S.MAPS[id]) id = 'ice';
   if (id === MAP_ID) return;
-  MAP_ID = id; MAP = S.MAPS[id]; PI = S.pathInfo(MAP.path); TH = THEME[id];
+  MAP_ID = id; MAP = S.MAPS[id]; PI = S.pathsOf(id); TH = THEME[id];
   if (!worlds[id]) {
     world = new THREE.Group(); scene.add(world); buildWorld();
     if (!KIT) for (const [cid, d] of S.cellsOf(id).deco) {      // 도형 모형일 때: 막힌 칸에 나무·얼음 기둥
@@ -873,7 +882,7 @@ function showResult(kind) {
   $('resAgain').textContent = GS.mode === 'solo' ? '다시 하기' : '대기실로'; $('resAgain').classList.toggle('hidden', !host);
   GS.sel = null; GS.kind = '';
   // 랭킹: 한 웨이브라도 막았으면 올릴 수 있어요 (인원별 순위)
-  GS.rec = st.cleared >= 1 ? { score: Math.round(scoreOf(st.cleared, d, st.cleared >= S.CLEAR_WAVE ? st.clearHp : 0) * (st.map === 'ice' ? 1 : 1.3)), wave: st.cleared, hp: st.cleared >= S.CLEAR_WAVE ? Math.min(S.BASE_HP, st.clearHp) : 0, diff: d, crew: st.crew0, map: st.map } : null;
+  GS.rec = st.cleared >= 1 ? { score: Math.round(scoreOf(st.cleared, d, st.cleared >= S.CLEAR_WAVE ? st.clearHp : 0) * (1 + 0.3 * Math.max(0, S.MAP_IDS.indexOf(st.map)))), wave: st.cleared, hp: st.cleared >= S.CLEAR_WAVE ? Math.min(S.BASE_HP, st.clearHp) : 0, diff: d, crew: st.crew0, map: st.map } : null;
   $('resRank').classList.toggle('hidden', !GS.rec); $('rkSave').disabled = false; $('rkMsg').textContent = ''; $('rkMsg').className = 'msg';
   if (GS.rec) { try { if (!$('rkSchool').value) $('rkSchool').value = localStorage.getItem('lastSchool') || ''; } catch (e) {} if (!$('rkName').value) $('rkName').value = SAVE.name || ''; }
   $('resultModal').classList.remove('hidden');
@@ -984,7 +993,7 @@ function drawLobby() {
   $('maps').innerHTML = S.MAP_IDS.map(m => '<button type="button" data-m="' + m + '" class="' + (m === map ? 'on' : '') + '" ' + (!host || !mapOpen(m) ? 'disabled' : '') + '>' + S.MAPS[m].name + '</button>').join('');
   $('diffs').innerHTML = DIFF_IDS.map((d, i) => '<button type="button" data-d="' + d + '" class="' + (d === diff ? 'on' : '') + '" ' + (!host || i > open ? 'disabled' : '') + '>' + S.DIFFS[d].name + '<span class="stars">' + stars(SAVE.stars[starKey(map, d)] || 0) + '</span></button>').join('');
   $('startBtn').classList.toggle('hidden', !host);
-  $('lobbyHint').textContent = !host ? '방장이 시작하면 시작돼요' : open < 2 ? (open ? '보통을 깨면 어려움이 열려요' : map === 'ice' ? '쉬움을 깨면 보통과 다음 맵이 열려요' : '쉬움을 깨면 보통이 열려요') : '';
+  $('lobbyHint').textContent = !host ? '방장이 시작하면 시작돼요' : open < 2 ? (open ? '보통을 깨면 어려움이 열려요' : S.MAP_IDS.indexOf(map) < S.MAP_IDS.length - 1 ? '쉬움을 깨면 보통과 다음 맵이 열려요' : '쉬움을 깨면 보통이 열려요') : '';
   $('startScreen').classList.add('hidden'); $('lobby').classList.remove('hidden');
 }
 $('diffs').addEventListener('click', e => {
@@ -1093,4 +1102,4 @@ function frame(now) {
 }
 menuInfo();
 requestAnimationFrame(frame);
-if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, saveNow, loadStr, menuInfo, setMap, scene, barG, enemies, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+if (LOCAL || QS.has('debug')) window.__td = { KIT, GS, S, SAVE, act, saveNow, loadStr, menuInfo, setMap, scene, barG, enemies, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
