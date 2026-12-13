@@ -67,6 +67,23 @@ const SND = {
 function sndIcon() { $('sndWave').style.display = sndOn ? '' : 'none'; $('sndBtn').style.opacity = sndOn ? 1 : 0.55; }
 $('sndBtn').addEventListener('click', () => { sndOn = !sndOn; SAVE.snd = sndOn ? 1 : 0; saveNow(); audioInit(); sndIcon(); $('sndBtn').blur(); });
 sndIcon();
+// 배경음악: 메뉴·대기실은 lobby(작게), 판 안은 play, 모선이 나온 웨이브는 boss. 깨비샘 공용 음악은 쓰지 않음.
+const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+let musicOk = false, musicKey = '';
+try {
+  KBGM.init({ key: 'defense', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3', boss: 'audio/bgm-boss.mp3' }, start: 'lobby' });
+  const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); b.title = '음악'; $('topRight').insertBefore(b, $('fs-btn'));
+  KBGM.calm(); musicOk = true;
+} catch (e) {}
+function music() {
+  if (!musicOk) return;
+  const st = GS.st, over = !!st && (st.phase === 'clear' || st.phase === 'lost');
+  const boss = !!st && st.phase === 'wave' && (st.en.some(e => e.k === 'B') || st.q.some(q => q[1] === 'B'));
+  const t = !st ? 'lobby' : boss ? 'boss' : 'play', k = t + (!st || over ? '-calm' : '');
+  if (k === musicKey) return; musicKey = k;
+  KBGM.track(t); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
+}
+setInterval(music, 250);
 addEventListener('pointerdown', audioInit, { once: true });
 
 // =====================================================================
