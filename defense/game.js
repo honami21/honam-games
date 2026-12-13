@@ -1064,10 +1064,10 @@ $('helpClose').addEventListener('click', () => $('helpModal').classList.add('hid
 // =====================================================================
 //  첫 화면·대기실·방 연결
 // =====================================================================
-const canPay = () => !LIVE || !window.KPOINT || KPOINT.info().pts >= KPOINT.COST;
-const payPoint = () => { if (!LIVE || !window.KPOINT) return true; if (KPOINT.spend(KPOINT.COST)) return true; $('startMsg').textContent = NO_POINT; return false; };
-const NO_POINT = '포인트가 없어요. 한 판에 1점을 씁니다';
-function menuInfo() { $('partsTag').innerHTML = '<i class="pi"></i>부품<b>' + SAVE.parts + '</b>' + (LIVE && window.KPOINT ? '<span style="color:#9fb6d6">포인트 ' + KPOINT.info().pts + '점 · 한 판 1점</span>' : ''); }
+const canPay = () => true;      // 포인트를 쓰지 않는 게임이에요(사용자 결정)
+const payPoint = () => true;
+const NO_POINT = '';
+function menuInfo() { $('partsTag').innerHTML = '<i class="pi"></i>부품<b>' + SAVE.parts + '</b>'; }
 let ws = null, ROOM = null, soloDiff = 'easy', soloMap = 'ice';
 const NET = { you: '', pid: '', code: '', retry: 0, name: '' };
 $('nameInput').value = SAVE.name || '';
