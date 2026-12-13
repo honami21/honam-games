@@ -7,17 +7,17 @@ const CELL = 56;   // 한 칸 크기 (월드 픽셀)
 const WEAPONS = {
   dagger1: { name: '대나무 칼',     dmg: 3,  spd: 0.4, type: 'dagger', tier: 1 },
   sword1:  { name: '나무 대검',     dmg: 5,  spd: 0.6, type: 'sword',  tier: 1, two: true, price: 100 },   // 검사는 양손검이라 방패를 못 들어요
-  staff1:  { name: '나무 지팡이',   dmg: 4,  spd: 0.9,  type: 'staff', tier: 1, range: 4, two: true, price: 100 },   // 마법사: 궁수 사거리의 절반, 4칸 안 몬스터 머리 위로 번개 (장애물 상관없음)
-  axe1:    { name: '나무 손도끼',   dmg: 4,  spd: 0.65, type: 'axe',  tier: 1, price: 100 },   // 전사: 한손 도끼라 방패를 함께 들어요 (2026-12-06)
-  bow1:    { name: '나무 활',       dmg: 4,  spd: 0.75, type: 'bow',  tier: 1, range: 8, two: true, price: 100 },   // 8칸 떨어져서 쏴요
+  staff1:  { name: '나무 지팡이',   dmg: 5,  spd: 0.75,  type: 'staff', tier: 1, range: 4, two: true, price: 100 },   // 마법사: 궁수 사거리의 절반, 4칸 안 몬스터 머리 위로 번개 (장애물 상관없음)
+  axe1:    { name: '나무 손도끼',   dmg: 5,  spd: 0.65, type: 'axe',  tier: 1, price: 100 },   // 전사: 한손 도끼라 방패를 함께 들어요 (2026-12-06)
+  bow1:    { name: '나무 활',       dmg: 4,  spd: 0.65, type: 'bow',  tier: 1, range: 8, two: true, price: 100 },   // 8칸 떨어져서 쏴요
   club1:   { name: '나무 방망이',   dmg: 8,  spd: 0.9, type: 'club',   tier: 1, two: true },
   dagger2: { name: '무쇠 단도',     dmg: 5,  spd: 0.4, type: 'dagger', tier: 2 },
   sword2:  { name: '무쇠 검',       dmg: 8,  spd: 0.6, type: 'sword',  tier: 2, two: true },
   club2:   { name: '무쇠 방망이',   dmg: 12, spd: 0.9, type: 'club',   tier: 2, two: true },
   sword3:  { name: '저승 대검',     dmg: 11, spd: 0.6, type: 'sword',  tier: 3, two: true },   // 안개 늪: 저승사자 꼭, 일반 몬스터 2% (방어구와 같음)
-  bow3:    { name: '망령 활',       dmg: 7,  spd: 0.75, type: 'bow',   tier: 3, range: 8, two: true },
-  axe3:    { name: '저승 손도끼',   dmg: 9,  spd: 0.65, type: 'axe',   tier: 3 },
-  staff3:  { name: '망령 지팡이',   dmg: 7,  spd: 0.9,  type: 'staff', tier: 3, range: 4, two: true },   // 안개 늪·뿔바위 던전 (2026-12-01 사용자)
+  bow3:    { name: '망령 활',       dmg: 7,  spd: 0.65, type: 'bow',   tier: 3, range: 8, two: true },
+  axe3:    { name: '저승 손도끼',   dmg: 10,  spd: 0.65, type: 'axe',   tier: 3 },
+  staff3:  { name: '망령 지팡이',   dmg: 9,  spd: 0.75,  type: 'staff', tier: 3, range: 4, two: true },   // 안개 늪·뿔바위 던전 (2026-12-01 사용자)
 };
 const WTYPE = { axe: '손도끼', staff: '지팡이', bow: '활', dagger: '단검', sword: '양손검', club: '방망이(양손)' };
 
@@ -77,6 +77,7 @@ const ACCS = {
 const CLS_NAME = { sword: '검사', bow: '궁수', mage: '마법사', tank: '전사' };
 // 검사 스킬 (용기 사용, 레벨이 되면 하나씩 열려요). 용기: 때리면 +5, 치명타 +10, 맞으면 +3, 싸움이 끝나면 1초에 3씩 줄어요
 const COURAGE = { max: 100, hit: 5, crit: 10, hurt: 3, decay: 3 };
+// 2026-12-14 밸런스 패치(사용자): 활 간격 .75→.65, 지팡이 간격 .9→.75·데미지 +1/+2, 손도끼 +1, 바람 화살 2배, 화살비 1.7배, 도발 .3배, 도끼 회오리 1.3배, 전사 앞 칸 덤 타격 절반
 const SKILLS = { sword: [
   { k: 'q', name: '힘껏 베기', img: 'sk-sword-1', lv: 10, cost: 20, cd: 3, mult: 2, front: 1, txt: '휘두르는 쪽 앞 한 칸의 몬스터를 모두 세게 베어요 (데미지 2배)' },   // 2026-12-05 사용자: 한 마리 → 앞 한 칸 모두
   { k: 'w', name: '돌려 베기', img: 'sk-sword-2', lv: 20, cost: 40, cd: 5, mult: 1.2, area: 2, txt: '둘레 2칸의 몬스터를 모두 베어요 (데미지 1.2배)' },   // 2026-12-05 사용자: 1칸 → 2칸
@@ -84,8 +85,8 @@ const SKILLS = { sword: [
   { k: 'r', name: '용기 폭발', img: 'sk-sword-4', lv: 40, cost: 80, cd: 20, mult: 4, txt: '용기 80을 모아 큰 한 방 (데미지 4배)' },   // 2026-12-05 사용자: 용기 100 → 80
 ],
   bow: [
-  { k: 'q', name: '바람 화살', img: 'sk-bow-1', lv: 10, cost: 20, cd: 3, mult: 1.5, push: 1, txt: '세찬 바람 화살로 몬스터를 4칸 밀어내요 (데미지 1.5배, 우두머리는 안 밀려요)' },
-  { k: 'w', name: '화살비', img: 'sk-bow-2', lv: 20, cost: 40, cd: 3, mult: 1.5, rain: 2, txt: '누른 곳 둘레 2칸의 몬스터 모두에게 하늘에서 화살이 쏟아져요 (데미지 1.5배)' },   // 2026-12-05 사용자: 3마리 → 고른 몬스터 둘레 2칸
+  { k: 'q', name: '바람 화살', img: 'sk-bow-1', lv: 10, cost: 20, cd: 3, mult: 2, push: 1, txt: '세찬 바람 화살로 몬스터를 4칸 밀어내요 (데미지 2배, 우두머리는 안 밀려요)' },
+  { k: 'w', name: '화살비', img: 'sk-bow-2', lv: 20, cost: 40, cd: 3, mult: 1.7, rain: 2, txt: '누른 곳 둘레 2칸의 몬스터 모두에게 하늘에서 화살이 쏟아져요 (데미지 1.7배)' },   // 2026-12-05 사용자: 3마리 → 고른 몬스터 둘레 2칸
   { k: 'e', name: '매의 눈', img: 'sk-bow-3', lv: 30, cost: 10, cd: 30, hawk: 15, crit: 40, drain: .15, txt: '15초 동안 치명타 확률 +40%, 준 데미지의 15%만큼 HP가 차요' },
   { k: 'r', name: '천둥 화살', img: 'sk-bow-4', lv: 40, cost: 80, cd: 20, mult: 4, splash: 1, txt: '집중 80을 모은 천둥 화살 (데미지 4배), 맞은 몬스터 둘레 한 칸도 절반 피해' },
 ],
@@ -97,8 +98,8 @@ const SKILLS = { sword: [
 ],
   // 전사 스킬 (분노 사용). 분노: 맞으면 +5, 막으면 +10, 때리면 +3 (2026-12-06)
   tank: [
-  { k: 'q', name: '도발', img: 'sk-tank-1', lv: 10, cost: 10, cd: 3, taunt: 6, mult: .5, txt: '둘레 6칸 몬스터를 모두 끌어오면서 함성으로 때려요 (데미지 절반)' },   // 2026-12-06 사용자: 받는 피해 -20% → 타격, 쿨 8→5초·4→6칸
-  { k: 'w', name: '도끼 회오리', img: 'sk-tank-2', lv: 20, cost: 30, cd: 4, mult: 1.5, area: 2, txt: '둘레 2칸의 몬스터를 모두 베어요 (데미지 1.5배)' },
+  { k: 'q', name: '도발', img: 'sk-tank-1', lv: 10, cost: 10, cd: 3, taunt: 6, mult: .3, txt: '둘레 6칸 몬스터를 모두 끌어오면서 함성으로 때려요 (데미지 0.3배)' },   // 2026-12-06 사용자: 받는 피해 -20% → 타격, 쿨 8→5초·4→6칸
+  { k: 'w', name: '도끼 회오리', img: 'sk-tank-2', lv: 20, cost: 30, cd: 4, mult: 1.3, area: 2, txt: '둘레 2칸의 몬스터를 모두 베어요 (데미지 1.3배)' },
   { k: 'e', name: '철벽', img: 'sk-tank-3', lv: 30, cost: 10, cd: 30, wall: 15, blk: 25, drain: .1, txt: '15초 동안 방패 막기 +25%, 준 데미지의 10%만큼 HP가 차요' },
   { k: 'r', name: '방패 강타', img: 'sk-tank-4', lv: 40, cost: 80, cd: 20, mult: 3, area: 2, stun: 2, txt: '분노 80을 모아 둘레 2칸을 방패로 내리쳐요 (데미지 3배, 2초 기절)' },
 ] };

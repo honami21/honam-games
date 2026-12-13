@@ -352,8 +352,9 @@ function useSkill(i, at) {
 // 전사 기본 공격: 바라보는 쪽 앞 한 칸(정면과 양옆 비스듬히)의 몬스터도 모두 맞아요 (2026-12-06 사용자)
 function frontCleave(tg) {
   const p = player, dx = Math.sign(tg.x - p.x), dy = Math.sign(tg.y - p.y);
-  units.filter(u => u !== tg && u.kind === 'mon' && !u.dying && units.includes(u) && fightDist(p.x, p.y, u) <= reachTo(u) && Math.sign(u.x - p.x) * dx + Math.sign(u.y - p.y) * dy > 0).forEach(u => doHit(u, 'club', 1, false));
+  units.filter(u => u !== tg && u.kind === 'mon' && !u.dying && units.includes(u) && fightDist(p.x, p.y, u) <= reachTo(u) && Math.sign(u.x - p.x) * dx + Math.sign(u.y - p.y) * dy > 0).forEach(u => { cleaveHit = true; try { doHit(u, 'club', 1, false); } finally { cleaveHit = false; } });   // 덤으로 맞는 몬스터는 절반 데미지 (2026-12-14 사용자)
 }
+let cleaveHit = false;
 // 전사 스킬: 도발·철벽
 function tankSkill(s) {
   const p = player; skName = s.name + '!';
@@ -517,8 +518,11 @@ function playerAC() {
 }
 const strBonus = () => Math.floor((ST('str') - 10) / 2) + accBonus('dmg');
 const wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * blm(it)) : 0;   // 무기 강화 단계마다 명중이 올라요
-const hitBonus = () => (ST('dex') - 10) * 2 + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
-const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') + (hawkT > 0 ? SKILLS.bow[2].crit : 0) + (setCount('jeo') >= 3 ? 3 : 0);
+// 궁수는 민첩 1점마다 명중 +3%·치명타 +2% (다른 직업은 명중 +2%, 2점마다 치명타 +1%) (2026-12-14 사용자)
+const dexHit = () => (ST('dex') - 10) * (isBow() ? 3 : 2);
+const dexCrit = () => isBow() ? (ST('dex') - 10) * 2 : Math.floor((ST('dex') - 10) / 2);
+const hitBonus = () => dexHit() + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
+const critRate = () => 5 + dexCrit() + accBonus('crit') + (hawkT > 0 ? SKILLS.bow[2].crit : 0) + (setCount('jeo') >= 3 ? 3 : 0);
 const critMul = () => 1.5 + accBonus('critdmg') / 100;   // 치명타 데미지 배수 (보이기는 150%처럼 %로, 장신구 critdmg로 올릴 수 있게)
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
   if (!it) return [1, 2];
@@ -1490,6 +1494,7 @@ function doHit(m, type, mult = 1, sk = mult !== 1) {
   if (m.d.clone) { fbPop(m); return; }   // 분신은 한 대 맞으면 펑
   const att = playerAttacker(); if (sk) att.hit += 100;   // 스킬은 거의 빗나가지 않아요
   const r = rollAttack(att, { ac: m.d.ac, lv: m.d.lv });
+  if (cleaveHit && r.dmg > 0) r.dmg = Math.max(1, Math.floor(r.dmg * .5));
   if (sk && !r.miss) { r.dmg = Math.max(1, Math.floor(Math.max(1, r.dmg) * mult)); r.block = false; r.skill = true; }
   else if (!r.miss && !r.block && isSword()) gainSp(r.crit ? COURAGE.crit : COURAGE.hit);
   else if (!r.miss && !r.block && isMage()) gainSp((r.crit ? FOCUS.crit : FOCUS.hit) * (!player.moving && !player.mv ? FOCUS.still : 1) * (1 + wisPct() / 100));   // 마법사 정신력: 궁수 집중과 같고, 지혜만큼 더 차요
@@ -2392,7 +2397,7 @@ function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 �
     `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 <b>${P.pts}</b></span>` : ''}</div>` +
     row('lv', '레벨', `최대 HP +${(P.lv - 1) * 8}<br>HP 회복 +${Math.floor(P.lv / 5)}`) +
     (isMage() ? row('str', '지혜', `번개 ${sb >= 0 ? '+' : ''}${sb}<br>정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) +
-    row('dex', '민첩', `명중 +${(ST('dex') - 10) * 2}%<br>치명타 +${Math.floor((ST('dex') - 10) / 2)}%`) +
+    row('dex', '민첩', `명중 +${dexHit()}%<br>치명타 +${dexCrit()}%`) +
     row('con', '체력', `최대 HP ${conHP >= 0 ? '+' : ''}${conHP}${conRg ? `<br>HP 회복 +${conRg}` : ''}${conBk ? `<br>막기 +${conBk}%` : ''}`) +
     `</div><div class="ccol"><div class="csec">세부 능력치</div>` +
     `<div class="cgrid">${detailStats(a, b2, sb, mx).map(([n, v]) => cell(n, v)).join('')}</div></div></div>`;
