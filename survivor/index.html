@@ -158,6 +158,8 @@
   .mp .th.forest { background-image:url(img/map-forest.png), linear-gradient(160deg,#2f6a46,#1d3b2a 60%,#14281e); }
   .mp .th.bridge { background-image:url(img/map-bridge.png), linear-gradient(#0c1a33 0 22%,#3b2617 22% 26%,#7a5a3c 26% 74%,#3b2617 74% 78%,#0c1a33 78%); }
   .mp.on { border-color:var(--ink); background:#fff1c9; }
+  .mp small { display:block; font-size:12px; color:var(--ink2); }
+  .mp.lock { cursor:default; opacity:.75; } .mp.lock .th { filter:grayscale(1) brightness(.6); }
   .mp:not(.on) .th { filter:saturate(.6) brightness(.85); }
   .wp small { display:block; color:var(--ink2); font-size:12px; margin-top:2px; word-break:keep-all; }
   #wp-desc { min-height:40px; margin-top:10px; font-size:15px; color:var(--ink2); word-break:keep-all; }
@@ -237,6 +239,7 @@
   .rank-score { text-align:right; }
   .rank-score .score-sub { display:block; font-size:12px; color:var(--ink2); }
   .ranking-empty { text-align:center; padding:30px 0; color:var(--ink2); }
+  .map-badge { color:#fff; background:#2b4a7a; border-radius:7px; font-size:11px; padding:0 5px; margin-left:4px; vertical-align:2px; }
   .clear-badge { color:#fff; background:var(--evo); border-radius:7px; font-size:11px; padding:0 5px; margin-left:4px; vertical-align:2px; }
 
 
@@ -477,7 +480,7 @@
       <span>보스 보너스 <b id="r-boss">0</b></span>
       <span>얻은 엽전 <b id="r-coins">0</b></span>
     </div>
-    <p class="sub" style="font-size:13px;margin:0">점수 = 잡은 요괴 × 10 + 버틴 초 × 5 + 보스 보너스</p>
+    <p class="sub" style="font-size:13px;margin:0">점수 = 잡은 요괴 × 10 + 버틴 초 × 5 + 보스 보너스<span id="end-mul"></span></p>
     <div class="save">
       <input id="school-input" maxlength="20" placeholder="학교 이름" autocomplete="off">
       <input id="name-input" maxlength="10" placeholder="내 이름" autocomplete="off">
@@ -495,7 +498,6 @@
 <div class="ov hidden" id="ranking">
   <div class="panel">
     <h2><img class="ico" src="img/icon-rank.png" alt="">랭킹 TOP 50</h2>
-    <div class="tabs" id="rank-tabs"><button type="button" data-map="forest">도깨비숲</button><button type="button" data-map="bridge">달빛 강 다리</button></div>
     <div id="ranking-list"></div>
     <div class="btns"><button class="game-btn" id="rank-close" type="button">닫기</button></div>
   </div>
@@ -755,7 +757,7 @@ const BRIDGE_EVENTS = [
 const MAPS = {
   forest: { name:'도깨비숲', waves:WAVES, events:EVENTS, elite:'jang', bosses:['gumiho','eodum','imugi'], final:'imugi',
     go:'숲으로 출발!', start:['도깨비숲에 밤이 찾아왔어요', '20분 동안 버텨요!'], win:['도깨비숲을 지켰어요!', '이무기까지 물리친 진짜 도깨비숲 지킴이!'] },
-  bridge: { name:'달빛 강 다리', waves:BRIDGE_WAVES, events:BRIDGE_EVENTS, elite:'turtle', bosses:['zara','gwisin','dragon'], final:'dragon', strip:true,
+  bridge: { name:'달빛 강 다리', score:1.5, waves:BRIDGE_WAVES, events:BRIDGE_EVENTS, elite:'turtle', bosses:['zara','gwisin','dragon'], final:'dragon', strip:true,
     go:'다리로 출발!', start:['달빛 강 다리에 안개가 내려요', '위아래는 강물! 20분 동안 버텨요'], win:['달빛 강 다리를 지켰어요!', '흑룡까지 물리친 진짜 다리 지킴이!'] },
 };
 
@@ -2773,13 +2775,15 @@ function endGame(cleared, gaveUp) {
   hide('hud'); hide('joy'); hide('touch-hint'); hide('banner');
   for (const id of ['levelup', 'chest', 'pause']) hide(id);
   const sec = Math.floor(G.t);
-  const score = G.kills * 10 + sec * 5 + G.bossBonus;
+  const score = Math.round((G.kills * 10 + sec * 5 + G.bossBonus) * (MAP().score || 1));
+  if (cleared && G.map === 'forest' && !G.dev && !SHOP.ranks._bridge) { SHOP.ranks._bridge = 1; shopSave(); G.unlocked = true; }
   lastResult = G.dev ? null : { score, kills: G.kills, time: sec, level: G.p.lv, cleared, boss: G.bossBonus, map: G.map };
   $('end-title').textContent = cleared ? MAP().win[0] : gaveUp ? '여기까지 했어요' : '쓰러졌어요...';
-  $('end-sub').textContent = cleared ? MAP().win[1] : sec >= 600 ? '정말 오래 버텼어요! 조합 무기를 노려 봐요.' : '무기를 8레벨까지 키우고 짝꿍 강화를 모아 조합해 봐요!';
+  $('end-sub').textContent = G.unlocked ? '새 맵 "달빛 강 다리"가 열렸어요!' : cleared ? MAP().win[1] : sec >= 600 ? '정말 오래 버텼어요! 조합 무기를 노려 봐요.' : '무기를 8레벨까지 키우고 짝꿍 강화를 모아 조합해 봐요!';
   const im = cleared ? 'ggobi-clear' : 'ggobi-gameover';
   const ei = $('end-img'); if (IMG[im]) { ei.src = 'img/' + im + '.png?v=2'; ei.classList.remove('hidden'); } else ei.classList.add('hidden');
   $('end-score').textContent = score.toLocaleString();
+  $('end-mul').textContent = MAP().score ? ' (' + MAP().name + ' ' + MAP().score + '배)' : '';
   $('r-time').textContent = fmtTime(sec); $('r-kills').textContent = G.kills.toLocaleString(); $('r-level').textContent = G.p.lv; $('r-boss').textContent = G.bossBonus.toLocaleString();
   $('save-status').textContent = G.dev ? '개발자 모드라서 랭킹에 저장되지 않아요.' : ''; $('save-status').classList.remove('error'); $('save-btn').disabled = false;
   document.querySelector('#end .save').classList.toggle('hidden', !!G.dev);
@@ -2865,6 +2869,7 @@ function cloudPush() {
 function adoptCloud(d) {
   SHOP.wallet = Math.max(0, Math.floor(+d.w || 0));
   for (const u of UPS) SHOP.ranks[u.id] = Math.max(0, Math.min(u.max, Math.floor(+(d.u || {})[u.id] || 0)));
+  if ((d.u || {})._bridge) SHOP.ranks._bridge = 1;   // 달빛 강 다리 열림 (도깨비숲을 깨면)
   try { localStorage.setItem('survivor-coins', String(SHOP.wallet)); localStorage.setItem('survivor-ups', JSON.stringify(SHOP.ranks)); } catch (e) {}
   setSaveAt(+d.t || Date.now());
 }
@@ -2918,12 +2923,15 @@ let pickedWeapon = 'club';
 try { const s = localStorage.getItem('survivor-weapon'); if (s && WEAPONS[s]) pickedWeapon = s; } catch (e) {}
 let pickedMap = 'forest';
 try { const m = localStorage.getItem('survivor-map'); if (m && MAPS[m]) pickedMap = m; } catch (e) {}
+function mapOpen(id) { return id !== 'bridge' || !!SHOP.ranks._bridge || DEV.ok; }
 function buildMapPick() {
-  $('map-pick').innerHTML = Object.keys(MAPS).map(id => `<button type="button" class="mp ${id === pickedMap ? 'on' : ''}" data-map="${id}"><span class="th ${id}"></span>${MAPS[id].name}</button>`).join('');
+  if (!mapOpen(pickedMap)) pickedMap = 'forest';
+  $('map-pick').innerHTML = Object.keys(MAPS).map(id => `<button type="button" class="mp ${id === pickedMap ? 'on' : ''} ${mapOpen(id) ? '' : 'lock'}" data-map="${id}"><span class="th ${id}"></span><span>${MAPS[id].name}${mapOpen(id) ? '' : '<small>도깨비숲을 깨면 열려요</small>'}</span></button>`).join('');
   $('start-btn').textContent = MAPS[pickedMap].go;
 }
 $('map-pick').addEventListener('click', e => {
   const b = e.target.closest('.mp'); if (!b) return;
+  if (!mapOpen(b.dataset.map)) { b.animate && b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); return; }
   pickedMap = b.dataset.map; try { localStorage.setItem('survivor-map', pickedMap); } catch (er) {}
   buildMapPick();
 });
@@ -3053,9 +3061,8 @@ $('dev-open').addEventListener('click', () => { if (DEV.ok) { devOpen(false); re
 $('devpw-ok').addEventListener('click', devPwTry); $('devpw-close').addEventListener('click', devPwClose);
 $('devpw-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') devPwTry(); else if (e.key === 'Escape') devPwClose(); });
 $('help-btn').addEventListener('click', openComboFromMenu);
-$('rank-btn').addEventListener('click', () => showRanking(null, pickedMap));
-$('end-rank-btn').addEventListener('click', () => showRanking(null, G ? G.map : pickedMap));
-$('rank-tabs').addEventListener('click', e => { const b = e.target.closest('button[data-map]'); if (b) showRanking(null, b.dataset.map); });
+$('rank-btn').addEventListener('click', () => showRanking());
+$('end-rank-btn').addEventListener('click', () => showRanking());
 $('rank-close').addEventListener('click', () => { hide('ranking'); });
 
 /* ---------- 게임 컨트롤러 ---------- */
@@ -3203,9 +3210,8 @@ const firebaseConfig = {
   appId:             "1:251087835017:web:af1ce84cadb772bdca1b58"
 };
 const SCORES_COLLECTION = "survivor-scores";
-// 맵마다 랭킹 칸이 따로예요 (도깨비숲은 예전 칸 그대로)
-const MAP_COLLECTION = { forest: SCORES_COLLECTION, bridge: "survivor-bridge-scores" };
-const colOf = m => MAP_COLLECTION[m] || SCORES_COLLECTION;
+// 랭킹은 맵 상관없이 하나예요. 달빛 강 다리 기록은 점수가 1.5배이고 map: 'bridge' 가 붙어요.
+const MAP_NAME = { bridge: '달빛 강 다리' };
 // 엽전 강화 저장 (6글자 이어하기 코드)
 window.SURVIVOR_CLOUD = {
   async get(code) { const { fs, db } = await getFb(); const d = await fs.getDoc(fs.doc(db, 'survivor-saves', code)); return d.exists() ? d.data() : null; },
@@ -3234,7 +3240,7 @@ $('save-btn').addEventListener('click', async () => {
     const { fs, db } = await getFb();
     // 같은 학교·이름의 기록이 이미 있으면 더 높을 때만 새로 저장
     let prev = null;
-    const COL = colOf(r.map);
+    const COL = SCORES_COLLECTION;
     try { prev = KRANK.bestOf((await fs.getDocs(fs.query(fs.collection(db, COL), fs.where('name', '==', name)))).docs, school, name); } catch (e) { console.warn('이전 기록 확인 실패', e); }
     let id;
     if (prev && (prev.data().score || 0) >= r.score) {
@@ -3242,39 +3248,36 @@ $('save-btn').addEventListener('click', async () => {
       setStatus('예전 최고 기록 ' + (prev.data().score || 0).toLocaleString() + '점이 그대로 남아요');
     } else {
       const ref = await fs.addDoc(fs.collection(db, COL), {
-        school, name, score: r.score, kills: r.kills, totalTime: r.time, level: r.level, cleared: !!r.cleared, createdAt: fs.serverTimestamp()
+        school, name, score: r.score, kills: r.kills, totalTime: r.time, level: r.level, cleared: !!r.cleared, createdAt: fs.serverTimestamp(),
+        ...(r.map === 'bridge' ? { map: 'bridge' } : {})
       });
       id = ref.id;
       setStatus(prev ? '최고 기록 갱신!' : '저장했어요!');
     }
     try { localStorage.setItem('lastSchool', school); } catch (e) {}
     $('name-input').value = '';
-    showRanking(id, r.map);
+    showRanking(id);
   } catch (e) {
     console.error(e); $('save-btn').disabled = false;
     setStatus('저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', true);
   }
 });
-let rankReq = 0;
-window.showRanking = async function (highlightId, map) {
-  map = MAP_COLLECTION[map] ? map : 'forest';
-  const list = $('ranking-list'), req = ++rankReq;
+window.showRanking = async function (highlightId) {
+  const list = $('ranking-list');
   $('ranking').classList.remove('hidden');
-  document.querySelectorAll('#rank-tabs button').forEach(b => b.classList.toggle('on', b.dataset.map === map));
   list.innerHTML = '<div class="ranking-empty">불러오는 중...</div>';
   try {
     const { fs, db } = await getFb();
-    const snap = await fs.getDocs(fs.query(fs.collection(db, colOf(map)), fs.orderBy('score', 'desc'), fs.limit(300)));
-    if (req !== rankReq) return;
+    const snap = await fs.getDocs(fs.query(fs.collection(db, SCORES_COLLECTION), fs.orderBy('score', 'desc'), fs.limit(300)));
     const docs = KRANK.dedupe(snap.docs).slice(0, 50);
-    if (!docs.length) { list.innerHTML = '<div class="ranking-empty">아직 기록이 없어요!<br>첫 번째 ' + (map === 'bridge' ? '다리' : '도깨비숲') + ' 지킴이가 되어 보세요!</div>'; return; }
+    if (!docs.length) { list.innerHTML = '<div class="ranking-empty">아직 기록이 없어요!<br>첫 번째 도깨비숲 지킴이가 되어 보세요!</div>'; return; }
     list.innerHTML = '';
     docs.forEach((doc, i) => {
       const d = doc.data(), rank = i + 1, medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
       const row = document.createElement('div');
       row.className = 'ranking-row' + (doc.id === highlightId ? ' me' : '');
       row.innerHTML = `<div class="rank-num">${medal}</div>
-        <div class="rank-name">${esc(d.name || '이름없음')}${d.cleared ? '<span class="clear-badge">클리어</span>' : ''}<span class="school">${esc(d.school || '')}</span></div>
+        <div class="rank-name">${esc(d.name || '이름없음')}${d.cleared ? '<span class="clear-badge">클리어</span>' : ''}${MAP_NAME[d.map] ? '<span class="map-badge">' + MAP_NAME[d.map] + '</span>' : ''}<span class="school">${esc(d.school || '')}</span></div>
         <div class="rank-score">${(d.score || 0).toLocaleString()}점<span class="score-sub">${fmt(d.totalTime || 0)} · 요괴 ${(d.kills || 0).toLocaleString()} · Lv ${d.level || 1}</span></div>`;
       list.appendChild(row);
     });
