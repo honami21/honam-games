@@ -66,3 +66,33 @@ export async function loadKit(names, dir) {
   }
   return { ok: true, get, mat, box, many, models };
 }
+
+// 색으로만 칠한 모형 묶음(Kenney Nature Kit·Space Kit, CC0). 재질 이름별로 색을 바꿔 칠해요(pal = { 재질 이름: 색 }).
+export async function loadFlat(names, dir) {
+  const L = new GLTFLoader(), models = {}, mats = {}, boxes = {};
+  await Promise.all(names.map(n => L.loadAsync(dir + n + '.glb').then(g => { g.scene.updateMatrixWorld(true); models[n] = g.scene; })));
+  function mat(src, pal, palKey, op) {
+    const k = src.name + '|' + palKey + '|' + (op || 1);
+    if (mats[k]) return mats[k];
+    const m = new THREE.MeshLambertMaterial({ color: src.color.clone(), transparent: !!op && op < 1, opacity: op || 1 });
+    if (pal && pal[src.name] != null) m.color.setHex(pal[src.name]);
+    return (mats[k] = m);
+  }
+  function get(name, pal, palKey, op) {
+    const g = models[name].clone(true);
+    g.traverse(m => { if (m.isMesh) { m.material = mat(m.material, pal, palKey || '', op); m.castShadow = true; m.receiveShadow = true; } });
+    return g;
+  }
+  function box(name) { return boxes[name] || (boxes[name] = new THREE.Box3().setFromObject(models[name])); }
+  function many(name, list, pal, palKey, cast) {
+    const out = new THREE.Group(), tmp = new THREE.Matrix4();
+    models[name].traverse(m => {
+      if (!m.isMesh) return;
+      const im = new THREE.InstancedMesh(m.geometry, mat(m.material, pal, palKey || ''), list.length);
+      list.forEach((M, i) => { tmp.multiplyMatrices(M, m.matrixWorld); im.setMatrixAt(i, tmp); });
+      im.castShadow = !!cast; im.receiveShadow = true; im.frustumCulled = false; out.add(im);
+    });
+    return out;
+  }
+  return { get, many, box, models };
+}

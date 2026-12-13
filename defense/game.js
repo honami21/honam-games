@@ -2,7 +2,7 @@
 // 전투 계산은 sim.js 가 해요. 여기서는 그 결과를 3D로 그리고, 누른 것을 명령으로 바꿔 넣어요.
 import * as THREE from './three.module.min.js';
 import * as S from './sim.js';
-import { loadKit } from './kit.js';
+import { loadKit, loadFlat } from './kit.js';
 import { saveScore, loadRanks, scoreOf } from './rank.js';
 
 // 3D 모형 묶음(Kenney Tower Defense Kit, CC0). 못 불러오면 도형으로 만든 예비 모형을 써요.
@@ -15,6 +15,11 @@ const KIT_NAMES = ['snow-tile', 'snow-tile-straight', 'snow-tile-corner-square',
 let KIT = null;
 if (!new URLSearchParams(location.search).has('nokit')) { try { KIT = await Promise.race([loadKit(KIT_NAMES, 'models/'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); } catch (e) { KIT = null; console.warn('모형을 불러오지 못해 예비 모형을 씁니다', e); } }
 
+// 색으로 칠한 묶음: 사막(Nature Kit), 우주(Space Kit)
+const NAT_NAMES = ['ground_grass', 'ground_pathStraight', 'ground_pathCorner', 'ground_pathEnd', 'ground_pathSplit', 'ground_pathCross', 'cactus_tall', 'cactus_short', 'tree_palmShort', 'tree_palmTall', 'rock_largeA', 'rock_largeB', 'rock_tallA', 'rock_tallB', 'statue_obelisk', 'statue_column'];
+const SPC_NAMES = ['terrain', 'terrain_roadStraight', 'terrain_roadCorner', 'terrain_roadSplit', 'terrain_roadCross', 'terrain_roadEnd', 'crater', 'craterLarge', 'meteor', 'meteor_detailed', 'rock_crystals', 'rock_crystalsLargeA', 'rock_largeA', 'rocks_smallA', 'craft_speederA', 'craft_speederB', 'craft_speederC', 'craft_speederD', 'craft_cargoA', 'craft_cargoB', 'craft_miner', 'craft_racer', 'hangar_roundGlass', 'satelliteDish_large'];
+let NAT = null, SPC = null;
+if (KIT) { try { [NAT, SPC] = await Promise.race([Promise.all([loadFlat(NAT_NAMES, 'models/nature/'), loadFlat(SPC_NAMES, 'models/space/')]), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); } catch (e) { NAT = SPC = null; console.warn('추가 모형을 불러오지 못했습니다', e); } }
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -50,7 +55,7 @@ const DIFF_IDS = ['easy', 'normal', 'hard'];
 const PARTS = { easy: 10, normal: 25, hard: 60 }, PARTS_MORE = { easy: 2, normal: 4, hard: 8 }, CREW_BONUS = [0, 1, 1.1, 1.2, 1.3];
 
 const TCOL = { pulse: 0xffc93c, arc: 0xb98cff, rail: 0xff6a5e, ice: 0x6fe3ff, aa: 0x7ddc7a, bolt: 0xfff06a, sup: 0xff9ad5 };
-const ECOL = KIT ? { N: 0xf2654a, S: 0x4fc97a, R: 0x9a6bff, P: 0x8f8fb5, F: 0x4fa8ff, B: 0xffc93c, D: 0xffa24a, Q: 0xff6fb0, M: 0x7dff9a } : { N: 0x8fa9d0, S: 0x5fd1c0, R: 0xffb347, P: 0x6f7c92, F: 0xc79bff, B: 0xe0503f, D: 0xffa24a, Q: 0xff6fb0, M: 0x7dff9a };
+const ECOL = KIT ? { N: 0xf2654a, S: 0x4fc97a, R: 0x9a6bff, P: 0x8f8fb5, F: 0x4fa8ff, B: 0xffc93c, D: 0xffa24a, Q: 0xff6fb0, M: 0x7dff9a, C: 0xe8b86a, W: 0xff8a3c } : { N: 0x8fa9d0, S: 0x5fd1c0, R: 0xffb347, P: 0x6f7c92, F: 0xc79bff, B: 0xe0503f, D: 0xffa24a, Q: 0xff6fb0, M: 0x7dff9a, C: 0xe8b86a, W: 0xff8a3c };
 const PCOL = [0x5fb0ff, 0xff8fb1, 0x7ddc7a, 0xffb347];
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const ROLE = { pulse: '한 기씩 빠르게', arc: '여럿을 한 번에 · 고공선 못 맞힘', rail: '장갑 무시 · 긴 사거리', ice: '적을 느리게', aa: '고공선만 노림 · 빠르고 멀리', bolt: '번개가 옆의 적으로 옮겨 감', sup: '주변 포탑을 더 빠르고 멀리 쏘게 함' };
@@ -138,6 +143,11 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 const THEME = {
   ice:   { pre: 'snow-', bg: 0xbcd9f2, far: 0xeeeef6, road: 0x8fb0d8, arrow: 0xd8ecff, hill: [0xdcdcec, 0xcfd0e6], cap: 0xffffff, snow: true, dot: 0x2f8fe6 },
   grass: { pre: '', bg: 0xbfe8f7, far: 0x54c489, road: 0, arrow: 0xfff3d6, hill: [0x5db57f, 0x4da570], cap: 0x8ad9a2, snow: false, dot: 0xffffff },
+  // flat = 색으로 칠한 묶음(nat·spc). pal = 재질 이름별 색, t = 타일 이름, deco = 막힌 칸에 놓는 것 [이름, 크기]
+  desert: { pre: '', flat: 'nat', bg: 0xf3dcae, far: 0xe9cf93, road: 0, arrow: 0xfff3d6, hill: [0xd9a868, 0xc99558], cap: 0xe9c489, snow: false, dot: 0x2f6fd6,
+    pal: { grass: 0xedd59a, dirt: 0xc58e56, dirtDark: 0xa87444, leafsGreen: 0x4fae6e, woodBark: 0x9a6a3f, stone: 0xd8c3a0, stoneDark: 0xb89f7c },
+    t: { tile: 'ground_grass', straight: 'ground_pathStraight', corner: 'ground_pathCorner', end: 'ground_pathEnd', split: 'ground_pathSplit', cross: 'ground_pathCross' },
+    deco: [['cactus_tall', 2.6], ['cactus_short', 2.6], ['tree_palmShort', 1.7], ['rock_largeA', 1.8], ['rock_tallA', 1.7], ['rock_tallB', 1.7]] },
   river: { pre: '', bg: 0xcdeaf5, far: 0x54c489, road: 0, arrow: 0xfff3d6, hill: [0x6aa98a, 0x5b9a7c], cap: 0xdff3ea, snow: false, dot: 0xffffff }
 };
 let MAP_ID = '', MAP = null, PI = null, TH = null, world = null;
@@ -179,6 +189,45 @@ function buildKitWorld() {
     put(d ? pre + 'tile-' + S.DECO[d[0]] : pre + 'tile', x, z, d ? d[1] * Math.PI / 2 : 0);
   }
   for (const n in lists) world.add(KIT.many(n, lists[n], n !== pre + 'tile' && n !== pre + 'tile-straight' && n !== pre + 'tile-river-straight'));
+  worldExtras();
+}
+// 색 묶음(사막·우주)으로 만드는 맵: 평평한 타일 + 막힌 칸의 선인장·바위
+function buildFlatWorld(KF) {
+  const M4 = (x, y, z, ry, sc) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sc, sc, sc));
+  const road = new Map(), key = (x, z) => x + ',' + z, link = (x, z, dx, dz) => { const k = key(x, z); if (!road.has(k)) road.set(k, { x, z, d: [] }); road.get(k).d.push(dx + ',' + dz); };
+  const PATHS = MAP.path2 ? [MAP.path, MAP.path2] : [MAP.path], T = TH.t, CELLS = S.cellsOf(MAP_ID);
+  for (const Q of PATHS) for (let i = 0; i < Q.length - 1; i++) {
+    const [ax, az] = Q[i], [bx, bz] = Q[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
+    for (let k = 0; k < n; k++) { link(ax + dx * CS * k, az + dz * CS * k, dx, dz); link(ax + dx * CS * (k + 1), az + dz * CS * (k + 1), -dx, -dz); }
+  }
+  for (const Q of PATHS) link(Q[0][0], Q[0][1], -1, 0);            // 입구는 화면 밖(왼쪽)에서 이어져 들어와요
+  const lists = {}, off = TH.off || {}, put = (name, x, z, ry) => { const o = off[name] || [0, 0], c = Math.cos(ry), sn = Math.sin(ry); (lists[name] || (lists[name] = [])).push(M4(x + (o[0] * c + o[1] * sn) * CS, PAD_Y, z + (-o[0] * sn + o[1] * c) * CS, ry, CS * 1.001)); };
+  const ROT = { '0,1': 0, '1,0': Math.PI / 2, '0,-1': Math.PI, '-1,0': -Math.PI / 2 };        // 타일의 +z 쪽을 이 방향으로 돌리는 각도
+  for (const c of road.values()) {
+    const d = [...new Set(c.d)];
+    if (d.length === 4) put(T.cross, c.x, c.z, 0);
+    else if (d.length === 3) { for (const k in ROT) if (!d.includes(k)) { const [a, b2] = k.split(',').map(Number); put(T.split, c.x, c.z, ROT[(-a) + ',' + (-b2)]); } }      // 세 갈래: 막힌 쪽이 -z
+    else if (d.length === 1) put(T.end, c.x, c.z, ROT[d[0]]);                                       // 끝: +z 가 열림
+    else if (d.includes('1,0') && d.includes('-1,0')) put(T.straight, c.x, c.z, Math.PI / 2);
+    else if (d.includes('0,1') && d.includes('0,-1')) put(T.straight, c.x, c.z, 0);
+    else { for (const k in ROT) { const [a, b2] = k.split(',').map(Number), right = b2 + ',' + (-a); if (d.includes(k) && d.includes(right)) put(T.corner, c.x, c.z, ROT[k]); } }   // 모서리: +z 와 +x 가 열림
+  }
+  for (const Q of PATHS) for (let x = Q[0][0] - CS; x >= S.FIELD.x0; x -= CS) { put(T.straight, x, Q[0][1], Math.PI / 2); road.set(key(x, Q[0][1]), 1); }
+  const decos = {};
+  for (let x = S.FIELD.x0; x <= S.FIELD.x1; x += CS) for (let z = S.FIELD.z0; z <= S.FIELD.z1; z += CS) {
+    if (road.has(key(x, z))) continue;
+    put(T.tile, x, z, 0);
+    const d = CELLS.deco.get(S.cellId(x, z)); if (!d) continue;
+    const [n, sc] = TH.deco[d[0] % TH.deco.length], jx = ((x * 7 + z * 13) % 5 - 2) * 0.08, jz = ((x * 11 + z * 5) % 5 - 2) * 0.08;
+    (decos[n] || (decos[n] = [])).push(M4(x + jx, PAD_Y, z + jz, d[1] * Math.PI / 2 + (x + z) * 0.37, sc * (0.9 + ((x * 3 + z * 7) % 4) * 0.07)));
+  }
+  for (const n in lists) world.add(KF.many(n, lists[n], TH.pal, MAP_ID, false));
+  for (const n in decos) world.add(KF.many(n, decos[n], TH.pal, MAP_ID, true));
+  worldExtras();
+}
+// 맵 공통: 먼 바닥, 길 화살표, 입구 바위, 기지, 둘레 산
+function worldExtras() {
+  const R = rng(11), PATHS = MAP.path2 ? [MAP.path, MAP.path2] : [MAP.path], P = MAP.path, pre = TH.pre, [sx, sz] = P[0], [ex, ez] = P[P.length - 1];
   const far = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: TH.far })); far.rotation.x = -Math.PI / 2; far.position.set(16, TILE_Y + 0.04, 10); far.userData.flat = 1; world.add(far);
   // 길 바닥: 눈밭과 구별되게 얼음빛으로
   if (TH.road) { const E = [[sx - CS * 1.4, sz], ...P]; for (let i = 0; i < E.length - 1; i++) { const [ax, az] = E[i], [bx, bz] = E[i + 1], hx = Math.abs(bx - ax) > 0.01, L = Math.abs(bx - ax) + Math.abs(bz - az) + 1.5;
@@ -191,7 +240,7 @@ function buildKitWorld() {
   }
   // 입구 둘레 바위, 수정
   const deco = (n, x, z, sc, ry) => { const g = KIT.get(n); g.position.set(x, PAD_Y, z); g.scale.setScalar(sc); g.rotation.y = ry || 0; world.add(g); return g; };
-  for (const Q of PATHS) { const sx = Q[0][0], sz = Q[0][1];
+  if (!TH.flat) for (const Q of PATHS) { const sx = Q[0][0], sz = Q[0][1];
     deco(pre + 'detail-rocks-large', sx - 3.2, sz - 2.6, 3.4, 0.4); deco(pre + 'detail-rocks-large', sx - 3.4, sz + 2.8, 3.2, 2.2); deco(pre + 'detail-rocks', sx - 5.5, sz, 3.6, 1); deco(pre + 'detail-crystal-large', sx - 1.2, sz + 3.2, 2.2, 0);
   }
   // 기지: 큰 탑 + 안테나 불빛
@@ -208,6 +257,8 @@ function buildKitWorld() {
   }
 }
 function buildWorld() {
+  const KF = TH.flat === 'nat' ? NAT : TH.flat === 'spc' ? SPC : null;
+  if (KIT && KF) return buildFlatWorld(KF);
   if (KIT) return buildKitWorld();
   // 눈밭
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshLambertMaterial({ color: 0xf0f6ff }));
@@ -337,7 +388,7 @@ function mkTower(k, lv, br, ghost, sk) {
   return ghost ? g : shade(g);
 }
 // ── 적 모형 ── 앞은 +z
-const EK = { N: ['enemy-ufo-a', 0, 1.5, 0.3], S: ['enemy-ufo-b', 0, 1.05, 0.25], R: ['enemy-ufo-c', 0, 1.3, 0.3], P: ['enemy-ufo-d-weapon', 0, 2.0, 0.3], F: ['enemy-ufo-a-weapon', 205, 1.5, 3.0], B: ['enemy-ufo-c-weapon', 130, 4.4, 0.9], D: ['enemy-ufo-b-weapon', 40, 1.9, 0.3], M: ['enemy-ufo-d', 100, 1.7, 0.3], Q: ['enemy-ufo-a-weapon', 300, 4.6, 0.9] };
+const EK = { N: ['enemy-ufo-a', 0, 1.5, 0.3], S: ['enemy-ufo-b', 0, 1.05, 0.25], R: ['enemy-ufo-c', 0, 1.3, 0.3], P: ['enemy-ufo-d-weapon', 0, 2.0, 0.3], F: ['enemy-ufo-a-weapon', 205, 1.5, 3.0], B: ['enemy-ufo-c-weapon', 130, 4.4, 0.9], D: ['enemy-ufo-b-weapon', 40, 1.9, 0.3], M: ['enemy-ufo-d', 100, 1.7, 0.3], C: ['enemy-ufo-c', 60, 1.3, 0.3], W: ['enemy-ufo-d-weapon', 30, 4.4, 0.9], Q: ['enemy-ufo-a-weapon', 300, 4.6, 0.9] };
 function mkEnemyKit(k) {
   const [n, hue, sc, y] = EK[k], g = new THREE.Group(), b = KIT.get(n, hue); b.scale.setScalar(sc); b.position.y = y; g.add(b);
   g.userData.kit = b; g.userData.y = y; g.userData.spin = !n.includes('weapon');
@@ -346,7 +397,7 @@ function mkEnemyKit(k) {
 }
 function mkEnemy(k) {
   if (KIT) return mkEnemyKit(k);
-  const g = new THREE.Group(), c = ECOL[k], dark = 0x27344d; k = k === 'D' || k === 'M' ? 'N' : k === 'Q' ? 'B' : k;
+  const g = new THREE.Group(), c = ECOL[k], dark = 0x27344d; k = k === 'D' || k === 'M' ? 'N' : k === 'C' ? 'R' : k === 'Q' || k === 'W' ? 'B' : k;
   if (k === 'N') { g.add(box(0.8, 0.55, 1.0, c, 0, 0.55, 0), box(0.96, 0.3, 1.1, dark, 0, 0.2, 0), box(0.5, 0.3, 0.3, 0xffe9a8, 0, 0.72, 0.42), cyl(0.05, 0.05, 0.5, 4, dark, 0.25, 1.05, -0.3)); }
   else if (k === 'S') { g.add(ball(0.36, c, 0, 0.42, 0, 1, 1), box(0.22, 0.14, 0.1, 0x10202e, 0, 0.48, 0.32), box(0.7, 0.08, 0.2, dark, 0, 0.12, 0)); }
   else if (k === 'R') { const w = cone(0.42, 1.5, 4, c, 0, 0.42, 0.1); w.rotation.x = Math.PI / 2; w.scale.z = 0.3; g.add(w, box(0.9, 0.16, 0.3, dark, 0, 0.18, -0.4), box(0.2, 0.3, 0.5, 0xfff0c9, 0, 0.62, -0.25)); }
@@ -363,7 +414,7 @@ function mkEnemy(k) {
   g.scale.setScalar(BOSS[k] ? 1.1 : 1.3);
   return shade(g);
 }
-const E_TOP = KIT ? { N: 1.5, S: 1.1, R: 1.3, P: 2.0, F: 4.3, B: 4.6, D: 1.8, Q: 4.8, M: 1.7 } : { N: 1.9, S: 1.4, R: 1.5, P: 2.4, F: 4.3, B: 4.0, D: 1.9, Q: 4.0, M: 1.9 }, E_MID = KIT ? { N: 0.7, S: 0.5, R: 0.6, P: 0.9, F: 3.4, B: 2.2, D: 0.8, Q: 2.2, M: 0.8 } : { N: 0.8, S: 0.5, R: 0.5, P: 1.0, F: 3.2, B: 1.5, D: 0.8, Q: 1.5, M: 0.8 };
+const E_TOP = KIT ? { N: 1.5, S: 1.1, R: 1.3, P: 2.0, F: 4.3, B: 4.6, D: 1.8, Q: 4.8, M: 1.7, C: 1.3, W: 4.6 } : { N: 1.9, S: 1.4, R: 1.5, P: 2.4, F: 4.3, B: 4.0, D: 1.9, Q: 4.0, M: 1.9, C: 1.5, W: 4.0 }, E_MID = KIT ? { N: 0.7, S: 0.5, R: 0.6, P: 0.9, F: 3.4, B: 2.2, D: 0.8, Q: 2.2, M: 0.8, C: 0.6, W: 2.2 } : { N: 0.8, S: 0.5, R: 0.5, P: 1.0, F: 3.2, B: 1.5, D: 0.8, Q: 1.5, M: 0.8, C: 0.5, W: 1.5 };
 
 // 사거리 원과 미리 보기
 const rangeRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
@@ -501,7 +552,8 @@ function syncEnemies(alpha, dt, time) {
     if (u.drill) u.drill.rotation.z = time * 9;
     if (u.kit) { u.kit.position.y = u.y + Math.sin(time * 3 + e.id) * 0.08; if (u.spin) u.kit.rotation.y = time * 2 + e.id; u.kit.rotation.x = u.spin ? 0 : 0.08; if (u.beam) u.beam.material.opacity = 0.4 + 0.2 * Math.sin(time * 8); }
     o.slow = e.st > 0;
-    const f = clamp(e.hp / e.mhp, 0, 1), show = f < 1 || !!BOSS[e.k];
+    if (u.kit && S.ENEMIES[e.k].cloak) { const sc = EK[e.k][2], t = e.hd ? 0.1 : 1; u.kit.scale.y += (sc * t - u.kit.scale.y) * Math.min(1, dt * 12); if (e.hd) u.kit.position.y = 0.25; }
+    const f = clamp(e.hp / e.mhp, 0, 1), show = (f < 1 || !!BOSS[e.k]) && !e.hd;
     o.bar.visible = show;
     if (show) { o.bar.position.set(o.x, E_TOP[e.k] + 0.35, o.z); o.bar.quaternion.copy(camera.quaternion); o.fg.scale.x = Math.max(0.001, o.bar.userData.w * f); o.fg.position.x = -o.bar.userData.w * (1 - f) / 2; o.fg.material.color.setHex(e.st > 0 ? 0x6fe3ff : BOSS[e.k] ? 0xff6a5e : 0x7ddc7a); }
   }
@@ -1135,4 +1187,4 @@ function frame(now) {
 }
 menuInfo();
 requestAnimationFrame(frame);
-if (LOCAL || QS.has('debug')) window.__td = { KIT, GS, S, SAVE, act, saveNow, loadStr, menuInfo, setMap, scene, barG, enemies, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+if (LOCAL || QS.has('debug')) window.__td = { KIT, NAT, SPC, GS, S, SAVE, act, saveNow, loadStr, menuInfo, setMap, scene, barG, enemies, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };

@@ -78,8 +78,11 @@ export const ENEMIES = {
   Q: { name: '여왕선', hp: 1900, spd: 1.5, arm: 5, pay: 0, leak: 20, slowMul: 0.5, boss: true, spawn: ['S', 2, T(4)] }   // 가는 동안 소형선을 계속 내보내요
   // 3번 맵부터
   ,M: { name: '수리선', hp: 70, spd: 2.5, arm: 1, pay: 6, leak: 2, heal: [6, 3.5, T(1)] }      // 1초마다 가까운 적을 고쳐요
+  // 4번 맵부터
+  ,C: { name: '잠복선', hp: 40, spd: 3.2, arm: 0, pay: 5, leak: 1, cloak: [T(2), T(1.5)] }        // 2초 보였다가 1.5초 모래 속에 숨어요(숨은 동안은 못 노림, 범위 공격은 맞음)
+  ,W: { name: '폭풍선', hp: 2000, spd: 1.5, arm: 4, pay: 0, leak: 20, slowMul: 0.5, boss: true, rage: [0.5, 1.4] }   // 체력이 절반 아래면 빨라져요
 };
-export const ENEMY_IDS = ['N', 'S', 'R', 'D', 'M', 'P', 'F', 'B', 'Q'];
+export const ENEMY_IDS = ['N', 'S', 'R', 'C', 'D', 'M', 'P', 'F', 'B', 'Q', 'W'];
 
 // ── 맵 ── pads: 인원수에 따라 앞에서부터 8 / 10 / 12 / 14곳을 써요
 export const MAPS = {
@@ -143,9 +146,28 @@ export const MAPS = {
       { bonus: 66, g: [['P', 12, 0.9], ['M', 4, 1.5], ['D', 8, 1]], x: [['F', 12, 0.7]] },
       { bonus: 0, g: [['B', 2, 1], ['M', 4, 2], ['P', 8, 1], ['S', 24, 0.25]], x: [['F', 10, 0.8]] }
     ]
+  },
+  // 4번 맵: 길이 소용돌이처럼 돌아 가운데 기지로 들어와요. 잠복선과 폭풍선이 나와요
+  desert: {
+    name: '사막 협곡', reward: 2.5, hp: 0.8, boss: 0.85,
+    path: [[0, 22], [34, 22], [34, 0], [4, 0], [4, 12], [18, 12]],
+    waves: [
+      { bonus: 44, g: [['N', 8, 1.4]] },
+      { bonus: 48, g: [['S', 14, 0.45], ['N', 6, 1]] },
+      { bonus: 50, g: [['R', 10, 0.8], ['N', 8, 0.8]] },
+      { bonus: 52, g: [['C', 5, 1.4], ['S', 12, 0.4]] },
+      { bonus: 54, g: [['R', 12, 0.7], ['C', 6, 1.2]], x: [['F', 5, 1.1]] },
+      { bonus: 56, g: [['P', 4, 2], ['N', 12, 0.7]] },
+      { bonus: 58, g: [['C', 10, 0.9], ['D', 5, 1.5]], x: [['F', 7, 0.9]] },
+      { bonus: 60, g: [['P', 6, 1.5], ['M', 2, 2.5], ['S', 20, 0.3]] },
+      { bonus: 62, g: [['R', 18, 0.5], ['C', 10, 0.8], ['P', 5, 1.4]], x: [['F', 9, 0.8]] },
+      { bonus: 64, g: [['S', 44, 0.2], ['D', 8, 1]] },
+      { bonus: 66, g: [['P', 10, 1], ['C', 12, 0.7], ['M', 3, 1.5]], x: [['F', 11, 0.7]] },
+      { bonus: 0, g: [['W', 1, 1], ['C', 10, 0.8], ['P', 7, 1], ['M', 3, 2]], x: [['F', 9, 0.8]] }
+    ]
   }
 };
-export const MAP_IDS = ['ice', 'grass', 'river'];
+export const MAP_IDS = ['ice', 'grass', 'river', 'desert'];
 export const PAD_COUNT = [0, 8, 10, 12, 14];
 export const TOWER_CAP = [0, 8, 5, 4, 4];      // 한 사람이 세울 수 있는 포탑 수
 
@@ -427,6 +449,8 @@ export function step(st, pi, ev) {
   for (let i = 0; i < st.en.length; i++) {
     const e = st.en[i], E = ENEMIES[e.k], len = routeOf(pi, e).len;
     let v = E.spd * st.speedMul;
+    if (E.rage && e.hp <= e.mhp * E.rage[0]) v *= E.rage[1];
+    if (E.cloak) { e.ag = (e.ag || 0) + 1; e.hd = e.ag % (E.cloak[0] + E.cloak[1]) >= E.cloak[0] ? 1 : 0; }
     if (e.st > 0) { v *= 1 - e.sf * (e.sh ? 1 : (E.slowMul || 1)); e.st--; if (e.st === 0) e.sf = 0; }
     e.d += v * TICK;
     if (E.spawn && e.d < len) { e.sc = (e.sc || 0) + 1; if (e.sc >= E.spawn[2]) { e.sc = 0; spawnKids(st, e, E.spawn[0], E.spawn[1], 1.2); if (ev) ev.push({ e: 'spawn', id: e.id }); } }
@@ -459,7 +483,7 @@ export function step(st, pi, ev) {
       const S = statOf(tw), buff = buffOf(st, tw), rr = S.rng + (buff ? buff.add : 0), r2 = rr * rr;
       let best = null, bk = 0, bx = 0, bz = 0;
       for (const e of st.en) {
-        if (e.hp <= 0) continue;
+        if (e.hp <= 0 || e.hd) continue;
         if (S.ground && ENEMIES[e.k].fly) continue;
         if (S.air && !ENEMIES[e.k].fly) continue;
         posAt(routeOf(pi, e), e.d, _p);

@@ -26,7 +26,7 @@ const AWAY_PLAY = 20000;      // 판 도중 끊기면 이만큼 기다렸다가 
 const AWAY_LOBBY = 8000;      // 대기실에서는 이만큼
 const MAX_LOG = 6000;
 const DIFFS = ['easy', 'normal', 'hard'];
-const MAPS = ['ice', 'grass', 'river'];
+const MAPS = ['ice', 'grass', 'river', 'desert', 'space'];
 const CMDS = { place: 1, up: 1, sell: 1, mode: 1, give: 1, ready: 1, endless: 1, load: 1 };
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
