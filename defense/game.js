@@ -608,16 +608,17 @@ function diffLine(a, b) {
 }
 function updatePanel() {
   const st = GS.st, id = GS.sel, el = $('panel');
-  const tw = id ? st.pads[id] : null, m = S.money(st, GS.me), me = st.pl[GS.me], kind = GS.kind || (PHONE ? '' : GS.tip);
+  const tw = id ? st.pads[id] : null, m = S.money(st, GS.me), me = st.pl[GS.me], kind = (PHONE ? '' : GS.tip) || GS.kind;
   if (!tw && !kind) { if (panelSig) { panelSig = ''; el.classList.add('hidden'); } return; }
   const canPut = !tw && !!GS.kind && !!id && !!S.cellXY(st.map, id);
-  const sig = id + '|' + (tw ? tw.k + tw.lv + tw.br + tw.o + tw.mode : kind + canPut) + '|' + m + '|' + me.n + '|' + me.gone;
+  const sig = id + '|' + (tw ? tw.k + tw.lv + tw.br + tw.o + tw.mode : kind + canPut + GS.kind + innerWidth) + '|' + m + '|' + me.n + '|' + me.gone;
   if (sig === panelSig) return; panelSig = sig;
   let h = '';
   if (!tw) {
     const d = S.TOWERS[kind], s = Object.assign({}, d, d.lv[0]), full = me.n >= S.TOWER_CAP[st.crew0];
-    h = '<h3>' + d.name + '</h3><div class="own">' + ROLE[kind] + '</div><div class="st">' + statLine(s) + '</div>' + (canPut && PHONE ? '<div class="acts">' +
-      '<button class="pbtn main" data-act="place" ' + (m < s.cost || full || me.gone ? 'disabled' : '') + '>' + (full ? '포탑 수가 가득 찼어요' : '설치<b>' + s.cost + '</b>') + '</button></div>' : '');
+    h = '<h3>' + d.name + '</h3><div class="own">' + ROLE[kind] + '</div><div class="st">' + statLine(s) + '</div>' + (GS.kind ? '<div class="acts">' + (canPut && PHONE ?
+      '<button class="pbtn main" data-act="place" ' + (m < s.cost || full || me.gone ? 'disabled' : '') + '>' + (full ? '포탑 수가 가득 찼어요' : '설치<b>' + s.cost + '</b>') + '</button>' : '') +
+      '<button class="pbtn" data-act="cancel">취소' + (PHONE ? '' : '<small>마우스 오른쪽 단추 · Esc</small>') + '</button></div>' : '');
   } else {
     const d = S.TOWERS[tw.k], s = S.statOf(tw), mine = tw.o === GS.me || st.pl[tw.o].gone;
     h = '<h3>' + d.name + ' ' + tw.lv + '단계' + (tw.br ? ' · ' + d.br[tw.br].name : '') + '</h3>' + (st.crew0 > 1 ? '<div class="own">' + (tw.o === GS.me ? '내 포탑' : GS.names[tw.o] + '의 포탑') + '</div>' : '<div class="own">' + ROLE[tw.k] + '</div>') + '<div class="st">' + statLine(s) + '</div>';
@@ -629,11 +630,17 @@ function updatePanel() {
     }
   }
   el.innerHTML = h; el.classList.remove('hidden');
+  // 컴퓨터: 포탑 설명은 그 카드 바로 위에
+  const card = !tw && !PHONE ? $('dock').querySelector('.tcard[data-k="' + kind + '"]') : null;
+  el.classList.toggle('tip', !!card);
+  if (card) { const r = card.getBoundingClientRect(); el.style.left = clamp(r.left + r.width / 2, 140, innerWidth - 140) + 'px'; el.style.bottom = (innerHeight - r.top + 10) + 'px'; }
+  else { el.style.left = ''; el.style.bottom = ''; }
 }
 $('panel').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b || !GS.st || b.disabled) return;
   const a = b.dataset.act, id = GS.sel;
   if (a === 'place') place(id);
+  else if (a === 'cancel') { GS.kind = ''; GS.sel = null; }
   else if (a === 'up') act({ t: 'up', pad: id, br: b.dataset.br || 'a' });
   else if (a === 'sell') { act({ t: 'sell', pad: id }); GS.sel = null; }
   else if (a === 'mode') act({ t: 'mode', pad: id, m: GS.st.pads[id].mode === 'strong' ? 'first' : 'strong' });
@@ -733,7 +740,7 @@ function tap(x, y) {
   if (!PHONE || GS.sel === id) { place(id); return; }      // 컴퓨터는 한 번에, 휴대폰은 같은 칸을 한 번 더
   GS.sel = id;
 }
-canvas.addEventListener('contextmenu', e => { e.preventDefault(); GS.kind = ''; GS.sel = null; });
+addEventListener('contextmenu', e => { if (!GS.st || e.target.closest('input')) return; e.preventDefault(); GS.kind = ''; GS.sel = null; });
 addEventListener('keydown', e => {
   if (!GS.st || e.repeat) return;
   if (document.querySelector('.modal:not(.hidden)')) { if (e.key === 'Escape' && !$('setModal').classList.contains('hidden')) closeSet(); return; }
