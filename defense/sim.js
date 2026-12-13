@@ -224,7 +224,7 @@ export function newMatch(opt) {
     kills: 0, leaks: 0, cleared: 0, clearHp: 0, endless: false, speedMul: D.spd
   };
   const start = Math.round(D.start * CREW[crew].start) * U;
-  for (let i = 0; i < crew; i++) st.pl.push({ m: start, ready: false, gone: false, n: 0, l: LOAD0, ld: 0 });
+  for (let i = 0; i < crew; i++) st.pl.push({ m: start, ready: false, gone: false, n: 0, l: LOAD0, ld: 0, s: '0000000' });          // s = 포탑 7종의 외형 번호(보이는 것만 바뀜)
   return st;
 }
 export const padList = st => MAPS[st.map].pads.slice(0, PAD_COUNT[st.crew0]);
@@ -361,6 +361,7 @@ export function command(st, c, ev) {
       const l = String(c.l || '');
       if (P.ld || st.wave !== 0 || st.phase !== 'prep' || st.diff === 'ref' || !/^[3-5]{4}[01]{3}[0-3]{3}$/.test(l)) return false;
       P.ld = 1; P.l = l; P.m += resOf(P, 0) * RES_MONEY * U;
+      if (/^[0-5]{7}$/.test(String(c.s || ''))) P.s = String(c.s);
       let h = 0; for (const p of st.pl) h = Math.max(h, resOf(p, 2));
       st.hpMax = BASE_HP + h * RES_HP; st.hp = st.hpMax;
       return true;

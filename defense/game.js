@@ -29,6 +29,13 @@ const SAVE = (() => { let d = null; try { d = JSON.parse(store('defense-save') |
 if (!SAVE.shop || !Array.isArray(SAVE.shop.cap) || !Array.isArray(SAVE.shop.own) || !Array.isArray(SAVE.shop.res)) SAVE.shop = { cap: [3, 3, 3, 3], own: [0, 0, 0], res: [0, 0, 0] };
 // 상점에서 연 것을 글자 10개로 (sim.js 의 load 명령)
 const loadStr = () => [0, 1, 2, 3].map(i => clamp(SAVE.shop.cap[i] | 0, 3, 5)).join('') + [0, 1, 2].map(i => SAVE.shop.own[i] ? 1 : 0).join('') + [0, 1, 2].map(i => clamp(SAVE.shop.res[i] | 0, 0, 3)).join('');
+// 포탑 외형: 0 기본, 1·2 일반, 3 희귀, 4 전설(뽑기), 5 황금(어려움을 처음 깨면 받음). d = 색조를 돌리는 각도, fix = 색조 통일
+const SKINS = [{ n: '기본' }, { n: '물결', d: 50, r: 0 }, { n: '노을', d: 310, r: 0 }, { n: '오로라', d: 150, r: 1 }, { n: '수정', d: 200, light: 1.3, r: 2 }, { n: '황금', fix: 45, light: 1.12, r: 3 }];
+const RARE = ['일반', '희귀', '전설', '황금'], RARE_COL = ['#cfe0f5', '#6fe3ff', '#ffc93c', '#ffc93c'], PULL_COST = 20, PULL_ODDS = [70, 25, 5], PITY = 20, DUP = [5, 10, 30];
+if (!SAVE.skins || typeof SAVE.skins !== 'object') SAVE.skins = {};          // 종류 → 가진 외형 번호들
+if (!SAVE.skin || typeof SAVE.skin !== 'object') SAVE.skin = {};            // 종류 → 쓰는 외형 번호
+const skinStr = () => S.ALL_IDS.map(k => clamp(SAVE.skin[k] | 0, 0, 5)).join('');
+const skinHue = (sk, base) => { const K = SKINS[sk] || SKINS[0]; return K.fix != null ? 1000 + K.fix : ((base || 0) + (K.d || 0)) % 360; };
 const SHOP = { lv4: 60, lv5: 150, tower: { aa: 100, bolt: 150, sup: 200 }, res: [
   { n: '시작 자금', icon: 'icon-money.png', cost: [30, 60, 100], d: l => '판을 시작할 때 돈 +' + S.RES_MONEY * l },
   { n: '판매 환급', icon: 'icon-money.png', cost: [30, 60, 100], d: l => '팔 때 ' + (60 + S.RES_SELL * l) + '% 돌려받음' },
@@ -273,20 +280,20 @@ const TK = {
 };
 const SPIN = { arc: 1.6, ice: 0.7, bolt: 1.6, sup: 0.5 };
 const TOWER_S = 1.9;
-function mkTowerKit(k, lv, br, ghost) {
-  const T = TK[k], op = ghost ? 0.55 : 1, g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); body.add(head);
+function mkTowerKit(k, lv, br, ghost, sk) {
+  const T = TK[k], SL = (SKINS[sk] || SKINS[0]).light || 0, op = ghost ? 0.55 : 1, g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); body.add(head);
   body.scale.setScalar(TOWER_S); body.position.y = PAD_Y;
   const names = [T.parts[0]]; if (lv >= 2) names.push(T.parts[1]); if (lv >= 3) names.push(T.parts[2]); if (lv >= 4) names.push(T.parts[1]); names.push(T.parts[3]);
   let y = 0;
-  names.forEach((n, i) => { const m = KIT.get(n, T.hue, op); m.position.y = y; body.add(m); const h = KIT.box(n).max.y; y += i === names.length - 1 ? h * 0.55 : h; });
-  const b = lv >= 3 && br === 'b', hm = KIT.get(b ? T.headB : T.head, T.hh, op, k === 'ice' ? 1.15 : 1), hs = T.hs[Math.min(lv, 3) - 1] * (b && k === 'arc' ? 1.3 : 1) * (lv === 5 ? 1.22 : lv === 4 ? 1.1 : 1);
+  names.forEach((n, i) => { const m = KIT.get(n, skinHue(sk, T.hue), op, SL || undefined); m.position.y = y; body.add(m); const h = KIT.box(n).max.y; y += i === names.length - 1 ? h * 0.55 : h; });
+  const b = lv >= 3 && br === 'b', hm = KIT.get(b ? T.headB : T.head, skinHue(sk, T.hh), op, SL || (k === 'ice' ? 1.15 : 1)), hs = T.hs[Math.min(lv, 3) - 1] * (b && k === 'arc' ? 1.3 : 1) * (lv === 5 ? 1.22 : lv === 4 ? 1.1 : 1);
   head.add(hm); head.position.y = y; head.userData.s = hs; head.scale.setScalar(hs);
   if (lv === 5 && !ghost) { const r = new THREE.Mesh(G('halo', () => new THREE.TorusGeometry(0.46, 0.05, 6, 24)), new THREE.MeshBasicMaterial({ color: 0xffd95a })); r.rotation.x = Math.PI / 2; r.position.y = y - 0.06; body.add(r); }
   g.userData.head = head; g.userData.my = (PAD_Y) + (y + 0.3 * hs) * TOWER_S; g.userData.len = 0.5 * hs * TOWER_S;
   return g;
 }
-function mkTower(k, lv, br, ghost) {
-  if (KIT) return mkTowerKit(k, lv, br, ghost);
+function mkTower(k, lv, br, ghost, sk) {
+  if (KIT) return mkTowerKit(k, lv, br, ghost, sk);
   const o = ghost ? 0.5 : 1, c = TCOL[k], dark = 0x2c3d5c, steel = 0x8ea3bf;
   const g = new THREE.Group(), head = new THREE.Group(); g.add(head); g.userData.head = head;
   g.add(cyl(0.72, 0.86, 0.5, 8, dark, 0, 0.62, 0, o));
@@ -398,7 +405,7 @@ let events = [];
 
 function startMatch(mode, diff, crew, me, names, id, map) {
   setMap(map || 'ice');
-  GS.st = S.newMatch({ diff, crew, map: MAP_ID }); if (mode === 'solo') S.command(GS.st, { t: 'load', p: me, l: loadStr() });
+  GS.st = S.newMatch({ diff, crew, map: MAP_ID }); if (mode === 'solo') S.command(GS.st, { t: 'load', p: me, l: loadStr(), s: skinStr() });
   GS.mode = mode; GS.me = me; GS.names = names; GS.id = id;
   GS.acc = 0; GS.speed = 1; GS.paused = false; GS.log = []; GS.li = 0; GS.snaps = []; GS.shown = ''; GS.sel = null; GS.kind = ''; GS.prev = new Map();
   GS.banWave = 0; GS.placed = false; nextSig = ''; panelSig = ''; dockSig = '';
@@ -459,11 +466,12 @@ function clearObjects() {
 function syncTowers() {
   const st = GS.st;
   for (const id of new Set([...Object.keys(towers), ...(st ? Object.keys(st.pads) : [])])) {
-    const tw = st && st.pads[id], sig = tw ? tw.k + tw.lv + tw.br + tw.o : '', cur = towers[id];
+    const sk = tw0 => +((st.pl[tw0.o] || {}).s || '')[S.ALL_IDS.indexOf(tw0.k)] || 0;
+    const tw = st && st.pads[id], sig = tw ? tw.k + tw.lv + tw.br + tw.o + sk(tw) : '', cur = towers[id];
     if ((cur ? cur.sig : '') === sig) continue;
     if (cur) { towerG.remove(cur.g); delete towers[id]; }
     if (tw) {
-      const g = mkTower(tw.k, tw.lv, tw.br); g.position.set(tw.x, 0, tw.z);
+      const g = mkTower(tw.k, tw.lv, tw.br, false, sk(tw)); g.position.set(tw.x, 0, tw.z);
       if (st.crew0 > 1) { const r = new THREE.Mesh(G('ring', () => new THREE.TorusGeometry(1.22, 0.09, 5, 20)), new THREE.MeshBasicMaterial({ color: PCOL[tw.o] })); r.rotation.x = Math.PI / 2; r.scale.setScalar(0.82); r.position.y = 0.42; g.add(r); }
       g.scale.setScalar(0.01); g.userData.pop = 0;
       towerG.add(g); towers[id] = { g, sig, k: tw.k, yaw: cam.yaw ? -Math.PI / 2 : 0 };
@@ -774,7 +782,7 @@ function updateMarks(time) {
   if (at) { rangeRing.position.x = rangeDisc.position.x = at.x; rangeRing.position.z = rangeDisc.position.z = at.z; rangeRing.scale.setScalar(r); rangeDisc.scale.setScalar(r); rangeRing.material.color.setHex(col); rangeDisc.material.color.setHex(col); }
   if (gsig !== ghostSig) {
     ghostSig = gsig; if (ghost) { scene.remove(ghost); ghost = null; }
-    if (gsig) { ghost = mkTower(GS.kind, 1, '', true); ghost.scale.setScalar(KIT ? 1 : 1.2); ghost.position.set(at.x, 0, at.z); scene.add(ghost); }
+    if (gsig) { ghost = mkTower(GS.kind, 1, '', true, SAVE.skin[GS.kind] | 0); ghost.scale.setScalar(KIT ? 1 : 1.2); ghost.position.set(at.x, 0, at.z); scene.add(ghost); }
   }
 }
 
@@ -851,7 +859,7 @@ function checkPhase() {
 }
 function showResult(kind) {
   const st = GS.st, d = st.diff, key = starKey(st.map, d), mult = CREW_BONUS[st.crew0] * (S.MAPS[st.map].reward || 1), had = SAVE.stars[key] || 0;
-  let parts = 0, body = '', st3 = 0;
+  let parts = 0, body = '', st3 = 0, gold = '';
   const bk = key + '|' + st.crew0; SAVE.best[bk] = Math.max(SAVE.best[bk] || 0, st.cleared);
   if (kind === 'clear') {
     st3 = S.starsOf(st.clearHp);
@@ -859,7 +867,8 @@ function showResult(kind) {
       parts = Math.round((PARTS[d] + (had ? 0 : PARTS[d]) + (st3 === 3 && had < 3 ? PARTS[d] / 2 : 0)) * mult);
       SAVE.paid[GS.id + 'c'] = 1; SAVE.stars[key] = Math.max(had, st3);
     }
-    body = '남은 기지 체력 <b>' + st.clearHp + '</b> / ' + st.hpMax + (had ? '' : '<br>첫 클리어 보상 2배');
+    if (d === 'hard') { const gk = S.ALL_IDS[S.MAP_IDS.indexOf(st.map) % S.ALL_IDS.length], own = SAVE.skins[gk] || (SAVE.skins[gk] = []); if (!own.includes(5)) { own.push(5); gold = '<br>황금 ' + S.TOWERS[gk].name + ' 외형을 얻었어요'; } }
+    body = '남은 기지 체력 <b>' + st.clearHp + '</b> / ' + st.hpMax + (had ? '' : '<br>첫 클리어 보상 2배') + gold;
     SND.win();
   } else {
     if (!SAVE.paid[GS.id + 'e']) {
@@ -933,15 +942,39 @@ function shopItems(tab) {
   else SHOP.res.forEach((r, i) => { const l = sh.res[i] | 0, max = l >= 3; out.push({ id: 'r' + i, icon: r.icon, n: r.n + ' <em>' + l + ' / 3</em>', d: r.d(max ? 3 : l + 1), cost: r.cost[Math.min(l, 2)], have: max, buy: () => { sh.res[i] = l + 1; } }); });
   return out.map((o, i) => [o, i]).sort((a, b) => a[0].cost - b[0].cost || a[1] - b[1]).map(a => a[0]);
 }
+let pullMsg = '';
+const skinDot = (k, i) => { const K = SKINS[i], c = new THREE.Color(TCOL[k]), h = {}; c.getHSL(h); if (K.fix != null) c.setHSL(K.fix / 360, 0.95, 0.6); else c.setHSL((h.h + (K.d || 0) / 360) % 1, h.s, Math.min(0.85, h.l * (K.light || 1))); return '#' + c.getHexString(); };
+function drawSkins() {
+  let h = '<div class="pull"><button type="button" class="pbtn main" id="pullBtn" ' + (SAVE.parts < PULL_COST ? 'disabled' : '') + '>외형 뽑기<i class="pi"></i>' + PULL_COST + '</button><small>일반 ' + PULL_ODDS[0] + '% · 희귀 ' + PULL_ODDS[1] + '% · 전설 ' + PULL_ODDS[2] + '% · ' + (PITY - (SAVE.pity | 0)) + '번 안에 전설 확정<br>이미 가진 외형이 나오면 부품으로 돌려받아요 · 황금은 어려움을 깨면 받아요</small><div class="got">' + pullMsg + '</div></div>';
+  for (const k of S.ALL_IDS) {
+    const own = SAVE.skins[k] || [], cur = SAVE.skin[k] | 0;
+    h += '<div class="srow sk"><img src="icon-' + k + '.png" alt=""><span class="nm">' + S.TOWERS[k].name + '<small>' + SKINS[cur].n + '</small></span><span class="sw">' + SKINS.map((K, i) => '<button type="button" data-k="' + k + '" data-i="' + i + '" class="' + (i === cur ? 'on' : '') + (K.r >= 2 ? ' gl' : '') + '" title="' + K.n + '" style="background:' + skinDot(k, i) + '" ' + (i === 0 || own.includes(i) ? '' : 'disabled') + '></button>').join('') + '</span></div>';
+  }
+  $('shopList').innerHTML = h;
+}
+function pull() {
+  if (SAVE.parts < PULL_COST) return;
+  SAVE.parts -= PULL_COST; SAVE.pity = (SAVE.pity | 0) + 1;
+  let r = Math.random() * 100, rar = r < PULL_ODDS[2] ? 2 : r < PULL_ODDS[2] + PULL_ODDS[1] ? 1 : 0;
+  if (SAVE.pity >= PITY) rar = 2; if (rar === 2) SAVE.pity = 0;
+  const pool = SKINS.map((K, i) => i).filter(i => SKINS[i].r === rar), i = pool[Math.floor(Math.random() * pool.length)], k = S.ALL_IDS[Math.floor(Math.random() * S.ALL_IDS.length)];
+  const own = SAVE.skins[k] || (SAVE.skins[k] = []), dup = own.includes(i);
+  if (dup) SAVE.parts += DUP[rar]; else own.push(i);
+  pullMsg = '<b style="color:' + RARE_COL[rar] + '">' + RARE[rar] + '</b> ' + S.TOWERS[k].name + ' · ' + SKINS[i].n + (dup ? ' <span>이미 있어서 부품 +' + DUP[rar] + '</span>' : '');
+  saveNow(); audioInit(); rar ? SND.win() : SND.up(); drawShop(); menuInfo();
+}
 function drawShop() {
   for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.t === shopTab);
   $('shopParts').innerHTML = '<i class="pi"></i>부품<b>' + SAVE.parts + '</b>';
+  if (shopTab === 'skin') return drawSkins();
   $('shopList').innerHTML = shopItems(shopTab).map(o => '<div class="srow"><img src="' + o.icon + '" alt=""><span class="nm">' + o.n + '<small>' + o.d + '</small></span>' +
     (o.have ? '<span class="have">' + (shopTab === 'res' ? '끝' : '열림') + '</span>' : '<button type="button" class="pbtn main" data-buy="' + o.id + '" ' + (o.lock || SAVE.parts < o.cost ? 'disabled' : '') + '>' + (shopAsk === o.id ? '한 번 더' : o.lock ? o.lock : '<i class="pi"></i>' + o.cost) + '</button>') + '</div>').join('');
 }
-$('shopBtn').addEventListener('click', () => { shopAsk = ''; drawShop(); $('shopModal').classList.remove('hidden'); });
+$('shopBtn').addEventListener('click', () => { shopAsk = ''; pullMsg = ''; drawShop(); $('shopModal').classList.remove('hidden'); });
 $('shopTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { shopTab = b.dataset.t; shopAsk = ''; drawShop(); } });
 $('shopList').addEventListener('click', e => {
+  const pb = e.target.closest('#pullBtn'); if (pb && !pb.disabled) { pull(); return; }
+  const sb = e.target.closest('.sw button'); if (sb && !sb.disabled) { SAVE.skin[sb.dataset.k] = +sb.dataset.i; saveNow(); drawShop(); return; }
   const b = e.target.closest('button[data-buy]'); if (!b || b.disabled) return;
   const o = shopItems(shopTab).find(x => x.id === b.dataset.buy); if (!o || o.have || o.lock || SAVE.parts < o.cost) return;
   if (shopAsk !== o.id) { shopAsk = o.id; drawShop(); return; }          // 한 번 더 눌러야 삼
@@ -1051,7 +1084,7 @@ function onMsg(m) {
       startMatch('net', m.diff, m.order.length, me, names, id, m.map);
       GS.t0 = m.t0; GS.log = m.log.slice(); if (GS.rtt > 900) GS.off = m.now - Date.now();
       const t = netTick(); if (t > 0) advance(t, null);
-      if (!m.log.some(e => e[1].t === 'load' && e[1].p === me)) ws.send(JSON.stringify({ t: 'cmd', c: { t: 'load', l: loadStr() } }));
+      if (!m.log.some(e => e[1].t === 'load' && e[1].p === me)) ws.send(JSON.stringify({ t: 'cmd', c: { t: 'load', l: loadStr(), s: skinStr() } }));
       break;
     }
     case 'cmd':

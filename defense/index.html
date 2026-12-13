@@ -125,6 +125,12 @@
   .srow .pbtn{flex:none;width:92px;padding:7px 4px;font-family:Fredoka,'Do Hyeon',sans-serif;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
   .srow .pbtn i.pi{width:17px;height:17px;background:url(icon-parts.png) center/contain no-repeat;flex:none}
   .srow .have{flex:none;width:92px;text-align:center;font-size:16px;color:var(--green)}
+  .pull{text-align:center;padding:4px 0 8px} .pull .pbtn{width:auto;padding:9px 22px;font-size:19px;display:inline-flex;align-items:center;gap:6px} .pull .pbtn i.pi{width:18px;height:18px;margin-left:6px;background:url(icon-parts.png) center/contain no-repeat}
+  .pull small{display:block;margin-top:7px;font-size:13px;line-height:1.45;color:#9fb6d6;word-break:keep-all} .pull .got{min-height:24px;margin-top:6px;font-size:17px} .pull .got span{font-size:13px;color:#9fb6d6;margin-left:4px}
+  .srow .sw{display:flex;gap:5px;flex:none} .srow .sw button{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+  .srow .sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)} .srow .sw button.gl{border-style:double;border-width:3px} .srow .sw button:disabled{opacity:.22;cursor:not-allowed}
+  .srow.sk .nm{white-space:nowrap}
+  @media (max-width:480px){ .srow.sk{gap:6px;padding-left:6px} .srow.sk img{width:32px;height:32px} .srow .sw{gap:3px} .srow .sw button{width:21px;height:21px} }
   h2.mh{font-weight:400;font-size:28px;margin:0 0 12px;color:var(--acc)}
 
   /* 사용자 그림: 창 틀·단추·아이콘·로고 */
@@ -286,7 +292,7 @@
   <div class="card" style="max-width:460px">
     <h2 class="mh">상점</h2>
     <div class="pill" id="shopParts"></div>
-    <div id="shopTabs"><button data-t="up" class="on">포탑 강화</button><button data-t="new">새 포탑</button><button data-t="res">연구</button></div>
+    <div id="shopTabs"><button data-t="up" class="on">강화</button><button data-t="new">새 포탑</button><button data-t="res">연구</button><button data-t="skin">외형</button></div>
     <div id="shopList"></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="shopClose">닫기</button>

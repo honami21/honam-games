@@ -108,7 +108,8 @@ export class DefenseRoom {
         if (c.br != null) o.br = c.br === 'b' ? 'b' : 'a';
         if (c.m != null) o.m = c.m === 'strong' ? 'strong' : 'first';
         if (c.to != null) o.to = c.to | 0;
-        if (c.l != null) o.l = String(c.l).slice(0, 10);          // 상점에서 연 것(글자 10개)
+        if (c.l != null) o.l = String(c.l).slice(0, 10);
+        if (c.s != null) o.s = String(c.s).slice(0, 7);          // 포탑 외형 번호(글자 7개)          // 상점에서 연 것(글자 10개)
         if (c.a != null) o.a = Math.max(0, Math.min(9999, c.a | 0));
         this.stamp(o);
         break;

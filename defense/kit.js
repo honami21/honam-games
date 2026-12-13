@@ -17,7 +17,7 @@ export async function loadKit(names, dir) {
       const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, df = mx - mn;
       if (df < 0.12) continue;                                   // 회색·흰색은 그대로
       const s = df / (1 - Math.abs(2 * l - 1) || 1);
-      let h = mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4; h = ((h * 60 + deg) % 360 + 360) % 360;
+      let h = mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4; h = deg >= 1000 ? deg - 1000 : ((h * 60 + deg) % 360 + 360) % 360;      // 1000 이상이면 색조를 그 값으로 통일(황금 외형)
       const L2 = Math.min(1, l * (light || 1)), C = (1 - Math.abs(2 * L2 - 1)) * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = L2 - C / 2;
       const [R, G, B] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
       p[i] = (R + m) * 255; p[i + 1] = (G + m) * 255; p[i + 2] = (B + m) * 255;
