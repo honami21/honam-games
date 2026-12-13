@@ -794,10 +794,11 @@ function dressFigure(f, skin) {
     case 'hanbok': bx(T, 0xd23a5e, 0.64, 0.82, 0.46, 0, -0.17, 0); bx(T, 0xf4f6fa, 0.1, 0.24, 0.02, 0.04, 0.46, 0.16, 0, 0, -0.3); bx(T, 0xd23a5e, 0.06, 0.28, 0.025, -0.05, 0.3, 0.235); break;
     case 'gown': bx(T, 0x8fd0ff, 0.66, 0.6, 0.48, 0, -0.27, 0); bx(T, 0xc9e8ff, 0.7, 0.14, 0.52, 0, -0.5, 0); bx(T, 0xf4f6fa, 0.53, 0.05, 0.31, 0, 0.06, 0); bx(T, 0xffd23c, 0.06, 0.06, 0.02, 0, 0.5, 0.155); break;
     case 'gold': {
-      for (const sx of [-1, 1]) { bx(T, GOLDL, 0.2, 0.08, 0.36, sx * 0.3, 0.61, 0); bx(T, GOLDL, 0.05, 0.3, 0.02, sx * 0.2, 0.36, 0.157); }
-      bx(T, GOLDL, 0.3, 0.05, 0.33, 0, 0.6, 0); bx(T, GOLDL, 0.3, 0.24, 0.02, 0, 0.38, 0.157); bx(T, 0x8a5c00, 0.55, 0.08, 0.33, 0, 0.08, 0);
-      bx(T, 0xe0283a, 0.1, 0.1, 0.03, 0, 0.4, 0.17, 0, 0, Math.PI / 4); bx(T, GOLDL, 0.12, 0.1, 0.03, 0, 0.08, 0.165);
-      f.twk = [[0.31, 0.66, 0.12], [-0.3, 0.2, 0.17], [0.22, 0.3, -0.18], [-0.27, 0.62, -0.12], [0.05, 0.5, 0.2]].map((q, i) => { const g = new THREE.Group(); g.position.set(q[0], q[1], q[2]); for (const rz of [0, Math.PI / 2]) { const b = new THREE.Mesh(figGeo, TWK); b.scale.set(0.16, 0.025, 0.025); b.rotation.z = rz; g.add(b); } g.userData.ph = i * 1.7; T.add(g); return g; });
+      for (const sx of [-1, 1]) { bx(T, GOLDL, 0.2, 0.08, 0.36, sx * 0.3, 0.61, 0); }
+      bx(T, GOLDL, 0.3, 0.05, 0.33, 0, 0.6, 0); bx(T, 0x8a5c00, 0.55, 0.08, 0.33, 0, 0.08, 0); bx(T, GOLDL, 0.12, 0.1, 0.03, 0, 0.08, 0.165);
+      for (const sx of [-1, 1]) bx(T, 0x8a5c00, 0.05, 0.36, 0.02, sx * 0.085, 0.4, 0.157, 0, 0, -sx * 0.5);      // 가슴의 V 무늬
+      bx(T, 0x2f7de0, 0.08, 0.08, 0.03, 0, 0.47, 0.168, 0, 0, Math.PI / 4);
+      f.twk = [[0.31, 0.66, 0.12], [-0.3, 0.2, 0.17], [0.22, 0.3, -0.18], [-0.27, 0.62, -0.12], [0.2, 0.22, 0.2]].map((q, i) => { const g = new THREE.Group(); g.position.set(q[0], q[1], q[2]); for (const rz of [0, Math.PI / 2]) { const b = new THREE.Mesh(figGeo, TWK); b.scale.set(0.16, 0.025, 0.025); b.rotation.z = rz; g.add(b); } g.userData.ph = i * 1.7; T.add(g); return g; });
       break;
     }
     case 'space': bx(T, 0x3fa7ff, 0.2, 0.14, 0.02, 0, 0.42, 0.155); bx(T, 0xff8a3d, 0.53, 0.06, 0.31, 0, 0.08, 0); break;
