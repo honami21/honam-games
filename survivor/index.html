@@ -2038,6 +2038,7 @@ function drawMonster(e) {
   if (e.type === 'lantern') { const gr = ctx.createRadialGradient(e.x, e.y, 4, e.x, e.y, 70); gr.addColorStop(0, 'rgba(255,190,90,.45)'); gr.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(e.x, e.y, 70, 0, TAU); ctx.fill(); }
   let h = e.r * (e.type === 'imugi' ? 2.6 : M.boss ? 3.1 : e.type === 'seg' ? 2.2 : 2.7);
   if (e.type === 'mini') h = e.r * 2.6;
+  if (e.type === 'mulgwi') h = e.r * 3.2;
   if (e.type === 'lantern') h = e.r * 3.6;
   const y = e.y + bob - (e.type === 'toad' && e.st === 1 ? Math.sin((1 - e.stT / .55) * Math.PI) * 26 : 0);
   if (e.type === 'seg' && IMG[key]) {
@@ -2251,9 +2252,9 @@ function drawRail(y, x0, w, t, front) {
   ctx.fillStyle = '#3b2617'; ctx.fillRect(x0, y - 4, w, 6);
   const p0 = Math.floor(x0 / POST_GAP), p1 = Math.floor((x0 + w) / POST_GAP) + 1;
   for (let i = p0; i <= p1; i++) {
-    const x = i * POST_GAP, lamp = i % 2 === 0;
-    if (lamp) { ctx.globalCompositeOperation = 'lighter'; const gl = glowSprite('_gl', 'rgba(255,170,80,.55)', 'rgba(255,120,40,0)'), R = 90 + Math.sin(t * 3 + i) * 6; ctx.drawImage(gl, x - R, y - 46 - R, R * 2, R * 2); ctx.globalCompositeOperation = 'source-over'; }
-    if (spr('bridge-post', x, y - 30, 76)) continue;
+    const x = i * POST_GAP, lamp = i % 2 === 0 || !!IMG['bridge-post'];
+    if (lamp) { ctx.globalCompositeOperation = 'lighter'; const gl = glowSprite('_gl', 'rgba(255,170,80,.55)', 'rgba(255,120,40,0)'), R = 90 + Math.sin(t * 3 + i) * 6; ctx.drawImage(gl, x - R, y - 56 - R, R * 2, R * 2); ctx.globalCompositeOperation = 'source-over'; }
+    if (spr('bridge-post', x, y - 46, 104)) continue;
     ctx.fillStyle = '#2d1c10'; ctx.fillRect(x - 9, y - 44, 18, 48);
     ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x - 7, y - 44, 4, 46);
     ctx.fillStyle = '#24160c'; ctx.beginPath(); ctx.moveTo(x - 12, y - 44); ctx.lineTo(x, y - 54); ctx.lineTo(x + 12, y - 44); ctx.fill();
