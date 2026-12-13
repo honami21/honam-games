@@ -517,8 +517,11 @@ function playerAC() {
 }
 const strBonus = () => Math.floor((ST('str') - 10) / 2) + accBonus('dmg');
 const wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * blm(it)) : 0;   // 무기 강화 단계마다 명중이 올라요
-const hitBonus = () => (ST('dex') - 10) * 2 + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
-const critRate = () => 5 + Math.floor((ST('dex') - 10) / 2) + accBonus('crit') + (hawkT > 0 ? SKILLS.bow[2].crit : 0) + (setCount('jeo') >= 3 ? 3 : 0);
+// 궁수는 민첩 1점마다 명중 +3%·치명타 +2% (다른 직업은 명중 +2%, 2점마다 치명타 +1%) (2026-12-14 사용자)
+const dexHit = () => (ST('dex') - 10) * (isBow() ? 3 : 2);
+const dexCrit = () => isBow() ? (ST('dex') - 10) * 2 : Math.floor((ST('dex') - 10) / 2);
+const hitBonus = () => dexHit() + accBonus('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0);
+const critRate = () => 5 + dexCrit() + accBonus('crit') + (hawkT > 0 ? SKILLS.bow[2].crit : 0) + (setCount('jeo') >= 3 ? 3 : 0);
 const critMul = () => 1.5 + accBonus('critdmg') / 100;   // 치명타 데미지 배수 (보이기는 150%처럼 %로, 장신구 critdmg로 올릴 수 있게)
 function weaponRange(it) {   // 무기 데미지 범위 (힘 보너스 제외)
   if (!it) return [1, 2];
@@ -2392,7 +2395,7 @@ function renderChar() {   // 능력치 창: 가방과 같은 크기의 세로 �
     `<div class="ccols"><div class="ccol"><div class="csec">기본 능력치${P.pts > 0 ? `<span class="pts">남은 <b>${P.pts}</b></span>` : ''}</div>` +
     row('lv', '레벨', `최대 HP +${(P.lv - 1) * 8}<br>HP 회복 +${Math.floor(P.lv / 5)}`) +
     (isMage() ? row('str', '지혜', `번개 ${sb >= 0 ? '+' : ''}${sb}<br>정신력 +${wisPct()}%`) : row('str', '힘', `데미지 ${sb >= 0 ? '+' : ''}${sb}`)) +
-    row('dex', '민첩', `명중 +${(ST('dex') - 10) * 2}%<br>치명타 +${Math.floor((ST('dex') - 10) / 2)}%`) +
+    row('dex', '민첩', `명중 +${dexHit()}%<br>치명타 +${dexCrit()}%`) +
     row('con', '체력', `최대 HP ${conHP >= 0 ? '+' : ''}${conHP}${conRg ? `<br>HP 회복 +${conRg}` : ''}${conBk ? `<br>막기 +${conBk}%` : ''}`) +
     `</div><div class="ccol"><div class="csec">세부 능력치</div>` +
     `<div class="cgrid">${detailStats(a, b2, sb, mx).map(([n, v]) => cell(n, v)).join('')}</div></div></div>`;
