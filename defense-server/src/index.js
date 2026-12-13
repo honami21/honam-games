@@ -98,7 +98,7 @@ export class DefenseRoom {
         const idx = this.order.indexOf(me.id), c = m.c;
         if (this.phase !== 'play' || idx < 0 || me.gone || !c || !CMDS[c.t]) return;
         const o = { t: c.t, p: idx };
-        if (c.pad != null) o.pad = String(c.pad).slice(0, 2);
+        if (c.pad != null) o.pad = String(c.pad).slice(0, 9);      // 칸 이름 "x,z"
         if (c.k != null) o.k = String(c.k).slice(0, 8);
         if (c.br != null) o.br = c.br === 'b' ? 'b' : 'a';
         if (c.m != null) o.m = c.m === 'strong' ? 'strong' : 'first';

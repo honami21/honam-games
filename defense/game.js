@@ -113,7 +113,7 @@ function ball(r, c, x, y, z, o, det) { const m = new THREE.Mesh(G('s' + (det || 
 function cone(r, h, seg, c, x, y, z, o) { const m = new THREE.Mesh(G('k' + seg, () => new THREE.ConeGeometry(1, 1, seg)), M(c, o)); m.scale.set(r, h, r); m.position.set(x || 0, y || 0, z || 0); return m; }
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-const MAP = S.MAPS.ice, PI = S.pathInfo(MAP.path);
+const MAP_ID = 'ice', MAP = S.MAPS[MAP_ID], PI = S.pathInfo(MAP.path);
 const world = new THREE.Group(); scene.add(world);
 const padG = new THREE.Group(), towerG = new THREE.Group(), enemyG = new THREE.Group(), fxG = new THREE.Group(), barG = new THREE.Group();
 scene.add(padG, towerG, enemyG, fxG, barG);
@@ -141,17 +141,11 @@ function buildKitWorld() {
     else { for (const k in ROT) { const [a, b] = k.split(',').map(Number), right = b + ',' + (-a); if (d.includes(k) && d.includes(right)) put('snow-tile-corner-square', c.x, c.z, ROT[k]); } }   // 모서리: +z 와 +x 가 열림
   }
   put('snow-tile-end', sx - CS, sz, Math.PI / 2);
-  const nearPad = (x, z, r) => MAP.pads.some(p => Math.hypot(x - p[1], z - p[2]) < r);
-  for (let x = -16; x <= 48; x += CS) for (let z = -16; z <= 36; z += CS) {
+  const CELLS = S.cellsOf(MAP_ID);
+  for (let x = S.FIELD.x0; x <= S.FIELD.x1; x += CS) for (let z = S.FIELD.z0; z <= S.FIELD.z1; z += CS) {
     if (road.has(key(x, z)) || (x === sx - CS && z === sz)) continue;
-    const far = x < -4 || x > 36 || z < -4 || z > 24, t = R(), ry = Math.floor(R() * 4) * Math.PI / 2;
-    let name = 'snow-tile';
-    if (!nearPad(x, z, 2.5) && !(x > 30 && Math.abs(z - ez) < 5)) {
-      const q = far ? 0.3 : 0.07;
-      if (t < q * 0.3) name = 'snow-tile-tree'; else if (t < q * 0.5) name = 'snow-tile-tree-double'; else if (t < q * 0.62) name = 'snow-tile-tree-quad';
-      else if (t < q * 0.76) name = 'snow-tile-rock'; else if (t < q * 0.88) name = 'snow-tile-crystal'; else if (t < q) name = 'snow-tile-hill';
-    }
-    put(name, x, z, ry);
+    const d = CELLS.deco.get(S.cellId(x, z));
+    put(d ? 'snow-tile-' + S.DECO[d[0]] : 'snow-tile', x, z, d ? d[1] * Math.PI / 2 : 0);
   }
   for (const n in lists) world.add(KIT.many(n, lists[n], n !== 'snow-tile' && n !== 'snow-tile-straight'));
   const far = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0xeeeef6 })); far.rotation.x = -Math.PI / 2; far.position.set(16, TILE_Y + 0.04, 10); far.userData.flat = 1; world.add(far);
@@ -172,14 +166,6 @@ function buildKitWorld() {
   base.scale.setScalar(3.6);
   beacon = ball(0.09, 0xff5544, 0, y + 0.2, 0); beacon.material = new THREE.MeshBasicMaterial({ color: 0xff5544 }); base.add(beacon);
   world.add(base); baseG = base;
-  // 받침대
-  for (const [id, x, z] of MAP.pads) {
-    const g = new THREE.Group(); g.position.set(x, PAD_Y, z);
-    const pd = KIT.get('spawn-round'); pd.scale.setScalar(2.3); g.add(pd);
-    const top = new THREE.Mesh(G('disc', () => new THREE.CircleGeometry(1, 12)), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.8, depthWrite: false })); top.rotation.x = -Math.PI / 2; top.position.y = 0.36; top.scale.setScalar(0.62); g.add(top);
-    const ring = new THREE.Mesh(G('ring', () => new THREE.TorusGeometry(1.22, 0.09, 5, 20)), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.3; ring.visible = false; g.add(ring);
-    padG.add(g); padMesh[id] = { g, top, ring, x, z };
-  }
   // 둘레 산
   for (let i = 0; i < 26; i++) {
     const a = i / 26 * Math.PI * 2 + R() * 0.2, r = 52 + R() * 26, h = 12 + R() * 16;
@@ -219,18 +205,10 @@ function buildWorld() {
   const dish = cone(1.5, 0.7, 10, 0xffc93c, 0.6, 6.3, 0.4); dish.rotation.z = Math.PI * 0.72; base.add(dish);
   beacon = ball(0.32, 0xff5544, 0.6, 7.35, 0.4); beacon.material = new THREE.MeshBasicMaterial({ color: 0xff5544 }); base.add(beacon);
   world.add(base); baseG = base;
-  // 받침대
-  for (const [id, x, z] of MAP.pads) {
-    const g = new THREE.Group(); g.position.set(x, 0, z);
-    g.add(cyl(1.15, 1.3, 0.3, 8, 0x7d95b6, 0, 0.15, 0));
-    const top = cyl(0.95, 0.95, 0.08, 8, 0xcfe0f2, 0, 0.33, 0); top.material = new THREE.MeshLambertMaterial({ color: 0xcfe0f2, flatShading: true }); g.add(top);
-    const ring = new THREE.Mesh(G('ring', () => new THREE.TorusGeometry(1.22, 0.09, 5, 20)), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.34; ring.visible = false; g.add(ring);
-    padG.add(g); padMesh[id] = { g, top, ring, x, z };
-  }
   // 둘레 산과 꾸밈
   const R = rng(7), free = (x, z, r) => {
     for (const s of PI.seg) { const cx = clamp(x, Math.min(s.ax, s.bx), Math.max(s.ax, s.bx)), cz = clamp(z, Math.min(s.az, s.bz), Math.max(s.az, s.bz)); if (Math.hypot(x - cx, z - cz) < r + 1.6) return false; }
-    for (const p of MAP.pads) if (Math.hypot(x - p[1], z - p[2]) < r + 1.7) return false;
+    if (x > S.BUILD.x0 - 1.5 && x < S.BUILD.x1 + 1.5 && z > S.BUILD.z0 - 1.5 && z < S.BUILD.z1 + 1.5) return false;      // 설치 칸 안쪽은 아래에서 따로
     if (x < 2 && Math.abs(z) < 7) return false; if (x > 29 && Math.abs(z - 10) < 6) return false;
     return true;
   };
@@ -249,6 +227,10 @@ function buildWorld() {
 }
 let beacon = null, baseG = null;
 buildWorld();
+if (!KIT) for (const [id, d] of S.cellsOf(MAP_ID).deco) {      // 도형 모형일 때: 막힌 칸에 얼음 기둥·눈 더미
+  const i = id.indexOf(','), x = +id.slice(0, i), z = +id.slice(i + 1); if (x < S.BUILD.x0 || x > S.BUILD.x1 || z < S.BUILD.z0 || z > S.BUILD.z1) continue;
+  if (d[0] < 3) world.add(cone(0.8, 2.2, 6, 0x3a7d62, x, 1.2, z), cone(0.5, 1, 6, 0xf4faff, x, 2.3, z)); else world.add(cone(0.7, 1.6 + d[0] * 0.2, 4, 0x9fd8ff, x, 0.8, z, 0.9));
+}
 shade(world); shade(padG); world.traverse(m => { if (m.userData.flat) m.castShadow = false; });
 // 눈
 const SNOW_N = PHONE ? 260 : 520, snowPos = new Float32Array(SNOW_N * 3);
@@ -268,13 +250,13 @@ const TK = {
 const TOWER_S = 1.9;
 function mkTowerKit(k, lv, br, ghost) {
   const T = TK[k], op = ghost ? 0.55 : 1, g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); body.add(head);
-  body.scale.setScalar(TOWER_S); body.position.y = PAD_Y + 0.18;
+  body.scale.setScalar(TOWER_S); body.position.y = PAD_Y;
   const names = [T.parts[0]]; if (lv >= 2) names.push(T.parts[1]); if (lv >= 3) names.push(T.parts[2]); names.push(T.parts[3]);
   let y = 0;
   names.forEach((n, i) => { const m = KIT.get(n, T.hue, op); m.position.y = y; body.add(m); const h = KIT.box(n).max.y; y += i === names.length - 1 ? h * 0.55 : h; });
   const b = lv === 3 && br === 'b', hm = KIT.get(b ? T.headB : T.head, T.hh, op, k === 'ice' ? 1.15 : 1), hs = T.hs[lv - 1] * (b && k === 'arc' ? 1.3 : 1);
   head.add(hm); head.position.y = y; head.userData.s = hs; head.scale.setScalar(hs);
-  g.userData.head = head; g.userData.my = (PAD_Y + 0.18) + (y + 0.3 * hs) * TOWER_S; g.userData.len = 0.5 * hs * TOWER_S;
+  g.userData.head = head; g.userData.my = (PAD_Y) + (y + 0.3 * hs) * TOWER_S; g.userData.len = 0.5 * hs * TOWER_S;
   return g;
 }
 function mkTower(k, lv, br, ghost) {
@@ -439,12 +421,12 @@ function clearObjects() {
 }
 function syncTowers() {
   const st = GS.st;
-  for (const id in padMesh) {
+  for (const id of new Set([...Object.keys(towers), ...(st ? Object.keys(st.pads) : [])])) {
     const tw = st && st.pads[id], sig = tw ? tw.k + tw.lv + tw.br + tw.o : '', cur = towers[id];
     if ((cur ? cur.sig : '') === sig) continue;
     if (cur) { towerG.remove(cur.g); delete towers[id]; }
     if (tw) {
-      const g = mkTower(tw.k, tw.lv, tw.br); g.position.set(padMesh[id].x, 0, padMesh[id].z);
+      const g = mkTower(tw.k, tw.lv, tw.br); g.position.set(tw.x, 0, tw.z);
       if (st.crew0 > 1) { const r = new THREE.Mesh(G('ring', () => new THREE.TorusGeometry(1.22, 0.09, 5, 20)), new THREE.MeshBasicMaterial({ color: PCOL[tw.o] })); r.rotation.x = Math.PI / 2; r.scale.setScalar(0.82); r.position.y = 0.42; g.add(r); }
       g.scale.setScalar(0.01); g.userData.pop = 0;
       towerG.add(g); towers[id] = { g, sig, yaw: cam.yaw ? -Math.PI / 2 : 0 };
@@ -506,7 +488,7 @@ function bits(x, y, z, color, n, sp) {
 function showEvents() {
   for (const e of events) {
     if (e.e === 'shot') {
-      const pm = padMesh[e.pad], tw = towers[e.pad]; if (!pm) continue;
+      const tw = towers[e.pad]; if (!tw) continue; const pm = tw.g.position;
       const tgt = enemies.get(e.ids[0]), ty = tgt ? E_MID[tgt.k] : 0.5, tx = e.x, tz = e.z;
       if (tw) { tw.yaw = Math.atan2(tx - pm.x, tz - pm.z); tw.kick = 1; }
       const my = tw && tw.g.userData.my ? tw.g.userData.my : e.k === 'arc' ? 2.8 : e.k === 'ice' ? 2.6 : 1.6;
@@ -569,6 +551,8 @@ $('dock').addEventListener('click', e => {
   else if (b.id === 'readyBtn') ready();
   b.blur();
 });
+$('dock').addEventListener('pointerover', e => { const b = e.target.closest('.tcard'); if (b && e.pointerType === 'mouse') GS.tip = b.dataset.k; });
+$('dock').addEventListener('pointerout', e => { const b = e.target.closest('.tcard'); if (b && !b.contains(e.relatedTarget)) GS.tip = ''; });
 function pickKind(k) {
   GS.kind = GS.kind === k ? '' : k;
   if (GS.sel && GS.st.pads[GS.sel]) GS.sel = null;      // 세워진 포탑을 보고 있었으면 닫고 설치 모드로
@@ -624,16 +608,16 @@ function diffLine(a, b) {
 }
 function updatePanel() {
   const st = GS.st, id = GS.sel, el = $('panel');
-  if (!id || !(id in st.pads)) { if (panelSig) { panelSig = ''; el.classList.add('hidden'); } return; }
-  const tw = st.pads[id], m = S.money(st, GS.me), me = st.pl[GS.me];
-  const sig = id + '|' + (tw ? tw.k + tw.lv + tw.br + tw.o + tw.mode : GS.kind) + '|' + m + '|' + me.n + '|' + me.gone;
+  const tw = id ? st.pads[id] : null, m = S.money(st, GS.me), me = st.pl[GS.me], kind = GS.kind || (PHONE ? '' : GS.tip);
+  if (!tw && !kind) { if (panelSig) { panelSig = ''; el.classList.add('hidden'); } return; }
+  const canPut = !tw && !!GS.kind && !!id && !!S.cellXY(st.map, id);
+  const sig = id + '|' + (tw ? tw.k + tw.lv + tw.br + tw.o + tw.mode : kind + canPut) + '|' + m + '|' + me.n + '|' + me.gone;
   if (sig === panelSig) return; panelSig = sig;
   let h = '';
   if (!tw) {
-    if (!GS.kind) { el.classList.add('hidden'); return; }
-    const d = S.TOWERS[GS.kind], s = Object.assign({}, d, d.lv[0]), full = me.n >= S.TOWER_CAP[st.crew0];
-    h = '<h3>' + d.name + '</h3><div class="own">' + ROLE[GS.kind] + '</div><div class="st">' + statLine(s) + '</div><div class="acts">' +
-      '<button class="pbtn main" data-act="place" ' + (m < s.cost || full || me.gone ? 'disabled' : '') + '>' + (full ? '포탑 수가 가득 찼어요' : '설치<b>' + s.cost + '</b>') + '</button></div>';
+    const d = S.TOWERS[kind], s = Object.assign({}, d, d.lv[0]), full = me.n >= S.TOWER_CAP[st.crew0];
+    h = '<h3>' + d.name + '</h3><div class="own">' + ROLE[kind] + '</div><div class="st">' + statLine(s) + '</div>' + (canPut && PHONE ? '<div class="acts">' +
+      '<button class="pbtn main" data-act="place" ' + (m < s.cost || full || me.gone ? 'disabled' : '') + '>' + (full ? '포탑 수가 가득 찼어요' : '설치<b>' + s.cost + '</b>') + '</button></div>' : '');
   } else {
     const d = S.TOWERS[tw.k], s = S.statOf(tw), mine = tw.o === GS.me || st.pl[tw.o].gone;
     h = '<h3>' + d.name + ' ' + tw.lv + '단계' + (tw.br ? ' · ' + d.br[tw.br].name : '') + '</h3>' + (st.crew0 > 1 ? '<div class="own">' + (tw.o === GS.me ? '내 포탑' : GS.names[tw.o] + '의 포탑') + '</div>' : '<div class="own">' + ROLE[tw.k] + '</div>') + '<div class="st">' + statLine(s) + '</div>';
@@ -656,28 +640,38 @@ $('panel').addEventListener('click', e => {
 });
 function place(id) {
   const st = GS.st; if (!GS.kind || st.pads[id]) return;
+  if (!S.cellXY(st.map, id)) { toast('여기는 세울 수 없어요'); SND.no(); return; }
   if (S.money(st, GS.me) < S.TOWERS[GS.kind].lv[0].cost) { toast('돈이 모자라요'); SND.no(); return; }
   if (st.pl[GS.me].n >= S.TOWER_CAP[st.crew0]) { toast('포탑은 ' + S.TOWER_CAP[st.crew0] + '개까지'); SND.no(); return; }
   act({ t: 'place', pad: id, k: GS.kind }); GS.placed = true;
   if (!PHONE || true) { GS.sel = null; }
 }
 // 받침대 표시: 고른 곳·설치할 수 있는 곳, 사거리 원, 미리 보기 모형
+const selRing = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.09, 5, 24), new THREE.MeshBasicMaterial({ color: 0xffc93c })); selRing.rotation.x = Math.PI / 2; selRing.position.y = 0.5; selRing.visible = false; scene.add(selRing);
+const cellMark = new THREE.Mesh(new THREE.PlaneGeometry(CS * 0.94, CS * 0.94), new THREE.MeshBasicMaterial({ color: 0x7dff9a, transparent: true, opacity: 0.55, depthWrite: false })); cellMark.rotation.x = -Math.PI / 2; cellMark.position.y = 0.23; cellMark.visible = false; scene.add(cellMark);
+// 설치할 수 있는 칸에 옅은 점 (포탑을 골랐을 때만)
+const FREE = [...S.cellsOf(MAP_ID).free].map(id => { const i = id.indexOf(','); return [id, +id.slice(0, i), +id.slice(i + 1)]; });
+const dots = new THREE.InstancedMesh(new THREE.PlaneGeometry(CS * 0.86, CS * 0.86), new THREE.MeshBasicMaterial({ color: 0x2f8fe6, transparent: true, opacity: 0.2, depthWrite: false }), FREE.length);
+dots.frustumCulled = false; dots.visible = false; scene.add(dots); let dotSig = null;
 function updateMarks(time) {
-  const st = GS.st;
-  for (const id in padMesh) {
-    const p = padMesh[id], free = st && id in st.pads && !st.pads[id];
-    p.ring.visible = !!st && (GS.sel === id || (GS.hover === id && !PHONE));
-    if (p.ring.visible) p.ring.material.color.setHex(GS.sel === id ? 0xffc93c : 0xffffff);
-    p.top.material.color.setHex(free && GS.kind ? 0x9fe8ff : 0xcfe0f2); if (KIT) p.top.visible = !!(free && GS.kind);
-    if (KIT) p.top.material.opacity = 0.6 + 0.25 * Math.sin(time * 5);
-    else if (free && GS.kind) p.top.material.emissive.setHex(0x0a4a66).multiplyScalar(0.6 + 0.4 * Math.sin(time * 5)); else p.top.material.emissive.setHex(0);
+  const st = GS.st, _m = new THREE.Matrix4(), _q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  dots.visible = !!st && !!GS.kind;
+  if (dots.visible) {
+    const sig = Object.keys(st.pads).join(';');
+    if (sig !== dotSig) { dotSig = sig; FREE.forEach((c, i) => { const s = st.pads[c[0]] ? 0 : 1; _m.compose(new THREE.Vector3(c[1], 0.215, c[2]), _q, new THREE.Vector3(s, s, s)); dots.setMatrixAt(i, _m); }); dots.instanceMatrix.needsUpdate = true; }
+    dots.material.opacity = 0.2 + 0.06 * Math.sin(time * 4);
   }
   let r = 0, at = null, col = 0xffffff, gsig = '';
-  const id = GS.sel || (!PHONE && GS.hover);
-  if (st && id && id in st.pads) {
-    const tw = st.pads[id];
-    if (tw) { r = S.statOf(tw).rng; col = TCOL[tw.k]; at = padMesh[id]; }
-    else if (GS.kind) { r = S.TOWERS[GS.kind].lv[0].rng; col = TCOL[GS.kind]; at = padMesh[id]; gsig = id + GS.kind; }
+  const selTw = st && GS.sel ? st.pads[GS.sel] : null, hovTw = st && !PHONE && GS.hover ? st.pads[GS.hover] : null;
+  selRing.visible = !!selTw; if (selTw) selRing.position.set(selTw.x, 0.5, selTw.z);
+  cellMark.visible = false;
+  if (selTw || (hovTw && !GS.kind)) { const tw = selTw || hovTw; r = S.statOf(tw).rng; col = TCOL[tw.k]; at = tw; }
+  else if (st && GS.kind) {
+    const id = PHONE ? GS.sel : (GS.hover || GS.sel), xy = id ? S.cellXY(st.map, id) : null, raw = id ? id.split(',').map(Number) : null;
+    if (raw && raw.length === 2 && !st.pads[id]) {
+      cellMark.visible = true; cellMark.position.x = raw[0]; cellMark.position.z = raw[1]; cellMark.material.color.setHex(xy ? 0x7dff9a : 0xff5a4a);
+      if (xy) { r = S.TOWERS[GS.kind].lv[0].rng; col = TCOL[GS.kind]; at = { x: xy[0], z: xy[1] }; gsig = id + GS.kind; }
+    }
   }
   rangeRing.visible = rangeDisc.visible = !!at;
   if (at) { rangeRing.position.x = rangeDisc.position.x = at.x; rangeRing.position.z = rangeDisc.position.z = at.z; rangeRing.scale.setScalar(r); rangeDisc.scale.setScalar(r); rangeRing.material.color.setHex(col); rangeDisc.material.color.setHex(col); }
@@ -692,11 +686,15 @@ function updateMarks(time) {
 // =====================================================================
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
 function groundAt(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(groundPl, hit) ? hit : null; }
+// 누른 곳의 칸 이름. 포탑이 가까이 있으면 그 포탑의 칸
 function padAt(x, y) {
   const g = groundAt(x, y); if (!g || !GS.st) return null;
-  let best = null, bd = PHONE ? 2.3 : 1.7;
-  for (const id in GS.st.pads) { const p = padMesh[id], d = Math.hypot(g.x - p.x, g.z - p.z); if (d < bd) { bd = d; best = id; } }
-  return best;
+  let best = null, bd = PHONE ? 1.7 : 1.3;
+  for (const id in GS.st.pads) { const p = GS.st.pads[id], d = Math.hypot(g.x - p.x, g.z - p.z); if (d < bd) { bd = d; best = id; } }
+  if (best) return best;
+  const cx = Math.round(g.x / CS) * CS, cz = Math.round(g.z / CS) * CS;
+  if (cx < S.FIELD.x0 || cx > S.FIELD.x1 || cz < S.FIELD.z0 || cz > S.FIELD.z1) return null;
+  return S.cellId(cx, cz);
 }
 const ptrs = new Map(); let dragging = false, pinch = 0, downX = 0, downY = 0;
 canvas.addEventListener('pointerdown', e => {
@@ -706,7 +704,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId);
-  if (!p) { if (GS.st && e.pointerType === 'mouse') GS.hover = padAt(e.clientX, e.clientY); canvas.style.cursor = GS.hover ? 'pointer' : ''; return; }
+  if (!p) { if (GS.st && e.pointerType === 'mouse') GS.hover = padAt(e.clientX, e.clientY); canvas.style.cursor = GS.hover && GS.st && (GS.st.pads[GS.hover] || GS.kind) ? 'pointer' : ''; return; }
   if (ptrs.size === 1) {
     if (!dragging && Math.hypot(e.clientX - downX, e.clientY - downY) > 9) dragging = true;
     if (dragging && GS.st) {
@@ -729,12 +727,13 @@ canvas.addEventListener('pointerup', pointerEnd); canvas.addEventListener('point
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.45, 1.15); }, { passive: false });
 function tap(x, y) {
   const id = padAt(x, y), st = GS.st;
-  if (!id) { GS.sel = null; if (!PHONE) GS.kind = ''; return; }
-  if (st.pads[id]) { GS.sel = GS.sel === id ? null : id; GS.kind = ''; return; }
-  if (GS.kind && GS.sel === id) { place(id); return; }
+  if (id && st.pads[id]) { GS.sel = GS.sel === id ? null : id; GS.kind = ''; return; }
+  if (!GS.kind) { GS.sel = null; return; }
+  if (!id || !S.cellXY(st.map, id)) { GS.sel = null; toast('여기는 세울 수 없어요'); SND.no(); return; }
+  if (!PHONE || GS.sel === id) { place(id); return; }      // 컴퓨터는 한 번에, 휴대폰은 같은 칸을 한 번 더
   GS.sel = id;
-  if (!GS.kind) toast('아래에서 포탑을 고르세요');
 }
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); GS.kind = ''; GS.sel = null; });
 addEventListener('keydown', e => {
   if (!GS.st || e.repeat) return;
   if (document.querySelector('.modal:not(.hidden)')) { if (e.key === 'Escape' && !$('setModal').classList.contains('hidden')) closeSet(); return; }
@@ -940,4 +939,4 @@ function frame(now) {
 }
 menuInfo();
 requestAnimationFrame(frame);
-if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy };
+if (LOCAL || QS.has('debug')) window.__td = { GS, S, SAVE, act, cam, padMesh, camera, renderer, THREE, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };

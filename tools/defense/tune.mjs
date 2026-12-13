@@ -6,7 +6,9 @@ const pi = S.pathInfo(S.MAPS.ice.path);
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // 받침대마다 사거리 안에 들어오는 길 길이
 const cover = {};
-for (const [id, x, z] of S.MAPS.ice.pads) { cover[id] = {}; for (const r of [6, 7, 10]) { let c = 0; const p = [0, 0, 0]; for (let d = 0; d < pi.len; d += 0.25) { S.posAt(pi, d, p); if ((p[0] - x) ** 2 + (p[1] - z) ** 2 <= r * r) c += 0.25; } cover[id][r] = c; } }
+// 봇이 고르는 칸: 대충·생각 봇은 길을 조금이라도 덮는 좋은 칸 60곳, 미리보기 봇은 가장 좋은 칸들
+const WIDE = S.bestCells('ice', 60, 6), TOP = [...new Set([...S.bestCells('ice', 12, 6), ...S.bestCells('ice', 6, 10)].map(c => c[0]))];
+for (const [id, x, z] of WIDE.concat(TOP.map(id => [id, ...S.cellXY('ice', id)]))) { cover[id] = {}; for (const r of [6, 7, 10]) { let c = 0; const p = [0, 0, 0]; for (let d = 0; d < pi.len; d += 0.25) { S.posAt(pi, d, p); if ((p[0] - x) ** 2 + (p[1] - z) ** 2 <= r * r) c += 0.25; } cover[id][r] = c; } }
 const RNG_OF = { pulse: 6, arc: 7, rail: 10, ice: 6 };
 
 const clone = st => JSON.parse(JSON.stringify(st));
@@ -21,7 +23,7 @@ function trial(st, asWave) {
 }
 function actions(st, p, crew, extra) {
   const acts = [], m = S.money(st, p) + (extra || 0);
-  for (const id in st.pads) {
+  for (const id of new Set([...TOP, ...Object.keys(st.pads)])) {
     const tw = st.pads[id];
     if (!tw) { if (st.pl[p].n < S.TOWER_CAP[crew]) for (const t of S.TOWER_IDS) if (S.TOWERS[t].lv[0].cost <= m) acts.push({ t: 'place', p, pad: id, k: t, c: S.TOWERS[t].lv[0].cost }); }
     else if (tw.o === p && tw.lv < 3) for (const br of tw.lv === 2 ? ['a', 'b'] : ['a']) if (S.upCost(tw, br) <= m) acts.push({ t: 'up', p, pad: id, br, c: S.upCost(tw, br) });
@@ -67,7 +69,7 @@ function play(diff, crew, kind, seed, endless) {
         if (R() < (kind === 'random' ? 0.3 : 0.08)) break;
         const acts = [], m = S.money(st, p);
         const all = Object.values(st.pads).filter(Boolean);
-        for (const id in st.pads) {
+        for (const id of new Set([...WIDE.map(c => c[0]), ...Object.keys(st.pads)])) {
           const tw = st.pads[id];
           if (!tw) { if (st.pl[p].n < S.TOWER_CAP[crew]) for (const t of S.TOWER_IDS) if (S.TOWERS[t].lv[0].cost <= m) acts.push({ t: 'place', p, pad: id, k: t }); }
           else if (tw.o === p && tw.lv < 3) for (const br of tw.lv === 2 ? ['a', 'b'] : ['a']) if (S.upCost(tw, br) <= m) acts.push({ t: 'up', p, pad: id, br });

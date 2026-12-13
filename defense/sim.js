@@ -140,10 +140,57 @@ export function newMatch(opt) {
   };
   const start = Math.round(D.start * CREW[crew].start) * U;
   for (let i = 0; i < crew; i++) st.pl.push({ m: start, ready: false, gone: false, n: 0 });
-  for (const p of MAPS[mapId].pads.slice(0, PAD_COUNT[crew])) st.pads[p[0]] = null;
   return st;
 }
 export const padList = st => MAPS[st.map].pads.slice(0, PAD_COUNT[st.crew0]);
+
+// ── 설치 칸 ── 눈 타일(2m 칸, 짝수 좌표) 한 칸에 포탑 하나. 길·나무·바위·수정·기지 자리는 안 돼요.
+// 꾸밈(나무 등)도 여기서 정해요. 모든 기기가 같은 칸을 막아야 하니까 정수 난수만 써요.
+export const CS = 2, FIELD = { x0: -16, x1: 48, z0: -16, z1: 36 }, BUILD = { x0: -4, x1: 36, z0: -6, z1: 26 };
+export const DECO = ['tree', 'tree-double', 'tree-quad', 'rock', 'crystal', 'hill'];
+export const cellId = (x, z) => x + ',' + z;
+const _cells = {};
+export function cellsOf(mapId) {
+  if (_cells[mapId]) return _cells[mapId];
+  const P = MAPS[mapId].path, road = new Set(), deco = new Map(), keep = new Set();
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = Math.sign(bx - ax), dz = Math.sign(bz - az), n = (Math.abs(bx - ax) + Math.abs(bz - az)) / CS;
+    for (let k = 0; k <= n; k++) road.add(cellId(ax + dx * CS * k, az + dz * CS * k));
+  }
+  const [sx, sz] = P[0], [ex, ez] = P[P.length - 1];
+  road.add(cellId(sx - CS, sz));
+  for (let x = sx - 4 * CS; x <= sx - CS; x += CS) for (let z = sz - 2 * CS; z <= sz + 2 * CS; z += CS) keep.add(cellId(x, z));     // 입구 둘레
+  for (let x = ex; x <= ex + 3 * CS; x += CS) for (let z = ez - 2 * CS; z <= ez + 2 * CS; z += CS) keep.add(cellId(x, z));         // 기지 둘레
+  let seed = 20261213 + mapId.length * 7919;
+  const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed % 1000; };
+  for (let x = FIELD.x0; x <= FIELD.x1; x += CS) for (let z = FIELD.z0; z <= FIELD.z1; z += CS) {
+    const t = rnd(), ry = rnd() % 4, id = cellId(x, z);
+    if (road.has(id) || keep.has(id)) continue;
+    const inside = x >= BUILD.x0 && x <= BUILD.x1 && z >= BUILD.z0 && z <= BUILD.z1, q = inside ? 80 : 300;
+    if (t >= q) continue;
+    const u = t * 100 / q;
+    deco.set(id, [u < 30 ? 0 : u < 50 ? 1 : u < 62 ? 2 : u < 76 ? 3 : u < 88 ? 4 : 5, ry]);
+  }
+  const free = new Set();
+  for (let x = BUILD.x0; x <= BUILD.x1; x += CS) for (let z = BUILD.z0; z <= BUILD.z1; z += CS) { const id = cellId(x, z); if (!road.has(id) && !keep.has(id) && !deco.has(id)) free.add(id); }
+  return (_cells[mapId] = { road, deco, keep, free });
+}
+// 칸 이름 → [x, z]. 설치할 수 없는 칸이면 null
+export function cellXY(mapId, id) {
+  if (typeof id !== 'string' || !cellsOf(mapId).free.has(id)) return null;
+  const i = id.indexOf(','); return [+id.slice(0, i), +id.slice(i + 1)];
+}
+// 길을 많이 덮는 칸부터 n개 (봇·안내용). r = 사거리
+export function bestCells(mapId, n, r) {
+  const pi = pathInfo(MAPS[mapId].path), out = [], v = [0, 0], r2 = (r || 6) * (r || 6);
+  for (const id of cellsOf(mapId).free) {
+    const [x, z] = cellXY(mapId, id); let c = 0;
+    for (let d = 0; d <= pi.len; d += 0.5) { posAt(pi, d, v); if ((v[0] - x) * (v[0] - x) + (v[1] - z) * (v[1] - z) <= r2) c++; }
+    out.push([id, x, z, c]);
+  }
+  out.sort((a, b) => b[3] - a[3] || (a[0] < b[0] ? -1 : 1));
+  return out.slice(0, n);
+}
 export const money = (st, p) => Math.floor(st.pl[p].m / U);
 // 포탑의 지금 능력치
 export function statOf(tw) {
@@ -171,12 +218,15 @@ export function command(st, c, ev) {
   const map = MAPS[st.map];
   switch (c.t) {
     case 'place': {
-      if (!(c.pad in st.pads) || st.pads[c.pad] || !TOWERS[c.k]) return false;
+      if (st.pads[c.pad] || !TOWERS[c.k]) return false;
+      const ref = st.diff === 'ref' ? map.padsRef.find(p => p[0] === c.pad) : null;
+      const xy = st.diff === 'ref' ? (ref ? [ref[1], ref[2]] : null) : cellXY(st.map, c.pad);
+      if (!xy) return false;
       if (P.n >= TOWER_CAP[st.crew0]) return false;
       const cost = TOWERS[c.k].lv[0].cost;
       if (P.m < cost * U) return false;
       P.m -= cost * U; P.n++;
-      st.pads[c.pad] = { k: c.k, lv: 1, br: '', o: c.p, spent: cost, cd: 0, mode: TOWERS[c.k].mode, aim: 0 };
+      st.pads[c.pad] = { k: c.k, lv: 1, br: '', o: c.p, spent: cost, cd: 0, mode: TOWERS[c.k].mode, aim: 0, x: xy[0], z: xy[1] };
       if (ev) ev.push({ e: 'place', pad: c.pad, p: c.p });
       return true;
     }
@@ -191,7 +241,7 @@ export function command(st, c, ev) {
     case 'sell': {
       const tw = st.pads[c.pad]; if (!tw || !mine(st, tw, c.p)) return false;
       P.m += sellValue(tw) * U; if (st.pl[tw.o] && !st.pl[tw.o].gone) st.pl[tw.o].n--;
-      st.pads[c.pad] = null;
+      delete st.pads[c.pad];
       if (ev) ev.push({ e: 'sell', pad: c.pad, p: c.p });
       return true;
     }
@@ -272,18 +322,17 @@ export function step(st, pi, ev) {
   if (st.hp <= 0) { st.hp = 0; st.phase = 'lost'; if (ev) ev.push({ e: 'lost' }); return; }
   // 3) 사격 (받침대 이름순)
   if (st.en.length) {
-    const pads = st.diff === 'ref' ? MAPS[st.map].padsRef : MAPS[st.map].pads;
     const ids = Object.keys(st.pads).sort();
     for (const id of ids) {
       const tw = st.pads[id]; if (!tw) continue;
       if (tw.cd > 0) { tw.cd--; if (tw.cd > 0) continue; }
-      const pd = pads.find(p => p[0] === id), S = statOf(tw), r2 = S.rng * S.rng;
+      const S = statOf(tw), r2 = S.rng * S.rng;
       let best = null, bx = 0, bz = 0;
       for (const e of st.en) {
         if (e.hp <= 0) continue;
         if (S.ground && ENEMIES[e.k].fly) continue;
         posAt(pi, e.d, _p);
-        const dx = _p[0] - pd[1], dz = _p[1] - pd[2];
+        const dx = _p[0] - tw.x, dz = _p[1] - tw.z;
         if (dx * dx + dz * dz > r2 + 1e-9) continue;
         if (!best || (tw.mode === 'strong'
             ? (e.hp > best.hp || (e.hp === best.hp && (e.d > best.d || (e.d === best.d && e.id < best.id))))
