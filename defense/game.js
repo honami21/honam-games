@@ -375,6 +375,7 @@ function startMatch(mode, diff, crew, me, names, id) {
   banner('준비', '포탑을 세우세요', 2600);
 }
 function endMatch() {
+  { const cp = document.getElementById('cancelPill'); if (cp) cp.classList.add('hidden'); }
   GS.st = null; GS.mode = ''; GS.sel = null; GS.kind = '';
   clearObjects(); for (const id in padMesh) { padMesh[id].g.visible = true; padMesh[id].ring.visible = false; }
   rangeRing.visible = rangeDisc.visible = false; if (ghost) { scene.remove(ghost); ghost = null; ghostSig = ''; }
@@ -606,9 +607,21 @@ function diffLine(a, b) {
   if (b.pierce && !a.pierce) out.push('<em>장갑 무시</em>');
   return out.join(' · ');
 }
+// 포탑을 고른 동안: 그 카드 바로 위에 작은 취소 단추 (설명 창이 떠 있으면 숨김)
+const cancelPill = document.createElement('button'); cancelPill.id = 'cancelPill'; cancelPill.type = 'button'; cancelPill.className = 'hidden'; cancelPill.textContent = '취소'; document.body.appendChild(cancelPill);
+cancelPill.addEventListener('click', () => { GS.kind = ''; GS.sel = null; cancelPill.blur(); });
+let cancelSig = '';
+function updateCancel(busy) {
+  const on = !!GS.st && !!GS.kind && !busy, sig = on ? GS.kind + innerWidth + 'x' + innerHeight : '';
+  cancelPill.classList.toggle('hidden', !on);
+  if (sig === cancelSig || !on) return; cancelSig = sig;
+  const r = $('dock').querySelector('.tcard[data-k="' + GS.kind + '"]').getBoundingClientRect();
+  cancelPill.style.left = (r.left + r.width / 2) + 'px'; cancelPill.style.bottom = (innerHeight - r.top + 6) + 'px';
+}
 function updatePanel() {
   const st = GS.st, id = GS.sel, el = $('panel');
-  const tw = id ? st.pads[id] : null, m = S.money(st, GS.me), me = st.pl[GS.me], kind = (PHONE ? '' : GS.tip) || GS.kind;
+  const tw = id ? st.pads[id] : null, m = S.money(st, GS.me), me = st.pl[GS.me], kind = PHONE ? (GS.kind && id && !st.pads[id] && S.cellXY(st.map, id) ? GS.kind : '') : GS.tip;
+  updateCancel(!!tw || !!kind);
   if (!tw && !kind) { if (panelSig) { panelSig = ''; el.classList.add('hidden'); } return; }
   const canPut = !tw && !!GS.kind && !!id && !!S.cellXY(st.map, id);
   const sig = id + '|' + (tw ? tw.k + tw.lv + tw.br + tw.o + tw.mode : kind + canPut + GS.kind + innerWidth) + '|' + m + '|' + me.n + '|' + me.gone;
@@ -616,7 +629,7 @@ function updatePanel() {
   let h = '';
   if (!tw) {
     const d = S.TOWERS[kind], s = Object.assign({}, d, d.lv[0]), full = me.n >= S.TOWER_CAP[st.crew0];
-    h = '<h3>' + d.name + '</h3><div class="own">' + ROLE[kind] + '</div><div class="st">' + statLine(s) + '</div>' + (GS.kind ? '<div class="acts">' + (canPut && PHONE ?
+    h = '<h3>' + d.name + '</h3><div class="own">' + ROLE[kind] + '</div><div class="st">' + statLine(s) + '</div>' + (GS.kind && PHONE ? '<div class="acts">' + (canPut && PHONE ?
       '<button class="pbtn main" data-act="place" ' + (m < s.cost || full || me.gone ? 'disabled' : '') + '>' + (full ? '포탑 수가 가득 찼어요' : '설치<b>' + s.cost + '</b>') + '</button>' : '') +
       '<button class="pbtn" data-act="cancel">취소' + (PHONE ? '' : '<small>마우스 오른쪽 단추 · Esc</small>') + '</button></div>' : '');
   } else {
