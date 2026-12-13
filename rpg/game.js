@@ -550,7 +550,7 @@ let units = [];        // 캐릭터·몬스터·NPC
 let drops = [], fx = [], nums = [];
 let player = null, uid = 0;
 let cam = { x: 0, y: 0 }, zoom = 1, shake = { a: 0, t: 0 }, freeze = 0;
-const cv = $('cv'), g = cv.getContext('2d');
+const cv = $('cv'), g = cv.getContext('2d', { alpha: false });   // 늘 화면을 꽉 채워 그려서 투명할 필요가 없어요 (큰 화면에서 합치는 일이 줄어요)
 let VW = 0, VH = 0, DPR = 1;
 const ACTIVE_R = 24;   // 이 거리 안의 몬스터만 움직여요 (멀리 있는 몬스터는 잠들어 있어 렉이 없어요)
 
@@ -1068,7 +1068,8 @@ function chunkStep(job) {   // 한 겹 그리기. 다 그리면 true
   return true;
 }
 function newJob(ix, iy) { const c = document.createElement('canvas'); c.width = c.height = CH * CELL; return { ix, iy, c, li: 0, key: ix + ',' + iy }; }
-function storeChunk(key, c) { chunkCache.set(key, c); while (chunkCache.size > 40) chunkCache.delete(chunkCache.keys().next().value); }
+let chunkMax = 40;   // 화면이 크면 보이는 조각 + 둘레 조각보다 넉넉히 (모자라면 보이는 조각을 계속 새로 만들어 버벅여요)
+function storeChunk(key, c) { chunkCache.set(key, c); while (chunkCache.size > chunkMax) chunkCache.delete(chunkCache.keys().next().value); }
 function getChunk(ix, iy) {
   const key = ix + ',' + iy; let c = chunkCache.get(key);
   if (c) { chunkCache.delete(key); chunkCache.set(key, c); return c; }
@@ -1113,6 +1114,7 @@ function drawGround(vx0, vx1, vy0, vy1) {
       { const x0 = Math.round(ix * S * T.a + T.e), x1 = Math.round((ix + 1) * S * T.a + T.e), y0 = Math.round(iy * S * T.d + T.f), y1 = Math.round((iy + 1) * S * T.d + T.f);
         g.drawImage(getChunk(ix, iy), x0, y0, x1 - x0, y1 - y0); }
   g.restore();
+  chunkMax = Math.max(40, (Math.floor(vx1 / S) - Math.floor(vx0 / S) + 3) * (Math.floor(vy1 / S) - Math.floor(vy0 / S) + 3) + 8);
   prefetchChunks(Math.floor(vx0 / S), Math.floor(vx1 / S), Math.floor(vy0 / S), Math.floor(vy1 / S));
   for (const p of M.flats) if (p.x + p.w / 2 > vx0 && p.x - p.w / 2 < vx1 && p.y > vy0 && p.y - p.h < vy1) drawProp(p);
 }
@@ -2528,13 +2530,24 @@ function updateHUD() {
 
 /* ================= 그리기 ================= */
 let BL = 0;   // 정보창 뒤로 더 그리는 높이
+// 그리는 점 수 상한: 처음엔 약 220만 개. 프레임이 자꾸 느리면(초당 50장 아래) 조금씩 줄이고, 다시 넉넉해지면 되돌려요
+const PX_MAX = 2.2e6, PX_MIN = 1.0e6;
+let pxCap = PX_MAX, perfT = 0, perfN = 0, perfSlow = 0, perfGood = 0, perfUp = 0, perfLock = false;
+function perfWatch(rdt) {
+  if (rdt <= 0 || rdt >= .05 || document.hidden) return;   // 탭을 다녀왔거나 멈췄던 프레임은 빼요
+  perfT += rdt; perfN++; if (perfT < 2) return;
+  const fps = perfN / perfT; perfT = 0; perfN = 0;
+  perfUp = Math.max(0, perfUp - 1);
+  if (fps < 50) { perfGood = 0; if (++perfSlow >= 2 && pxCap > PX_MIN) { if (perfUp) perfLock = true; perfSlow = 0; pxCap = Math.max(PX_MIN, pxCap * .8); resize(); } }   // 올렸다가 바로 느려지면 더는 올리지 않아요 (들쭉날쭉 방지)
+  else { perfSlow = 0; if (fps > 57 && pxCap < PX_MAX && !perfLock && ++perfGood >= 15) { perfGood = 0; perfUp = 5; pxCap = Math.min(PX_MAX, pxCap * 1.12); resize(); } }
+}
 function resize() {
   VW = innerWidth; { const b = document.getElementById('bar'); if (b) document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px'); }
   const dk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock')) || 0;   // 컴퓨터는 아래 정보창만큼 뺀 높이
   let mob = 0; if (!dk && document.body.classList.contains('playing')) { const b = document.getElementById('bar'); if (b && b.offsetParent) mob = Math.max(0, Math.round(innerHeight - b.getBoundingClientRect().top)); }   // 휴대폰도 정보창 위 화면만 그려요 (캐릭터가 그 가운데에)
   VH = innerHeight - (dk || mob); BL = dk || mob; cv.style.height = (VH + BL) + 'px';   // 정보창 뒤까지 그려서 둥근 모서리 뒤로 땅이 보이게 (2026-12-02 사용자)
-  // 큰 화면에선 그리는 점 수를 약 220만 개로 제한해요 (모니터가 커도 부드럽게)
-  DPR = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.2e6 / (VW * VH)));
+  // 큰 화면에선 그리는 점 수를 약 220만 개(pxCap)로 제한해요 (모니터가 커도 부드럽게)
+  DPR = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(pxCap / (VW * VH)));
   cv.width = Math.round(VW * DPR); cv.height = Math.round((VH + BL) * DPR);
   zoom = clamp(Math.min(VW / (CELL * 17), VH / (CELL * 10.2)), .65, 1.6);
 }
@@ -3265,6 +3278,7 @@ function frame(now) {
   cam.y = M.h * CELL < hh * 2 ? M.h * CELL / 2 : clamp(cam.y, hh, M.h * CELL - hh + 70 / zoom);
   render();
   if (M && P) drawMini(rdt);
+  perfWatch(rdt);
 }
 // 싸울 때 서로 조금 다가붙어 보이게 (칸은 그대로, 그림만 가까이)
 function closeIn(dt) {
