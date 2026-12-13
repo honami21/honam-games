@@ -30,6 +30,7 @@
     font-family:'Do Hyeon',sans-serif;font-size:16px;color:var(--txt);background:var(--panel);text-decoration:none;cursor:pointer;line-height:1.2;box-shadow:none}
   .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
+  #lookTip{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;pointer-events:none;font-size:17px;color:#fff;text-shadow:0 2px 4px #000c;white-space:nowrap}
   #keys{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;pointer-events:none}
   #keys span{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:5px 12px;font-size:15px;white-space:nowrap}
   #keys b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-right:5px}
@@ -281,7 +282,8 @@
   </div>
 </div>
 
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>Shift</b>다이브</span><span><b>E</b>잡기</span><span><b>F</b>밀치기</span><span><b>드래그</b>둘러보기</span><span><b>Esc</b>설정</span></div>
+<div id="lookTip" class="hidden">화면을 누르면 마우스로 둘러보기</div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>Shift</b>다이브</span><span><b>E</b>잡기</span><span><b>F</b>밀치기</span><span><b>마우스</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="grabBtn" class="tbtn hidden" type="button" aria-label="잡기"><img src="icon-grab.png" alt=""></button>
 <button id="pushBtn" class="tbtn hidden" type="button" aria-label="밀치기"><img src="icon-push.png" alt=""></button>

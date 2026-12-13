@@ -1371,7 +1371,7 @@ for (const id of ['shopBtn', 'shopBtn2']) $(id).addEventListener('click', () => 
 $('shopClose').addEventListener('click', () => openShop(false)); $('shopAct').addEventListener('click', shopAct);
 document.querySelectorAll('#shopTabs button').forEach(b => b.addEventListener('click', () => { shop.cat = b.dataset.c; shop.sel = ''; drawShop(); }));
 $('shopGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shop.sel = shop.sel === b.dataset.k ? '' : b.dataset.k; drawShop(); });
-$('setBtn').addEventListener('click', () => modal('setModal', true)); $('setResume').addEventListener('click', () => modal('setModal', false));
+$('setBtn').addEventListener('click', () => modal('setModal', true)); $('setResume').addEventListener('click', () => { modal('setModal', false); lockNow(); });
 $('setLeave').addEventListener('click', () => { modal('setModal', false); leave(); }); $('setHome').addEventListener('click', () => { location.href = '../'; });
 const paused = () => isOpen('setModal') || isOpen('helpModal') || shop.open;
 
@@ -1379,6 +1379,7 @@ const paused = () => isOpen('setModal') || isOpen('helpModal') || shop.open;
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
 function nextWatch() { const ids = [...others].filter(([, o]) => o.alive).map(([id]) => id); if (!ids.length) { watchId = null; return; } watchId = ids[(ids.indexOf(watchId) + 1) % ids.length]; }
 addEventListener('keydown', e => {
+  if (e.code === 'Escape' && (locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350)) return;   // 마우스를 꺼내는 Esc 는 설정을 열지 않아요
   if (isOpen('helpModal')) { if (e.code === 'Escape') modal('helpModal', false); return; }
   if (shop.open) { if (e.code === 'Escape') openShop(false); return; }
   if (isOpen('soloModal')) { if (e.code === 'Escape') modal('soloModal', false); return; }
@@ -1393,7 +1394,16 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let lookId = null, lx = 0, ly = 0, lookMoved = 0;
-canvas.addEventListener('pointerdown', e => { if (lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; lookMoved = 0; canvas.setPointerCapture(e.pointerId); });
+// 컴퓨터: 화면을 한 번 누르면 마우스가 묶여 마우스만 움직여도 시점이 돌아요. Esc 를 누르면 마우스가 다시 나와요 (한 번 더 누르면 설정)
+const locked = () => document.pointerLockElement === canvas;
+const lockOK = () => !TOUCH && S.mode !== 'menu' && !document.querySelector('.modal:not(.hidden):not(#resultModal)');   // 결과 창은 단추가 없어 묶인 채로 둬요
+let unlockAt = 0, lockSeen = 0;   // 마우스를 꺼내는 Esc 가 설정 창까지 열지 않게 (브라우저마다 순서가 달라요)
+function lockNow() { if (!lockOK() || locked() || !canvas.requestPointerLock) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+document.addEventListener('pointerlockchange', () => { if (!locked()) unlockAt = performance.now(); });
+setInterval(() => { if (locked()) lockSeen = performance.now(); if (locked() && !lockOK()) document.exitPointerLock(); $('lookTip').classList.toggle('hidden', !lockOK() || locked() || !$('resultModal').classList.contains('hidden')); }, 200);
+document.addEventListener('mousemove', e => { if (!locked()) return; lockSeen = performance.now(); camYaw -= e.movementX * 0.003; camPitch = clamp(camPitch + e.movementY * 0.0022, 0.05, 1.25); });
+canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') { if (!locked()) lockNow(); else if (S.mode === 'play' && (!me.play || !me.alive)) nextWatch(); } });
+canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') return; if (lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; lookMoved = 0; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== lookId) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; lookMoved += Math.abs(dx) + Math.abs(dy);
   if (S.mode === 'menu') return; camYaw -= dx * 0.0055; camPitch = clamp(camPitch + dy * 0.004, 0.05, 1.25);

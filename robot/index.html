@@ -1057,18 +1057,20 @@ function closeSet(relock) {
   $('setModal').classList.add('hidden');
   if (relock && aimMode() && !locked()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
 }
-document.addEventListener('pointerlockchange', () => { if (!locked() && aimMode() && !setOpen()) openSet(); });   // 조준 중 Esc → 설정 창
+let unlockAt = 0, lockSeen = 0;   // 마우스를 꺼내는 Esc 가 설정 창까지 열지 않게 (브라우저마다 순서가 달라요)
+document.addEventListener('pointerlockchange', () => { if (locked()) return; unlockAt = performance.now(); if (isGuard() && !TOUCH && !setOpen()) openSet(); });   // 경비가 조준 중 Esc → 설정 창, 스파이는 마우스만 다시 나와요
 addEventListener('keydown', e => {
-  if (e.code === 'Escape') { if (performance.now() - setAt < 400) return; if (setOpen()) closeSet(true); else if (!typing()) openSet(); return; }
+  if (e.code === 'Escape') { if (performance.now() - setAt < 400 || locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350) return; if (setOpen()) closeSet(true); else if (!typing()) openSet(); return; }
   if (setOpen()) { if (e.code === 'Space') e.preventDefault(); return; }
   if (e.repeat || typing()) return; keys[e.code] = true; if (e.code === 'Space' || e.code === 'KeyF') { workTap = true; e.preventDefault(); } if (e.code === 'KeyQ') freeze(); if (e.code === 'KeyE') stunTry(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = Math.PI, camPitch = 0.62, camDist = 8.5, drag = null;
-// 경비(컴퓨터): 화면을 누르면 마우스가 조준점에 묶여 마우스로 시점을 돌림. 쏘기는 F·Space 만 (Esc 는 설정 창)
+// 컴퓨터(경비·스파이 모두): 화면을 누르면 마우스가 묶여 마우스만 움직여도 시점이 돌아요. 경비 쏘기는 F·Space 만 (Esc 는 설정 창)
 const FRZ_USES = 2;                                // 경비 한 명이 한 판에 쓰는 전체 정지 횟수 (서버와 같게)
 const isGuard = () => S.role === 'guard' && (S.mode === 'play' || S.mode === 'solo');      // 혼자 둘러보기의 경비 연습도 포함
-const aimMode = () => !TOUCH && isGuard() && !!canvas.requestPointerLock;
+const inPlay = () => S.mode === 'solo' || (S.mode === 'play' && (S.role === 'guard' || S.role === 'spy' || S.role === 'decoy'));
+const aimMode = () => !TOUCH && inPlay() && !!canvas.requestPointerLock;
 const locked = () => document.pointerLockElement === canvas;
 const pitchLim = v => Math.min(1.25, Math.max(S.role === 'guard' ? 0.02 : 0.25, v));
 canvas.addEventListener('pointerdown', e => {
@@ -1076,7 +1078,7 @@ canvas.addEventListener('pointerdown', e => {
   e.stopImmediatePropagation();
   if (!locked()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
 });
-addEventListener('mousemove', e => { if (!locked() || S.stunT > 0) return; camYaw -= e.movementX * 0.0026; camPitch = pitchLim(camPitch + e.movementY * 0.002); });
+addEventListener('mousemove', e => { if (!locked() || S.stunT > 0) return; lockSeen = performance.now(); camYaw -= e.movementX * 0.0026; camPitch = pitchLim(camPitch + e.movementY * 0.002); });
 canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; camYaw -= (e.clientX - drag.x) * 0.006; camPitch = pitchLim(camPitch + (e.clientY - drag.y) * 0.004); drag.x = e.clientX; drag.y = e.clientY; });
 const endDrag = e => {
@@ -1106,7 +1108,7 @@ function showControls() {
   for (const id of ['joy', 'runBtn', 'workBtn']) $(id).classList.toggle('hidden', !(TOUCH && play));
   $('keys').classList.toggle('hidden', TOUCH || !play);
   $('keyWork').lastChild.textContent = guard ? '쏘기' : '작업'; $('keyWork').firstChild.textContent = guard ? 'Space·F' : 'Space';
-  $('keyLook').firstChild.textContent = guard ? '마우스' : '드래그';
+  $('keyLook').firstChild.textContent = '마우스'; $('aimTip').textContent = guard ? '화면을 누르면 조준' : '화면을 누르면 마우스로 둘러보기';
   $('workBtn').firstChild.src = guard ? 'icon-fire.png' : 'icon-work.png';
   $('cross').classList.toggle('hidden', !guard);
   for (const m of PARTM) { m.transparent = !guard; m.opacity = guard ? 1 : 0.4; m.depthWrite = guard; m.needsUpdate = true; }      // 가벽은 경비에게만 꽉 막혀 보임 (스파이는 위에서 보므로 비쳐 보이게)
@@ -1641,7 +1643,7 @@ function frame(now) {
   }
   for (const c of corpses) poseRobot(c, 'dead', false, 0, t, dt);
   playSteps(); playWork(dt); updateAlarms(dt, t); updateStun(dt);
-  { const am = aimMode(), lk = locked(); if (!am && lk) document.exitPointerLock(); $('aimTip').classList.toggle('hidden', !am || lk); }
+  { const am = aimMode(), lk = locked(); if (lk) lockSeen = performance.now(); if (!am && lk) document.exitPointerLock(); $('aimTip').classList.toggle('hidden', !am || lk); }
   if (meModel.root.visible) {
     updateMe(dt, t);
     if (me.st >= 0 && me.act === 'charge') { const pi = PADS.indexOf(ST[me.st].z); if (pi >= 0) padRings[pi].on = 1; }
