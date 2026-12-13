@@ -50,8 +50,10 @@ export const MAPS = {
   ice: {
     name: '얼음 기지',
     path: [[0, 0], [16, 0], [16, 10], [4, 10], [4, 20], [24, 20], [24, 10], [32, 10]],
-    pads: [['A', 6, 3], ['B', 12, 4], ['C', 12, 7], ['D', 7, 13], ['E', 10, 17], ['F', 20, 16], ['G', 26, 13], ['H', 28, 7],
-           ['J', 19, 5], ['M', 21, 13], ['K', 1, 15], ['L', 14, 23], ['I', 9, -3], ['N', 30, 13]],
+    // 받침대는 2m 타일 칸 한가운데(짝수 좌표). padsRef 는 브리핑 원본 좌표로, 검증(난이도 ref)에서만 써요
+    pads: [['A', 6, 4], ['B', 12, 4], ['C', 12, 8], ['D', 8, 14], ['E', 12, 18], ['F', 20, 16], ['G', 26, 14], ['H', 28, 8],
+           ['J', 18, 4], ['M', 22, 14], ['K', 2, 16], ['L', 14, 22], ['I', 10, -2], ['N', 30, 12]],
+    padsRef: [['A', 6, 3], ['B', 12, 4], ['C', 12, 7], ['D', 7, 13], ['E', 10, 17], ['F', 20, 16], ['G', 26, 13], ['H', 28, 7]],
     waves: [
       { bonus: 44, g: [['N', 6, 1.8]] },
       { bonus: 48, g: [['N', 9, 1.35]] },
@@ -270,7 +272,7 @@ export function step(st, pi, ev) {
   if (st.hp <= 0) { st.hp = 0; st.phase = 'lost'; if (ev) ev.push({ e: 'lost' }); return; }
   // 3) 사격 (받침대 이름순)
   if (st.en.length) {
-    const pads = MAPS[st.map].pads;
+    const pads = st.diff === 'ref' ? MAPS[st.map].padsRef : MAPS[st.map].pads;
     const ids = Object.keys(st.pads).sort();
     for (const id of ids) {
       const tw = st.pads[id]; if (!tw) continue;
