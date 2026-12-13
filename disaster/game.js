@@ -685,6 +685,10 @@ const FAIRY = new THREE.MeshBasicMaterial({ color: 0xbff3e6, transparent: true, 
 const GOLD = new THREE.MeshLambertMaterial({ color: 0xffc93c, emissive: 0x6b4a00, flatShading: true });
 const torusGeo = new THREE.TorusGeometry(1, 0.28, 6, 14).rotateX(Math.PI / 2), haloGeo = new THREE.TorusGeometry(1, 0.14, 6, 16).rotateX(Math.PI / 2), ballGeo = new THREE.IcosahedronGeometry(1, 1);
 // 상자 하나 붙이기: 색(또는 재질), 크기, 자리, (돌리기)
+// 황금 옷: 빛을 받으면 번쩍이는 금속 느낌 + 밝은 금·어두운 금 장식 + 반짝이
+const GOLDB = new THREE.MeshPhongMaterial({ color: 0xf2b21e, specular: 0xfff3b8, shininess: 70, emissive: 0x6a4300, flatShading: true });
+const GOLDL = new THREE.MeshPhongMaterial({ color: 0xffe27a, specular: 0xffffff, shininess: 110, emissive: 0x8a6a10, flatShading: true });
+const TWK = new THREE.MeshBasicMaterial({ color: 0xfffbe0 });
 function bx(pv, m, sx, sy, sz, x, y, z, rx, ry, rz, geo) {
   const b = new THREE.Mesh(geo || figGeo, typeof m === 'number' ? matOf(m) : m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); if (rx || ry || rz) b.rotation.set(rx || 0, ry || 0, rz || 0); b.castShadow = true; pv.add(b); return b;
 }
@@ -698,7 +702,7 @@ function bodyLook(id, col) {
     case 'neon': return { t: matOf(0xc8ff3a), a: matOf(0x3a4660), p: PANTS };
     case 'suit': return { t: matOf(0x1d2029), a: matOf(0x1d2029), p: matOf(0x1d2029) };
     case 'space': return { t: matOf(0xeef2f6), a: matOf(0xeef2f6), p: matOf(0xd5dbe3) };
-    case 'gold': return { t: GOLD, a: GOLD, p: GOLD };
+    case 'gold': return { t: GOLDB, a: GOLDB, p: GOLDB };
     case 'sailor': return { t: matOf(0xf4f6fa), a: matOf(0xf4f6fa), p: SKIN };
     case 'dress': return { t: matOf(0xff8fb3), a: matOf(0xff8fb3), p: SKIN };
     case 'ballet': return { t: matOf(0xffb7d0), a: SKIN, p: matOf(0xfbeff3) };
@@ -742,7 +746,7 @@ function faceMat(id) {
 function dressFigure(f, skin) {
   const [hat, body, back, fx, face, hair] = String(skin || '').split(','), H = f.head, T = f.torso;
   { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
-  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet'; f.fxT = 0; f.spin = null; f.legK = body === 'hanbok' || body === 'gown' ? 0.3 : 1;
+  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet'; f.fxT = 0; f.spin = null; f.twk = null; f.legK = body === 'hanbok' || body === 'gown' ? 0.3 : 1;
   // 머리 모양: 윗머리·앞머리 + 뒷머리(yb 까지 내려옴) + 옆머리
   const top = c => { bx(H, c, 0.37, 0.07, 0.37, 0, 0.325, 0); bx(H, c, 0.37, 0.05, 0.03, 0, 0.3, 0.175); };
   const rear = (c, yb) => bx(H, c, 0.37, 0.34 - yb, 0.05, 0, (0.34 + yb) / 2, -0.19);
@@ -789,6 +793,14 @@ function dressFigure(f, skin) {
     case 'ballet': bx(T, 0xffd0e0, 0.86, 0.05, 0.66, 0, 0.03, 0); bx(T, 0xffb7d0, 0.7, 0.05, 0.52, 0, 0.07, 0); break;
     case 'hanbok': bx(T, 0xd23a5e, 0.64, 0.82, 0.46, 0, -0.17, 0); bx(T, 0xf4f6fa, 0.1, 0.24, 0.02, 0.04, 0.46, 0.16, 0, 0, -0.3); bx(T, 0xd23a5e, 0.06, 0.28, 0.025, -0.05, 0.3, 0.235); break;
     case 'gown': bx(T, 0x8fd0ff, 0.66, 0.6, 0.48, 0, -0.27, 0); bx(T, 0xc9e8ff, 0.7, 0.14, 0.52, 0, -0.5, 0); bx(T, 0xf4f6fa, 0.53, 0.05, 0.31, 0, 0.06, 0); bx(T, 0xffd23c, 0.06, 0.06, 0.02, 0, 0.5, 0.155); break;
+    case 'gold': {
+      for (const sx of [-1, 1]) { bx(T, GOLDL, 0.2, 0.08, 0.36, sx * 0.3, 0.61, 0); }
+      bx(T, GOLDL, 0.3, 0.05, 0.33, 0, 0.6, 0); bx(T, 0x8a5c00, 0.55, 0.08, 0.33, 0, 0.08, 0); bx(T, GOLDL, 0.12, 0.1, 0.03, 0, 0.08, 0.165);
+      for (const sx of [-1, 1]) bx(T, 0x8a5c00, 0.05, 0.36, 0.02, sx * 0.085, 0.4, 0.157, 0, 0, -sx * 0.5);      // 가슴의 V 무늬
+      bx(T, 0x2f7de0, 0.08, 0.08, 0.03, 0, 0.47, 0.168, 0, 0, Math.PI / 4);
+      f.twk = [[0.31, 0.66, 0.12], [-0.3, 0.2, 0.17], [0.22, 0.3, -0.18], [-0.27, 0.62, -0.12], [0.2, 0.22, 0.2]].map((q, i) => { const g = new THREE.Group(); g.position.set(q[0], q[1], q[2]); for (const rz of [0, Math.PI / 2]) { const b = new THREE.Mesh(figGeo, TWK); b.scale.set(0.16, 0.025, 0.025); b.rotation.z = rz; g.add(b); } g.userData.ph = i * 1.7; T.add(g); return g; });
+      break;
+    }
     case 'space': bx(T, 0x3fa7ff, 0.2, 0.14, 0.02, 0, 0.42, 0.155); bx(T, 0xff8a3d, 0.53, 0.06, 0.31, 0, 0.08, 0); break;
   }
   switch (back) {
@@ -808,6 +820,7 @@ function dressFigure(f, skin) {
 // 발자국 효과와 제트팩 불꽃 (모양뿐)
 function figFx(f, x, y, z, moving, air, dt) {
   if (f.spin) f.spin.rotation.y += dt * (moving || air ? 22 : 7);
+  if (f.twk) { const t = performance.now() / 1000; GOLDB.emissiveIntensity = 1 + 0.6 * Math.sin(t * 2.4); for (const g of f.twk) { const k = Math.max(0, Math.sin(t * 2.1 + g.userData.ph)) ** 6; g.scale.setScalar(k * 1.3 + 0.001); g.rotation.z = t * 1.5 + g.userData.ph; } }
   if (!f.fx && !f.jet) return;
   f.fxT -= dt; if (f.fxT > 0) return; f.fxT = 0.11;
   if (f.jet && air) puff(x, y + 0.75, z, 1, 'ember', 0.5, -2.5, 0.14, 2);
