@@ -1,0 +1,1576 @@
+{
+  "schemaVersion": 2,
+  "title": "극야 중계소",
+  "rules": {
+    "tickSeconds": 0.05,
+    "groundAxes": [
+      "x",
+      "z"
+    ],
+    "initialCredits": 210,
+    "coreHP": 20,
+    "sellFractionFloor": 0.6,
+    "betweenWavePrepSeconds": 10,
+    "betweenGroupsSeconds": 2,
+    "wavesOverlap": false,
+    "minimumDamage": 1,
+    "towerOrder": "alphabeticalPad",
+    "waveStartResetsCooldown": true,
+    "tickOrder": [
+      "spawn",
+      "moveAndLeak",
+      "fire",
+      "endCheck"
+    ],
+    "targetModes": [
+      "first",
+      "highestCurrentHp"
+    ],
+    "targetTies": [
+      "greatestPathDistance",
+      "lowestSpawnId"
+    ]
+  },
+  "map": {
+    "pathXZ": [
+      [
+        0,
+        0
+      ],
+      [
+        16,
+        0
+      ],
+      [
+        16,
+        10
+      ],
+      [
+        4,
+        10
+      ],
+      [
+        4,
+        20
+      ],
+      [
+        24,
+        20
+      ],
+      [
+        24,
+        10
+      ],
+      [
+        32,
+        10
+      ]
+    ],
+    "length": 86,
+    "padsXZ": {
+      "A": [
+        6,
+        3
+      ],
+      "B": [
+        12,
+        4
+      ],
+      "C": [
+        12,
+        7
+      ],
+      "D": [
+        7,
+        13
+      ],
+      "E": [
+        10,
+        17
+      ],
+      "F": [
+        20,
+        16
+      ],
+      "G": [
+        26,
+        13
+      ],
+      "H": [
+        28,
+        7
+      ]
+    }
+  },
+  "towers": {
+    "pulse": {
+      "label": "펄스탑",
+      "targetDefault": "first",
+      "levels": [
+        {
+          "cost": 90,
+          "hitDamage": 8,
+          "periodSeconds": 0.9,
+          "range": 6
+        },
+        {
+          "cost": 100,
+          "hitDamage": 13,
+          "periodSeconds": 0.8,
+          "range": 7
+        },
+        {
+          "cost": 185,
+          "hitDamage": 19,
+          "periodSeconds": 0.75,
+          "range": 8
+        }
+      ]
+    },
+    "arc": {
+      "label": "파동탑",
+      "targetDefault": "first",
+      "levels": [
+        {
+          "cost": 150,
+          "hitDamage": 13,
+          "periodSeconds": 2,
+          "range": 7
+        },
+        {
+          "cost": 145,
+          "hitDamage": 21,
+          "periodSeconds": 1.8,
+          "range": 7.5
+        },
+        {
+          "cost": 220,
+          "hitDamage": 30,
+          "periodSeconds": 1.65,
+          "range": 8
+        }
+      ],
+      "splashRadius": 3.2,
+      "maxTargetsIncludingPrimary": 4,
+      "splashPriority": [
+        "closestToPrimary",
+        "lowestSpawnId"
+      ]
+    },
+    "rail": {
+      "label": "관통탑",
+      "targetDefault": "highestCurrentHp",
+      "levels": [
+        {
+          "cost": 210,
+          "hitDamage": 30,
+          "periodSeconds": 2,
+          "range": 10
+        },
+        {
+          "cost": 175,
+          "hitDamage": 48,
+          "periodSeconds": 1.9,
+          "range": 11
+        },
+        {
+          "cost": 270,
+          "hitDamage": 72,
+          "periodSeconds": 1.8,
+          "range": 12
+        }
+      ],
+      "ignoresArmor": true
+    },
+    "ice": {
+      "label": "서리탑",
+      "targetDefault": "first",
+      "levels": [
+        {
+          "cost": 120,
+          "hitDamage": 2,
+          "periodSeconds": 1.15,
+          "range": 6
+        },
+        {
+          "cost": 100,
+          "hitDamage": 3,
+          "periodSeconds": 1.05,
+          "range": 7
+        },
+        {
+          "cost": 160,
+          "hitDamage": 4,
+          "periodSeconds": 1,
+          "range": 7
+        }
+      ],
+      "slowFractionByLevel": [
+        0.25,
+        0.35,
+        0.45
+      ],
+      "durationSeconds": 1.5,
+      "stackRule": "strongestActiveSlow"
+    }
+  },
+  "enemies": {
+    "N": {
+      "hp": 28,
+      "speed": 2.6,
+      "flatArmor": 0,
+      "bounty": 4,
+      "leakDamage": 1
+    },
+    "S": {
+      "hp": 12,
+      "speed": 3,
+      "flatArmor": 0,
+      "bounty": 2,
+      "leakDamage": 1
+    },
+    "R": {
+      "hp": 20,
+      "speed": 4.6,
+      "flatArmor": 0,
+      "bounty": 4,
+      "leakDamage": 1
+    },
+    "P": {
+      "hp": 105,
+      "speed": 2.15,
+      "flatArmor": 5,
+      "bounty": 9,
+      "leakDamage": 3
+    },
+    "B": {
+      "hp": 1550,
+      "speed": 1.65,
+      "flatArmor": 4,
+      "bounty": 0,
+      "leakDamage": 20,
+      "slowMultiplier": 0.5
+    }
+  },
+  "waves": [
+    {
+      "wave": 1,
+      "clearBonus": 44,
+      "groups": [
+        {
+          "enemy": "N",
+          "count": 6,
+          "intervalSeconds": 1.8
+        }
+      ]
+    },
+    {
+      "wave": 2,
+      "clearBonus": 48,
+      "groups": [
+        {
+          "enemy": "N",
+          "count": 9,
+          "intervalSeconds": 1.35
+        }
+      ]
+    },
+    {
+      "wave": 3,
+      "clearBonus": 50,
+      "groups": [
+        {
+          "enemy": "S",
+          "count": 14,
+          "intervalSeconds": 0.45
+        },
+        {
+          "enemy": "N",
+          "count": 4,
+          "intervalSeconds": 1.2
+        }
+      ]
+    },
+    {
+      "wave": 4,
+      "clearBonus": 52,
+      "groups": [
+        {
+          "enemy": "R",
+          "count": 8,
+          "intervalSeconds": 1.05
+        },
+        {
+          "enemy": "N",
+          "count": 6,
+          "intervalSeconds": 0.9
+        }
+      ]
+    },
+    {
+      "wave": 5,
+      "clearBonus": 54,
+      "groups": [
+        {
+          "enemy": "S",
+          "count": 22,
+          "intervalSeconds": 0.35
+        },
+        {
+          "enemy": "R",
+          "count": 6,
+          "intervalSeconds": 0.9
+        }
+      ]
+    },
+    {
+      "wave": 6,
+      "clearBonus": 56,
+      "groups": [
+        {
+          "enemy": "P",
+          "count": 3,
+          "intervalSeconds": 2.4
+        },
+        {
+          "enemy": "N",
+          "count": 10,
+          "intervalSeconds": 0.8
+        }
+      ]
+    },
+    {
+      "wave": 7,
+      "clearBonus": 58,
+      "groups": [
+        {
+          "enemy": "R",
+          "count": 14,
+          "intervalSeconds": 0.65
+        },
+        {
+          "enemy": "S",
+          "count": 15,
+          "intervalSeconds": 0.35
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "clearBonus": 60,
+      "groups": [
+        {
+          "enemy": "P",
+          "count": 5,
+          "intervalSeconds": 1.7
+        },
+        {
+          "enemy": "S",
+          "count": 24,
+          "intervalSeconds": 0.3
+        }
+      ]
+    },
+    {
+      "wave": 9,
+      "clearBonus": 62,
+      "groups": [
+        {
+          "enemy": "R",
+          "count": 15,
+          "intervalSeconds": 0.55
+        },
+        {
+          "enemy": "P",
+          "count": 5,
+          "intervalSeconds": 1.5
+        }
+      ]
+    },
+    {
+      "wave": 10,
+      "clearBonus": 64,
+      "groups": [
+        {
+          "enemy": "S",
+          "count": 36,
+          "intervalSeconds": 0.24
+        },
+        {
+          "enemy": "P",
+          "count": 7,
+          "intervalSeconds": 1.35
+        }
+      ]
+    },
+    {
+      "wave": 11,
+      "clearBonus": 66,
+      "groups": [
+        {
+          "enemy": "P",
+          "count": 9,
+          "intervalSeconds": 1.1
+        },
+        {
+          "enemy": "R",
+          "count": 18,
+          "intervalSeconds": 0.55
+        }
+      ]
+    },
+    {
+      "wave": 12,
+      "clearBonus": 0,
+      "groups": [
+        {
+          "enemy": "B",
+          "count": 1,
+          "intervalSeconds": 0
+        },
+        {
+          "enemy": "S",
+          "count": 24,
+          "intervalSeconds": 0.27
+        },
+        {
+          "enemy": "P",
+          "count": 6,
+          "intervalSeconds": 1.1
+        }
+      ]
+    }
+  ],
+  "referenceRuns": {
+    "mixed": {
+      "durationSeconds": 333.0,
+      "waves": [
+        {
+          "wave": 1,
+          "actions": [
+            {
+              "pad": "B",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 210,
+          "spent": 90,
+          "income": 56,
+          "endCredits": 176,
+          "endHP": 17,
+          "kills": {
+            "N": 3
+          },
+          "leaks": {
+            "N": 3
+          },
+          "combatSeconds": 42.1
+        },
+        {
+          "wave": 2,
+          "actions": [
+            {
+              "pad": "C",
+              "kind": "place",
+              "tower": "arc"
+            }
+          ],
+          "startCredits": 176,
+          "spent": 150,
+          "income": 84,
+          "endCredits": 110,
+          "endHP": 17,
+          "kills": {
+            "N": 9
+          },
+          "leaks": {},
+          "combatSeconds": 18.2
+        },
+        {
+          "wave": 3,
+          "actions": [
+            {
+              "pad": "B",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 110,
+          "spent": 100,
+          "income": 94,
+          "endCredits": 104,
+          "endHP": 17,
+          "kills": {
+            "S": 14,
+            "N": 4
+          },
+          "leaks": {},
+          "combatSeconds": 18.3
+        },
+        {
+          "wave": 4,
+          "actions": [],
+          "startCredits": 104,
+          "spent": 0,
+          "income": 108,
+          "endCredits": 212,
+          "endHP": 17,
+          "kills": {
+            "R": 8,
+            "N": 6
+          },
+          "leaks": {},
+          "combatSeconds": 21.8
+        },
+        {
+          "wave": 5,
+          "actions": [
+            {
+              "pad": "D",
+              "kind": "place",
+              "tower": "ice"
+            }
+          ],
+          "startCredits": 212,
+          "spent": 120,
+          "income": 122,
+          "endCredits": 214,
+          "endHP": 17,
+          "kills": {
+            "S": 22,
+            "R": 6
+          },
+          "leaks": {},
+          "combatSeconds": 17.85
+        },
+        {
+          "wave": 6,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "place",
+              "tower": "rail"
+            }
+          ],
+          "startCredits": 214,
+          "spent": 210,
+          "income": 123,
+          "endCredits": 127,
+          "endHP": 17,
+          "kills": {
+            "P": 3,
+            "N": 10
+          },
+          "leaks": {},
+          "combatSeconds": 33.0
+        },
+        {
+          "wave": 7,
+          "actions": [],
+          "startCredits": 127,
+          "spent": 0,
+          "income": 144,
+          "endCredits": 271,
+          "endHP": 17,
+          "kills": {
+            "R": 14,
+            "S": 15
+          },
+          "leaks": {},
+          "combatSeconds": 19.0
+        },
+        {
+          "wave": 8,
+          "actions": [
+            {
+              "pad": "C",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 271,
+          "spent": 145,
+          "income": 153,
+          "endCredits": 279,
+          "endHP": 17,
+          "kills": {
+            "P": 5,
+            "S": 24
+          },
+          "leaks": {},
+          "combatSeconds": 27.75
+        },
+        {
+          "wave": 9,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 279,
+          "spent": 175,
+          "income": 167,
+          "endCredits": 271,
+          "endHP": 17,
+          "kills": {
+            "R": 15,
+            "P": 5
+          },
+          "leaks": {},
+          "combatSeconds": 28.95
+        },
+        {
+          "wave": 10,
+          "actions": [
+            {
+              "pad": "B",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 271,
+          "spent": 185,
+          "income": 199,
+          "endCredits": 285,
+          "endHP": 17,
+          "kills": {
+            "S": 36,
+            "P": 7
+          },
+          "leaks": {},
+          "combatSeconds": 30.85
+        },
+        {
+          "wave": 11,
+          "actions": [
+            {
+              "pad": "E",
+              "kind": "place",
+              "tower": "arc"
+            }
+          ],
+          "startCredits": 285,
+          "spent": 150,
+          "income": 219,
+          "endCredits": 354,
+          "endHP": 17,
+          "kills": {
+            "P": 9,
+            "R": 18
+          },
+          "leaks": {},
+          "combatSeconds": 27.35
+        },
+        {
+          "wave": 12,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 354,
+          "spent": 270,
+          "income": 102,
+          "endCredits": 186,
+          "endHP": 17,
+          "kills": {
+            "S": 24,
+            "P": 6,
+            "B": 1
+          },
+          "leaks": {},
+          "combatSeconds": 47.85
+        }
+      ]
+    },
+    "twoPulseStart": {
+      "durationSeconds": 340.45,
+      "waves": [
+        {
+          "wave": 1,
+          "actions": [
+            {
+              "pad": "B",
+              "kind": "place",
+              "tower": "pulse"
+            },
+            {
+              "pad": "C",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 210,
+          "spent": 180,
+          "income": 68,
+          "endCredits": 98,
+          "endHP": 20,
+          "kills": {
+            "N": 6
+          },
+          "leaks": {},
+          "combatSeconds": 17.05
+        },
+        {
+          "wave": 2,
+          "actions": [],
+          "startCredits": 98,
+          "spent": 0,
+          "income": 84,
+          "endCredits": 182,
+          "endHP": 20,
+          "kills": {
+            "N": 9
+          },
+          "leaks": {},
+          "combatSeconds": 22.45
+        },
+        {
+          "wave": 3,
+          "actions": [
+            {
+              "pad": "C",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 182,
+          "spent": 100,
+          "income": 94,
+          "endCredits": 176,
+          "endHP": 20,
+          "kills": {
+            "S": 14,
+            "N": 4
+          },
+          "leaks": {},
+          "combatSeconds": 18.75
+        },
+        {
+          "wave": 4,
+          "actions": [
+            {
+              "pad": "D",
+              "kind": "place",
+              "tower": "arc"
+            }
+          ],
+          "startCredits": 176,
+          "spent": 150,
+          "income": 108,
+          "endCredits": 134,
+          "endHP": 20,
+          "kills": {
+            "R": 8,
+            "N": 6
+          },
+          "leaks": {},
+          "combatSeconds": 22.15
+        },
+        {
+          "wave": 5,
+          "actions": [],
+          "startCredits": 134,
+          "spent": 0,
+          "income": 122,
+          "endCredits": 256,
+          "endHP": 20,
+          "kills": {
+            "S": 22,
+            "R": 6
+          },
+          "leaks": {},
+          "combatSeconds": 20.05
+        },
+        {
+          "wave": 6,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "place",
+              "tower": "rail"
+            }
+          ],
+          "startCredits": 256,
+          "spent": 210,
+          "income": 123,
+          "endCredits": 169,
+          "endHP": 20,
+          "kills": {
+            "P": 3,
+            "N": 10
+          },
+          "leaks": {},
+          "combatSeconds": 25.85
+        },
+        {
+          "wave": 7,
+          "actions": [],
+          "startCredits": 169,
+          "spent": 0,
+          "income": 144,
+          "endCredits": 313,
+          "endHP": 20,
+          "kills": {
+            "R": 14,
+            "S": 15
+          },
+          "leaks": {},
+          "combatSeconds": 23.75
+        },
+        {
+          "wave": 8,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 313,
+          "spent": 175,
+          "income": 153,
+          "endCredits": 291,
+          "endHP": 20,
+          "kills": {
+            "P": 5,
+            "S": 24
+          },
+          "leaks": {},
+          "combatSeconds": 32.05
+        },
+        {
+          "wave": 9,
+          "actions": [],
+          "startCredits": 291,
+          "spent": 0,
+          "income": 167,
+          "endCredits": 458,
+          "endHP": 20,
+          "kills": {
+            "R": 15,
+            "P": 5
+          },
+          "leaks": {},
+          "combatSeconds": 39.25
+        },
+        {
+          "wave": 10,
+          "actions": [
+            {
+              "pad": "D",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 458,
+          "spent": 145,
+          "income": 199,
+          "endCredits": 512,
+          "endHP": 20,
+          "kills": {
+            "S": 36,
+            "P": 7
+          },
+          "leaks": {},
+          "combatSeconds": 35.65
+        },
+        {
+          "wave": 11,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 512,
+          "spent": 270,
+          "income": 219,
+          "endCredits": 461,
+          "endHP": 20,
+          "kills": {
+            "P": 9,
+            "R": 18
+          },
+          "leaks": {},
+          "combatSeconds": 32.95
+        },
+        {
+          "wave": 12,
+          "actions": [
+            {
+              "pad": "B",
+              "kind": "upgrade"
+            },
+            {
+              "pad": "G",
+              "kind": "place",
+              "tower": "rail"
+            }
+          ],
+          "startCredits": 461,
+          "spent": 310,
+          "income": 102,
+          "endCredits": 253,
+          "endHP": 20,
+          "kills": {
+            "S": 24,
+            "P": 6,
+            "B": 1
+          },
+          "leaks": {},
+          "combatSeconds": 50.5
+        }
+      ]
+    },
+    "pulseOnly": {
+      "durationSeconds": 426.7,
+      "waves": [
+        {
+          "wave": 1,
+          "actions": [
+            {
+              "pad": "B",
+              "kind": "place",
+              "tower": "pulse"
+            },
+            {
+              "pad": "C",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 210,
+          "spent": 180,
+          "income": 68,
+          "endCredits": 98,
+          "endHP": 20,
+          "kills": {
+            "N": 6
+          },
+          "leaks": {},
+          "combatSeconds": 17.05
+        },
+        {
+          "wave": 2,
+          "actions": [
+            {
+              "pad": "D",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 98,
+          "spent": 90,
+          "income": 84,
+          "endCredits": 92,
+          "endHP": 20,
+          "kills": {
+            "N": 9
+          },
+          "leaks": {},
+          "combatSeconds": 22.3
+        },
+        {
+          "wave": 3,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 92,
+          "spent": 90,
+          "income": 94,
+          "endCredits": 96,
+          "endHP": 20,
+          "kills": {
+            "S": 14,
+            "N": 4
+          },
+          "leaks": {},
+          "combatSeconds": 22.95
+        },
+        {
+          "wave": 4,
+          "actions": [
+            {
+              "pad": "E",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 96,
+          "spent": 90,
+          "income": 108,
+          "endCredits": 114,
+          "endHP": 20,
+          "kills": {
+            "R": 8,
+            "N": 6
+          },
+          "leaks": {},
+          "combatSeconds": 25.5
+        },
+        {
+          "wave": 5,
+          "actions": [
+            {
+              "pad": "A",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 114,
+          "spent": 90,
+          "income": 122,
+          "endCredits": 146,
+          "endHP": 20,
+          "kills": {
+            "S": 22,
+            "R": 6
+          },
+          "leaks": {},
+          "combatSeconds": 22.35
+        },
+        {
+          "wave": 6,
+          "actions": [
+            {
+              "pad": "G",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 146,
+          "spent": 90,
+          "income": 105,
+          "endCredits": 161,
+          "endHP": 14,
+          "kills": {
+            "P": 1,
+            "N": 10
+          },
+          "leaks": {
+            "P": 2
+          },
+          "combatSeconds": 44.8
+        },
+        {
+          "wave": 7,
+          "actions": [
+            {
+              "pad": "H",
+              "kind": "place",
+              "tower": "pulse"
+            }
+          ],
+          "startCredits": 161,
+          "spent": 90,
+          "income": 144,
+          "endCredits": 215,
+          "endHP": 14,
+          "kills": {
+            "R": 14,
+            "S": 15
+          },
+          "leaks": {},
+          "combatSeconds": 25.35
+        },
+        {
+          "wave": 8,
+          "actions": [
+            {
+              "pad": "B",
+              "kind": "upgrade"
+            },
+            {
+              "pad": "C",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 215,
+          "spent": 200,
+          "income": 135,
+          "endCredits": 150,
+          "endHP": 8,
+          "kills": {
+            "P": 3,
+            "S": 24
+          },
+          "leaks": {
+            "P": 2
+          },
+          "combatSeconds": 46.8
+        },
+        {
+          "wave": 9,
+          "actions": [
+            {
+              "pad": "D",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 150,
+          "spent": 100,
+          "income": 167,
+          "endCredits": 217,
+          "endHP": 8,
+          "kills": {
+            "R": 15,
+            "P": 5
+          },
+          "leaks": {},
+          "combatSeconds": 47.9
+        },
+        {
+          "wave": 10,
+          "actions": [
+            {
+              "pad": "F",
+              "kind": "upgrade"
+            },
+            {
+              "pad": "E",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 217,
+          "spent": 200,
+          "income": 199,
+          "endCredits": 216,
+          "endHP": 8,
+          "kills": {
+            "S": 36,
+            "P": 7
+          },
+          "leaks": {},
+          "combatSeconds": 50.8
+        },
+        {
+          "wave": 11,
+          "actions": [
+            {
+              "pad": "A",
+              "kind": "upgrade"
+            },
+            {
+              "pad": "G",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 216,
+          "spent": 200,
+          "income": 210,
+          "endCredits": 226,
+          "endHP": 5,
+          "kills": {
+            "P": 8,
+            "R": 18
+          },
+          "leaks": {
+            "P": 1
+          },
+          "combatSeconds": 48.8
+        },
+        {
+          "wave": 12,
+          "actions": [
+            {
+              "pad": "H",
+              "kind": "upgrade"
+            }
+          ],
+          "startCredits": 226,
+          "spent": 100,
+          "income": 66,
+          "endCredits": 192,
+          "endHP": 0,
+          "kills": {
+            "S": 24,
+            "P": 2
+          },
+          "leaks": {
+            "B": 1
+          },
+          "combatSeconds": 52.1
+        }
+      ]
+    },
+    "noBuild": {
+      "durationSeconds": 116.45,
+      "waves": [
+        {
+          "wave": 1,
+          "actions": [],
+          "startCredits": 210,
+          "spent": 0,
+          "income": 44,
+          "endCredits": 254,
+          "endHP": 14,
+          "kills": {},
+          "leaks": {
+            "N": 6
+          },
+          "combatSeconds": 42.1
+        },
+        {
+          "wave": 2,
+          "actions": [],
+          "startCredits": 254,
+          "spent": 0,
+          "income": 48,
+          "endCredits": 302,
+          "endHP": 5,
+          "kills": {},
+          "leaks": {
+            "N": 9
+          },
+          "combatSeconds": 43.9
+        },
+        {
+          "wave": 3,
+          "actions": [],
+          "startCredits": 302,
+          "spent": 0,
+          "income": 0,
+          "endCredits": 302,
+          "endHP": 0,
+          "kills": {},
+          "leaks": {
+            "S": 5
+          },
+          "combatSeconds": 30.45
+        }
+      ]
+    }
+  },
+  "metaEconomy": {
+    "version": 1,
+    "enabled": true,
+    "contentType": "towerCosmetics",
+    "paidCurrencyEnabled": false,
+    "initialWallet": {
+      "coins": 0,
+      "paintParts": 0
+    },
+    "currencies": {
+      "matchCredits": {
+        "scope": "match",
+        "initialValueRef": "rules.initialCredits",
+        "transferToProfile": false
+      },
+      "coins": {
+        "scope": "profile",
+        "source": "matchSettlement",
+        "sinks": [
+          "supplyBox",
+          "selectSkin"
+        ]
+      },
+      "paintParts": {
+        "scope": "profile",
+        "source": "duplicateSkin",
+        "sinks": [
+          "craftSkin"
+        ]
+      }
+    },
+    "settlement": {
+      "coinsPerClearedWave": 5,
+      "victoryBonus": 40,
+      "firstMapVictoryBonus": 200,
+      "defeatMinClearedWaves": 3,
+      "defeatMinPlacements": 1,
+      "abandonCoins": 0,
+      "idempotencyKey": [
+        "profileId",
+        "matchId"
+      ]
+    },
+    "supplyBox": {
+      "id": "permanent_polar",
+      "currency": "coins",
+      "costPerDraw": 100,
+      "batchSizes": [
+        1,
+        10
+      ],
+      "batchRequiresFullBalanceAtStart": true,
+      "stopBatchOnCollectionComplete": true,
+      "chargeOnlyExecutedDraws": true,
+      "pityThreshold": 20,
+      "pityTier": "legendary",
+      "persistPity": true,
+      "duplicateLegendaryResetsPity": true,
+      "initialMissCount": 0,
+      "tierWeightUnit": "basisPoints",
+      "tierWeightTotal": 10000,
+      "tierOrder": [
+        "common",
+        "rare",
+        "epic",
+        "legendary"
+      ],
+      "withinTier": "uniformIncludingOwned",
+      "duplicates": "creditPaintParts",
+      "collectionComplete": "disableDraw",
+      "directAcquisitionChangesPity": false
+    },
+    "tiers": {
+      "common": {
+        "label": "일반",
+        "weightBps": 6000,
+        "duplicateParts": 5,
+        "directCoinPrice": 150,
+        "craftPartsPrice": 25
+      },
+      "rare": {
+        "label": "희귀",
+        "weightBps": 3000,
+        "duplicateParts": 12,
+        "directCoinPrice": 300,
+        "craftPartsPrice": 60
+      },
+      "epic": {
+        "label": "영웅",
+        "weightBps": 800,
+        "duplicateParts": 30,
+        "directCoinPrice": 600,
+        "craftPartsPrice": 150
+      },
+      "legendary": {
+        "label": "전설",
+        "weightBps": 200,
+        "duplicateParts": 80,
+        "directCoinPrice": 1200,
+        "craftPartsPrice": 400
+      }
+    },
+    "catalog": [
+      {
+        "id": "frost_line",
+        "label": "서리선",
+        "towerId": "pulse",
+        "tier": "common"
+      },
+      {
+        "id": "hazard_band",
+        "label": "안전띠",
+        "towerId": "pulse",
+        "tier": "common"
+      },
+      {
+        "id": "signal_green",
+        "label": "녹색 신호",
+        "towerId": "arc",
+        "tier": "common"
+      },
+      {
+        "id": "cargo_stripe",
+        "label": "화물 줄무늬",
+        "towerId": "arc",
+        "tier": "common"
+      },
+      {
+        "id": "slate_panel",
+        "label": "흑연 패널",
+        "towerId": "rail",
+        "tier": "common"
+      },
+      {
+        "id": "whiteout",
+        "label": "설백",
+        "towerId": "ice",
+        "tier": "common"
+      },
+      {
+        "id": "harbor_light",
+        "label": "항구의 불빛",
+        "towerId": "pulse",
+        "tier": "rare"
+      },
+      {
+        "id": "blue_seismic",
+        "label": "청색 진동",
+        "towerId": "arc",
+        "tier": "rare"
+      },
+      {
+        "id": "prism_frost",
+        "label": "서리 결정",
+        "towerId": "ice",
+        "tier": "rare"
+      },
+      {
+        "id": "storm_receiver",
+        "label": "폭풍 수신기",
+        "towerId": "rail",
+        "tier": "epic"
+      },
+      {
+        "id": "midnight_lens",
+        "label": "한밤의 렌즈",
+        "towerId": "ice",
+        "tier": "epic"
+      },
+      {
+        "id": "aurora_scope",
+        "label": "극광 관측기",
+        "towerId": "rail",
+        "tier": "legendary"
+      }
+    ],
+    "shop": {
+      "directPurchaseAllListedSkins": true,
+      "craftAllListedSkins": true,
+      "rejectAlreadyOwned": true,
+      "equipSlotsPerTower": 1,
+      "changesCombatStats": false,
+      "unitRecruitmentEnabled": false
+    },
+    "acceptanceCases": [
+      {
+        "action": "settle",
+        "outcome": "victory",
+        "wavesCleared": 12,
+        "firstMapWin": true,
+        "expectedCoinsAdded": 300
+      },
+      {
+        "action": "settle",
+        "outcome": "victory",
+        "wavesCleared": 12,
+        "firstMapWin": false,
+        "expectedCoinsAdded": 100
+      },
+      {
+        "action": "settle",
+        "outcome": "defeat",
+        "wavesCleared": 7,
+        "placements": 1,
+        "expectedCoinsAdded": 35
+      },
+      {
+        "action": "settle",
+        "outcome": "defeat",
+        "wavesCleared": 2,
+        "placements": 1,
+        "expectedCoinsAdded": 0
+      },
+      {
+        "action": "settle",
+        "outcome": "defeat",
+        "wavesCleared": 7,
+        "placements": 0,
+        "expectedCoinsAdded": 0
+      },
+      {
+        "action": "settle",
+        "outcome": "abandon",
+        "wavesCleared": 7,
+        "placements": 1,
+        "expectedCoinsAdded": 0
+      },
+      {
+        "action": "settle",
+        "matchIdAlreadySettled": true,
+        "expectedCoinsAdded": 0
+      },
+      {
+        "action": "draw",
+        "missesBefore": 18,
+        "tierRollBpsZeroBased": 0,
+        "expectedTier": "common",
+        "expectedMissesAfter": 19
+      },
+      {
+        "action": "draw",
+        "missesBefore": 19,
+        "tierRollBpsZeroBased": 0,
+        "expectedTier": "legendary",
+        "expectedMissesAfter": 0
+      },
+      {
+        "action": "draw",
+        "missesBefore": 3,
+        "tierRollBpsZeroBased": 9900,
+        "expectedTier": "legendary",
+        "expectedMissesAfter": 0
+      },
+      {
+        "action": "draw",
+        "missesBefore": 4,
+        "tierRollBpsZeroBased": 6100,
+        "selectedSkinOwned": true,
+        "expectedTier": "rare",
+        "expectedPartsAdded": 12,
+        "expectedMissesAfter": 5
+      },
+      {
+        "action": "draw",
+        "missesBefore": 19,
+        "tierRollBpsZeroBased": 500,
+        "selectedSkinOwned": true,
+        "expectedTier": "legendary",
+        "expectedPartsAdded": 80,
+        "expectedMissesAfter": 0
+      },
+      {
+        "action": "draw",
+        "coinsBefore": 99,
+        "expectedCost": 0,
+        "expectedDraws": 0
+      },
+      {
+        "action": "draw",
+        "collectionCompleteBefore": true,
+        "expectedCost": 0,
+        "expectedDraws": 0
+      },
+      {
+        "action": "batch",
+        "requested": 10,
+        "coinsBefore": 1000,
+        "collectionCompletedOnDraw": 3,
+        "expectedDraws": 3,
+        "expectedCost": 300
+      },
+      {
+        "action": "batch",
+        "requested": 10,
+        "coinsBefore": 999,
+        "expectedDraws": 0,
+        "expectedCost": 0
+      },
+      {
+        "action": "selectSkin",
+        "skinId": "harbor_light",
+        "alreadyOwned": false,
+        "coinsBefore": 300,
+        "expectedCoinsAfter": 0,
+        "expectedSkinGranted": true
+      },
+      {
+        "action": "craftSkin",
+        "skinId": "harbor_light",
+        "alreadyOwned": false,
+        "partsBefore": 60,
+        "expectedPartsAfter": 0,
+        "expectedSkinGranted": true
+      },
+      {
+        "action": "selectSkin",
+        "skinId": "harbor_light",
+        "alreadyOwned": true,
+        "coinsBefore": 300,
+        "expectedCoinsAfter": 300,
+        "expectedSkinGranted": false
+      },
+      {
+        "action": "replayDrawRequest",
+        "alreadyCommitted": true,
+        "expectedAdditionalCost": 0,
+        "expectedAdditionalItems": 0
+      }
+    ]
+  }
+}

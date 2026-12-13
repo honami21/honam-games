@@ -1,0 +1,15 @@
+# 얼음기지 방어전 서버 (Cloudflare Worker + Durable Objects)
+# GitHub Actions(.github/workflows/defense-server.yml)가 자동으로 올립니다.
+name = "honam-defense"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+account_id = "965b43c97cc5a22617856908f510d050"
+
+[[durable_objects.bindings]]
+name = "DEFENSE"
+class_name = "DefenseRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DefenseRoom"]
