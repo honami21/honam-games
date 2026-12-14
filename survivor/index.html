@@ -250,7 +250,7 @@
   .shop-coins { background:var(--ink); color:#fff; border-radius:16px; padding:3px 14px; font-size:20px; }
   .shop-coins b { font-weight:normal; color:var(--sun); }
   #up-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin-top:10px; }
-  #ch-row { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:10px; padding-bottom:10px; border-bottom:2px dashed rgba(255,255,255,.45); }
+  #ch-row { display:grid; grid-template-columns:repeat(3,minmax(0,170px)); justify-content:center; gap:8px; margin-top:10px; padding-bottom:10px; border-bottom:2px dashed rgba(255,255,255,.45); }
   .up.ch .ic img { object-fit:contain; } .up.ch.use { background:#e6f6e0; } .up.ch.lock .ic img { filter:grayscale(1) brightness(.75); }
   .up .rk { font-size:13px; color:var(--coral-d); margin:2px 0 1px; }
   .up { border:3px solid var(--edge); background:#fff; border-radius:16px; padding:6px 4px 5px; cursor:pointer; font-family:'Jua',sans-serif; color:var(--ink); font-size:15px; word-break:keep-all; }
@@ -850,7 +850,7 @@ const IMG_NAMES = [
   'fx-wisp','fx-ewisp','fx-ink','fx-straw','fx-foxfire','fx-dark','fx-tornado','fx-magpie','fx-dart','fx-fireball',
   'd-tree','d-pine','d-rock','d-jar','d-tower','d-grass','d-flower','d-mush',
   'm-rat','m-tteok','m-eggman','m-yeot','m-chorong','m-ppeong','m-gwangdae','m-jar','m-jar-hide','m-bull','b-bro1','b-bro2','b-halmeom','b-daewang',
-  ...['dol','seulgi','bok','dal'].flatMap(c => ['idle','run1','run2','hurt'].map(f => 'ggaebi-' + c + '-' + f)), 'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
+  ...['idolm','idolf'].flatMap(c => ['idle','run1','run2','hurt'].map(f => 'ggaebi-' + c + '-' + f)), 'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
 ];
 </script>
 <script>
@@ -1049,11 +1049,9 @@ UPS.forEach(u => { u.m0 = u.max; u.max = UP_MORE[u.id] || u.max; });
 const UP_BY = {}; UPS.forEach(u => UP_BY[u.id] = u);
 // 엽전으로 사는 캐릭터. 산 것은 SHOP.ranks._c_<id> 에 남아요 (이어하기 코드에도 같이 실려요)
 const CHARS = {
-  ggobi:  { name:'깨비샘', cost:0,     desc:'처음부터 함께하는 기본 캐릭터예요.' },
-  dol:    { name:'깨돌이', cost:4000,  img:'ggaebi-dol',    ring:'#e0703a', desc:'최대 체력 +30%, 방어 +1, 이동 속도 -5%' },
-  seulgi: { name:'깨슬기', cost:6000,  img:'ggaebi-seulgi', ring:'#7a6ae0', desc:'재사용 시간 -10%, 공격 범위 +15%, 최대 체력 -15%' },
-  bok:    { name:'깨복이', cost:9000,  img:'ggaebi-bok',    ring:'#e8b93a', desc:'행운 +30%, 줍는 엽전 +30%, 줍는 범위 +30%' },
-  dal:    { name:'깨달이', cost:14000, img:'ggaebi-dal',    ring:'#4ac0d8', desc:'공격력 +15%, 이동 속도 +15%, 부활 +1번' },
+  ggobi: { name:'깨비샘', cost:0, desc:'처음부터 함께하는 기본 캐릭터예요.' },
+  idolm: { name:'아이돌 깨온', cost:20000, img:'ggaebi-idolm', ring:'#4ad0ff', desc:'칼군무: 9초마다 춤으로 둘레의 요괴를 날려 보내요. 이동 속도 +10%' },
+  idolf: { name:'아이돌 깨별', cost:20000, img:'ggaebi-idolf', ring:'#ff7ac8', desc:'고음: 11초마다 노래로 둘레의 요괴가 넋을 잃고 느려져요. 줍는 범위 +30%' },
 };
 function charOwned(id) { return id === 'ggobi' || !!SHOP.ranks['_c_' + id]; }
 let pickedChar = 'ggobi';
@@ -1110,7 +1108,7 @@ function newGame(startWeapon, map) {
     p: { x: 0, y: 0, r: 15, hp: 100, face: 1, fx: 1, fy: 0, inv: 0, lv: 1, xp: 0, need: 5, moving: false, hurtT: 0 },
     weapons: [], passives: {}, passiveOrder: [],
     enemies: [], projs: [], eb: [], gems: [], picks: [], areas: [], fx: [], texts: [], later: [],
-    kills: 0, coins: 0, bossBonus: 0, evIdx: 0, spawnAcc: 0, rerolls: 2 + upRank('reroll'), revives: upRank('revive') + (charNow() === 'dal' ? 1 : 0), char: charNow(), pendingLv: 0, chestQ: 0,
+    kills: 0, coins: 0, bossBonus: 0, evIdx: 0, spawnAcc: 0, rerolls: 2 + upRank('reroll'), revives: upRank('revive'), char: charNow(), skT: 5, pendingLv: 0, chestQ: 0,
     boss: null, lanternT: 5, shake: 0, hurtFlash: 0, bossesDown: [],
   };
   calcStats();
@@ -1137,12 +1135,8 @@ function calcStats() {
   S.regen = .25 * L('ginseng') + .1 * U('regen');   // 기본 회복은 없고, 인삼이나 강화가 있어야 조금씩 차요
   S.armor = L('lid') + U('armor');
   S.greed = 1 + .1 * U('greed');
-  switch (G.char) {   // 캐릭터 특성
-    case 'dol': S.maxHp = Math.round(S.maxHp * 1.3); S.armor += 1; S.speed -= .05; break;
-    case 'seulgi': S.cd = Math.max(.4, S.cd - .1); S.area += .15; S.maxHp = Math.round(S.maxHp * .85); break;
-    case 'bok': S.luck += .3; S.greed += .3; S.magnet *= 1.3; break;
-    case 'dal': S.might += .15; S.speed += .15; break;
-  }
+  if (G.char === 'idolm') S.speed += .1;   // 캐릭터 특성
+  if (G.char === 'idolf') S.magnet *= 1.3;
 }
 
 function addWeapon(id) {
@@ -1777,7 +1771,7 @@ function updateEnemies(dt) {
     if (e.dead || e.prop) continue;
     if (e.flash > 0) e.flash -= dt;
     let dx = p.x - e.x, dy = p.y - e.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-    let sp = e.spd * (G.t < e.slowT ? .55 : 1), vx = dx * sp, vy = dy * sp;
+    let sp = e.spd * (G.t < e.charmT ? .12 : G.t < e.slowT ? .55 : 1), vx = dx * sp, vy = dy * sp;
     e.stT -= dt;
     switch (e.type) {
       case 'bat': { const w = Math.sin(G.t * 5 + e.ph) * .9; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
@@ -2284,9 +2278,26 @@ function updateLanterns(dt) {
 }
 
 /* ---------- 한 프레임 ---------- */
+// 아이돌 캐릭터의 무대 기술
+function charSkill(dt) {
+  const p = G.p, c = G.char; if (c !== 'idolm' && c !== 'idolf') return;
+  if (p.moving && G.fx.length < 150 && Math.random() < dt * 9) G.fx.push({ k: 'dot', x: p.x + rnd(-12, 12), y: p.y + rnd(0, 22), vx: rnd(-20, 20), vy: rnd(-50, -10), c: c === 'idolm' ? '#8fe6ff' : '#ffb0dc', t: 0, life: rnd(.4, .7), r: rnd(1.5, 3) });
+  G.skT -= dt; if (G.skT > 0) return;
+  if (c === 'idolm') {   // 칼군무: 충격파 고리 두 번
+    G.skT = 9; const R = 210 * S.area, dmg = 26 + p.lv * 1.5;
+    for (let i = 0; i < 2; i++) G.later.push({ t: G.t + i * .28, f: () => { G.areas.push({ k: 'ring', x: G.p.x, y: G.p.y, r: 0, R, sp: R / .4, hit: new Set(), dmg, t: 0, life: .5 }); G.fx.push({ k: 'stage', x: G.p.x, y: G.p.y, R, c: '74,208,255', t: 0, life: .5 }); sfx('drum'); } });
+    addText(p.x, p.y - 50, '칼군무!', '#8fe6ff');
+  } else {               // 고음: 둘레 요괴가 넋을 잃어요
+    G.skT = 11; const R = 330 * S.area;
+    query(p.x, p.y, R, e => { if (e.boss || e.prop) { return; } e.charmT = G.t + 2.6; if (G.texts.length < 40) addText(e.x, e.y - e.r - 6, '♪', '#ffb0dc'); });
+    G.fx.push({ k: 'stage', x: p.x, y: p.y, R, c: '255,122,200', t: 0, life: .7 }); sfx('level');
+    addText(p.x, p.y - 50, '고음!', '#ffb0dc');
+  }
+}
 function update(dt) {
   const p = G.p;
   G.t += dt;
+  charSkill(dt);
   // 사건
   const MD = MAP(), EVS = MD.events, WVS = MD.waves;
   while (G.evIdx < EVS.length && G.t >= EVS[G.evIdx].at) runEvent(EVS[G.evIdx++]);
@@ -2609,6 +2620,7 @@ function drawPlayer() {
     const ck = CH.img + (p.hurtT > 0 ? '-hurt' : p.moving ? '-run' + (Math.floor(G.t / .13) % 2 + 1) : '-idle');
     if (IMG[ck]) pick = [ck, 74]; else if (IMG[CH.img + '-idle']) pick = [CH.img + '-idle', 74];
     else { ctx.strokeStyle = CH.ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 22, 9, 0, 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = .28 + .12 * Math.sin(G.t * 6); ctx.fillStyle = CH.ring; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 30, 11, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;   // 발밑 무대 조명
   }
   if (pick && IMG[pick[0]]) { im = pick[0]; ph = pick[1]; }
   ctx.save(); ctx.translate(p.x, p.y + 22 - bob);
@@ -2971,6 +2983,7 @@ function render() {
       ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#fff6a8'; ctx.lineWidth = 5; ctx.beginPath(); let x = f.x + 40, y = f.y - 320; ctx.moveTo(x, y);
       for (let i = 1; i <= 7; i++) { x = f.x + (hash(i, f.seed * 1000 | 0) - .5) * 50 * (1 - i / 7); y = f.y - 320 + i * 320 / 7; ctx.lineTo(x, y); }
       ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); circle(f.x, f.y, 26 * (1 - q), 'rgba(255,246,168,.6)'); ctx.globalAlpha = 1;
+    } else if (f.k === 'stage') { ctx.strokeStyle = `rgba(${f.c},${.8 * (1 - q)})`; ctx.lineWidth = 8 * (1 - q) + 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.2 + .8 * q), 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(${f.c},${.14 * (1 - q)})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.2 + .8 * q), 0, TAU); ctx.fill();
     } else if (f.k === 'aim') { ctx.strokeStyle = `rgba(255,255,255,${.6 * (1 - q)})`; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     else if (f.k === 'poof') { spr('fx-poof', f.x, f.y - q * 10, f.R * (1.8 + q * 1.2), false, (1 - q) * .9); }
     else if (f.k === 'slam') { spr('fx-crack', f.x, f.y, f.R * 1.25, false, 1 - q * q); ctx.globalAlpha = 1 - q; if (!IMG['fx-crack']) circle(f.x, f.y, f.R * (.6 + q * .5), f.evo ? 'rgba(255,240,170,.55)' : 'rgba(240,230,210,.45)'); ctx.strokeStyle = f.evo ? '#ffe08a' : '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.6 + q * .5), 0, TAU); ctx.stroke();
