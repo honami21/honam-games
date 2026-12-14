@@ -250,7 +250,7 @@
   .shop-coins { background:var(--ink); color:#fff; border-radius:16px; padding:3px 14px; font-size:20px; }
   .shop-coins b { font-weight:normal; color:var(--sun); }
   #up-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin-top:10px; }
-  #ch-row { display:grid; grid-template-columns:repeat(3,minmax(0,170px)); justify-content:center; gap:8px; margin-top:10px; padding-bottom:10px; border-bottom:2px dashed rgba(255,255,255,.45); }
+  #ch-row { display:grid; grid-template-columns:repeat(4,minmax(0,170px)); justify-content:center; gap:8px; margin-top:10px; padding-bottom:10px; border-bottom:2px dashed rgba(255,255,255,.45); }
   .up.ch .ic img { object-fit:contain; } .up.ch.use { background:#e6f6e0; } .up.ch.lock .ic img { filter:grayscale(1) brightness(.75); }
   .up .rk { font-size:13px; color:var(--coral-d); margin:2px 0 1px; }
   .up { border:3px solid var(--edge); background:#fff; border-radius:16px; padding:6px 4px 5px; cursor:pointer; font-family:'Jua',sans-serif; color:var(--ink); font-size:15px; word-break:keep-all; }
@@ -850,7 +850,7 @@ const IMG_NAMES = [
   'fx-wisp','fx-ewisp','fx-ink','fx-straw','fx-foxfire','fx-dark','fx-tornado','fx-magpie','fx-dart','fx-fireball',
   'd-tree','d-pine','d-rock','d-jar','d-tower','d-grass','d-flower','d-mush',
   'm-rat','m-tteok','m-eggman','m-yeot','m-chorong','m-ppeong','m-gwangdae','m-jar','m-jar-hide','m-bull','b-bro1','b-bro2','b-halmeom','b-daewang',
-  ...['idolm','idolf'].flatMap(c => ['idle','run1','run2','hurt'].map(f => 'ggaebi-' + c + '-' + f)), 'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
+  'ggaebi-kkoma-friend', ...['idolm','idolf','kkoma'].flatMap(c => ['idle','run1','run2','hurt'].map(f => 'ggaebi-' + c + '-' + f)), 'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
 ];
 </script>
 <script>
@@ -1051,6 +1051,7 @@ const UP_BY = {}; UPS.forEach(u => UP_BY[u.id] = u);
 const CHARS = {
   ggobi: { name:'깨비샘', cost:0, desc:'처음부터 함께하는 기본 캐릭터예요.' },
   idolm: { name:'아이돌 깨온', cost:20000, img:'ggaebi-idolm', ring:'#4ad0ff', desc:'칼군무: 9초마다 춤으로 둘레의 요괴를 날려 보내요. 이동 속도 +10%' },
+  kkoma: { name:'꼬마 깨비', cost:15000, img:'ggaebi-kkoma', ring:'#ffe9a8', desc:'울보: 맞으면 울면서 3초 동안 훨씬 빨리 달려요. 14초마다 작은 친구 둘이 와서 6초 동안 같이 싸워요.' },
   idolf: { name:'아이돌 깨별', cost:20000, img:'ggaebi-idolf', ring:'#ff7ac8', desc:'고음: 11초마다 노래로 둘레의 요괴가 넋을 잃고 느려져요. 줍는 범위 +30%' },
 };
 function charOwned(id) { return id === 'ggobi' || !!SHOP.ranks['_c_' + id]; }
@@ -1413,6 +1414,7 @@ function damagePlayer(d) {
   const p = G.p;
   if (G.t < p.inv || G.over || G.god) return;
   d = Math.max(1, d * dmgMul() - S.armor);
+  if (G.char === 'kkoma') { p.cryT = G.t + 3; addText(p.x, p.y - 50, '으앙!', '#9fdcff'); }
   p.hp -= d; p.inv = G.t + .5; p.hurtT = .25; G.hurtFlash = .35; G.shake = Math.min(1, G.shake + .35);
   sfx('hurt');
   if (p.hp <= 0 && G.revives > 0) {   // 강화 상점의 부활
@@ -2280,7 +2282,18 @@ function updateLanterns(dt) {
 /* ---------- 한 프레임 ---------- */
 // 아이돌 캐릭터의 무대 기술
 function charSkill(dt) {
-  const p = G.p, c = G.char; if (c !== 'idolm' && c !== 'idolf') return;
+  const p = G.p, c = G.char;
+  if (c === 'kkoma') {   // 꼬마 깨비: 울면 눈물이 튀고, 가끔 친구 둘이 와서 같이 싸워요
+    if (p.cryT > G.t && G.fx.length < 150 && Math.random() < dt * 22) G.fx.push({ k: 'dot', x: p.x + rnd(-8, 8), y: p.y - 22, vx: rnd(-90, 90), vy: rnd(-120, -40), c: '#9fdcff', t: 0, life: rnd(.3, .5), r: rnd(2, 3.5) });
+    G.skT -= dt;
+    if (G.skT <= 0) { G.skT = 14; G.palT = G.t + 6; G.palHit = 0; addText(p.x, p.y - 50, '친구들아!', '#ffe9a8'); sfx('level'); }
+    if (G.palT > G.t && G.t >= G.palHit) {
+      G.palHit = G.t + .3; const dmg = 10 + p.lv * 1.2;
+      for (let i = 0; i < 2; i++) { const a = G.t * 2.6 + i * Math.PI, x = p.x + Math.cos(a) * 78 * S.area, y = p.y + Math.sin(a) * 60 * S.area; query(x, y, 30, (e, dx, dy) => hitEnemy(e, dmg, dx, dy, 90, 'pal')); }
+    }
+    return;
+  }
+  if (c !== 'idolm' && c !== 'idolf') return;
   if (p.moving && G.fx.length < 150 && Math.random() < dt * 9) G.fx.push({ k: 'dot', x: p.x + rnd(-12, 12), y: p.y + rnd(0, 22), vx: rnd(-20, 20), vy: rnd(-50, -10), c: c === 'idolm' ? '#8fe6ff' : '#ffb0dc', t: 0, life: rnd(.4, .7), r: rnd(1.5, 3) });
   G.skT -= dt; if (G.skT > 0) return;
   if (c === 'idolm') {   // 칼군무: 충격파 고리 두 번
@@ -2314,7 +2327,7 @@ function update(dt) {
   const [ix, iy] = inputDir();
   p.moving = !!(ix || iy);
   if (p.moving) { p.fx = ix; p.fy = iy; if (Math.abs(ix) > .1) p.face = ix < 0 ? -1 : 1; }
-  const sp = 165 * S.speed * (p.slowT > G.t ? (p.slowK || .6) : 1);
+  const sp = 165 * S.speed * (p.slowT > G.t ? (p.slowK || .6) : 1) * (p.cryT > G.t ? 1.6 : 1);
   if (!(p.slowT > G.t)) p.slowK = .6;
   p.x += ix * sp * dt; p.y += iy * sp * dt;
   pushOut(p, 14, 10);
@@ -2601,7 +2614,16 @@ function drawDragon(e) {
   if (e.st === 1) { ctx.globalCompositeOperation = 'lighter'; const gl = glowSprite('_gd', 'rgba(255,170,60,.9)', 'rgba(255,80,20,0)'), R = 40 + (1.35 - e.stT) * 40; ctx.drawImage(gl, e.x + (e.face || 1) * e.r - R, e.y - R, R * 2, R * 2); ctx.globalCompositeOperation = 'source-over'; }
   if (e.flash > 0) { ctx.globalAlpha = .45; circle(e.x, e.y, e.r, '#fff'); ctx.globalAlpha = 1; }
 }
+function drawPals() {   // 꼬마 깨비의 친구 둘
+  if (!(G.palT > G.t)) return; const p = G.p, left = G.palT - G.t, al = Math.min(1, left * 3, (6 - left) * 4 + .2);
+  for (let i = 0; i < 2; i++) {
+    const a = G.t * 2.6 + i * Math.PI, x = p.x + Math.cos(a) * 78 * S.area, y = p.y + Math.sin(a) * 60 * S.area, hop = Math.abs(Math.sin(G.t * 10 + i)) * 5;
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 11, 4, 0, 0, TAU); ctx.fill();
+    if (!spr('ggaebi-kkoma-friend', x, y - 4 - hop, 34, -Math.sin(a) < 0, al)) { ctx.globalAlpha = al; circle(x, y - 2 - hop, 13, i ? '#ffd9e6' : '#d9f0ff'); circle(x - 4, y - 4 - hop, 1.8, '#33261c'); circle(x + 4, y - 4 - hop, 1.8, '#33261c'); ctx.globalAlpha = 1; }
+  }
+}
 function drawPlayer() {
+  drawPals();
   const p = G.p;
   if (G.t < p.inv && !(p.shieldT > G.t) && Math.floor(G.t * 20) % 2) return;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 16, 6, 0, 0, TAU); ctx.fill();
