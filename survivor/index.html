@@ -2644,11 +2644,35 @@ function bridgePattern(kind) {
   BR[kind] = ctx.createPattern(im || (kind === 'deck' ? bridgeDeckTile() : bridgeWaterTile()), kind === 'deck' && !im ? 'repeat-x' : 'repeat');
   return BR[kind];
 }
+const PXP = {};   // 화면 픽셀 크기로 줄여 둔 무늬
+function mod(a, n) { return ((a % n) + n) % n; }
+function pxPattern(key, im, world) {
+  const s = Math.max(32, Math.round(world * KPX)), c = PXP[key];
+  if (c && c.im === im && c.s === s) return c;
+  try {
+    const cvs = document.createElement('canvas'); cvs.width = cvs.height = s; const g = cvs.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, s, s);
+    const p = ctx.createPattern(cvs, 'repeat'); if (!p || !p.setTransform) return null;
+    return (PXP[key] = { im, s, p });
+  } catch (e) { return null; }
+}
 function drawBridgeBack(camX, camY) {
   const x0 = camX - VW / 2 - 20, y0 = camY - VH / 2 - 20, w = VW + 40, h = VH + 40, t = performance.now() / 1000;
   // 강물 (천천히 흘러요)
-  const wp = bridgePattern('water'), wim = IMG['bridge-water'], ws = wim ? 320 / wim.width : 1, flow = (t * 14) % 2048;
-  ctx.save(); ctx.translate(-flow, 0); ctx.scale(ws, ws); ctx.fillStyle = wp; ctx.fillRect((x0 + flow) / ws, y0 / ws, w / ws, h / ws); ctx.restore();
+  const wim = IMG['bridge-water'], flow = (t * 14) % 2048;
+  const fastW = wim && pxPattern('water', wim, 320);
+  if (fastW) {   // 화면 픽셀 크기로 미리 줄여 둔 무늬를 그대로 깔아요 (매 장면 크기 바꾸기가 렉의 원인이었어요)
+    const kk = KPX, tx = Math.round(cv.width / 2 - camX * kk), ty = Math.round(cv.height / 2 - camY * kk), S0 = fastW.s;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    fastW.p.setTransform(new DOMMatrix([1, 0, 0, 1, mod(Math.round(tx - flow * kk), S0), mod(ty, S0)]));
+    ctx.fillStyle = fastW.p;   // 다리가 덮는 가운데는 빼고 위아래만 칠해요
+    const dt0 = Math.round(ty + (DECK_TOP + 40) * kk), db0 = Math.round(ty + (DECK_BOT - 40) * kk);
+    if (dt0 > 0) ctx.fillRect(0, 0, cv.width, Math.min(cv.height, dt0));
+    if (db0 < cv.height) ctx.fillRect(0, Math.max(0, db0), cv.width, cv.height - Math.max(0, db0));
+    ctx.restore();
+  } else {
+    const wp = bridgePattern('water'), ws = wim ? 320 / wim.width : 1;
+    ctx.save(); ctx.translate(-flow, 0); ctx.scale(ws, ws); ctx.fillStyle = wp; ctx.fillRect((x0 + flow) / ws, y0 / ws, w / ws, h / ws); ctx.restore();
+  }
   // 물 위 연잎과 달빛 반짝임
   const c0 = Math.floor(x0 / 300), c1 = Math.floor((x0 + w) / 300);
   for (let cx = c0; cx <= c1; cx++) for (const side of [-1, 1]) {
@@ -2662,12 +2686,20 @@ function drawBridgeBack(camX, camY) {
   // 다리 그림자
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x0, DECK_BOT, w, 26);
   // 다리 바닥
-  const dp = bridgePattern('deck'), dim = IMG['bridge-deck'];
+  const dp = bridgePattern('deck'), dim = IMG['bridge-deck'], fastD = dim && pxPattern('deck', dim, 260);
   ctx.save(); ctx.translate(0, DECK_TOP);
-  if (dim) { const ds = 260 / dim.width; ctx.scale(ds, ds); ctx.fillStyle = dp; ctx.fillRect(x0 / ds, 0, w / ds, (DECK_BOT - DECK_TOP) / ds); }
+  if (fastD) {
+    const kk = KPX, tx = Math.round(cv.width / 2 - camX * kk), ty = Math.round(cv.height / 2 - camY * kk), S0 = fastD.s, top = Math.round(ty + DECK_TOP * kk), bot = Math.round(ty + DECK_BOT * kk);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); fastD.p.setTransform(new DOMMatrix([1, 0, 0, 1, mod(tx, S0), mod(top, S0)]));
+    ctx.fillStyle = fastD.p; ctx.fillRect(0, Math.max(0, top), cv.width, Math.min(cv.height, bot) - Math.max(0, top));
+  } else if (dim) { const ds = 260 / dim.width; ctx.scale(ds, ds); ctx.fillStyle = dp; ctx.fillRect(x0 / ds, 0, w / ds, (DECK_BOT - DECK_TOP) / ds); }
   else { ctx.fillStyle = dp; ctx.fillRect(x0, 0, w, DECK_BOT - DECK_TOP); }
   ctx.restore();
-  if (dim) { const gr = ctx.createLinearGradient(0, DECK_TOP, 0, DECK_BOT); gr.addColorStop(0, 'rgba(0,0,0,.4)'); gr.addColorStop(.07, 'rgba(0,0,0,0)'); gr.addColorStop(.93, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = gr; ctx.fillRect(x0, DECK_TOP, w, DECK_BOT - DECK_TOP); }
+  if (dim) {   // 다리 위아래 가장자리 그늘 (가장자리 띠만 칠해요)
+    const H = DECK_BOT - DECK_TOP, e = H * .07;
+    if (!BR.edgeT) { BR.edgeT = ctx.createLinearGradient(0, DECK_TOP, 0, DECK_TOP + e); BR.edgeT.addColorStop(0, 'rgba(0,0,0,.4)'); BR.edgeT.addColorStop(1, 'rgba(0,0,0,0)'); BR.edgeB = ctx.createLinearGradient(0, DECK_BOT - e, 0, DECK_BOT); BR.edgeB.addColorStop(0, 'rgba(0,0,0,0)'); BR.edgeB.addColorStop(1, 'rgba(0,0,0,.45)'); }
+    ctx.fillStyle = BR.edgeT; ctx.fillRect(x0, DECK_TOP, w, e); ctx.fillStyle = BR.edgeB; ctx.fillRect(x0, DECK_BOT - e, w, e);
+  }
   // 위쪽 난간 (요괴와 깨비샘 뒤)
   drawRail(DECK_TOP + 2, x0, w, t, false);
 }
@@ -2705,6 +2737,8 @@ function marketGroundTile() {
 function drawMarketGround(camX, camY) {
   const im = IMG['market-ground'] || null;
   if (!MKD.pat || MKD.img !== im) { MKD.img = im; MKD.pat = ctx.createPattern(im || marketGroundTile(), 'repeat'); }
+  const fast = im && pxPattern('market', im, 300);
+  if (fast) { const kk = KPX, tx = Math.round(cv.width / 2 - camX * kk), ty = Math.round(cv.height / 2 - camY * kk); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); fast.p.setTransform(new DOMMatrix([1, 0, 0, 1, mod(tx, fast.s), mod(ty, fast.s)])); ctx.fillStyle = fast.p; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); return; }
   const x0 = camX - VW / 2 - 20, y0 = camY - VH / 2 - 20, sc = im ? 300 / im.width : 1;
   ctx.save(); ctx.scale(sc, sc); ctx.fillStyle = MKD.pat; ctx.fillRect(x0 / sc, y0 / sc, (VW + 40) / sc, (VH + 40) / sc); ctx.restore();
 }
@@ -3425,7 +3459,8 @@ const MAP_HIDE = {};
 // 이 이어하기 코드를 넣은 기기는 모든 맵이 열려요 (코드 자체가 아니라 devHash 값만 적어요)
 const MAP_MASTER = [3860374139];
 function mapMaster() { try { const c = (localStorage.getItem('survivor-save-code') || '').trim(); return !!c && MAP_MASTER.includes(devHash(c)); } catch (e) { return false; } }
-function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok || mapMaster()); }
+const IS_PREVIEW = location.hostname !== 'honam-games.pages.dev';   // 미리보기 주소에서는 모든 맵을 바로 열어 확인할 수 있어요
+function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || IS_PREVIEW || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok || mapMaster()); }
 function buildMapPick() {
   if (!mapOpen(pickedMap)) pickedMap = 'forest';
   $('map-pick').innerHTML = Object.keys(MAPS).filter(id => !MAP_HIDE[id]).map(id => `<button type="button" class="mp ${id === pickedMap ? 'on' : ''} ${mapOpen(id) ? '' : 'lock'}" data-map="${id}"><span class="th ${id}"></span><span>${MAPS[id].name}${mapOpen(id) ? '' : '<small>' + MAP_LOCK[id][1] + '</small>'}</span></button>`).join('');
