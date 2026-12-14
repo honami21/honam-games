@@ -2075,6 +2075,7 @@ function marketSteer(e, ux, uy) {
   if (!stallKind(Math.floor(e.x / CS), uy > 0 ? gy / CS : gy / CS - 1)) return [ux, uy];
   return [Math.abs(ux) > .1 ? Math.sign(ux) : e.pick, clamp((gy - e.y) * .02, -.3, .3)];
 }
+const CRATE_BREAK = false;
 function breakStall(key, x, y) {
   G.broken.add(key);
   const pr = G.stallProps.get(key); if (pr) { pr.dead = true; G.stallProps.delete(key); }
@@ -2091,7 +2092,7 @@ function updateMarket(dt) {
   // 부술 수 있는 짐 더미는 무기에 맞도록 가까운 것만 만들어 둬요
   G.stallT -= dt; if (G.stallT > 0) return; G.stallT = .4;
   for (const [k, e] of G.stallProps) if (e.dead || G.noStalls || Math.hypot(e.x - p.x, e.y - p.y) > 1500) { e.dead = true; G.stallProps.delete(k); }
-  if (G.noStalls) return;
+  if (G.noStalls || !CRATE_BREAK) return;   // 궤짝 더미는 이제 부서지지 않아요
   const i0 = Math.floor((p.x - VW / 2 - 200) / CS), i1 = Math.floor((p.x + VW / 2 + 200) / CS), j0 = Math.floor((p.y - VH / 2 - 200) / CS), j1 = Math.floor((p.y + VH / 2 + 200) / CS);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const k = stallKey(i, j); if (stallKind(i, j) !== 2 || G.stallProps.has(k)) continue;
@@ -2113,7 +2114,7 @@ function updateBull(e, dx, dy, d, dt) {
     const hx = e.x + e.cdx * (e.r + 8), hy = e.y + e.cdy * (e.r + 8);
     if (marketSolid(hx, hy)) {
       const CS = MK.CS, i = Math.floor(hx / CS), j = Math.floor(hy / CS);
-      if (stallKind(i, j) === 2) breakStall(stallKey(i, j), (i + .5) * CS, (j + .5) * CS);
+      if (CRATE_BREAK && stallKind(i, j) === 2) breakStall(stallKey(i, j), (i + .5) * CS, (j + .5) * CS);
       else { e.st = 3; e.stT = 1.8; e.noPush = false; e.vx = e.vy = 0; G.shake = Math.min(1, G.shake + .5); burst(hx, hy, '#fff', 14); sfx('hit'); }
     }
     if (e.st === 2 && e.stT <= 0) { e.st = 0; e.stT = rnd(3, 4); e.noPush = false; }
