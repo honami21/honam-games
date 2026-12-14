@@ -149,10 +149,10 @@
   #start > .panel { margin:0 auto auto; }
   #start > #title-logo, #start > #title-text { margin-top:auto; }
   #start #title-logo { width:min(720px,92%); max-width:none; max-height:none; margin:auto auto 4px; }
-  #start .pick-title { margin-top:2px; }
+  #start .pick-title { margin:0 0 16px; }
   .wp.on { border-color:var(--wpn); background:#fff1ee; transform:scale(1.03); }
   /* 맵 고르기 */
-  #map-pick { display:flex; gap:10px; justify-content:center; margin:4px 0 2px; }
+  #map-pick { display:flex; gap:10px; justify-content:center; margin:4px 0 16px; }
   .mp { flex:1; min-width:0; max-width:250px; display:flex; align-items:center; justify-content:center; gap:10px; word-break:keep-all; line-height:1.15; border:3px solid var(--edge); background:#fff; border-radius:16px; padding:6px 12px 6px 6px; cursor:pointer; font-family:'Jua',sans-serif; font-size:18px; color:var(--ink); }
   .mp .th { width:64px; height:38px; flex:none; border-radius:10px; background-size:cover; background-position:center; }
   .mp .th.forest { background-image:url(img/map-forest.png), linear-gradient(160deg,#2f6a46,#1d3b2a 60%,#14281e); }
@@ -297,7 +297,7 @@
     #weapon-pick { grid-template-columns:repeat(4,1fr); gap:5px; }
     .wp { font-size:13px; padding:6px 2px 4px; }
     .wp small { display:none; }
-    .mp { font-size:14px; gap:0; padding:8px 4px; } .mp .th { display:none; } .mp small { font-size:10.5px; } #map-pick { gap:6px; }
+    .mp { font-size:14px; gap:0; padding:8px 4px; } .mp .th { display:none; } .mp small { font-size:10.5px; } #map-pick { gap:6px; margin-bottom:12px; } #start .pick-title { margin-bottom:12px; }
     .ic { width:42px; height:42px; font-size:22px; }
     .card { padding:8px 10px; gap:10px; }
     .card .t { font-size:17px; }
@@ -307,7 +307,7 @@
     .ov { padding-top:46px; }
   }
   @media (max-height:520px){
-    .mp .th { display:none; }
+    .mp .th { display:none; } #map-pick { margin-bottom:6px; } #start .pick-title { margin-bottom:6px; }
     #levelup .ggobi, #end .ggobi { display:none; }
     .cards { flex-direction:row; }
     .card { flex-direction:column; text-align:center; }
