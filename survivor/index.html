@@ -250,8 +250,6 @@
   .shop-coins { background:var(--ink); color:#fff; border-radius:16px; padding:3px 14px; font-size:20px; }
   .shop-coins b { font-weight:normal; color:var(--sun); }
   #up-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin-top:10px; }
-  #ch-row { display:grid; grid-template-columns:repeat(2,minmax(0,170px)); justify-content:center; gap:8px; margin-top:10px; padding-bottom:10px; border-bottom:2px dashed rgba(255,255,255,.45); }
-  .up.ch .ic img { object-fit:contain; } .up.ch.use { background:#e6f6e0; } .up.ch.lock .ic img { filter:grayscale(1) brightness(.75); }
   .up .rk { font-size:13px; color:var(--coral-d); margin:2px 0 1px; }
   .up { border:3px solid var(--edge); background:#fff; border-radius:16px; padding:6px 4px 5px; cursor:pointer; font-family:'Jua',sans-serif; color:var(--ink); font-size:15px; word-break:keep-all; }
   .up .ic { margin:0 auto 3px; border-color:#c99a3a; }
@@ -271,7 +269,7 @@
   #code-show { font-family:'Fredoka',sans-serif; font-size:clamp(24px,6vw,34px); letter-spacing:2px; color:var(--ink); background:#fff; border:3px solid var(--ink); border-radius:16px; padding:8px 10px; margin:6px auto 10px; -webkit-user-select:text; user-select:text; }
   #code-input { width:210px; text-transform:uppercase; font-family:'Fredoka','Jua',sans-serif; letter-spacing:1px; }
   @media (max-width:760px), (pointer:coarse){
-    #up-grid { grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); gap:5px; } #ch-row { gap:5px; }
+    #up-grid { grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); gap:5px; }
     .up { font-size:13px; padding:5px 2px 4px; }
     .up .pips i { width:8px; height:8px; }
   }
@@ -514,7 +512,6 @@
       <h2><img class="ico" src="img/icon-shop.png" alt="" onerror="this.remove()">엽전 강화</h2>
       <div class="shop-coins"><img class="chip-ic" src="img/coin.png" alt="엽전"> <b id="shop-coins">0</b></div>
     </div>
-    <div id="ch-row"></div>
     <div id="up-grid"></div>
     <div id="up-info"></div>
     <div class="btns">
@@ -850,7 +847,7 @@ const IMG_NAMES = [
   'fx-wisp','fx-ewisp','fx-ink','fx-straw','fx-foxfire','fx-dark','fx-tornado','fx-magpie','fx-dart','fx-fireball',
   'd-tree','d-pine','d-rock','d-jar','d-tower','d-grass','d-flower','d-mush',
   'm-rat','m-tteok','m-eggman','m-yeot','m-chorong','m-ppeong','m-gwangdae','m-jar','m-jar-hide','m-bull','b-bro1','b-bro2','b-halmeom','b-daewang',
-  'ggaebi-kkoma-friend', ...['kkoma'].flatMap(c => ['idle','run1','run2','hurt'].map(f => 'ggaebi-' + c + '-' + f)), 'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
+  'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
 ];
 </script>
 <script>
@@ -1047,21 +1044,12 @@ const UPS = [
 const UP_MORE = { might: 10, armor: 5, maxhp: 6, regen: 8, cd: 5, area: 4, pspd: 4, dur: 4, speed: 4, magnet: 4, luck: 5, growth: 8, greed: 8, revive: 2, reroll: 4 };
 UPS.forEach(u => { u.m0 = u.max; u.max = UP_MORE[u.id] || u.max; });
 const UP_BY = {}; UPS.forEach(u => UP_BY[u.id] = u);
-// 엽전으로 사는 캐릭터. 산 것은 SHOP.ranks._c_<id> 에 남아요 (이어하기 코드에도 같이 실려요)
-const CHARS = {
-  ggobi: { name:'깨비샘', cost:0, desc:'처음부터 함께하는 기본 캐릭터예요.' },
-  kkoma: { name:'꼬마 깨비', cost:15000, img:'ggaebi-kkoma', ring:'#ffe9a8', desc:'울보: 맞으면 울면서 3초 동안 훨씬 빨리 달려요. 14초마다 작은 친구 둘이 와서 6초 동안 같이 싸워요.' },
-};
-function charOwned(id) { return id === 'ggobi' || !!SHOP.ranks['_c_' + id]; }
-let pickedChar = 'ggobi';
-function charNow() { return CHARS[pickedChar] && charOwned(pickedChar) ? pickedChar : 'ggobi'; }
 const SHOP = { wallet: 0, ranks: {} };
 try {
   SHOP.wallet = Math.max(0, Math.floor(+localStorage.getItem('survivor-coins') || 0));
   const r = JSON.parse(localStorage.getItem('survivor-ups') || '{}');
   for (const u of UPS) SHOP.ranks[u.id] = Math.max(0, Math.min(u.max, Math.floor(+r[u.id] || 0)));
   for (const k in r) if (k[0] === '_' && r[k]) SHOP.ranks[k] = 1;   // 열린 맵, 산 캐릭터
-  const pc = localStorage.getItem('survivor-char'); if (pc && CHARS[pc]) pickedChar = pc;
 } catch (e) {}
 function upRank(id) { return SHOP.ranks[id] || 0; }
 function upCost(u, rank) { return u.base * rank * (rank > u.m0 ? 3 : 1); }                 // rank 단계를 살 때 값
@@ -1107,7 +1095,7 @@ function newGame(startWeapon, map) {
     p: { x: 0, y: 0, r: 15, hp: 100, face: 1, fx: 1, fy: 0, inv: 0, lv: 1, xp: 0, need: 5, moving: false, hurtT: 0 },
     weapons: [], passives: {}, passiveOrder: [],
     enemies: [], projs: [], eb: [], gems: [], picks: [], areas: [], fx: [], texts: [], later: [],
-    kills: 0, coins: 0, bossBonus: 0, evIdx: 0, spawnAcc: 0, rerolls: 2 + upRank('reroll'), revives: upRank('revive'), char: charNow(), skT: 5, pendingLv: 0, chestQ: 0,
+    kills: 0, coins: 0, bossBonus: 0, evIdx: 0, spawnAcc: 0, rerolls: 2 + upRank('reroll'), revives: upRank('revive'), pendingLv: 0, chestQ: 0,
     boss: null, lanternT: 5, shake: 0, hurtFlash: 0, bossesDown: [],
   };
   calcStats();
@@ -1134,8 +1122,6 @@ function calcStats() {
   S.regen = .25 * L('ginseng') + .1 * U('regen');   // 기본 회복은 없고, 인삼이나 강화가 있어야 조금씩 차요
   S.armor = L('lid') + U('armor');
   S.greed = 1 + .1 * U('greed');
-  if (G.char === 'idolm') S.speed += .1;   // 캐릭터 특성
-  if (G.char === 'idolf') S.magnet *= 1.3;
 }
 
 function addWeapon(id) {
@@ -1412,7 +1398,6 @@ function damagePlayer(d) {
   const p = G.p;
   if (G.t < p.inv || G.over || G.god) return;
   d = Math.max(1, d * dmgMul() - S.armor);
-  if (G.char === 'kkoma') { p.cryT = G.t + 3; addText(p.x, p.y - 50, '으앙!', '#9fdcff'); }
   p.hp -= d; p.inv = G.t + .5; p.hurtT = .25; G.hurtFlash = .35; G.shake = Math.min(1, G.shake + .35);
   sfx('hurt');
   if (p.hp <= 0 && G.revives > 0) {   // 강화 상점의 부활
@@ -1771,7 +1756,7 @@ function updateEnemies(dt) {
     if (e.dead || e.prop) continue;
     if (e.flash > 0) e.flash -= dt;
     let dx = p.x - e.x, dy = p.y - e.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-    let sp = e.spd * (G.t < e.charmT ? .12 : G.t < e.slowT ? .55 : 1), vx = dx * sp, vy = dy * sp;
+    let sp = e.spd * (G.t < e.slowT ? .55 : 1), vx = dx * sp, vy = dy * sp;
     e.stT -= dt;
     switch (e.type) {
       case 'bat': { const w = Math.sin(G.t * 5 + e.ph) * .9; vx = (dx - dy * w) * sp; vy = (dy + dx * w) * sp; break; }
@@ -2278,37 +2263,9 @@ function updateLanterns(dt) {
 }
 
 /* ---------- 한 프레임 ---------- */
-// 아이돌 캐릭터의 무대 기술
-function charSkill(dt) {
-  const p = G.p, c = G.char;
-  if (c === 'kkoma') {   // 꼬마 깨비: 울면 눈물이 튀고, 가끔 친구 둘이 와서 같이 싸워요
-    if (p.cryT > G.t && G.fx.length < 150 && Math.random() < dt * 22) G.fx.push({ k: 'dot', x: p.x + rnd(-8, 8), y: p.y - 22, vx: rnd(-90, 90), vy: rnd(-120, -40), c: '#9fdcff', t: 0, life: rnd(.3, .5), r: rnd(2, 3.5) });
-    G.skT -= dt;
-    if (G.skT <= 0) { G.skT = 14; G.palT = G.t + 6; G.palHit = 0; addText(p.x, p.y - 50, '친구들아!', '#ffe9a8'); sfx('level'); }
-    if (G.palT > G.t && G.t >= G.palHit) {
-      G.palHit = G.t + .3; const dmg = 10 + p.lv * 1.2;
-      for (let i = 0; i < 2; i++) { const a = G.t * 2.6 + i * Math.PI, x = p.x + Math.cos(a) * 78 * S.area, y = p.y + Math.sin(a) * 60 * S.area; query(x, y, 30, (e, dx, dy) => hitEnemy(e, dmg, dx, dy, 90, 'pal')); }
-    }
-    return;
-  }
-  if (c !== 'idolm' && c !== 'idolf') return;
-  if (p.moving && G.fx.length < 150 && Math.random() < dt * 9) G.fx.push({ k: 'dot', x: p.x + rnd(-12, 12), y: p.y + rnd(0, 22), vx: rnd(-20, 20), vy: rnd(-50, -10), c: c === 'idolm' ? '#8fe6ff' : '#ffb0dc', t: 0, life: rnd(.4, .7), r: rnd(1.5, 3) });
-  G.skT -= dt; if (G.skT > 0) return;
-  if (c === 'idolm') {   // 칼군무: 충격파 고리 두 번
-    G.skT = 9; const R = 210 * S.area, dmg = 26 + p.lv * 1.5;
-    for (let i = 0; i < 2; i++) G.later.push({ t: G.t + i * .28, f: () => { G.areas.push({ k: 'ring', x: G.p.x, y: G.p.y, r: 0, R, sp: R / .4, hit: new Set(), dmg, t: 0, life: .5 }); G.fx.push({ k: 'stage', x: G.p.x, y: G.p.y, R, c: '74,208,255', t: 0, life: .5 }); sfx('drum'); } });
-    addText(p.x, p.y - 50, '칼군무!', '#8fe6ff');
-  } else {               // 고음: 둘레 요괴가 넋을 잃어요
-    G.skT = 11; const R = 330 * S.area;
-    query(p.x, p.y, R, e => { if (e.boss || e.prop) { return; } e.charmT = G.t + 2.6; if (G.texts.length < 40) addText(e.x, e.y - e.r - 6, '♪', '#ffb0dc'); });
-    G.fx.push({ k: 'stage', x: p.x, y: p.y, R, c: '255,122,200', t: 0, life: .7 }); sfx('level');
-    addText(p.x, p.y - 50, '고음!', '#ffb0dc');
-  }
-}
 function update(dt) {
   const p = G.p;
   G.t += dt;
-  charSkill(dt);
   // 사건
   const MD = MAP(), EVS = MD.events, WVS = MD.waves;
   while (G.evIdx < EVS.length && G.t >= EVS[G.evIdx].at) runEvent(EVS[G.evIdx++]);
@@ -2325,7 +2282,7 @@ function update(dt) {
   const [ix, iy] = inputDir();
   p.moving = !!(ix || iy);
   if (p.moving) { p.fx = ix; p.fy = iy; if (Math.abs(ix) > .1) p.face = ix < 0 ? -1 : 1; }
-  const sp = 165 * S.speed * (p.slowT > G.t ? (p.slowK || .6) : 1) * (p.cryT > G.t ? 1.6 : 1);
+  const sp = 165 * S.speed * (p.slowT > G.t ? (p.slowK || .6) : 1);
   if (!(p.slowT > G.t)) p.slowK = .6;
   p.x += ix * sp * dt; p.y += iy * sp * dt;
   pushOut(p, 14, 10);
@@ -2612,16 +2569,7 @@ function drawDragon(e) {
   if (e.st === 1) { ctx.globalCompositeOperation = 'lighter'; const gl = glowSprite('_gd', 'rgba(255,170,60,.9)', 'rgba(255,80,20,0)'), R = 40 + (1.35 - e.stT) * 40; ctx.drawImage(gl, e.x + (e.face || 1) * e.r - R, e.y - R, R * 2, R * 2); ctx.globalCompositeOperation = 'source-over'; }
   if (e.flash > 0) { ctx.globalAlpha = .45; circle(e.x, e.y, e.r, '#fff'); ctx.globalAlpha = 1; }
 }
-function drawPals() {   // 꼬마 깨비의 친구 둘
-  if (!(G.palT > G.t)) return; const p = G.p, left = G.palT - G.t, al = Math.min(1, left * 3, (6 - left) * 4 + .2);
-  for (let i = 0; i < 2; i++) {
-    const a = G.t * 2.6 + i * Math.PI, x = p.x + Math.cos(a) * 78 * S.area, y = p.y + Math.sin(a) * 60 * S.area, hop = Math.abs(Math.sin(G.t * 10 + i)) * 5;
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 11, 4, 0, 0, TAU); ctx.fill();
-    if (!spr('ggaebi-kkoma-friend', x, y - 4 - hop, 34, -Math.sin(a) < 0, al)) { ctx.globalAlpha = al; circle(x, y - 2 - hop, 13, i ? '#ffd9e6' : '#d9f0ff'); circle(x - 4, y - 4 - hop, 1.8, '#33261c'); circle(x + 4, y - 4 - hop, 1.8, '#33261c'); ctx.globalAlpha = 1; }
-  }
-}
 function drawPlayer() {
-  drawPals();
   const p = G.p;
   if (G.t < p.inv && !(p.shieldT > G.t) && Math.floor(G.t * 20) % 2) return;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 16, 6, 0, 0, TAU); ctx.fill();
@@ -2635,13 +2583,6 @@ function drawPlayer() {
     else pick = [['ggobi-run', 74], ['ggobi-run3', 74], ['ggobi-run2', 74], ['ggobi-run4', 74]][Math.floor(G.t / .09) % 4];
   } else pick = vert ? ['ggobi-idle-' + vert, 74] : ['ggobi-idle', 74];
   if (pick && !IMG[pick[0]] && p.moving && IMG['ggobi-run2'] && Math.floor(G.t / .13) % 2) pick = ['ggobi-run2', 72];
-  const CH = CHARS[G.char] || CHARS.ggobi;
-  if (CH.img) {   // 산 캐릭터: 옆모습 그림 4장 (그림이 아직 없으면 깨비샘 그림에 색 고리)
-    const ck = CH.img + (p.hurtT > 0 ? '-hurt' : p.moving ? '-run' + (Math.floor(G.t / .13) % 2 + 1) : '-idle');
-    if (IMG[ck]) pick = [ck, 74]; else if (IMG[CH.img + '-idle']) pick = [CH.img + '-idle', 74];
-    else { ctx.strokeStyle = CH.ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 22, 9, 0, 0, TAU); ctx.stroke(); }
-    ctx.globalAlpha = .28 + .12 * Math.sin(G.t * 6); ctx.fillStyle = CH.ring; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 30, 11, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;   // 발밑 무대 조명
-  }
   if (pick && IMG[pick[0]]) { im = pick[0]; ph = pick[1]; }
   ctx.save(); ctx.translate(p.x, p.y + 22 - bob);
   const sq = p.moving ? 1 + Math.sin(G.t * 24) * .03 : 1;
@@ -3003,7 +2944,6 @@ function render() {
       ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#fff6a8'; ctx.lineWidth = 5; ctx.beginPath(); let x = f.x + 40, y = f.y - 320; ctx.moveTo(x, y);
       for (let i = 1; i <= 7; i++) { x = f.x + (hash(i, f.seed * 1000 | 0) - .5) * 50 * (1 - i / 7); y = f.y - 320 + i * 320 / 7; ctx.lineTo(x, y); }
       ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); circle(f.x, f.y, 26 * (1 - q), 'rgba(255,246,168,.6)'); ctx.globalAlpha = 1;
-    } else if (f.k === 'stage') { ctx.strokeStyle = `rgba(${f.c},${.8 * (1 - q)})`; ctx.lineWidth = 8 * (1 - q) + 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.2 + .8 * q), 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(${f.c},${.14 * (1 - q)})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.2 + .8 * q), 0, TAU); ctx.fill();
     } else if (f.k === 'aim') { ctx.strokeStyle = `rgba(255,255,255,${.6 * (1 - q)})`; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     else if (f.k === 'poof') { spr('fx-poof', f.x, f.y - q * 10, f.R * (1.8 + q * 1.2), false, (1 - q) * .9); }
     else if (f.k === 'slam') { spr('fx-crack', f.x, f.y, f.R * 1.25, false, 1 - q * q); ctx.globalAlpha = 1 - q; if (!IMG['fx-crack']) circle(f.x, f.y, f.R * (.6 + q * .5), f.evo ? 'rgba(255,240,170,.55)' : 'rgba(240,230,210,.45)'); ctx.strokeStyle = f.evo ? '#ffe08a' : '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.6 + q * .5), 0, TAU); ctx.stroke();
@@ -3355,30 +3295,17 @@ function endGame(cleared, gaveUp) {
 $('again-btn').addEventListener('click', () => { hide('end'); G = null; modal = null; showStart(); });
 
 /* ---------- 엽전 강화 상점 화면 ---------- */
-let upSel = UPS[0].id, chSel = null, shopBack = 'start';
+let upSel = UPS[0].id, shopBack = 'start';
 function upIcon(u) { const k = IMG['up-' + u.id] ? 'up-' + u.id : u.fb; return `<div class="ic">${IMG[k] ? `<img src="img/${k}.png" alt="">` : ''}</div>`; }
 function shopMsg(t, err) { const m = $('shop-msg'); m.textContent = t || ''; m.classList.toggle('error', !!err); }
 function renderShop() {
   $('shop-coins').textContent = SHOP.wallet.toLocaleString();
   $('up-grid').innerHTML = UPS.map(u => {
     const r = upRank(u.id), full = r >= u.max, c = upCost(u, r + 1);
-    return `<button type="button" class="up ${!chSel && u.id === upSel ? 'sel' : ''} ${full ? 'max' : ''}" data-id="${u.id}">${upIcon(u)}${u.name}
+    return `<button type="button" class="up ${u.id === upSel ? 'sel' : ''} ${full ? 'max' : ''}" data-id="${u.id}">${upIcon(u)}${u.name}
       ${u.max > 6 ? `<div class="rk">${r} / ${u.max}</div>` : `<div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</div>`}
       <div class="cost ${!full && c > SHOP.wallet ? 'no' : ''}">${full ? '최고 단계' : c.toLocaleString() + ' 엽전'}</div></button>`;
   }).join('');
-  $('ch-row').innerHTML = Object.keys(CHARS).map(id => {
-    const c = CHARS[id], own = charOwned(id), use = charNow() === id, k = c.img && IMG[c.img + '-idle'] ? c.img + '-idle' : 'ggobi-idle';
-    return `<button type="button" class="up ch ${id === chSel ? 'sel' : ''} ${use ? 'use' : ''} ${own ? '' : 'lock'}" data-ch="${id}"><div class="ic">${IMG[k] ? `<img src="img/${k}.png${k.startsWith('ggobi-') ? '?v=2' : ''}" alt="">` : ''}</div>${c.name}
-      <div class="cost ${!own && c.cost > SHOP.wallet ? 'no' : ''}">${use ? '사용 중' : own ? '보유' : c.cost.toLocaleString() + ' 엽전'}</div></button>`;
-  }).join('');
-  if (chSel) {
-    const c = CHARS[chSel], own = charOwned(chSel), use = charNow() === chSel, bb = $('up-buy');
-    $('up-info').innerHTML = `<b>${c.name}</b><br>${c.desc}`;
-    bb.textContent = use ? '사용 중' : own ? '이 캐릭터로 하기' : `사기 (${c.cost.toLocaleString()} 엽전)`;
-    bb.disabled = use || (!own && c.cost > SHOP.wallet);
-    $('up-refund').disabled = upSpent() === 0;
-    return;
-  }
   const u = UP_BY[upSel], r = upRank(u.id), full = r >= u.max, c = upCost(u, r + 1);
   $('up-info').innerHTML = `<b>${u.name}</b> · ${r} / ${u.max}단계${r ? ` · 지금 <span class="now">${u.now(r)}</span>` : ''}<br>${u.each}`;
   const bb = $('up-buy');
@@ -3397,20 +3324,10 @@ $('shop-btn').addEventListener('click', () => openShop('start'));
 $('shop-close').addEventListener('click', closeShop);
 $('up-grid').addEventListener('click', e => {
   const b = e.target.closest('.up'); if (!b) return;
-  upSel = b.dataset.id; chSel = null; shopMsg(''); renderShop();
+  upSel = b.dataset.id; shopMsg(''); renderShop();
   const nb = $('up-grid').querySelector(`.up[data-id="${upSel}"]`); if (nb) { if (b.classList.contains('padf')) nb.classList.add('padf'); nb.focus({ preventScroll: true }); }
 });
-$('ch-row').addEventListener('click', e => { const b = e.target.closest('.ch'); if (!b) return; chSel = b.dataset.ch; shopMsg(''); renderShop(); });
 $('up-buy').addEventListener('click', () => {
-  if (chSel) {
-    const c = CHARS[chSel];
-    if (!charOwned(chSel)) {
-      if (c.cost > SHOP.wallet) { shopMsg('엽전이 모자라요.', true); return; }
-      SHOP.wallet -= c.cost; SHOP.ranks['_c_' + chSel] = 1; shopSave(); sfx('level');
-    } else sfx('pick');
-    pickedChar = chSel; try { localStorage.setItem('survivor-char', pickedChar); } catch (er) {}
-    shopMsg(`이제 ${c.name}${/[이기]$/.test(c.name) ? '로' : '으로'} 해요.`); renderShop(); return;
-  }
   const u = UP_BY[upSel], r = upRank(u.id), c = upCost(u, r + 1);
   if (r >= u.max) return;
   if (c > SHOP.wallet) { shopMsg('엽전이 모자라요.', true); return; }
