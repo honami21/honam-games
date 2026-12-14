@@ -3406,7 +3406,7 @@ const MAP_LOCK = { bridge: ['_bridge', '도깨비숲을 깨면 열려요'], mark
 // 그림이 아직 임시인 맵은 정식 주소에서 숨겨요 (미리보기 주소에서만 보임)
 const MAP_HIDE = {};
 // 이 이어하기 코드를 넣은 기기는 모든 맵이 열려요 (코드 자체가 아니라 devHash 값만 적어요)
-const MAP_MASTER = [];
+const MAP_MASTER = [2653578518];
 function mapMaster() { try { const c = (localStorage.getItem('survivor-save-code') || '').trim(); return !!c && MAP_MASTER.includes(devHash(c)); } catch (e) { return false; } }
 function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok || mapMaster()); }
 function buildMapPick() {
