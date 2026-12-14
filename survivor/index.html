@@ -3254,7 +3254,7 @@ function endGame(cleared, gaveUp) {
   const sec = Math.floor(G.t);
   const score = Math.round((G.kills * 10 + sec * 5 + G.bossBonus) * (MAP().score || 1));
   if (cleared && G.map === 'forest' && !G.dev && !SHOP.ranks._bridge) { SHOP.ranks._bridge = 1; shopSave(); G.unlocked = '달빛 강 다리'; }
-  if (cleared && G.map === 'bridge' && !G.dev && !SHOP.ranks._market) { SHOP.ranks._market = 1; shopSave(); G.unlocked = '도깨비 장터'; }
+  if (cleared && G.map === 'bridge' && !G.dev && !SHOP.ranks._market) { SHOP.ranks._market = 1; shopSave(); if (!MAP_HIDE.market) G.unlocked = '도깨비 장터'; }
   lastResult = G.dev ? null : { score, kills: G.kills, time: sec, level: G.p.lv, cleared, boss: G.bossBonus, map: G.map };
   $('end-title').textContent = cleared ? MAP().win[0] : gaveUp ? '여기까지 했어요' : '쓰러졌어요...';
   $('end-sub').textContent = G.unlocked ? '새 맵 "' + G.unlocked + '"가 열렸어요!' : cleared ? MAP().win[1] : sec >= 600 ? '정말 오래 버텼어요! 조합 무기를 노려 봐요.' : '무기를 8레벨까지 키우고 짝꿍 강화를 모아 조합해 봐요!';
@@ -3403,10 +3403,12 @@ try { const s = localStorage.getItem('survivor-weapon'); if (s && WEAPONS[s]) pi
 let pickedMap = 'forest';
 try { const m = localStorage.getItem('survivor-map'); if (m && MAPS[m]) pickedMap = m; } catch (e) {}
 const MAP_LOCK = { bridge: ['_bridge', '도깨비숲을 깨면 열려요'], market: ['_market', '다리를 깨면 열려요'] };
-function mapOpen(id) { return !MAP_LOCK[id] || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok; }
+// 그림이 아직 임시인 맵은 정식 주소에서 숨겨요 (미리보기 주소에서만 보임)
+const MAP_HIDE = location.hostname === 'honam-games.pages.dev' ? { market: 1 } : {};
+function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok); }
 function buildMapPick() {
   if (!mapOpen(pickedMap)) pickedMap = 'forest';
-  $('map-pick').innerHTML = Object.keys(MAPS).map(id => `<button type="button" class="mp ${id === pickedMap ? 'on' : ''} ${mapOpen(id) ? '' : 'lock'}" data-map="${id}"><span class="th ${id}"></span><span>${MAPS[id].name}${mapOpen(id) ? '' : '<small>' + MAP_LOCK[id][1] + '</small>'}</span></button>`).join('');
+  $('map-pick').innerHTML = Object.keys(MAPS).filter(id => !MAP_HIDE[id]).map(id => `<button type="button" class="mp ${id === pickedMap ? 'on' : ''} ${mapOpen(id) ? '' : 'lock'}" data-map="${id}"><span class="th ${id}"></span><span>${MAPS[id].name}${mapOpen(id) ? '' : '<small>' + MAP_LOCK[id][1] + '</small>'}</span></button>`).join('');
   $('start-btn').textContent = MAPS[pickedMap].go;
 }
 $('map-pick').addEventListener('click', e => {
