@@ -250,7 +250,7 @@
   .shop-coins { background:var(--ink); color:#fff; border-radius:16px; padding:3px 14px; font-size:20px; }
   .shop-coins b { font-weight:normal; color:var(--sun); }
   #up-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin-top:10px; }
-  #ch-row { display:grid; grid-template-columns:repeat(4,minmax(0,170px)); justify-content:center; gap:8px; margin-top:10px; padding-bottom:10px; border-bottom:2px dashed rgba(255,255,255,.45); }
+  #ch-row { display:grid; grid-template-columns:repeat(2,minmax(0,170px)); justify-content:center; gap:8px; margin-top:10px; padding-bottom:10px; border-bottom:2px dashed rgba(255,255,255,.45); }
   .up.ch .ic img { object-fit:contain; } .up.ch.use { background:#e6f6e0; } .up.ch.lock .ic img { filter:grayscale(1) brightness(.75); }
   .up .rk { font-size:13px; color:var(--coral-d); margin:2px 0 1px; }
   .up { border:3px solid var(--edge); background:#fff; border-radius:16px; padding:6px 4px 5px; cursor:pointer; font-family:'Jua',sans-serif; color:var(--ink); font-size:15px; word-break:keep-all; }
@@ -850,7 +850,7 @@ const IMG_NAMES = [
   'fx-wisp','fx-ewisp','fx-ink','fx-straw','fx-foxfire','fx-dark','fx-tornado','fx-magpie','fx-dart','fx-fireball',
   'd-tree','d-pine','d-rock','d-jar','d-tower','d-grass','d-flower','d-mush',
   'm-rat','m-tteok','m-eggman','m-yeot','m-chorong','m-ppeong','m-gwangdae','m-jar','m-jar-hide','m-bull','b-bro1','b-bro2','b-halmeom','b-daewang',
-  'ggaebi-kkoma-friend', ...['idolm','idolf','kkoma'].flatMap(c => ['idle','run1','run2','hurt'].map(f => 'ggaebi-' + c + '-' + f)), 'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
+  'ggaebi-kkoma-friend', ...['kkoma'].flatMap(c => ['idle','run1','run2','hurt'].map(f => 'ggaebi-' + c + '-' + f)), 'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
 ];
 </script>
 <script>
@@ -1050,9 +1050,7 @@ const UP_BY = {}; UPS.forEach(u => UP_BY[u.id] = u);
 // 엽전으로 사는 캐릭터. 산 것은 SHOP.ranks._c_<id> 에 남아요 (이어하기 코드에도 같이 실려요)
 const CHARS = {
   ggobi: { name:'깨비샘', cost:0, desc:'처음부터 함께하는 기본 캐릭터예요.' },
-  idolm: { name:'아이돌 깨온', cost:20000, img:'ggaebi-idolm', ring:'#4ad0ff', desc:'칼군무: 9초마다 춤으로 둘레의 요괴를 날려 보내요. 이동 속도 +10%' },
   kkoma: { name:'꼬마 깨비', cost:15000, img:'ggaebi-kkoma', ring:'#ffe9a8', desc:'울보: 맞으면 울면서 3초 동안 훨씬 빨리 달려요. 14초마다 작은 친구 둘이 와서 6초 동안 같이 싸워요.' },
-  idolf: { name:'아이돌 깨별', cost:20000, img:'ggaebi-idolf', ring:'#ff7ac8', desc:'고음: 11초마다 노래로 둘레의 요괴가 넋을 잃고 느려져요. 줍는 범위 +30%' },
 };
 function charOwned(id) { return id === 'ggobi' || !!SHOP.ranks['_c_' + id]; }
 let pickedChar = 'ggobi';
