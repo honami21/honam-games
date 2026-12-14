@@ -2618,7 +2618,8 @@ function drawPlayer() {
   if (pick && !IMG[pick[0]] && p.moving && IMG['ggobi-run2'] && Math.floor(G.t / .13) % 2) pick = ['ggobi-run2', 72];
   const CH = CHARS[G.char] || CHARS.ggobi;
   if (CH.img) {   // 산 캐릭터: 옆모습 그림 4장 (그림이 아직 없으면 깨비샘 그림에 색 고리)
-    const ck = CH.img + (p.hurtT > 0 ? '-hurt' : p.moving ? '-run' + (Math.floor(G.t / .13) % 2 + 1) : '-idle');
+    // 달리기 그림 두 장은 다리 모양이 같아서 번갈아 쓰면 떨려 보여요 → 한 장으로 통통 뛰듯 흔들어요
+    const ck = CH.img + (p.hurtT > 0 ? '-hurt' : p.moving ? '-run1' : '-idle');
     if (IMG[ck]) pick = [ck, 74]; else if (IMG[CH.img + '-idle']) pick = [CH.img + '-idle', 74];
     else { ctx.strokeStyle = CH.ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 22, 9, 0, 0, TAU); ctx.stroke(); }
     ctx.globalAlpha = .28 + .12 * Math.sin(G.t * 6); ctx.fillStyle = CH.ring; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 30, 11, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;   // 발밑 무대 조명
@@ -2627,6 +2628,7 @@ function drawPlayer() {
   ctx.save(); ctx.translate(p.x, p.y + 22 - bob);
   const sq = p.moving ? 1 + Math.sin(G.t * 24) * .03 : 1;
   ctx.scale(sq, 2 - sq);
+  if (CH.img && p.moving && !(p.hurtT > 0)) ctx.rotate(Math.sin(G.t * 13) * .09 * (p.face < 0 ? -1 : 1));
   if (!spr(im, 0, -ph / 2, ph, p.face < 0 && !(vert && im.indexOf('-' + vert) > 0))) { circle(0, -24, 16, '#f0a868'); eyes(0, -26, 5, p.fx, p.fy); }
   ctx.restore();
   if (p.hurtT > 0) { ctx.globalAlpha = p.hurtT * 2; circle(p.x, p.y, 26, 'rgba(255,60,60,.5)'); ctx.globalAlpha = 1; }
