@@ -1052,7 +1052,8 @@ const CHARS = {
   ggobi: { name:'깨비샘', cost:0, desc:'처음부터 함께하는 기본 캐릭터예요.' },
   idolf: { name:'아이돌 깨별', cost:20000, img:'ggaebi-idolf', ring:'#c9a2ff', desc:'고음: 11초마다 노래로 둘레의 요괴가 넋을 잃고 느려져요. 줍는 범위 +30%' },
 };
-function charOwned(id) { return id === 'ggobi' || !!SHOP.ranks['_c_' + id]; }
+const IS_PREVIEW = location.hostname !== 'honam-games.pages.dev';   // 미리보기 주소에서는 캐릭터를 바로 써 볼 수 있어요
+function charOwned(id) { return id === 'ggobi' || IS_PREVIEW || !!SHOP.ranks['_c_' + id]; }
 let pickedChar = 'ggobi';
 function charNow() { return CHARS[pickedChar] && charOwned(pickedChar) ? pickedChar : 'ggobi'; }
 const SHOP = { wallet: 0, ranks: {} };
