@@ -3404,8 +3404,11 @@ let pickedMap = 'forest';
 try { const m = localStorage.getItem('survivor-map'); if (m && MAPS[m]) pickedMap = m; } catch (e) {}
 const MAP_LOCK = { bridge: ['_bridge', '도깨비숲을 깨면 열려요'], market: ['_market', '다리를 깨면 열려요'] };
 // 그림이 아직 임시인 맵은 정식 주소에서 숨겨요 (미리보기 주소에서만 보임)
-const MAP_HIDE = location.hostname === 'honam-games.pages.dev' ? { market: 1 } : {};
-function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok); }
+const MAP_HIDE = {};
+// 이 이어하기 코드를 넣은 기기는 모든 맵이 열려요 (코드 자체가 아니라 devHash 값만 적어요)
+const MAP_MASTER = [];
+function mapMaster() { try { const c = (localStorage.getItem('survivor-save-code') || '').trim(); return !!c && MAP_MASTER.includes(devHash(c)); } catch (e) { return false; } }
+function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok || mapMaster()); }
 function buildMapPick() {
   if (!mapOpen(pickedMap)) pickedMap = 'forest';
   $('map-pick').innerHTML = Object.keys(MAPS).filter(id => !MAP_HIDE[id]).map(id => `<button type="button" class="mp ${id === pickedMap ? 'on' : ''} ${mapOpen(id) ? '' : 'lock'}" data-map="${id}"><span class="th ${id}"></span><span>${MAPS[id].name}${mapOpen(id) ? '' : '<small>' + MAP_LOCK[id][1] + '</small>'}</span></button>`).join('');
