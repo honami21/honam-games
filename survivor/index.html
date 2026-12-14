@@ -2043,7 +2043,7 @@ function stallKind(i, j) {
 function marketSolid(x, y) {
   if (!isMarket() || G.noStalls) return false;
   const CS = MK.CS, i = Math.floor(x / CS), j = Math.floor(y / CS);
-  return !!stallKind(i, j) && Math.abs(x - (i + .5) * CS) < MK.BW && Math.abs(y - (j + .5) * CS) < MK.BH;
+  const k = stallKind(i, j); return !!k && Math.abs(x - (i + .5) * CS) < (k === 2 ? CRATE_HW : MK.BW) && Math.abs(y - (j + .5) * CS) < (k === 2 ? CRATE_HH : MK.BH);
 }
 // 좌판 속에 떨어진 자리를 가까운 골목 위로 옮겨요
 function alleySnap(x, y) {
@@ -2057,7 +2057,7 @@ function rectPush(o, oy, x, y, hw, hh) {
 }
 function marketPush(o, oy, rad) {
   const CS = MK.CS;
-  if (!G.noStalls) { const i = Math.floor(o.x / CS), j = Math.floor((o.y + oy) / CS); if (stallKind(i, j)) rectPush(o, oy, (i + .5) * CS, (j + .5) * CS, MK.BW + rad, MK.BH + rad); }
+  if (!G.noStalls) { const i = Math.floor(o.x / CS), j = Math.floor((o.y + oy) / CS); const k = stallKind(i, j); if (k) rectPush(o, oy, (i + .5) * CS, (j + .5) * CS, (k === 2 ? CRATE_HW : MK.BW) + rad, (k === 2 ? CRATE_HH : MK.BH) + rad); }
   for (const w of G.walls) if (w.t >= w.warn) rectPush(o, oy, w.x, w.y, w.hw + rad, w.hh + rad);
 }
 // 골목 안에서 좌판에 막혀 제자리걸음하지 않게, 골목 방향으로 돌려 줘요
@@ -2075,10 +2075,16 @@ function marketSteer(e, ux, uy) {
   if (!stallKind(Math.floor(e.x / CS), uy > 0 ? gy / CS : gy / CS - 1)) return [ux, uy];
   return [Math.abs(ux) > .1 ? Math.sign(ux) : e.pick, clamp((gy - e.y) * .02, -.3, .3)];
 }
+const CRATE_BREAK = true;
+const CRATE_HW = 64, CRATE_HH = 48;   // 궤짝 더미는 가판대보다 작아요
 function breakStall(key, x, y) {
   G.broken.add(key);
   const pr = G.stallProps.get(key); if (pr) { pr.dead = true; G.stallProps.delete(key); }
-  burst(x, y, '#c9a06a', 18); burst(x, y, '#8a5a34', 10); sfx('kill');
+  // 널빤지가 튀어 오르고 먼지가 피어올라요
+  const cols = ['#b8823f', '#9a6a30', '#d2a05a', '#7a5226', '#e0c48a'];
+  for (let i = 0; i < 16; i++) { const a = Math.random() * TAU, v = rnd(60, 230); G.fx.push({ k: 'plank', x: x + rnd(-40, 40), y: y + rnd(-20, 30), vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, z: rnd(10, 50), vz: rnd(220, 460), rot: Math.random() * TAU, vr: rnd(-12, 12), w: rnd(14, 30), h: rnd(5, 9), c: cols[i % cols.length], t: 0, life: rnd(.9, 1.4) }); }
+  for (let i = 0; i < 4; i++) G.fx.push({ k: 'poof', x: x + rnd(-50, 50), y: y + rnd(-25, 35), R: rnd(26, 40), t: -i * .05, life: .5 });
+  burst(x, y, '#e8d9b8', 10); G.shake = Math.min(1, G.shake + .22); sfx('boom');
 }
 function updateMarket(dt) {
   const p = G.p, CS = MK.CS;
@@ -2091,11 +2097,11 @@ function updateMarket(dt) {
   // 부술 수 있는 짐 더미는 무기에 맞도록 가까운 것만 만들어 둬요
   G.stallT -= dt; if (G.stallT > 0) return; G.stallT = .4;
   for (const [k, e] of G.stallProps) if (e.dead || G.noStalls || Math.hypot(e.x - p.x, e.y - p.y) > 1500) { e.dead = true; G.stallProps.delete(k); }
-  if (G.noStalls) return;
+  if (G.noStalls || !CRATE_BREAK) return;
   const i0 = Math.floor((p.x - VW / 2 - 200) / CS), i1 = Math.floor((p.x + VW / 2 + 200) / CS), j0 = Math.floor((p.y - VH / 2 - 200) / CS), j1 = Math.floor((p.y + VH / 2 + 200) / CS);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const k = stallKey(i, j); if (stallKind(i, j) !== 2 || G.stallProps.has(k)) continue;
-    G.stallProps.set(k, makeEnemy('stall', (i + .5) * CS, (j + .5) * CS, { cell: k, hits: 5 }));
+    G.stallProps.set(k, makeEnemy('stall', (i + .5) * CS, (j + .5) * CS, { cell: k, hits: 4, r: 52 }));
   }
 }
 // 황소 짐꾼(정예): 같은 골목에 서면 일직선으로 들이받아요. 짐 더미는 부수고, 단단한 좌판에 박으면 어질어질해요.
@@ -2113,7 +2119,7 @@ function updateBull(e, dx, dy, d, dt) {
     const hx = e.x + e.cdx * (e.r + 8), hy = e.y + e.cdy * (e.r + 8);
     if (marketSolid(hx, hy)) {
       const CS = MK.CS, i = Math.floor(hx / CS), j = Math.floor(hy / CS);
-      if (stallKind(i, j) === 2) breakStall(stallKey(i, j), (i + .5) * CS, (j + .5) * CS);
+      if (CRATE_BREAK && stallKind(i, j) === 2) breakStall(stallKey(i, j), (i + .5) * CS, (j + .5) * CS);
       else { e.st = 3; e.stT = 1.8; e.noPush = false; e.vx = e.vy = 0; G.shake = Math.min(1, G.shake + .5); burst(hx, hy, '#fff', 14); sfx('hit'); }
     }
     if (e.st === 2 && e.stT <= 0) { e.st = 0; e.stT = rnd(3, 4); e.noPush = false; }
@@ -2290,7 +2296,7 @@ function update(dt) {
   if (G.haz.length) updateHaz(dt);
   updatePickups(dt);
   // 효과
-  for (const f of G.fx) { f.t += dt; if (f.k === 'dot') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .92; f.vy *= .92; } }
+  for (const f of G.fx) { f.t += dt; if (f.k === 'dot') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .92; f.vy *= .92; } else if (f.k === 'plank') { f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vz -= 1100 * dt; f.rot += f.vr * dt; if (f.z < 0) { f.z = 0; f.vz *= -.35; f.vx *= .45; f.vy *= .45; f.vr *= .4; } } }
   G.fx = G.fx.filter(f => f.t < f.life);
   for (const t of G.texts) t.t += dt;
   G.texts = G.texts.filter(t => t.t < .7);
@@ -2699,8 +2705,9 @@ function drawMarketGround(camX, camY) {
 }
 const AWNING = [['#c0392b', '#f3e6c8'], ['#2b4a8c', '#f3e6c8'], ['#2f7a4a', '#f3e6c8'], ['#b8862a', '#f7edd0'], ['#7a3a8c', '#f3e6c8']];
 function drawStall(i, j, kind, alpha) {
-  const CS = MK.CS, x = (i + .5) * CS, y = (j + .5) * CS, bw = MK.BW, bh = MK.BH, hv = hash(i * 11 + 2, j * 13 + 5);
+  const CS = MK.CS, y = (j + .5) * CS, bw = kind === 2 ? CRATE_HW : MK.BW, bh = kind === 2 ? CRATE_HH : MK.BH, hv = hash(i * 11 + 2, j * 13 + 5);
   const pr = kind === 2 ? G.stallProps.get(stallKey(i, j)) : null, fl = pr && pr.flash > 0;
+  const x = (i + .5) * CS + (fl ? Math.sin(G.t * 70) * 4 : 0);   // 맞으면 덜컹 흔들려요
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x - bw - 4, y + bh - 10, bw * 2 + 8, 22);
   if (alpha < 1) ctx.globalAlpha = alpha;
   const name = kind === 2 ? 'stall-crate' : 'stall-' + (1 + Math.floor(hv * 3)), im = IMG[name];
@@ -2717,17 +2724,22 @@ function drawStall(i, j, kind, alpha) {
     for (let k = 0; k < 8; k++) { ctx.fillStyle = col[k % 2]; ctx.fillRect(x - bw - 6 + k * (bw * 2 + 12) / 8, y - bh - 4, (bw * 2 + 12) / 8 + .5, 62); }   // 줄무늬 천막
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x - bw - 6, y - bh + 50, bw * 2 + 12, 8);
   }
-  if (fl) { ctx.globalAlpha = .45; ctx.fillStyle = '#fff'; ctx.fillRect(x - bw, y - bh, bw * 2, bh * 2); }
   ctx.globalAlpha = 1;
   if (kind === 1 && hv > .5) { ctx.globalCompositeOperation = 'lighter'; const gl = glowSprite('_gl', 'rgba(255,170,80,.55)', 'rgba(255,120,40,0)'), R = 70 + Math.sin(G.t * 3 + i) * 5; ctx.drawImage(gl, x - bw - R + 10, y - bh - R + 20, R * 2, R * 2); ctx.globalCompositeOperation = 'source-over'; }
 }
 // front=false: 깨비샘보다 위쪽(뒤)에 있는 좌판, true: 아래쪽(앞)에 있는 좌판
+function drawRubble(i, j) {   // 부서진 자리에 남는 널빤지 조각
+  const CS = MK.CS, x = (i + .5) * CS, y = (j + .5) * CS;
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x, y + 8, 62, 30, 0, 0, TAU); ctx.fill();
+  for (let n = 0; n < 9; n++) { const px = x + (hash(i * 3 + n, j * 5 + 1) - .5) * 110, py = y + (hash(i * 7 + 2, j * 3 + n) - .5) * 60 + 6, w = 16 + hash(n, i + j) * 16; ctx.save(); ctx.translate(px, py); ctx.rotate(hash(n * 5 + i, j) * 3.14); ctx.fillStyle = ['#9a6a30', '#7a5226', '#b8823f'][n % 3]; ctx.fillRect(-w / 2, -3.5, w, 7); ctx.strokeStyle = '#4a2f14'; ctx.lineWidth = 1.5; ctx.strokeRect(-w / 2, -3.5, w, 7); ctx.restore(); }
+}
 function drawStalls(camX, camY, front) {
   if (G.noStalls) return;
   const CS = MK.CS, py = G.p.y + 14;
   const i0 = Math.floor((camX - VW / 2 - 20) / CS), i1 = Math.floor((camX + VW / 2 + 20) / CS), j0 = Math.floor((camY - VH / 2 - 60) / CS), j1 = Math.floor((camY + VH / 2 + 20) / CS);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const k = stallKind(i, j); if (!k) continue;
+    const k = stallKind(i, j);
+    if (!k) { if (!front && G.broken.has(stallKey(i, j))) drawRubble(i, j); continue; }
     if (((j + .5) * CS > py) !== front) continue;
     drawStall(i, j, k, 1);
   }
@@ -2932,6 +2944,7 @@ function render() {
     else if (f.k === 'slam') { spr('fx-crack', f.x, f.y, f.R * 1.25, false, 1 - q * q); ctx.globalAlpha = 1 - q; if (!IMG['fx-crack']) circle(f.x, f.y, f.R * (.6 + q * .5), f.evo ? 'rgba(255,240,170,.55)' : 'rgba(240,230,210,.45)'); ctx.strokeStyle = f.evo ? '#ffe08a' : '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.6 + q * .5), 0, TAU); ctx.stroke();
       if (q < .5 && !spr(f.evo ? 'e-mallet' : 'w-mallet', f.x, f.y - 30 + q * 40, 54)) { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(f.x - 22, f.y - 40 + q * 40, 44, 22); } ctx.globalAlpha = 1; }
     else if (f.k === 'boom') { ctx.globalAlpha = 1 - q; circle(f.x, f.y, f.R * (.4 + q * .7), f.evo ? 'rgba(255,214,90,.6)' : 'rgba(255,170,90,.5)'); ctx.strokeStyle = f.evo ? '#fff3a8' : '#ffd25e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, f.R * (.4 + q * .7), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (f.k === 'plank') { ctx.save(); ctx.globalAlpha = Math.min(1, (1 - q) * 3.5); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(f.x - f.w / 2, f.y + 2, f.w, 3); ctx.translate(f.x, f.y - f.z); ctx.rotate(f.rot); ctx.fillStyle = f.c; ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h); ctx.strokeStyle = '#4a2f14'; ctx.lineWidth = 1.5; ctx.strokeRect(-f.w / 2, -f.h / 2, f.w, f.h); ctx.restore(); }
     else if (f.k === 'dot') { ctx.globalAlpha = 1 - q; circle(f.x, f.y, f.r, f.c); ctx.globalAlpha = 1; }
     else if (f.k === 'splash') { ctx.globalAlpha = 1 - q * q; ctx.strokeStyle = '#dff4ff'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const rr = 10 + (q + i * .25) % 1 * 40; ctx.beginPath(); ctx.ellipse(f.x, f.y, rr, rr * .35, 0, 0, TAU); ctx.stroke(); } for (let i = 0; i < 5; i++) circle(f.x + (i - 2) * 8, f.y - Math.sin(q * Math.PI) * (16 + (i % 2) * 10), 3, '#dff4ff'); ctx.globalAlpha = 1; }
   }
