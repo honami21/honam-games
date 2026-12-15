@@ -42,7 +42,7 @@ const disSec = lv => 60 + Math.min(30, lv * 6);
 
 const clean = s => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
-const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 48);   // 꾸미기(모양만): 모자,옷,등,효과
+const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 80);   // 꾸미기(모양만): 모자,옷,등,효과,표정,머리,머리색
 const rid = () => Math.random().toString(36).slice(2, 10);
 const rnd = n => Math.floor(Math.random() * n);
 
