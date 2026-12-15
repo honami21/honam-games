@@ -422,6 +422,61 @@ function tickParts(dt) {
   partMesh.instanceMatrix.needsUpdate = true;
 }
 
+// ---- 발자국 효과: 효과마다 어울리는 모양(나뭇잎·물방울·불꽃·하트·눈송이…)이 늘 화면을 보며 날려요 ----
+const FXG = (() => {
+  const mk = draw => { const sh = new THREE.Shape(); draw(sh); const g = new THREE.ShapeGeometry(sh, 5); g.center(); return g; };
+  const starP = (sh, n, r1, r2) => { for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r2 : r1, a = Math.PI / 2 + i * Math.PI / n; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } };
+  const G = {
+    leaf: mk(sh => { sh.moveTo(0, -0.5); sh.quadraticCurveTo(0.42, -0.05, 0, 0.5); sh.quadraticCurveTo(-0.42, -0.05, 0, -0.5); }),
+    drop: mk(sh => { sh.moveTo(0, 0.5); sh.quadraticCurveTo(0.08, 0.2, 0.3, -0.1); sh.absarc(0, -0.15, 0.3, 0.15, Math.PI - 0.15, true); sh.quadraticCurveTo(-0.08, 0.2, 0, 0.5); }),
+    flame: mk(sh => { sh.moveTo(0, 0.55); sh.quadraticCurveTo(0.12, 0.25, 0.3, 0.05); sh.quadraticCurveTo(0.42, -0.4, 0, -0.45); sh.quadraticCurveTo(-0.42, -0.4, -0.3, 0.05); sh.quadraticCurveTo(-0.2, 0.2, -0.12, 0.32); sh.quadraticCurveTo(-0.05, 0.2, 0, 0.55); }),
+    petal: mk(sh => { sh.moveTo(0, -0.5); sh.bezierCurveTo(0.45, -0.25, 0.4, 0.35, 0.14, 0.5); sh.lineTo(0, 0.38); sh.lineTo(-0.14, 0.5); sh.bezierCurveTo(-0.4, 0.35, -0.45, -0.25, 0, -0.5); }),
+    heart: mk(sh => { sh.moveTo(0, -0.45); sh.bezierCurveTo(0.5, -0.05, 0.5, 0.45, 0, 0.22); sh.bezierCurveTo(-0.5, 0.45, -0.5, -0.05, 0, -0.45); }),
+    sparkle: mk(sh => { sh.moveTo(0, 0.55); sh.quadraticCurveTo(0.06, 0.06, 0.55, 0); sh.quadraticCurveTo(0.06, -0.06, 0, -0.55); sh.quadraticCurveTo(-0.06, -0.06, -0.55, 0); sh.quadraticCurveTo(-0.06, 0.06, 0, 0.55); }),
+    star5: mk(sh => starP(sh, 5, 0.5, 0.21)),
+    flake: mk(sh => starP(sh, 6, 0.5, 0.12)),
+    ring: (() => { const sh = new THREE.Shape(); sh.absarc(0, 0, 0.5, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0.04, 0.04, 0.36, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ShapeGeometry(sh, 10); })(),
+  };
+  return G;
+})();
+// 효과: [모양들, 색들, 움직임(올라감·중력·흔들림), 크기]
+const FXK = {
+  leaf: [['leaf'], ['#7fae5a', '#a3c45a', '#5e8f45'], 1.2, 1.2, 2.2, 0.29],
+  water: [['drop'], ['#bfe6f5', '#8fd0f5', '#e6f7ff'], 1.6, 4.5, 0, 0.23],
+  spark: [['sparkle'], ['#fff3b0', '#ffffff', '#ffe27a'], 1.5, 1.2, 0, 0.25],
+  ember: [['flame'], ['#ff7a2a', '#ffc93c', '#ff4d2a'], 1.6, -0.6, 1.2, 0.25],
+  petal: [['petal'], ['#ffc2d9', '#ffe0ec', '#ff9ec4'], 1.3, 1.0, 2.5, 0.26],
+  heart: [['heart'], ['#ff5d8f', '#ff8fb3', '#ff3d6e'], 1.6, -0.3, 1.0, 0.26],
+  snow: [['flake'], ['#ffffff', '#dff3ff'], 1.4, 0.8, 1.8, 0.26],
+  bubble: [['ring'], ['#d9ccff', '#bfe6ff', '#ffd6f0'], 1.0, -0.7, 1.5, 0.25],
+  star: [['star5'], ['#ffe14d', '#fff3b0', '#ffc93c'], 1.8, 1.6, 0, 0.26],
+  rainbow: [['star5', 'heart', 'sparkle', 'ring'], ['#ff5a5a', '#ff9f43', '#ffd23c', '#6fdc7a', '#4fb3ff', '#9b6bd6'], 1.7, 1.2, 0.8, 0.26],
+};
+const FXN = 40, FXM = {}, FXC = new THREE.Color();
+for (const k in FXG) { const m = new THREE.InstancedMesh(FXG[k], new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), FXN); m.frustumCulled = false; m.renderOrder = 2; m.userData.p = Array.from({ length: FXN }, () => ({ life: 0 })); m.userData.i = 0; for (let i = 0; i < FXN; i++) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.setColorAt(i, FXC.set('#fff')); } scene.add(m); FXM[k] = m; }
+const pick = a => a[(Math.random() * a.length) | 0];
+function fxPuff(kind, x, y, z) {
+  const K = FXK[kind]; if (!K) return; const m = FXM[pick(K[0])], P = m.userData.p, i = m.userData.i; m.userData.i = (i + 1) % FXN;
+  const a = Math.random() * 6.283, v = Math.random() * 0.6;
+  Object.assign(P[i], { life: 1 + Math.random() * 0.5, x: x + Math.cos(a) * 0.15, y: y + Math.random() * 0.2, z: z + Math.sin(a) * 0.15, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: K[2] * (0.6 + Math.random() * 0.6), g: K[3], w: K[4], s: K[5] * (0.75 + Math.random() * 0.5), rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 5, ph: Math.random() * 6.283 });
+  m.setColorAt(i, FXC.set(pick(K[1]))); m.instanceColor.needsUpdate = true;
+}
+const FXQ = new THREE.Quaternion(), FXZ = new THREE.Quaternion(), ZAX = new THREE.Vector3(0, 0, 1);
+function tickFx(dt, cam) {
+  FXQ.copy(cam.quaternion);
+  for (const k in FXM) {
+    const m = FXM[k], P = m.userData.p; let any = false;
+    for (let i = 0; i < FXN; i++) {
+      const p = P[i]; if (!(p.life > 0)) continue; any = true;
+      p.life -= dt; p.vy -= p.g * dt; if (p.g < 0) p.vy = Math.min(p.vy, 1.2); p.ph += dt * 4; p.rot += p.vr * dt;
+      p.x += (p.vx + Math.sin(p.ph) * p.w * 0.25) * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - 1.5 * dt; p.vz *= 1 - 1.5 * dt;
+      const s = p.life <= 0 ? 0 : p.s * Math.min(1, p.life * 1.8) * (k === 'sparkle' || k === 'star5' ? 0.7 + 0.3 * Math.sin(p.ph * 2) : 1);
+      m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q.copy(FXQ).multiply(FXZ.setFromAxisAngle(ZAX, p.rot)), V2.set(s, s, s)));
+    }
+    if (any || m.userData.was) m.instanceMatrix.needsUpdate = true; m.userData.was = any;
+  }
+}
+
 // ---- 비 ----
 const RAIN_N = LOW ? 140 : 320;
 const rainGeo = new THREE.BufferGeometry(); const rainPos = new Float32Array(RAIN_N * 6); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
@@ -949,7 +1004,7 @@ function figFx(f, x, y, z, moving, air, dt) {
   if (!f.fx && !f.jet) return;
   f.fxT -= dt; if (f.fxT > 0) return; f.fxT = 0.11;
   if (f.jet && air) puff(x, y + 0.75, z, 1, 'ember', 0.5, -2.5, 0.14, 2);
-  if (f.fx && moving && !air) { const k = f.fx === 'rainbow' ? 'r' + ((f.rbI = ((f.rbI | 0) + 1) % 6)) : f.fx; puff(x, y + 0.08, z, 1, k, 0.7, f.fx === 'bubble' ? 2.2 : 1.4, f.fx === 'spark' || f.fx === 'star' ? 0.11 : 0.14, f.fx === 'bubble' ? 0.6 : 2.5); }
+  if (f.fx && moving && !air) fxPuff(f.fx, x, y + 0.1, z);
 }
 // 판이 끝났을 때 코인: 생존 100, 헬기로 생존 200 (혼자 하기는 절반)
 function payCoins(m, heliWin) {
@@ -1004,10 +1059,10 @@ function tickShop(dt) {
   else { shop.fig.g.rotation.y += dt * 0.9; shop.cam.position.set(0, 0.4, 4.4); shop.cam.lookAt(0, 0.2, 0); }
   poseFigure(shop.fig, !!fxk, false, false, dt, 0); if (shop.fig.spin) shop.fig.spin.rotation.y += dt * 9;
   // 걸음 효과 미리 보기: 발밑에서 조각이 피어올라요
-  if (!shop.parts) { shop.parts = []; for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(figGeo, new THREE.MeshBasicMaterial()); m.visible = false; shop.scene.add(m); shop.parts.push({ m, life: 0, vx: 0, vy: 0, vz: 0 }); } shop.pT = 0; shop.pI = 0; }
+  if (!shop.parts) { shop.parts = []; for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(FXG.leaf, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.visible = false; shop.scene.add(m); shop.parts.push({ m, life: 0, vx: 0, vy: 0, vz: 0, rot: 0 }); } shop.pT = 0; shop.pI = 0; }
   shop.pT -= dt;
-  if (fxk && shop.pT <= 0) { shop.pT = 0.07; const q = shop.parts[shop.pI]; shop.pI = (shop.pI + 1) % shop.parts.length; const a = Math.random() * 6.283, sz = fxk === 'spark' ? 0.06 : 0.08; q.m.material.color.copy(PC[fxk === 'rainbow' ? 'r' + (shop.pI % 6) : fxk]); q.m.scale.set(sz, sz, sz); q.m.position.set(Math.cos(a) * 0.22, -0.9, Math.sin(a) * 0.22); q.vx = Math.cos(a) * 0.5; q.vz = Math.sin(a) * 0.5; q.vy = 0.9 + Math.random() * 0.8; q.life = 0.9; q.m.visible = true; }
-  for (const q of shop.parts) { if (q.life <= 0) continue; q.life -= dt; q.vy -= 2.2 * dt; q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.rotation.x += dt * 4; q.m.rotation.y += dt * 3; if (q.life <= 0 || q.m.position.y < -0.97) { q.life = 0; q.m.visible = false; } }
+  if (fxk && shop.pT <= 0) { shop.pT = 0.07; const K = FXK[fxk], q = shop.parts[shop.pI]; shop.pI = (shop.pI + 1) % shop.parts.length; const a = Math.random() * 6.283, sz = K[5] * 0.55 * (0.8 + Math.random() * 0.4); q.m.geometry = FXG[pick(K[0])]; q.m.material.color.set(pick(K[1])); q.m.scale.set(sz, sz, sz); q.m.position.set(Math.cos(a) * 0.22, -0.9, Math.sin(a) * 0.22); q.vx = Math.cos(a) * 0.4; q.vz = Math.sin(a) * 0.4; q.vy = 0.5 + K[2] * 0.4 + Math.random() * 0.5; q.g = K[3] < 0 ? -0.3 : 1.6; q.rot = Math.random() * 6.283; q.life = 1.1; q.m.visible = true; }
+  for (const q of shop.parts) { if (q.life <= 0) continue; q.life -= dt; q.vy -= q.g * dt; q.rot += dt * 2; q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.quaternion.copy(shop.cam.quaternion).multiply(FXZ.setFromAxisAngle(ZAX, q.rot)); if (q.life <= 0 || q.m.position.y < -0.97) { q.life = 0; q.m.visible = false; } }
   shop.r.render(shop.scene, shop.cam);
 }
 
@@ -1850,9 +1905,9 @@ function frame(tms) {
     && Math.hypot(me.x - H.x, me.z - H.z) < 2.45 && Math.abs(me.y - heliY) < 1.6) { boardT = tms; sendNet({ t: 'board' }); }
   roofTick(dt, td); drawHeli(td, t); drawCrates(td, t, tms); drawCloud(t);
   $('dark').style.opacity = S.mode === 'play' && evOn('dark', td) ? 1 : 0;
-  drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); tickParts(dt); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
+  drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
   renderer.render(scene, camera); tickShop(dt);
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { S, SAVE, saveNow, shop, makeFigure, poseFigure, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, crateY };
