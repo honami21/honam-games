@@ -400,7 +400,7 @@ const partMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), ne
 partMesh.frustumCulled = false; scene.add(partMesh);
 const parts = Array.from({ length: MAXP }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, g: 0 }));
 let partI = 0;
-const PC = { petal: new THREE.Color('#ffc2d9'), heart: new THREE.Color('#ff5d8f'), ember: new THREE.Color('#ff7a2a'), leaf: new THREE.Color('#7fae5a'), spark: new THREE.Color('#fff3b0'), dust: new THREE.Color('#bfb29a'), dirt: new THREE.Color('#7b6650'), water: new THREE.Color('#bfe6f5'), rock: new THREE.Color('#77706b') };
+const PC = { snow: new THREE.Color('#ffffff'), bubble: new THREE.Color('#d9ccff'), star: new THREE.Color('#ffe14d'), r0: new THREE.Color('#ff5a5a'), r1: new THREE.Color('#ff9f43'), r2: new THREE.Color('#ffd23c'), r3: new THREE.Color('#6fdc7a'), r4: new THREE.Color('#4fb3ff'), r5: new THREE.Color('#9b6bd6'), petal: new THREE.Color('#ffc2d9'), heart: new THREE.Color('#ff5d8f'), ember: new THREE.Color('#ff7a2a'), leaf: new THREE.Color('#7fae5a'), spark: new THREE.Color('#fff3b0'), dust: new THREE.Color('#bfb29a'), dirt: new THREE.Color('#7b6650'), water: new THREE.Color('#bfe6f5'), rock: new THREE.Color('#77706b') };
 function puff(x, y, z, n, col, spread, up, size, grav) {
   for (let i = 0; i < n; i++) {
     const p = parts[partI]; partMesh.setColorAt(partI, PC[col]); partI = (partI + 1) % MAXP;
@@ -665,30 +665,55 @@ function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { 
 // =====================================================================
 // 값: [이름, 값]. 순서가 상점에 보이는 순서예요.
 const SHOP = {
-  hat: { band: ['머리띠', 200], cap: ['야구 모자', 300], beanie: ['비니', 400], hard: ['안전모', 500], shark: ['상어 지느러미', 800], tophat: ['신사 모자', 1200], prop: ['프로펠러 모자', 1500], crown: ['왕관', 2000], halo: ['천사 고리', 2500], ribbon: ['리본', 300], flower: ['꽃 머리핀', 400], straw: ['밀짚모자', 600], catear: ['고양이 귀', 700], bunny: ['토끼 귀', 800], tiara: ['티아라', 1500] },
-  body: { stripe: ['줄무늬 옷', 400], fire: ['소방관', 600], rescue: ['구조대', 600], neon: ['형광 조끼', 800], suit: ['정장', 1000], space: ['우주복', 1500], gold: ['황금 옷', 3000], sailor: ['세일러복', 700], dress: ['원피스', 800], ballet: ['발레복', 900], hanbok: ['한복', 1200], gown: ['공주 드레스', 2000] },
-  back: { pack: ['배낭', 300], tube: ['튜브', 500], tank: ['산소통', 700], balloon: ['풍선', 900], cape: ['망토', 1200], jet: ['제트팩', 1800], wings: ['날개', 2500], bow: ['큰 리본', 500], bear: ['곰 가방', 600], hballoon: ['하트 풍선', 1000], fairy: ['요정 날개', 1500] },
-  fx: { leaf: ['나뭇잎 발자국', 800], water: ['물방울 발자국', 800], spark: ['반짝이 발자국', 1500], ember: ['불꽃 발자국', 2000], petal: ['꽃잎 발자국', 1000], heart: ['하트빛 발자국', 1200] },
-  face: { smile: ['웃는 얼굴', 300], wink: ['윙크', 400], sleepy: ['졸린 얼굴', 400], angry: ['화난 얼굴', 500], wow: ['놀란 얼굴', 500], cry: ['우는 얼굴', 500], tongue: ['메롱', 600], cat: ['고양이 입', 700], cool: ['선글라스', 800], heart: ['하트 눈', 1200], blush: ['수줍은 얼굴', 400], lash: ['속눈썹', 500], shine: ['반짝 눈', 800] },
-  hair: { short: ['짧은 머리', 200], spiky: ['뾰족 머리', 300], bob: ['단발머리', 300], long: ['긴 머리', 400], curl: ['곱슬머리', 500], pony: ['포니테일', 500], twin: ['양갈래', 600], bun: ['당고 머리', 600], braid: ['땋은 머리', 700], pink: ['분홍 긴 머리', 1000] }
+  hat: { band: ['머리띠', 200], cap: ['야구 모자', 300], beanie: ['비니', 400], hard: ['안전모', 500], shark: ['상어 지느러미', 800], tophat: ['신사 모자', 1200], prop: ['프로펠러 모자', 1500], crown: ['왕관', 2000], halo: ['천사 고리', 2500], ribbon: ['리본', 300], flower: ['꽃 머리핀', 400], straw: ['밀짚모자', 600], catear: ['고양이 귀', 700], bunny: ['토끼 귀', 800], tiara: ['티아라', 1500],
+    beret: ['베레모', 400], headph: ['헤드폰', 500], goggle: ['물안경', 500], wreath: ['꽃관', 700], santa: ['산타 모자', 900], pirate: ['해적 모자', 1000], wizard: ['마법사 모자', 1300], dino: ['공룡 모자', 1400] },
+  body: { stripe: ['줄무늬 옷', 400], fire: ['소방관', 600], rescue: ['구조대', 600], neon: ['형광 조끼', 800], suit: ['정장', 1000], space: ['우주복', 1500], gold: ['황금 옷', 3000], sailor: ['세일러복', 700], dress: ['원피스', 800], ballet: ['발레복', 900], hanbok: ['한복', 1200], gown: ['공주 드레스', 2000],
+    hoodie: ['후드티', 500], overall: ['멜빵바지', 500], soccer: ['축구 옷', 700], cheer: ['치어리더', 900], ninja: ['닌자', 1200], robe: ['마법사 망토옷', 1500], rainbow: ['무지개 옷', 1800], knight: ['기사 갑옷', 2200] },
+  back: { pack: ['배낭', 300], tube: ['튜브', 500], tank: ['산소통', 700], balloon: ['풍선', 900], cape: ['망토', 1200], jet: ['제트팩', 1800], wings: ['날개', 2500], bow: ['큰 리본', 500], bear: ['곰 가방', 600], hballoon: ['하트 풍선', 1000], fairy: ['요정 날개', 1500],
+    turtle: ['거북 등딱지', 800], guitar: ['기타', 900], fox: ['여우 꼬리', 1000], dtail: ['공룡 꼬리', 1100], umbrella: ['우산', 1200], bat: ['박쥐 날개', 1300] },
+  fx: { leaf: ['나뭇잎 발자국', 800], water: ['물방울 발자국', 800], spark: ['반짝이 발자국', 1500], ember: ['불꽃 발자국', 2000], petal: ['꽃잎 발자국', 1000], heart: ['하트빛 발자국', 1200],
+    snow: ['눈송이 발자국', 900], bubble: ['비눗방울 발자국', 1000], star: ['별빛 발자국', 1300], rainbow: ['무지개 발자국', 2500] },
+  face: { smile: ['웃는 얼굴', 300], wink: ['윙크', 400], sleepy: ['졸린 얼굴', 400], angry: ['화난 얼굴', 500], wow: ['놀란 얼굴', 500], cry: ['우는 얼굴', 500], tongue: ['메롱', 600], cat: ['고양이 입', 700], cool: ['선글라스', 800], heart: ['하트 눈', 1200], blush: ['수줍은 얼굴', 400], lash: ['속눈썹', 500], shine: ['반짝 눈', 800],
+    grin: ['활짝 웃음', 300], freckle: ['주근깨', 400], bandage: ['반창고', 500], glasses: ['동그란 안경', 600], mustache: ['콧수염', 700], star: ['별 눈', 900] },
+  hair: { short: ['짧은 머리', 200], spiky: ['뾰족 머리', 300], bob: ['단발머리', 300], long: ['긴 머리', 400], curl: ['곱슬머리', 500], pony: ['포니테일', 500], twin: ['양갈래', 600], bun: ['당고 머리', 600], braid: ['땋은 머리', 700], pink: ['인어 머리', 1000],
+    part: ['가르마 머리', 300], shaggy: ['더벅머리', 400], pixie: ['짧은 숏컷', 400], hime: ['공주 머리', 600], side: ['옆으로 묶은 머리', 600], topbun: ['올림 머리', 600], wave: ['웨이브 머리', 700], half: ['반묶음 머리', 700], twinb: ['양갈래 땋은 머리', 800], mohawk: ['모히칸', 800] }
 };
+// 머리 색(무료): 7번째 칸에 글자 하나(a~m). 비우면 머리 모양마다 정한 기본 색
+const HCOLS = [0x1f2229, 0x3b2a20, 0x6b4226, 0x9a6a3a, 0xe9c46a, 0xf3e6c0, 0xc0392b, 0xe8833a, 0xff8fc0, 0x9b6bd6, 0x4a7bd0, 0x5fcfb8, 0xc9ced8], HKEYS = 'abcdefghijklm';
+const HAIRD = { short: 0x3b2a20, spiky: 0x23262e, bob: 0x23262e, long: 0x6b4226, pink: 0xff8fc0, curl: 0x8a5a2b, pony: 0x6b4226, twin: 0x23262e, bun: 0x3b2a20, braid: 0xe9c46a, part: 0x3b2a20, shaggy: 0x6b4226, pixie: 0x8a5a2b, hime: 0x1f2229, side: 0x3b2a20, topbun: 0x23262e, wave: 0x9a6a3a, half: 0x6b4226, twinb: 0xe9c46a, mohawk: 0x23262e };
+const hairColor = (hair, k) => k && k.length === 1 && HKEYS.includes(k) ? HCOLS[HKEYS.indexOf(k)] : (HAIRD[hair] || 0x3b2a20);
 const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair'];   // 꾸미기 문자열의 칸 순서 (뒤에만 덧붙일 것)
-const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '' }; })();
+const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '', hc: typeof s.hc === 'string' && s.hc.length === 1 && HKEYS.includes(s.hc) ? s.hc : '' }; })();
+// 미리보기 주소에서는 새 꾸미기를 바로 입어 볼 수 있게 코인을 넉넉히 줘요(정식 사이트는 그대로)
+if (/\.honam-games\.pages\.dev$/.test(location.hostname)) SAVE.coins = Math.max(SAVE.coins, 99999);
 for (const c of CATS) if (SAVE.on[c] && !(SHOP[c][SAVE.on[c]] && SAVE.own.includes(c + ':' + SAVE.on[c]))) SAVE.on[c] = '';
 const saveNow = () => { try { localStorage.setItem('disaster-save', JSON.stringify(SAVE)); } catch (e) {} };
-const skinStr = on => CATS.map(c => (on || SAVE.on)[c] || '').join(',');
+const skinStr = (on, hc) => CATS.map(c => (on || SAVE.on)[c] || '').join(',') + ',' + (hc == null ? SAVE.hc : hc);
 const coinTxt = n => n.toLocaleString('ko-KR');
 
 const MATS = new Map();
 const matOf = (c, basic) => { const k = c + (basic ? 'b' : ''); let m = MATS.get(k); if (!m) { m = basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c, flatShading: true }); MATS.set(k, m); } return m; };
 const FAIRY = new THREE.MeshBasicMaterial({ color: 0xbff3e6, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
 const GOLD = new THREE.MeshLambertMaterial({ color: 0xffc93c, emissive: 0x6b4a00, flatShading: true });
+// 둥근 상자: 모서리를 r 만큼 둥글게 깎은 크기 1 상자. taper 가 +면 아래로 갈수록 좁고, -면 넓어져요(머리카락 덩어리용)
+const SOFT = new Map();
+function softGeo(r, taper) {
+  const k = r + ':' + (taper || 0); let g = SOFT.get(k); if (g) return g;
+  g = new THREE.BoxGeometry(1, 1, 1, 4, 5, 4); const p = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), h = 0.5 - r;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); c.set(clamp(v.x, -h, h), clamp(v.y, -h, h), clamp(v.z, -h, h)); v.sub(c); if (v.lengthSq() > 1e-9) v.setLength(r); v.add(c);
+    if (taper) { const sc = 1 - taper * (0.5 - v.y); v.x *= sc; v.z *= sc; } p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); SOFT.set(k, g); return g;
+}
+const coneGeo = new THREE.ConeGeometry(0.5, 1, 8);
 const torusGeo = new THREE.TorusGeometry(1, 0.28, 6, 14).rotateX(Math.PI / 2), haloGeo = new THREE.TorusGeometry(1, 0.14, 6, 16).rotateX(Math.PI / 2), ballGeo = new THREE.IcosahedronGeometry(1, 1);
 // 상자 하나 붙이기: 색(또는 재질), 크기, 자리, (돌리기)
 // 황금 옷: 빛을 받으면 번쩍이는 금속 느낌 + 밝은 금·어두운 금 장식 + 반짝이
 const GOLDB = new THREE.MeshPhongMaterial({ color: 0xf2b21e, specular: 0xfff3b8, shininess: 70, emissive: 0x6a4300, flatShading: true });
 const GOLDL = new THREE.MeshPhongMaterial({ color: 0xffe27a, specular: 0xffffff, shininess: 110, emissive: 0x8a6a10, flatShading: true });
 const TWK = new THREE.MeshBasicMaterial({ color: 0xfffbe0 });
+const STEEL = new THREE.MeshPhongMaterial({ color: 0xaab4c4, specular: 0xffffff, shininess: 80, flatShading: true });
 function bx(pv, m, sx, sy, sz, x, y, z, rx, ry, rz, geo) {
   const b = new THREE.Mesh(geo || figGeo, typeof m === 'number' ? matOf(m) : m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); if (rx || ry || rz) b.rotation.set(rx || 0, ry || 0, rz || 0); b.castShadow = true; pv.add(b); return b;
 }
@@ -708,6 +733,14 @@ function bodyLook(id, col) {
     case 'ballet': return { t: matOf(0xffb7d0), a: SKIN, p: matOf(0xfbeff3) };
     case 'hanbok': return { t: matOf(0xffe27a), a: matOf(0xffe27a), p: matOf(0xf4f6fa) };
     case 'gown': return { t: matOf(0x8fd0ff), a: matOf(0x8fd0ff), p: SKIN };
+    case 'hoodie': return { t: matOf(0x7c95c4), a: matOf(0x7c95c4), p: matOf(0x2f3442) };
+    case 'overall': return { t: matOf(0xffd23c), a: matOf(0xffd23c), p: matOf(0x4a6fa5) };
+    case 'soccer': return { t: matOf(0x2f7de0), a: matOf(0x2f7de0), p: matOf(0xf4f6fa) };
+    case 'cheer': return { t: matOf(0xff4d6d), a: SKIN, p: SKIN };
+    case 'ninja': return { t: matOf(0x2b2f3a), a: matOf(0x2b2f3a), p: matOf(0x2b2f3a) };
+    case 'robe': return { t: matOf(0x4b3a8c), a: matOf(0x4b3a8c), p: matOf(0x4b3a8c) };
+    case 'rainbow': return { t: matOf(0xff5a5a), a: matOf(0x8fd0ff), p: matOf(0x6b5bd6) };
+    case 'knight': return { t: STEEL, a: STEEL, p: matOf(0x6a7385) };
   }
   return { t: base, a: base, p: PANTS };
 }
@@ -738,49 +771,89 @@ function faceMat(id) {
     case 'blush': eyes(); x.fillStyle = 'rgba(255,120,150,.6)'; dot(13, 38, 5.5); dot(51, 38, 5.5); arc(32, 44, 5, 0.15 * Math.PI, 0.85 * Math.PI); break;
     case 'lash': eyes(); x.lineWidth = 2.5; line(17, 23, 13, 19); line(21, 22, 21, 17); line(25, 23, 29, 19); line(39, 23, 35, 19); line(43, 22, 43, 17); line(47, 23, 51, 19); x.lineWidth = 3.5; smile(); break;
     case 'shine': dot(21, 27, 7); dot(43, 27, 7); x.fillStyle = '#fff'; dot(18.5, 24.5, 2.6); dot(40.5, 24.5, 2.6); dot(24, 30, 1.4); dot(46, 30, 1.4); smile(); break;
+    case 'grin': arc(21, 30, 4.5, 1.1 * Math.PI, 1.9 * Math.PI); arc(43, 30, 4.5, 1.1 * Math.PI, 1.9 * Math.PI); x.beginPath(); x.moveTo(22, 42); x.lineTo(42, 42); x.arc(32, 42, 10, 0, Math.PI); x.fill(); x.fillStyle = '#fff'; x.fillRect(24, 42.5, 16, 3.5); x.fillStyle = '#ff7f8e'; x.beginPath(); x.arc(32, 49, 4.5, Math.PI, 0); x.fill(); break;
+    case 'freckle': eyes(); smile(); x.fillStyle = 'rgba(150,90,50,.75)'; for (const [cx, cy] of [[12, 36], [17, 39], [14, 41], [52, 36], [47, 39], [50, 41]]) dot(cx, cy, 1.4); break;
+    case 'bandage': eyes(); smile(); x.save(); x.translate(48, 39); x.rotate(-0.5); x.fillStyle = '#f3d9b8'; x.fillRect(-9, -3.5, 18, 7); x.fillStyle = '#e0bd93'; x.fillRect(-3, -3.5, 6, 7); x.fillStyle = '#b8936b'; dot(-6, -1, 0.8); dot(-6, 1.5, 0.8); dot(6, -1, 0.8); dot(6, 1.5, 0.8); x.restore(); break;
+    case 'glasses': eyes(); x.lineWidth = 2.6; arc(21, 27, 8, 0, 6.283); arc(43, 27, 8, 0, 6.283); line(29, 26, 35, 26); line(13, 26, 6, 24); line(51, 26, 58, 24); x.lineWidth = 3.5; smile(); break;
+    case 'mustache': eyes(); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(32, 41); x.quadraticCurveTo(32 + s * 8, 37, 32 + s * 15, 43); x.quadraticCurveTo(32 + s * 8, 41.5, 32, 45); x.closePath(); x.fill(); } break;
+    case 'star': x.fillStyle = '#ffc93c'; x.strokeStyle = INK; x.lineWidth = 1.6; for (const cx of [21, 43]) { x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.4 : 8, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(cx + Math.cos(a) * r, 27 + Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke(); } x.strokeStyle = INK; x.lineWidth = 3.5; smile(); break;
     default: eyes(); line(26, 48, 38, 48);
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(id, m); return m;
 }
 function dressFigure(f, skin) {
-  const [hat, body, back, fx, face, hair] = String(skin || '').split(','), H = f.head, T = f.torso;
+  const [hat, body, back, fx, face, hair, hcl] = String(skin || '').split(','), H = f.head, T = f.torso;
   { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
-  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet'; f.fxT = 0; f.spin = null; f.twk = null; f.legK = body === 'hanbok' || body === 'gown' ? 0.3 : 1;
-  // 머리 모양: 윗머리·앞머리 + 뒷머리(yb 까지 내려옴) + 옆머리
-  const top = c => { bx(H, c, 0.37, 0.07, 0.37, 0, 0.325, 0); bx(H, c, 0.37, 0.05, 0.03, 0, 0.3, 0.175); };
-  const rear = (c, yb) => bx(H, c, 0.37, 0.34 - yb, 0.05, 0, (0.34 + yb) / 2, -0.19);
-  const side = (c, yb) => { for (const sx of [-1, 1]) bx(H, c, 0.04, 0.34 - yb, 0.24, sx * 0.188, (0.34 + yb) / 2, -0.07); };
-  // 머리 위를 덮는 모자를 쓰면 위로 솟는 머리 조각은 그리지 않아요(모자를 뚫고 나오지 않게)
-  const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw'].includes(hat);
-  switch (hair) {
-    case 'short': top(0x3b2a20); rear(0x3b2a20, 0.12); break;
-    case 'spiky': top(0x23262e); rear(0x23262e, 0.14); if (!cov) for (const [x, z] of [[-0.1, 0.08], [0.1, 0.08], [0, -0.02], [-0.11, -0.1], [0.11, -0.1]]) bx(H, 0x23262e, 0.09, 0.12, 0.09, x, 0.41, z, 0.2, 0.8, 0.2); break;
-    case 'bob': top(0x23262e); rear(0x23262e, 0.03); side(0x23262e, 0.06); break;
-    case 'long': top(0x6b4226); rear(0x6b4226, -0.32); side(0x6b4226, -0.04); break;
-    case 'pink': top(0xff8fc0); rear(0xff8fc0, -0.32); side(0xff8fc0, -0.04); break;
-    case 'curl': if (cov) top(0x8a5a2b); for (const [x, y, z, r] of [[0, 0.36, 0, 0.17], [-0.13, 0.33, 0.05, 0.11], [0.13, 0.33, 0.05, 0.11], [-0.14, 0.27, -0.12, 0.12], [0.14, 0.27, -0.12, 0.12], [0, 0.26, -0.17, 0.13], [-0.17, 0.2, -0.02, 0.08], [0.17, 0.2, -0.02, 0.08]]) if (!cov || y < 0.3) bx(H, 0x8a5a2b, r, r, r, x, y, z, 0, 0, 0, ballGeo); break;
-    case 'pony': top(0x6b4226); rear(0x6b4226, 0.1); bx(H, 0xff6a9a, 0.1, 0.06, 0.07, 0, 0.27, -0.235); bx(H, 0x6b4226, 0.11, 0.32, 0.1, 0, 0.11, -0.275, -0.25); break;
-    case 'twin': top(0x23262e); rear(0x23262e, 0.1); for (const sx of [-1, 1]) { bx(H, 0xff6a9a, 0.07, 0.07, 0.09, sx * 0.21, 0.22, -0.06); bx(H, 0x23262e, 0.1, 0.32, 0.1, sx * 0.235, 0.05, -0.06, 0, 0, sx * 0.2); } break;
-    case 'bun': top(0x3b2a20); rear(0x3b2a20, 0.1); if (!cov) for (const sx of [-1, 1]) bx(H, 0x3b2a20, 0.09, 0.09, 0.09, sx * 0.14, 0.42, -0.04, 0, 0, 0, ballGeo); break;
-    case 'braid': top(0xe9c46a); rear(0xe9c46a, 0.1); for (let i = 0; i < 4; i++) bx(H, 0xe9c46a, 0.1 - i * 0.012, 0.1, 0.09, (i % 2 ? 0.02 : -0.02), 0.06 - i * 0.1, -0.24, 0, 0.6); bx(H, 0xff6a9a, 0.08, 0.05, 0.08, 0, -0.37, -0.24); break;
+  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet'; f.fxT = 0; f.spin = null; f.twk = null; f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
+  // 머리 모양: 둥근 덩어리로 윗머리(정수리)·앞머리·옆머리·뒷머리를 만들어요. 색은 7번째 칸(무료)
+  const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino'].includes(hat);
+  const hasHair = !!SHOP.hair[hair], c = hairColor(hair, hcl), sg = softGeo;
+  const hp = (sx, sy, sz, x, y, z, rx, ry, rz, g) => bx(H, c, sx, sy, sz, x, y, z, rx, ry, rz, g || sg(0.32));
+  const cap = () => cov ? hp(0.41, 0.13, 0.41, 0, 0.29, -0.005) : hp(0.44, 0.21, 0.44, 0, 0.315, -0.01, 0, 0, 0, sg(0.3));
+  const nape = (yb, w, fl) => hp(w || 0.42, 0.38 - yb, 0.14, 0, (0.38 + yb) / 2, -0.155, 0, 0, 0, sg(0.3, fl || 0));
+  const sides = (yb, t, fl, zf) => { for (const s of [-1, 1]) hp(t || 0.07, 0.33 - yb, zf || 0.3, s * (0.17 + (t || 0.07) / 2 - 0.012), (0.33 + yb) / 2, -0.03 + ((zf || 0.3) - 0.3) / 2, 0, 0, 0, sg(0.4, fl || 0)); };
+  // 앞으로 넘긴 머리(어깨 앞으로 내려옴)
+  const locks = (yb, w) => { for (const s of [-1, 1]) hp(w || 0.11, 0.24 - yb, 0.085, s * 0.2, (0.24 + yb) / 2, 0.125, -0.26, 0, s * 0.03, sg(0.42, 0.3)); };
+  // 물결 머리: 겹치는 덩어리를 지그재그로 이어 내려요
+  const wavy = (s, y0, n, x0, z0, dz) => { for (let i = 0; i < n; i++) hp(0.13 - i * 0.006, 0.16, 0.1, x0 + s * (i % 2 ? 0.022 : 0), y0 - i * 0.085, z0 + i * dz, 0, 0, (i % 2 ? -1 : 1) * 0.2, sg(0.42)); };
+  const tips = (yb, n) => { for (let i = 0; i < n; i++) hp(0.44 / n + 0.04, 0.12, 0.13, -0.22 + 0.44 / n * (i + 0.5), yb + (i % 2 ? 0.015 : -0.005), -0.155, 0, 0, (i % 2 ? 0.2 : -0.2), sg(0.45, 0.3)); };
+  const bangs = k => {
+    if (k === 'blunt') hp(0.39, 0.08, 0.05, 0, 0.27, 0.178, 0, 0, 0, sg(0.3));
+    else if (k === 'short') hp(0.38, 0.05, 0.045, 0, 0.31, 0.18, 0, 0, 0, sg(0.35));
+    else if (k === 'part') { hp(0.27, 0.075, 0.05, 0.06, 0.3, 0.18, 0, 0, -0.2, sg(0.35)); hp(0.12, 0.05, 0.05, -0.13, 0.31, 0.178, 0, 0, 0.25, sg(0.35)); }
+    else if (k === 'messy') for (let i = 0; i < 5; i++) hp(0.085, 0.1 + (i % 2) * 0.03, 0.05, -0.15 + i * 0.075, 0.28 - (i % 2) * 0.012, 0.178, 0, 0, (i - 2) * 0.12, sg(0.4, 0.7));
+    else { const s = k === 'sweptR' ? -1 : 1; for (let i = 0; i < 4; i++) hp(0.11, 0.09 + i * 0.012, 0.05, s * (-0.13 + i * 0.085), 0.282 - i * 0.008, 0.178, 0, 0, s * 0.42, sg(0.4, 0.55)); }
+  };
+  const tie = (x, y, z, col) => bx(H, col || 0xff6a9a, 0.07, 0.07, 0.07, x, y, z, 0, 0, 0, sg(0.4));
+  if (hasHair) switch (hair) {
+    case 'short': cap(); bangs('short'); nape(0.14, 0.4); sides(0.17, 0.05); break;
+    case 'part': cap(); bangs('part'); nape(0.13, 0.41); sides(0.16, 0.055); break;
+    case 'shaggy': cap(); bangs('messy'); nape(0.07, 0.42); for (let i = 0; i < 4; i++) hp(0.1, 0.12, 0.06, -0.15 + i * 0.1, 0.07, -0.19, 0.2, 0, (i - 1.5) * 0.15, sg(0.4, 0.7)); sides(0.1, 0.06, 0.3); break;
+    case 'spiky': cap(); bangs('short'); nape(0.14); sides(0.17, 0.05); if (!cov) for (const [x, z, tx, tz] of [[-0.1, 0.08, 0.3, -0.3], [0.1, 0.08, 0.3, 0.3], [0, -0.02, -0.1, 0], [-0.11, -0.1, -0.3, -0.3], [0.11, -0.1, -0.3, 0.3], [0, 0.12, 0.4, 0]]) hp(0.11, 0.16, 0.11, x, 0.43, z, Math.PI + tx, 0, tz, sg(0.2, 0.85)); break;
+    case 'mohawk': hp(0.36, 0.03, 0.36, 0, 0.34, 0, 0, 0, 0, sg(0.3)); nape(0.16, 0.38); if (!cov) for (let i = 0; i < 5; i++) hp(0.07, 0.2 - Math.abs(i - 1.5) * 0.02, 0.1, 0, 0.42, 0.15 - i * 0.075, Math.PI + 0.35 - i * 0.12, 0, 0, sg(0.25, 0.8)); break;
+    case 'pixie': cap(); bangs('sweptR'); nape(0.11, 0.42); sides(0.12, 0.065, -0.2); break;
+    case 'bob': cap(); bangs('blunt'); nape(0.03, 0.44, -0.25); sides(0.04, 0.085, -0.35, 0.32); break;
+    case 'hime': cap(); bangs('blunt'); nape(-0.38, 0.44, -0.05); for (const s of [-1, 1]) hp(0.085, 0.28, 0.1, s * 0.205, 0.17, 0.115, 0, 0, 0, sg(0.3)); sides(0.02, 0.08, 0, 0.3); break;
+    case 'long': cap(); bangs('swept'); nape(-0.36, 0.44, -0.12); sides(0.0, 0.085, -0.1, 0.34); locks(-0.22); break;
+    case 'wave': cap(); bangs('sweptR'); nape(-0.24, 0.46, -0.15); tips(-0.3, 5); sides(0.02, 0.085, -0.15, 0.34); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 2, s * 0.18, 0.18, 0); wavy(s, 0.12, 5, s * 0.24, -0.12, -0.008); } break;
+    case 'pink': cap(); bangs('swept'); nape(-0.48, 0.48, -0.2); tips(-0.54, 6); sides(0.0, 0.085, -0.15, 0.34); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 4, s * 0.18, 0.18, 0); wavy(s, 0.12, 8, s * 0.25, -0.13, -0.01); } for (const [x, y] of [[0.15, 0.34], [0.19, 0.29]]) bx(H, 0xfff3b0, 0.05, 0.05, 0.05, x, y, 0.13, 0, 0, Math.PI / 4); break;
+    case 'half': cap(); bangs('swept'); nape(-0.3, 0.44, -0.1); sides(0.02, 0.085, -0.1, 0.34); locks(-0.14); bx(H, 0xff6a9a, 0.2, 0.1, 0.05, 0, 0.3, -0.225, 0, 0, 0, sg(0.4)); bx(H, 0xe84a80, 0.06, 0.06, 0.06, 0, 0.3, -0.23); break;
+    case 'curl': cap(); for (const [x, y, z, r] of [[0, 0.38, 0, 0.17], [-0.13, 0.35, 0.07, 0.11], [0.13, 0.35, 0.07, 0.11], [-0.15, 0.28, -0.12, 0.12], [0.15, 0.28, -0.12, 0.12], [0, 0.26, -0.18, 0.13], [-0.19, 0.2, -0.02, 0.09], [0.19, 0.2, -0.02, 0.09], [-0.1, 0.13, -0.17, 0.1], [0.1, 0.13, -0.17, 0.1], [-0.06, 0.3, 0.17, 0.07], [0.06, 0.3, 0.17, 0.07]]) if (!cov || y < 0.31) hp(r, r, r, x, y, z, 0, 0, 0, ballGeo); break;
+    case 'pony': cap(); bangs('short'); nape(0.12); sides(0.17, 0.05); tie(0, 0.27, -0.225); hp(0.16, 0.44, 0.15, 0, 0.07, -0.3, 0.3, 0, 0, sg(0.45, 0.6)); break;
+    case 'side': cap(); bangs('swept'); nape(0.12); sides(0.16, 0.055); tie(0.215, 0.22, -0.04); hp(0.15, 0.46, 0.13, 0.22, 0.02, 0.12, -0.5, 0, 0.08, sg(0.45, 0.6)); break;
+    case 'twin': cap(); bangs('blunt'); nape(0.1); for (const s of [-1, 1]) { tie(s * 0.215, 0.26, -0.06); hp(0.16, 0.44, 0.15, s * 0.28, 0.06, -0.07, 0, 0, s * 0.3, sg(0.45, 0.6)); } break;
+    case 'twinb': cap(); bangs('blunt'); nape(0.1); for (const s of [-1, 1]) { tie(s * 0.2, 0.2, -0.02); for (let i = 0; i < 6; i++) hp(0.12 - i * 0.007, 0.12, 0.1, s * (0.205 - i * 0.006 + (i % 2 ? 0.012 : -0.012)), 0.17 - i * 0.075, 0.04 + i * 0.03, -0.4, 0, (i % 2 ? 0.35 : -0.35), sg(0.45)); tie(s * 0.175, -0.29, 0.2); } break;
+    case 'bun': cap(); bangs('blunt'); nape(0.12); sides(0.14, 0.05); if (!cov) for (const sx of [-1, 1]) hp(0.12, 0.12, 0.12, sx * 0.14, 0.43, -0.04, 0, 0, 0, ballGeo); break;
+    case 'topbun': cap(); bangs('short'); nape(0.13, 0.41); sides(0.16, 0.05); if (!cov) { hp(0.16, 0.14, 0.16, 0, 0.48, -0.05, 0, 0, 0, ballGeo); bx(H, 0xff6a9a, 0.13, 0.035, 0.13, 0, 0.41, -0.04, 0, 0, 0, sg(0.45)); } break;
+    case 'braid': cap(); bangs('swept'); nape(0.1); for (let i = 0; i < 5; i++) hp(0.11 - i * 0.01, 0.1, 0.095, (i % 2 ? 0.014 : -0.014), 0.06 - i * 0.085, -0.245, 0, 0, (i % 2 ? 0.35 : -0.35), sg(0.45)); tie(0, -0.37, -0.245); break;
   }
+  // 모자는 한 묶음(HT): 머리숱이 있으면 조금 크게·위로 올려 머리카락을 덮어요
+  const HT = new THREE.Group(); H.add(HT); if (hasHair && hair !== 'mohawk') { HT.scale.set(1.17, 1, 1.17); HT.position.y = cov ? 0 : 0.035; }
   switch (hat) {
-    case 'band': bx(H, 0xff6a5e, 0.37, 0.07, 0.37, 0, 0.27, 0); break;
-    case 'cap': bx(H, 0xd23a2e, 0.38, 0.1, 0.38, 0, 0.39, 0); bx(H, 0xd23a2e, 0.3, 0.04, 0.2, 0, 0.36, 0.27); break;
-    case 'beanie': bx(H, 0x4a7bd0, 0.37, 0.15, 0.37, 0, 0.41, 0); bx(H, 0xf2f2ea, 0.39, 0.06, 0.39, 0, 0.34, 0); bx(H, 0xf2f2ea, 0.1, 0.1, 0.1, 0, 0.53, 0); break;
-    case 'hard': bx(H, 0xffc93c, 0.4, 0.14, 0.4, 0, 0.41, 0); bx(H, 0xffc93c, 0.46, 0.04, 0.5, 0, 0.345, 0.03); bx(H, 0xe0a800, 0.08, 0.05, 0.36, 0, 0.49, 0); break;
-    case 'shark': bx(H, 0x6f8799, 0.36, 0.06, 0.36, 0, 0.37, 0); bx(H, 0x6f8799, 0.06, 0.28, 0.2, 0, 0.5, -0.02, -0.45); break;
-    case 'tophat': bx(H, 0x22262e, 0.5, 0.03, 0.5, 0, 0.355, 0); bx(H, 0x22262e, 0.3, 0.3, 0.3, 0, 0.52, 0); bx(H, 0xd23a2e, 0.31, 0.06, 0.31, 0, 0.4, 0); break;
-    case 'prop': { bx(H, 0x3fa7ff, 0.38, 0.1, 0.38, 0, 0.39, 0); bx(H, 0xd23a2e, 0.3, 0.04, 0.2, 0, 0.36, 0.27); bx(H, 0xf2f2ea, 0.04, 0.1, 0.04, 0, 0.49, 0); const s = new THREE.Group(); s.position.y = 0.55; bx(s, 0xffc93c, 0.52, 0.02, 0.08, 0, 0, 0); H.add(s); f.spin = s; break; }
-    case 'crown': bx(H, GOLD, 0.38, 0.09, 0.38, 0, 0.385, 0); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1], [1, 0], [-1, 0]]) bx(H, GOLD, 0.07, 0.1, 0.07, x * 0.155, 0.47, z * 0.155); bx(H, 0xd23a2e, 0.07, 0.06, 0.02, 0, 0.385, 0.195); break;
-    case 'ribbon': bx(H, 0xff6a9a, 0.2, 0.14, 0.06, -0.11, 0.42, 0.02, 0, 0, 0.35); bx(H, 0xff6a9a, 0.2, 0.14, 0.06, 0.11, 0.42, 0.02, 0, 0, -0.35); bx(H, 0xe84a80, 0.08, 0.09, 0.08, 0, 0.4, 0.02); break;
-    case 'flower': for (const [x, y] of [[0.07, 0], [-0.07, 0], [0, 0.07], [0, -0.07]]) bx(H, 0xff9ec4, 0.07, 0.07, 0.03, 0.12 + x, 0.3 + y, 0.18); bx(H, 0xffd23c, 0.06, 0.06, 0.04, 0.12, 0.3, 0.185); break;
-    case 'straw': bx(H, 0xe6c88a, 0.62, 0.03, 0.62, 0, 0.355, 0); bx(H, 0xe6c88a, 0.36, 0.12, 0.36, 0, 0.42, 0); bx(H, 0xd23a2e, 0.37, 0.04, 0.37, 0, 0.385, 0); break;
-    case 'catear': for (const sx of [-1, 1]) { bx(H, 0x3a3f4d, 0.11, 0.11, 0.05, sx * 0.11, 0.37, 0, 0, 0, Math.PI / 4); bx(H, 0xff9ec4, 0.06, 0.06, 0.055, sx * 0.11, 0.365, 0, 0, 0, Math.PI / 4); } bx(H, 0x3a3f4d, 0.36, 0.03, 0.04, 0, 0.345, 0); break;
-    case 'bunny': for (const sx of [-1, 1]) { bx(H, 0xf7f7f2, 0.08, 0.3, 0.05, sx * 0.09, 0.5, 0, 0, 0, -sx * 0.14); bx(H, 0xff9ec4, 0.04, 0.22, 0.055, sx * 0.09, 0.5, 0, 0, 0, -sx * 0.14); } bx(H, 0xf7f7f2, 0.36, 0.03, 0.04, 0, 0.345, 0); break;
-    case 'tiara': bx(H, 0xdfe6ee, 0.37, 0.035, 0.37, 0, 0.345, 0); bx(H, 0xdfe6ee, 0.2, 0.07, 0.03, 0, 0.39, 0.17); bx(H, 0xdfe6ee, 0.08, 0.07, 0.03, 0, 0.45, 0.17); bx(H, 0xff6a9a, 0.045, 0.045, 0.035, 0, 0.4, 0.175); for (const sx of [-1, 1]) bx(H, 0x8fd0ff, 0.035, 0.035, 0.035, sx * 0.07, 0.385, 0.175); break;
-    case 'halo': bx(H, matOf(0xfff2a0, true), 0.19, 0.19, 0.19, 0, 0.54, 0, 0, 0, 0, haloGeo); break;
+    case 'band': bx(HT, 0xff6a5e, 0.37, 0.07, 0.37, 0, 0.27, 0); break;
+    case 'cap': bx(HT, 0xd23a2e, 0.38, 0.1, 0.38, 0, 0.39, 0); bx(HT, 0xd23a2e, 0.3, 0.04, 0.2, 0, 0.36, 0.27); break;
+    case 'beanie': bx(HT, 0x4a7bd0, 0.37, 0.15, 0.37, 0, 0.41, 0); bx(HT, 0xf2f2ea, 0.39, 0.06, 0.39, 0, 0.34, 0); bx(HT, 0xf2f2ea, 0.1, 0.1, 0.1, 0, 0.53, 0); break;
+    case 'hard': bx(HT, 0xffc93c, 0.4, 0.14, 0.4, 0, 0.41, 0); bx(HT, 0xffc93c, 0.46, 0.04, 0.5, 0, 0.345, 0.03); bx(HT, 0xe0a800, 0.08, 0.05, 0.36, 0, 0.49, 0); break;
+    case 'shark': bx(HT, 0x6f8799, 0.36, 0.06, 0.36, 0, 0.37, 0); bx(HT, 0x6f8799, 0.06, 0.28, 0.2, 0, 0.5, -0.02, -0.45); break;
+    case 'tophat': bx(HT, 0x22262e, 0.5, 0.03, 0.5, 0, 0.355, 0); bx(HT, 0x22262e, 0.3, 0.3, 0.3, 0, 0.52, 0); bx(HT, 0xd23a2e, 0.31, 0.06, 0.31, 0, 0.4, 0); break;
+    case 'prop': { bx(HT, 0x3fa7ff, 0.38, 0.1, 0.38, 0, 0.39, 0); bx(HT, 0xd23a2e, 0.3, 0.04, 0.2, 0, 0.36, 0.27); bx(HT, 0xf2f2ea, 0.04, 0.1, 0.04, 0, 0.49, 0); const s = new THREE.Group(); s.position.y = 0.55; bx(s, 0xffc93c, 0.52, 0.02, 0.08, 0, 0, 0); HT.add(s); f.spin = s; break; }
+    case 'crown': bx(HT, GOLD, 0.38, 0.09, 0.38, 0, 0.385, 0); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1], [1, 0], [-1, 0]]) bx(HT, GOLD, 0.07, 0.1, 0.07, x * 0.155, 0.47, z * 0.155); bx(HT, 0xd23a2e, 0.07, 0.06, 0.02, 0, 0.385, 0.195); break;
+    case 'ribbon': bx(HT, 0xff6a9a, 0.2, 0.14, 0.06, -0.11, 0.42, 0.02, 0, 0, 0.35); bx(HT, 0xff6a9a, 0.2, 0.14, 0.06, 0.11, 0.42, 0.02, 0, 0, -0.35); bx(HT, 0xe84a80, 0.08, 0.09, 0.08, 0, 0.4, 0.02); break;
+    case 'flower': for (const [x, y] of [[0.07, 0], [-0.07, 0], [0, 0.07], [0, -0.07]]) bx(HT, 0xff9ec4, 0.07, 0.07, 0.03, 0.12 + x, 0.3 + y, 0.18); bx(HT, 0xffd23c, 0.06, 0.06, 0.04, 0.12, 0.3, 0.185); break;
+    case 'straw': bx(HT, 0xe6c88a, 0.62, 0.03, 0.62, 0, 0.355, 0); bx(HT, 0xe6c88a, 0.36, 0.12, 0.36, 0, 0.42, 0); bx(HT, 0xd23a2e, 0.37, 0.04, 0.37, 0, 0.385, 0); break;
+    case 'catear': for (const sx of [-1, 1]) { bx(HT, 0x3a3f4d, 0.11, 0.11, 0.05, sx * 0.11, 0.37, 0, 0, 0, Math.PI / 4); bx(HT, 0xff9ec4, 0.06, 0.06, 0.055, sx * 0.11, 0.365, 0, 0, 0, Math.PI / 4); } bx(HT, 0x3a3f4d, 0.36, 0.03, 0.04, 0, 0.345, 0); break;
+    case 'bunny': for (const sx of [-1, 1]) { bx(HT, 0xf7f7f2, 0.08, 0.3, 0.05, sx * 0.09, 0.5, 0, 0, 0, -sx * 0.14); bx(HT, 0xff9ec4, 0.04, 0.22, 0.055, sx * 0.09, 0.5, 0, 0, 0, -sx * 0.14); } bx(HT, 0xf7f7f2, 0.36, 0.03, 0.04, 0, 0.345, 0); break;
+    case 'tiara': bx(HT, 0xdfe6ee, 0.37, 0.035, 0.37, 0, 0.345, 0); bx(HT, 0xdfe6ee, 0.2, 0.07, 0.03, 0, 0.39, 0.17); bx(HT, 0xdfe6ee, 0.08, 0.07, 0.03, 0, 0.45, 0.17); bx(HT, 0xff6a9a, 0.045, 0.045, 0.035, 0, 0.4, 0.175); for (const sx of [-1, 1]) bx(HT, 0x8fd0ff, 0.035, 0.035, 0.035, sx * 0.07, 0.385, 0.175); break;
+    case 'beret': bx(HT, 0xd23a2e, 0.42, 0.08, 0.41, -0.03, 0.38, -0.01, 0, 0, 0.14, softGeo(0.45)); bx(HT, 0xd23a2e, 0.03, 0.05, 0.03, -0.02, 0.43, 0); break;
+    case 'headph': bx(HT, 0x2b2f3a, 0.38, 0.05, 0.08, 0, 0.38, 0, 0, 0, 0, softGeo(0.4)); for (const sx of [-1, 1]) { bx(HT, 0x2b2f3a, 0.04, 0.16, 0.07, sx * 0.205, 0.29, 0); bx(HT, 0xff6a5e, 0.07, 0.15, 0.15, sx * 0.22, 0.17, 0, 0, 0, 0, softGeo(0.45)); bx(HT, 0x2b2f3a, 0.02, 0.1, 0.1, sx * 0.258, 0.17, 0); } break;
+    case 'goggle': bx(HT, 0x2b2f3a, 0.39, 0.045, 0.39, 0, 0.3, 0); for (const sx of [-1, 1]) { bx(HT, 0xffc93c, 0.13, 0.1, 0.05, sx * 0.075, 0.31, 0.19, 0, 0, 0, softGeo(0.4)); bx(HT, matOf(0x8fe0ff, true), 0.09, 0.065, 0.02, sx * 0.075, 0.31, 0.213); } break;
+    case 'wreath': bx(HT, 0x5f9e4f, 0.4, 0.035, 0.4, 0, 0.34, 0); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, x = Math.sin(a) * 0.2, z = Math.cos(a) * 0.2; bx(HT, [0xff9ec4, 0xffffff, 0xffd23c][i % 3], 0.075, 0.075, 0.075, x, 0.36, z, 0, a, Math.PI / 4); } break;
+    case 'santa': bx(HT, 0xd23a2e, 0.38, 0.36, 0.38, 0, 0.53, -0.04, -0.35, 0, 0, coneGeo); bx(HT, 0xf7f7f2, 0.41, 0.07, 0.41, 0, 0.37, 0, 0, 0, 0, softGeo(0.45)); bx(HT, 0xf7f7f2, 0.1, 0.1, 0.1, 0, 0.66, -0.17, 0, 0, 0, ballGeo); break;
+    case 'pirate': bx(HT, 0x22262e, 0.52, 0.04, 0.4, 0, 0.36, 0); bx(HT, 0x22262e, 0.38, 0.13, 0.33, 0, 0.44, 0, 0, 0, 0, softGeo(0.3)); for (const sx of [-1, 1]) bx(HT, 0x22262e, 0.2, 0.12, 0.04, sx * 0.18, 0.41, 0.17, 0, -sx * 0.5, -sx * 0.3); bx(HT, 0xffc93c, 0.39, 0.03, 0.34, 0, 0.39, 0); bx(HT, 0xf7f7f2, 0.07, 0.07, 0.02, 0, 0.45, 0.17, 0, 0, Math.PI / 4); break;
+    case 'wizard': bx(HT, 0x3b3f9a, 0.56, 0.03, 0.56, 0, 0.36, 0); bx(HT, 0x3b3f9a, 0.36, 0.5, 0.36, 0, 0.62, -0.03, -0.18, 0, 0, coneGeo); bx(HT, 0xffc93c, 0.37, 0.05, 0.37, 0, 0.4, 0); for (const [x, y, z] of [[0.08, 0.55, 0.13], [-0.06, 0.7, 0.06], [0.1, 0.48, -0.15]]) bx(HT, 0xffe27a, 0.05, 0.05, 0.02, x, y, z, 0, 0, Math.PI / 4); break;
+    case 'dino': bx(HT, 0x5fae5a, 0.44, 0.2, 0.44, 0, 0.36, -0.01, 0, 0, 0, softGeo(0.35)); bx(HT, 0x5fae5a, 0.44, 0.26, 0.08, 0, 0.22, -0.2, 0, 0, 0, softGeo(0.4)); for (let i = 0; i < 4; i++) bx(HT, 0xffc93c, 0.03, 0.09, 0.1, 0, 0.48 - i * 0.04, 0.1 - i * 0.11, 0, 0, 0); for (const sx of [-1, 1]) { bx(HT, 0xffffff, 0.06, 0.03, 0.02, sx * 0.1, 0.33, 0.205, 0, 0, 0); bx(HT, 0xf7f7f2, 0.03, 0.04, 0.02, sx * 0.06, 0.255, 0.215); } break;
+    case 'halo': bx(HT, matOf(0xfff2a0, true), 0.19, 0.19, 0.19, 0, 0.54, 0, 0, 0, 0, haloGeo); break;
   }
   switch (body) {
     case 'stripe': bx(T, 0xf2f2ea, 0.53, 0.09, 0.31, 0, 0.2, 0); bx(T, 0xf2f2ea, 0.53, 0.09, 0.31, 0, 0.42, 0); break;
@@ -801,6 +874,14 @@ function dressFigure(f, skin) {
       f.twk = [[0.31, 0.66, 0.12], [-0.3, 0.2, 0.17], [0.22, 0.3, -0.18], [-0.27, 0.62, -0.12], [0.2, 0.22, 0.2]].map((q, i) => { const g = new THREE.Group(); g.position.set(q[0], q[1], q[2]); for (const rz of [0, Math.PI / 2]) { const b = new THREE.Mesh(figGeo, TWK); b.scale.set(0.16, 0.025, 0.025); b.rotation.z = rz; g.add(b); } g.userData.ph = i * 1.7; T.add(g); return g; });
       break;
     }
+    case 'hoodie': bx(T, 0x6a82b0, 0.42, 0.16, 0.14, 0, 0.56, -0.17, 0, 0, 0, softGeo(0.4)); bx(T, 0x6a82b0, 0.32, 0.12, 0.02, 0, 0.16, 0.155); for (const sx of [-1, 1]) bx(T, 0xf4f6fa, 0.02, 0.14, 0.02, sx * 0.05, 0.5, 0.16); break;
+    case 'overall': bx(T, 0x4a6fa5, 0.32, 0.26, 0.02, 0, 0.2, 0.155); bx(T, 0x4a6fa5, 0.53, 0.12, 0.31, 0, 0.06, 0); for (const sx of [-1, 1]) { bx(T, 0x4a6fa5, 0.06, 0.32, 0.02, sx * 0.13, 0.44, 0.155); bx(T, 0x4a6fa5, 0.06, 0.5, 0.02, sx * 0.13, 0.35, -0.155); bx(T, 0xffc93c, 0.04, 0.04, 0.02, sx * 0.13, 0.33, 0.17); } break;
+    case 'soccer': bx(T, 0xf4f6fa, 0.2, 0.05, 0.31, 0, 0.6, 0.01); for (const sx of [-1, 1]) bx(T, 0xf4f6fa, 0.04, 0.6, 0.31, sx * 0.25, 0.3, 0); bx(T, 0xf4f6fa, 0.04, 0.16, 0.02, -0.06, 0.38, 0.155); bx(T, 0xf4f6fa, 0.1, 0.16, 0.02, 0.06, 0.38, 0.155); bx(T, 0x2f7de0, 0.04, 0.1, 0.022, 0.06, 0.38, 0.157); break;
+    case 'cheer': bx(T, 0xf4f6fa, 0.53, 0.06, 0.31, 0, 0.56, 0); bx(T, 0xf4f6fa, 0.06, 0.2, 0.02, -0.05, 0.42, 0.155, 0, 0, 0.5); bx(T, 0xf4f6fa, 0.06, 0.2, 0.02, 0.05, 0.42, 0.155, 0, 0, -0.5); bx(T, 0xff4d6d, 0.64, 0.2, 0.42, 0, -0.06, 0, 0, 0, 0, softGeo(0.2, -0.3)); bx(T, 0xf4f6fa, 0.65, 0.04, 0.43, 0, -0.12, 0); break;
+    case 'ninja': bx(T, 0xd23a2e, 0.54, 0.07, 0.32, 0, 0.1, 0); bx(T, 0xd23a2e, 0.12, 0.2, 0.03, 0.18, -0.03, 0.16, 0, 0, 0.3); bx(T, 0x3a4050, 0.2, 0.36, 0.02, 0, 0.4, 0.155, 0, 0, 0.4); break;
+    case 'robe': bx(T, 0x4b3a8c, 0.64, 0.82, 0.46, 0, -0.17, 0, 0, 0, 0, softGeo(0.15, -0.25)); bx(T, 0xffc93c, 0.56, 0.06, 0.33, 0, 0.58, 0); bx(T, 0xffc93c, 0.06, 0.9, 0.02, 0, 0.05, 0.235); for (const [x, y] of [[0.18, 0.3], [-0.2, -0.05], [0.15, -0.35], [-0.12, 0.42]]) bx(T, 0xffe27a, 0.05, 0.05, 0.02, x, y, 0.2 + (y < 0.1 ? 0.04 : -0.04), 0, 0, Math.PI / 4); break;
+    case 'rainbow': [0xff5a5a, 0xff9f43, 0xffd23c, 0x6fdc7a, 0x4fb3ff, 0x9b6bd6].forEach((cl, i) => bx(T, cl, 0.535, 0.1, 0.315, 0, 0.56 - i * 0.1, 0)); break;
+    case 'knight': for (const sx of [-1, 1]) bx(T, STEEL, 0.22, 0.1, 0.36, sx * 0.3, 0.6, 0, 0, 0, -sx * 0.2, softGeo(0.4)); bx(T, 0x2f5fb0, 0.3, 0.66, 0.02, 0, 0.26, 0.157); bx(T, 0xffc93c, 0.31, 0.03, 0.022, 0, -0.06, 0.158); bx(T, 0xffc93c, 0.1, 0.1, 0.025, 0, 0.38, 0.16, 0, 0, Math.PI / 4); bx(T, 0x5a3b22, 0.55, 0.07, 0.33, 0, 0.06, 0); break;
     case 'space': bx(T, 0x3fa7ff, 0.2, 0.14, 0.02, 0, 0.42, 0.155); bx(T, 0xff8a3d, 0.53, 0.06, 0.31, 0, 0.08, 0); break;
   }
   switch (back) {
@@ -814,17 +895,24 @@ function dressFigure(f, skin) {
     case 'bear': bx(T, 0xa9744a, 0.34, 0.34, 0.16, 0, 0.34, -0.23); bx(T, 0xa9744a, 0.1, 0.1, 0.08, -0.13, 0.54, -0.23); bx(T, 0xa9744a, 0.1, 0.1, 0.08, 0.13, 0.54, -0.23); bx(T, 0xe9cfa8, 0.14, 0.11, 0.03, 0, 0.3, -0.315); bx(T, 0x2b211c, 0.04, 0.04, 0.03, -0.07, 0.42, -0.315); bx(T, 0x2b211c, 0.04, 0.04, 0.03, 0.07, 0.42, -0.315); bx(T, 0x2b211c, 0.05, 0.035, 0.035, 0, 0.32, -0.33); break;
     case 'hballoon': bx(T, 0xf2f2ea, 0.012, 0.95, 0.012, 0.42, 0.9, -0.1); bx(T, 0xff6a9a, 0.16, 0.18, 0.14, 0.34, 1.6, -0.1, 0, 0, 0, ballGeo); bx(T, 0xff6a9a, 0.16, 0.18, 0.14, 0.5, 1.6, -0.1, 0, 0, 0, ballGeo); bx(T, 0xff6a9a, 0.2, 0.2, 0.13, 0.42, 1.48, -0.1, 0, 0, Math.PI / 4); break;
     case 'fairy': { const fm = FAIRY; bx(T, fm, 0.34, 0.5, 0.02, -0.26, 0.56, -0.19, 0, 0.5, 0.5); bx(T, fm, 0.34, 0.5, 0.02, 0.26, 0.56, -0.19, 0, -0.5, -0.5); bx(T, fm, 0.24, 0.32, 0.02, -0.2, 0.22, -0.19, 0, 0.5, 1.0); bx(T, fm, 0.24, 0.32, 0.02, 0.2, 0.22, -0.19, 0, -0.5, -1.0); break; }
+    case 'turtle': bx(T, 0x4f9a4a, 0.46, 0.52, 0.18, 0, 0.32, -0.2, 0, 0, 0, softGeo(0.45)); for (const [x, y] of [[0, 0.32], [-0.12, 0.47], [0.12, 0.47], [-0.12, 0.17], [0.12, 0.17]]) bx(T, 0x7cc06a, 0.11, 0.11, 0.04, x, y, -0.29, 0, 0, Math.PI / 4); bx(T, 0xd9c48a, 0.48, 0.05, 0.2, 0, 0.06, -0.2); break;
+    case 'guitar': { const gp = new THREE.Group(); gp.position.set(0, 0.3, -0.21); gp.rotation.z = 0.6; T.add(gp); bx(gp, 0xc8813a, 0.3, 0.26, 0.09, 0, -0.12, 0, 0, 0, 0, softGeo(0.45)); bx(gp, 0xc8813a, 0.24, 0.2, 0.09, 0, 0.08, 0, 0, 0, 0, softGeo(0.45)); bx(gp, 0x3a2416, 0.08, 0.08, 0.02, 0, -0.04, -0.045, 0, 0, Math.PI / 4); bx(gp, 0x5a3b22, 0.05, 0.42, 0.05, 0, 0.36, 0); bx(gp, 0x2b211c, 0.08, 0.1, 0.06, 0, 0.6, 0); bx(T, 0x5a3b22, 0.04, 0.7, 0.03, -0.05, 0.3, 0.16, 0, 0, 0.6); break; }
+    case 'fox': { const tp = new THREE.Group(); tp.position.set(0, 0.08, -0.15); tp.rotation.x = -0.85; T.add(tp); bx(tp, 0xf08a3a, 0.22, 0.6, 0.22, 0, 0.27, 0, 0, 0, 0, softGeo(0.48)); bx(tp, 0xf7f7f2, 0.15, 0.2, 0.15, 0, 0.55, 0, 0, 0, 0, softGeo(0.48)); f.tail = tp; break; }
+    case 'dtail': { const tp = new THREE.Group(); tp.position.set(0, 0.1, -0.15); tp.rotation.x = -1.8; T.add(tp); bx(tp, 0x5fae5a, 0.22, 0.6, 0.2, 0, 0.28, 0, 0, 0, 0, softGeo(0.35, 0.85)); for (let i = 0; i < 3; i++) bx(tp, 0xffc93c, 0.03, 0.08, 0.08, 0, 0.12 + i * 0.15, 0.1 - i * 0.025, 0, 0, 0); f.tail = tp; break; }
+    case 'umbrella': bx(T, 0x5a3b22, 0.025, 1.05, 0.025, 0.24, 0.9, -0.16); bx(T, 0x4fb3ff, 1.0, 0.24, 1.0, 0.24, 1.48, -0.16, 0, 0, 0, coneGeo); bx(T, 0xffd23c, 1.0, 0.03, 1.0, 0.24, 1.37, -0.16, 0, Math.PI / 8, 0, new THREE.CylinderGeometry(0.5, 0.5, 1, 8)); bx(T, 0x5a3b22, 0.04, 0.06, 0.04, 0.24, 1.62, -0.16); break;
+    case 'bat': for (const sx of [-1, 1]) { const wp = new THREE.Group(); wp.position.set(sx * 0.08, 0.48, -0.19); wp.rotation.y = -sx * 0.45; T.add(wp); bx(wp, 0x3a2b4d, 0.52, 0.32, 0.03, sx * 0.27, 0.02, 0, 0, 0, sx * 0.3); for (let i = 0; i < 3; i++) bx(wp, 0x3a2b4d, 0.17, 0.17, 0.03, sx * (0.1 + i * 0.16), -0.11 + i * 0.05, 0, 0, 0, Math.PI / 4); bx(wp, 0x251b33, 0.52, 0.035, 0.04, sx * 0.25, 0.16, 0, 0, 0, sx * 0.3); } break;
     case 'wings': bx(T, 0xf7f7f2, 0.44, 0.5, 0.03, -0.32, 0.44, -0.2, 0, 0.5, 0.3); bx(T, 0xf7f7f2, 0.44, 0.5, 0.03, 0.32, 0.44, -0.2, 0, -0.5, -0.3); break;
   }
 }
 // 발자국 효과와 제트팩 불꽃 (모양뿐)
 function figFx(f, x, y, z, moving, air, dt) {
   if (f.spin) f.spin.rotation.y += dt * (moving || air ? 22 : 7);
+  if (f.tail) { f.tailT = (f.tailT || 0) + dt * (moving ? 9 : 3); f.tail.rotation.z = Math.sin(f.tailT) * 0.3; }
   if (f.twk) { const t = performance.now() / 1000; GOLDB.emissiveIntensity = 1 + 0.6 * Math.sin(t * 2.4); for (const g of f.twk) { const k = Math.max(0, Math.sin(t * 2.1 + g.userData.ph)) ** 6; g.scale.setScalar(k * 1.3 + 0.001); g.rotation.z = t * 1.5 + g.userData.ph; } }
   if (!f.fx && !f.jet) return;
   f.fxT -= dt; if (f.fxT > 0) return; f.fxT = 0.11;
   if (f.jet && air) puff(x, y + 0.75, z, 1, 'ember', 0.5, -2.5, 0.14, 2);
-  if (f.fx && moving && !air) puff(x, y + 0.08, z, 1, f.fx, 0.7, 1.4, f.fx === 'spark' ? 0.11 : 0.14, 2.5);
+  if (f.fx && moving && !air) { const k = f.fx === 'rainbow' ? 'r' + ((f.rbI = ((f.rbI | 0) + 1) % 6)) : f.fx; puff(x, y + 0.08, z, 1, k, 0.7, f.fx === 'bubble' ? 2.2 : 1.4, f.fx === 'spark' || f.fx === 'star' ? 0.11 : 0.14, f.fx === 'bubble' ? 0.6 : 2.5); }
 }
 // 판이 끝났을 때 코인: 생존 100, 헬기로 생존 200 (혼자 하기는 절반)
 function payCoins(m, heliWin) {
@@ -846,6 +934,10 @@ function drawShop() {
   document.querySelectorAll('#shopTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === shop.cat));
   const L = SHOP[shop.cat];
   $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
+  // 머리 색 고르기(무료): 머리 탭에서만 보여요
+  const hk = shop.cat === 'hair' ? (shop.sel || SAVE.on.hair) : '';
+  $('shopModal').classList.toggle('hairTab', shop.cat === 'hair');
+  $('hairCols').innerHTML = ['', ...HKEYS].map(k => '<button data-h="' + k + '" class="' + (SAVE.hc === k ? 'on' : '') + (k ? '' : ' auto') + '" style="background:#' + hairColor(hk || 'short', k).toString(16).padStart(6, '0') + '"' + (hk ? '' : ' disabled') + '></button>').join('');
   const a = $('shopAct'), k = shop.sel;
   if (!k) { a.textContent = '아이템을 고르세요'; a.disabled = true; }
   else { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = !own && SAVE.coins < price; a.textContent = on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
@@ -877,7 +969,7 @@ function tickShop(dt) {
   // 걸음 효과 미리 보기: 발밑에서 조각이 피어올라요
   if (!shop.parts) { shop.parts = []; for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(figGeo, new THREE.MeshBasicMaterial()); m.visible = false; shop.scene.add(m); shop.parts.push({ m, life: 0, vx: 0, vy: 0, vz: 0 }); } shop.pT = 0; shop.pI = 0; }
   shop.pT -= dt;
-  if (fxk && shop.pT <= 0) { shop.pT = 0.07; const q = shop.parts[shop.pI]; shop.pI = (shop.pI + 1) % shop.parts.length; const a = Math.random() * 6.283, sz = fxk === 'spark' ? 0.06 : 0.08; q.m.material.color.copy(PC[fxk]); q.m.scale.set(sz, sz, sz); q.m.position.set(Math.cos(a) * 0.22, -0.9, Math.sin(a) * 0.22); q.vx = Math.cos(a) * 0.5; q.vz = Math.sin(a) * 0.5; q.vy = 0.9 + Math.random() * 0.8; q.life = 0.9; q.m.visible = true; }
+  if (fxk && shop.pT <= 0) { shop.pT = 0.07; const q = shop.parts[shop.pI]; shop.pI = (shop.pI + 1) % shop.parts.length; const a = Math.random() * 6.283, sz = fxk === 'spark' ? 0.06 : 0.08; q.m.material.color.copy(PC[fxk === 'rainbow' ? 'r' + (shop.pI % 6) : fxk]); q.m.scale.set(sz, sz, sz); q.m.position.set(Math.cos(a) * 0.22, -0.9, Math.sin(a) * 0.22); q.vx = Math.cos(a) * 0.5; q.vz = Math.sin(a) * 0.5; q.vy = 0.9 + Math.random() * 0.8; q.life = 0.9; q.m.visible = true; }
   for (const q of shop.parts) { if (q.life <= 0) continue; q.life -= dt; q.vy -= 2.2 * dt; q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.rotation.x += dt * 4; q.m.rotation.y += dt * 3; if (q.life <= 0 || q.m.position.y < -0.97) { q.life = 0; q.m.visible = false; } }
   shop.r.render(shop.scene, shop.cam);
 }
@@ -1617,7 +1709,8 @@ document.querySelectorAll('.htabs button').forEach(b => b.addEventListener('clic
 for (const id of ['helpBtn', 'helpBtn2', 'setHelp']) $(id).addEventListener('click', () => { if (id === 'setHelp') openSet(false); openHelp(true); });
 $('helpClose').addEventListener('click', () => openHelp(false));
 for (const id of ['shopBtn', 'shopBtn2']) $(id).addEventListener('click', () => openShop(true));
-$('shopClose').addEventListener('click', () => openShop(false)); $('shopAct').addEventListener('click', shopAct);
+$('shopClose').addEventListener('click', () => openShop(false));
+$('hairCols').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; SAVE.hc = b.dataset.h; saveNow(); sendNet({ t: 'skin', skin: skinStr() }); drawShop(); }); $('shopAct').addEventListener('click', shopAct);
 document.querySelectorAll('#shopTabs button').forEach(b => b.addEventListener('click', () => { shop.cat = b.dataset.c; shop.sel = ''; drawShop(); }));
 $('shopGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shop.sel = shop.sel === b.dataset.k ? '' : b.dataset.k; drawShop(); });
 $('setBtn').addEventListener('click', () => openSet(true)); $('setResume').addEventListener('click', () => { openSet(false); lockNow(); });
@@ -1725,4 +1818,4 @@ function frame(tms) {
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { S, SAVE, saveNow, shop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { S, SAVE, saveNow, shop, makeFigure, poseFigure, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, crateY };

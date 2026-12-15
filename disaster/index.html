@@ -97,6 +97,9 @@
   #shopGrid button{font-family:'Do Hyeon',sans-serif;font-size:15px;padding:6px 2px;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:var(--txt);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
   #shopGrid button i{font-style:normal;font-family:Fredoka,'Do Hyeon',sans-serif;font-size:14px;color:var(--acc)} #shopGrid button.own i{color:#9fb0cc;font-family:'Do Hyeon',sans-serif} #shopGrid button.on{border-color:#6fdc7a} #shopGrid button.on i{color:#8fe39a;font-family:'Do Hyeon',sans-serif}
   #shopGrid button.sel{background:#263042;border-color:var(--acc)}
+  #hairCols{display:none;justify-content:center;gap:5px;margin-top:10px} #shopModal.hairTab #hairCols{display:flex} #shopModal.hairTab #shopGrid{height:176px}
+  #hairCols button{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0;cursor:pointer} #hairCols button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+  #hairCols button.auto{background-image:linear-gradient(135deg,transparent 46%,rgba(255,255,255,.85) 46%,rgba(255,255,255,.85) 54%,transparent 54%)!important} #hairCols button:disabled{opacity:.35;cursor:default}
   .rank{display:flex;align-items:center;gap:10px;width:100%;padding:5px 12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:18px;text-align:left;border:2px solid transparent}
   .rank b{font-family:Fredoka,sans-serif;font-weight:700;width:22px;text-align:center;color:#9fb0cc} .rank.top b{color:var(--acc)} .rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rank i{font-style:normal;font-family:Fredoka,sans-serif;font-weight:700} .rank em{font-style:normal;font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);min-width:48px;text-align:right} .rank.me{border-color:var(--cyan)}
@@ -118,7 +121,7 @@
     #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px}
     #fore .a{font-size:15px} #fore .b{font-size:30px} #fore .ic img{width:44px;height:44px}
     #bars{bottom:14px;width:min(220px,34vw)} #watch{bottom:16px}
-    #shopView{width:120px;height:136px} #shopGrid button{font-size:13px}
+    #shopView{width:120px;height:136px} #shopGrid button{font-size:13px} #hairCols{gap:3px;flex-wrap:wrap} #hairCols button{width:18px;height:18px}
     #perks{bottom:auto;top:40px} #perks .pill{font-size:12px;padding:2px 8px} #cloudTag{top:70px;font-size:16px;padding:4px 12px} #cloudTag b{font-size:19px}
     #lobby{top:44px;padding:8px 10px}
   }
@@ -285,6 +288,7 @@
     </div>
     <div class="htabs" id="shopTabs"><button data-c="hair">머리</button><button data-c="hat">모자</button><button data-c="body">옷</button><button data-c="back">등</button><button data-c="fx">효과</button><button data-c="face">표정</button></div>
     <div id="shopGrid"></div>
+    <div id="hairCols"></div>
   </div>
 </div>
 <div id="resultModal" class="modal hidden">
