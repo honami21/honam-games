@@ -899,6 +899,12 @@ function resize() {
   VW = W / SCALE; VH = H / SCALE;
 }
 window.addEventListener('resize', resize); resize();
+// 화면을 잠시 떠났다 오거나(멈춤) 그래픽 메모리가 모자라면 브라우저가 그림판을 비울 수 있어요. 그때 미리 만들어 둔 무늬를 모두 다시 만들어요
+function resetGfx() {
+  try { groundPattern = null; SPRC.clear(); TXC.clear(); for (const k in PXP) delete PXP[k]; BR.deck = BR.water = BR.edgeT = BR.edgeB = null; BR.deckImg = BR.waterImg = undefined; MKD.pat = null; MKD.img = undefined; } catch (e) {}
+}
+cv.addEventListener('contextrestored', () => resetGfx());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resetGfx(); });
 
 /* ---------- 소리 ---------- */
 let AC = null, soundOn = true;
@@ -2648,11 +2654,11 @@ const PXP = {};   // 화면 픽셀 크기로 줄여 둔 무늬
 function mod(a, n) { return ((a % n) + n) % n; }
 function pxPattern(key, im, world) {
   const s = Math.max(32, Math.round(world * KPX)), c = PXP[key];
-  if (c && c.im === im && c.s === s) return c;
+  if (c && c.im === im && c.s === s && !(c.g.isContextLost && c.g.isContextLost())) return c;
   try {
     const cvs = document.createElement('canvas'); cvs.width = cvs.height = s; const g = cvs.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, s, s);
     const p = ctx.createPattern(cvs, 'repeat'); if (!p || !p.setTransform) return null;
-    return (PXP[key] = { im, s, p });
+    return (PXP[key] = { im, s, p, g });
   } catch (e) { return null; }
 }
 function drawBridgeBack(camX, camY) {
@@ -3711,7 +3717,7 @@ function padTick(dt) {
 }
 
 /* ---------- 반복 ---------- */
-let last = performance.now();
+let last = performance.now(), renderFail = 0;
 function loop(now) {
   const dt = clamp((now - last) / 1000, 0, .05); last = now;
   try { padTick(dt); } catch (e) {}
@@ -3726,7 +3732,10 @@ function loop(now) {
     if (!modal && G.weapons.some(canEvolve) !== hudCache.ready) { hudCache.ready = G.weapons.some(canEvolve); refreshSlots(); }
   }
   bgmTick(dt);
-  render();
+  try { render(); renderFail = 0; } catch (e) {   // 그리다 멈추면 화면이 검게 굳지 않게 무늬를 새로 만들고 계속 돌아요
+    try { ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e2) {}
+    if (renderFail++ < 3) resetGfx();
+  }
   requestAnimationFrame(loop);
 }
 showTitle();
