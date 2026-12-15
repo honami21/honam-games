@@ -717,6 +717,42 @@ const STEEL = new THREE.MeshPhongMaterial({ color: 0xaab4c4, specular: 0xffffff,
 function bx(pv, m, sx, sy, sz, x, y, z, rx, ry, rz, geo) {
   const b = new THREE.Mesh(geo || figGeo, typeof m === 'number' ? matOf(m) : m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); if (rx || ry || rz) b.rotation.set(rx || 0, ry || 0, rz || 0); b.castShadow = true; pv.add(b); return b;
 }
+// 날개: 실루엣을 그린 판(Shape)을 얇게 뽑아 겹쳐요. 오른쪽 날개를 그리고 왼쪽은 거울로 뒤집어요.
+const WINGS = new Map();
+const wingMat = (c, o) => { const k = 'w' + c + (o || ''); let m = MATS.get(k); if (!m) { m = o ? new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, flatShading: true, emissive: c > 0xd00000 ? 0x4a4f58 : 0 }); MATS.set(k, m); } return m; };
+function wingGeo(k) {
+  let g = WINGS.get(k); if (g) return g;
+  const sh = new THREE.Shape(), X = { depth: 0.018, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 6 };
+  // 깃털 끝을 따라 오목하게 파인 아래쪽 가장자리
+  const feathers = (tips, pull) => { for (let i = 1; i < tips.length; i++) { const [ax, ay] = tips[i - 1], [bx2, by] = tips[i]; sh.quadraticCurveTo((ax + bx2) / 2 * pull, (ay + by) / 2 * pull + 0.02, bx2, by); } };
+  if (k === 'angel' || k === 'angel2' || k === 'angel3') {
+    const sc = k === 'angel' ? 1 : k === 'angel2' ? 0.68 : 0.4;
+    const T = [[0.66, 0.34], [0.62, 0.12], [0.52, -0.06], [0.4, -0.2], [0.27, -0.3], [0.14, -0.32], [0.03, -0.22]].map(([x, y]) => [x * sc, y * sc + (1 - sc) * 0.12]);
+    sh.moveTo(0, 0.05); sh.bezierCurveTo(0.08 * sc, 0.3 * sc, 0.38 * sc, 0.46 * sc, T[0][0], T[0][1]); feathers(T, 0.86); sh.lineTo(0, 0.05);
+  } else if (k === 'bat') {
+    const T = [[0.6, 0.26], [0.52, -0.12], [0.34, -0.22], [0.17, -0.18], [0.02, -0.08]];
+    sh.moveTo(0, 0.06); sh.quadraticCurveTo(0.22, 0.3, T[0][0], T[0][1]); feathers(T, 0.62); sh.lineTo(0, 0.06); X.depth = 0.008; X.bevelEnabled = false;
+  } else if (k === 'fairyA' || k === 'fairyB') {
+    const [cx, cy, rx, ry, rot] = k === 'fairyA' ? [0.24, 0.17, 0.25, 0.14, 0.45] : [0.15, -0.1, 0.15, 0.09, -0.5];
+    sh.absellipse(cx, cy, rx, ry, 0, Math.PI * 2, false, rot); X.depth = 0.004; X.bevelEnabled = false;
+  }
+  g = new THREE.ExtrudeGeometry(sh, X); WINGS.set(k, g); return g;
+}
+function addWings(f, T, kind) {
+  f.wings = [];
+  for (const sx of [-1, 1]) {
+    const G = new THREE.Group(); G.position.set(sx * 0.07, 0.46, -0.19); G.rotation.y = sx * 0.55; G.userData.base = sx * 0.55; G.userData.sx = sx; T.add(G); f.wings.push(G);
+    const W = new THREE.Group(); W.scale.x = sx; G.add(W);
+    const add = (k, m, z, x, y) => { const me = new THREE.Mesh(wingGeo(k), m); me.position.set(x || 0, y || 0, z); me.castShadow = true; W.add(me); return me; };
+    if (kind === 'angel') { add('angel', wingMat(0xe9edf2), -0.012); add('angel2', wingMat(0xf7f9fb), 0.012, 0.0, 0.08); add('angel3', wingMat(0xffffff), 0.034, 0.0, 0.16); }
+    else if (kind === 'bat') {
+      add('bat', wingMat(0x3a2b4d), 0);
+      const bone = (x1, y1, x2, y2, w) => { const b = new THREE.Mesh(figGeo, wingMat(0x1f1629)); const dx = x2 - x1, dy = y2 - y1; b.scale.set(Math.hypot(dx, dy), w, 0.03); b.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0.012); b.rotation.z = Math.atan2(dy, dx); W.add(b); };
+      bone(0, 0.06, 0.24, 0.24, 0.035); bone(0.24, 0.24, 0.6, 0.26, 0.025); for (const [x, y] of [[0.52, -0.12], [0.34, -0.22], [0.17, -0.18]]) bone(0.24, 0.24, x, y, 0.018);
+      const cl = new THREE.Mesh(figGeo, wingMat(0x1f1629)); cl.scale.set(0.03, 0.05, 0.03); cl.position.set(0.6, 0.29, 0.01); cl.rotation.z = -0.4; W.add(cl);
+    } else { add('fairyA', wingMat(0xbff3e6, 0.6), 0); add('fairyB', wingMat(0xffd6f0, 0.6), 0.004); add('fairyA', wingMat(0xffffff, 0.35), 0.01).scale.setScalar(0.62); }
+  }
+}
 // 옷: 몸통·팔·바지 색
 function bodyLook(id, col) {
   const base = new THREE.MeshLambertMaterial({ color: colorOf(col) });
@@ -894,19 +930,20 @@ function dressFigure(f, skin) {
     case 'bow': bx(T, 0xff6a9a, 0.26, 0.2, 0.06, -0.15, 0.2, -0.19, 0, 0, 0.3); bx(T, 0xff6a9a, 0.26, 0.2, 0.06, 0.15, 0.2, -0.19, 0, 0, -0.3); bx(T, 0xe84a80, 0.09, 0.1, 0.08, 0, 0.2, -0.19); bx(T, 0xff6a9a, 0.08, 0.24, 0.04, -0.07, 0.02, -0.19, 0, 0, -0.2); bx(T, 0xff6a9a, 0.08, 0.24, 0.04, 0.07, 0.02, -0.19, 0, 0, 0.2); break;
     case 'bear': bx(T, 0xa9744a, 0.34, 0.34, 0.16, 0, 0.34, -0.23); bx(T, 0xa9744a, 0.1, 0.1, 0.08, -0.13, 0.54, -0.23); bx(T, 0xa9744a, 0.1, 0.1, 0.08, 0.13, 0.54, -0.23); bx(T, 0xe9cfa8, 0.14, 0.11, 0.03, 0, 0.3, -0.315); bx(T, 0x2b211c, 0.04, 0.04, 0.03, -0.07, 0.42, -0.315); bx(T, 0x2b211c, 0.04, 0.04, 0.03, 0.07, 0.42, -0.315); bx(T, 0x2b211c, 0.05, 0.035, 0.035, 0, 0.32, -0.33); break;
     case 'hballoon': bx(T, 0xf2f2ea, 0.012, 0.95, 0.012, 0.42, 0.9, -0.1); bx(T, 0xff6a9a, 0.16, 0.18, 0.14, 0.34, 1.6, -0.1, 0, 0, 0, ballGeo); bx(T, 0xff6a9a, 0.16, 0.18, 0.14, 0.5, 1.6, -0.1, 0, 0, 0, ballGeo); bx(T, 0xff6a9a, 0.2, 0.2, 0.13, 0.42, 1.48, -0.1, 0, 0, Math.PI / 4); break;
-    case 'fairy': { const fm = FAIRY; bx(T, fm, 0.34, 0.5, 0.02, -0.26, 0.56, -0.19, 0, 0.5, 0.5); bx(T, fm, 0.34, 0.5, 0.02, 0.26, 0.56, -0.19, 0, -0.5, -0.5); bx(T, fm, 0.24, 0.32, 0.02, -0.2, 0.22, -0.19, 0, 0.5, 1.0); bx(T, fm, 0.24, 0.32, 0.02, 0.2, 0.22, -0.19, 0, -0.5, -1.0); break; }
+    case 'fairy': addWings(f, T, 'fairy'); break;
     case 'turtle': bx(T, 0x4f9a4a, 0.46, 0.52, 0.18, 0, 0.32, -0.2, 0, 0, 0, softGeo(0.45)); for (const [x, y] of [[0, 0.32], [-0.12, 0.47], [0.12, 0.47], [-0.12, 0.17], [0.12, 0.17]]) bx(T, 0x7cc06a, 0.11, 0.11, 0.04, x, y, -0.29, 0, 0, Math.PI / 4); bx(T, 0xd9c48a, 0.48, 0.05, 0.2, 0, 0.06, -0.2); break;
     case 'guitar': { const gp = new THREE.Group(); gp.position.set(0, 0.3, -0.21); gp.rotation.z = 0.6; T.add(gp); bx(gp, 0xc8813a, 0.3, 0.26, 0.09, 0, -0.12, 0, 0, 0, 0, softGeo(0.45)); bx(gp, 0xc8813a, 0.24, 0.2, 0.09, 0, 0.08, 0, 0, 0, 0, softGeo(0.45)); bx(gp, 0x3a2416, 0.08, 0.08, 0.02, 0, -0.04, -0.045, 0, 0, Math.PI / 4); bx(gp, 0x5a3b22, 0.05, 0.42, 0.05, 0, 0.36, 0); bx(gp, 0x2b211c, 0.08, 0.1, 0.06, 0, 0.6, 0); bx(T, 0x5a3b22, 0.04, 0.7, 0.03, -0.05, 0.3, 0.16, 0, 0, 0.6); break; }
     case 'fox': { const tp = new THREE.Group(); tp.position.set(0, 0.08, -0.15); tp.rotation.x = -0.85; T.add(tp); bx(tp, 0xf08a3a, 0.22, 0.6, 0.22, 0, 0.27, 0, 0, 0, 0, softGeo(0.48)); bx(tp, 0xf7f7f2, 0.15, 0.2, 0.15, 0, 0.55, 0, 0, 0, 0, softGeo(0.48)); f.tail = tp; break; }
     case 'dtail': { const tp = new THREE.Group(); tp.position.set(0, 0.1, -0.15); tp.rotation.x = -1.8; T.add(tp); bx(tp, 0x5fae5a, 0.22, 0.6, 0.2, 0, 0.28, 0, 0, 0, 0, softGeo(0.35, 0.85)); for (let i = 0; i < 3; i++) bx(tp, 0xffc93c, 0.03, 0.08, 0.08, 0, 0.12 + i * 0.15, 0.1 - i * 0.025, 0, 0, 0); f.tail = tp; break; }
     case 'umbrella': bx(T, 0x5a3b22, 0.025, 1.05, 0.025, 0.24, 0.9, -0.16); bx(T, 0x4fb3ff, 1.0, 0.24, 1.0, 0.24, 1.48, -0.16, 0, 0, 0, coneGeo); bx(T, 0xffd23c, 1.0, 0.03, 1.0, 0.24, 1.37, -0.16, 0, Math.PI / 8, 0, new THREE.CylinderGeometry(0.5, 0.5, 1, 8)); bx(T, 0x5a3b22, 0.04, 0.06, 0.04, 0.24, 1.62, -0.16); break;
-    case 'bat': for (const sx of [-1, 1]) { const wp = new THREE.Group(); wp.position.set(sx * 0.08, 0.48, -0.19); wp.rotation.y = -sx * 0.45; T.add(wp); bx(wp, 0x3a2b4d, 0.52, 0.32, 0.03, sx * 0.27, 0.02, 0, 0, 0, sx * 0.3); for (let i = 0; i < 3; i++) bx(wp, 0x3a2b4d, 0.17, 0.17, 0.03, sx * (0.1 + i * 0.16), -0.11 + i * 0.05, 0, 0, 0, Math.PI / 4); bx(wp, 0x251b33, 0.52, 0.035, 0.04, sx * 0.25, 0.16, 0, 0, 0, sx * 0.3); } break;
-    case 'wings': bx(T, 0xf7f7f2, 0.44, 0.5, 0.03, -0.32, 0.44, -0.2, 0, 0.5, 0.3); bx(T, 0xf7f7f2, 0.44, 0.5, 0.03, 0.32, 0.44, -0.2, 0, -0.5, -0.3); break;
+    case 'bat': addWings(f, T, 'bat'); break;
+    case 'wings': addWings(f, T, 'angel'); break;
   }
 }
 // 발자국 효과와 제트팩 불꽃 (모양뿐)
 function figFx(f, x, y, z, moving, air, dt) {
   if (f.spin) f.spin.rotation.y += dt * (moving || air ? 22 : 7);
+  if (f.wings) { f.wingT = (f.wingT || 0) + dt * (air ? 14 : moving ? 6 : 2.5); const a = Math.sin(f.wingT) * (air ? 0.45 : 0.15); for (const G of f.wings) G.rotation.y = G.userData.base + G.userData.sx * a; }
   if (f.tail) { f.tailT = (f.tailT || 0) + dt * (moving ? 9 : 3); f.tail.rotation.z = Math.sin(f.tailT) * 0.3; }
   if (f.twk) { const t = performance.now() / 1000; GOLDB.emissiveIntensity = 1 + 0.6 * Math.sin(t * 2.4); for (const g of f.twk) { const k = Math.max(0, Math.sin(t * 2.1 + g.userData.ph)) ** 6; g.scale.setScalar(k * 1.3 + 0.001); g.rotation.z = t * 1.5 + g.userData.ph; } }
   if (!f.fx && !f.jet) return;
