@@ -239,6 +239,7 @@
 <!-- 대기실 -->
 <div id="lobby" class="hidden">
   <div class="code">방 코드<b id="codeTxt"></b></div>
+  <div class="kcount" id="kCount"></div>
   <div id="chips"></div>
   <div class="row" id="mapRow"><div class="seg" id="mapSeg"></div></div>
   <div class="row" id="hostRow">
@@ -314,6 +315,7 @@
 
 <div id="fade"></div>
 
+<script src="../roomkick.js"></script>
 <script src="../audio/bgm.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
@@ -1198,7 +1200,7 @@ function connect(create) {
   try { ws = new WebSocket(SERVER + '/hide/' + S.code); } catch (e) { return fail('server'); }
   S.ws = ws;
   const pid = sessionStorage.getItem('hide-pid-' + S.code) || '';
-  ws.onopen = () => { S.retry = 0; ws.send(JSON.stringify({ t: 'hello', name: S.name, pid, create, skin: skinTo64(mySkin) })); };
+  ws.onopen = () => { S.retry = 0; ws.send(JSON.stringify({ t: 'hello', name: S.name, pid, create, skin: skinTo64(mySkin), dev: KROOM.dev() })); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (S.ws !== ws || S.closing) return;
@@ -1209,7 +1211,7 @@ function connect(create) {
   };
 }
 function fail(why) {
-  const txt = { taken: '방 코드가 겹쳤어요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 꽉 찼어요 (20명)', server: '서버에 연결할 수 없어요' }[why] || '연결할 수 없어요';
+  const txt = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', taken: '방 코드가 겹쳤어요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 꽉 찼어요 (20명)', server: '서버에 연결할 수 없어요' }[why] || '연결할 수 없어요';
   if (why === 'taken' && S.autoRetry-- > 0) { S.code = String(1000 + Math.floor(Math.random() * 9000)); return connect(true); }
   leave(txt);
 }
@@ -1330,10 +1332,11 @@ function updateUI() {
     for (const p of all) {
       const s = document.createElement(host ? 'button' : 'span');
       s.className = 'chip' + (p.id === S.me ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : '') + (p.pick ? ' seek' : '');
-      s.textContent = p.name; if (p.pick) { const b = document.createElement('b'); b.textContent = '술래'; s.prepend(b); }
+      s.dataset.kid = p.id; s.textContent = p.name; if (p.pick) { const b = document.createElement('b'); b.textContent = '술래'; s.prepend(b); }
       if (host) { s.type = 'button'; s.onclick = () => { if (!p.pick && all.filter(q => q.pick).length >= 2) toast('술래는 2명까지 고를 수 있어요'); else send({ t: 'pick', id: p.id }); }; }
       $('chips').appendChild(s);
     }
+    KROOM.count($('kCount'), all.length, 20); KROOM.deco($('chips'), { host, me: S.me, always: true, kick: id => send({ t: 'kick', id }) });
     const live = all.filter(p => !p.away), nl = live.length, pk = live.filter(p => p.pick).length, sN = S.seekers || 0;
     const ns = Math.max(1, Math.min(2, nl - 1, Math.max(pk, sN || (nl >= 7 ? 2 : 1))));
     $('hostRow').classList.toggle('hidden', !host);
