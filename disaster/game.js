@@ -20,20 +20,58 @@ function vnoise(x, z) {
 }
 
 // =====================================================================
-//  섬 지형 (격자 높이). 금이 가거나 돌이 떨어지면 격자 높이가 바뀌어요.
+//  맵 지형 (격자 높이). 금이 가거나 돌이 떨어지면 격자 높이가 바뀌어요.
+//  맵: island(섬), mars(화성 기지). 판마다 setMap 으로 갈아끼워요.
 // =====================================================================
 const GN = 64, GS = 1.5, G0 = -GN * GS / 2, GV = GN + 1;       // 96m x 96m
-const HILL = [-22, -18, 17, 10], KNOLL = [26, 23, 9, 4.5], PLAZA = [5, 2];
-// 건물 터: 가운데 x, z, 가로, 세로. 판마다 층수가 달라져요.
-const LOTS = [[-8, 16, 8, 7], [5, 18, 7, 7], [18, 6, 8, 8], [20, -10, 7, 9], [8, -20, 9, 7], [-8, -2, 7, 7], [-22, 8, 8, 7], [-8, 27, 7, 6], [30, 0, 6, 6], [-4, -29, 7, 6]];
 const RING = 1.4, FLOOR = 3, STEP_H = 0.375, GROUND = 1;
+// 건물 터: 가운데 x, z, 가로, 세로. 판마다 층수가 달라져요.
+const MAPS = {
+  island: { HILL: [-22, -18, 17, 10], KNOLL: [26, 23, 9, 4.5], PLAZA: [5, 2], W0: -0.6,
+    LOTS: [[-8, 16, 8, 7], [5, 18, 7, 7], [18, 6, 8, 8], [20, -10, 7, 9], [8, -20, 9, 7], [-8, -2, 7, 7], [-22, 8, 8, 7], [-8, 27, 7, 6], [30, 0, 6, 6], [-4, -29, 7, 6]] },
+  // 화성: 커다란 운석 구덩이 안의 기지. 테두리가 높고, 북서쪽에 봉우리, 동쪽에 평평한 바위산(북쪽 비탈길), 남동쪽으로 협곡이 테두리를 뚫어요.
+  mars: { HILL: [-26, -22, 13, 10], KNOLL: [18, -14, 7, 4.5], PLAZA: [0, 4], W0: -12, CANYON: [10, 16, 44, 34, 4.2], ICE: [6, 31, 9],
+    LOTS: [[-9, 14, 8, 7], [-1, 26, 7, 6], [14, 4, 8, 7], [28, 8, 6, 7], [6, -24, 9, 7], [-12, -4, 7, 7], [-25, 6, 8, 7], [-20, 22, 7, 6], [32, -6, 6, 6], [-6, -31, 7, 6]] },
+};
+let MAP = '', MP = null, HILL, KNOLL, PLAZA, LOTS, W0 = -0.6;
+const MARS = () => MAP === 'mars';
 
-function baseH(x, z) {
+function islandH(x, z) {
   const d = Math.hypot(x, z), n = vnoise(x * 0.09 + 7, z * 0.09 + 3);
   let h = lerp(GROUND, -3.5, sm((d + (n - 0.5) * 8 - 36) / 9));
   const dh = Math.hypot(x - HILL[0], z - HILL[1]), k = clamp(1 - dh / HILL[2], 0, 1);
   h += HILL[3] * k * k * (3 - 2 * k) + (vnoise(x * 0.35, z * 0.35) - 0.5) * 4.5 * k * (1 - k);
   h += KNOLL[3] * sm(1 - Math.hypot(x - KNOLL[0], z - KNOLL[1]) / KNOLL[2]);
+  return h;
+}
+// 협곡 가운데 선까지 거리와 선 위의 위치(0~1)
+function canyonAt(x, z) {
+  const C = MP.CANYON, ex = C[2] - C[0], ez = C[3] - C[1], L2 = ex * ex + ez * ez, t = clamp(((x - C[0]) * ex + (z - C[1]) * ez) / L2, 0, 1);
+  return { d: Math.hypot(x - C[0] - ex * t, z - C[1] - ez * t), t, len: Math.sqrt(L2) };
+}
+function marsH(x, z) {
+  const d = Math.hypot(x, z), n = vnoise(x * 0.09 + 7, z * 0.09 + 3), rr = d + (n - 0.5) * 7;
+  let h = GROUND + (vnoise(x * 0.22 + 4, z * 0.22 + 1) - 0.5) * 0.3 * sm((d - 10) / 12);
+  const rimTop = 6.5 + (vnoise(x * 0.06 + 11, z * 0.06 + 2) - 0.5) * 4.5;     // 구덩이 테두리
+  h += rr < 40 ? rimTop * sm((rr - 30) / 10) : lerp(rimTop, 1.2, sm((rr - 40) / 9));
+  const dh = Math.hypot(x - HILL[0], z - HILL[1]), k = clamp(1 - dh / HILL[2], 0, 1);
+  h += HILL[3] * k * k * (3 - 2 * k) + (vnoise(x * 0.35, z * 0.35) - 0.5) * 4 * k * (1 - k);
+  // 평평한 바위산: 옆은 가파르고, 북쪽으로 비탈길이 나 있어요.
+  const dm = Math.hypot(x - KNOLL[0], z - KNOLL[1]) + (vnoise(x * 0.4 + 2, z * 0.4) - 0.5) * 1.4;
+  let km = sm((KNOLL[2] - dm) / 2);
+  const rz = KNOLL[1] - z, ax = Math.abs(x - KNOLL[0]);
+  if (rz > 0 && ax < 3.4) km = Math.max(km, clamp(1 - (rz - KNOLL[2] + 2) / 11, 0, 1) * sm((3.4 - ax) / 1.2));
+  if (km > 0) h = Math.max(h, lerp(h, GROUND + KNOLL[3] + (vnoise(x * 0.5, z * 0.5) - 0.5) * 0.3, km));
+  // 협곡: 구덩이 안에서 얕게 시작해 테두리를 뚫고 깊어져요.
+  const c = canyonAt(x, z), w = MP.CANYON[4] * (0.85 + 0.3 * vnoise(x * 0.25 + 5, z * 0.25 + 8));
+  const cm = sm((w - c.d) / 2.6) * sm(c.t * c.len / 9);
+  if (cm > 0) h = lerp(h, -3.5 + (vnoise(x * 0.3, z * 0.3) - 0.5) * 0.6, cm);
+  // 착륙장(가운데)은 평평하게
+  const dp = Math.hypot(x - PLAZA[0], z - PLAZA[1]); if (dp < 11) h = lerp(GROUND, h, sm((dp - 8) / 3));
+  return lerp(h, 1.2, sm((Math.max(Math.abs(x), Math.abs(z)) - 43.5) / 4.5));        // 맵 끝은 바깥 평원 높이로
+}
+function baseH(x, z) {
+  let h = MARS() ? marsH(x, z) : islandH(x, z);
   for (const L of LOTS) {                                       // 건물 터는 평평하게
     const ex = Math.abs(x - L[0]) - L[2] / 2 - RING, ez = Math.abs(z - L[1]) - L[3] / 2 - RING, e = Math.max(ex, ez);
     if (e < 2.5) h = lerp(GROUND, h, sm(e / 2.5));
@@ -41,7 +79,6 @@ function baseH(x, z) {
   return h;
 }
 const baseG = new Float32Array(GV * GV), dentG = new Float32Array(GV * GV), fisG = new Float32Array(GV * GV), HG = new Float32Array(GV * GV);
-for (let j = 0; j < GV; j++) for (let i = 0; i < GV; i++) baseG[j * GV + i] = baseH(G0 + i * GS, G0 + j * GS);
 function gridAt(A, x, z) {
   let u = (x - G0) / GS, v = (z - G0) / GS;
   u = clamp(u, 0, GN - 0.001); v = clamp(v, 0, GN - 0.001);
@@ -49,6 +86,15 @@ function gridAt(A, x, z) {
   const h00 = A[o], h10 = A[o + 1], h01 = A[o + GV], h11 = A[o + GV + 1];
   return fu + fv <= 1 ? h00 + fu * (h10 - h00) + fv * (h01 - h00) : h11 + (1 - fu) * (h01 - h11) + (1 - fv) * (h10 - h11);
 }
+// 맵 갈아끼우기: 지형 높이를 다시 계산해요. (그림은 setMapLook 이 바꿔요)
+function setMapData(id) {
+  id = MAPS[id] ? id : 'island';
+  if (id === MAP) return false;
+  MAP = id; MP = MAPS[id]; HILL = MP.HILL; KNOLL = MP.KNOLL; PLAZA = MP.PLAZA; LOTS = MP.LOTS; W0 = MP.W0;
+  for (let j = 0; j < GV; j++) for (let i = 0; i < GV; i++) baseG[j * GV + i] = baseH(G0 + i * GS, G0 + j * GS);
+  return true;
+}
+setMapData('island');
 const terr = (x, z) => gridAt(HG, x, z);
 
 // =====================================================================
@@ -57,17 +103,21 @@ const terr = (x, z) => gridAt(HG, x, z);
 const warnSec = lv => lv < 2 ? 6 : lv < 4 ? 4 : 3;              // 서버(disaster-server)와 같아야 해요
 const disSec = lv => 60 + Math.min(30, lv * 6);
 const HELI_SEC = 15;                                            // 끝나기 이만큼 전에 구조 헬기가 옴 (서버와 같아야 해요)
-const NAME = { flood: '홍수', quake: '지진', rock: '낙석', bolt: '번개', hole: '싱크홀', lava: '화산', twist: '회오리', wind: '강풍', wave: '해일' };
-const CLUE = { lava: '산꼭대기에서 연기가 피어오릅니다', twist: '바람이 빙글빙글 돌기 시작합니다', wind: '나무들이 한쪽으로 크게 휩니다', wave: '바닷물이 멀리 빠져나갑니다', flood: '먹구름이 몰려오고 물이 불어납니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다', bolt: '머리카락이 쭈뼛 곤두섭니다', hole: '땅속에서 물 빠지는 소리가 납니다' };
+const NAME = { flood: '홍수', quake: '지진', rock: '낙석', bolt: '번개', hole: '싱크홀', lava: '화산', twist: '회오리', wind: '강풍', wave: '해일',
+  storm: '모래폭풍', meteor: '운석 비', mquake: '화성 지진', devil: '먼지 회오리', geyser: '얼음 분출', flare: '방사선 폭풍', blowout: '기지 폭발', mud: '진흙 홍수' };
+const KINDS = { island: ['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave'], mars: ['storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud'] };
+const CLUE_M = { storm: '지평선이 붉게 흐려집니다', meteor: '하늘에 별똥별이 부쩍 늘어납니다', mquake: '땅속에서 낮게 우르릉거립니다', devil: '모래가 빙글빙글 솟아오릅니다', geyser: '얼음 땅에서 쉭쉭 소리가 납니다', flare: '하늘에 오로라가 번집니다', blowout: '기지 경보등이 깜빡입니다', mud: '땅속 얼음이 녹는 소리가 납니다' };
+const CLUE = { ...CLUE_M, lava: '산꼭대기에서 연기가 피어오릅니다', twist: '바람이 빙글빙글 돌기 시작합니다', wind: '나무들이 한쪽으로 크게 휩니다', wave: '바닷물이 멀리 빠져나갑니다', flood: '먹구름이 몰려오고 물이 불어납니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다', bolt: '머리카락이 쭈뼛 곤두섭니다', hole: '땅속에서 물 빠지는 소리가 납니다' };
 const ICONS = new Set(['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave']);          // 그림 아이콘이 있는 재해
 
 function makeRound(seed, level, force) {
   const r = mulberry(seed);
-  const R = { seed, level, dur: disSec(level), warn: warnSec(level), crates: [], foreK: [], fake: false, flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twist: null, wind: null, waves: [] };
+  const R = { seed, level, map: MAP, dur: disSec(level), warn: warnSec(level), crates: [], foreK: [], fake: false, flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twists: [], wind: null, waves: [],
+    storm: null, meteor: null, geysers: [], flare: null, blows: [], shades: [] };
   const fl = shuffle([4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
     floors: fl[i], y0: GROUND, top: GROUND + fl[i] * FLOOR, tc: Infinity, arm: Math.floor(r() * 4), col: Math.floor(r() * 6), hut: r() < 0.6, hr: r(), fallen: false, st: 0, pieces: [] }));
-  let kinds = shuffle(['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave'], r);
+  let kinds = shuffle(KINDS[MAP].slice(), r);
   const nr = r(), n = level <= 0 ? 1 : level < 3 ? 2 : (nr < 0.5 ? 2 : 3);
   kinds = kinds.slice(0, n);
   const chainRoll = r();
@@ -76,7 +126,7 @@ function makeRound(seed, level, force) {
   R.chain = chain;
   R.dis = kinds.map((k, i) => {
     const s = chain ? i * R.dur * 0.85 / kinds.length : i * 3;
-    return { k, s, e: chain && k !== 'flood' ? Math.min(R.dur, s + R.dur / kinds.length + 6) : R.dur };
+    return { k, s, e: chain && k !== 'flood' && k !== 'mud' ? Math.min(R.dur, s + R.dur / kinds.length + 6) : R.dur };
   });
   const live = R.builds.filter(b => b.floors > 0);
   const collapse = (b, t) => { if (t < b.tc) b.tc = t; };
@@ -84,14 +134,18 @@ function makeRound(seed, level, force) {
 
   for (const D of R.dis) {
     const { s, e } = D;
-    if (D.k === 'flood') {
-      const opts = level < 1 ? [6.2, 6.2, 9.2, 9.2] : level < 3 ? [6.2, 9.2, 9.8, 10.2] : [9.2, 9.8, 10.2, 11.8, 11.8];   // 9 넘으면 산꼭대기가 좁게만 남고, 11.8 은 산도 잠김
-      const H = opts[Math.floor(r() * opts.length)], ang = r() * Math.PI * 2;
+    if (D.k === 'flood' || D.k === 'mud') {
+      const opts = D.k === 'mud' ? (level < 1 ? [3.6, 5.2] : level < 3 ? [5.2, 6.8, 8.2] : [8.2, 9.6, 11, 12.8])     // 화성: 바위산 5.5, 테두리 6~9, 봉우리 13.6
+        : level < 1 ? [6.2, 6.2, 9.2, 9.2] : level < 3 ? [6.2, 9.2, 9.8, 10.2] : [9.2, 9.8, 10.2, 11.8, 11.8];   // 9 넘으면 산꼭대기가 좁게만 남고, 11.8 은 산도 잠김
+      const H = opts[Math.floor(r() * opts.length)];
+      let ang = r() * Math.PI * 2;
+      if (D.k === 'mud') { const C = MP.CANYON; ang = Math.atan2(C[3] - C[1], C[2] - C[0]) + (r() - 0.5) * 0.8; }      // 진흙은 협곡 쪽에서 밀려와요
       const rise = Math.min(26 - Math.min(10, level * 2) + r() * 5, (R.dur - s) * 0.7), pause = level >= 1 && r() < 0.5;
-      const mid = lerp(-0.6, H, 0.55);
+      const mid = lerp(D.k === 'mud' ? -3.8 : -0.6, H, 0.55);
       R.flood = { s, H, dx: Math.cos(ang), dz: Math.sin(ang), rise: rise + (pause ? 5 : 0),
         keys: pause ? [[s, -0.6], [s + rise * 0.45, mid], [s + rise * 0.45 + 5, mid], [s + rise + 5, H]] : [[s, -0.6], [s + rise, H]] };
-    } else if (D.k === 'quake') {
+      if (D.k === 'mud') { R.flood.mud = true; R.flood.keys[0][1] = -3.8; }
+    } else if (D.k === 'quake' || D.k === 'mquake') {
       R.quake = { s, e };
       const order = shuffle(live.slice(), r).map(b => ({ b, k: -b.floors + r() * 1.6 })).sort((a, c) => a.k - c.k).map(o => o.b);      // 높은 건물이 먼저 무너지기 쉬움
       const cnt = Math.min(order.length, Math.round(order.length * (0.6 + 0.07 * level + r() * 0.2)));
@@ -134,9 +188,73 @@ function makeRound(seed, level, force) {
     } else if (D.k === 'twist') {
       // 회오리: 바다에서 들어와 섬을 가로질렀다가 되돌아가요. 지나가는 건물은 무너져요.
       const a = r() * Math.PI * 2, off = (r() - 0.5) * 24, dx = Math.cos(a), dz = Math.sin(a);
-      const T = { s: s + 2, e: e - 2, ax: -dx * 55 - dz * off, az: -dz * 55 + dx * off, bx: dx * 55 + dz * off * 0.5, bz: dz * 55 - dx * off * 0.5, px: -dz, pz: dx, wob: 6 + r() * 6, ph: r() * 6, back: level >= 1 || r() < 0.5 };
-      R.twist = T;
+      const T = { s: s + 2, e: e - 2, ax: -dx * 55 - dz * off, az: -dz * 55 + dx * off, bx: dx * 55 + dz * off * 0.5, bz: dz * 55 - dx * off * 0.5, px: -dz, pz: dx, wob: 6 + r() * 6, ph: r() * 6, back: level >= 1 || r() < 0.5, sz: 1 };
+      R.twists.push(T);
       for (let tt = T.s; tt < T.e; tt += 0.4) { const p = twistPos(T, tt); for (const b of live) if (p.x > b.x0 - 2.5 && p.x < b.x1 + 2.5 && p.z > b.z0 - 2.5 && p.z < b.z1 + 2.5) collapse(b, tt + 0.5); }
+    } else if (D.k === 'devil') {
+      // 먼지 회오리: 화성의 거대한 먼지 기둥 여럿이 따로따로 구덩이를 가로질러요. 하나는 늦게 들어와요.
+      const nt = 2 + (level >= 3 ? 1 : 0);
+      for (let i = 0; i < nt; i++) {
+        const a = r() * Math.PI * 2, off = (r() - 0.5) * 34, dx = Math.cos(a), dz = Math.sin(a), st = s + 2 + i * (e - s) * 0.18;
+        const T = { s: st, e: e - 2, ax: -dx * 52 - dz * off, az: -dz * 52 + dx * off, bx: dx * 52 - dz * off * 0.3, bz: dz * 52 + dx * off * 0.3, px: -dz, pz: dx, wob: 7 + r() * 8, ph: r() * 6, back: r() < 0.6, sz: 1.15 + r() * 0.35, mars: true };
+        R.twists.push(T);
+        for (let tt = T.s; tt < T.e; tt += 0.4) { const p = twistPos(T, tt); for (const b of live) if (p.x > b.x0 - 2 && p.x < b.x1 + 2 && p.z > b.z0 - 2 && p.z < b.z1 + 2 && b.floors >= 2) collapse(b, tt + 0.5); }
+      }
+    } else if (D.k === 'storm') {
+      // 모래폭풍: 붉은 먼지 벽이 한쪽에서 밀려와 모두를 덮어요. 덮인 뒤에는 거센 바람이 같은 쪽으로 불고, 높은 곳은 모래에 깎여요.
+      const a = r() * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), sp = 8 + r() * 2 + Math.min(3, level * 0.5);
+      R.storm = { s, e, dx, dz, sp, dps: 3 + Math.min(4, level * 0.6) };
+      R.wind = { s, e, g: [] };
+      let t = s + 60 / sp - 1, ang = a;
+      while (t < e - 2) { const dur = 3 + r() * 4; ang = a + (r() - 0.5) * 1.3; R.wind.g.push({ t, dur, dx: Math.cos(ang), dz: Math.sin(ang), p: 5 + r() * 3 + Math.min(3, level * 0.6) }); t += dur + 0.6 + r() * 1.6; }
+    } else if (D.k === 'meteor') {
+      // 운석 비: 한쪽 하늘에서 비스듬히 쏟아져요. 떨어진 자리는 구덩이가 파이고 충격파가 밀어내요. 큰 운석은 건물을 무너뜨려요.
+      const a = r() * Math.PI * 2;
+      R.meteor = { s, e, dx: Math.cos(a), dz: Math.sin(a) };
+      const cnt = Math.floor((e - s - 3) * (2.2 + 0.35 * level));
+      for (let i = 0; i < cnt; i++) {
+        const t = s + 3 + (e - s - 3.5) * (i + r()) / cnt, q = Math.sqrt(r()), mode = r(), b2 = r() * Math.PI * 2;
+        let x, z;
+        if (mode < 0.24 && tall.length) { const b = tall[Math.floor(q * q * tall.length) % tall.length]; x = lerp(b.x0 - 0.5, b.x1 + 0.5, r()); z = lerp(b.z0 - 0.5, b.z1 + 0.5, r()); }
+        else if (mode < 0.36) { x = HILL[0] + Math.cos(b2) * q * 6; z = HILL[1] + Math.sin(b2) * q * 6; }
+        else if (mode < 0.44) { x = KNOLL[0] + Math.cos(b2) * q * 6; z = KNOLL[1] + Math.sin(b2) * q * 6; }
+        else { x = Math.cos(b2) * q * 42; z = Math.sin(b2) * q * 42; }
+        R.rocks.push({ t, x, z, r: 0.55 + r() * 0.6, rx: 0, rz: 0, roll: 0, sp: r() * 6, big: false, met: true, fire: r() < 0.35 });
+      }
+      const nb = Math.min(live.length, 2 + (level >= 3 ? 1 : 0)), tg = shuffle(live.slice(), r);
+      for (let i = 0; i < nb; i++) { const b = tg[i], t = s + 7 + (e - s - 12) * (i + r()) / nb; R.rocks.push({ t, x: b.cx, z: b.cz, r: 2.3, rx: 0, rz: 0, roll: 0, sp: r() * 6, big: true, b, met: true }); collapse(b, t); }
+      // 맨땅에 떨어지는 아주 큰 운석: 큰 구덩이와 넓은 충격파
+      for (let i = 0, n = 1 + (level >= 2 ? 1 : 0), tries = 0; i < n && tries < 60; tries++) {
+        const b2 = r() * Math.PI * 2, q = 8 + r() * 26, x = Math.cos(b2) * q, z = Math.sin(b2) * q;
+        if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 4 && Math.abs(z - L[1]) < L[3] / 2 + RING + 4)) continue;
+        R.rocks.push({ t: s + 10 + (e - s - 16) * (i + r()) / n, x, z, r: 2.6, rx: 0, rz: 0, roll: 0, sp: r() * 6, big: false, huge: true, met: true, fire: true }); i++;
+      }
+    } else if (D.k === 'geyser') {
+      // 얼음 분출: 땅이 하얗게 얼며 쉭쉭대다가 드라이아이스 기둥이 터져 사람을 하늘로 쏘아 올려요.
+      const cnt = Math.floor((e - s - 4) * (0.55 + 0.1 * level)), ICE = MP.ICE;
+      for (let i = 0, tries = 0; i < cnt && tries < 600; tries++) {
+        const t = s + 3 + (e - s - 5) * (i + r()) / cnt, m = r(), a = r() * Math.PI * 2, q = Math.sqrt(r());
+        let x, z;
+        if (m < 0.35) { x = ICE[0] + Math.cos(a) * q * ICE[2]; z = ICE[1] + Math.sin(a) * q * ICE[2]; }
+        else if (m < 0.6 && live.length) { const b = live[Math.floor(r() * live.length)], sd = Math.floor(r() * 4); x = sd < 2 ? lerp(b.x0, b.x1, r()) : sd === 2 ? b.x0 - RING - 1.6 : b.x1 + RING + 1.6; z = sd >= 2 ? lerp(b.z0, b.z1, r()) : sd === 0 ? b.z0 - RING - 1.6 : b.z1 + RING + 1.6; }
+        else { x = Math.cos(a) * q * 40; z = Math.sin(a) * q * 40; }
+        if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 0.4 && Math.abs(z - L[1]) < L[3] / 2 + RING + 0.4)) continue;
+        if (baseH(x, z) < -1) continue;
+        R.geysers.push({ t, x, z }); i++;
+      }
+      R.geysers.sort((a, b) => a.t - b.t);
+    } else if (D.k === 'flare') {
+      // 방사선 폭풍: 비스듬한 쪽에서 쏟아지는 방사선. 건물·바위·태양판 그늘에 숨어야 해요. 방향이 천천히 돌아서 그늘도 움직여요.
+      R.flare = { s, e, a0: r() * Math.PI * 2, w: (r() < 0.5 ? -1 : 1) * (0.03 + 0.008 * Math.min(5, level) + r() * 0.02), el: 0.5 + r() * 0.22, dps: 7 + Math.min(4, level * 0.7) };
+    } else if (D.k === 'blowout') {
+      // 기지 폭발: 경보등이 3초 깜빡인 뒤 모듈이 터져요. 옆 사람은 날아가고 잔해가 떨어져요.
+      const n = Math.min(live.length, 2 + Math.floor(level / 2) + (r() < 0.4 ? 1 : 0)), tg = shuffle(live.slice(), r);
+      for (let i = 0; i < n; i++) {
+        const b = tg[i], t = s + 6 + (e - s - 14) * (i + r() * 0.8) / n;
+        if (b.tc < t) continue;
+        R.blows.push({ b, t }); collapse(b, t + 0.15);
+        for (let j = 0, nd = 6 + level; j < nd; j++) { const a = r() * Math.PI * 2, q = 5 + r() * 12; R.rocks.push({ t: t + 2.35 + r() * 0.9, x: b.cx + Math.cos(a) * q, z: b.cz + Math.sin(a) * q, r: 0.45 + r() * 0.4, rx: Math.cos(a), rz: Math.sin(a), roll: 1 + r() * 3, sp: r() * 6, big: false, ox: b.cx, oz: b.cz, deb: true }); }
+      }
     } else if (D.k === 'wind') {
       // 강풍: 몇 초씩 방향을 바꿔 가며 불어요. 높은 곳일수록 세게 밀려요.
       R.wind = { s, e, g: [] };
@@ -192,7 +310,7 @@ function makeRound(seed, level, force) {
     }
   }
   // 물이 산꼭대기까지 차는 판에는 무너지지 않는 높은 건물을 하나는 남겨요.
-  if (R.flood && R.flood.H > 9.8 && !live.some(b => b.top > R.flood.H + 0.8 && b.tc === Infinity)) {
+  if (R.flood && R.flood.H > (MARS() ? 9.5 : 9.8) && !live.some(b => b.top > R.flood.H + 0.8 && b.tc === Infinity)) {
     const b = live.slice().sort((a, c) => c.top - a.top)[0];
     b.tc = Infinity; R.rocks = R.rocks.filter(k => k.b !== b);
   }
@@ -221,6 +339,7 @@ function makeRound(seed, level, force) {
   for (const k of R.bolts) R.events.push({ t: k.t, y: 'bolt', k });
   for (const H of R.holes) R.events.push({ t: H.t0 + 3, y: 'hole', H });
   for (const b of R.builds) if (b.tc < Infinity) R.events.push({ t: b.tc, y: 'fall', b });
+  for (const w of R.blows) R.events.push({ t: w.t, y: 'blow', w });
   R.events.sort((a, b) => a.t - b.t);
   // 예고: 처음에는 이름을 알려 주고, 판이 쌓이면 단서만, 더 쌓이면 첫 재해의 단서만 줘요.
   const ks = R.dis.map(d => d.k);
@@ -229,7 +348,7 @@ function makeRound(seed, level, force) {
   const q = mulberry((seed ^ 0x5eed5) | 0);
   R.foreK = ks.slice(); R.fake = false;
   if (level >= 1 && !force && q() < 0.18) {
-    const rest = shuffle(Object.keys(NAME).filter(k => !ks.includes(k)), q).slice(0, ks.length);
+    const rest = shuffle(KINDS[MAP].filter(k => !ks.includes(k)), q).slice(0, ks.length);
     R.fake = true; R.foreK = rest;
     R.fore = level < 2 ? rest.map(k => NAME[k]).join(chain ? ' 다음 ' : ' · ') : level < 4 ? rest.map(k => CLUE[k]).join('\n') : CLUE[rest[0]];
   }
@@ -247,8 +366,8 @@ function makeRound(seed, level, force) {
 }
 
 function waterBase(R, td) {
-  const f = R.flood; if (!f) return -0.6;
-  const K = f.keys; if (td <= K[0][0]) return -0.6;
+  const f = R.flood; if (!f) return W0;
+  const K = f.keys; if (td <= K[0][0]) return W0;
   for (let i = 1; i < K.length; i++) if (td < K[i][0]) return lerp(K[i - 1][1], K[i][1], (td - K[i - 1][0]) / (K[i][0] - K[i - 1][0]));
   return f.H;
 }
@@ -262,6 +381,12 @@ function twistPos(T, td) {
   const w = Math.sin(u * Math.PI * 3 + T.ph) * T.wob;
   return { x: lerp(T.ax, T.bx, u) + T.px * w, z: lerp(T.az, T.bz, u) + T.pz * w };
 }
+// 모래폭풍: 먼지 벽 앞머리가 지나간 깊이(0 = 아직 안 덮임, 1 = 완전히 덮임)
+const stormFront = (S0, td) => -60 + (td - S0.s) * S0.sp;
+function stormIn(R, x, z, td) { const S0 = R.storm; if (!S0 || td < S0.s || td > S0.e + 4) return 0; return sm((stormFront(S0, td) - (x * S0.dx + z * S0.dz)) / 7) * sm((S0.e + 4 - td) / 4); }
+// 방사선 폭풍: 방사선이 오는 쪽(단위 벡터)과 세기(0~1)
+function flareDir(F, td, out) { const a = F.a0 + F.w * (td - F.s), c = Math.cos(F.el); out.x = Math.cos(a) * c; out.y = Math.sin(F.el); out.z = Math.sin(a) * c; return out; }
+const flareK = (F, td) => sm((td - F.s - 2) / 3) * sm((F.e - td) / 1.5);
 const lavaR = (R, td) => R.lava ? R.lava.R * sm((td - R.lava.s - 2) / (R.lava.full - R.lava.s - 2)) : 0;
 const lavaF = (R, td) => R.lava ? clamp((td - R.lava.s - 5) * R.lava.v, 0, 90) : 0;      // 용암 강이 산에서 흘러간 거리
 function lavaCov(R, x, z, lr) {
@@ -306,7 +431,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOW ? 1.25 : 2));
 renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-const SKY = { calm: new THREE.Color('#9fd3f0'), flood: new THREE.Color('#62788c'), quake: new THREE.Color('#c7b08a'), rock: new THREE.Color('#a89a98'), bolt: new THREE.Color('#454c63'), hole: new THREE.Color('#b9a98c'), lava: new THREE.Color('#7a3b2e'), twist: new THREE.Color('#6f7368'), wind: new THREE.Color('#a7b4bd'), wave: new THREE.Color('#5b7f95') };
+const SKY = { calm: new THREE.Color('#9fd3f0'), flood: new THREE.Color('#62788c'), quake: new THREE.Color('#c7b08a'), rock: new THREE.Color('#a89a98'), bolt: new THREE.Color('#454c63'), hole: new THREE.Color('#b9a98c'), lava: new THREE.Color('#7a3b2e'), twist: new THREE.Color('#6f7368'), wind: new THREE.Color('#a7b4bd'), wave: new THREE.Color('#5b7f95'),
+  storm: new THREE.Color('#8f5433'), meteor: new THREE.Color('#3a2a3c'), mquake: new THREE.Color('#b98a66'), devil: new THREE.Color('#b47a52'), geyser: new THREE.Color('#c7b4ae'), flare: new THREE.Color('#4a3170'), blowout: new THREE.Color('#9c5a44'), mud: new THREE.Color('#84664f') };
+const SKY_CALM = { island: new THREE.Color('#9fd3f0'), mars: new THREE.Color('#dba57c') };
 scene.background = SKY.calm.clone(); scene.fog = new THREE.Fog(scene.background.getHex(), 70, 210);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, 1.15); scene.add(hemi);
@@ -323,10 +450,11 @@ const terrMesh = new THREE.Mesh(terrGeo, new THREE.MeshLambertMaterial({ vertexC
 terrMesh.receiveShadow = true; terrMesh.frustumCulled = false; scene.add(terrMesh);
 const C_SAND = [0.89, 0.83, 0.62], C_GRASS = [0.50, 0.71, 0.38], C_GRASS2 = [0.57, 0.76, 0.42], C_STONE = [0.78, 0.76, 0.69], C_ROCK = [0.58, 0.55, 0.52], C_ROCK2 = [0.70, 0.68, 0.65], C_DARK = [0.20, 0.15, 0.13], C_DIRT = [0.50, 0.40, 0.29];
 const C_LAVA = [1, 0.42, 0.13], C_LAVA2 = [0.92, 0.27, 0.1];
+const C_M1 = [0.78, 0.43, 0.27], C_M2 = [0.73, 0.39, 0.25], C_M3 = [0.83, 0.5, 0.31], C_MROCK = [0.55, 0.31, 0.22], C_MROCK2 = [0.63, 0.37, 0.26], C_MDEEP = [0.40, 0.22, 0.17], C_ICE = [0.93, 0.93, 0.95], C_ICE2 = [0.84, 0.9, 0.95], C_PAD = [0.56, 0.57, 0.6], C_PADL = [0.95, 0.72, 0.2], C_MDIRT = [0.48, 0.27, 0.19], C_MDARK = [0.2, 0.11, 0.09];
 const triIdx = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
 function rebuildTerrain() {
   for (let k = 0; k < GV * GV; k++) HG[k] = baseG[k] - dentG[k] - fisG[k];
-  let p = 0;
+  let p = 0; const mars = MARS();
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) for (let t = 0; t < 2; t++) {
     let hs = 0, bs = 0, hmin = 99, hmax = -99, cx = 0, cz = 0;
     for (let v = 0; v < 3; v++) {
@@ -336,35 +464,55 @@ function rebuildTerrain() {
     }
     hs /= 3; bs /= 3; cx /= 3; cz /= 3;
     const n = hash2(i * 2 + t, j);
-    let c = bs < 0.55 ? C_SAND : (n > 0.5 ? C_GRASS : C_GRASS2);
-    if (Math.hypot(cx - PLAZA[0], cz - PLAZA[1]) < 8.5 && bs < 1.3) c = C_STONE;
-    if (bs > 0.9) for (const L of LOTS) if (Math.abs(cx - L[0]) < L[2] / 2 + RING + 0.9 && Math.abs(cz - L[1]) < L[3] / 2 + RING + 0.9) c = C_STONE;
-    if (bs > 5.5 + n * 2 || (hmax - hmin > 1.25 && bs > 2)) c = n > 0.5 ? C_ROCK : C_ROCK2;
-    if (curLava > 0 && bs > 0.6 && lavaCov(RD, cx, cz, curLava)) c = n > 0.5 ? C_LAVA : C_LAVA2;
+    let c;
+    if (mars) {
+      c = n > 0.66 ? C_M1 : n > 0.33 ? C_M2 : C_M3;
+      const dI = Math.hypot(cx - MP.ICE[0], cz - MP.ICE[1]); if (dI < MP.ICE[2] * (0.8 + 0.35 * vnoise(cx * 0.3, cz * 0.3))) c = n > 0.4 ? C_ICE : C_ICE2;
+      if (bs > 4.6 + n * 1.5 || (hmax - hmin > 1.1 && bs > 1.6)) c = n > 0.5 ? C_MROCK : C_MROCK2;
+      if (bs > 11.5 + n) c = C_ICE;                                             // 봉우리 꼭대기의 서리
+      if (bs < 0.2) c = C_MDEEP;
+      const dp = Math.hypot(cx - PLAZA[0], cz - PLAZA[1]); if (dp < 7.6) c = dp > 6.3 ? C_PADL : C_PAD;
+      if (bs > 0.9 && bs < 1.2) for (const L of LOTS) if (Math.abs(cx - L[0]) < L[2] / 2 + RING + 0.9 && Math.abs(cz - L[1]) < L[3] / 2 + RING + 0.9) c = C_PAD;
+    } else {
+      c = bs < 0.55 ? C_SAND : (n > 0.5 ? C_GRASS : C_GRASS2);
+      if (Math.hypot(cx - PLAZA[0], cz - PLAZA[1]) < 8.5 && bs < 1.3) c = C_STONE;
+      if (bs > 0.9) for (const L of LOTS) if (Math.abs(cx - L[0]) < L[2] / 2 + RING + 0.9 && Math.abs(cz - L[1]) < L[3] / 2 + RING + 0.9) c = C_STONE;
+      if (bs > 5.5 + n * 2 || (hmax - hmin > 1.25 && bs > 2)) c = n > 0.5 ? C_ROCK : C_ROCK2;
+      if (curLava > 0 && bs > 0.6 && lavaCov(RD, cx, cz, curLava)) c = n > 0.5 ? C_LAVA : C_LAVA2;
+    }
     const sunk = bs - hs;
     let cr = c[0], cg = c[1], cb = c[2];
-    if (sunk > 0.08) { const u = clamp(sunk / 0.8, 0, 1), d = sunk > 1.2 ? C_DARK : C_DIRT; cr = lerp(cr, d[0], u); cg = lerp(cg, d[1], u); cb = lerp(cb, d[2], u); }
-    const sh = 0.94 + n * 0.1;
+    if (sunk > 0.08) { const u = clamp(sunk / 0.8, 0, 1), d = sunk > 1.2 ? (mars ? C_MDARK : C_DARK) : (mars ? C_MDIRT : C_DIRT); cr = lerp(cr, d[0], u); cg = lerp(cg, d[1], u); cb = lerp(cb, d[2], u); }
+    let sh = 0.94 + n * 0.1;
+    if (mars) { const u = sm((Math.max(Math.abs(cx), Math.abs(cz)) - 38) / 9); if (u > 0) { cr = lerp(cr, C_M2[0], u); cg = lerp(cg, C_M2[1], u); cb = lerp(cb, C_M2[2], u); sh = lerp(sh, 1, u); } }      // 맵 끝은 바깥 평원 색으로 이어지게
     for (let v = 0; v < 3; v++) { tCol[p + v * 3] = cr * sh; tCol[p + v * 3 + 1] = cg * sh; tCol[p + v * 3 + 2] = cb * sh; }
     p += 9;
   }
   terrGeo.attributes.position.needsUpdate = true; terrGeo.attributes.color.needsUpdate = true;
 }
 
-{ const bed = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: new THREE.Color(C_SAND[0], C_SAND[1], C_SAND[2]) })); bed.position.y = -3.52; scene.add(bed); }
+// 맵 바깥 바닥: 격자(96m) 둘레만 덮어요. (화성은 바깥 평원이 구덩이 바닥보다 높아서, 안쪽까지 덮으면 협곡과 바닥이 가려져요)
+const bed = new THREE.Mesh((() => {
+  const H = GN * GS / 2, F = 260, v = [];
+  for (const [x0, x1, z0, z1] of [[-F, F, -F, -H], [-F, F, H, F], [-F, -H, -H, H], [H, F, -H, H]]) v.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.computeVertexNormals(); return g;
+})(), new THREE.MeshLambertMaterial({ color: new THREE.Color(C_SAND[0], C_SAND[1], C_SAND[2]) })); bed.position.y = -3.52; scene.add(bed);
 // ---- 물 ----
 const WN = 64, WS = 3.8;
 const waterGeo = new THREE.PlaneGeometry(WN * WS, WN * WS, WN, WN); waterGeo.rotateX(-Math.PI / 2);
 const waterMat = new THREE.MeshPhongMaterial({ color: 0x3f9fd0, flatShading: true, transparent: true, opacity: 0.8, shininess: 70, specular: 0x9fd8ff });
 const waterMesh = new THREE.Mesh(waterGeo, waterMat); waterMesh.frustumCulled = false; scene.add(waterMesh);
-const W_CALM = new THREE.Color(0x3f9fd0), W_FLOOD = new THREE.Color(0x4c7f8e);
+const W_CALM = new THREE.Color(0x3f9fd0), W_FLOOD = new THREE.Color(0x4c7f8e), W_MUD = new THREE.Color(0x7d5033);
 
 // ---- 상자 조각(건물·계단), 나무, 돌, 표시, 먼지 ----
 const MAXBOX = 1500;
 const boxMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), MAXBOX);
 boxMesh.castShadow = boxMesh.receiveShadow = true; boxMesh.frustumCulled = false; boxMesh.count = 0; scene.add(boxMesh);
 const WALLS = ['#e9dcc0', '#d98a6a', '#7fb7b0', '#e2b85a', '#9aa6bd', '#c9c2d6'].map(c => new THREE.Color(c));
-const C_WIN = new THREE.Color('#33475c'), C_STEP = new THREE.Color('#b9b6ad'), C_ROOF = new THREE.Color('#6d6f7a'), C_HUT = new THREE.Color('#8c5b46');
+const C_WIN0 = new THREE.Color('#33475c'), C_STEP0 = new THREE.Color('#b9b6ad'), C_ROOF = new THREE.Color('#6d6f7a'), C_HUT = new THREE.Color('#8c5b46');
+// 화성 기지: 흰 모듈, 주황 띠, 금속 계단, 태양판
+const WALLS_M = ['#eceae4', '#dfe3e8', '#efe3d2', '#d3dbe0', '#e8dccd', '#e4e8ea'].map(c => new THREE.Color(c));
+const C_WIN_M = new THREE.Color('#24485c'), C_STEP_M = new THREE.Color('#8f979e'), C_BAND = new THREE.Color('#e0702a'), C_PANEL = new THREE.Color('#25407a'), C_POST = new THREE.Color('#a9b0b6'), C_DISH = new THREE.Color('#f2f2ee');
 
 const treeGeo = (() => {
   const mk = (g, c) => { g = g.toNonIndexed(); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
@@ -374,16 +522,25 @@ const treeGeo = (() => {
   for (const k of ['position', 'normal', 'color']) { const arr = [trunk, c1, c2].map(q => q.attributes[k].array); const out = new Float32Array(arr.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of arr) { out.set(a, o); o += a.length; } g.setAttribute(k, new THREE.BufferAttribute(out, 3)); }
   return g;
 })();
-const TREES = [];
-{ const r = mulberry(77);
-  for (let t = 0; TREES.length < 46 && t < 900; t++) {
-    const x = (r() - 0.5) * 80, z = (r() - 0.5) * 80, h = baseH(x, z), s = 0.8 + r() * 0.7;
-    if (h < 0.8 || h > 7.5 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10) continue;
+// 꾸밈: 섬은 나무, 화성은 바윗돌. 맵마다 자리를 한 번만 정해요.
+const NDECO = 46, DECO = {};
+function decoFor(map) {
+  if (DECO[map]) return DECO[map];
+  const L = [], r = mulberry(map === 'mars' ? 91 : 77);
+  for (let t = 0; L.length < NDECO && t < 1500; t++) {
+    const x = (r() - 0.5) * 84, z = (r() - 0.5) * 84, h = baseH(x, z), s = 0.8 + r() * 0.7, a = r() * 6;
+    if (map === 'mars') { if (h < 0.7 || h > 9 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10 || canyonAt(x, z).d < 7) continue; }
+    else if (h < 0.8 || h > 7.5 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10) continue;
     if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 1.6 && Math.abs(z - L[1]) < L[3] / 2 + RING + 1.6)) continue;
-    TREES.push({ x, z, s, a: r() * 6 });
-  } }
-const treeMesh = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), TREES.length);
+    L.push({ x, z, s, a });
+  }
+  return DECO[map] = L;
+}
+let TREES = decoFor('island');
+const treeMesh = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), NDECO);
 treeMesh.castShadow = true; treeMesh.frustumCulled = false; scene.add(treeMesh);
+const boulderMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x9a563a, flatShading: true }), NDECO);
+boulderMesh.castShadow = boulderMesh.receiveShadow = true; boulderMesh.frustumCulled = false; boulderMesh.visible = false; scene.add(boulderMesh);
 
 const MAXROCK = 96, FIRE_SEC = 5;
 const rockMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x77706b, flatShading: true }), MAXROCK);
@@ -530,17 +687,26 @@ function roofTick(dt, td) {
 }
 function buildRound(R) {
   for (const sp of roofLabs) { scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); } roofLabs.length = 0;
-  RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995);
+  RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995); R.shades = [];
+  const mars = MARS();
   pieces = []; evPtr = 0; fisKey = ''; lastTd = -999; lastLava = -1; curLava = 0;
   dentG.fill(0); fisG.fill(0);
   for (const b of R.builds) {
     b.pieces = []; b.fallen = false; b.st = -1; b.steps = [];
     b.lab = null; b.over = 0; b.sentOver = false; b.warned = false;
-    if (!b.floors) continue;
+    if (!b.floors) {
+      if (mars) {                                    // 빈 터에는 태양판 지붕: 밑으로 지나다닐 수 있고, 방사선 폭풍 때 그늘이 돼요
+        const y = b.y0 + 2.5, w = b.x1 - b.x0, d = b.z1 - b.z0;
+        for (const [px, pz] of [[b.x0 + 0.4, b.z0 + 0.4], [b.x1 - 0.4, b.z0 + 0.4], [b.x0 + 0.4, b.z1 - 0.4], [b.x1 - 0.4, b.z1 - 0.4]]) addPiece(b, px, b.y0 + 1.25, pz, 0.22, 2.5, 0.22, C_POST, null);
+        for (let i = 0; i < 3; i++) addPiece(b, b.cx, y + 0.08, b.z0 + d * (i + 0.5) / 3, w + 0.5, 0.16, d / 3 - 0.3, i % 2 ? C_PANEL.clone().multiplyScalar(1.15) : C_PANEL, null);
+        R.shades.push({ x0: b.x0 - 0.25, x1: b.x1 + 0.25, z0: b.z0, z1: b.z1, y0: y, y1: y + 0.2 });
+      }
+      continue;
+    }
     { const c = document.createElement('canvas'); c.width = 160; c.height = 80; const tex = new THREE.CanvasTexture(c);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.position.set(b.cx, b.top + 2.7, b.cz); sp.renderOrder = 4; sp.visible = false; scene.add(sp); roofLabs.push(sp);
       b.lab = { sp, tex, ctx: c.getContext('2d'), key: '' }; }
-    const wall = WALLS[b.col], hw = (b.x1 - b.x0) / 2, hd = (b.z1 - b.z0) / 2;
+    const wall = (mars ? WALLS_M : WALLS)[b.col], hw = (b.x1 - b.x0) / 2, hd = (b.z1 - b.z0) / 2, C_WIN = mars ? C_WIN_M : C_WIN0, C_STEP = mars ? C_STEP_M : C_STEP0;
     for (let f = 0; f < b.floors; f++) for (let qx = 0; qx < 2; qx++) for (let qz = 0; qz < 2; qz++) {
       const low = f === 0 ? 1.5 : 0, cy = b.y0 + f * FLOOR + FLOOR / 2 - low / 2;
       const c = wall.clone().multiplyScalar(0.93 + ((f + qx + qz) % 2) * 0.07);
@@ -549,10 +715,10 @@ function buildRound(R) {
       addPiece(b, qx ? b.x1 + 0.03 : b.x0 - 0.03, wy, p.z, 0.14, 1.35, hd * 0.5, C_WIN, p);
       addPiece(b, p.x, wy, qz ? b.z1 + 0.03 : b.z0 - 0.03, hw * 0.5, 1.35, 0.14, C_WIN, p);
     }
-    const dark = wall.clone().multiplyScalar(0.72);
+    const dark = mars ? C_BAND : wall.clone().multiplyScalar(0.72);
     addPiece(b, b.cx, b.top + 0.17, b.z0 + 0.12, hw * 2, 0.34, 0.24, dark, null); addPiece(b, b.cx, b.top + 0.17, b.z1 - 0.12, hw * 2, 0.34, 0.24, dark, null);
     addPiece(b, b.x0 + 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, dark, null); addPiece(b, b.x1 - 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, dark, null);
-    if (b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; addPiece(b, b.hx, b.top + 0.6, b.hz, 1.7, 1.2, 1.5, b.hr > 0.5 ? C_HUT : C_ROOF, null); }
+    if (b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; addPiece(b, b.hx, b.top + 0.6, b.hz, 1.7, 1.2, 1.5, mars ? (b.hr > 0.5 ? C_DISH : C_POST) : b.hr > 0.5 ? C_HUT : C_ROOF, null); }
     // 계단: 건물을 한 바퀴 감아 올라가요. 바람개비처럼 네 팔로 나뉘어요.
     const arms = [[b.x0 - RING, b.z0 - RING, b.x1, b.z0, 0], [b.x1, b.z0 - RING, b.x1 + RING, b.z1, 1], [b.x1 + RING, b.z1, b.x0, b.z1 + RING, 0], [b.x0 - RING, b.z1 + RING, b.x0, b.z0, 1]];
     let need = Math.round((b.top - b.y0) / STEP_H), k = 0;
@@ -572,6 +738,8 @@ function buildRound(R) {
   boxMesh.count = pieces.length; boxMesh.instanceColor.needsUpdate = true;
   for (const b of R.builds) drawBuild(b, -999);
   for (const k of R.rocks) { k.ty = null; k.hit = false; }
+  for (const g of R.geysers) g.hit = false;
+  for (const w of R.blows) w.done = false;
   rebuildSolids(); rebuildTerrain(); placeTrees();
 }
 function rebuildSolids() {
@@ -585,8 +753,24 @@ function rebuildSolids() {
   }
 }
 function placeTrees() {
-  TREES.forEach((t, i) => { E.set(0, t.a, 0); treeMesh.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) - 0.1, t.z), Q.setFromEuler(E), V2.set(t.s, t.s, t.s))); });
-  treeMesh.instanceMatrix.needsUpdate = true;
+  const mars = MARS(), m = mars ? boulderMesh : treeMesh;
+  treeMesh.visible = !mars; boulderMesh.visible = mars; m.count = TREES.length;
+  TREES.forEach((t, i) => {
+    if (mars) { const k = t.s * (0.5 + (t.a % 1) * 0.9); E.set(t.a, t.a * 2, t.a * 0.7); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) + k * 0.25, t.z), Q.setFromEuler(E), V2.set(k * 1.15, k * 0.75, k))); }
+    else { E.set(0, t.a, 0); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) - 0.1, t.z), Q.setFromEuler(E), V2.set(t.s, t.s, t.s))); }
+  });
+  m.instanceMatrix.needsUpdate = true;
+}
+// 맵 갈아끼우기: 지형·꾸밈·하늘·바닥 색을 바꿔요. 판을 세우기(buildRound) 전에 불러요.
+function setMap(id) {
+  if (!setMapData(id)) return;
+  const mars = MARS();
+  TREES = decoFor(MAP);
+  bed.position.y = mars ? 1.2 : -3.52; bed.material.color.setRGB(...(mars ? C_M2 : C_SAND));
+  SKY.calm.copy(SKY_CALM[MAP]); scene.background.copy(SKY.calm); scene.fog.color.copy(SKY.calm);
+  hemi.groundColor.set(mars ? 0x9a5a3c : 0x8a7f70); hemi.color.set(mars ? 0xffe6d2 : 0xffffff); sun.color.set(mars ? 0xffe2c4 : 0xfff2d6);
+  rockMesh.material.color.set(mars ? 0x8a4f38 : 0x77706b);
+  PC.dust.set(mars ? '#c98a62' : '#bfb29a'); PC.dirt.set(mars ? '#8a4e36' : '#7b6650'); PC.rock.set(mars ? '#8a4f38' : '#77706b');
 }
 // 건물 한 채의 조각을 지금 시각에 맞게 그려요. (가만히 → 흔들림 → 무너짐 → 잔해)
 function drawBuild(b, td) {
@@ -623,10 +807,10 @@ function topAt(x, z) {
   for (const s of solids) if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && s.y1 > g) g = s.y1;
   return g;
 }
-function dent(x, z, rad, depth) {
+function dent(x, z, rad, depth, mx = 1.6) {
   const i0 = Math.max(0, Math.floor((x - rad - G0) / GS)), i1 = Math.min(GN, Math.ceil((x + rad - G0) / GS)), j0 = Math.max(0, Math.floor((z - rad - G0) / GS)), j1 = Math.min(GN, Math.ceil((z + rad - G0) / GS));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const d = Math.hypot(G0 + i * GS - x, G0 + j * GS - z); if (d < rad) dentG[j * GV + i] = Math.min(1.6, dentG[j * GV + i] + depth * sm(1 - d / rad));
+    const d = Math.hypot(G0 + i * GS - x, G0 + j * GS - z); if (d < rad) dentG[j * GV + i] = Math.min(mx, dentG[j * GV + i] + depth * sm(1 - d / rad));
   }
 }
 const holeDepth = (H, td) => { const u = td - H.t0; return u <= 0 ? 0 : u < 3 ? 0.14 : 0.3 + 7.2 * sm((u - 3) / 0.8); };
@@ -670,10 +854,14 @@ function syncWorld(td) {
       if (fresh) onBolt(k);
     } else if (ev.y === 'hole') {
       if (fresh) onHole(ev.H);
+    } else if (ev.y === 'blow') {
+      if (fresh && !ev.w.b.fallen) onBlow(ev.w);
     } else if (ev.y === 'rock') {
       const k = ev.k; if (k.ty === null) k.ty = topAt(k.x, k.z);
       k.ground = k.ty <= terr(k.x, k.z) + 0.05;
-      if (k.ground && !k.big) { dent(k.x, k.z, k.r * 2.2, k.r * 0.45); dirty = true; }
+      if (k.ground && k.huge) { dent(k.x, k.z, 7.5, 3.2, 3.6); dirty = true; }                    // 아주 큰 운석: 큰 구덩이
+      else if (k.ground && k.met && !k.big) { dent(k.x, k.z, k.r * 3.2, k.r * 0.9, 2.2); dirty = true; }
+      else if (k.ground && !k.big) { dent(k.x, k.z, k.r * 2.2, k.r * 0.45); dirty = true; }
       if (fresh) onRockHit(k);
     }
   }
@@ -1102,7 +1290,9 @@ function drawHeli(td, t) {
 // =====================================================================
 //  상태
 // =====================================================================
-const S = { heli: { seats: 0, left: 0 }, mode: 'menu', solo: false, code: '', you: '', pid: '', name: '', room: null, round: -1, phase: 'lobby', off: 0, rtt: 1e9, retry: 0, t0: 0 };
+const PREVIEW = /[a-z0-9]\.honam-games\.pages\.dev$/.test(location.hostname);        // 작업 미리보기 주소
+const MAPSEL = ['island', 'mars', 'mix'];
+const S = { map: 'island', heli: { seats: 0, left: 0 }, mode: 'menu', solo: false, code: '', you: '', pid: '', name: '', room: null, round: -1, phase: 'lobby', off: 0, rtt: 1e9, retry: 0, t0: 0 };
 const me = { x: 0, y: 1, z: 0, vy: 0, yaw: 0, on: true, hp: 100, air: 1, alive: false, play: false, peak: 1, ex: 0, ez: 0, ry: 1, moving: false, fig: null, col: 0, safe: false, pushT: 0, card: '', items: {} };
 const others = new Map();
 let camYaw = 0.6, camPitch = 0.42, camDist = 11, watchId = null, hurtT = 0;
@@ -1113,13 +1303,13 @@ const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || 
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
-const WHY = { lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' };
+const WHY = { storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' };
 
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
   if (me.items.helmet && d > 8 && HELMET.has(why)) { me.items.helmet = false; toast('헬멧이 막았습니다', 2200); thud(0.4, 500); drawPerks(); return; }
   d *= me.card === 'tough' ? 0.7 : me.card === 'weak' ? 1.3 : 1;
-  me.hp -= d; hurtT = 1; if (d > 8) thud(0.4, 300);
+  me.hp -= d; hurtT = why === 'flare' || why === 'storm' ? Math.max(hurtT, 0.28) : 1; if (d > 8) thud(0.4, 300);
   if (me.hp <= 0) { me.hp = 0; me.alive = false; toast(WHY[why] || '탈락', 3000); sendNet({ t: 'dead', why }); showControls(); }
 }
 function onCollapse(b) {
@@ -1148,7 +1338,24 @@ function onRockHit(k) {
   const d = Math.hypot(camera.position.x - k.x, camera.position.z - k.z);
   fx.shake = Math.max(fx.shake, clamp((k.big ? 1.3 : 0.55) - d / 30, 0, 1)); thud(clamp(1 - d / 50, 0.05, 1) * (k.big ? 1 : 0.6), k.big ? 70 : 130);
   const dm = Math.hypot(me.x - k.x, me.z - k.z);
-  if (dm < k.r + 0.9 && Math.abs(me.y - k.ty) < 2.6) { hurt(k.big ? 100 : 65, 'rock'); me.ex += (me.x - k.x) / (dm + 0.1) * 7; me.ez += (me.z - k.z) / (dm + 0.1) * 7; }
+  if (dm < k.r + 0.9 && Math.abs(me.y - k.ty) < 2.6) { hurt(k.big || k.huge ? 100 : k.deb ? 40 : 65, k.met ? 'meteor' : k.deb ? 'blow' : 'rock'); me.ex += (me.x - k.x) / (dm + 0.1) * 7; me.ez += (me.z - k.z) / (dm + 0.1) * 7; }
+  else if (k.met) {                               // 충격파: 가까이 있으면 밀려나요
+    const R0 = k.huge ? 11 : k.big ? 8 : k.r * 3 + 2.5;
+    if (dm < R0 && Math.abs(me.y - k.ty) < 4) { const f = (1 - dm / R0) * (k.huge ? 20 : k.big ? 15 : 9) * (me.items.heavy ? 0.3 : me.card === 'light' ? 1.4 : 1); me.ex += (me.x - k.x) / (dm + 0.1) * f; me.ez += (me.z - k.z) / (dm + 0.1) * f; if (f > 4) { me.vy = Math.max(me.vy, f * 0.45); me.on = false; } if (k.huge || k.big) hurt(28 * (1 - dm / R0), 'meteor'); }
+  }
+  if (k.met) { puff(k.x, k.ty + 0.2, k.z, k.huge ? 24 : 5, 'ember', k.huge ? 12 : 5, k.huge ? 10 : 5, k.huge ? 0.5 : 0.25, 9); if (k.huge) { boltFlash = Math.max(boltFlash, 0.7); crash(clamp(1.3 - d / 70, 0.2, 1)); fx.shake = Math.max(fx.shake, clamp(1.6 - d / 45, 0.2, 1.4)); } }
+}
+// 기지 폭발: 가까운 사람은 날아가요
+function onBlow(w) {
+  const b = w.b, d = Math.hypot(camera.position.x - b.cx, camera.position.z - b.cz);
+  for (let i = 0; i < 6; i++) puff(lerp(b.x0, b.x1, Math.random()), b.y0 + Math.random() * (b.top - b.y0), lerp(b.z0, b.z1, Math.random()), LOW ? 5 : 9, i % 2 ? 'ember' : 'spark', 13, 9, 0.5, 6);
+  boltFlash = Math.max(boltFlash, clamp(1.2 - d / 40, 0.2, 1)); crash(clamp(1.4 - d / 60, 0.25, 1)); fx.shake = Math.max(fx.shake, clamp(1.8 - d / 40, 0.2, 1.5));
+  const dx = me.x - b.cx, dz = me.z - b.cz, dm = Math.max(0, Math.hypot(dx, dz) - Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2), l = Math.hypot(dx, dz) + 0.01;
+  if (dm < 9 && me.y < b.top + 4) {
+    const f = (1 - dm / 9) * 22 * (me.items.heavy ? 0.4 : me.card === 'light' ? 1.4 : 1);
+    me.ex += dx / l * f; me.ez += dz / l * f; me.vy = Math.max(me.vy, 4 + f * 0.4); me.on = false;
+    hurt(dm < 3.5 ? 35 : 15, 'blow');
+  }
 }
 
 // =====================================================================
@@ -1157,7 +1364,7 @@ function onRockHit(k) {
 const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 오래 버팁니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
 const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝' };
 const ITEM_TIP = { vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다' };
-const HELMET = new Set(['rock', 'bolt', 'crush', 'zap']);
+const HELMET = new Set(['rock', 'bolt', 'crush', 'zap', 'meteor', 'blow']);
 const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다', float: '몸이 가벼워집니다' };
 const EV_LEN = { dark: 10, float: 12 };
 const evOn = (k, td) => !!S.ev && S.ev.k === k && S.phase === 'dis' && td >= S.ev.t && td < S.ev.t + EV_LEN[k];
@@ -1252,8 +1459,9 @@ function blockedByTerrain(nx, nz) {
 function stepMe(dt, td) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
-  const wl = waterAt(RD, me.x, me.z, td), depth = wl - me.y;
-  let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (S.cloud && S.cloud.id === S.you && S.phase === 'dis') sp *= 1.25;      // 먹구름을 든 동안은 더 빨리 달려요 if (me.items.vest && depth > 0.45) sp *= 0.7; else if (depth > 1) sp *= 0.4; else if (depth > 0.45) sp *= 0.6;
+  const wl = waterAt(RD, me.x, me.z, td), depth = wl - me.y, mars = MARS();
+  let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (S.cloud && S.cloud.id === S.you && S.phase === 'dis') sp *= 1.25;      // 먹구름을 든 동안은 더 빨리 달려요
+  if (me.items.vest && depth > 0.45) sp *= 0.7; else if (depth > 1) sp *= mars ? 0.32 : 0.4; else if (depth > 0.45) sp *= mars ? 0.5 : 0.6;
   const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
   let mx = (cy * ix + sy * iz) * sp, mz = (-sy * ix + cy * iz) * sp;
   me.moving = il > 0.1;
@@ -1261,10 +1469,11 @@ function stepMe(dt, td) {
   if (RD.flood && depth > 0.4 && td > RD.flood.s && td < RD.flood.s + RD.flood.rise) { const c = Math.min(1.6, depth * 1.3); mx -= RD.flood.dx * c; mz -= RD.flood.dz * c; }
   const wd = windAt(RD, td);
   if (wd && wd.p > 0.05) { const k = wd.p * (0.35 + clamp((me.y - 1) / 8, 0, 0.75)) * (me.on ? 1 : 1.25) * (depth > 0.5 ? 0.4 : 1) * (me.items.heavy ? 0.25 : me.card === 'light' ? 1.5 : 1); mx += wd.dx * k; mz += wd.dz * k; }
-  if (RD.twist && td > RD.twist.s - 1 && td < RD.twist.e + 1) {
-    const p = twistPos(RD.twist, td), dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz) + 0.01;
-    if (d < 11) { const pull = (1 - d / 11) * 6.5 * (me.items.heavy ? 0.4 : 1); mx += (-dx / d * 0.9 - dz / d * 0.7) * pull; mz += (-dz / d * 0.9 + dx / d * 0.7) * pull; }
-    if (d < 3 && me.y - terr(me.x, me.z) < 7 && !(me.flungT > 0)) { me.flungT = 1.5; me.vy = 18; me.on = false; me.ex += -dz / d * 9 + dx / d * 6; me.ez += dx / d * 9 + dz / d * 6; hurt(12, 'twist'); }
+  for (const T of RD.twists) {
+    if (td < T.s - 1 || td > T.e + 1) continue;
+    const p = twistPos(T, td), dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz) + 0.01, R0 = 11 * T.sz;
+    if (d < R0) { const pull = (1 - d / R0) * 6.5 * (me.items.heavy ? 0.4 : 1); mx += (-dx / d * 0.9 - dz / d * 0.7) * pull; mz += (-dz / d * 0.9 + dx / d * 0.7) * pull; }
+    if (d < 3 * T.sz && me.y - terr(me.x, me.z) < 7 * T.sz && !(me.flungT > 0)) { me.flungT = 1.5; me.vy = mars ? 15 : 18; me.on = false; me.ex += -dz / d * 9 + dx / d * 6; me.ez += dx / d * 9 + dz / d * 6; hurt(12, 'twist'); }
   }
   me.flungT = Math.max(0, (me.flungT || 0) - dt);
   for (const w of RD.waves) {                                       // 파도 앞머리에 휩쓸림
@@ -1299,33 +1508,61 @@ function stepMe(dt, td) {
   for (const s of solids) if (nx > s.x0 - 0.22 && nx < s.x1 + 0.22 && nz > s.z0 - 0.22 && nz < s.z1 + 0.22 && s.y1 <= me.y + STEP_UP + 0.01 && s.y1 > g) g = s.y1;
   if (me.items.vest) { const fl = waterAt(RD, nx, nz, td) - 1.15; if (fl > g) g = fl; }     // 구명조끼: 물 위에 떠서 헤엄침 (어깨까지만 잠김)
   const was = me.on;
-  if (jumpQ && me.on && depth < 1.1) { me.vy = 8 * (me.card === 'jump' ? 1.22 : 1) * (me.items.spring ? 1.4 : 1); me.on = false; blip(300, 520, 0.09, 0.05); }
+  if (jumpQ && me.on && depth < 1.1) { me.vy = (mars ? 7.2 : 8) * (me.card === 'jump' ? 1.22 : 1) * (me.items.spring ? 1.4 : 1); me.on = false; blip(300, 520, 0.09, 0.05); }
   jumpQ = false;
-  const flo = evOn('float', td); me.vy -= (flo ? 8 : 22) * dt; me.y += me.vy * dt;
+  const flo = evOn('float', td); me.vy -= (mars ? (flo ? 5 : 12) : flo ? 8 : 22) * dt; me.y += me.vy * dt;      // 화성은 중력이 약해 높이, 천천히 떠요
   if (me.y <= g) {
     if (!was || !me.on) {
       // 떨어진 높이에서 산비탈을 따라 내려간 만큼은 빼요. (비탈에서 뛰어도 다치지 않게, 건물·절벽에서 떨어질 때만)
       let drop = me.peak - g;
       const tg = terr(me.x, me.z);
       if (g - tg < 0.05) { const gx = (terr(me.x + 0.75, me.z) - terr(me.x - 0.75, me.z)) / 1.5, gz = (terr(me.x, me.z + 0.75) - terr(me.x, me.z - 0.75)) / 1.5; drop -= Math.hypot(me.x - me.ax, me.z - me.az) * Math.hypot(gx, gz) * 1.2 + 0.5; }
-      if (drop > 4.5 && wl - g < 1 && !flo) hurt((drop - 4.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
+      if (mars ? drop > 7.5 && wl - g < 1 && !flo : drop > 4.5 && wl - g < 1 && !flo) hurt(mars ? (drop - 7.5) * 6 : (drop - 4.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
     me.y = g; me.vy = 0; me.on = true;
   } else if (was && me.on && me.vy <= 0 && me.y - g < STEP_UP + 0.15) { me.y = g; me.vy = 0; }
   else me.on = false;
   if (me.on) { me.peak = me.y; me.ax = me.x; me.az = me.z; } else if (me.y > me.peak) me.peak = me.y;
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
-  if (wl2 > me.y + 1.45) { me.air -= dt / 3.5 * (me.items.vest ? 0 : me.card === 'lungs' ? 0.5 : me.card === 'short' ? 1.6 : 1); if (me.air <= 0) { me.air = 0; hurt(28 * dt, 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
+  if (wl2 > me.y + 1.45) { me.air -= dt / 3.5 * (me.items.vest ? 0 : me.card === 'lungs' ? 0.5 : me.card === 'short' ? 1.6 : 1); if (me.air <= 0) { me.air = 0; hurt(28 * dt, mars ? 'mud' : 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
   if (RD.lava && me.y - terr(me.x, me.z) < 0.35 && gridAt(baseG, me.x, me.z) > 0.6 && lavaCov(RD, me.x, me.z, lavaR(RD, td))) hurt(75 * dt, 'lava');
   if (gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2.8) hurt(999, RD.holes.some(H => Math.hypot(me.x - H.x, me.z - H.z) < H.rad + 1) ? 'hole' : 'crack');
   for (const k of RD.rocks) {
     const u = td - k.t; if (u < 0) break;
     if (k.fire && u < FIRE_SEC && k.ty !== null && Math.hypot(me.x - k.x, me.z - k.z) < k.r + 1.0 && Math.abs(me.y - (k.ground ? terr(k.x, k.z) : k.ty)) < 1.2) hurt(40 * dt, 'lava');
-    if (u > 1.4 || k.hit || !k.ground || k.big) continue;
+    if (u > 1.4 || k.hit || !k.ground || k.big || k.met) continue;
     const e = 1 - (1 - u / 1.4) ** 2, rx = k.x + k.rx * k.roll * e, rz = k.z + k.rz * k.roll * e;
     if (Math.hypot(me.x - rx, me.z - rz) < k.r + 0.45 && Math.abs(me.y - terr(rx, rz)) < 2) { k.hit = true; hurt(35, 'rock'); me.ex += k.rx * 6; me.ez += k.rz * 6; }
   }
   for (const j of RD.jolts) if (!j.done && td >= j.t && td < j.t + 0.5) { j.done = true; if (me.on && !me.items.heavy) { me.ex += j.ax * j.p; me.ez += j.az * j.p; } }
+  // 얼음 분출: 기둥에 닿으면 하늘로 솟구쳐요
+  for (const g of RD.geysers) {
+    const u = td - g.t; if (u < 0) break; if (u > 2.2 || g.hit) continue;
+    if (Math.hypot(me.x - g.x, me.z - g.z) < 2.1 && me.y - terr(g.x, g.z) < 3.5) { g.hit = true; const a = Math.random() * 6.283; me.vy = 17; me.on = false; me.ex += Math.cos(a) * 5; me.ez += Math.sin(a) * 5; hurt(8, 'geyser'); burst(0.5, 3200, 0.5); }
+  }
+  // 모래폭풍: 덮인 뒤 높은 곳에 있으면 모래에 깎여요
+  if (RD.storm && me.y > GROUND + 5.2 && stormIn(RD, me.x, me.z, td) > 0.6) hurt(RD.storm.dps * dt, 'storm');
+  // 방사선 폭풍: 그늘 밖에 있으면 체력이 닳아요
+  me.rad = 0;
+  if (RD.flare) {
+    const k = flareK(RD.flare, td);
+    if (k > 0.3) { radT -= dt; if (radT <= 0) { radT = 0.12; radOut = !shielded(me.x, me.y, me.z, td); } if (radOut) { me.rad = k; hurt(RD.flare.dps * k * dt, 'flare'); } }
+  }
+}
+// 방사선이 오는 쪽으로 가려 주는 것(건물·계단·태양판·땅)이 있는지
+let radT = 0, radOut = false; const FDV = { x: 0, y: 0, z: 0 };
+function shielded(x, y, z, td) {
+  flareDir(RD.flare, td, FDV);
+  const oy = y + 1.1;
+  for (const s of RD.shades) { const t = (s.y0 - oy) / FDV.y; if (t > 0) { const hx = x + FDV.x * t, hz = z + FDV.z * t; if (hx > s.x0 && hx < s.x1 && hz > s.z0 && hz < s.z1) return true; } }
+  let px = x, py = oy, pz = z;
+  for (let i = 0; i < 80; i++) {
+    px += FDV.x * 0.6; py += FDV.y * 0.6; pz += FDV.z * 0.6;
+    if (py > 30) return false;
+    if (terr(px, pz) > py) return true;
+    for (const s of solids) if (px > s.x0 && px < s.x1 && pz > s.z0 && pz < s.z1 && py > s.y0 && py < s.y1) return true;
+  }
+  return false;
 }
 let pushCd = 0, boardT = 0;
 // 창이 가려져 화면이 멈춘 상태(다른 탭 등)에서 밀려도 바로 날아가게: 1초를 미리 계산하고 자리를 알림
@@ -1369,7 +1606,8 @@ function drawWater(td, t) {
     a[i + 1] = base + (fl ? tilt * (fl.dx * x + fl.dz * z) : 0) + (RD.waves.length ? waveAt(RD, x, z, td) : 0) + Math.sin(x * 0.21 + t * 1.3) * amp + Math.cos(z * 0.17 + t * 1.1 + x * 0.05) * amp;
   }
   P.needsUpdate = true;
-  waterMat.color.lerpColors(W_CALM, W_FLOOD, fl ? sm((td - fl.s) / 6) : 0);
+  if (MARS()) { waterMesh.visible = !!fl && td > fl.s - 0.5; waterMat.color.copy(W_MUD); waterMat.opacity = 0.96; }
+  else { waterMesh.visible = true; waterMat.opacity = 0.8; waterMat.color.lerpColors(W_CALM, W_FLOOD, fl ? sm((td - fl.s) / 6) : 0); }
 }
 // ---- 번개 ----
 let boltFlash = 0;
@@ -1398,18 +1636,23 @@ function drawBolts(td, t) {
   }
   boltMesh.count = nb; warnMesh.count = nw; boltMesh.instanceMatrix.needsUpdate = true; warnMesh.instanceMatrix.needsUpdate = true;
 }
-// ---- 회오리 ----
-const twist = new THREE.Group(), twistRings = [];
-{ const mat = new THREE.MeshLambertMaterial({ color: 0x8b887e, transparent: true, opacity: 0.72, flatShading: true, side: THREE.DoubleSide, depthWrite: false });
-  for (let i = 0; i < 10; i++) { const r0 = 1.4 + i * 0.95, r1 = 1.4 + (i + 1) * 0.95; const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 3.2, 7, 1, true), mat); m.position.y = 1.6 + i * 3.1; twist.add(m); twistRings.push(m); }
-  twist.visible = false; scene.add(twist); }
+// ---- 회오리 (화성의 먼지 회오리는 여럿) ----
+const twistG = [];
+for (let n = 0; n < 3; n++) {
+  const g = new THREE.Group(), rings = [], mat = new THREE.MeshLambertMaterial({ color: 0x8b887e, transparent: true, opacity: 0.72, flatShading: true, side: THREE.DoubleSide, depthWrite: false });
+  for (let i = 0; i < 10; i++) { const r0 = 1.4 + i * 0.95, r1 = 1.4 + (i + 1) * 0.95; const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 3.2, 7, 1, true), mat); m.position.y = 1.6 + i * 3.1; g.add(m); rings.push(m); }
+  g.visible = false; scene.add(g); twistG.push({ g, rings, mat });
+}
 function drawTwist(td, dt) {
-  const T = RD.twist, on = S.mode === 'play' && T && td > T.s - 2 && td < T.e + 1.5;
-  twist.visible = !!on; if (!on) return;
-  const p = twistPos(T, td), k = sm((td - T.s + 2) / 2) * sm((T.e + 1.5 - td) / 1.5);
-  twist.position.set(p.x, Math.max(terr(p.x, p.z), waterAt(RD, p.x, p.z, td)) - 0.5, p.z); twist.scale.set(k, k, k);
-  twistRings.forEach((m, i) => { m.rotation.y += dt * (5 - i * 0.25); m.position.x = Math.sin(td * 1.3 + i * 0.5) * i * 0.18; m.position.z = Math.cos(td * 1.1 + i * 0.4) * i * 0.18; });
-  if (Math.random() < dt * 12) puff(p.x, twist.position.y + 0.5, p.z, 2, 'dirt', 6, 7, 0.3, 1);
+  twistG.forEach((G, n) => {
+    const T = RD.twists[n], on = S.mode === 'play' && T && td > T.s - 2 && td < T.e + 1.5;
+    G.g.visible = !!on; if (!on) return;
+    const p = twistPos(T, td), k = sm((td - T.s + 2) / 2) * sm((T.e + 1.5 - td) / 1.5) * T.sz;
+    G.mat.color.set(T.mars ? 0xc0855a : 0x8b887e);
+    G.g.position.set(p.x, Math.max(terr(p.x, p.z), waterAt(RD, p.x, p.z, td)) - 0.5, p.z); G.g.scale.set(k, k * (T.mars ? 1.25 : 1), k);
+    G.rings.forEach((m, i) => { m.rotation.y += dt * (5 - i * 0.25); m.position.x = Math.sin(td * 1.3 + i * 0.5 + n) * i * 0.18; m.position.z = Math.cos(td * 1.1 + i * 0.4 + n) * i * 0.18; });
+    if (Math.random() < dt * 12) puff(p.x, G.g.position.y + 0.5, p.z, 2, 'dirt', 6, 7, 0.3, 1);
+  });
 }
 // ---- 바람 줄기 ----
 const WIND_N = LOW ? 50 : 100, windPos = new Float32Array(WIND_N * 6), windP = Array.from({ length: WIND_N }, () => [Math.random() * 60 - 30, Math.random() * 14, Math.random() * 60 - 30]);
@@ -1427,7 +1670,7 @@ function drawWind(td, dt) {
     windPos[o] = cx + p[0]; windPos[o + 1] = cy - 4 + p[1]; windPos[o + 2] = cz + p[2]; windPos[o + 3] = cx + p[0] + wd.dx * L; windPos[o + 4] = cy - 4 + p[1]; windPos[o + 5] = cz + p[2] + wd.dz * L;
   }
   windGeo.attributes.position.needsUpdate = true;
-  if (Math.random() < dt * 6) puff(camT.x - wd.dx * 10 + (Math.random() - 0.5) * 16, camT.y + Math.random() * 3, camT.z - wd.dz * 10 + (Math.random() - 0.5) * 16, 1, 'leaf', 0.5, 1, 0.18, 0.5);
+  if (Math.random() < dt * 6) puff(camT.x - wd.dx * 10 + (Math.random() - 0.5) * 16, camT.y + Math.random() * 3, camT.z - wd.dz * 10 + (Math.random() - 0.5) * 16, 1, MARS() ? 'dust' : 'leaf', 0.5, 1, 0.18, 0.5);
   // 화면 위 화살표: 바람이 부는 쪽
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   tag.classList.remove('hidden'); $('windArrow').style.transform = 'rotate(' + Math.atan2(wd.dx * rx + wd.dz * rz, wd.dx * fx + wd.dz * fz) + 'rad)';
@@ -1440,28 +1683,132 @@ function drawRocks(td) {
     const ty = k.ty !== null ? k.ty : k.ty0;
     let x = k.x, z = k.z, y, sc = k.r;
     if (u < 0) {
-      const f = -u / FLY; let hx = HILL[0] - k.x, hz = HILL[1] - k.z; const hl = Math.hypot(hx, hz) + 0.01; hx /= hl; hz /= hl;
-      const side = Math.min(16, hl) * f; x += hx * side; z += hz * side; y = ty + k.r * 0.6 + 34 * f * (0.6 + 0.4 * f);
+      const f = -u / FLY;
+      if (k.met) { const side = 46 * f; x -= RD.meteor.dx * side; z -= RD.meteor.dz * side; y = ty + k.r * 0.6 + 40 * f * (0.7 + 0.3 * f); if (Math.random() < (LOW ? 0.15 : 0.4)) puff(x, y, z, 1, 'ember', 0.6, 0.5, k.huge ? 0.5 : 0.22, 1); }       // 운석: 한쪽 하늘에서 비스듬히
+      else if (k.deb) { x = lerp(k.x, k.ox, f); z = lerp(k.z, k.oz, f); y = ty + k.r * 0.6 + 4 * f + 30 * f * (1 - f); }                           // 폭발 잔해: 터진 건물에서 날아옴
+      else { let hx = HILL[0] - k.x, hz = HILL[1] - k.z; const hl = Math.hypot(hx, hz) + 0.01; hx /= hl; hz /= hl;
+        const side = Math.min(16, hl) * f; x += hx * side; z += hz * side; y = ty + k.r * 0.6 + 34 * f * (0.6 + 0.4 * f); }
       if (m < 40) { const s = (k.r + 0.7) * (0.35 + 0.65 * (1 - f)); markMesh.setMatrixAt(m++, M.compose(V.set(k.x, ty + 0.09, k.z), Q.identity(), V2.set(s, 1, s))); }
     } else {
       const e = 1 - (1 - Math.min(1, u / 1.4)) ** 2, go = k.ground ? k.roll * e : 0; x += k.rx * go; z += k.rz * go;
       y = (k.big ? lerp(ty, Math.min(ty, GROUND + 0.9), Math.min(1, u * 1.1) ** 2) : k.ground ? terr(x, z) : Math.min(ty, topAt(k.x, k.z))) + k.r * 0.55; if (u > 5) sc *= Math.max(0, 1 - (u - 5) / 2);
     }
     if (k.fire && u >= 0 && u < FIRE_SEC && q < 40) { const s = (k.r + 1.0) * Math.min(1, u * 4) * Math.min(1, (FIRE_SEC - u) / 1.2) * (0.92 + 0.08 * Math.sin(td * 9 + k.sp)); fireMesh.setMatrixAt(q++, M.compose(V.set(k.x, (k.ground ? terr(k.x, k.z) : ty) + 0.12, k.z), Q.identity(), V2.set(s, 1, s))); if (Math.random() < 0.12) puff(k.x + (Math.random() - 0.5) * k.r * 2, (k.ground ? terr(k.x, k.z) : ty) + 0.2, k.z + (Math.random() - 0.5) * k.r * 2, 1, 'ember', 1, 3, 0.2, -0.5); }
-    rockMesh.setColorAt(n, k.fire ? C_ROCKF : C_ROCKN);
+    rockMesh.setColorAt(n, k.fire || (k.met && u < 1.5) ? C_ROCKF : C_ROCKN);
     E.set(k.sp + td * (u < 0 ? 5 : Math.max(0, 1.4 - u) * 3), k.sp * 2, td * 2 * (u < 0 ? 1 : 0)); rockMesh.setMatrixAt(n++, M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(sc, sc * 0.85, sc)));
   }
   rockMesh.count = n; markMesh.count = m; fireMesh.count = q; rockMesh.instanceMatrix.needsUpdate = true; markMesh.instanceMatrix.needsUpdate = true; fireMesh.instanceMatrix.needsUpdate = true; if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
+}
+// =====================================================================
+//  화성 재난 그리기: 모래폭풍 벽, 얼음 분출, 방사선 폭풍(오로라·그늘), 기지 폭발 경보
+// =====================================================================
+const stormWall = new THREE.Group();
+{ for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(320, 90), new THREE.MeshBasicMaterial({ color: [0x9a5a34, 0x8a4e2c, 0x7c4426, 0x6e3a20][i], transparent: true, opacity: [0.55, 0.65, 0.8, 0.95][i], depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set(0, 40, -4 - i * 5); m.renderOrder = 6; stormWall.add(m); }
+  // 벽 앞에서 뭉게뭉게 솟구치는 먼지 덩어리 (밝은 흙빛, 두 줄)
+  const lumps = [0xd9a070, 0xc98c5c, 0xe0ab7c].map(c => new THREE.MeshLambertMaterial({ color: c, emissive: 0x7a4a2a, flatShading: true, fog: false }));
+  for (let i = 0; i < 30; i++) { const row = i % 2, b = new THREE.Mesh(new THREE.IcosahedronGeometry(8 + (i % 5) * 2.2, 1), lumps[i % 3]); b.position.set((i - 14.5) * 9.5, row ? 16 + (i % 3) * 7 : 2 + (i % 4) * 2.5, row ? -1 : 4 + (i % 3) * 2); b.userData.y = b.position.y; b.userData.ph = i * 1.3; stormWall.add(b); }
+  stormWall.visible = false; scene.add(stormWall); }
+function drawStorm(td, dt, t) {
+  const S0 = RD.storm, fr = S0 ? stormFront(S0, td) : 0, on = S.mode === 'play' && S0 && td > S0.s - 0.5 && fr < 95;
+  stormWall.visible = !!on;
+  const inK = S.mode === 'play' && S0 ? stormIn(RD, camera.position.x, camera.position.z, td) : 0;
+  $('dust').style.opacity = inK * 0.5;
+  if (inK > 0.3 && Math.random() < dt * (LOW ? 8 : 18)) puff(camT.x + (Math.random() - 0.5) * 22 - S0.dx * 8, camT.y - 1 + Math.random() * 5, camT.z + (Math.random() - 0.5) * 22 - S0.dz * 8, 1, 'dust', 1.5, 0.6, 0.35, 0.3);
+  if (!on) return;
+  stormWall.position.set(S0.dx * fr, 0, S0.dz * fr); stormWall.rotation.y = Math.atan2(S0.dx, S0.dz);
+  for (const b of stormWall.children) if (b.userData.ph !== undefined) { b.position.y = b.userData.y + Math.sin(t * 1.4 + b.userData.ph) * 2.2; b.rotation.x = t * 0.5 + b.userData.ph; b.rotation.y = t * 0.3; }
+  if (Math.random() < dt * 10) { const q = (Math.random() - 0.5) * 70, x = S0.dx * (fr + 2) - S0.dz * q, z = S0.dz * (fr + 2) + S0.dx * q; if (Math.hypot(x - camT.x, z - camT.z) < 45) puff(x, terr(x, z) + 0.5, z, 3, 'dust', 6, 6, 0.6, 1); }
+}
+// ---- 얼음 분출 ----
+const geyWarn = new THREE.InstancedMesh(new THREE.RingGeometry(0.55, 1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe9f6ff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }), 12);
+const geyFrost = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf4f8fc, transparent: true, opacity: 0.75, depthWrite: false }), 16);
+const geyCol = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.9, 1.1, 1, 9, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xf2f8ff, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide }), 12);
+for (const o of [geyWarn, geyFrost, geyCol]) { o.frustumCulled = false; o.count = 0; o.renderOrder = 3; scene.add(o); }
+function drawGeysers(td, t) {
+  let nw = 0, nf = 0, nc = 0;
+  if (S.mode === 'play') for (const g of RD.geysers) {
+    const u = td - g.t; if (u < -2.2) break; if (u > 6) continue;
+    const y = terr(g.x, g.z);
+    if (nf < 16) { const s = 2.3 * sm((u + 2.2) / 1.2) * sm((6 - u) / 2); geyFrost.setMatrixAt(nf++, M.compose(V.set(g.x, y + 0.07, g.z), Q.identity(), V2.set(s, 1, s))); }
+    if (u < 0) {
+      if (nw < 12) { const s = 2.1 * (0.55 + 0.45 * (1 + u / 2.2)) + 0.12 * Math.sin(t * 30); geyWarn.setMatrixAt(nw++, M.compose(V.set(g.x, y + 0.12, g.z), Q.identity(), V2.set(s, 1, s))); }
+      if (Math.random() < 0.25) puff(g.x + (Math.random() - 0.5) * 2, y + 0.1, g.z + (Math.random() - 0.5) * 2, 1, 'snow', 0.6, 2.5, 0.14, -0.5);
+    } else if (u < 2.4) {
+      if (!g.snd) { g.snd = true; const d = Math.hypot(camT.x - g.x, camT.z - g.z); burst(clamp(0.9 - d / 45, 0.05, 0.8), 5200, 1.4); fx.shake = Math.max(fx.shake, clamp(0.6 - d / 20, 0, 0.5)); puff(g.x, y + 0.3, g.z, LOW ? 8 : 16, 'snow', 5, 14, 0.4, 5); }
+      if (nc < 12) { const h = 17 * sm(u / 0.22) * sm((2.4 - u) / 0.9), w = 1 + 0.12 * Math.sin(t * 25 + g.x); geyCol.setMatrixAt(nc++, M.compose(V.set(g.x, y, g.z), Q.identity(), V2.set(w, Math.max(0.01, h), w))); }
+      if (Math.random() < 0.5) puff(g.x, y + 1 + Math.random() * 8, g.z, 1, 'snow', 3, 9, 0.3, 3);
+    }
+  }
+  geyWarn.count = nw; geyFrost.count = nf; geyCol.count = nc;
+  geyWarn.instanceMatrix.needsUpdate = geyFrost.instanceMatrix.needsUpdate = geyCol.instanceMatrix.needsUpdate = true;
+}
+// ---- 방사선 폭풍: 하늘의 오로라, 그늘 표시(그림자가 없는 기기), 노출 알림 ----
+const aurora = new THREE.Group();
+{ const cols = [0x5cff9a, 0xff5cd6, 0x58d0ff, 0x8cff6a, 0xc77dff];
+  for (let i = 0; i < 5; i++) {
+    const g = new THREE.PlaneGeometry(260, 34, 26, 1), P = g.attributes.position;
+    for (let v = 0; v < P.count; v++) { const x = P.getX(v); P.setZ(v, Math.sin(x * 0.035 + i * 1.7) * 26 + Math.sin(x * 0.09 + i) * 7); }
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending }));
+    m.position.set(0, 62 + i * 7, (i - 2) * 46); m.rotation.y = i * 0.5; aurora.add(m);
+  }
+  aurora.visible = false; scene.add(aurora); }
+const SHADE_N = 80, shadeGeo = new THREE.BufferGeometry(), shadePos = new Float32Array(SHADE_N * 18);
+shadeGeo.setAttribute('position', new THREE.BufferAttribute(shadePos, 3));
+const shadeMesh = new THREE.Mesh(shadeGeo, new THREE.MeshBasicMaterial({ color: 0x2b1744, side: THREE.DoubleSide }));
+shadeMesh.frustumCulled = false; shadeMesh.visible = false; shadeMesh.renderOrder = 1; scene.add(shadeMesh);
+const SUN0 = new THREE.Vector3(40, 60, 25), SUNC = new THREE.Color(), FD2 = { x: 0, y: 0, z: 0 };
+let flareNow = 0, geigerT = 0;
+function drawFlare(td, dt, t) {
+  const F = RD.flare, k = S.mode === 'play' && F && td > F.s - 1 && td < F.e + 2 ? sm((td - F.s + 1) / 3) * sm((F.e + 2 - td) / 2) : 0;
+  flareNow = k; aurora.visible = k > 0.01; shadeMesh.visible = false;
+  const tag = $('radTag'), out = k > 0 && me.rad > 0 && me.alive && me.play && !me.safe;
+  tag.classList.toggle('hidden', !out); $('rad').style.opacity = out ? 0.55 + 0.25 * Math.sin(t * 9) : 0;
+  if (out) { geigerT -= dt; if (geigerT <= 0) { geigerT = 0.04 + Math.random() * 0.12; burst(0.16, 7000, 0.025); } }
+  if (k <= 0.01) { sun.position.copy(SUN0); return; }
+  aurora.children.forEach((m, i) => { m.material.opacity = k * (0.2 + 0.12 * Math.sin(t * 0.9 + i * 1.3)); m.position.x = Math.sin(t * 0.13 + i) * 30; m.rotation.y = i * 0.5 + t * 0.03; });
+  flareDir(F, td, FD2);
+  sun.position.set(SUN0.x + (FD2.x * 80 - SUN0.x) * k, SUN0.y + (FD2.y * 80 - SUN0.y) * k, SUN0.z + (FD2.z * 80 - SUN0.z) * k);      // 그림자가 방사선 방향을 따라가요
+  if (k < 0.3) return;
+  // 안전한 그늘 표시: 건물·태양판 그늘을 바닥에 납작하게 그려요 (그림자를 못 그리는 기기에서도 보이게)
+  let p = 0; const kx = -FD2.x / FD2.y, kz = -FD2.z / FD2.y, Y = GROUND + 0.17;
+  const quad = (ax, az, bx, bz, cx, cz, dx, dz) => { if (p >= SHADE_N * 18) return; for (const [x, z] of [[ax, az], [bx, bz], [cx, cz], [ax, az], [cx, cz], [dx, dz]]) { shadePos[p++] = x; shadePos[p++] = Y; shadePos[p++] = z; } };
+  const cast = (x0, x1, z0, z1, h) => {
+    const ox = kx * h, oz = kz * h;
+    quad(x0 + ox, z0 + oz, x1 + ox, z0 + oz, x1 + ox, z1 + oz, x0 + ox, z1 + oz);
+    if (h > 3) { quad(x0, z0, x1, z0, x1 + ox, z0 + oz, x0 + ox, z0 + oz); quad(x0, z1, x1, z1, x1 + ox, z1 + oz, x0 + ox, z1 + oz); quad(x0, z0, x0, z1, x0 + ox, z1 + oz, x0 + ox, z0 + oz); quad(x1, z0, x1, z1, x1 + ox, z1 + oz, x1 + ox, z0 + oz); }
+  };
+  for (const b of RD.builds) if (b.floors && !b.fallen) cast(b.x0, b.x1, b.z0, b.z1, b.top - GROUND);
+  for (const s of RD.shades) cast(s.x0, s.x1, s.z0, s.z1, s.y0 - GROUND);
+  shadeGeo.setDrawRange(0, p / 3); shadeGeo.attributes.position.needsUpdate = true; shadeMesh.visible = p > 0;
+}
+// ---- 기지 폭발 경보: 터지기 3초 전부터 붉게 깜빡여요 ----
+const blowBox = [];
+for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.3, depthWrite: false })); m.visible = false; m.renderOrder = 3; scene.add(m); blowBox.push(m); }
+let beepT = 0;
+function drawBlows(td, dt, t) {
+  let n = 0; beepT -= dt;
+  if (S.mode === 'play') for (const w of RD.blows) {
+    const u = td - w.t; if (u < -3 || u > 0 || w.b.fallen || n >= 4) continue;
+    const m = blowBox[n++], b = w.b, fast = u > -1.2;
+    m.position.set(b.cx, (b.y0 + b.top) / 2 + 0.2, b.cz); m.scale.set(b.x1 - b.x0 + RING * 2 + 0.3, b.top - b.y0 + 0.8, b.z1 - b.z0 + RING * 2 + 0.3);
+    m.material.opacity = 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(t * (fast ? 26 : 13))); m.visible = true;
+    if (beepT <= 0) { const d = Math.hypot(camT.x - b.cx, camT.z - b.cz); if (d < 40) blip(990, 990, 0.09, clamp(0.11 - d / 500, 0.02, 0.1), 'square'); beepT = fast ? 0.16 : 0.34; }
+  }
+  for (let i = n; i < 4; i++) blowBox[i].visible = false;
 }
 const skyNow = new THREE.Color(), skyT = new THREE.Color();
 let mood = 0;
 function drawSky(td, dt) {
   skyT.copy(SKY.calm); let w = 0, dim = 0, wet = false;
   for (const D of RD.dis) { const a = sm((td - D.s + 3) / 5); if (a > 0) { skyT.lerp(SKY[D.k], a * (w ? 0.5 : 1)); w++; dim = Math.max(dim, a); if (D.k === 'flood' || D.k === 'bolt' || D.k === 'twist') wet = wet || a > 0.5; } }
-  scene.background.lerp(skyT, Math.min(1, dt * 1.5)); scene.fog.color.copy(scene.background);
+  const stK = S.mode === 'play' && RD.storm ? stormIn(RD, camera.position.x, camera.position.z, td) : 0;
+  if (stK > 0) skyT.lerp(SKY.storm, stK);
+  scene.background.lerp(skyT, Math.min(1, dt * (stK > 0.2 ? 5 : 1.5))); scene.fog.color.copy(scene.background);
   mood = lerp(mood, dim, Math.min(1, dt * 1.5));
   boltFlash = Math.max(0, boltFlash - dt * 4);
-  sun.intensity = 1.9 - mood * 0.8 + boltFlash * 1.5; hemi.intensity = 1.15 - mood * 0.2 + boltFlash * 1.2; $('flash').style.opacity = boltFlash * 0.35; scene.fog.near = 70 - mood * 30; scene.fog.far = 210 - mood * 70;
+  sun.intensity = 1.9 - mood * 0.8 + boltFlash * 1.5; hemi.intensity = 1.15 - mood * 0.2 + boltFlash * 1.2; $('flash').style.opacity = boltFlash * 0.35; scene.fog.near = lerp(70 - mood * 30, 2, stK); scene.fog.far = lerp(210 - mood * 70, 30, stK);
+  if (flareNow > 0) { sun.intensity += flareNow * 0.7; hemi.intensity -= flareNow * 0.35; }
+  sun.color.copy(SUNC.set(MARS() ? 0xffe2c4 : 0xfff2d6)).lerp(SUNC.set(0xf6c8ff), flareNow);
   rain.visible = wet;
   if (wet) {
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
@@ -1472,7 +1819,7 @@ function drawSky(td, dt) {
     rainGeo.attributes.position.needsUpdate = true;
   }
 }
-const camT = new THREE.Vector3(5, 3, 2); let camNear = 11;
+const camT = new THREE.Vector3(5, 3, 2); let camNear = 11, dbgView = null;
 function drawCamera(dt, td, t) {
   let tx = me.x, ty = me.ry + 1.5, tz = me.z;
   if (S.mode === 'menu') { camYaw += dt * 0.06; tx = 2; ty = 4; tz = 0; }
@@ -1500,6 +1847,7 @@ function drawCamera(dt, td, t) {
   const sh = (q * 0.55 + fx.shake * 0.5) * (S.mode === 'menu' ? 0.3 : 1);
   camera.position.set(cx + Math.sin(t * 47) * sh * 0.5, cy + Math.sin(t * 61 + 1) * sh * 0.5, cz + Math.cos(t * 53) * sh * 0.5);
   camera.lookAt(camT.x + Math.sin(t * 39) * sh * 0.25, camT.y + Math.cos(t * 43) * sh * 0.25, camT.z);
+  if (dbgView) { camera.position.set(dbgView[0], dbgView[1], dbgView[2]); camera.lookAt(dbgView[3], dbgView[4], dbgView[5]); }      // 시험용 고정 시점
   $('under').style.opacity = camera.position.y < waterAt(RD, camera.position.x, camera.position.z, td) ? 1 : 0;
 }
 
@@ -1532,7 +1880,8 @@ function tickSound(td) {
   const q = sndOn ? Math.min(1.2, quakeAmp(RD, td)) * 1.1 : 0, fl = RD.flood;
   let w = 0; if (sndOn && fl && td > fl.s) { const d = waterAt(RD, camT.x, camT.z, td) - (camT.y - 1.5); w = 0.03 + 0.1 * Math.sin(Math.PI * clamp((td - fl.s) / fl.rise, 0, 1)) + (d > -3 ? 0.06 : 0); }
   let wv = 0, rq = q; const wd = windAt(RD, td); if (wd) wv = wd.p * 0.018;
-  if (RD.twist && td > RD.twist.s - 2 && td < RD.twist.e + 1) { const p = twistPos(RD.twist, td), d = Math.hypot(p.x - camT.x, p.z - camT.z); wv += clamp(0.3 - d / 120, 0, 0.3); rq += clamp(0.7 - d / 60, 0, 0.6); }
+  for (const T of RD.twists) if (td > T.s - 2 && td < T.e + 1) { const p = twistPos(T, td), d = Math.hypot(p.x - camT.x, p.z - camT.z); wv += clamp(0.3 - d / 120, 0, 0.3); rq += clamp(0.7 - d / 60, 0, 0.6); }
+  if (RD.storm) { const fr = stormFront(RD.storm, td), d = Math.abs(fr - (camT.x * RD.storm.dx + camT.z * RD.storm.dz)); if (td > RD.storm.s && td < RD.storm.e + 4) { wv += stormIn(RD, camT.x, camT.z, td) * 0.22 + clamp(0.2 - d / 300, 0, 0.2); rq += clamp(0.5 - d / 80, 0, 0.5); } }
   for (const g of RD.waves) { const u = td - g.t; if (u > 0 && u < 240 / g.sp) { const d = Math.abs(camT.x * g.dx + camT.z * g.dz - (-110 + u * g.sp)); w += clamp(0.25 - d / 200, 0, 0.25); } }
   if (!sndOn) wv = 0;
   rumbleG.gain.setTargetAtTime(rq, t, 0.08); waterG.gain.setTargetAtTime(w, t, 0.3); windG.gain.setTargetAtTime(wv, t, 0.2);
@@ -1566,11 +1915,12 @@ function sendNet(o) { if (solo) solo.msg(o); else if (ws && ws.readyState === 1)
 
 function makeSolo() {
   const p = { id: 'me', skin: skinStr(), name: S.name, host: true, away: false, play: false, alive: false, why: '', wins: 0, streak: QS.has('lv') ? +QS.get('lv') | 0 : 0, col: 0, spawn: 0 };
-  const R = { phase: 'lobby', endsAt: 0, round: 0, result: null, seed: 1, level: 0, t0: 0, dur: 60, warn: 6 };
+  const R = { phase: 'lobby', endsAt: 0, round: 0, result: null, seed: 1, level: 0, t0: 0, dur: 60, warn: 6, map: S.map, rmap: 'island' };
   const full = () => onMsg({ t: 'room', code: '', ...R, now: Date.now(), players: [{ ...p }] });
   const start = () => {
     p.play = p.alive = true; p.why = ''; p.safe = false; R.seats = R.left = 0; R.taken = [];
     p.card = QS.get('card') || (Math.random() < (p.streak <= 0 ? 0.7 : p.streak === 1 ? 0.5 : p.streak === 2 ? 0.35 : 0.2) ? ['fast', 'jump', 'tough', 'lungs'] : ['slow', 'weak', 'light', 'short'])[Math.floor(Math.random() * 4)]; p.spawn = Math.floor(Math.random() * 25);
+    R.rmap = R.map !== 'mix' ? R.map : R.round < 1 ? (Math.random() < 0.5 ? 'mars' : 'island') : (Math.random() < 0.65) === (R.rmap === 'island') ? 'mars' : 'island';
     R.level = Math.min(8, p.streak); R.seed = QS.has('seed') ? +QS.get('seed') : 1 + Math.floor(Math.random() * 2147483000); R.warn = warnSec(R.level); R.dur = disSec(R.level);
     R.ev = { k: QS.get('ev') || (Math.random() < 0.5 ? 'dark' : 'float'), t: QS.has('ev') ? 4 : Math.round(R.dur * (0.3 + Math.random() * 0.15)) };
     R.round++; R.result = null; const look = QS.has('fast') ? 2 : 15; R.t0 = Date.now() + (look + R.warn) * 1000; R.phase = 'look'; R.endsAt = Date.now() + look * 1000; full();
@@ -1596,7 +1946,7 @@ function connect(create) {
   $('startMsg').textContent = '';
   try { ws = new WebSocket(SERVER + '/disaster/' + S.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, skin: skinStr(), dev: KROOM.dev() })); ping(); };
+  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, map: S.map, skin: skinStr(), dev: KROOM.dev() })); ping(); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -1674,14 +2024,18 @@ function onRoom(m) {
   const prevPhase = S.phase;
   if (m.phase === 'lobby') {
     S.ev = null; S.cloud = null; me.card = ''; me.items = {};
-    if (S.mode !== 'lobby') { S.phase = 'lobby'; S.round = -1; buildRound(CALM()); me.play = false; me.alive = true; spawnMe(my.col); setMode('lobby'); }
+    const lm = m.map === 'mars' ? 'mars' : 'island';          // 대기실 배경: 고른 맵 (섞기는 섬)
+    if (S.mode !== 'lobby' || lm !== MAP) { S.phase = 'lobby'; S.round = -1; setMap(lm); buildRound(CALM()); me.play = false; me.alive = true; spawnMe(my.col); setMode('lobby'); }
     syncOthers(m); drawLobby(); return;
   }
   S.phase = m.phase; S.t0 = m.t0; S.heli.seats = m.seats || 0; S.heli.left = m.left || 0; S.ev = m.ev || null; S.cloud = m.cloud || null;
   if (S.round !== m.round) {                              // 새 판
     S.round = m.round;
-    const f = solo && QS.get('k') ? QS.get('k').split(',').filter(k => NAME[k]) : null;
-    buildRound(makeRound(m.seed, m.level, f));
+    setMap(m.rmap === 'mars' ? 'mars' : 'island');
+    const f = solo && QS.get('k') ? QS.get('k').split(',').filter(k => KINDS[MAP].includes(k)) : null;
+    buildRound(makeRound(m.seed, m.level, f && f.length ? f : null));
+    if (m.mr !== 1 && S.lastMap && S.lastMap !== MAP) toast(MARS() ? '이번 판은 화성' : '이번 판은 섬', 2600);
+    S.lastMap = MAP;
     const kept = me.play && me.alive && my.streak > 0;            // 연속 생존이면 체력이 40만 회복됨
     me.play = my.play; me.alive = my.play && my.alive; if (me.play) spawnMe(my.spawn, kept);
     $('resultModal').classList.add('hidden'); S.told = {};
@@ -1718,8 +2072,8 @@ function leave() {
   if (ws) { const w = ws; ws = null; try { w.close(); } catch (e) {} }
   if (solo) { solo.stop(); solo = null; }
   for (const o of others.values()) dropFigure(o.fig); others.clear();
-  S.room = null; S.round = -1; S.phase = 'lobby'; S.pid = ''; S.rtt = 1e9; S.off = 0;
-  buildRound(CALM()); setMode('menu');
+  S.room = null; S.round = -1; S.phase = 'lobby'; S.pid = ''; S.rtt = 1e9; S.off = 0; S.lastMap = '';
+  setMap(S.map === 'mars' ? 'mars' : 'island'); buildRound(CALM()); setMode('menu');
 }
 
 // =====================================================================
@@ -1765,6 +2119,7 @@ function drawLobby() {
   $('codeTxt').textContent = m.code; $('chips').innerHTML = chipsHtml(m, null);
   KROOM.count($('kCount'), m.players.length, 25); KROOM.deco($('chips'), { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
   $('startBtn').classList.toggle('hidden', !my.host);
+  document.querySelectorAll('#lobbyMap button').forEach(b => { b.classList.toggle('on', b.dataset.m === (m.map || 'island')); b.disabled = !my.host; });
   $('lobbyHint').textContent = my.host ? '시작하면 5판을 겨룹니다' : '방장이 시작하기를 기다립니다';
 }
 function showResult(m, my) {
@@ -1795,6 +2150,15 @@ $('createBtn').addEventListener('click', () => { if (!nameOk()) return; S.code =
 $('joinBtn').addEventListener('click', () => { if (!nameOk()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 네 자리를 적어 주세요'; return; } S.code = c; S.pid = ''; connect(false); });
 $('soloBtn').addEventListener('click', () => { S.name = $('nameInput').value.trim().slice(0, 8) || '나'; solo = makeSolo(); S.you = 'me'; solo.start(); });
 $('startBtn').addEventListener('click', () => sendNet({ t: 'start' }));
+// 맵 고르기: 첫 화면(혼자 하기·새 방의 처음 맵)과 대기실(방장만)
+function pickMap(m) {
+  if (!MAPSEL.includes(m)) m = 'island';
+  S.map = m; store('disaster-map', m);
+  document.querySelectorAll('#menuMap button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  if (S.mode === 'menu') { setMap(m === 'mars' ? 'mars' : 'island'); buildRound(CALM()); }
+}
+document.querySelectorAll('#menuMap button').forEach(b => b.addEventListener('click', () => pickMap(b.dataset.m)));
+document.querySelectorAll('#lobbyMap button').forEach(b => b.addEventListener('click', () => { S.map = b.dataset.m; store('disaster-map', S.map); document.querySelectorAll('#menuMap button').forEach(q => q.classList.toggle('on', q.dataset.m === S.map)); sendNet({ t: 'map', m: b.dataset.m }); }));
 const openSet = on => { $('setModal').classList.toggle('hidden', !on); };
 const helpTab = i => { document.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); };
 const openHelp = on => { $('helpModal').classList.toggle('hidden', !on); if (on) helpTab(0); };
@@ -1857,7 +2221,8 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 // =====================================================================
 //  돌리기
 // =====================================================================
-buildRound(CALM());
+pickMap(QS.get('map') || (PREVIEW ? 'mars' : store('disaster-map')) || 'island');      // 미리보기 주소에서는 화성부터 보여요
+if (!RD) buildRound(CALM());
 let last = performance.now(), sendT = 0, dustT = 0;
 function frame(tms) {
   requestAnimationFrame(frame);
@@ -1906,9 +2271,9 @@ function frame(tms) {
     && Math.hypot(me.x - H.x, me.z - H.z) < 2.45 && Math.abs(me.y - heliY) < 1.6) { boardT = tms; sendNet({ t: 'board' }); }
   roofTick(dt, td); drawHeli(td, t); drawCrates(td, t, tms); drawCloud(t);
   $('dark').style.opacity = S.mode === 'play' && evOn('dark', td) ? 1 : 0;
-  drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
+  drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
   renderer.render(scene, camera); tickShop(dt);
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, crateY };

@@ -35,7 +35,8 @@ const CLOUD_MAX = 5;           // 이 번째로 받은 사람은 받자마자 �
 // 뽑기 카드: 판마다 한 장. 연속으로 살아남을수록 나쁜 카드가 잘 나와요.
 const CARDS_GOOD = ['fast', 'jump', 'tough', 'lungs'], CARDS_BAD = ['slow', 'weak', 'light', 'short'];
 const cardFor = streak => { const L = Math.random() < (streak <= 0 ? 0.7 : streak === 1 ? 0.5 : streak === 2 ? 0.35 : 0.2) ? CARDS_GOOD : CARDS_BAD; return L[rnd(L.length)]; };
-const EVENTS = ['swap', 'dark', 'float'];   // 돌발 사건: 자리 뒤바뀜, 암전, 몸이 가벼워짐
+const EVENTS = ['swap', 'dark', 'float'];
+const MAPSEL = ['island', 'mars', 'mix'];    // 방장이 고르는 맵: 섬, 화성, 섞기(판마다 무작위)   // 돌발 사건: 자리 뒤바뀜, 암전, 몸이 가벼워짐
 // 난이도에 따른 예고 시간과 재해 시간. disaster/index.html 의 혼자 하기와 같아야 해요.
 const warnSec = lv => lv < 2 ? 6 : lv < 4 ? 4 : 3;
 const disSec = lv => 60 + Math.min(30, lv * 6);
@@ -52,6 +53,7 @@ export class DisasterRoom {
     this.players = new Map();
     this.phase = 'lobby'; this.endsAt = 0; this.round = 0; this.result = null; this.timer = null; this.code = '';
     this.seed = 1; this.level = 0; this.t0 = 0; this.dur = 60; this.warn = 6; this.seats = 0; this.left = 0; this.cracked = new Set();
+    this.map = 'island'; this.rmap = 'island';
     this.mr = 0; this.ev = null; this.evDone = true; this.cloud = null; this.cloudT = []; this.cloudN = 0; this.taken = {};
   }
 
@@ -71,7 +73,7 @@ export class DisasterRoom {
   pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe, card: p.card || '', skin: p.skin || '', pts: p.pts || 0 }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
-      seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, mr: this.mr, mrN: MATCH_ROUNDS, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
+      map: this.map, rmap: this.rmap, seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, mr: this.mr, mrN: MATCH_ROUNDS, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
   playing() { return this.phase === 'look' || this.phase === 'warn' || this.phase === 'dis'; }
@@ -132,6 +134,10 @@ export class DisasterRoom {
         me.skinAt = now; me.skin = skinOf(m.skin); this.sendFull();
         break;
       }
+      case 'map':                                  // 방장이 대기실에서 맵을 고름
+        if (!me.host || this.phase !== 'lobby' || !MAPSEL.includes(m.m) || m.m === this.map) return;
+        this.map = m.m; this.sendFull();
+        break;
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
         this.start(true);
@@ -155,7 +161,7 @@ export class DisasterRoom {
       p.ws = ws; p.name = clean(m.name) || p.name; p.skin = skinOf(m.skin);
     } else {
       const live = [...this.players.values()];
-      if (!live.length) this.banned = new Set();   // 새 방: 예전 방에서 내보낸 기록은 지움
+      if (!live.length) { this.banned = new Set(); this.map = MAPSEL.includes(m.map) ? m.map : 'island'; }   // 새 방: 예전 방에서 내보낸 기록은 지움, 맵은 만든 사람이 고른 것
       if (m.create && live.length) return this.reject(ws, 'taken');
       if (!m.create && !live.length) return this.reject(ws, 'none');
       if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
@@ -203,6 +209,8 @@ export class DisasterRoom {
     for (const p of list) { p.play = true; p.alive = true; p.spawn = spawns.pop(); p.x = p.z = 0; p.y = 1; p.card = cardFor(p.streak); }
     this.level = Math.min(MAX_LEVEL, Math.max(0, ...list.map(p => p.streak)));
     this.seed = 1 + rnd(2147483000);
+    // 섞기: 첫 판은 무작위, 다음부터는 앞 판과 다른 맵이 더 잘 나와요
+    this.rmap = this.map !== 'mix' ? this.map : this.mr <= 1 ? (rnd(2) ? 'mars' : 'island') : (rnd(100) < 65) === (this.rmap === 'island') ? 'mars' : 'island';
     this.warn = warnSec(this.level); this.dur = disSec(this.level);
     this.round++; this.result = null; this.seats = 0; this.left = 0; this.cracked = new Set();
     this.ev = { k: EVENTS[rnd(EVENTS.length)], t: Math.round(this.dur * (0.3 + Math.random() * 0.15)) }; this.evDone = false;
