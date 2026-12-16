@@ -31,6 +31,11 @@ const MAPS = {
     LOTS: [[-8, 16, 8, 7], [5, 18, 7, 7], [18, 6, 8, 8], [20, -10, 7, 9], [8, -20, 9, 7], [-8, -2, 7, 7], [-22, 8, 8, 7], [-8, 27, 7, 6], [30, 0, 6, 6], [-4, -29, 7, 6]] },
   // 화성: 커다란 운석 구덩이 안의 기지. 테두리가 높고, 북서쪽에 봉우리, 동쪽에 평평한 바위산(북쪽 비탈길), 남동쪽으로 협곡이 테두리를 뚫어요.
   mars: { HILL: [-26, -22, 13, 10], KNOLL: [18, -14, 7, 4.5], PLAZA: [0, 4], W0: -12, CANYON: [10, 16, 44, 34, 4.2], ICE: [6, 31, 9],
+    // 고정 구조물(무너지지 않음): 평평하게 고를 터 FLAT [가운데 x, z, 가로, 세로], 부딪히는 상자 SOL
+    FLAT: [[-2, -14.5, 8.6, 8.6], [24, -0.3, 6.8, 6.2], [-19.5, -9, 2.6, 2.6], [9, -9, 3.8, 2.8]],
+    SOL: [{ x0: -1.25, x1: 1.25, z0: 2.75, z1: 5.25, y0: 0, y1: 12.6 }, { x0: -5.1, x1: 1.1, z0: -17.6, z1: -11.4, y0: 0, y1: 3.6 },
+      { x0: 21.3, x1: 23.7, z0: -2.7, z1: -0.3, y0: 0, y1: 4.5 }, { x0: 24.3, x1: 26.7, z0: -2.7, z1: -0.3, y0: 0, y1: 4.5 }, { x0: 22.8, x1: 25.2, z0: 0, z1: 2.4, y0: 0, y1: 4.5 },
+      { x0: -20, x1: -19, z0: -9.5, z1: -8.5, y0: 0, y1: 15 }, { x0: 7.7, x1: 10.3, z0: -9.8, z1: -8.2, y0: 0, y1: 2.15 }],
     LOTS: [[-9, 14, 8, 7], [-1, 26, 7, 6], [14, 4, 8, 7], [28, 8, 6, 7], [6, -24, 9, 7], [-12, -4, 7, 7], [-25, 6, 8, 7], [-20, 22, 7, 6], [32, -6, 6, 6], [-6, -31, 7, 6]] },
 };
 let MAP = '', MP = null, HILL, KNOLL, PLAZA, LOTS, W0 = -0.6;
@@ -76,8 +81,11 @@ function baseH(x, z) {
     const ex = Math.abs(x - L[0]) - L[2] / 2 - RING, ez = Math.abs(z - L[1]) - L[3] / 2 - RING, e = Math.max(ex, ez);
     if (e < 2.5) h = lerp(GROUND, h, sm(e / 2.5));
   }
+  if (MP.FLAT) for (const L of MP.FLAT) { const e = Math.max(Math.abs(x - L[0]) - L[2] / 2, Math.abs(z - L[1]) - L[3] / 2); if (e < 2.5) h = lerp(GROUND, h, sm(e / 2.5)); }
   return h;
 }
+// 고정 구조물 터 근처인지 (금·분출·큰 운석·상자·바윗돌이 피해 가게)
+const nearProp = (x, z, pad) => !!MP.FLAT && MP.FLAT.some(L => Math.abs(x - L[0]) < L[2] / 2 + pad && Math.abs(z - L[1]) < L[3] / 2 + pad);
 const baseG = new Float32Array(GV * GV), dentG = new Float32Array(GV * GV), fisG = new Float32Array(GV * GV), HG = new Float32Array(GV * GV);
 function gridAt(A, x, z) {
   let u = (x - G0) / GS, v = (z - G0) / GS;
@@ -166,6 +174,7 @@ function makeRound(seed, level, force) {
           const x = lerp(F.ax, F.bx, q / 12), z = lerp(F.az, F.bz, q / 12);
           if (Math.hypot(x, z) > 33 || baseH(x, z) > 2.5) ok = false;
           for (const L of LOTS) if (Math.abs(x - L[0]) < L[2] / 2 + RING + 3 && Math.abs(z - L[1]) < L[3] / 2 + RING + 3) ok = false;
+          if (nearProp(x, z, 2.5)) ok = false;
         }
         if (ok) { R.fis.push(F); i++; }
       }
@@ -226,7 +235,7 @@ function makeRound(seed, level, force) {
       // 맨땅에 떨어지는 아주 큰 운석: 큰 구덩이와 넓은 충격파
       for (let i = 0, n = 1 + (level >= 2 ? 1 : 0), tries = 0; i < n && tries < 60; tries++) {
         const b2 = r() * Math.PI * 2, q = 8 + r() * 26, x = Math.cos(b2) * q, z = Math.sin(b2) * q;
-        if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 4 && Math.abs(z - L[1]) < L[3] / 2 + RING + 4)) continue;
+        if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 4 && Math.abs(z - L[1]) < L[3] / 2 + RING + 4) || nearProp(x, z, 6) || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 9) continue;
         R.rocks.push({ t: s + 10 + (e - s - 16) * (i + r()) / n, x, z, r: 2.6, rx: 0, rz: 0, roll: 0, sp: r() * 6, big: false, huge: true, met: true, fire: true }); i++;
       }
     } else if (D.k === 'geyser') {
@@ -239,7 +248,7 @@ function makeRound(seed, level, force) {
         else if (m < 0.6 && live.length) { const b = live[Math.floor(r() * live.length)], sd = Math.floor(r() * 4); x = sd < 2 ? lerp(b.x0, b.x1, r()) : sd === 2 ? b.x0 - RING - 1.6 : b.x1 + RING + 1.6; z = sd >= 2 ? lerp(b.z0, b.z1, r()) : sd === 0 ? b.z0 - RING - 1.6 : b.z1 + RING + 1.6; }
         else { x = Math.cos(a) * q * 40; z = Math.sin(a) * q * 40; }
         if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 0.4 && Math.abs(z - L[1]) < L[3] / 2 + RING + 0.4)) continue;
-        if (baseH(x, z) < -1) continue;
+        if (baseH(x, z) < -1 || nearProp(x, z, 0.6) || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 2.6) continue;
         R.geysers.push({ t, x, z }); i++;
       }
       R.geysers.sort((a, b) => a.t - b.t);
@@ -358,7 +367,7 @@ function makeRound(seed, level, force) {
     const ITEMS = ['vest', 'vest', 'helmet', 'helmet', 'spring', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', 'dud'], n = 5 + (level >= 3 ? 1 : 0);
     for (let i = 0; i < n; i++) {
       let x = 0, z = 0;
-      for (let k = 0; k < 20; k++) { const a = q() * 6.283, d = Math.sqrt(q()) * 33; x = Math.cos(a) * d; z = Math.sin(a) * d; if (baseH(x, z) > 0.6) break; }
+      for (let k = 0; k < 20; k++) { const a = q() * 6.283, d = Math.sqrt(q()) * 33; x = Math.cos(a) * d; z = Math.sin(a) * d; if (baseH(x, z) > 0.6 && !nearProp(x, z, 0.8) && !(MARS() && Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 2.5)) break; }
       R.crates.push({ i, x, z, t: i === 0 ? -1 : 4 + (R.dur - HELI_SEC - 10) * (i - 1 + q()) / (n - 1), item: ITEMS[Math.floor(q() * ITEMS.length)] });
     }
   }
@@ -473,6 +482,7 @@ function rebuildTerrain() {
       if (bs < 0.2) c = C_MDEEP;
       const dp = Math.hypot(cx - PLAZA[0], cz - PLAZA[1]); if (dp < 7.6) c = dp > 6.3 ? C_PADL : C_PAD;
       if (bs > 0.9 && bs < 1.2) for (const L of LOTS) if (Math.abs(cx - L[0]) < L[2] / 2 + RING + 0.9 && Math.abs(cz - L[1]) < L[3] / 2 + RING + 0.9) c = C_PAD;
+      if (bs > 0.9 && bs < 1.2 && nearProp(cx, cz, 0.4)) c = C_PAD;
     } else {
       c = bs < 0.55 ? C_SAND : (n > 0.5 ? C_GRASS : C_GRASS2);
       if (Math.hypot(cx - PLAZA[0], cz - PLAZA[1]) < 8.5 && bs < 1.3) c = C_STONE;
@@ -508,6 +518,12 @@ const W_CALM = new THREE.Color(0x3f9fd0), W_FLOOD = new THREE.Color(0x4c7f8e), W
 const MAXBOX = 1500;
 const boxMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), MAXBOX);
 boxMesh.castShadow = boxMesh.receiveShadow = true; boxMesh.frustumCulled = false; boxMesh.count = 0; scene.add(boxMesh);
+// 건물 조각은 상자 말고도 원기둥(둥근 창·탱크·기둥)과 유리 돔이 있어요. (화성 기지용)
+const cylMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 14), new THREE.MeshLambertMaterial(), 1400);
+cylMesh.castShadow = cylMesh.receiveShadow = true; cylMesh.frustumCulled = false; cylMesh.count = 0; scene.add(cylMesh);
+const domeMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.5, shininess: 90, specular: 0xffffff, flatShading: true, depthWrite: false }), 40);
+domeMesh.frustumCulled = false; domeMesh.count = 0; domeMesh.renderOrder = 2; scene.add(domeMesh);
+const PMESH = [boxMesh, cylMesh, domeMesh], pcount = [0, 0, 0], BQ = new THREE.Quaternion();
 const WALLS = ['#e9dcc0', '#d98a6a', '#7fb7b0', '#e2b85a', '#9aa6bd', '#c9c2d6'].map(c => new THREE.Color(c));
 const C_WIN0 = new THREE.Color('#33475c'), C_STEP0 = new THREE.Color('#b9b6ad'), C_ROOF = new THREE.Color('#6d6f7a'), C_HUT = new THREE.Color('#8c5b46');
 // 화성 기지: 흰 모듈, 주황 띠, 금속 계단, 태양판
@@ -529,7 +545,7 @@ function decoFor(map) {
   const L = [], r = mulberry(map === 'mars' ? 91 : 77);
   for (let t = 0; L.length < NDECO && t < 1500; t++) {
     const x = (r() - 0.5) * 84, z = (r() - 0.5) * 84, h = baseH(x, z), s = 0.8 + r() * 0.7, a = r() * 6;
-    if (map === 'mars') { if (h < 0.7 || h > 9 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10 || canyonAt(x, z).d < 7) continue; }
+    if (map === 'mars') { if (h < 0.7 || h > 9 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10 || canyonAt(x, z).d < 7 || nearProp(x, z, 2)) continue; }
     else if (h < 0.8 || h > 7.5 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10) continue;
     if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 1.6 && Math.abs(z - L[1]) < L[3] / 2 + RING + 1.6)) continue;
     L.push({ x, z, s, a });
@@ -646,9 +662,10 @@ const rainP = Array.from({ length: RAIN_N }, () => [Math.random() * 50 - 25, Mat
 let RD = null;            // 지금 판
 let pieces = [], solids = [], evPtr = 0, fisKey = '', lastTd = -999, lastLava = -1, curLava = 0;
 
-function addPiece(b, x, y, z, sx, sy, sz, col, parent) {
+// kind: 0 상자, 1 원기둥, 2 유리 돔. rot: 세워 둘 때의 기울임 [x, y, z]
+function addPiece(b, x, y, z, sx, sy, sz, col, parent, kind = 0, rot = null) {
   const r = RD._pr;
-  const p = { b, x, y, z, sx, sy, sz, parent, idx: pieces.length, delay: 0, ox: 0, oz: 0, ry: 0, ex: 0, ey: 0, ez: 0 };
+  const p = { b, x, y, z, sx, sy, sz, parent, kind, idx: pcount[kind]++, delay: 0, ox: 0, oz: 0, ry: 0, ex: 0, ey: 0, ez: 0, bq: rot ? new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2])) : null };
   if (parent) { p.lx = x - parent.x; p.ly = y - parent.y; p.lz = z - parent.z; }
   else {
     const a = Math.atan2(z - b.cz, x - b.cx) + (r() - 0.5) * 1.6, d = r() * 2.6;
@@ -656,8 +673,44 @@ function addPiece(b, x, y, z, sx, sy, sz, col, parent) {
     p.ry = b.y0 + 0.15 + r() * 0.9 + Math.min(sx, sy, sz) * 0.3; p.ex = (r() - 0.5) * 2.4; p.ey = (r() - 0.5) * 2; p.ez = (r() - 0.5) * 2.4;
   }
   pieces.push(p); b.pieces.push(p);
-  boxMesh.setColorAt(p.idx, col);
+  PMESH[kind].setColorAt(p.idx, col);
   return p;
+}
+// 화성 거주 모듈 한 채: 층마다 흰 모듈, 둥근 창, 주황 띠, 모서리 뼈대, 1층 출입문(에어록), 옥상 장비
+const C_RIB = new THREE.Color('#8e979f'), C_DOOR = new THREE.Color('#46525e'), C_GLASS = new THREE.Color('#bfeaff'), C_GREEN = new THREE.Color('#5fae5a'), C_HAZ = new THREE.Color('#f2c230');
+const HP = Math.PI / 2;
+function marsModule(b, wall, hw, hd) {
+  for (let f = 0; f < b.floors; f++) for (let qx = 0; qx < 2; qx++) for (let qz = 0; qz < 2; qz++) {
+    const low = f === 0 ? 1.5 : 0, cy = b.y0 + f * FLOOR + FLOOR / 2 - low / 2;
+    const c = wall.clone().multiplyScalar(0.95 + ((f + qx + qz) % 2) * 0.05);
+    const p = addPiece(b, b.x0 + hw * (qx + 0.5), cy, b.z0 + hd * (qz + 0.5), hw, FLOOR + low, hd, c, null);
+    const wy = cy + low / 2 + 0.2, fx = qx ? b.x1 : b.x0, fz = qz ? b.z1 : b.z0, sx = qx ? 1 : -1, sz = qz ? 1 : -1;
+    const door = f === 0 && qx === (b.arm & 1) && qz === ((b.arm >> 1) & 1);
+    if (door) {                                                  // 에어록 문 (x 쪽 면)
+      addPiece(b, fx + sx * 0.06, b.y0 + 1.05, p.z, 0.16, 2.1, 1.5, C_DOOR, p);
+      addPiece(b, fx + sx * 0.08, b.y0 + 2.2, p.z, 0.2, 0.22, 1.9, C_HAZ, p);
+      addPiece(b, fx + sx * 0.1, b.y0 + 1.3, p.z, 0.1, 0.5, 0.5, C_WIN_M, p, 1, [0, 0, HP]);
+    } else {                                                     // 둥근 창: 테두리 + 유리
+      addPiece(b, fx + sx * 0.03, wy, p.z, 1.55, 0.12, 1.55, C_RIB, p, 1, [0, 0, HP]);
+      addPiece(b, fx + sx * 0.07, wy, p.z, 1.15, 0.12, 1.15, C_WIN_M, p, 1, [0, 0, HP]);
+    }
+    addPiece(b, p.x, wy, fz + sz * 0.03, 1.55, 0.12, 1.55, C_RIB, p, 1, [HP, 0, 0]);
+    addPiece(b, p.x, wy, fz + sz * 0.07, 1.15, 0.12, 1.15, C_WIN_M, p, 1, [HP, 0, 0]);
+    // 층 사이 주황 띠, 모서리 뼈대
+    const by = b.y0 + f * FLOOR + 0.16;
+    if (f > 0) { addPiece(b, fx + sx * 0.05, by, p.z, 0.14, 0.32, hd, C_BAND, p); addPiece(b, p.x, by, fz + sz * 0.05, hw, 0.32, 0.14, C_BAND, p); }
+    addPiece(b, fx + sx * 0.04, cy + low / 2, fz + sz * 0.04, 0.34, FLOOR, 0.34, C_RIB, p);
+  }
+  // 옥상 난간(주황)과 장비: 유리 돔 온실 / 산소 탱크 / 접시 안테나
+  addPiece(b, b.cx, b.top + 0.17, b.z0 + 0.12, hw * 2, 0.34, 0.24, C_BAND, null); addPiece(b, b.cx, b.top + 0.17, b.z1 - 0.12, hw * 2, 0.34, 0.24, C_BAND, null);
+  addPiece(b, b.x0 + 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, C_BAND, null); addPiece(b, b.x1 - 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, C_BAND, null);
+  if (b.hut) {
+    b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8;
+    const k = Math.floor(b.hr * 9) % 3, y = b.top;
+    if (k === 0) { const base = addPiece(b, b.hx, y + 0.15, b.hz, 1.7, 0.3, 1.5, C_RIB, null, 1); addPiece(b, b.hx, y + 0.5, b.hz, 0.9, 0.5, 0.8, C_GREEN, base); addPiece(b, b.hx, y + 0.3, b.hz, 1.6, 1.9, 1.45, C_GLASS, null, 2); }
+    else if (k === 1) { const t = addPiece(b, b.hx, y + 0.6, b.hz, 1.5, 1.2, 1.4, C_DISH, null, 1); addPiece(b, b.hx, y + 1.05, b.hz, 1.55, 0.18, 1.45, C_BAND, t, 1); addPiece(b, b.hx, y + 0.3, b.hz, 1.55, 0.18, 1.45, C_RIB, t, 1); }
+    else { const base = addPiece(b, b.hx, y + 0.3, b.hz, 1.5, 0.6, 1.3, C_RIB, null); addPiece(b, b.hx, y + 0.9, b.hz, 0.16, 0.7, 0.16, C_POST, base); addPiece(b, b.hx, y + 1.3, b.hz + 0.1, 1.5, 0.1, 1.5, C_DISH, base, 1, [0.95, 0, 0]); }
+  }
 }
 const roofLabs = [];
 function drawLabel(b, n, over) {
@@ -689,7 +742,7 @@ function buildRound(R) {
   for (const sp of roofLabs) { scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); } roofLabs.length = 0;
   RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995); R.shades = [];
   const mars = MARS();
-  pieces = []; evPtr = 0; fisKey = ''; lastTd = -999; lastLava = -1; curLava = 0;
+  pieces = []; pcount[0] = pcount[1] = pcount[2] = 0; evPtr = 0; fisKey = ''; lastTd = -999; lastLava = -1; curLava = 0;
   dentG.fill(0); fisG.fill(0);
   for (const b of R.builds) {
     b.pieces = []; b.fallen = false; b.st = -1; b.steps = [];
@@ -707,6 +760,8 @@ function buildRound(R) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.position.set(b.cx, b.top + 2.7, b.cz); sp.renderOrder = 4; sp.visible = false; scene.add(sp); roofLabs.push(sp);
       b.lab = { sp, tex, ctx: c.getContext('2d'), key: '' }; }
     const wall = (mars ? WALLS_M : WALLS)[b.col], hw = (b.x1 - b.x0) / 2, hd = (b.z1 - b.z0) / 2, C_WIN = mars ? C_WIN_M : C_WIN0, C_STEP = mars ? C_STEP_M : C_STEP0;
+    if (mars) marsModule(b, wall, hw, hd);
+    else {
     for (let f = 0; f < b.floors; f++) for (let qx = 0; qx < 2; qx++) for (let qz = 0; qz < 2; qz++) {
       const low = f === 0 ? 1.5 : 0, cy = b.y0 + f * FLOOR + FLOOR / 2 - low / 2;
       const c = wall.clone().multiplyScalar(0.93 + ((f + qx + qz) % 2) * 0.07);
@@ -715,10 +770,11 @@ function buildRound(R) {
       addPiece(b, qx ? b.x1 + 0.03 : b.x0 - 0.03, wy, p.z, 0.14, 1.35, hd * 0.5, C_WIN, p);
       addPiece(b, p.x, wy, qz ? b.z1 + 0.03 : b.z0 - 0.03, hw * 0.5, 1.35, 0.14, C_WIN, p);
     }
-    const dark = mars ? C_BAND : wall.clone().multiplyScalar(0.72);
+    const dark = wall.clone().multiplyScalar(0.72);
     addPiece(b, b.cx, b.top + 0.17, b.z0 + 0.12, hw * 2, 0.34, 0.24, dark, null); addPiece(b, b.cx, b.top + 0.17, b.z1 - 0.12, hw * 2, 0.34, 0.24, dark, null);
     addPiece(b, b.x0 + 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, dark, null); addPiece(b, b.x1 - 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, dark, null);
-    if (b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; addPiece(b, b.hx, b.top + 0.6, b.hz, 1.7, 1.2, 1.5, mars ? (b.hr > 0.5 ? C_DISH : C_POST) : b.hr > 0.5 ? C_HUT : C_ROOF, null); }
+    if (b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; addPiece(b, b.hx, b.top + 0.6, b.hz, 1.7, 1.2, 1.5, b.hr > 0.5 ? C_HUT : C_ROOF, null); }
+    }
     // 계단: 건물을 한 바퀴 감아 올라가요. 바람개비처럼 네 팔로 나뉘어요.
     const arms = [[b.x0 - RING, b.z0 - RING, b.x1, b.z0, 0], [b.x1, b.z0 - RING, b.x1 + RING, b.z1, 1], [b.x1 + RING, b.z1, b.x0, b.z1 + RING, 0], [b.x0 - RING, b.z1 + RING, b.x0, b.z0, 1]];
     let need = Math.round((b.top - b.y0) / STEP_H), k = 0;
@@ -735,7 +791,7 @@ function buildRound(R) {
       need -= n;
     }
   }
-  boxMesh.count = pieces.length; boxMesh.instanceColor.needsUpdate = true;
+  PMESH.forEach((m, k) => { m.count = pcount[k]; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   for (const b of R.builds) drawBuild(b, -999);
   for (const k of R.rocks) { k.ty = null; k.hit = false; }
   for (const g of R.geysers) g.hit = false;
@@ -751,9 +807,47 @@ function rebuildSolids() {
     if (b.hut) solids.push({ x0: b.hx - 0.85, x1: b.hx + 0.85, z0: b.hz - 0.75, z1: b.hz + 0.75, y0: b.top, y1: b.top + 1.2, b });
     for (const s of b.steps) solids.push(s);
   }
+  if (MP.SOL) for (const s of MP.SOL) solids.push(s);
+}
+// ---- 화성 기지의 고정 구조물: 착륙장의 로켓, 유리 돔 온실, 연료 탱크, 통신탑, 탐사차 (MAPS.mars.SOL 과 자리가 같아야 해요) ----
+const marsProps = new THREE.Group(); marsProps.visible = false; scene.add(marsProps);
+{ const L = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const white = L(0xf0efea), orange = L(0xe0702a), gray = L(0x8e979f), dark = L(0x3c4650), blue = L(0x25407a), green = L(0x5fae5a), red = new THREE.MeshBasicMaterial({ color: 0xff4a3a });
+  const glass = new THREE.MeshPhongMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.38, shininess: 100, specular: 0xffffff, flatShading: true, depthWrite: false, side: THREE.DoubleSide });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = mat !== glass; marsProps.add(m); return m; };
+  const cyl = (r0, r1, h, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n), box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const G = GROUND;
+  // 로켓 (착륙장 가운데)
+  { const x = 0, z = 4;
+    add(cyl(1.15, 1.15, 7.4, 14), white, x, G + 5.3, z); add(new THREE.ConeGeometry(1.15, 2.8, 14), orange, x, G + 10.4, z);
+    add(cyl(1.18, 1.18, 0.5, 14), orange, x, G + 3.2, z); add(cyl(1.18, 1.18, 0.5, 14), orange, x, G + 7.6, z);
+    add(cyl(0.7, 1.0, 1.1, 12), dark, x, G + 1.15, z);
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5; add(box(0.16, 3, 1.7), orange, x + Math.sin(a) * 1.6, G + 1.6, z + Math.cos(a) * 1.6, 0.35, a, 0); add(box(0.5, 0.14, 0.5), gray, x + Math.sin(a) * 2.25, G + 0.07, z + Math.cos(a) * 2.25); }
+    add(cyl(0.42, 0.42, 0.12, 12), dark, x, G + 8.6, z + 1.13, HP, 0, 0); add(cyl(0.3, 0.3, 0.14, 12), L(0x9fdcff), x, G + 8.6, z + 1.16, HP, 0, 0); }
+  // 유리 돔 온실
+  { const x = -2, z = -14.5;
+    add(cyl(4.1, 4.3, 0.6, 18), gray, x, G + 0.3, z); add(cyl(3.7, 3.7, 0.2, 18), L(0x8a5a3a), x, G + 0.62, z);
+    const d = add(new THREE.SphereGeometry(3.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), glass, x, G + 0.5, z); d.renderOrder = 2;
+    add(new THREE.SphereGeometry(3.93, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2f2ee, wireframe: true }), x, G + 0.5, z);
+    for (const [dx, dz, h] of [[0, 0, 2.3], [1.7, 0.6, 1.5], [-1.5, 1.1, 1.7], [0.5, -1.9, 1.4], [-1.3, -1.4, 1.2], [1.5, -1.3, 1.1]]) { add(cyl(0.12, 0.16, h * 0.5, 5), L(0x6b4a2e), x + dx, G + 0.7 + h * 0.25, z + dz); add(new THREE.ConeGeometry(0.65, h * 0.8, 6), green, x + dx, G + 0.7 + h * 0.75, z + dz); }
+    add(box(1.5, 2, 1.2), white, x + 4.3, G + 1, z); add(box(0.2, 1.6, 0.9), dark, x + 5.06, G + 0.9, z); }
+  // 연료 탱크 세 개
+  for (const [x, z] of [[22.5, -1.5], [25.5, -1.5], [24, 1.2]]) {
+    add(cyl(1.15, 1.15, 2.8, 14), white, x, G + 1.5, z); add(new THREE.SphereGeometry(1.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), white, x, G + 2.9, z);
+    add(cyl(1.18, 1.18, 0.4, 14), orange, x, G + 2.2, z); add(cyl(1.2, 1.25, 0.25, 14), gray, x, G + 0.12, z); }
+  add(cyl(0.12, 0.12, 3, 6), gray, 24, G + 0.9, -1.5, 0, 0, HP); add(cyl(0.12, 0.12, 2.7, 6), gray, 23.2, G + 0.9, -0.15, HP, 0.5, 0);
+  // 통신탑
+  { const x = -19.5, z = -9;
+    add(cyl(0.12, 0.45, 13, 4), gray, x, G + 6.5, z, 0, 0.78, 0); for (const y of [3, 6, 9]) add(box(1.3 - y * 0.09, 0.1, 1.3 - y * 0.09), gray, x, G + y, z);
+    add(cyl(1.1, 0.25, 0.4, 12), white, x + 0.25, G + 11.2, z + 0.4, 1.1, 0.5, 0); add(new THREE.SphereGeometry(0.22, 8, 6), red, x, G + 13.2, z); }
+  // 탐사차
+  { const x = 9, z = -9;
+    add(box(2.4, 0.6, 1.3), white, x, G + 0.95, z); add(box(2.1, 0.08, 1.5), blue, x - 0.1, G + 1.32, z); add(box(0.12, 0.9, 0.12), gray, x + 0.9, G + 1.7, z + 0.3); add(box(0.4, 0.25, 0.3), dark, x + 0.9, G + 2.2, z + 0.3);
+    for (const dx of [-0.9, 0, 0.9]) for (const dz of [-0.78, 0.78]) add(cyl(0.38, 0.38, 0.28, 10), dark, x + dx, G + 0.38, z + dz, HP, 0, 0); }
 }
 function placeTrees() {
   const mars = MARS(), m = mars ? boulderMesh : treeMesh;
+  marsProps.visible = mars;
   treeMesh.visible = !mars; boulderMesh.visible = mars; m.count = TREES.length;
   TREES.forEach((t, i) => {
     if (mars) { const k = t.s * (0.5 + (t.a % 1) * 0.9); E.set(t.a, t.a * 2, t.a * 0.7); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) + k * 0.25, t.z), Q.setFromEuler(E), V2.set(k * 1.15, k * 0.75, k))); }
@@ -787,10 +881,11 @@ function drawBuild(b, td) {
       fr = Math.min(1, 7.5 * tt * tt / drop);
       y = p.y - drop * fr; x += p.ox * fr; z += p.oz * fr;
     }
-    E.set(p.ex * fr, p.ey * fr, p.ez * fr); Q.setFromEuler(E);
+    E.set(p.ex * fr, p.ey * fr, p.ez * fr); Q.setFromEuler(E); if (p.bq) Q.multiply(p.bq);
     const sq = st >= 2 && p.sy > 2.4 ? lerp(1, 0.45, fr) : 1;        // 큰 덩어리는 부서져 낮아진 것처럼
-    M.compose(V.set(x, y, z), Q, V2.set(p.sx, p.sy * sq, p.sz));
-    boxMesh.setMatrixAt(p.idx, M);
+    const gone = p.kind === 2 && fr > 0.3;                             // 유리 돔은 깨져서 사라져요
+    M.compose(V.set(x, y, z), Q, gone ? V2.set(0, 0, 0) : V2.set(p.sx, p.sy * sq, p.sz));
+    PMESH[p.kind].setMatrixAt(p.idx, M);
     p.cx = x; p.cy = y; p.cz = z; p.fr = fr;
   }
   for (const p of b.pieces) {
@@ -798,9 +893,10 @@ function drawBuild(b, td) {
     const pa = p.parent, hide = pa.fr > 0.25;
     E.set(pa.ex * pa.fr, pa.ey * pa.fr, pa.ez * pa.fr); Q.setFromEuler(E);
     V.set(p.lx, p.ly, p.lz).applyQuaternion(Q).add(V2.set(pa.cx, pa.cy, pa.cz));
-    M.compose(V, Q, hide ? V2.set(0, 0, 0) : V2.set(p.sx, p.sy, p.sz)); boxMesh.setMatrixAt(p.idx, M);
+    if (p.bq) Q.multiply(p.bq);
+    M.compose(V, Q, hide ? V2.set(0, 0, 0) : V2.set(p.sx, p.sy, p.sz)); PMESH[p.kind].setMatrixAt(p.idx, M);
   }
-  boxMesh.instanceMatrix.needsUpdate = true;
+  for (const m of PMESH) m.instanceMatrix.needsUpdate = true;
 }
 function topAt(x, z) {
   let g = terr(x, z);
