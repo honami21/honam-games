@@ -33,9 +33,10 @@ const MAPS = {
   mars: { HILL: [-26, -22, 13, 10], KNOLL: [18, -14, 7, 4.5], PLAZA: [0, 4], W0: -12, CANYON: [10, 16, 44, 34, 4.2], ICE: [6, 31, 9],
     // 고정 구조물(무너지지 않음): 평평하게 고를 터 FLAT [가운데 x, z, 가로, 세로], 부딪히는 상자 SOL
     FLAT: [[-2, -14.5, 8.6, 8.6], [24, -0.3, 6.8, 6.2], [-19.5, -9, 2.6, 2.6], [9, -9, 3.8, 2.8]],
-    SOL: [{ x0: -1.25, x1: 1.25, z0: 2.75, z1: 5.25, y0: 0, y1: 12.6 }, { x0: -5.1, x1: 1.1, z0: -17.6, z1: -11.4, y0: 0, y1: 3.6 },
-      { x0: 21.3, x1: 23.7, z0: -2.7, z1: -0.3, y0: 0, y1: 4.5 }, { x0: 24.3, x1: 26.7, z0: -2.7, z1: -0.3, y0: 0, y1: 4.5 }, { x0: 22.8, x1: 25.2, z0: 0, z1: 2.4, y0: 0, y1: 4.5 },
-      { x0: -20, x1: -19, z0: -9.5, z1: -8.5, y0: 0, y1: 15 }, { x0: 7.7, x1: 10.3, z0: -9.8, z1: -8.2, y0: 0, y1: 2.15 }],
+    SOL: [{ x0: -1.05, x1: 1.05, z0: 2.95, z1: 5.05, y0: 0, y1: 12.6 },
+      { x0: 0.30, x1: 0.90, z0: 4.80, z1: 5.40, y0: 0, y1: 4.3 }, { x0: 0.54, x1: 1.14, z0: 5.24, z1: 5.84, y0: 0, y1: 3.6 }, { x0: 0.78, x1: 1.38, z0: 5.67, z1: 6.27, y0: 0, y1: 2.9 }, { x0: 0.35, x1: 0.95, z0: 2.63, z1: 3.23, y0: 0, y1: 4.3 }, { x0: 0.61, x1: 1.21, z0: 2.21, z1: 2.81, y0: 0, y1: 3.6 }, { x0: 0.87, x1: 1.47, z0: 1.78, z1: 2.38, y0: 0, y1: 2.9 }, { x0: -1.55, x1: -0.95, z0: 3.67, z1: 4.27, y0: 0, y1: 4.3 }, { x0: -2.05, x1: -1.45, z0: 3.66, z1: 4.26, y0: 0, y1: 3.6 }, { x0: -2.55, x1: -1.95, z0: 3.65, z1: 4.25, y0: 0, y1: 2.9 }, { x0: -5.55, x1: 1.55, z0: -18.05, z1: -10.95, y0: 0, y1: 1.60 }, { x0: -5.30, x1: 1.30, z0: -17.80, z1: -11.20, y0: 0, y1: 2.70 }, { x0: -4.81, x1: 0.81, z0: -17.31, z1: -11.69, y0: 0, y1: 3.70 }, { x0: -4.33, x1: 0.33, z0: -16.83, z1: -12.17, y0: 0, y1: 4.50 }, { x0: -3.73, x1: -0.27, z0: -16.23, z1: -12.77, y0: 0, y1: 5.00 }, { x0: -2.98, x1: -1.02, z0: -15.48, z1: -13.52, y0: 0, y1: 5.38 }, { x0: 1.5, x1: 3.15, z0: -15.1, z1: -13.9, y0: 0, y1: 3 },
+      { x0: 21.3, x1: 23.7, z0: -2.7, z1: -0.3, y0: 0, y1: 4.5 }, { x0: 24.3, x1: 26.7, z0: -2.7, z1: -0.3, y0: 0, y1: 4.5 }, { x0: 22.8, x1: 25.2, z0: 0, z1: 2.4, y0: 0, y1: 4.5 }, { x0: 21.80, x1: 23.20, z0: -2.20, z1: -0.80, y0: 0, y1: 4.95 }, { x0: 24.80, x1: 26.20, z0: -2.20, z1: -0.80, y0: 0, y1: 4.95 }, { x0: 23.30, x1: 24.70, z0: 0.50, z1: 1.90, y0: 0, y1: 4.95 },
+      { x0: -20, x1: -19, z0: -9.5, z1: -8.5, y0: 0, y1: 15 }, { x0: 7.7, x1: 10.3, z0: -9.8, z1: -8.2, y0: 0, y1: 2.38 }],
     LOTS: [[-9, 14, 8, 7], [-1, 26, 7, 6], [14, 4, 8, 7], [28, 8, 6, 7], [6, -24, 9, 7], [-12, -4, 7, 7], [-25, 6, 8, 7], [-20, 22, 7, 6], [32, -6, 6, 6], [-6, -31, 7, 6]] },
 };
 let MAP = '', MP = null, HILL, KNOLL, PLAZA, LOTS, W0 = -0.6;
@@ -746,11 +747,11 @@ function buildRound(R) {
   dentG.fill(0); fisG.fill(0);
   for (const b of R.builds) {
     b.pieces = []; b.fallen = false; b.st = -1; b.steps = [];
-    b.lab = null; b.over = 0; b.sentOver = false; b.warned = false;
+    b.lab = null; b.over = 0; b.sentOver = false; b.warned = false; b.roofY = null;
     if (!b.floors) {
       if (mars) {                                    // 빈 터에는 태양판 지붕: 밑으로 지나다닐 수 있고, 방사선 폭풍 때 그늘이 돼요
-        const y = b.y0 + 2.5, w = b.x1 - b.x0, d = b.z1 - b.z0;
-        for (const [px, pz] of [[b.x0 + 0.4, b.z0 + 0.4], [b.x1 - 0.4, b.z0 + 0.4], [b.x0 + 0.4, b.z1 - 0.4], [b.x1 - 0.4, b.z1 - 0.4]]) addPiece(b, px, b.y0 + 1.25, pz, 0.22, 2.5, 0.22, C_POST, null);
+        const y = b.roofY = b.y0 + 2.1, w = b.x1 - b.x0, d = b.z1 - b.z0;
+        for (const [px, pz] of [[b.x0 + 0.4, b.z0 + 0.4], [b.x1 - 0.4, b.z0 + 0.4], [b.x0 + 0.4, b.z1 - 0.4], [b.x1 - 0.4, b.z1 - 0.4]]) addPiece(b, px, b.y0 + 1.05, pz, 0.22, 2.1, 0.22, C_POST, null);
         for (let i = 0; i < 3; i++) addPiece(b, b.cx, y + 0.08, b.z0 + d * (i + 0.5) / 3, w + 0.5, 0.16, d / 3 - 0.3, i % 2 ? C_PANEL.clone().multiplyScalar(1.15) : C_PANEL, null);
         R.shades.push({ x0: b.x0 - 0.25, x1: b.x1 + 0.25, z0: b.z0, z1: b.z1, y0: y, y1: y + 0.2 });
       }
@@ -801,7 +802,13 @@ function buildRound(R) {
 function rebuildSolids() {
   solids = [];
   for (const b of RD.builds) {
-    if (!b.floors) continue;
+    if (!b.floors) {                                 // 화성 빈 터의 태양판 지붕: 기둥과 판에 부딪히고, 위에 올라설 수 있어요
+      if (b.roofY != null) {
+        for (const [px, pz] of [[b.x0 + 0.4, b.z0 + 0.4], [b.x1 - 0.4, b.z0 + 0.4], [b.x0 + 0.4, b.z1 - 0.4], [b.x1 - 0.4, b.z1 - 0.4]]) solids.push({ x0: px - 0.11, x1: px + 0.11, z0: pz - 0.11, z1: pz + 0.11, y0: b.y0 - 1, y1: b.roofY, roof: 1 });
+        solids.push({ x0: b.x0 - 0.25, x1: b.x1 + 0.25, z0: b.z0, z1: b.z1, y0: b.roofY, y1: b.roofY + 0.16, roof: 1 });
+      }
+      continue;
+    }
     if (b.fallen) { solids.push({ x0: b.x0 - RING, x1: b.x1 + RING, z0: b.z0 - RING, z1: b.z1 + RING, y0: b.y0 - 1, y1: b.y0 + 0.9, b }); continue; }
     solids.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: b.y0 - 1.5, y1: b.top, b });
     if (b.hut) solids.push({ x0: b.hx - 0.85, x1: b.hx + 0.85, z0: b.hz - 0.75, z1: b.hz + 0.75, y0: b.top, y1: b.top + 1.2, b });
@@ -898,9 +905,9 @@ function drawBuild(b, td) {
   }
   for (const m of PMESH) m.instanceMatrix.needsUpdate = true;
 }
-function topAt(x, z) {
+function topAt(x, z, noRoof) {
   let g = terr(x, z);
-  for (const s of solids) if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && s.y1 > g) g = s.y1;
+  for (const s of solids) if (!(noRoof && s.roof) && x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && s.y1 > g) g = s.y1;
   return g;
 }
 function dent(x, z, rad, depth, mx = 1.6) {
@@ -1351,36 +1358,52 @@ function tickShop(dt) {
 }
 
 // ---- 구조 헬기 ----
-const heli = new THREE.Group(), rotor = new THREE.Group();
+const heli = new THREE.Group(), heliM = new THREE.Group(), shipM = new THREE.Group(), rotor = new THREE.Group(), shipFire = [];
 { const mat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const box = (g, sx, sy, sz, x, y, z, m) => { const b = new THREE.Mesh(figGeo, m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
   const body = mat(0xff8a3d), dark = mat(0x22303f), grey = mat(0x8a93a3), white = mat(0xf2f2ea);
-  box(heli, 3.2, 1.6, 1.8, 0, 0, 0, body); box(heli, 1.3, 1.1, 1.6, 1.45, 0.2, 0, dark); box(heli, 3.2, 0.3, 1.82, 0, -0.35, 0, white);
-  box(heli, 3.6, 0.38, 0.38, -3.2, 0.35, 0, body); box(heli, 0.55, 1.2, 0.14, -4.85, 0.9, 0, body); box(heli, 0.14, 0.9, 0.9, -4.85, 0.5, 0.2, grey);
-  box(heli, 3.4, 0.14, 0.14, 0, -1.15, 0.75, grey); box(heli, 3.4, 0.14, 0.14, 0, -1.15, -0.75, grey);
-  for (const sx of [-0.9, 0.9]) for (const sz of [-0.75, 0.75]) box(heli, 0.12, 0.5, 0.12, sx, -0.9, sz, grey);
-  box(heli, 0.3, 0.4, 0.3, 0, 1, 0, grey);
-  box(rotor, 8.5, 0.06, 0.32, 0, 0, 0, dark); box(rotor, 0.32, 0.06, 8.5, 0, 0, 0, dark); rotor.position.y = 1.25; heli.add(rotor);
+  box(heliM, 3.2, 1.6, 1.8, 0, 0, 0, body); box(heliM, 1.3, 1.1, 1.6, 1.45, 0.2, 0, dark); box(heliM, 3.2, 0.3, 1.82, 0, -0.35, 0, white);
+  box(heliM, 3.6, 0.38, 0.38, -3.2, 0.35, 0, body); box(heliM, 0.55, 1.2, 0.14, -4.85, 0.9, 0, body); box(heliM, 0.14, 0.9, 0.9, -4.85, 0.5, 0.2, grey);
+  box(heliM, 3.4, 0.14, 0.14, 0, -1.15, 0.75, grey); box(heliM, 3.4, 0.14, 0.14, 0, -1.15, -0.75, grey);
+  for (const sx of [-0.9, 0.9]) for (const sz of [-0.75, 0.75]) box(heliM, 0.12, 0.5, 0.12, sx, -0.9, sz, grey);
+  box(heliM, 0.3, 0.4, 0.3, 0, 1, 0, grey);
+  box(rotor, 8.5, 0.06, 0.32, 0, 0, 0, dark); box(rotor, 0.32, 0.06, 8.5, 0, 0, 0, dark); rotor.position.y = 1.25; heliM.add(rotor);
+  // 화성의 구조 우주선: 흰 몸통, 주황 띠, 유리 조종석, 불 뿜는 엔진 셋, 착륙 다리
+  { const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; shipM.add(o); return o; };
+    const glass = new THREE.MeshLambertMaterial({ color: 0x7fd8ff, emissive: 0x1c5a80, flatShading: true }), fire = new THREE.MeshBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.85, depthWrite: false });
+    add(new THREE.CylinderGeometry(1.5, 2.2, 1.5, 10), white, 0, 0, 0); add(new THREE.CylinderGeometry(2.24, 2.3, 0.34, 10), body, 0, -0.62, 0);
+    add(new THREE.CylinderGeometry(0.9, 1.5, 0.7, 10), white, 0, 1.1, 0); add(new THREE.SphereGeometry(0.92, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 1.4, 0);
+    add(new THREE.CylinderGeometry(1.52, 1.52, 0.16, 10), dark, 0, 0.72, 0);
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5, x = Math.cos(a) * 1.25, z = Math.sin(a) * 1.25;
+      add(new THREE.CylinderGeometry(0.34, 0.5, 0.6, 8), grey, x, -1.05, z);
+      const f = add(new THREE.ConeGeometry(0.42, 1.9, 8).rotateX(Math.PI).translate(0, -0.95, 0), fire, x, -1.3, z); f.castShadow = false; shipFire.push(f);
+      const l = add(figGeo, grey, Math.cos(a + 1.05) * 2.25, -1.05, Math.sin(a + 1.05) * 2.25); l.scale.set(0.16, 1.1, 0.16); l.rotation.set(Math.sin(a + 1.05) * 0.5, 0, -Math.cos(a + 1.05) * 0.5); }
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; const w = add(new THREE.SphereGeometry(0.2, 6, 4), glass, Math.cos(a) * 1.88, 0.05, Math.sin(a) * 1.88); w.castShadow = false; } }
+  heli.add(heliM, shipM);
   heli.visible = false; scene.add(heli); }
 const ringMesh = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.45, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
 const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 44, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
 const ropeMesh = new THREE.Mesh(figGeo, new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }));
-for (const o of [ringMesh, beamMesh, ropeMesh]) { o.visible = false; o.renderOrder = 3; scene.add(o); }
+const liftMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.7, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));   // 우주선이 끌어 올리는 빛
+for (const o of [ringMesh, beamMesh, ropeMesh, liftMesh]) { o.visible = false; o.renderOrder = 3; scene.add(o); }
 let heliY = 0;
 const HFAR = new THREE.Vector3(), HNEAR = new THREE.Vector3();
 function drawHeli(td, t) {
   const H = RD.heli, on = S.mode === 'play' && H && td >= H.s - 4 && td < RD.dur + 8;
   heli.visible = !!on; const lit = on && td >= H.s && td < RD.dur && S.heli.left > 0;
-  ringMesh.visible = beamMesh.visible = !!lit; ropeMesh.visible = on && td >= H.s && td < RD.dur;
+  const mars = MAP === 'mars', hang = on && td >= H.s && td < RD.dur;
+  ringMesh.visible = beamMesh.visible = !!lit; ropeMesh.visible = hang && !mars; liftMesh.visible = hang && mars;
   if (!on) return;
+  heliM.visible = !mars; shipM.visible = mars;
   heliY = topAt(H.x, H.z);
   HNEAR.set(H.x, heliY + 7.5 + Math.sin(t * 1.7) * 0.25, H.z); HFAR.set(H.x + 70, heliY + 32, H.z + 24);
   const u = td < RD.dur ? sm((td - (H.s - 4)) / 4) : 1 - sm((td - RD.dur) / 6);
-  heli.position.lerpVectors(HFAR, HNEAR, u); heli.rotation.set(0, Math.atan2(-24, -70) + Math.PI / 2 + Math.PI, (1 - u) * 0.25);
-  rotor.rotation.y = t * 24;
+  heli.position.lerpVectors(HFAR, HNEAR, u); if (mars) { heli.rotation.set(Math.sin(t * 1.3) * 0.04, t * 0.5, (1 - u) * 0.2); for (let i = 0; i < 3; i++) shipFire[i].scale.set(1, 0.75 + 0.3 * Math.sin(t * 31 + i * 2.1), 1); }
+  else { heli.rotation.set(0, Math.atan2(-24, -70) + Math.PI / 2 + Math.PI, (1 - u) * 0.25); rotor.rotation.y = t * 24; }
   ringMesh.position.set(H.x, heliY + 0.08, H.z); const k = 1 + 0.06 * Math.sin(t * 6); ringMesh.scale.set(k, 1, k);
   beamMesh.position.set(H.x, heliY + 22, H.z);
   const top = heli.position.y - 1.2, len = Math.max(0.1, top - heliY - 1.2); ropeMesh.position.set(H.x, heliY + 1.2 + len / 2, H.z); ropeMesh.scale.set(0.07, len, 0.07);
+  if (mars) { const l2 = Math.max(0.1, heli.position.y - 1.4 - heliY); liftMesh.position.set(H.x, heliY + l2 / 2, H.z); liftMesh.scale.set(1, l2, 1); liftMesh.material.opacity = 0.24 + 0.08 * Math.sin(t * 5); }
 }
 
 // =====================================================================
@@ -1490,7 +1513,7 @@ const crates = [];
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 26, 8, 1, true), lightMat); beam.position.y = 13; beam.renderOrder = 3; g.add(beam);
     g.visible = false; scene.add(g); crates.push({ g, ch, beam });
   } }
-const crateY = (c, td) => Math.max(topAt(c.x, c.z), waterAt(RD, c.x, c.z, td) - 0.15) + 0.5;
+const crateY = (c, td) => Math.max(topAt(c.x, c.z, 1), waterAt(RD, c.x, c.z, td) - 0.15) + 0.5;
 function drawCrates(td, t, tms) {
   const L = RD.crates;
   for (let i = 0; i < crates.length; i++) {
@@ -1606,7 +1629,8 @@ function stepMe(dt, td) {
   const was = me.on;
   if (jumpQ && me.on && depth < 1.1) { me.vy = (mars ? 7.2 : 8) * (me.card === 'jump' ? 1.22 : 1) * (me.items.spring ? 1.4 : 1); me.on = false; blip(300, 520, 0.09, 0.05); }
   jumpQ = false;
-  const flo = evOn('float', td); me.vy -= (mars ? (flo ? 5 : 12) : flo ? 8 : 22) * dt; me.y += me.vy * dt;      // 화성은 중력이 약해 높이, 천천히 떠요
+  const flo = evOn('float', td); me.vy -= (mars ? (flo ? 5 : 12) : flo ? 8 : 22) * dt; { const y0 = me.y; me.y += me.vy * dt;      // 화성은 중력이 약해 높이, 천천히 떠요
+    if (me.vy > 0) for (const s of solids) if (s.roof && s.y0 > y0 && nx > s.x0 - 0.2 && nx < s.x1 + 0.2 && nz > s.z0 - 0.2 && nz < s.z1 + 0.2 && y0 + PH <= s.y0 + 0.02 && me.y + PH > s.y0) { me.y = s.y0 - PH; me.vy = 0; } }   // 태양판 지붕 밑에서 뛰면 머리가 닿아요
   if (me.y <= g) {
     if (!was || !me.on) {
       // 떨어진 높이에서 산비탈을 따라 내려간 만큼은 빼요. (비탈에서 뛰어도 다치지 않게, 건물·절벽에서 떨어질 때만)
@@ -2077,7 +2101,7 @@ function onMsg(m) {
       burst(0.5, 300, 1.2);
       break;
     }
-    case 'heli': S.heli.seats = m.seats; S.heli.left = m.left; if (S.mode === 'play') { toast('구조 헬기 도착 · ' + m.seats + '자리', 3200); blip(523, 784, 0.35, 0.08, 'square'); } drawHud(); break;
+    case 'heli': S.heli.seats = m.seats; S.heli.left = m.left; if (S.mode === 'play') { toast((MAP === 'mars' ? '구조 우주선 도착 · ' : '구조 헬기 도착 · ') + m.seats + '자리', 3200); blip(523, 784, 0.35, 0.08, 'square'); } drawHud(); break;
     case 'boarded': {
       S.heli.seats = m.seats; S.heli.left = m.left;
       if (m.id === S.you) { me.safe = true; toast('구조되었습니다', 3000); blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); showControls(); }
@@ -2191,7 +2215,7 @@ function showControls() {
   $('joy').classList.toggle('hidden', !act || !TOUCH); $('jumpBtn').classList.toggle('hidden', !act || !TOUCH); $('pushBtn').classList.toggle('hidden', !act || !TOUCH);
   $('bars').classList.toggle('hidden', !(S.mode === 'play' && me.play && me.alive && !me.safe));
   const w = S.mode === 'play' && (!me.alive || me.safe) && !isEnd();
-  $('watch').classList.toggle('hidden', !w); if (w) $('watch').textContent = me.safe ? '구조됨 · 헬기에서 지켜보는 중' : others.size ? (TOUCH ? '관전 중 · 화면을 누르면 다른 사람' : '관전 중 · Space 로 다른 사람') : '관전 중';
+  $('watch').classList.toggle('hidden', !w); if (w) $('watch').textContent = me.safe ? (MAP === 'mars' ? '구조됨 · 우주선에서 지켜보는 중' : '구조됨 · 헬기에서 지켜보는 중') : others.size ? (TOUCH ? '관전 중 · 화면을 누르면 다른 사람' : '관전 중 · Space 로 다른 사람') : '관전 중';
 }
 function showFore(a, b, small, ics) { $('foreA').textContent = a; $('foreIc').innerHTML = (ics || []).map(k => '<img src="icon-' + k + '.png" alt="">').join(''); const e = $('foreB'); e.textContent = b; e.style.whiteSpace = 'pre-line'; e.style.fontSize = small ? (TOUCH ? '22px' : '32px') : ''; $('fore').classList.add('on'); }
 const PH_NAME = { look: '둘러보기', warn: '예고', dis: '버티기' };
@@ -2202,7 +2226,7 @@ function drawHud() {
   const play = m.players.filter(p => p.play), my = m.players.find(p => p.id === S.you);
   $('aliveTag').innerHTML = '남은 사람<b>' + play.filter(p => p.alive && !p.away).length + '</b>';
   $('winTag').innerHTML = m.mr ? '점수<b>' + (my && my.pts || 0) + '</b>' : '생존<b>' + (my ? my.wins : 0) + '</b>' + (my && my.streak > 1 ? ' 연속<b>' + my.streak + '</b>' : '');
-  const hz = $('heliTag'); hz.classList.toggle('hidden', !S.heli.seats || m.phase !== 'dis'); hz.innerHTML = '헬기 자리<b>' + S.heli.left + '</b>';
+  const hz = $('heliTag'); hz.classList.toggle('hidden', !S.heli.seats || m.phase !== 'dis'); hz.innerHTML = (MAP === 'mars' ? '우주선 자리<b>' : '헬기 자리<b>') + S.heli.left + '</b>';
   if (m.phase === 'end') $('resCount').innerHTML = (m.result && m.result.last ? '최종 순위까지 <b>' : '다음 판까지 <b>') + left + '</b>';
   if (m.phase === 'final') $('resCount').innerHTML = '대기실까지 <b>' + left + '</b>';
 }
@@ -2223,7 +2247,7 @@ function showResult(m, my) {
   t.className = ok ? 'win' : 'lose'; t.textContent = !my.play ? '판 끝' : ok ? '생존' : '탈락';
   $('resBody').textContent = win.size ? '끝까지 버틴 사람 ' + win.size + '명' : '아무도 버티지 못했습니다';
   $('resChips').innerHTML = chipsHtml(m, win);
-  const got = ok && my.play ? payCoins(m, me.safe || !!my.safe) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? '헬기 생존' : '생존') + ' · 코인<b>+' + got + '</b>';
+  const got = ok && my.play ? payCoins(m, me.safe || !!my.safe) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? (MAP === 'mars' ? '우주선 생존' : '헬기 생존') : '생존') + ' · 코인<b>+' + got + '</b>';
   $('resultModal').classList.remove('hidden'); $('fore').classList.remove('on');
   if (ok) { blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); }
 }
