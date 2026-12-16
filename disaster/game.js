@@ -2313,15 +2313,13 @@ $('createBtn').addEventListener('click', () => { if (!nameOk()) return; S.code =
 $('joinBtn').addEventListener('click', () => { if (!nameOk()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 네 자리를 적어 주세요'; return; } S.code = c; S.pid = ''; connect(false); });
 $('soloBtn').addEventListener('click', () => { S.name = $('nameInput').value.trim().slice(0, 8) || '나'; solo = makeSolo(); S.you = 'me'; solo.start(); });
 $('startBtn').addEventListener('click', () => sendNet({ t: 'start' }));
-// 맵 고르기: 첫 화면(혼자 하기·새 방의 처음 맵)과 대기실(방장만)
+// 맵 고르기: 대기실에서 방장만. 고른 맵은 기억해서 새 방의 처음 맵과 혼자 하기에 써요
 function pickMap(m) {
-  if (!MAPSEL.includes(m)) m = 'island';
+  if (!MAPSEL.includes(m)) m = 'mix';
   S.map = m; store('disaster-map', m);
-  document.querySelectorAll('#menuMap button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   if (S.mode === 'menu') { setMap(m === 'mars' ? 'mars' : 'island'); buildRound(CALM()); }
 }
-document.querySelectorAll('#menuMap button').forEach(b => b.addEventListener('click', () => pickMap(b.dataset.m)));
-document.querySelectorAll('#lobbyMap button').forEach(b => b.addEventListener('click', () => { S.map = b.dataset.m; store('disaster-map', S.map); document.querySelectorAll('#menuMap button').forEach(q => q.classList.toggle('on', q.dataset.m === S.map)); sendNet({ t: 'map', m: b.dataset.m }); }));
+document.querySelectorAll('#lobbyMap button').forEach(b => b.addEventListener('click', () => { S.map = b.dataset.m; store('disaster-map', S.map); sendNet({ t: 'map', m: b.dataset.m }); }));
 const openSet = on => { $('setModal').classList.toggle('hidden', !on); };
 const helpTab = i => { document.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); };
 const openHelp = on => { $('helpModal').classList.toggle('hidden', !on); if (on) helpTab(0); };
@@ -2384,7 +2382,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 // =====================================================================
 //  돌리기
 // =====================================================================
-pickMap(QS.get('map') || (PREVIEW ? 'mars' : store('disaster-map')) || 'island');      // 미리보기 주소에서는 화성부터 보여요
+pickMap(QS.get('map') || store('disaster-map') || 'mix');      // 맵은 대기실에서 방장이 골라요. 혼자 하기는 마지막으로 고른 맵(처음엔 섞기)
 if (!RD) buildRound(CALM());
 let last = performance.now(), sendT = 0, dustT = 0;
 function frame(tms) {
