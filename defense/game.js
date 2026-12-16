@@ -1085,12 +1085,13 @@ function leave() {
 function drawLobby() {
   const solo = !ROOM, map = solo ? soloMap : (S.MAPS[ROOM.map] ? ROOM.map : 'ice'), open = openLevel(map);
   if (!GS.st) setMap(map);
-  $('codeRow').classList.toggle('hidden', solo); $('chips').classList.toggle('hidden', solo);
+  $('codeRow').classList.toggle('hidden', solo); $('kCount').classList.toggle('hidden', solo); $('chips').classList.toggle('hidden', solo);
   let host = true, diff = soloDiff;
   if (!solo) {
     $('codeTxt').textContent = ROOM.code; diff = ROOM.diff;
     host = ROOM.players.some(p => p.id === NET.you && p.host);
-    $('chips').innerHTML = ROOM.players.map((p, i) => '<span class="chip' + (p.host ? ' host' : '') + (p.away ? ' away' : '') + '"><i style="background:' + hex(PCOL[i % 4]) + '"></i>' + p.name + (p.host ? ' · 방장' : '') + '</span>').join('');
+    $('chips').innerHTML = ROOM.players.map((p, i) => '<span data-kid="' + p.id + '" class="chip' + (p.host ? ' host' : '') + (p.away ? ' away' : '') + '"><i style="background:' + hex(PCOL[i % 4]) + '"></i>' + p.name + (p.host ? ' · 방장' : '') + '</span>').join('');
+    KROOM.count($('kCount'), ROOM.players.length, 4); KROOM.deco($('chips'), { host, me: NET.you, kick: id => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t: 'kick', id })) });
   }
   $('maps').innerHTML = S.MAP_IDS.map(m => '<button type="button" data-m="' + m + '" class="' + (m === map ? 'on' : '') + '" ' + (!host || !mapOpen(m) ? 'disabled' : '') + '>' + S.MAPS[m].name + '</button>').join('');
   $('diffs').innerHTML = DIFF_IDS.map((d, i) => '<button type="button" data-d="' + d + '" class="' + (d === diff ? 'on' : '') + '" ' + (!host || i > open ? 'disabled' : '') + '>' + S.DIFFS[d].name + '<span class="stars">' + stars(SAVE.stars[starKey(map, d)] || 0) + '</span></button>').join('');
@@ -1124,7 +1125,7 @@ function connect(create) {
   NET.pid = NET.pid || sessionStorage.getItem('defense-pid-' + NET.code) || '';
   try { ws = new WebSocket(SERVER + '/defense/' + NET.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { NET.retry = 0; GS.rtt = 999; sock.send(JSON.stringify({ t: 'hello', name: NET.name, pid: NET.pid, create, open: openLevel() })); ping(); setTimeout(ping, 300); setTimeout(ping, 900); };
+  ws.onopen = () => { NET.retry = 0; GS.rtt = 999; sock.send(JSON.stringify({ t: 'hello', name: NET.name, pid: NET.pid, create, open: openLevel(), dev: KROOM.dev() })); ping(); setTimeout(ping, 300); setTimeout(ping, 900); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (ws === sock) onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -1135,7 +1136,7 @@ function connect(create) {
 }
 function ping() { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', k: Date.now() })); }
 setInterval(ping, 4000);
-const ERR = { taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (4명)', playing: '이미 시작한 방이에요' };
+const ERR = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (4명)', playing: '이미 시작한 방이에요' };
 function onMsg(m) {
   switch (m.t) {
     case 'err': ws = null; showMenu(ERR[m.why] || '들어가지 못했어요'); break;

@@ -1596,7 +1596,7 @@ function connect(create) {
   $('startMsg').textContent = '';
   try { ws = new WebSocket(SERVER + '/disaster/' + S.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, skin: skinStr() })); ping(); };
+  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, skin: skinStr(), dev: KROOM.dev() })); ping(); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -1607,10 +1607,10 @@ function connect(create) {
 }
 function ping() { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', k: Date.now() })); }
 setInterval(ping, 4000);
-const ERR = { taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (20명)' };
+const ERR = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (20명)' };
 function onMsg(m) {
   switch (m.t) {
-    case 'err': $('startMsg').textContent = ERR[m.why] || '들어가지 못했어요'; ws = null; setMode('menu'); break;
+    case 'err': if (m.why === 'kicked') leave(); else { ws = null; setMode('menu'); } $('startMsg').textContent = ERR[m.why] || '들어가지 못했어요'; break;
     case 'welcome': S.you = m.you; S.pid = m.you; store('disaster-pid-' + S.code, m.you); break;
     case 'pong': { const rtt = Date.now() - m.k; if (rtt < S.rtt + 30) { S.rtt = Math.min(S.rtt, rtt); S.off = m.now + rtt / 2 - Date.now(); } break; }
     case 'room': onRoom(m); break;
@@ -1758,11 +1758,12 @@ function drawHud() {
 }
 setInterval(drawHud, 250);
 function chipsHtml(m, winSet) {
-  return m.players.filter(p => winSet ? winSet.has(p.id) : true).map(p => '<span class="chip' + (p.id === S.you ? ' me' : '') + (p.host && !winSet ? ' host' : '') + (p.away ? ' away' : '') + (winSet ? ' win' : '') + '">' + p.name + (p.pts ? '<b>' + p.pts + '</b>' : !m.mrN && p.wins ? '<b>' + p.wins + '</b>' : '') + '</span>').join('');
+  return m.players.filter(p => winSet ? winSet.has(p.id) : true).map(p => '<span data-kid="' + p.id + '" class="chip' + (p.id === S.you ? ' me' : '') + (p.host && !winSet ? ' host' : '') + (p.away ? ' away' : '') + (winSet ? ' win' : '') + '">' + p.name + (p.pts ? '<b>' + p.pts + '</b>' : !m.mrN && p.wins ? '<b>' + p.wins + '</b>' : '') + '</span>').join('');
 }
 function drawLobby() {
   const m = S.room, my = m.players.find(p => p.id === S.you);
   $('codeTxt').textContent = m.code; $('chips').innerHTML = chipsHtml(m, null);
+  KROOM.count($('kCount'), m.players.length, 20); KROOM.deco($('chips'), { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
   $('startBtn').classList.toggle('hidden', !my.host);
   $('lobbyHint').textContent = my.host ? '시작하면 5판을 겨룹니다' : '방장이 시작하기를 기다립니다';
 }

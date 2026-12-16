@@ -76,6 +76,7 @@
   .chip.t0{background:rgba(147,181,111,.24)}
   .chip.t1{background:rgba(217,169,95,.24)}
   .chip.away{opacity:.45}
+  .chip:has(>.kx){display:flex;align-items:center;justify-content:space-between}
   .chip i{font-style:normal;font-size:11.5px;color:var(--accent);margin-left:4px}
   .seg{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
   .seg button{flex:1;padding:8px 0;background:transparent;color:var(--ink2);border:0;font-size:16.5px;cursor:pointer}
@@ -346,6 +347,7 @@
 <div id="lobbyScreen" class="screen clear hidden">
   <div class="card wide">
     <div class="code">방 코드<b class="num" id="lbCode">0000</b></div>
+    <div class="kcount" id="kCount"></div>
     <div class="chips" id="lbPlayers"></div>
     <div class="seg" id="segMode"><button data-v="ffa">개인전</button><button data-v="team">팀전</button></div>
     <div class="seg" id="segMin"><button data-v="5">5분</button><button data-v="8">8분</button><button data-v="12">12분</button></div>
@@ -377,6 +379,7 @@
 
 <div id="fade"></div>
 
+<script src="../roomkick.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
 
@@ -3082,7 +3085,7 @@ function enterRoom(code, create) {
 function connect() {
   let ws; try { ws = new WebSocket(SERVER + '/sniper/' + NET.code); } catch (e) { return netFail('서버에 닿지 못했어요'); }
   NET.ws = ws; NET.heard = NET.tickAt = performance.now(); NET.pingAt = 0;
-  ws.onopen = () => { let pid = ''; try { pid = sessionStorage.getItem('sniper-pid-' + NET.code) || ''; } catch (e) {} netSend({ t: 'hello', name: myName(), pid, create: NET.create && !NET.joined }); };
+  ws.onopen = () => { let pid = ''; try { pid = sessionStorage.getItem('sniper-pid-' + NET.code) || ''; } catch (e) {} netSend({ t: 'hello', name: myName(), pid, create: NET.create && !NET.joined, dev: KROOM.dev() }); };
   ws.onmessage = e => { NET.heard = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ws.onerror = () => dropped(ws);
 }
@@ -3123,7 +3126,7 @@ function onMsg(m) {
       break;
     case 'err':
       if (m.why === 'taken' && NET.create && NET.tries++ < 6) { NET.code = String(1000 + Math.floor(Math.random() * 9000)); const w = NET.ws; NET.ws = null; try { w.close(); } catch (e) {} connect(); }
-      else netFail(m.why === 'none' ? '없는 방 코드예요' : m.why === 'full' ? '방이 가득 찼어요' : '들어가지 못했어요');
+      else netFail(m.why === 'none' ? '없는 방 코드예요' : m.why === 'full' ? '방이 가득 찼어요' : KROOM.msg[m.why] || '들어가지 못했어요');
       break;
     case 'pong': { const rtt = Date.now() - m.k; if (rtt < NET.rtt + 30) { NET.rtt = Math.min(NET.rtt, rtt); NET.off = m.now + rtt / 2 - Date.now(); } break; }
     case 'room': onRoom(m); break;
@@ -3277,7 +3280,8 @@ function drawLobby() {
   const r = NET.room, m = me(), host = !!(m && m.host), team = r.mode === 'team';
   $('lbCode').textContent = r.code;
   const ps = r.players.slice().sort((a, b) => (team ? a.team - b.team : 0));
-  $('lbPlayers').innerHTML = ps.map(p => `<div class="chip${p.id === NET.you ? ' me' : ''}${team && p.team >= 0 ? ' t' + p.team : ''}${p.away ? ' away' : ''}">${esc(p.name)}${p.host ? '<i>방장</i>' : ''}</div>`).join('');
+  $('lbPlayers').innerHTML = ps.map(p => `<div data-kid="${p.id}" class="chip${p.id === NET.you ? ' me' : ''}${team && p.team >= 0 ? ' t' + p.team : ''}${p.away ? ' away' : ''}">${esc(p.name)}${p.host ? '<i>방장</i>' : ''}</div>`).join('');
+  KROOM.count($('kCount'), r.players.length, 20); KROOM.deco($('lbPlayers'), { host, me: NET.you, kick: id => netSend({ t: 'kick', id }) });
   for (const b of $('segMode').children) b.classList.toggle('on', b.dataset.v === r.mode);
   for (const b of $('segMin').children) b.classList.toggle('on', +b.dataset.v === r.minutes);
   $('segMode').classList.toggle('ro', !host); $('segMin').classList.toggle('ro', !host);

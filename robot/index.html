@@ -172,6 +172,7 @@
 
 <div id="lobby" class="hidden">
   <div class="code">방 코드<b id="codeTxt"></b></div>
+  <div class="kcount" id="kCount"></div>
   <div id="chips"></div>
   <div id="gRow" class="hidden"><span>경비</span><button type="button" data-n="0">자동</button><button type="button" data-n="1">1명</button><button type="button" data-n="2">2명</button></div>
   <button class="game-btn btn-primary hidden" id="startBtn">시작</button>
@@ -224,6 +225,7 @@
 <button id="workBtn" class="tbtn hidden" type="button" aria-label="작업"><img src="icon-work.png" alt=""></button>
 <div id="fade"></div>
 
+<script src="../roomkick.js"></script>
 <script src="../audio/bgm.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
@@ -1392,7 +1394,7 @@ function connect(create) {
   $('startMsg').textContent = '';
   try { ws = new WebSocket(SERVER + '/robot/' + S.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, v: 5 })); ping(); };
+  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, v: 5, dev: KROOM.dev() })); ping(); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -1403,10 +1405,10 @@ function connect(create) {
 }
 function ping() { sendNet({ t: 'ping', k: Date.now() }); }
 setInterval(() => { if (ws) ping(); }, 4000);
-const ERR = { ver: '게임이 새로 바뀌었어요. 모두 새로 고침 해 주세요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (9명)' };
+const ERR = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', ver: '게임이 새로 바뀌었어요. 모두 새로 고침 해 주세요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (9명)' };
 function onMsg(m) {
   switch (m.t) {
-    case 'err': $('startMsg').textContent = ERR[m.why] || '들어가지 못했어요'; ws = null; setMode('menu'); break;
+    case 'err': $('startMsg').textContent = ERR[m.why] || '들어가지 못했어요'; ws = null; if (m.why === 'kicked') { clearOthers(); S.pid = ''; } setMode('menu'); break;
     case 'welcome': S.you = m.you; S.pid = m.you; store('robot-pid-' + S.code, m.you); break;
     case 'pong': { const rtt = Date.now() - m.k; if (rtt < S.rtt + 30) { S.rtt = Math.min(S.rtt, rtt); S.off = m.now + rtt / 2 - Date.now(); } break; }
     case 'room': onRoom(m); break;
@@ -1488,11 +1490,12 @@ function drawLobby() {
   $('codeTxt').textContent = m.code;
   $('chips').innerHTML = '';
   for (const p of m.players) {
-    const c = document.createElement(my.host ? 'button' : 'span'); c.className = 'chip' + (p.id === S.you ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : '') + (p.pick ? ' guard' : '');
+    const c = document.createElement(my.host ? 'button' : 'span'); c.className = 'chip' + (p.id === S.you ? ' me' : '') + (p.host ? ' host' : '') + (p.away ? ' away' : '') + (p.pick ? ' guard' : ''); c.dataset.kid = p.id;
     c.textContent = p.name; if (p.pick) { const b = document.createElement('b'); b.textContent = '경비'; c.prepend(b); }
     if (my.host) { c.type = 'button'; c.onclick = () => { if (!p.pick && m.players.filter(q => q.pick).length >= 2) toast('경비는 2명까지 고를 수 있어요'); else sendNet({ t: 'pick', id: p.id }); }; }
     $('chips').appendChild(c);
   }
+  KROOM.count($('kCount'), m.players.length, 9); KROOM.deco($('chips'), { host: my.host, me: S.you, always: true, kick: id => sendNet({ t: 'kick', id }) });
   const live = m.players.filter(p => !p.away), n = live.length, pk = live.filter(p => p.pick).length, gN = m.gN || 0;
   const ng = Math.max(1, Math.min(2, n - 1, Math.max(pk, gN || (n >= 7 ? 2 : 1))));
   $('gRow').classList.toggle('hidden', !my.host);

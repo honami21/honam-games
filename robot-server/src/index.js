@@ -160,6 +160,12 @@ export class RobotRoom {
         if (!me.host || (this.phase !== 'lobby' && this.phase !== 'end')) return;
         this.start();
         break;
+      case 'kick': {                              // 방장 내보내기: 이 방에는 다시 못 들어옴
+        const tg = this.players.get(String(m.id));
+        if (!me.host || !tg || tg === me) return;
+        this.kick(tg);
+        break;
+      }
       case 'ping': this.send(ws, { t: 'pong', now: Date.now(), k: m.k }); break;
     }
   }
@@ -262,12 +268,15 @@ export class RobotRoom {
   }
 
   hello(ws, m) {
+    const dev = String(m.dev || '').replace(/[^a-z0-9]/g, '').slice(0, 20);
+    if (this.banned && this.banned.size && ((dev && this.banned.has(dev)) || (m.pid && this.banned.has(String(m.pid))))) return this.reject(ws, 'banned');   // 방장이 내보낸 사람
     let p = m.pid && this.players.get(String(m.pid));
     if (p) {                                   // 다시 연결
       if (p.ws && p.ws !== ws) { try { p.ws.close(4000, 'replaced'); } catch (e) {} }
       p.ws = ws; p.name = clean(m.name) || p.name;
     } else {
       const live = [...this.players.values()];
+      if (!live.length) this.banned = new Set();   // 새 방: 예전 방에서 내보낸 기록은 지움
       if (m.create && live.length) return this.reject(ws, 'taken');
       if (!m.create && !live.length) return this.reject(ws, 'none');
       if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
@@ -281,6 +290,7 @@ export class RobotRoom {
       this.players.set(p.id, p);
     }
     p.seen = Date.now(); p.awayAt = 0;
+    if (dev) p.dev = dev;
     ws._pid = p.id;
     this.send(ws, { t: 'welcome', you: p.id });
     this.sendFull();
@@ -289,6 +299,15 @@ export class RobotRoom {
       if (p.role === 'spy') this.sendMis(p);
     }
     this.loop();
+  }
+
+  kick(p) {
+    if (!this.banned) this.banned = new Set();
+    this.banned.add(p.id); if (p.dev) this.banned.add(p.dev);
+    const ws = p.ws;
+    if (ws) { this.onClose(ws); ws._pid = null; this.reject(ws, 'kicked'); }
+    p.ws = null; p.awayAt = 1;                   // 끊긴 사람처럼 바로 정리
+    if (this.phase === 'lobby') { this.players.delete(p.id); this.sendFull(); }
   }
 
   reject(ws, why) { this.send(ws, { t: 'err', why }); try { ws.close(4001, why); } catch (e) {} }
