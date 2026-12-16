@@ -27,6 +27,11 @@
   #cloudTag { position:fixed; left:50%; top:128px; transform:translateX(-50%); z-index:41; pointer-events:none; font-size:22px; border-color:var(--red); padding:7px 18px; } #cloudTag b { font-size:26px; margin:0 10px 0 8px; color:var(--red); }
   #flash { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:#eef4ff; }
   #hurt { position:fixed; inset:0; z-index:34; pointer-events:none; opacity:0; box-shadow:inset 0 0 120px 40px rgba(255,60,40,.75); }
+  #dust { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; transition:opacity .5s; background:radial-gradient(circle at 50% 55%, rgba(150,84,48,.25) 0, rgba(140,76,42,.85) 70%); }
+  #rad { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; transition:opacity .2s; box-shadow:inset 0 0 110px 34px rgba(190,90,255,.7); }
+  #radTag { position:fixed; left:50%; top:128px; transform:translateX(-50%); z-index:41; pointer-events:none; font-size:22px; border-color:#c77dff; color:#f0d6ff; padding:7px 18px; }
+  .maprow{display:flex;gap:4px} .maprow button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:17px;padding:7px 0;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:#9fb0cc;cursor:pointer;line-height:1.2} .maprow button.on{border-color:var(--acc);color:var(--acc)} .maprow button:disabled{cursor:default} .maprow button:disabled:not(.on){opacity:.45}
+  #lobbyMap{margin:0 auto 10px;max-width:300px} #lobbyMap button{font-size:16px;padding:5px 0}
   #under { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:rgba(30,80,120,.5); transition:opacity .2s; }
 
   .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;justify-content:space-between;pointer-events:none}
@@ -122,6 +127,7 @@
     #fore .a{font-size:15px} #fore .b{font-size:30px} #fore .ic img{width:44px;height:44px}
     #bars{bottom:14px;width:min(220px,34vw)} #watch{bottom:16px}
     #shopView{width:120px;height:136px} #shopGrid button{font-size:13px} #hairCols{gap:3px;flex-wrap:wrap} #hairCols button{width:18px;height:18px}
+    #radTag{top:70px;font-size:16px;padding:4px 12px}
     #perks{bottom:auto;top:40px} #perks .pill{font-size:12px;padding:2px 8px} #cloudTag{top:70px;font-size:16px;padding:4px 12px} #cloudTag b{font-size:19px}
     #lobby{top:44px;padding:8px 10px}
   }
@@ -136,12 +142,16 @@
     #startScreen .gap { height:calc(var(--p) * 12); }
     #startScreen .game-btn { height:calc(var(--p) * 46); padding:0 calc(var(--p) * 6); font-size:calc(var(--p) * 19); border-width:0 calc(var(--p) * 23); border-image-width:0 calc(var(--p) * 23); }
     #startScreen .msg { font-size:calc(var(--p) * 15); margin-top:calc(var(--p) * 10); }
+    #startScreen .maprow { gap:calc(var(--p) * 4); }
+    #startScreen .maprow button { font-size:calc(var(--p) * 17); padding:calc(var(--p) * 7) 0; border-radius:calc(var(--p) * 12); border-width:calc(var(--p) * 2); }
   }
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="-1"></canvas>
 <div id="under"></div>
+<div id="dust"></div>
+<div id="rad"></div>
 <div id="hurt"></div>
 <div id="flash"></div>
 <div id="dark"></div>
@@ -179,6 +189,7 @@
 <div id="toast"></div>
 <div id="perks"></div>
 <div id="cloudTag" class="pill hidden"></div>
+<div id="radTag" class="pill hidden">방사선 노출 · 그늘로</div>
 <div id="windTag" class="hidden"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>
 <div id="bars" class="hidden"><div class="brow hidden" id="airRow"><img src="icon-air.png" alt=""><div class="bar" id="airBar"><i></i></div></div><div class="brow"><img src="icon-heart.png" alt=""><div class="bar" id="hpBar"><i></i></div></div></div>
 <div id="watch" class="pill hidden"></div>
@@ -187,6 +198,7 @@
   <div class="code">방 코드<b id="codeTxt"></b></div>
   <div class="kcount" id="kCount"></div>
   <div id="chips"></div>
+  <div class="maprow" id="lobbyMap"><button type="button" data-m="island">섬</button><button type="button" data-m="mars">화성</button><button type="button" data-m="mix">섞기</button></div>
   <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="shopBtn2">꾸미기</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
   <div class="hint" id="lobbyHint"></div>
 </div>
@@ -195,6 +207,8 @@
   <div class="card">
     <img class="logo" src="logo.png" alt="재난에서 살아남기" width="1400" height="205">
     <div class="field"><input id="nameInput" maxlength="8" placeholder="내 이름" autocomplete="off"></div>
+    <div class="gap"></div>
+    <div class="maprow" id="menuMap"><button type="button" data-m="island">섬</button><button type="button" data-m="mars">화성</button><button type="button" data-m="mix">섞기</button></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="createBtn">방 만들기</button>
     <div class="gap"></div>
@@ -224,12 +238,12 @@
 </div>
 <div id="helpModal" class="modal hidden">
   <div class="card">
-    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="1">재난</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button></div>
+    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="1">섬</button><button data-t="5">화성</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button></div>
     <div class="hpage" data-p="0">
-      <div class="hrow"><b>둘러보기</b><span>15초 동안 섬을 둘러봅니다</span></div>
+      <div class="hrow"><b>둘러보기</b><span>15초 동안 맵을 둘러봅니다</span></div>
       <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
-      <div class="hrow"><b>버티기</b><span>살아남으면 100점, 헬기를 타면 200점</span></div>
-      <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다</span></div>
+      <div class="hrow"><b>버티기</b><span>살아남으면 100점, 구조되면 200점</span></div>
+      <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다 (화성은 우주선)</span></div>
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
       <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
@@ -245,6 +259,17 @@
       <div class="hrow"><img src="icon-twist.png" alt=""><b>회오리</b><span>가까이 가면 끌려갑니다</span></div>
       <div class="hrow"><img src="icon-wind.png" alt=""><b>강풍</b><span>높은 곳일수록 세게 밀립니다</span></div>
       <div class="hrow"><img src="icon-wave.png" alt=""><b>해일</b><span>바다에서 큰 파도가 옵니다</span></div>
+    </div>
+    <div class="hpage hidden" data-p="5">
+      <p class="hsub">중력이 약해서 높이, 천천히 뜁니다</p>
+      <div class="hrow"><img src="icon-storm.png" alt=""><b>모래폭풍</b><span>앞이 안 보이고 높은 곳은 깎입니다</span></div>
+      <div class="hrow"><img src="icon-meteor.png" alt=""><b>운석 비</b><span>바닥 표시를 피하세요, 충격파에 밀립니다</span></div>
+      <div class="hrow"><img src="icon-mquake.png" alt=""><b>화성 지진</b><span>높은 모듈부터 무너지고 땅이 갈라집니다</span></div>
+      <div class="hrow"><img src="icon-devil.png" alt=""><b>먼지 회오리</b><span>여러 개가 따로 돌아다닙니다</span></div>
+      <div class="hrow"><img src="icon-geyser.png" alt=""><b>얼음 분출</b><span>하얀 고리에서 하늘로 쏘아 올립니다</span></div>
+      <div class="hrow"><img src="icon-flare.png" alt=""><b>방사선 폭풍</b><span>건물·바위·태양판 그늘에 숨으세요</span></div>
+      <div class="hrow"><img src="icon-blowout.png" alt=""><b>기지 폭발</b><span>붉게 깜빡이는 모듈에서 멀어지세요</span></div>
+      <div class="hrow"><img src="icon-mud.png" alt=""><b>진흙 홍수</b><span>협곡에서 차오릅니다, 높은 곳으로</span></div>
     </div>
     <div class="hpage hidden" data-p="2">
       <p class="hsub">판마다 한 장씩 무작위로 받습니다</p>
