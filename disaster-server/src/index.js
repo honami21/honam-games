@@ -24,7 +24,8 @@ const LOOK_SEC = 15;          // 둘러보는 시간
 const END_SEC = 9;            // 결과 보여 주는 시간
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
 const MAX_LEVEL = 8;
-const MATCH_ROUNDS = 5;       // 한 경기는 5판
+const MATCH_ROUNDS = 5;       // 한 경기는 5판 (방장이 10판도 고를 수 있어요: this.rounds)
+const ROUND_SEL = [5, 10];
 const FINAL_SEC = 15;         // 최종 순위를 보여 주는 시간
 const BONUS = [300, 200, 100]; // 1~3위 추가 코인
 const PTS_WIN = 100, PTS_HELI = 200;
@@ -73,7 +74,7 @@ export class DisasterRoom {
   pick(p) { return { id: p.id, name: p.name, host: p.host, away: !p.ws, play: p.play, alive: p.alive, why: p.why, wins: p.wins, streak: p.streak, col: p.col, spawn: p.spawn, safe: !!p.safe, card: p.card || '', skin: p.skin || '', pts: p.pts || 0 }; }
   full() {
     return { t: 'room', code: this.code, phase: this.phase, endsAt: this.endsAt, now: Date.now(), round: this.round, result: this.result,
-      map: this.map, rmap: this.rmap, seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, mr: this.mr, mrN: MATCH_ROUNDS, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
+      map: this.map, rmap: this.rmap, seed: this.seed, level: this.level, t0: this.t0, dur: this.dur, warn: this.warn, seats: this.seats, left: this.left, mr: this.mr, mrN: this.rounds || MATCH_ROUNDS, ev: this.ev, cloud: this.cloud, taken: Object.keys(this.taken).map(Number), players: [...this.players.values()].map(p => this.pick(p)) };
   }
   sendFull() { this.all(this.full()); }
   playing() { return this.phase === 'look' || this.phase === 'warn' || this.phase === 'dis'; }
@@ -139,6 +140,10 @@ export class DisasterRoom {
         if (m.n >= 3) this.maps3 = true;
         this.map = m.m; this.sendFull();
         break;
+      case 'rounds':                               // 방장이 대기실에서 판 수를 고름 (5판 / 10판)
+        if (!me.host || this.phase !== 'lobby' || !ROUND_SEL.includes(m.n) || m.n === this.rounds) return;
+        this.rounds = m.n; this.sendFull();
+        break;
       case 'start':
         if (!me.host || this.phase !== 'lobby') return;
         this.start(true);
@@ -162,7 +167,7 @@ export class DisasterRoom {
       p.ws = ws; p.name = clean(m.name) || p.name; p.skin = skinOf(m.skin);
     } else {
       const live = [...this.players.values()];
-      if (!live.length) { this.banned = new Set(); this.map = MAPSEL.includes(m.map) ? m.map : 'island'; this.maps3 = m.maps >= 3; }   // 새 방: 예전 방에서 내보낸 기록은 지움, 맵은 만든 사람이 고른 것
+      if (!live.length) { this.banned = new Set(); this.map = MAPSEL.includes(m.map) ? m.map : 'island'; this.maps3 = m.maps >= 3; this.rounds = ROUND_SEL.includes(m.rounds) ? m.rounds : MATCH_ROUNDS; }   // 새 방: 예전 방에서 내보낸 기록은 지움, 맵은 만든 사람이 고른 것
       if (m.create && live.length) return this.reject(ws, 'taken');
       if (!m.create && !live.length) return this.reject(ws, 'none');
       if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
@@ -237,7 +242,7 @@ export class DisasterRoom {
     for (const p of ps) {
       if (p.alive && p.ws) { p.wins++; p.streak++; p.pts = (p.pts || 0) + (p.safe ? PTS_HELI : PTS_WIN); win.push(p.id); } else { p.streak = 0; p.alive = false; }
     }
-    this.result = { win, n: ps.length, last: this.mr >= MATCH_ROUNDS }; this.cloud = null;
+    this.result = { win, n: ps.length, last: this.mr >= (this.rounds || MATCH_ROUNDS) }; this.cloud = null;
     this.wiped = false;
     this.phase = 'end'; this.endsAt = Date.now() + END_SEC * 1000;
     this.sendFull();
@@ -272,7 +277,7 @@ export class DisasterRoom {
 
   final() {                                      // 5판 점수로 순위를 매김. 같은 점수는 같은 등수, 0점은 추가 코인 없음
     const ps = [...this.players.values()].filter(p => p.played).sort((a, b) => (b.pts || 0) - (a.pts || 0));
-    const list = ps.map(p => { const rank = 1 + ps.filter(q => (q.pts || 0) > (p.pts || 0)).length; return { id: p.id, name: p.name, pts: p.pts || 0, rank, bonus: (p.pts || 0) > 0 && rank <= BONUS.length ? BONUS[rank - 1] : 0 }; });
+    const list = ps.map(p => { const rank = 1 + ps.filter(q => (q.pts || 0) > (p.pts || 0)).length; return { id: p.id, name: p.name, pts: p.pts || 0, rank, bonus: (p.pts || 0) > 0 && rank <= BONUS.length ? BONUS[rank - 1] * ((this.rounds || MATCH_ROUNDS) >= 10 ? 2 : 1) : 0 }; });
     this.result = { win: [], n: ps.length, final: list };
     this.phase = 'final'; this.endsAt = Date.now() + FINAL_SEC * 1000;
     this.sendFull();
@@ -295,7 +300,7 @@ export class DisasterRoom {
       if (this.phase === 'look') { this.phase = 'warn'; this.endsAt = this.t0; this.sendFull(); }
       else if (this.phase === 'warn') { this.phase = 'dis'; this.endsAt = this.t0 + this.dur * 1000; this.sendFull(); }
       else if (this.phase === 'dis') this.finish();
-      else if (this.phase === 'end') { if (this.mr >= MATCH_ROUNDS) this.final(); else this.start(false); }   // 5판까지 이어지고 최종 순위
+      else if (this.phase === 'end') { if (this.mr >= (this.rounds || MATCH_ROUNDS)) this.final(); else this.start(false); }   // 5판까지 이어지고 최종 순위
       else if (this.phase === 'final') this.toLobby();
       changed = false;
     }

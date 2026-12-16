@@ -32,7 +32,8 @@
   #rad { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; transition:opacity .2s; box-shadow:inset 0 0 110px 34px rgba(190,90,255,.7); }
   #radTag { position:fixed; left:50%; top:128px; transform:translateX(-50%); z-index:41; pointer-events:none; font-size:22px; border-color:#c77dff; color:#f0d6ff; padding:7px 18px; }
   .maprow{display:flex;gap:4px} .maprow button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:17px;padding:7px 0;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:#9fb0cc;cursor:pointer;line-height:1.2} .maprow button.on{border-color:var(--acc);color:var(--acc)} .maprow button:disabled{cursor:default} .maprow button:disabled:not(.on){opacity:.45}
-  #lobbyMap{margin:0 auto 10px;max-width:300px} #lobbyMap button{font-size:16px;padding:5px 0}
+  #lobbyMap{margin:0 auto 6px;max-width:300px} #lobbyMap button{font-size:16px;padding:5px 0}
+  #lobbyRounds{margin:0 auto 10px;max-width:148px} #lobbyRounds button{font-size:16px;padding:5px 0}
   #under { position:fixed; inset:0; z-index:33; pointer-events:none; opacity:0; background:rgba(30,80,120,.5); transition:opacity .2s; }
 
   .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;justify-content:space-between;pointer-events:none}
@@ -43,6 +44,7 @@
   .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
   #lookTip{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;pointer-events:none;font-size:17px;color:#fff;text-shadow:0 2px 4px #000c;white-space:nowrap}
+  #lobby:not(.hidden) ~ #lookTip{top:calc(50% + 70px)}
   #keys{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;pointer-events:none}
   #keys span{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:5px 12px;font-size:15px;white-space:nowrap}
   #keys b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-right:5px}
@@ -199,6 +201,7 @@
   <div class="kcount" id="kCount"></div>
   <div id="chips"></div>
   <div class="maprow" id="lobbyMap"><button type="button" data-m="island">섬</button><button type="button" data-m="mars">화성</button><button type="button" data-m="city">도시</button><button type="button" data-m="mix">섞기</button></div>
+  <div class="maprow" id="lobbyRounds"><button type="button" data-n="5">5판</button><button type="button" data-n="10">10판</button></div>
   <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="shopBtn2">꾸미기</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
   <div class="hint" id="lobbyHint"></div>
 </div>
@@ -245,7 +248,7 @@
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
       <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
-      <div class="hrow"><b>5판 경기</b><span>점수 1~3위는 코인을 더 받습니다</span></div>
+      <div class="hrow"><b>5판 · 10판</b><span>점수 1~3위는 코인을 더 받습니다 (10판은 2배)</span></div>
     </div>
     <div class="hpage hidden" data-p="1">
       <div class="hrow"><img src="icon-flood.png" alt=""><b>홍수</b><span>높은 옥상이나 산으로</span></div>
