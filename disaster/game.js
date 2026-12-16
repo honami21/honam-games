@@ -2572,7 +2572,7 @@ function connect(create) {
   $('startMsg').textContent = '';
   try { ws = new WebSocket(SERVER + '/disaster/' + S.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, map: S.map, maps: 3, skin: skinStr(), dev: KROOM.dev() })); ping(); };
+  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, map: S.map, maps: 3, rounds: +store('disaster-rounds') || 5, skin: skinStr(), dev: KROOM.dev() })); ping(); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -2746,7 +2746,8 @@ function drawLobby() {
   KROOM.count($('kCount'), m.players.length, 25); KROOM.deco($('chips'), { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
   $('startBtn').classList.toggle('hidden', !my.host);
   document.querySelectorAll('#lobbyMap button').forEach(b => { b.classList.toggle('on', b.dataset.m === (m.map || 'island')); b.disabled = !my.host; });
-  $('lobbyHint').textContent = my.host ? '시작하면 5판을 겨룹니다' : '방장이 시작하기를 기다립니다';
+  const rn = m.mrN || 5; document.querySelectorAll('#lobbyRounds button').forEach(b => { b.classList.toggle('on', +b.dataset.n === rn); b.disabled = !my.host; });
+  $('lobbyHint').textContent = my.host ? '시작하면 ' + rn + '판을 겨룹니다' + (rn >= 10 ? ' · 순위 코인 2배' : '') : '방장이 시작하기를 기다립니다';
 }
 function showResult(m, my) {
   const win = new Set(m.result.win), ok = win.has(S.you), t = $('resTitle');
@@ -2782,6 +2783,7 @@ function pickMap(m) {
   S.map = m; store('disaster-map', m);
   if (S.mode === 'menu') { setMap(MAPS[m] ? m : 'island'); buildRound(CALM()); }
 }
+document.querySelectorAll('#lobbyRounds button').forEach(b => b.addEventListener('click', () => { S.rounds = +b.dataset.n; store('disaster-rounds', b.dataset.n); sendNet({ t: 'rounds', n: +b.dataset.n }); }));
 document.querySelectorAll('#lobbyMap button').forEach(b => b.addEventListener('click', () => { S.map = b.dataset.m; store('disaster-map', S.map); sendNet({ t: 'map', m: b.dataset.m, n: 3 }); }));
 const openSet = on => { $('setModal').classList.toggle('hidden', !on); };
 const helpTab = i => { document.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); };
