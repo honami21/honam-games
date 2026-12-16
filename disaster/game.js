@@ -610,6 +610,9 @@ const FXG = (() => {
     star5: mk(sh => starP(sh, 5, 0.5, 0.21)),
     flake: mk(sh => starP(sh, 6, 0.5, 0.12)),
     ring: (() => { const sh = new THREE.Shape(); sh.absarc(0, 0, 0.5, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0.04, 0.04, 0.36, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ShapeGeometry(sh, 10); })(),
+    puff: (() => { const sh = []; for (const [x, y, r] of [[-0.2, -0.1, 0.24], [0.2, -0.1, 0.24], [0, 0.12, 0.3]]) { const c = new THREE.Shape(); c.absarc(x, y, r, 0, Math.PI * 2, false); sh.push(c); } return new THREE.ShapeGeometry(sh, 8); })(),
+    rock: mk(sh => { const P = [[0, 0.48], [0.32, 0.34], [0.46, 0.02], [0.3, -0.38], [-0.08, -0.46], [-0.4, -0.24], [-0.44, 0.16], [-0.2, 0.4]]; sh.moveTo(P[0][0], P[0][1]); for (const [x, y] of P.slice(1)) sh.lineTo(x, y); }),
+    planet: (() => { const b = new THREE.Shape(); b.absarc(0, 0, 0.27, 0, Math.PI * 2, false); const r = new THREE.Shape(); r.absellipse(0, 0, 0.55, 0.17, 0, Math.PI * 2, false, 0.35); const h = new THREE.Path(); h.absellipse(0, 0, 0.44, 0.1, 0, Math.PI * 2, true, 0.35); r.holes.push(h); return new THREE.ShapeGeometry([b, r], 10); })(),
   };
   return G;
 })();
@@ -624,6 +627,10 @@ const FXK = {
   snow: [['flake'], ['#ffffff', '#dff3ff'], 1.4, 0.8, 1.8, 0.26],
   bubble: [['ring'], ['#d9ccff', '#bfe6ff', '#ffd6f0'], 1.0, -0.7, 1.5, 0.25],
   star: [['star5'], ['#ffe14d', '#fff3b0', '#ffc93c'], 1.8, 1.6, 0, 0.26],
+  dust: [['puff'], ['#c8643a', '#e08a5a', '#a9522e'], 0.9, -0.5, 1.4, 0.3],
+  alien: [['ring', 'sparkle'], ['#9bff6a', '#5fffc0', '#d4ff8a'], 1.5, -0.2, 1.2, 0.25],
+  meteor: [['rock', 'flame'], ['#ff7a2a', '#8a4a2e', '#ffc93c', '#5e3322'], 1.7, 2.2, 0.4, 0.25],
+  planet: [['planet'], ['#ff9f43', '#9b6bd6', '#4fb3ff', '#6fdc7a', '#ff6a9a'], 1.4, 0.6, 0.6, 0.3],
   rainbow: [['star5', 'heart', 'sparkle', 'ring'], ['#ff5a5a', '#ff9f43', '#ffd23c', '#6fdc7a', '#4fb3ff', '#9b6bd6'], 1.7, 1.2, 0.8, 0.26],
 };
 const FXN = 40, FXM = {}, FXC = new THREE.Color();
@@ -1012,15 +1019,20 @@ function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { 
 // 값: [이름, 값]. 순서가 상점에 보이는 순서예요.
 const SHOP = {
   hat: { band: ['머리띠', 200], cap: ['야구 모자', 300], beanie: ['비니', 400], hard: ['안전모', 500], shark: ['상어 지느러미', 800], tophat: ['신사 모자', 1200], prop: ['프로펠러 모자', 1500], crown: ['왕관', 2000], halo: ['천사 고리', 2500], ribbon: ['리본', 300], flower: ['꽃 머리핀', 400], straw: ['밀짚모자', 600], catear: ['고양이 귀', 700], bunny: ['토끼 귀', 800], tiara: ['티아라', 1500],
-    beret: ['베레모', 400], headph: ['헤드폰', 500], goggle: ['물안경', 500], wreath: ['꽃관', 700], santa: ['산타 모자', 900], pirate: ['해적 모자', 1000], wizard: ['마법사 모자', 1300], dino: ['공룡 모자', 1400] },
+    beret: ['베레모', 400], headph: ['헤드폰', 500], goggle: ['물안경', 500], wreath: ['꽃관', 700], santa: ['산타 모자', 900], pirate: ['해적 모자', 1000], wizard: ['마법사 모자', 1300], dino: ['공룡 모자', 1400],
+    antenna: ['외계인 더듬이', 600], lamp: ['탐사 헤드램프', 700], planet: ['행성 머리띠', 900], mhelm: ['우주 헬멧', 1600], ufo: ['꼬마 UFO', 1800] },
   body: { stripe: ['줄무늬 옷', 400], fire: ['소방관', 600], rescue: ['구조대', 600], neon: ['형광 조끼', 800], suit: ['정장', 1000], space: ['우주복', 1500], gold: ['황금 옷', 3000], sailor: ['세일러복', 700], dress: ['원피스', 800], ballet: ['발레복', 900], hanbok: ['한복', 1200], gown: ['공주 드레스', 2000],
-    hoodie: ['후드티', 500], overall: ['멜빵바지', 500], soccer: ['축구 옷', 700], cheer: ['치어리더', 900], ninja: ['닌자', 1200], robe: ['마법사 망토옷', 1500], rainbow: ['무지개 옷', 1800], knight: ['기사 갑옷', 2200] },
+    hoodie: ['후드티', 500], overall: ['멜빵바지', 500], soccer: ['축구 옷', 700], cheer: ['치어리더', 900], ninja: ['닌자', 1200], robe: ['마법사 망토옷', 1500], rainbow: ['무지개 옷', 1800], knight: ['기사 갑옷', 2200],
+    astro: ['우주선 조종복', 900], alien: ['외계인 옷', 1200], robot: ['로봇 옷', 1400], mars: ['화성 탐사복', 1700] },
   back: { pack: ['배낭', 300], tube: ['튜브', 500], tank: ['산소통', 700], balloon: ['풍선', 900], cape: ['망토', 1200], jet: ['제트팩', 1800], wings: ['날개', 2500], bow: ['큰 리본', 500], bear: ['곰 가방', 600], hballoon: ['하트 풍선', 1000], fairy: ['요정 날개', 1500],
-    turtle: ['거북 등딱지', 800], guitar: ['기타', 900], fox: ['여우 꼬리', 1000], dtail: ['공룡 꼬리', 1100], umbrella: ['우산', 1200], bat: ['박쥐 날개', 1300] },
+    turtle: ['거북 등딱지', 800], guitar: ['기타', 900], fox: ['여우 꼬리', 1000], dtail: ['공룡 꼬리', 1100], umbrella: ['우산', 1200], bat: ['박쥐 날개', 1300],
+    dish: ['안테나 배낭', 800], drone: ['꼬마 드론', 1300], solar: ['태양판 날개', 1600], rocket: ['로켓 배낭', 2000] },
   fx: { leaf: ['나뭇잎 발자국', 800], water: ['물방울 발자국', 800], spark: ['반짝이 발자국', 1500], ember: ['불꽃 발자국', 2000], petal: ['꽃잎 발자국', 1000], heart: ['하트빛 발자국', 1200],
-    snow: ['눈송이 발자국', 900], bubble: ['비눗방울 발자국', 1000], star: ['별빛 발자국', 1300], rainbow: ['무지개 발자국', 2500] },
+    snow: ['눈송이 발자국', 900], bubble: ['비눗방울 발자국', 1000], star: ['별빛 발자국', 1300], rainbow: ['무지개 발자국', 2500],
+    dust: ['붉은 먼지 발자국', 800], alien: ['외계 빛 발자국', 1200], meteor: ['운석 발자국', 1500], planet: ['행성 발자국', 1800] },
   face: { smile: ['웃는 얼굴', 300], wink: ['윙크', 400], sleepy: ['졸린 얼굴', 400], angry: ['화난 얼굴', 500], wow: ['놀란 얼굴', 500], cry: ['우는 얼굴', 500], tongue: ['메롱', 600], cat: ['고양이 입', 700], cool: ['선글라스', 800], heart: ['하트 눈', 1200], blush: ['수줍은 얼굴', 400], lash: ['속눈썹', 500], shine: ['반짝 눈', 800],
-    grin: ['활짝 웃음', 300], freckle: ['주근깨', 400], bandage: ['반창고', 500], glasses: ['동그란 안경', 600], mustache: ['콧수염', 700], star: ['별 눈', 900] },
+    grin: ['활짝 웃음', 300], freckle: ['주근깨', 400], bandage: ['반창고', 500], glasses: ['동그란 안경', 600], mustache: ['콧수염', 700], star: ['별 눈', 900],
+    alien: ['외계인 눈', 700], robot: ['로봇 얼굴', 800] },
   hair: { short: ['짧은 머리', 200], spiky: ['뾰족 머리', 300], bob: ['단발머리', 300], long: ['긴 머리', 400], curl: ['곱슬머리', 500], pony: ['포니테일', 500], twin: ['양갈래', 600], bun: ['당고 머리', 600], braid: ['땋은 머리', 700], pink: ['인어 머리', 1000],
     part: ['가르마 머리', 300], shaggy: ['더벅머리', 400], pixie: ['짧은 숏컷', 400], hime: ['공주 머리', 600], side: ['옆으로 묶은 머리', 600], topbun: ['올림 머리', 600], wave: ['웨이브 머리', 700], half: ['반묶음 머리', 700], twinb: ['양갈래 땋은 머리', 800], mohawk: ['모히칸', 800] }
 };
@@ -1059,6 +1071,8 @@ const torusGeo = new THREE.TorusGeometry(1, 0.28, 6, 14).rotateX(Math.PI / 2), h
 const GOLDB = new THREE.MeshPhongMaterial({ color: 0xf2b21e, specular: 0xfff3b8, shininess: 70, emissive: 0x6a4300, flatShading: true });
 const GOLDL = new THREE.MeshPhongMaterial({ color: 0xffe27a, specular: 0xffffff, shininess: 110, emissive: 0x8a6a10, flatShading: true });
 const TWK = new THREE.MeshBasicMaterial({ color: 0xfffbe0 });
+const HELMG = new THREE.MeshPhongMaterial({ color: 0xd6f2ff, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.34, depthWrite: false });   // 우주 헬멧 유리
+const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
 const STEEL = new THREE.MeshPhongMaterial({ color: 0xaab4c4, specular: 0xffffff, shininess: 80, flatShading: true });
 function bx(pv, m, sx, sy, sz, x, y, z, rx, ry, rz, geo) {
   const b = new THREE.Mesh(geo || figGeo, typeof m === 'number' ? matOf(m) : m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); if (rx || ry || rz) b.rotation.set(rx || 0, ry || 0, rz || 0); b.castShadow = true; pv.add(b); return b;
@@ -1109,6 +1123,10 @@ function bodyLook(id, col) {
     case 'neon': return { t: matOf(0xc8ff3a), a: matOf(0x3a4660), p: PANTS };
     case 'suit': return { t: matOf(0x1d2029), a: matOf(0x1d2029), p: matOf(0x1d2029) };
     case 'space': return { t: matOf(0xeef2f6), a: matOf(0xeef2f6), p: matOf(0xd5dbe3) };
+    case 'mars': return { t: matOf(0xeceef2), a: matOf(0xd9562b), p: matOf(0xd9562b) };
+    case 'alien': return { t: matOf(0x6fcf5a), a: matOf(0x6fcf5a), p: matOf(0x3f8a3a) };
+    case 'astro': return { t: matOf(0x2a3a66), a: matOf(0x2a3a66), p: matOf(0x2a3a66) };
+    case 'robot': return { t: STEEL, a: STEEL, p: matOf(0x6b7480) };
     case 'gold': return { t: GOLDB, a: GOLDB, p: GOLDB };
     case 'sailor': return { t: matOf(0xf4f6fa), a: matOf(0xf4f6fa), p: SKIN };
     case 'dress': return { t: matOf(0xff8fb3), a: matOf(0xff8fb3), p: SKIN };
@@ -1138,7 +1156,7 @@ function faceMat(id) {
   const eyes = () => { dot(21, 27, 4); dot(43, 27, 4); };
   const nose = () => { x.save(); x.strokeStyle = 'rgba(120,80,50,.75)'; x.lineWidth = 3; line(32, 33, 30, 39, 33.5, 39); x.restore(); };
   const smile = () => arc(32, 44, 8, 0.15 * Math.PI, 0.85 * Math.PI), frown = () => arc(32, 54, 8, 1.2 * Math.PI, 1.8 * Math.PI);
-  if (id !== 'cool') nose();
+  if (id !== 'cool' && id !== 'alien' && id !== 'robot') nose();
   switch (id) {
     case 'smile': eyes(); smile(); break;
     case 'wink': dot(21, 27, 4); arc(43, 29, 4.5, 1.1 * Math.PI, 1.9 * Math.PI); smile(); break;
@@ -1159,6 +1177,8 @@ function faceMat(id) {
     case 'glasses': eyes(); x.lineWidth = 2.6; arc(21, 27, 8, 0, 6.283); arc(43, 27, 8, 0, 6.283); line(29, 26, 35, 26); line(13, 26, 6, 24); line(51, 26, 58, 24); x.lineWidth = 3.5; smile(); break;
     case 'mustache': eyes(); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(32, 41); x.quadraticCurveTo(32 + s * 8, 37, 32 + s * 15, 43); x.quadraticCurveTo(32 + s * 8, 41.5, 32, 45); x.closePath(); x.fill(); } break;
     case 'star': x.fillStyle = '#ffc93c'; x.strokeStyle = INK; x.lineWidth = 1.6; for (const cx of [21, 43]) { x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.4 : 8, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(cx + Math.cos(a) * r, 27 + Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke(); } x.strokeStyle = INK; x.lineWidth = 3.5; smile(); break;
+    case 'alien': for (const s of [-1, 1]) { x.save(); x.translate(32 + s * 12, 27); x.rotate(s * 0.45); x.beginPath(); x.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(-s * 3, -2, 2, 0, 6.283); x.fill(); x.restore(); } x.lineWidth = 2.5; arc(32, 44, 4, 0.2 * Math.PI, 0.8 * Math.PI); break;
+    case 'robot': x.fillStyle = '#2b2f3a'; x.fillRect(11, 19, 42, 15); x.fillStyle = '#5fe6ff'; x.fillRect(15, 23, 12, 7); x.fillRect(37, 23, 12, 7); x.fillStyle = '#2b2f3a'; x.fillRect(20, 41, 24, 9); x.fillStyle = '#c9ced8'; for (let i = 0; i < 4; i++) x.fillRect(22 + i * 5.5, 43, 3.5, 5); break;
     default: eyes(); line(26, 48, 38, 48);
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
@@ -1167,7 +1187,7 @@ function faceMat(id) {
 function dressFigure(f, skin) {
   const [hat, body, back, fx, face, hair, hcl] = String(skin || '').split(','), H = f.head, T = f.torso;
   { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
-  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet'; f.fxT = 0; f.spin = null; f.twk = null; f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
+  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet' || back === 'rocket'; f.props = null; f.fxT = 0; f.spin = null; f.twk = null; f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
   // 머리 모양: 둥근 덩어리로 윗머리(정수리)·앞머리·옆머리·뒷머리를 만들어요. 색은 7번째 칸(무료)
   const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino'].includes(hat);
   const hasHair = !!SHOP.hair[hair], c = hairColor(hair, hcl), sg = softGeo;
@@ -1236,6 +1256,12 @@ function dressFigure(f, skin) {
     case 'wizard': bx(HT, 0x3b3f9a, 0.56, 0.03, 0.56, 0, 0.36, 0); bx(HT, 0x3b3f9a, 0.36, 0.5, 0.36, 0, 0.62, -0.03, -0.18, 0, 0, coneGeo); bx(HT, 0xffc93c, 0.37, 0.05, 0.37, 0, 0.4, 0); for (const [x, y, z] of [[0.08, 0.55, 0.13], [-0.06, 0.7, 0.06], [0.1, 0.48, -0.15]]) bx(HT, 0xffe27a, 0.05, 0.05, 0.02, x, y, z, 0, 0, Math.PI / 4); break;
     case 'dino': bx(HT, 0x5fae5a, 0.44, 0.2, 0.44, 0, 0.36, -0.01, 0, 0, 0, softGeo(0.35)); bx(HT, 0x5fae5a, 0.44, 0.26, 0.08, 0, 0.22, -0.2, 0, 0, 0, softGeo(0.4)); for (let i = 0; i < 4; i++) bx(HT, 0xffc93c, 0.03, 0.09, 0.1, 0, 0.48 - i * 0.04, 0.1 - i * 0.11, 0, 0, 0); for (const sx of [-1, 1]) { bx(HT, 0xffffff, 0.06, 0.03, 0.02, sx * 0.1, 0.33, 0.205, 0, 0, 0); bx(HT, 0xf7f7f2, 0.03, 0.04, 0.02, sx * 0.06, 0.255, 0.215); } break;
     case 'halo': bx(HT, matOf(0xfff2a0, true), 0.19, 0.19, 0.19, 0, 0.54, 0, 0, 0, 0, haloGeo); break;
+    case 'antenna': bx(HT, 0x3f8a3a, 0.37, 0.05, 0.37, 0, 0.33, 0); for (const sx of [-1, 1]) { bx(HT, 0x3f8a3a, 0.025, 0.24, 0.025, sx * 0.1, 0.46, 0, 0, 0, -sx * 0.35); bx(HT, matOf(0x9bff6a, true), 0.06, 0.06, 0.06, sx * 0.145, 0.58, 0, 0, 0, 0, ballGeo); } break;
+    case 'lamp': bx(HT, 0x2b2f3a, 0.37, 0.06, 0.37, 0, 0.29, 0); bx(HT, 0x2b2f3a, 0.06, 0.04, 0.37, 0, 0.36, 0); bx(HT, 0xd9562b, 0.13, 0.1, 0.07, 0, 0.3, 0.2, 0, 0, 0, softGeo(0.3)); bx(HT, matOf(0xfff6c0, true), 0.08, 0.06, 0.02, 0, 0.3, 0.237); break;
+    case 'planet': bx(HT, 0x3b3f9a, 0.37, 0.045, 0.37, 0, 0.33, 0); bx(HT, 0x3b3f9a, 0.02, 0.09, 0.02, 0, 0.39, 0.05); bx(HT, 0xff9f43, 0.1, 0.1, 0.1, 0, 0.5, 0.05, 0, 0, 0, ballGeo); bx(HT, matOf(0xffe27a, true), 0.17, 0.17, 0.17, 0, 0.5, 0.05, 0.4, 0, 0.3, haloGeo); break;
+    case 'mhelm': { const g = bx(HT, HELMG, 0.33, 0.33, 0.33, 0, 0.18, 0, 0, 0, 0, ballGeo); g.castShadow = false; g.renderOrder = 3; bx(HT, 0xeceef2, 0.25, 0.25, 0.25, 0, 0.0, 0, 0, 0, 0, torusGeo); bx(HT, 0xd9562b, 0.27, 0.06, 0.27, 0, 0.005, 0, 0, 0, 0, torusGeo); bx(HT, 0xeceef2, 0.02, 0.12, 0.02, 0.16, 0.48, -0.08); bx(HT, matOf(0xff4a3a, true), 0.04, 0.04, 0.04, 0.16, 0.55, -0.08, 0, 0, 0, ballGeo); break; }
+    case 'ufo': { const u = new THREE.Group(); u.position.y = 0.62; HT.add(u); bx(u, STEEL, 0.44, 0.06, 0.44, 0, 0, 0, 0, 0, 0, cylGeo); bx(u, STEEL, 0.3, 0.05, 0.3, 0, -0.045, 0, 0, 0, 0, cylGeo); const d = bx(u, HELMG, 0.13, 0.11, 0.13, 0, 0.05, 0, 0, 0, 0, ballGeo); d.castShadow = false; bx(u, 0x6fcf5a, 0.06, 0.06, 0.06, 0, 0.05, 0, 0, 0, 0, ballGeo);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; bx(u, matOf([0xffe14d, 0x5fe6ff, 0xff6a9a][i % 3], true), 0.04, 0.03, 0.04, Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2); } bx(u, matOf(0x9bffd8, true), 0.012, 0.16, 0.012, 0, -0.12, 0); f.spin = u; break; }
   }
   switch (body) {
     case 'stripe': bx(T, 0xf2f2ea, 0.53, 0.09, 0.31, 0, 0.2, 0); bx(T, 0xf2f2ea, 0.53, 0.09, 0.31, 0, 0.42, 0); break;
@@ -1265,6 +1291,11 @@ function dressFigure(f, skin) {
     case 'rainbow': [0xff5a5a, 0xff9f43, 0xffd23c, 0x6fdc7a, 0x4fb3ff, 0x9b6bd6].forEach((cl, i) => bx(T, cl, 0.535, 0.1, 0.315, 0, 0.56 - i * 0.1, 0)); break;
     case 'knight': for (const sx of [-1, 1]) bx(T, STEEL, 0.22, 0.1, 0.36, sx * 0.3, 0.6, 0, 0, 0, -sx * 0.2, softGeo(0.4)); bx(T, 0x2f5fb0, 0.3, 0.66, 0.02, 0, 0.26, 0.157); bx(T, 0xffc93c, 0.31, 0.03, 0.022, 0, -0.06, 0.158); bx(T, 0xffc93c, 0.1, 0.1, 0.025, 0, 0.38, 0.16, 0, 0, Math.PI / 4); bx(T, 0x5a3b22, 0.55, 0.07, 0.33, 0, 0.06, 0); break;
     case 'space': bx(T, 0x3fa7ff, 0.2, 0.14, 0.02, 0, 0.42, 0.155); bx(T, 0xff8a3d, 0.53, 0.06, 0.31, 0, 0.08, 0); break;
+    case 'mars': for (const sx of [-1, 1]) bx(T, 0xd9562b, 0.2, 0.09, 0.34, sx * 0.29, 0.6, 0, 0, 0, -sx * 0.15, softGeo(0.4)); bx(T, 0x2b2f3a, 0.22, 0.15, 0.03, 0, 0.38, 0.16); for (const [x, c] of [[-0.06, 0xff4a3a], [0, 0x6fdc7a], [0.06, 0xffd23c]]) bx(T, matOf(c, true), 0.035, 0.035, 0.02, x, 0.4, 0.178); bx(T, 0x5fe6ff, 0.16, 0.025, 0.02, 0, 0.345, 0.178);
+      bx(T, 0x7a8290, 0.55, 0.07, 0.33, 0, 0.06, 0); bx(T, 0xd9562b, 0.53, 0.05, 0.31, 0, 0.2, 0); bx(T, 0x9aa3b3, 0.05, 0.05, 0.25, 0.21, 0.38, 0.06, 0.4, 0, 0); break;
+    case 'alien': bx(T, 0x2b2f3a, 0.53, 0.07, 0.31, 0, 0.58, 0); bx(T, matOf(0xc8ff6a, true), 0.13, 0.13, 0.02, 0, 0.38, 0.16, 0, 0, Math.PI / 4); bx(T, 0x3f8a3a, 0.55, 0.07, 0.33, 0, 0.06, 0); for (const sx of [-1, 0, 1]) bx(T, matOf(0xc8ff6a, true), 0.04, 0.04, 0.02, sx * 0.13, 0.06, 0.17); break;
+    case 'astro': bx(T, 0xf4f6fa, 0.025, 0.5, 0.02, 0, 0.32, 0.157); bx(T, 0xff8a3d, 0.1, 0.1, 0.02, -0.14, 0.45, 0.157, 0, 0, 0, softGeo(0.45)); bx(T, 0xffd23c, 0.05, 0.05, 0.022, -0.14, 0.45, 0.158, 0, 0, Math.PI / 4); bx(T, 0xf4f6fa, 0.12, 0.04, 0.02, 0.13, 0.48, 0.157); for (const sx of [-1, 1]) bx(T, 0xd23a2e, 0.06, 0.16, 0.32, sx * 0.27, 0.5, 0); bx(T, 0x1a2444, 0.55, 0.07, 0.33, 0, 0.06, 0); break;
+    case 'robot': bx(T, 0x2b2f3a, 0.3, 0.24, 0.02, 0, 0.36, 0.155); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) bx(T, matOf([0x5fe6ff, 0xff4a3a, 0x6fdc7a][(i + j) % 3], true), 0.05, 0.05, 0.02, -0.08 + i * 0.08, 0.41 - j * 0.09, 0.168); for (const [x, y] of [[-0.22, 0.56], [0.22, 0.56], [-0.22, 0.1], [0.22, 0.1]]) bx(T, 0x6b7480, 0.04, 0.04, 0.02, x, y, 0.156); bx(T, 0x6b7480, 0.55, 0.06, 0.33, 0, 0.04, 0); break;
   }
   switch (back) {
     case 'pack': bx(T, 0x4a8f5c, 0.36, 0.4, 0.16, 0, 0.34, -0.23); bx(T, 0x356b43, 0.37, 0.1, 0.17, 0, 0.52, -0.23); break;
@@ -1283,6 +1314,16 @@ function dressFigure(f, skin) {
     case 'dtail': { const tp = new THREE.Group(); tp.position.set(0, 0.1, -0.15); tp.rotation.x = -1.8; T.add(tp); bx(tp, 0x5fae5a, 0.22, 0.6, 0.2, 0, 0.28, 0, 0, 0, 0, softGeo(0.35, 0.85)); for (let i = 0; i < 3; i++) bx(tp, 0xffc93c, 0.03, 0.08, 0.08, 0, 0.12 + i * 0.15, 0.1 - i * 0.025, 0, 0, 0); f.tail = tp; break; }
     case 'umbrella': bx(T, 0x5a3b22, 0.025, 1.05, 0.025, 0.24, 0.9, -0.16); bx(T, 0x4fb3ff, 1.0, 0.24, 1.0, 0.24, 1.48, -0.16, 0, 0, 0, coneGeo); bx(T, 0xffd23c, 1.0, 0.03, 1.0, 0.24, 1.37, -0.16, 0, Math.PI / 8, 0, new THREE.CylinderGeometry(0.5, 0.5, 1, 8)); bx(T, 0x5a3b22, 0.04, 0.06, 0.04, 0.24, 1.62, -0.16); break;
     case 'bat': addWings(f, T, 'bat'); break;
+    case 'dish': bx(T, 0xeceef2, 0.34, 0.38, 0.16, 0, 0.33, -0.23); bx(T, 0xd9562b, 0.35, 0.06, 0.17, 0, 0.42, -0.23); bx(T, 0x9aa3b3, 0.03, 0.4, 0.03, 0.12, 0.7, -0.26); bx(T, 0xf4f6fa, 0.3, 0.08, 0.3, 0.12, 0.92, -0.27, 0.9, 0, 0.2, new THREE.CylinderGeometry(0.5, 0.12, 1, 12)); bx(T, matOf(0xff4a3a, true), 0.04, 0.04, 0.04, 0.12, 0.95, -0.17, 0, 0, 0, ballGeo); break;
+    case 'rocket': bx(T, 0xeceef2, 0.27, 0.62, 0.27, 0, 0.38, -0.3, 0, 0, 0, cylGeo); bx(T, 0xd9562b, 0.27, 0.26, 0.27, 0, 0.82, -0.3, 0, 0, 0, coneGeo); bx(T, 0xd9562b, 0.275, 0.06, 0.275, 0, 0.3, -0.3, 0, 0, 0, cylGeo); bx(T, 0x5fe6ff, 0.1, 0.1, 0.02, 0, 0.52, -0.435, HP, 0, 0, cylGeo); bx(T, 0x2b2f3a, 0.17, 0.1, 0.17, 0, 0.03, -0.3, 0, 0, 0, cylGeo);
+      for (const sx of [-1, 1]) bx(T, 0xd9562b, 0.025, 0.22, 0.15, sx * 0.15, 0.14, -0.3, 0, 0, sx * 0.35); bx(T, 0xd9562b, 0.15, 0.22, 0.025, 0, 0.14, -0.44, -0.35, 0, 0); bx(T, 0x7a8290, 0.4, 0.05, 0.05, 0, 0.4, -0.17); break;
+    case 'solar': { bx(T, 0x9aa3b3, 0.2, 0.26, 0.1, 0, 0.36, -0.2); f.wings = [];
+      for (const sx of [-1, 1]) { const G = new THREE.Group(); G.position.set(sx * 0.1, 0.42, -0.22); G.rotation.y = sx * 0.35; G.userData.base = sx * 0.35; G.userData.sx = sx; T.add(G); f.wings.push(G);
+        bx(G, 0x9aa3b3, 0.12, 0.03, 0.03, sx * 0.06, 0, 0); for (let i = 0; i < 2; i++) { bx(G, 0xc9ced8, 0.3, 0.26, 0.02, sx * (0.27 + i * 0.31), 0.02, 0); bx(G, 0x25407a, 0.27, 0.23, 0.025, sx * (0.27 + i * 0.31), 0.02, 0); bx(G, 0x5f8fd8, 0.27, 0.012, 0.03, sx * (0.27 + i * 0.31), 0.02, 0); bx(G, 0x5f8fd8, 0.012, 0.23, 0.03, sx * (0.27 + i * 0.31), 0.02, 0); } }
+      break; }
+    case 'drone': { const d = new THREE.Group(); d.position.set(0.48, 0.95, -0.12); T.add(d); bx(d, 0xeceef2, 0.18, 0.07, 0.18, 0, 0, 0, 0, 0, 0, softGeo(0.35)); bx(d, matOf(0x5fe6ff, true), 0.05, 0.03, 0.02, 0, -0.01, 0.09); f.props = [];
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { bx(d, 0x7a8290, 0.2, 0.025, 0.025, x * 0.08, 0.01, z * 0.08, 0, x * z * Math.PI / 4, 0); const r = new THREE.Group(); r.position.set(x * 0.15, 0.05, z * 0.15); d.add(r); bx(r, 0x2b2f3a, 0.16, 0.01, 0.03, 0, 0, 0); f.props.push(r); }
+      d.userData.y0 = 0.95; f.drone = d; break; }
     case 'wings': addWings(f, T, 'angel'); break;
   }
 }
@@ -1290,6 +1331,7 @@ function dressFigure(f, skin) {
 function figFx(f, x, y, z, moving, air, dt) {
   if (f.spin) f.spin.rotation.y += dt * (moving || air ? 22 : 7);
   if (f.wings) { f.wingT = (f.wingT || 0) + dt * (air ? 14 : moving ? 6 : 2.5); const a = Math.sin(f.wingT) * (air ? 0.45 : 0.15); for (const G of f.wings) G.rotation.y = G.userData.base + G.userData.sx * a; }
+  if (f.props) { for (const r of f.props) r.rotation.y += dt * 40; f.drone.position.y = f.drone.userData.y0 + Math.sin(performance.now() / 400) * 0.05; }
   if (f.tail) { f.tailT = (f.tailT || 0) + dt * (moving ? 9 : 3); f.tail.rotation.z = Math.sin(f.tailT) * 0.3; }
   if (f.twk) { const t = performance.now() / 1000; GOLDB.emissiveIntensity = 1 + 0.6 * Math.sin(t * 2.4); for (const g of f.twk) { const k = Math.max(0, Math.sin(t * 2.1 + g.userData.ph)) ** 6; g.scale.setScalar(k * 1.3 + 0.001); g.rotation.z = t * 1.5 + g.userData.ph; } }
   if (!f.fx && !f.jet) return;
