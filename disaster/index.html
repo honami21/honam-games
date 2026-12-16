@@ -21,6 +21,7 @@
   #view { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; outline:none; }
   #fade { position:fixed; inset:0; background:#141a24; z-index:90; pointer-events:none; transition:opacity .9s; }
   #fade.off { opacity:0; }
+  #black { position:fixed; inset:0; z-index:31; pointer-events:none; opacity:0; background:radial-gradient(circle at 50% 56%, rgba(3,5,12,0) 0, rgba(3,5,12,0) 15vmin, rgba(3,5,12,.94) 46vmin); }
   #dark { position:fixed; inset:0; z-index:32; pointer-events:none; opacity:0; transition:opacity .6s; background:radial-gradient(circle at 50% 56%, rgba(4,6,12,0) 0, rgba(4,6,12,0) 8vmin, rgba(4,6,12,.97) 24vmin); }
   #perks { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:36; display:flex; gap:6px; pointer-events:none; }
   #perks .pill { font-size:15px; padding:3px 12px; } #perks .good { border-color:#6fdc7a; color:#c9f5cf; } #perks .bad { border-color:var(--red); color:#ffd2cc; } #perks .item { border-color:var(--acc); }
@@ -153,6 +154,7 @@
 <div id="hurt"></div>
 <div id="flash"></div>
 <div id="dark"></div>
+<div id="black"></div>
 
 <div class="topbar">
   <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
@@ -196,7 +198,7 @@
   <div class="code">방 코드<b id="codeTxt"></b></div>
   <div class="kcount" id="kCount"></div>
   <div id="chips"></div>
-  <div class="maprow" id="lobbyMap"><button type="button" data-m="island">섬</button><button type="button" data-m="mars">화성</button><button type="button" data-m="mix">섞기</button></div>
+  <div class="maprow" id="lobbyMap"><button type="button" data-m="island">섬</button><button type="button" data-m="mars">화성</button><button type="button" data-m="city">도시</button><button type="button" data-m="mix">섞기</button></div>
   <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="shopBtn2">꾸미기</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
   <div class="hint" id="lobbyHint"></div>
 </div>
@@ -234,7 +236,7 @@
 </div>
 <div id="helpModal" class="modal hidden">
   <div class="card">
-    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="1">섬</button><button data-t="5">화성</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button></div>
+    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="1">섬</button><button data-t="5">화성</button><button data-t="6">도시</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button></div>
     <div class="hpage" data-p="0">
       <div class="hrow"><b>둘러보기</b><span>15초 동안 맵을 둘러봅니다</span></div>
       <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
@@ -266,6 +268,17 @@
       <div class="hrow"><img src="icon-flare.png" alt=""><b>방사선 폭풍</b><span>건물·바위·태양판 그늘에 숨으세요</span></div>
       <div class="hrow"><img src="icon-blowout.png" alt=""><b>기지 폭발</b><span>붉게 깜빡이는 모듈에서 멀어지세요</span></div>
       <div class="hrow"><img src="icon-mud.png" alt=""><b>진흙 홍수</b><span>협곡에서 차오릅니다, 높은 곳으로</span></div>
+    </div>
+    <div class="hpage hidden" data-p="6">
+      <p class="hsub">밤의 도시, 옥상끼리 다리로 이어져 있습니다</p>
+      <div class="hrow"><img src="icon-cquake.png" alt="" onerror="this.remove()"><b>도시 지진</b><span>높은 빌딩부터 무너지고 다리가 끊어집니다</span></div>
+      <div class="hrow"><img src="icon-sewer.png" alt="" onerror="this.remove()"><b>거리 침수</b><span>맨홀에서 물이 솟습니다, 높은 옥상으로</span></div>
+      <div class="hrow"><img src="icon-gust.png" alt="" onerror="this.remove()"><b>빌딩풍</b><span>벽 뒤에 붙으면 덜 밀립니다</span></div>
+      <div class="hrow"><img src="icon-crane.png" alt="" onerror="this.remove()"><b>크레인 붕괴</b><span>도는 짐을 피하고, 붉은 띠에서 벗어나세요</span></div>
+      <div class="hrow"><img src="icon-fire.png" alt="" onerror="this.remove()"><b>빌딩 화재</b><span>불이 한 층씩 올라옵니다, 다리로 건너가세요</span></div>
+      <div class="hrow"><img src="icon-blackout.png" alt="" onerror="this.remove()"><b>정전</b><span>도시의 불이 꺼집니다</span></div>
+      <div class="hrow"><img src="icon-sign.png" alt="" onerror="this.remove()"><b>간판 추락</b><span>바닥 표시를 피하세요, 벽 옆이 위험합니다</span></div>
+      <div class="hrow"><img src="icon-kaiju.png" alt="" onerror="this.remove()"><b>거대 괴수</b><span>옥상이 붉게 깜빡이면 그 빌딩을 떠나세요</span></div>
     </div>
     <div class="hpage hidden" data-p="2">
       <p class="hsub">판마다 한 장씩 무작위로 받습니다</p>

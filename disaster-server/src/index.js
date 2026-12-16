@@ -36,7 +36,7 @@ const CLOUD_MAX = 5;           // 이 번째로 받은 사람은 받자마자 �
 const CARDS_GOOD = ['fast', 'jump', 'tough', 'lungs'], CARDS_BAD = ['slow', 'weak', 'light', 'short'];
 const cardFor = streak => { const L = Math.random() < (streak <= 0 ? 0.7 : streak === 1 ? 0.5 : streak === 2 ? 0.35 : 0.2) ? CARDS_GOOD : CARDS_BAD; return L[rnd(L.length)]; };
 const EVENTS = ['swap', 'dark', 'float'];
-const MAPSEL = ['island', 'mars', 'mix'];    // 방장이 고르는 맵: 섬, 화성, 섞기(판마다 무작위)   // 돌발 사건: 자리 뒤바뀜, 암전, 몸이 가벼워짐
+const MAPSEL = ['island', 'mars', 'city', 'mix'];    // 방장이 고르는 맵: 섬, 화성, 섞기(판마다 무작위)   // 돌발 사건: 자리 뒤바뀜, 암전, 몸이 가벼워짐
 // 난이도에 따른 예고 시간과 재해 시간. disaster/index.html 의 혼자 하기와 같아야 해요.
 const warnSec = lv => lv < 2 ? 6 : lv < 4 ? 4 : 3;
 const disSec = lv => 60 + Math.min(30, lv * 6);
@@ -136,6 +136,7 @@ export class DisasterRoom {
       }
       case 'map':                                  // 방장이 대기실에서 맵을 고름
         if (!me.host || this.phase !== 'lobby' || !MAPSEL.includes(m.m) || m.m === this.map) return;
+        if (m.n >= 3) this.maps3 = true;
         this.map = m.m; this.sendFull();
         break;
       case 'start':
@@ -161,7 +162,7 @@ export class DisasterRoom {
       p.ws = ws; p.name = clean(m.name) || p.name; p.skin = skinOf(m.skin);
     } else {
       const live = [...this.players.values()];
-      if (!live.length) { this.banned = new Set(); this.map = MAPSEL.includes(m.map) ? m.map : 'island'; }   // 새 방: 예전 방에서 내보낸 기록은 지움, 맵은 만든 사람이 고른 것
+      if (!live.length) { this.banned = new Set(); this.map = MAPSEL.includes(m.map) ? m.map : 'island'; this.maps3 = m.maps >= 3; }   // 새 방: 예전 방에서 내보낸 기록은 지움, 맵은 만든 사람이 고른 것
       if (m.create && live.length) return this.reject(ws, 'taken');
       if (!m.create && !live.length) return this.reject(ws, 'none');
       if (live.length >= MAX_PLAYERS) return this.reject(ws, 'full');
@@ -210,7 +211,9 @@ export class DisasterRoom {
     this.level = Math.min(MAX_LEVEL, Math.max(0, ...list.map(p => p.streak)));
     this.seed = 1 + rnd(2147483000);
     // 섞기: 첫 판은 무작위, 다음부터는 앞 판과 다른 맵이 더 잘 나와요
-    this.rmap = this.map !== 'mix' ? this.map : this.mr <= 1 ? (rnd(2) ? 'mars' : 'island') : (rnd(100) < 65) === (this.rmap === 'island') ? 'mars' : 'island';
+    // 도시는 도시 맵이 들어 있는 화면(maps3)으로 만든 방에서만 섞여 나와요
+    const pool = this.maps3 ? ['island', 'mars', 'city'] : ['island', 'mars'], oth = pool.filter(x => x !== this.rmap);
+    this.rmap = this.map !== 'mix' ? this.map : this.mr <= 1 ? pool[rnd(pool.length)] : rnd(100) < 65 ? oth[rnd(oth.length)] : (pool.includes(this.rmap) ? this.rmap : pool[0]);
     this.warn = warnSec(this.level); this.dur = disSec(this.level);
     this.round++; this.result = null; this.seats = 0; this.left = 0; this.cracked = new Set();
     this.ev = { k: EVENTS[rnd(EVENTS.length)], t: Math.round(this.dur * (0.3 + Math.random() * 0.15)) }; this.evDone = false;
