@@ -2010,7 +2010,7 @@ function tickSound(td) {
 const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
 let musicOk = false;
 try {
-  KBGM.init({ key: 'disaster', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3' }, start: 'lobby' });
+  KBGM.init({ key: 'disaster', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3', mlobby: 'audio/bgm-mars-lobby.mp3', mplay: 'audio/bgm-mars-play.mp3' }, start: 'lobby' });
   const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); $('topRight').insertBefore(b, $('fs-btn'));
   KBGM.calm(); musicOk = true;
 } catch (e) {}
@@ -2018,9 +2018,10 @@ let musicKey = '';
 function music() {
   if (!musicOk) return;
   const hot = S.mode === 'play' && (S.phase === 'warn' || S.phase === 'dis' || isEnd());
-  const k = (hot ? 'play' : 'lobby') + (S.mode === 'menu' || isEnd() ? '-calm' : '');
+  const tr = (MARS() ? 'm' : '') + (hot ? 'play' : 'lobby');          // 화성 판에는 화성 곡
+  const k = tr + (S.mode === 'menu' || isEnd() ? '-calm' : '');
   if (k === musicKey) return; musicKey = k;
-  KBGM.track(hot ? 'play' : 'lobby'); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
+  KBGM.track(tr); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
 }
 setInterval(music, 250);
 addEventListener('pointerdown', () => { audioInit(); if (AC && AC.state === 'suspended') AC.resume(); }, { capture: true });
