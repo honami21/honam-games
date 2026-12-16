@@ -1354,7 +1354,7 @@ function doPush() {
   sendNet({ t: 'push', id: best, dx: +ux.toFixed(3), dz: +uz.toFixed(3) });
 }
 function spawnMe(slot, keep) {
-  const a = slot / 20 * Math.PI * 2, rad = 3 + (slot % 3) * 1.6;
+  const a = slot / 25 * Math.PI * 2, rad = 3 + (slot % 3) * 1.6;
   me.x = PLAZA[0] + Math.cos(a) * rad; me.z = PLAZA[1] + Math.sin(a) * rad; me.y = me.ry = me.peak = topAt(me.x, me.z); me.vy = 0; me.on = true; me.hp = keep ? Math.min(100, Math.max(1, me.hp) + 40) : 100; me.air = 1; me.ex = me.ez = 0; me.safe = false;
 }
 
@@ -1570,7 +1570,7 @@ function makeSolo() {
   const full = () => onMsg({ t: 'room', code: '', ...R, now: Date.now(), players: [{ ...p }] });
   const start = () => {
     p.play = p.alive = true; p.why = ''; p.safe = false; R.seats = R.left = 0; R.taken = [];
-    p.card = QS.get('card') || (Math.random() < (p.streak <= 0 ? 0.7 : p.streak === 1 ? 0.5 : p.streak === 2 ? 0.35 : 0.2) ? ['fast', 'jump', 'tough', 'lungs'] : ['slow', 'weak', 'light', 'short'])[Math.floor(Math.random() * 4)]; p.spawn = Math.floor(Math.random() * 20);
+    p.card = QS.get('card') || (Math.random() < (p.streak <= 0 ? 0.7 : p.streak === 1 ? 0.5 : p.streak === 2 ? 0.35 : 0.2) ? ['fast', 'jump', 'tough', 'lungs'] : ['slow', 'weak', 'light', 'short'])[Math.floor(Math.random() * 4)]; p.spawn = Math.floor(Math.random() * 25);
     R.level = Math.min(8, p.streak); R.seed = QS.has('seed') ? +QS.get('seed') : 1 + Math.floor(Math.random() * 2147483000); R.warn = warnSec(R.level); R.dur = disSec(R.level);
     R.ev = { k: QS.get('ev') || (Math.random() < 0.5 ? 'dark' : 'float'), t: QS.has('ev') ? 4 : Math.round(R.dur * (0.3 + Math.random() * 0.15)) };
     R.round++; R.result = null; const look = QS.has('fast') ? 2 : 15; R.t0 = Date.now() + (look + R.warn) * 1000; R.phase = 'look'; R.endsAt = Date.now() + look * 1000; full();
@@ -1607,7 +1607,7 @@ function connect(create) {
 }
 function ping() { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', k: Date.now() })); }
 setInterval(ping, 4000);
-const ERR = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (20명)' };
+const ERR = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (25명)' };
 function onMsg(m) {
   switch (m.t) {
     case 'err': if (m.why === 'kicked') leave(); else { ws = null; setMode('menu'); } $('startMsg').textContent = ERR[m.why] || '들어가지 못했어요'; break;
@@ -1763,7 +1763,7 @@ function chipsHtml(m, winSet) {
 function drawLobby() {
   const m = S.room, my = m.players.find(p => p.id === S.you);
   $('codeTxt').textContent = m.code; $('chips').innerHTML = chipsHtml(m, null);
-  KROOM.count($('kCount'), m.players.length, 20); KROOM.deco($('chips'), { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
+  KROOM.count($('kCount'), m.players.length, 25); KROOM.deco($('chips'), { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
   $('startBtn').classList.toggle('hidden', !my.host);
   $('lobbyHint').textContent = my.host ? '시작하면 5판을 겨룹니다' : '방장이 시작하기를 기다립니다';
 }

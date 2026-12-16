@@ -19,7 +19,7 @@ export default {
   }
 };
 
-const MAX_PLAYERS = 20;
+const MAX_PLAYERS = 25;
 const LOOK_SEC = 15;          // 둘러보는 시간
 const END_SEC = 9;            // 결과 보여 주는 시간
 const AWAY_KEEP = 30000;      // 연결이 끊겨도 이만큼은 자리를 남겨 둠 (ms)
