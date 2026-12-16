@@ -142,7 +142,7 @@ const KINDS = { island: ['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twis
 const CLUE_C = { cquake: '도로의 맨홀 뚜껑이 덜컹거립니다', sewer: '하수구에서 물이 솟구칩니다', gust: '빌딩 사이로 바람이 울부짖습니다', crane: '공사장 크레인이 삐걱거립니다', fire: '어디선가 타는 냄새가 납니다', blackout: '가로등이 하나둘 깜빡입니다', sign: '간판들이 덜컹덜컹 흔들립니다', kaiju: '멀리서 쿵, 쿵 발소리가 울립니다' };
 const CLUE_M = { storm: '지평선이 붉게 흐려집니다', meteor: '하늘에 별똥별이 부쩍 늘어납니다', mquake: '땅속에서 낮게 우르릉거립니다', devil: '모래가 빙글빙글 솟아오릅니다', geyser: '얼음 땅에서 쉭쉭 소리가 납니다', flare: '하늘에 오로라가 번집니다', blowout: '기지 경보등이 깜빡입니다', mud: '땅속 얼음이 녹는 소리가 납니다' };
 const CLUE = { ...CLUE_M, ...CLUE_C, lava: '산꼭대기에서 연기가 피어오릅니다', twist: '바람이 빙글빙글 돌기 시작합니다', wind: '나무들이 한쪽으로 크게 휩니다', wave: '바닷물이 멀리 빠져나갑니다', flood: '먹구름이 몰려오고 물이 불어납니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다', bolt: '머리카락이 쭈뼛 곤두섭니다', hole: '땅속에서 물 빠지는 소리가 납니다' };
-const ICONS = new Set(['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave', 'storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud']);          // 그림 아이콘이 있는 재해
+const ICONS = new Set(['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave', 'storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud', 'cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout', 'sign', 'kaiju']);          // 그림 아이콘이 있는 재해
 
 function makeRound(seed, level, force) {
   const r = mulberry(seed);
@@ -2515,7 +2515,7 @@ function tickSound(td) {
 const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
 let musicOk = false;
 try {
-  KBGM.init({ key: 'disaster', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3', mlobby: 'audio/bgm-mars-lobby.mp3', mplay: 'audio/bgm-mars-play.mp3' }, start: 'lobby' });
+  KBGM.init({ key: 'disaster', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3', mlobby: 'audio/bgm-mars-lobby.mp3', mplay: 'audio/bgm-mars-play.mp3', clobby: 'audio/bgm-city-lobby.mp3', cplay: 'audio/bgm-city-play.mp3' }, start: 'lobby' });
   const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); $('topRight').insertBefore(b, $('fs-btn'));
   KBGM.calm(); musicOk = true;
 } catch (e) {}
@@ -2523,7 +2523,7 @@ let musicKey = '';
 function music() {
   if (!musicOk) return;
   const hot = S.mode === 'play' && (S.phase === 'warn' || S.phase === 'dis' || isEnd());
-  const tr = (MARS() ? 'm' : '') + (hot ? 'play' : 'lobby');          // 화성 판에는 화성 곡
+  const tr = (MARS() ? 'm' : CITY() ? 'c' : '') + (hot ? 'play' : 'lobby');          // 맵마다 그 맵의 곡
   const k = tr + (S.mode === 'menu' || isEnd() ? '-calm' : '');
   if (k === musicKey) return; musicKey = k;
   KBGM.track(tr); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
