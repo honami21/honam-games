@@ -134,6 +134,22 @@
     #perks{bottom:auto;top:40px} #perks .pill{font-size:12px;padding:2px 8px} #cloudTag{top:70px;font-size:16px;padding:4px 12px} #cloudTag b{font-size:19px}
     #lobby{top:44px;padding:8px 10px}
   }
+  /* 휴대폰 가로: 예고 글자와 카드 알약이 안 겹치게, 결과·꾸미기 창이 화면 안에 들어오고 밀어서 볼 수 있게 */
+  .screen,.modal{touch-action:pan-y}
+  @media (max-height:500px){
+    #fore{top:36%} #perks{top:auto;bottom:40px} #toast{top:68%;font-size:17px;padding:6px 16px}
+    .screen,.modal{padding:42px 10px 6px}
+    #resultModal .card{pointer-events:auto;max-height:calc(100dvh - 48px);overflow-y:auto;touch-action:pan-y;padding:4px 10px 6px}
+    #resTitle{font-size:28px;margin-bottom:2px} #resBody{font-size:16px} .sub{margin-top:4px}
+    #resChips{margin:4px 0 6px;gap:4px} .rank{font-size:15px;padding:3px 10px}
+    #shopModal .card{max-width:620px;display:grid;grid-template-columns:150px 1fr;column-gap:12px;align-items:start;padding:6px 8px;max-height:calc(100dvh - 48px)}
+    #shopModal .shopTop{grid-column:1;grid-row:1 / span 3;flex-direction:column;gap:6px;margin:0}
+    #shopModal .shopTop{align-items:center} #shopView{width:96px;height:108px} .shopSide{gap:6px;width:100%} #shopCoins{font-size:15px;padding:2px 10px}
+    #shopModal .game-btn{font-size:14px;height:40px}
+    #shopTabs{grid-column:2;margin-bottom:6px} #shopTabs button{font-size:15px;padding:5px 0}
+    #shopGrid,#shopModal.hairTab #shopGrid{grid-column:2;height:calc(100dvh - 48px - 64px - 44px)} #shopModal.hairTab #shopGrid{height:calc(100dvh - 48px - 64px - 44px - 30px)}
+    #hairCols{grid-column:2;margin-top:6px}
+  }
   /* 컴퓨터 첫 화면: 메뉴 창을 색칠 숨바꼭질과 같은 크기로 (--p = 원래 1px 크기) */
   @media (min-width:761px) and (pointer:fine){
     #startScreen { --w:max(440px, min(45vw, 72vh)); --p:calc(var(--w) / 440); }
