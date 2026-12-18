@@ -3,7 +3,7 @@
 // 전투는 서버가 계산하지 않아요. 서버는 명령(설치·강화·판매…)에 "몇 번째 틱에 넣을지"만 찍어서 모두에게 돌려주고,
 // 각 화면이 같은 틱에 같은 명령을 넣어 똑같은 전투를 계산해요(defense/sim.js).
 
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?ggaebi\.kr$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 export default {
   async fetch(req, env) {

@@ -3,7 +3,7 @@
 // 장애물은 서버가 계산하지 않아요. 판마다 씨앗과 시작 시각만 나눠 주고, 각 화면이 같은 계산으로 같은 장면을 만들어요.
 // 서버가 맡는 것: 방, 판 순서, 들어온 순서(통과), 떨어진 순서(탈락), 밟힌 타일과 열린 문 알림.
 
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?ggaebi\.kr$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 export default {
   async fetch(req, env) {

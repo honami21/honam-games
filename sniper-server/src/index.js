@@ -2,7 +2,7 @@
 // /sniper/1234 로 웹소켓을 열면 방 번호 1234 의 SniperRoom(Durable Object)으로 이어 줘요.
 // 총알이 맞았는지는 쏜 사람 화면에서 계산하고, 서버는 "그럴 만한 명중인지" 확인한 뒤 피해·점수·부활을 맡아요.
 
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?ggaebi\.kr$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 export default {
   async fetch(req, env) {
