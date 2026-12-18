@@ -126,7 +126,6 @@
   #catchBtn { position:fixed; right:22px; bottom:108px; z-index:13; width:96px; height:96px; border-radius:50%; border:3px solid var(--ink); background:var(--coral); color:#fff; font-size:22px; touch-action:none; }
   #catchBtn:active { transform:scale(.93); }
   #aim { position:fixed; left:50%; top:50%; width:30px; height:30px; margin:-15px 0 0 -15px; z-index:12; pointer-events:none; border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); }
-  #dot { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; z-index:12; pointer-events:none; border-radius:50%; background:#fff; box-shadow:0 0 0 2px var(--ink); }
   #aim::after { content:''; position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px var(--ink); }
   #jumpBtn svg { width:30px; height:30px; fill:none; stroke:var(--ink); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
 
@@ -270,7 +269,6 @@
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="catchBtn" class="hidden" type="button" aria-label="쏘기"><img src="icon-gun.png" alt=""></button>
 <div id="aim" class="hidden"></div>
-<div id="dot" class="hidden"></div>
 <div id="jumpBtn" class="hidden"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg></div>
 
 <div id="blind" class="hidden"><img src="icon-blind.png" alt=""><div class="t1">나는 술래</div><div class="t2" id="blindNum">0</div><div class="t3">친구들이 숨고 있어요</div></div>
@@ -1600,7 +1598,7 @@ function onShot(m) {
 // ===== 조작 =====
 const keys = {};
 addEventListener('keydown', e => {
-  if (e.code === 'Escape') { if (performance.now() - setAt < 400 || locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350) return; if (setOpen()) closeSet(true); else if (S.me) openSet(); return; }
+  if (e.code === 'Escape') { if (performance.now() - setAt < 400) return; if (setOpen()) closeSet(true); else if (S.me) openSet(); return; }
   if (setOpen()) { if (e.code === 'Space') e.preventDefault(); return; }
   if (e.target.tagName === 'INPUT') return;
   if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyZ') { stepHist(!e.shiftKey); e.preventDefault(); } else if (e.code === 'KeyY') { stepHist(false); e.preventDefault(); } return; }
@@ -1642,17 +1640,12 @@ function hitMine(x, y) {
 }
 const locked = () => document.pointerLockElement === canvas;
 const wantLock = () => !TOUCH && S.role === 'seek' && S.phase === 'seek';
-// 컴퓨터: 화면을 한 번 누르면 마우스가 묶여 마우스만 움직여도 시점이 돌아요. Esc 를 누르면 마우스가 다시 나와요 (내 몸 칠하기·버튼 누르기)
-const lookLock = () => !TOUCH && !!S.me && S.phase !== 'end' && S.phase !== 'none' && !setOpen();
-const lockNow = () => { if (!locked() && lookLock()) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} } };
-let unlockAt = 0, lockSeen = 0;   // 마우스를 꺼내는 Esc 가 설정 창까지 열지 않게 (브라우저마다 순서가 달라요)
 document.addEventListener('mousemove', e => {
   if (!locked()) return;
-  lockSeen = performance.now(); yaw -= e.movementX * 0.0024; pitch = Math.max(fpv() ? -1.25 : -0.35, Math.min(1.2, pitch + e.movementY * 0.0024));
+  yaw -= e.movementX * 0.0024; pitch = Math.max(-1.25, Math.min(1.2, pitch + e.movementY * 0.0024));
 });
-setInterval(() => { if (locked()) lockSeen = performance.now(); if (locked() && !lookLock()) document.exitPointerLock(); $('dot').classList.toggle('hidden', !(locked() && canPaint())); }, 200);
 // 컴퓨터에서는 클릭으로 쏘지 않고 F 키로만 쏴요 (실수 방지)
-document.addEventListener('pointerlockchange', () => { if (locked()) return; unlockAt = performance.now(); if (wantLock() && !setOpen()) openSet(); });   // 술래 조준 중 Esc → 설정 창, 그 밖에는 마우스만 다시 나와요
+document.addEventListener('pointerlockchange', () => { if (!locked() && wantLock() && !setOpen()) openSet(); });   // 조준 중 Esc → 설정 창
 
 // ===== 설정 창 =====
 const setOpen = () => !$('setModal').classList.contains('hidden');
@@ -1667,7 +1660,7 @@ function openSet() {
 function closeSet(relock) {
   if (!setOpen()) return;
   $('setModal').classList.add('hidden');
-  if (relock) lockNow();
+  if (relock && wantLock() && !locked()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
   canvas.focus();
 }
 $('setBtn').onclick = e => { e.currentTarget.blur(); openSet(); };
@@ -1677,9 +1670,8 @@ $('setHome').onclick = () => { location.href = '../'; };
 $('setModal').addEventListener('pointerdown', e => { if (e.target === $('setModal')) closeSet(true); });
 const drags = new Map(); let pinch = 0;
 canvas.addEventListener('pointerdown', e => {
-  if (locked()) { if (canPaint() && S.role !== 'seek' && e.button === 0) tap(innerWidth / 2, innerHeight / 2); return; }   // 묶인 채 누르면 가운데 점의 색을 뽑아요
-  if (wantLock()) { lockNow(); return; }
-  if (!TOUCH && e.pointerType === 'mouse' && lookLock() && !hitMine(e.clientX, e.clientY)) { lockNow(); return; }   // 내 몸 위가 아니면 마우스를 묶어요
+  if (locked()) return;
+  if (wantLock()) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} return; }
   const d = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, paint: false };
   drags.set(e.pointerId, d); canvas.setPointerCapture(e.pointerId); pinch = 0;
   if (drags.size === 1) { const h = hitMine(e.clientX, e.clientY); if (h) { d.paint = true; if (brushAt(h)) SFX.tick(); } }
