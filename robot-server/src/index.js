@@ -3,7 +3,7 @@
 // 작업 로봇은 서버가 움직이지 않아요. 씨앗과 시작 시각만 나눠 주고, 각 화면이 같은 계산으로 움직여요.
 // 계산에 끼어드는 일(자리 잡기, 작업 로봇이 총에 맞음)은 "몇 번째 계산에서"를 붙여 모두에게 같은 순서로 보내요.
 
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?ggaebi\.kr$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 export default {
   async fetch(req, env) {

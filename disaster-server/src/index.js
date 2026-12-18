@@ -3,7 +3,7 @@
 // 재해는 서버가 계산하지 않아요. 판마다 씨앗·난이도·시작 시각만 나눠 주고, 각 화면이 같은 계산으로 같은 장면을 만들어요.
 // 쓰러졌는지는 각자 화면이 판정해서 알려 줘요.
 
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?ggaebi\.kr$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 export default {
   async fetch(req, env) {

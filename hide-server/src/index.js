@@ -1,7 +1,7 @@
 // 깨비샘과 쉬는 시간 · 실시간 대전 서버
 // /hide/1234 로 웹소켓을 열면 방 번호 1234 의 HideRoom(Durable Object)으로 이어 줘요.
 
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?honam-games\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?ggaebi\.kr$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 export default {
   async fetch(req, env) {
