@@ -484,6 +484,7 @@ function startMatch(mode, diff, crew, me, names, id, map) {
   GS.mode = mode; GS.me = me; buildDock(); fitCamera();
   banner('준비', '포탑을 세우세요', 2600);
 }
+window.KCODE?.(() => GS.st && GS.mode === 'net' ? NET.code : '');   // 화면 위 방 번호 (/roomcode.js)
 function endMatch() {
   { const cp = document.getElementById('cancelPill'); if (cp) cp.classList.add('hidden'); }
   GS.st = null; GS.mode = ''; GS.sel = null; GS.kind = '';

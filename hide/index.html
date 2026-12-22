@@ -314,6 +314,7 @@
 <div id="fade"></div>
 
 <script src="../roomkick.js"></script>
+<script src="../roomcode.js"></script>
 <script src="../audio/bgm.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
@@ -1304,6 +1305,7 @@ function onCaught(id, by) {
 const pops = [];
 
 // ===== 화면 =====
+window.KCODE?.(() => S.me && S.phase !== 'lobby' ? S.code : '');   // 화면 위 방 번호 (/roomcode.js)
 function showStart(msg) {
   $('startScreen').classList.remove('hidden');
   $('home-link').classList.remove('hidden'); $('setBtn').classList.add('hidden'); $('setModal').classList.add('hidden');

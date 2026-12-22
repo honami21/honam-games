@@ -212,6 +212,9 @@
     table.sc{font-size:14px;margin-top:8px} table.sc td{padding:2px 6px}
     .teams{margin-top:7px;font-size:16px} .teams b{font-size:25px}
   }
+  /* 방 번호(/roomcode.js)가 뜨면 가운데 표시가 비켜 감 */
+  @media (max-width:1250px),(pointer:coarse){ html.kcode-on #hud{left:calc(var(--kcode-r) + 8px)} }
+  @media (max-width:620px){ html.kcode-on #hud{top:42px;left:6px;right:6px} html.kcode-on #feed{top:136px} }
 </style>
 </head>
 <body>
@@ -380,6 +383,7 @@
 <div id="fade"></div>
 
 <script src="../roomkick.js"></script>
+<script src="../roomcode.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
 
@@ -3106,6 +3110,7 @@ setInterval(() => {
   if (ws.readyState === 1 && now - NET.pingAt >= (NET.rtt > 1e8 ? 900 : 3000)) { NET.pingAt = now; netSend({ t: 'ping', k: Date.now() }); }
   if (now - NET.heard > 9000) dropped(ws);
 }, 1000);
+window.KCODE?.(() => S.mode === 'room' && NET.room && NET.room.phase !== 'lobby' ? NET.code : '');   // 화면 위 방 번호 (/roomcode.js)
 function netFail(text) { leaveRoom(); startMsg(text); }
 function leaveRoom() {
   NET.want = false; NET.resume = false; const w = NET.ws; NET.ws = null; if (w) { try { w.close(); } catch (e) {} }

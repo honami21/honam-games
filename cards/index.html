@@ -211,9 +211,6 @@
   #hand.dealing .cd { opacity:0; }
   #hand .watchmsg { align-self:center; color:#fff; font-size:18px; text-shadow:0 2px 0 rgba(20,10,50,.8); }
   .fly { position:fixed; z-index:70; pointer-events:none; left:0; top:0; transition:transform .38s cubic-bezier(.25,.8,.25,1); }
-  .side-room { position:fixed; right:max(12px, calc(50% - 640px)); bottom:14px; background:var(--cream); border:3px solid var(--ink); border-radius:16px; padding:6px 14px; font-size:15px; color:var(--ink2); text-align:center; z-index:5; }
-  .side-room b { display:block; font-size:24px; color:var(--coral-d); font-weight:normal; letter-spacing:3px; }
-  @media (max-width:1100px), (max-height:620px){ .side-room { display:none; } }
 
   /* 크게 뜨는 글자 */
   #big { position:fixed; left:50%; top:44%; z-index:60; pointer-events:none; opacity:0; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; }
@@ -367,7 +364,6 @@
   <div id="meBar"></div>
   <div id="hand"></div>
 </div>
-<div class="side-room hidden" id="sideRoom">방 코드<b id="sideCode"></b></div>
 
 <!-- 시작 화면 -->
 <div id="startScreen" class="screen">
@@ -551,6 +547,7 @@
 <div id="big"></div>
 
 <script src="../audio/bgm.js"></script>
+<script src="../roomcode.js"></script>
 <script src="engine.js"></script>
 <script src="game.js"></script>
 <script src="../keynav.js"></script>

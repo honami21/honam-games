@@ -462,6 +462,7 @@ window.FB = { db: getFirestore(app), doc, onSnapshot, runTransaction, updateDoc,
 dispatchEvent(new Event('fbready'));
 </script>
 <script src="../audio/bgm.js"></script>
+<script src="../roomcode.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -1502,6 +1503,7 @@ async function leaveRoom() {
     });
   } catch (e) { console.error(e); }
 }
+window.KCODE?.(() => NET.on && !$('game').classList.contains('hidden') ? NET.code : '');   // 화면 위 방 번호 (/roomcode.js)
 function closeRoomLocal() {
   if (NET.unsub) NET.unsub();
   clearInterval(NET.hbT); clearInterval(NET.wdT);
