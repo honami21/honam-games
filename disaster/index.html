@@ -122,6 +122,8 @@
   .tbtn img{width:48px;height:48px;pointer-events:none}
   .tbtn.on{background:#b98a12;border-color:var(--acc)}
   #jumpBtn{right:28px;bottom:40px} #pushBtn{right:120px;bottom:30px;width:66px;height:66px} #pushBtn img{width:42px;height:42px}
+  #danceBtn{right:112px;bottom:108px;width:54px;height:54px;font-family:'Do Hyeon',sans-serif;font-size:20px}
+  #shopTabs button{min-width:0;font-size:16px}
   @media (max-width:700px), (max-height:500px){
     .topbar{top:6px;left:6px;right:6px}
     .topbar a,.topbar button{font-size:13px;padding:5px 9px;gap:4px}
@@ -134,6 +136,8 @@
     #perks{bottom:auto;top:40px} #perks .pill{font-size:12px;padding:2px 8px} #cloudTag{top:70px;font-size:16px;padding:4px 12px} #cloudTag b{font-size:19px}
     #lobby{top:44px;padding:8px 10px}
   }
+  #shopTabs button{white-space:nowrap}
+  @media (max-width:500px){ #shopTabs{gap:3px} #shopTabs button{font-size:13px;padding:7px 0;border-radius:9px} }
   /* 휴대폰 가로: 예고 글자와 카드 알약이 안 겹치게, 결과·꾸미기 창이 화면 안에 들어오고 밀어서 볼 수 있게 */
   .screen,.modal{touch-action:pan-y}
   @media (max-height:500px){
@@ -263,6 +267,7 @@
       <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다 (화성은 우주선)</span></div>
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
+      <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 춥니다 (G 키). 살아남으면 저절로 춥니다</span></div>
       <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
       <div class="hrow"><b>5판 · 10판</b><span>점수 1~3위는 코인을 더 받습니다 (10판은 2배)</span></div>
     </div>
@@ -304,7 +309,7 @@
       <div class="hrow good"><b>빠른 발</b><span>더 빨리 달립니다</span></div>
       <div class="hrow good"><b>높은 점프</b><span>더 높이 뜁니다</span></div>
       <div class="hrow good"><b>튼튼한 몸</b><span>덜 다칩니다</span></div>
-      <div class="hrow good"><b>큰 숨</b><span>물속에서 오래 버팁니다</span></div>
+      <div class="hrow good"><b>큰 숨</b><span>물속에서 20초 버티고 빨리 움직입니다</span></div>
       <div class="hrow bad"><b>느린 발</b><span>느리게 달립니다</span></div>
       <div class="hrow bad"><b>약한 몸</b><span>더 크게 다칩니다</span></div>
       <div class="hrow bad"><b>가벼운 몸</b><span>밀치기와 바람에 멀리 밀립니다</span></div>
@@ -317,6 +322,10 @@
       <div class="hrow"><b>스프링 신발</b><span>높이 뜁니다</span></div>
       <div class="hrow"><b>무거운 신발</b><span>밀리지 않습니다</span></div>
       <div class="hrow"><b>구급상자</b><span>체력을 채웁니다</span></div>
+      <div class="hrow"><b>방호복</b><span>화성 · 방사선을 막습니다</span></div>
+      <div class="hrow"><b>보호막</b><span>화성 · 상자 자리에 펼쳐져 여럿을 지킵니다</span></div>
+      <div class="hrow"><b>제트팩</b><span>화성 · 뛰기를 누르고 있으면 떠오릅니다</span></div>
+      <div class="hrow"><b>산소마스크</b><span>화성 · 진흙과 모래폭풍을 오래 버팁니다</span></div>
       <div class="hrow bad"><b>꽝</b><span>터져서 날아갑니다</span></div>
     </div>
     <div class="hpage hidden" data-p="4">
@@ -340,7 +349,7 @@
         <button class="game-btn wide" id="shopClose">닫기</button>
       </div>
     </div>
-    <div class="htabs" id="shopTabs"><button data-c="hair">머리</button><button data-c="hat">모자</button><button data-c="body">옷</button><button data-c="back">등</button><button data-c="fx">효과</button><button data-c="face">표정</button></div>
+    <div class="htabs" id="shopTabs"><button data-c="hair">머리</button><button data-c="hat">모자</button><button data-c="body">옷</button><button data-c="back">등</button><button data-c="fx">효과</button><button data-c="face">표정</button><button data-c="pet">펫</button><button data-c="aura">오라</button><button data-c="dance">춤</button></div>
     <div id="shopGrid"></div>
     <div id="hairCols"></div>
   </div>
@@ -356,8 +365,9 @@
 </div>
 
 <div id="lookTip" class="hidden">화면을 누르면 마우스로 둘러보기</div>
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>마우스</b>둘러보기</span><span><b>Esc</b>설정</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>G</b>춤</span><span><b>마우스</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
+<button id="danceBtn" class="tbtn hidden" type="button" aria-label="춤">춤</button>
 <button id="pushBtn" class="tbtn hidden" type="button" aria-label="밀치기"><img src="icon-push.png" alt=""></button>
 <button id="jumpBtn" class="tbtn hidden" type="button" aria-label="뛰기"><img src="icon-jump.png" alt=""></button>
 <div id="fade"></div>
