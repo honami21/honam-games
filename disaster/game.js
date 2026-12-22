@@ -497,7 +497,7 @@ function makeRound(seed, level, force) {
   {
     const ITEMS = ['vest', 'vest', 'helmet', 'helmet', 'spring', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', 'dud'], n = 5 + (level >= 3 ? 1 : 0);
     // 화성은 상자가 더 많고 화성 장비가 나와요. 방사선·진흙이 오는 판에는 막을 장비가 처음 떨어지는 상자에 꼭 하나씩 있어요.
-    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), n0 = ms ? 4 : 1, N = ms ? n + 5 : city ? 3 : n;   // 도시는 옥상마다 낙하산이 있어 떨어지는 상자는 3개(서버가 받는 번호가 0~15)
+    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), n0 = ms ? 4 : 1, N = ms ? n + 5 : n;
     const pool = ms ? ['jet', 'jet', 'jet', 'mask', 'mask', 'dome', 'dome', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...(rad ? ['suit', 'suit', 'suit', 'suit', 'dome'] : []), ...(wet ? ['vest', 'vest', 'jet'] : [])] : ITEMS;
     const sure = ms ? shuffle([...(rad ? ['suit', 'dome'] : []), ...(wet ? ['jet', 'mask'] : [])], q) : [];
     for (let i = 0; i < N; i++) {
@@ -2192,7 +2192,7 @@ function leeOf(x, y, z, dx, dz) {
 // =====================================================================
 const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 20초 버티고 빨리 움직입니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
 const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝', suit: '방호복', dome: '보호막', jet: '제트팩', mask: '산소마스크', chute: '낙하산' };
-const ITEM_TIP = { chute: '떨어질 때 저절로 펴집니다', vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다' };
+const ITEM_TIP = { chute: '떨어질 때 저절로 한 번 펴집니다', vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다' };
 const HELMET = new Set(['sign', 'crane', 'rock', 'bolt', 'crush', 'zap', 'meteor', 'blow']);
 const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다', float: '몸이 가벼워집니다' };
 const EV_LEN = { dark: 10, float: 12 };
@@ -2221,7 +2221,7 @@ const CHG = (() => { const g = new THREE.SphereGeometry(CHR, 12, 4, 0, Math.PI *
   for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, q = Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 12) % 2 ? A : B; for (let k = 0; k < 3; k++) q.toArray(c, (i + k) * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.scale(1, 0.72, 1); g.translate(0, CHY, 0); g.computeVertexNormals(); return g; })();
 const CHL = (() => { const v = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; v.push(Math.cos(a) * CHR * 0.99, CHY + 0.16, Math.sin(a) * CHR * 0.99, Math.cos(a) < 0 ? -0.22 : 0.22, 1.42, -0.05); } return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); })();
-function canopy(f, on, dt) { if (!f || !f.canopy) return; f.canK = clamp(f.canK + (on ? dt * 5 : -dt * 6), 0, 1); f.canopy.visible = f.canK > 0; const k = sm(f.canK); f.canopy.scale.set(0.15 + 0.85 * k, 0.6 + 0.4 * k, 0.15 + 0.85 * k); }
+function canopy(f, on, dt) { if (!f || !f.canopy) return; f.canK = clamp(f.canK + (on ? dt * 5 : -dt * 6), 0, 1); f.canopy.visible = f.canK > 0; const k = sm(f.canK); if (f.canUsed && !f.canK) { f.canUsed = false; for (const G of f.gear.chute) G.parent.remove(G); delete f.gear.chute; f.canopy = null; return; } f.canopy.scale.set(0.15 + 0.85 * k, 0.6 + 0.4 * k, 0.15 + 0.85 * k); }
 function gearOn(f, k) {
   if (!f || !GEARS.has(k) || (f.gear && f.gear[k])) return; f.gear = f.gear || {}; const L = f.gear[k] = [];
   const at = pv => { const G = new THREE.Group(); pv.add(G); L.push(G); return G; };
@@ -2239,7 +2239,7 @@ function gearOn(f, k) {
     const H = at(f.head); bx(H, 0x3a4250, 0.2, 0.15, 0.1, 0, 0.08, 0.2, 0, 0, 0, softGeo(0.35)); for (const s of [-1, 1]) bx(H, 0x5fcfb8, 0.1, 0.1, 0.1, s * 0.12, 0.05, 0.22, HP, 0, s * 0.4, cylGeo); bx(H, 0x3a4250, 0.37, 0.04, 0.37, 0, 0.11, 0);
   }
 }
-function clearGear() { for (const f of [me.fig, ...[...others.values()].map(o => o.fig)]) if (f && f.gear) { for (const k in f.gear) for (const G of f.gear[k]) if (G.parent) G.parent.remove(G); f.gear = null; f.canopy = null; } }
+function clearGear() { for (const f of [me.fig, ...[...others.values()].map(o => o.fig)]) if (f && f.gear) { for (const k in f.gear) for (const G of f.gear[k]) if (G.parent) G.parent.remove(G); f.gear = null; f.canopy = null; f.canUsed = false; } }
 // 보호막: 상자를 연 자리에 펼쳐져요. 안에 있으면 누구나 방사선·모래폭풍·운석을 피해요.
 const DOME_R = 3.4, DOME_SEC = 18, DOMED = new Set(['flare', 'storm', 'meteor']);
 const domeLeft = (D, td) => D.t0 + DOME_SEC - td;
@@ -2256,7 +2256,7 @@ function drawDomes(td, t) {
 const crates = [];
 { const wood = new THREE.MeshLambertMaterial({ color: 0xc98f4a, flatShading: true }), band = new THREE.MeshLambertMaterial({ color: 0xffc93c }), silk = new THREE.MeshLambertMaterial({ color: 0xf2f2ea, flatShading: true, side: THREE.DoubleSide });
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 20; i++) {
     const g = new THREE.Group(), box = new THREE.Group(), pack = new THREE.Group(), b = new THREE.Mesh(figGeo, wood); b.castShadow = true; g.add(box, pack); box.add(b); chutePack(pack, 0, 0.1, 0, 1.9);
     const s1 = new THREE.Mesh(figGeo, band); s1.scale.set(1.04, 0.2, 1.04); box.add(s1);
     const s2 = new THREE.Mesh(figGeo, band); s2.scale.set(0.2, 1.04, 1.04); box.add(s2);
@@ -2409,9 +2409,10 @@ function stepMe(dt, td) {
   // 제트팩: 뛰기를 누르고 있으면 연료가 있는 동안 떠올라요. 땅에 서 있으면 다시 차요.
   me.jetOn = false;
   if (me.items.jet) { if ((keys.Space || jumpHold) && me.fuel > 0 && (!me.on || depth > 0.6)) { me.jetOn = true; me.on = false; me.fuel = Math.max(0, me.fuel - dt / 2.4); me.vy = Math.min(5.5, Math.max(me.vy, -4) + 30 * dt); if (Math.random() < 0.6) puff(me.x, me.y + 0.7, me.z, 1, 'ember', 0.6, -3, 0.15, 2); } else if (me.on) me.fuel = Math.min(1, me.fuel + dt / 5); }
-  // 낙하산: 높은 데서 떨어지기 시작하면 저절로 펴지고, 땅에 닿으면 접혀요. 판이 끝날 때까지 몇 번이든 펴져요
+  // 낙하산: 높은 데서 떨어지기 시작하면 저절로 펴지고, 땅이나 물에 닿으면 접히고 없어져요(일회용)
   if (me.items.chute) {
-    if (me.on || depth > 0.3 || me.vy > 1) me.chuteOn = false;
+    if (me.on || depth > 0.3) { if (me.chuteOn) { me.chuteOn = false; me.items.chute = false; me.fig.canUsed = true; drawPerks(); } }
+    else if (me.vy > 1) me.chuteOn = false;
     else if (!me.chuteOn && me.vy < -5 && me.peak - me.y > 1.6 && me.y - g > 1.2) { me.chuteOn = true; burst(0.35, 900, 0.35); }
   } else me.chuteOn = false;
   const flo = evOn('float', td); me.vy -= (mars ? (flo ? 5 : 12) : flo ? 8 : 22) * dt; if (me.chuteOn && me.vy < -3.4) me.vy = Math.min(-3.4, me.vy + 60 * dt); { const y0 = me.y; me.y += me.vy * dt;      // 화성은 중력이 약해 높이, 천천히 떠요
@@ -3372,7 +3373,7 @@ function frame(tms) {
     const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
     o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
-    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); canopy(o.fig, o.a === 14 && o.alive, dt); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
+    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); if (o.a === 14) o.chuted = true; else if (o.chuted && !oAir) { o.chuted = false; if (o.fig.canopy) o.fig.canUsed = true; } canopy(o.fig, o.a === 14 && o.alive, dt); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
   }
   if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: me.chuteOn ? 14 : dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중
   // 판 안의 알림과 먼지
