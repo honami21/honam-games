@@ -2102,7 +2102,7 @@ const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || 
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
-const WHY = { car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' };
+const WHY = { car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', kbody: '거대 괴수', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' };
 
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
@@ -2763,7 +2763,7 @@ const smashPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI
 smashPlane.renderOrder = 3; smashPlane.visible = false; scene.add(smashPlane);
 // 거대 괴수: 도시 바깥에 서서 주먹을 내리쳐요. 팔(kArm)은 어깨에서 주먹까지 늘어나요.
 const kaijuG = new THREE.Group(), kFist = new THREE.Group(), kJaw = new THREE.Group();
-let kArm = null; const KR = 53, KSH = new THREE.Vector3(), KF = new THREE.Vector3(), KI = new THREE.Vector3(), KT = new THREE.Vector3();
+let kArm = null; const KR = 50, KSH = new THREE.Vector3(), KF = new THREE.Vector3(), KI = new THREE.Vector3(), KT = new THREE.Vector3();
 { const skin = new THREE.MeshLambertMaterial({ color: 0x4a3f70, flatShading: true, emissive: 0x191230 }), dark = new THREE.MeshLambertMaterial({ color: 0x322a52, flatShading: true, emissive: 0x100b20 }), belly = new THREE.MeshLambertMaterial({ color: 0x77699c, flatShading: true, emissive: 0x1c1630 });
   const glow = new THREE.MeshBasicMaterial({ color: 0x7ff6ff, fog: false }), eye = new THREE.MeshBasicMaterial({ color: 0xffd23c, fog: false }), tooth = new THREE.MeshBasicMaterial({ color: 0xf2efe2 });
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, par = kaijuG) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); par.add(m); return m; };
@@ -2812,6 +2812,14 @@ function drawKaiju(td, dt, t) {
   kJaw.rotation.x = jaw + (up < 1 ? 0.5 * Math.sin(Math.PI * up) : 0);
   kFist.position.copy(KF); kFist.rotation.y = Math.atan2(-kx, -kz);
   const len = KSH.distanceTo(KF); kArm.position.lerpVectors(KSH, KF, 0.5); kArm.lookAt(KF); kArm.scale.set(3.4, 3.4, len);
+  // 몸(다리·몸통·머리)이나 팔·주먹에 닿으면 바로 탈락
+  if (canHurt()) {
+    const rx = me.x - kx, rz = me.z - kz, fw = -(rx * Math.cos(a) + rz * Math.sin(a)), sd = rx * px + rz * pz, ry = me.y - GROUND - yo, my = me.y + PH / 2;
+    const body = Math.abs(sd) < 6.9 + PR && fw > -7 && fw < 6.6 + PR && ry < 38;
+    const fist = Math.abs(me.x - KF.x) < 3 + PR && Math.abs(me.z - KF.z) < 3 + PR && Math.abs(my - KF.y) < 2.6 + PH / 2;
+    const ax = KF.x - KSH.x, ay = KF.y - KSH.y, az = KF.z - KSH.z, k = clamp(((me.x - KSH.x) * ax + (my - KSH.y) * ay + (me.z - KSH.z) * az) / (len * len + 0.01), 0, 1);
+    if (body || fist || Math.hypot(me.x - KSH.x - ax * k, my - KSH.y - ay * k, me.z - KSH.z - az * k) < 1.7 + PR) hurt(999, 'kbody');
+  }
 }
 function drawCrane(td, t) {
   const C = RD.crane, G = GROUND, cx = MP.CRANE[0], cz = MP.CRANE[1]; craneLoad(RD, td, CL);
@@ -2854,20 +2862,42 @@ const carPool = [], NCAR = 10, NBUS = 3;
   }
 }
 const CAR_COL = [0xd9483a, 0x3f7fd0, 0xe8c23a, 0x5fae6a, 0xc9ced8, 0xe07a2c], BUS_COL = [0x3fa0a8, 0x2f6bd0];
+// 길이 갈라지면: 이미 달리던 차는 갈라진 틈으로 떨어지고, 그 뒤로는 그 길에 차가 오지 않아요
+const CAR_G = 20, FIS_OPEN = 2.5;       // FIS_OPEN: 금이 가고 이만큼 뒤에 차가 빠질 만큼 벌어짐(fisDepth)
+function carFall(c) {
+  c.ft = Infinity; c.fhi = 0;
+  for (const F of RD.fis) {
+    const ex = F.bx - F.ax, ez = F.bz - F.az, L2 = ex * ex + ez * ez, open = F.t0 + FIS_OPEN; let lo = null, hi = 0;
+    for (let q = -48; q <= 48; q += 0.5) { const p = q * c.dir, x = c.ax ? c.c : p, z = c.ax ? p : c.c, k = clamp(((x - F.ax) * ex + (z - F.az) * ez) / L2, 0, 1); if (Math.hypot(x - F.ax - ex * k, z - F.az - ez * k) < F.w * 0.75) { if (lo === null) lo = q; hi = q; } }
+    if (lo === null) continue;
+    if (c.t > F.t0) { c.ft = -1; return; }                                          // 갈라진 뒤에 출발할 차: 오지 않아요
+    const at = Math.max(lo, -62 + (open - c.t) * c.sp); if (at > hi) continue;       // 벌어지기 전에 지나간 차
+    const ft = c.t + (at + 62) / c.sp; if (ft < c.ft) { c.ft = ft; c.fhi = hi; }
+  }
+}
 function drawCars(td) {
   const L = RD.cars || [], play = S.mode === 'play' && S.phase !== 'lobby' && !isEnd();
   let ci = 0, bi = NCAR;
   for (const c of L) {
     if (!play) break;
     const u = td - c.t; if (u < 0) continue;
-    const along = -62 + u * c.sp; if (along > 62 + c.len) continue;
+    if (c.ft === undefined) carFall(c);
+    if (c.ft < 0) continue;
+    const fu = td - c.ft; if (fu > 1.45) continue;                                  // 틈 바닥까지 떨어져 사라짐
+    let along = -62 + (fu > 0 ? c.ft - c.t : u) * c.sp; if (along > 62 + c.len) continue;
+    if (fu > 0) along = Math.min(Math.max(along, c.fhi), along + c.sp * 0.45 * (1 - Math.exp(-2.2 * fu)));
     const pos = c.dir * along, x = c.ax ? c.c : pos, z = c.ax ? pos : c.c;
     if (waterAt(RD, x, z, td) > GROUND + 0.5) continue;            // 물에 잠긴 길에는 차가 못 다녀요
     const P = c.bus ? (bi < NCAR + NBUS ? carPool[bi++] : null) : (ci < NCAR ? carPool[ci++] : null); if (!P) continue;
-    P.g.visible = true; P.g.position.set(x, GROUND, z); P.g.rotation.y = c.ax ? (c.dir > 0 ? 0 : Math.PI) : (c.dir > 0 ? HP : -HP);
+    P.g.visible = true; P.g.position.set(x, GROUND - (fu > 0 ? CAR_G / 2 * fu * fu : 0), z); P.g.rotation.set(fu > 0 ? Math.min(1.25, fu * 1.7) : 0, c.ax ? (c.dir > 0 ? 0 : Math.PI) : (c.dir > 0 ? HP : -HP), fu > 0 ? fu * 0.35 * (c.col % 2 ? 1 : -1) : 0, 'YXZ');
+    if (fu > 0) {
+      const d = Math.hypot(camera.position.x - x, camera.position.z - z);
+      if (!c.fs) { c.fs = true; if (fu < 0.5) blip(520, 180, 0.7, clamp(0.12 - d / 700, 0, 0.12), 'square'); }
+      if (!c.fb && fu > 1.25) { c.fb = true; crash(clamp(0.8 - d / 70, 0.1, 0.8)); puff(x, GROUND - 1, z, LOW ? 5 : 10, 'dust', 3, 7, 0.5, 3); }
+    }
     const col = (c.bus ? BUS_COL : CAR_COL)[c.col % (c.bus ? 2 : 6)]; if (P.col !== col) { P.col = col; P.body.color.setHex(col); }
     // 치이기: 길바닥 높이에서 차와 닿으면 크게 다치고 튕겨 나가요 (재난 중에만)
-    if (S.phase === 'dis' && me.play && me.alive && !me.safe && me.y < GROUND + 1.1) {
+    if (S.phase === 'dis' && !(fu > 0) && me.play && me.alive && !me.safe && me.y < GROUND + 1.1) {
       const a = (c.ax ? me.z : me.x) * c.dir, cr = (c.ax ? me.x : me.z) - c.c, half = (c.bus ? 1.15 : 0.9) + PR;
       if (!c.hit && Math.abs(cr) < half && Math.abs(a - along) < c.len / 2 + PR) {
         c.hit = true; hurt(35, 'car'); thud(0.9, 160); fx.shake = Math.max(fx.shake, 0.9);
@@ -3416,4 +3446,4 @@ function frame(tms) {
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
