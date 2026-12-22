@@ -497,7 +497,7 @@ function makeRound(seed, level, force) {
   {
     const ITEMS = ['vest', 'vest', 'helmet', 'helmet', 'spring', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', 'dud'], n = 5 + (level >= 3 ? 1 : 0);
     // 화성은 상자가 더 많고 화성 장비가 나와요. 방사선·진흙이 오는 판에는 막을 장비가 처음 떨어지는 상자에 꼭 하나씩 있어요.
-    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), n0 = ms ? 4 : 1, N = ms ? n + 5 : n;
+    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), n0 = ms ? 4 : 1, N = ms ? n + 5 : city ? 3 : n;   // 도시는 옥상마다 낙하산이 있어 떨어지는 상자는 3개(서버가 받는 번호가 0~15)
     const pool = ms ? ['jet', 'jet', 'jet', 'mask', 'mask', 'dome', 'dome', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...(rad ? ['suit', 'suit', 'suit', 'suit', 'dome'] : []), ...(wet ? ['vest', 'vest', 'jet'] : [])] : ITEMS;
     const sure = ms ? shuffle([...(rad ? ['suit', 'dome'] : []), ...(wet ? ['jet', 'mask'] : [])], q) : [];
     for (let i = 0; i < N; i++) {
@@ -505,6 +505,8 @@ function makeRound(seed, level, force) {
       for (let k = 0; k < 20; k++) { const a = q() * 6.283, d = Math.sqrt(q()) * 33; x = Math.cos(a) * d; z = Math.sin(a) * d; if (baseH(x, z) > 0.6 && !nearProp(x, z, 0.8) && !(MARS() && Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 2.5)) break; }
       R.crates.push({ i, x, z, t: i < n0 ? -1 : 4 + (R.dur - HELI_SEC - 10) * (i - n0 + q()) / (N - n0), item: sure[i] || pool[Math.floor(q() * pool.length)] });
     }
+    // 도시: 옥상마다 낙하산 하나. 둘러볼 때부터 있어요. 옥상 작은 집(hut)과 헬기 자리가 없는 대각선 쪽에 놓아요
+    if (city) for (const b of R.builds) if (b.floors) { const d = q() < 0.5 ? 0.28 : -0.28; R.crates.push({ i: R.crates.length, x: b.cx + d * (b.x1 - b.x0), z: b.cz + d * (b.z1 - b.z0), t: -99, item: 'chute' }); }
   }
   return R;
 }
@@ -2189,8 +2191,8 @@ function leeOf(x, y, z, dx, dz) {
 //  운에 맡기는 것들: 뽑기 카드, 행운 상자, 먹구름 떠넘기기, 돌발 사건
 // =====================================================================
 const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 20초 버티고 빨리 움직입니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
-const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝', suit: '방호복', dome: '보호막', jet: '제트팩', mask: '산소마스크' };
-const ITEM_TIP = { vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다' };
+const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝', suit: '방호복', dome: '보호막', jet: '제트팩', mask: '산소마스크', chute: '낙하산' };
+const ITEM_TIP = { chute: '떨어질 때 저절로 펴집니다', vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다' };
 const HELMET = new Set(['sign', 'crane', 'rock', 'bolt', 'crush', 'zap', 'meteor', 'blow']);
 const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다', float: '몸이 가벼워집니다' };
 const EV_LEN = { dark: 10, float: 12 };
@@ -2211,7 +2213,15 @@ function giveItem(k) {
   drawPerks();
 }
 // ---- 화성 장비: 입은 모습(모두에게 보임)과 보호막 ----
-const SUITM = new THREE.MeshLambertMaterial({ color: 0xffd02e }), GEARS = new Set(['suit', 'jet', 'mask']);
+const SUITM = new THREE.MeshLambertMaterial({ color: 0xffd02e }), GEARS = new Set(['suit', 'jet', 'mask', 'chute']);
+// 낙하산: 등에 멘 가방(상자 대신 옥상에도 놓임)과, 떨어질 때 펴지는 줄무늬 천
+function chutePack(pv, x, y, z, k) { bx(pv, 0xff8a3d, 0.4 * k, 0.46 * k, 0.2 * k, x, y, z); bx(pv, 0x2b2f3a, 0.42 * k, 0.06 * k, 0.215 * k, x, y + 0.1 * k, z); bx(pv, 0x2b2f3a, 0.42 * k, 0.06 * k, 0.215 * k, x, y - 0.1 * k, z); bx(pv, 0xf2f2ea, 0.12 * k, 0.12 * k, 0.23 * k, x, y, z); }
+const CHM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true }), CHLM = new THREE.LineBasicMaterial({ color: 0xe9e4d4 }), CHR = 1.75, CHY = 3.1;
+const CHG = (() => { const g = new THREE.SphereGeometry(CHR, 12, 4, 0, Math.PI * 2, 0, Math.PI * 0.46).toNonIndexed(), p = g.attributes.position, c = new Float32Array(p.count * 3), A = new THREE.Color(0xff8a3d), B = new THREE.Color(0xf6f1e4);
+  for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, q = Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 12) % 2 ? A : B; for (let k = 0; k < 3; k++) q.toArray(c, (i + k) * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.scale(1, 0.72, 1); g.translate(0, CHY, 0); g.computeVertexNormals(); return g; })();
+const CHL = (() => { const v = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; v.push(Math.cos(a) * CHR * 0.99, CHY + 0.16, Math.sin(a) * CHR * 0.99, Math.cos(a) < 0 ? -0.22 : 0.22, 1.42, -0.05); } return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); })();
+function canopy(f, on, dt) { if (!f || !f.canopy) return; f.canK = clamp(f.canK + (on ? dt * 5 : -dt * 6), 0, 1); f.canopy.visible = f.canK > 0; const k = sm(f.canK); f.canopy.scale.set(0.15 + 0.85 * k, 0.6 + 0.4 * k, 0.15 + 0.85 * k); }
 function gearOn(f, k) {
   if (!f || !GEARS.has(k) || (f.gear && f.gear[k])) return; f.gear = f.gear || {}; const L = f.gear[k] = [];
   const at = pv => { const G = new THREE.Group(); pv.add(G); L.push(G); return G; };
@@ -2222,11 +2232,14 @@ function gearOn(f, k) {
     const H = at(f.head); bx(H, SUITM, 0.42, 0.44, 0.24, 0, 0.19, -0.12, 0, 0, 0, softGeo(0.3)); bx(H, SUITM, 0.42, 0.09, 0.42, 0, 0.39, 0, 0, 0, 0, softGeo(0.4)); bx(H, SUITM, 0.42, 0.07, 0.42, 0, 0.0, 0, 0, 0, 0, softGeo(0.4)); const g = bx(H, HELMG, 0.38, 0.32, 0.02, 0, 0.19, 0.2); g.castShadow = false; g.renderOrder = 3;
   } else if (k === 'jet') {
     const T = at(f.torso); for (const s of [-1, 1]) { bx(T, STEEL, 0.17, 0.46, 0.17, s * 0.12, 0.34, -0.3, 0, 0, 0, cylGeo); bx(T, 0xd9562b, 0.17, 0.14, 0.17, s * 0.12, 0.64, -0.3, 0, 0, 0, coneGeo); bx(T, 0x2b2f3a, 0.13, 0.1, 0.13, s * 0.12, 0.07, -0.3, 0, 0, 0, cylGeo); bx(T, 0x2b2f3a, 0.05, 0.62, 0.02, s * 0.15, 0.32, 0.165); } bx(T, 0x2b2f3a, 0.3, 0.1, 0.1, 0, 0.36, -0.2);
+  } else if (k === 'chute') {
+    chutePack(at(f.torso), 0, 0.34, -0.29, 1); const T = at(f.torso); for (const q of [-1, 1]) bx(T, 0x2b2f3a, 0.06, 0.62, 0.02, q * 0.15, 0.32, 0.165);
+    const C = at(f.g); C.add(new THREE.Mesh(CHG, CHM), new THREE.LineSegments(CHL, CHLM)); C.visible = false; f.canopy = C; f.canK = 0;
   } else {
     const H = at(f.head); bx(H, 0x3a4250, 0.2, 0.15, 0.1, 0, 0.08, 0.2, 0, 0, 0, softGeo(0.35)); for (const s of [-1, 1]) bx(H, 0x5fcfb8, 0.1, 0.1, 0.1, s * 0.12, 0.05, 0.22, HP, 0, s * 0.4, cylGeo); bx(H, 0x3a4250, 0.37, 0.04, 0.37, 0, 0.11, 0);
   }
 }
-function clearGear() { for (const f of [me.fig, ...[...others.values()].map(o => o.fig)]) if (f && f.gear) { for (const k in f.gear) for (const G of f.gear[k]) if (G.parent) G.parent.remove(G); f.gear = null; } }
+function clearGear() { for (const f of [me.fig, ...[...others.values()].map(o => o.fig)]) if (f && f.gear) { for (const k in f.gear) for (const G of f.gear[k]) if (G.parent) G.parent.remove(G); f.gear = null; f.canopy = null; } }
 // 보호막: 상자를 연 자리에 펼쳐져요. 안에 있으면 누구나 방사선·모래폭풍·운석을 피해요.
 const DOME_R = 3.4, DOME_SEC = 18, DOMED = new Set(['flare', 'storm', 'meteor']);
 const domeLeft = (D, td) => D.t0 + DOME_SEC - td;
@@ -2243,13 +2256,13 @@ function drawDomes(td, t) {
 const crates = [];
 { const wood = new THREE.MeshLambertMaterial({ color: 0xc98f4a, flatShading: true }), band = new THREE.MeshLambertMaterial({ color: 0xffc93c }), silk = new THREE.MeshLambertMaterial({ color: 0xf2f2ea, flatShading: true, side: THREE.DoubleSide });
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
-  for (let i = 0; i < 11; i++) {
-    const g = new THREE.Group(), b = new THREE.Mesh(figGeo, wood); b.castShadow = true; g.add(b);
-    const s1 = new THREE.Mesh(figGeo, band); s1.scale.set(1.04, 0.2, 1.04); g.add(s1);
-    const s2 = new THREE.Mesh(figGeo, band); s2.scale.set(0.2, 1.04, 1.04); g.add(s2);
+  for (let i = 0; i < 16; i++) {
+    const g = new THREE.Group(), box = new THREE.Group(), pack = new THREE.Group(), b = new THREE.Mesh(figGeo, wood); b.castShadow = true; g.add(box, pack); box.add(b); chutePack(pack, 0, 0.1, 0, 1.9);
+    const s1 = new THREE.Mesh(figGeo, band); s1.scale.set(1.04, 0.2, 1.04); box.add(s1);
+    const s2 = new THREE.Mesh(figGeo, band); s2.scale.set(0.2, 1.04, 1.04); box.add(s2);
     const ch = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.1, 6, 1, true), silk); ch.position.y = 2.7; g.add(ch);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 26, 8, 1, true), lightMat); beam.position.y = 13; beam.renderOrder = 3; g.add(beam);
-    g.visible = false; scene.add(g); crates.push({ g, ch, beam });
+    g.visible = false; scene.add(g); crates.push({ g, ch, beam, box, pack });
   } }
 const crateY = (c, td) => Math.max(topAt(c.x, c.z, 1), waterAt(RD, c.x, c.z, td) - 0.15) + 0.5;
 function drawCrates(td, t, tms) {
@@ -2260,6 +2273,7 @@ function drawCrates(td, t, tms) {
     const gy = crateY(c, td), u = clamp((td - (c.t - 4)) / 4, 0, 1);
     o.g.position.set(c.x, gy + (1 - u) * 30 + (u >= 1 ? 0.12 * Math.sin(t * 3 + i) : 0), c.z); o.g.rotation.y = u >= 1 ? t * 0.8 + i : i;
     o.ch.visible = u < 1; o.beam.visible = u >= 1;
+    { const pk = c.item === 'chute'; o.box.visible = !pk; o.pack.visible = pk; o.beam.scale.y = pk ? 0.2 : 1; o.beam.position.y = pk ? 2.6 : 13; if (pk) c.landed = true; }
     if (u >= 1 && !c.landed) { c.landed = true; puff(c.x, gy, c.z, 6, 'dust', 3, 2, 0.25, 4); }
     if (u >= 1 && me.play && me.alive && !me.safe && tms - (c.ask || 0) > 800 && Math.hypot(me.x - c.x, me.z - c.z) < 1.5 && Math.abs(me.y - (gy - 0.5)) < 2.2) { c.ask = tms; sendNet({ t: 'crate', i }); }
   }
@@ -2395,12 +2409,17 @@ function stepMe(dt, td) {
   // 제트팩: 뛰기를 누르고 있으면 연료가 있는 동안 떠올라요. 땅에 서 있으면 다시 차요.
   me.jetOn = false;
   if (me.items.jet) { if ((keys.Space || jumpHold) && me.fuel > 0 && (!me.on || depth > 0.6)) { me.jetOn = true; me.on = false; me.fuel = Math.max(0, me.fuel - dt / 2.4); me.vy = Math.min(5.5, Math.max(me.vy, -4) + 30 * dt); if (Math.random() < 0.6) puff(me.x, me.y + 0.7, me.z, 1, 'ember', 0.6, -3, 0.15, 2); } else if (me.on) me.fuel = Math.min(1, me.fuel + dt / 5); }
-  const flo = evOn('float', td); me.vy -= (mars ? (flo ? 5 : 12) : flo ? 8 : 22) * dt; { const y0 = me.y; me.y += me.vy * dt;      // 화성은 중력이 약해 높이, 천천히 떠요
+  // 낙하산: 높은 데서 떨어지기 시작하면 저절로 펴지고, 땅에 닿으면 접혀요. 판이 끝날 때까지 몇 번이든 펴져요
+  if (me.items.chute) {
+    if (me.on || depth > 0.3 || me.vy > 1) me.chuteOn = false;
+    else if (!me.chuteOn && me.vy < -5 && me.peak - me.y > 1.6 && me.y - g > 1.2) { me.chuteOn = true; burst(0.35, 900, 0.35); }
+  } else me.chuteOn = false;
+  const flo = evOn('float', td); me.vy -= (mars ? (flo ? 5 : 12) : flo ? 8 : 22) * dt; if (me.chuteOn && me.vy < -3.4) me.vy = Math.min(-3.4, me.vy + 60 * dt); { const y0 = me.y; me.y += me.vy * dt;      // 화성은 중력이 약해 높이, 천천히 떠요
     if (me.vy > 0) for (const s of solids) if (s.roof && s.y0 > y0 && nx > s.x0 - 0.2 && nx < s.x1 + 0.2 && nz > s.z0 - 0.2 && nz < s.z1 + 0.2 && y0 + PH <= s.y0 + 0.02 && me.y + PH > s.y0) { me.y = s.y0 - PH; me.vy = 0; } }   // 태양판 지붕 밑에서 뛰면 머리가 닿아요
   if (me.y <= g) {
     if (!was || !me.on) {
       // 떨어진 높이에서 산비탈을 따라 내려간 만큼은 빼요. (비탈에서 뛰어도 다치지 않게, 건물·절벽에서 떨어질 때만)
-      let drop = me.items.jet ? 0 : me.peak - g;
+      let drop = me.items.jet || me.items.chute ? 0 : me.peak - g;
       const tg = terr(me.x, me.z);
       if (g - tg < 0.05) { const gx = (terr(me.x + 0.75, me.z) - terr(me.x - 0.75, me.z)) / 1.5, gz = (terr(me.x, me.z + 0.75) - terr(me.x, me.z - 0.75)) / 1.5; drop -= Math.hypot(me.x - me.ax, me.z - me.az) * Math.hypot(gx, gz) * 1.2 + 0.5; }
       if (mars ? drop > 7.5 && wl - g < 1 && !flo : drop > 4.5 && wl - g < 1 && !flo) hurt(mars ? (drop - 7.5) * 6 : (drop - 4.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
@@ -3093,7 +3112,7 @@ function onMsg(m) {
       c.taken = true; puff(c.x, crateY(c, tdNow()), c.z, 10, c.item === 'dud' ? 'spark' : 'dust', 4, 5, 0.3, 6);
       if (c.item === 'dome') RD.domes.push({ x: c.x, z: c.z, y: crateY(c, tdNow()) - 0.5, t0: tdNow() });
       if (m.id === S.you) giveItem(c.item);
-      else { const o = others.get(m.id); if (o) gearOn(o.fig, c.item); if (c.item === 'dud') thud(0.5, 200); const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' · ' + ITEM[c.item], 1800); }
+      else { const o = others.get(m.id); if (o) gearOn(o.fig, c.item); if (c.item === 'dud') thud(0.5, 200); const p = S.room && S.room.players.find(q => q.id === m.id); if (p && c.item !== 'chute') toast(p.name + ' · ' + ITEM[c.item], 1800); }
       break;
     }
     case 'cloud': {
@@ -3124,7 +3143,7 @@ function onRoom(m) {
   const my = m.players.find(p => p.id === S.you); if (!my) return;
   const prevPhase = S.phase;
   if (m.phase === 'lobby') {
-    S.ev = null; S.cloud = null; me.card = ''; me.items = {}; me.crackT = 0; clearGear();
+    S.ev = null; S.cloud = null; me.card = ''; me.items = {}; me.chuteOn = false; me.crackT = 0; clearGear();
     const lm = MAPS[m.map] ? m.map : 'island';          // 대기실 배경: 고른 맵 (섞기는 섬)
     if (S.mode !== 'lobby' || lm !== MAP) { S.phase = 'lobby'; S.round = -1; setMap(lm); buildRound(CALM()); me.play = false; me.alive = true; spawnMe(my.col); setMode('lobby'); }
     syncOthers(m); drawLobby(); return;
@@ -3141,7 +3160,7 @@ function onRoom(m) {
     me.play = my.play; me.alive = my.play && my.alive; if (me.play) spawnMe(my.spawn, kept);
     $('resultModal').classList.add('hidden'); S.told = {};
     if (S.mode !== 'play') setMode('play');
-    me.items = {}; me.crackT = 0; clearGear(); me.card = my.play ? my.card || '' : '';
+    me.items = {}; me.chuteOn = false; me.crackT = 0; clearGear(); me.card = my.play ? my.card || '' : '';
     if (!my.play) toast('다음 판부터 함께합니다', 3000);
     else if (CARD[me.card]) { const c = me.card; setTimeout(() => { if (me.card === c && S.mode === 'play') { toast('이번 판 카드 · ' + CARD[c][0] + ' · ' + CARD[c][2], 4200); blip(CARD[c][1] ? 660 : 330, CARD[c][1] ? 880 : 220, 0.25, 0.08); } }, 700); }
   }
@@ -3347,15 +3366,15 @@ function frame(tms) {
   if (me.fig) {
     const show = S.mode === 'lobby' || (S.mode === 'play' && me.play && !me.safe);
     me.fig.g.visible = show; me.ry = lerp(me.ry, me.y, Math.min(1, dt * 22)); if (Math.abs(me.ry - me.y) > 1.2 || !me.on) me.ry = me.y;
-    me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT, dancing); if (show && (S.mode === 'lobby' || me.alive)) figFx(me.fig, me.x, me.ry, me.z, me.moving, !me.on, dt);
+    me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT, dancing); canopy(me.fig, me.chuteOn && me.alive, dt); if (show && (S.mode === 'lobby' || me.alive)) figFx(me.fig, me.x, me.ry, me.z, me.moving, !me.on, dt);
   }
   for (const o of others.values()) {
-    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a < 4 && !!(o.a & 2), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
+    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
     o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
-    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
+    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); canopy(o.fig, o.a === 14 && o.alive, dt); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
   }
-  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호
+  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: me.chuteOn ? 14 : dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중
   // 판 안의 알림과 먼지
   if (S.mode === 'play' && S.phase === 'dis') {
     if (RD.fake && td >= 0.3 && !S.told.fake) { S.told.fake = true; toast('예보가 빗나갔습니다' + (RD.level < 2 ? ' · ' + NAME[RD.dis[0].k] : ''), 3200); blip(330, 220, 0.3, 0.09, 'square'); }
