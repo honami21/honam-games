@@ -112,7 +112,7 @@ export class DisasterRoom {
       }
       case 'crate': {                              // 행운 상자: 먼저 닿은 사람이 가짐
         const i = m.i | 0;
-        if (!this.playing() || !me.play || !me.alive || me.safe || i < 0 || i > 15 || this.taken[i]) return;
+        if (!this.playing() || !me.play || !me.alive || me.safe || i < 0 || i > 31 || this.taken[i]) return;
         this.taken[i] = me.id;
         this.all({ t: 'crate', i, id: me.id });
         break;
