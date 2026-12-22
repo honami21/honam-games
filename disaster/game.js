@@ -2147,7 +2147,7 @@ function leeOf(x, y, z, dx, dz) {
 // =====================================================================
 //  운에 맡기는 것들: 뽑기 카드, 행운 상자, 먹구름 떠넘기기, 돌발 사건
 // =====================================================================
-const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 오래 버팁니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
+const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 20초 버티고 빨리 움직입니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
 const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝', suit: '방호복', dome: '보호막', jet: '제트팩', mask: '산소마스크' };
 const ITEM_TIP = { vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다' };
 const HELMET = new Set(['sign', 'crane', 'rock', 'bolt', 'crush', 'zap', 'meteor', 'blow']);
@@ -2287,7 +2287,7 @@ function stepMe(dt, td) {
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   const wl = waterAt(RD, me.x, me.z, td), depth = wl - me.y, mars = MARS();
   let sp = 6.5 * (me.card === 'fast' ? 1.22 : me.card === 'slow' ? 0.82 : 1); if (S.cloud && S.cloud.id === S.you && S.phase === 'dis') sp *= 1.25;      // 먹구름을 든 동안은 더 빨리 달려요
-  if (me.items.vest && depth > 0.45) sp *= 0.7; else if (depth > 1) sp *= mars ? 0.32 : 0.4; else if (depth > 0.45) sp *= mars ? 0.5 : 0.6;
+  if (me.items.vest && depth > 0.45) sp *= 0.7; else if (depth > 0.45 && me.card === 'lungs') sp *= 0.72; else if (depth > 1) sp *= mars ? 0.32 : 0.4; else if (depth > 0.45) sp *= mars ? 0.5 : 0.6;
   const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
   let mx = (cy * ix + sy * iz) * sp, mz = (-sy * ix + cy * iz) * sp;
   me.moving = il > 0.1;
@@ -2359,7 +2359,8 @@ function stepMe(dt, td) {
   if (me.on) { me.peak = me.y; me.ax = me.x; me.az = me.z; } else if (me.y > me.peak) me.peak = me.y;
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
-  if (wl2 > me.y + 1.45) { me.air -= dt / 3.5 * (me.items.vest ? 0 : me.items.mask ? 0.3 : me.card === 'lungs' ? 0.5 : me.card === 'short' ? 1.6 : 1); if (me.air <= 0) { me.air = 0; hurt(28 * dt, mars ? 'mud' : 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
+  if (wl2 > me.y + 1.45) { me.air -= dt / 3.5 * (me.items.vest ? 0 : (me.items.mask ? 0.3 : 1) * (me.card === 'lungs' ? 0.175 : me.card === 'short' ? 1.6 : 1));      // 큰 숨: 20초. 물속에서 건물을 찾아 옥상까지 오를 만큼(가까운 건물까지 + 계단 = 대부분 40m 안)
+  if (me.air <= 0) { me.air = 0; hurt(28 * dt, mars ? 'mud' : 'water'); } } else me.air = Math.min(1, me.air + dt / 2.5);
   if (RD.lava && me.y - terr(me.x, me.z) < 0.35 && gridAt(baseG, me.x, me.z) > 0.6 && lavaCov(RD, me.x, me.z, lavaR(RD, td))) hurt(75 * dt, 'lava');
   if (MAP !== 'island') { if (!(me.crackT > 0) && gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2) { me.crackT = 0.001; me.on = false; me.vy = Math.min(me.vy, -3); blip(420, 90, 0.9, 0.09); } }
   else if (gridAt(fisG, me.x, me.z) > 3.2 && me.y < gridAt(baseG, me.x, me.z) - 2.8) hurt(999, RD.holes.some(H => Math.hypot(me.x - H.x, me.z - H.z) < H.rad + 1) ? 'hole' : 'crack');
