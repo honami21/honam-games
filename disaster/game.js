@@ -1345,7 +1345,7 @@ function poseFigure(f, moving, air, dead, dt, push, dance) {
   const lk = f.legK || 1; f.lL.rotation.x = (s - a * 0.5) * lk; f.lR.rotation.x = (-s + a * 0.3) * lk; f.aL.rotation.x = -s * 0.8 - a * 2.4; f.aR.rotation.x = s * 0.8 - a * 2.4;
   if (push > 0) { f.aL.rotation.x = f.aR.rotation.x = -1.6; }
   f.g.rotation.x = -f.fall * 1.45; if (f.label) f.label.visible = !dead; if (f.pet) f.pet.g.visible = !dead; if (f.aura) f.aura.visible = !dead;
-  if (dance && f.dance && !dead && !moving && !air) { f.danced = true; f.danceT = (f.danceT || 0) + dt; poseDance(f, f.dance, f.danceT); } else f.danceT = 0;
+  if (dance && !dead && !moving && !air) { if (f.dance !== dance) { f.dance = dance; f.danceT = 0; } f.danced = true; f.danceT = (f.danceT || 0) + dt; poseDance(f, dance, f.danceT); } else f.danceT = 0;   // dance: 춤 id
 }
 function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { f.label.material.map.dispose(); f.label.material.dispose(); } }
 
@@ -1379,18 +1379,21 @@ const SHOP = {
     rainb: ['무지개 머리', 4000], flame: ['불꽃 머리', 6000], galaxy: ['은하수 머리', 8000] },
   pet: { chick: ['병아리', 2000], dog: ['강아지', 3000], cat: ['고양이', 3000], pengu: ['펭귄', 4000], sheep: ['구름 양', 5000], robo: ['꼬마 로봇', 7000], uni: ['아기 유니콘', 10000], dragon: ['아기 용', 15000] },
   aura: { ring: ['빛 고리', 3000], petal: ['벚꽃 바람', 4000], snow: ['눈꽃 바람', 4000], bolt: ['번개 오라', 6000], fire: ['불꽃 오라', 8000], rainb: ['무지개 고리', 10000], galaxy: ['은하 오라', 15000] },
-  dance: { yay: ['만세 춤', 2000], duck: ['오리 춤', 3000], robot: ['로봇 춤', 4500], spin: ['발레 회전', 6000], disco: ['디스코', 8000], ldance: ['L 춤', 9000], flip: ['공중제비', 12000] }
+  dance: { yay: ['만세 춤', 2000], duck: ['오리 춤', 3000], robot: ['로봇 춤', 4500], horse: ['말춤', 5000], spin: ['발레 회전', 6000], floss: ['플로스 춤', 7000], disco: ['디스코', 8000], ldance: ['L 춤', 9000], flip: ['공중제비', 12000], headspin: ['헤드스핀', 15000] }
 };
 const HAIRFIX = ['rainb', 'flame', 'galaxy'];   // 색이 정해진 머리(머리 색을 못 바꿔요)
 // 머리 색(무료): 7번째 칸에 글자 하나(a~m). 비우면 머리 모양마다 정한 기본 색
 const HCOLS = [0x1f2229, 0x3b2a20, 0x6b4226, 0x9a6a3a, 0xe9c46a, 0xf3e6c0, 0xc0392b, 0xe8833a, 0xff8fc0, 0x9b6bd6, 0x4a7bd0, 0x5fcfb8, 0xc9ced8], HKEYS = 'abcdefghijklm';
 const HAIRD = { short: 0x3b2a20, spiky: 0x23262e, bob: 0x23262e, long: 0x6b4226, pink: 0xff8fc0, curl: 0x8a5a2b, pony: 0x6b4226, twin: 0x23262e, bun: 0x3b2a20, braid: 0xe9c46a, part: 0x3b2a20, shaggy: 0x6b4226, pixie: 0x8a5a2b, hime: 0x1f2229, side: 0x3b2a20, topbun: 0x23262e, wave: 0x9a6a3a, half: 0x6b4226, twinb: 0xe9c46a, mohawk: 0x23262e };
 const hairColor = (hair, k) => k && k.length === 1 && HKEYS.includes(k) ? HCOLS[HKEYS.indexOf(k)] : (HAIRD[hair] || 0x3b2a20);
-const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair'], CATS2 = ['pet', 'aura', 'dance'];   // 꾸미기 문자열의 칸 순서: CATS, 머리 색, CATS2 (새 카테고리는 CATS2 뒤에만 덧붙일 것)
+const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair'], CATS2 = ['pet', 'aura'];   // 꾸미기 문자열의 칸 순서: CATS, 머리 색, CATS2 (새 카테고리는 CATS2 뒤에만 덧붙일 것)
+// 춤은 입지 않고, 산 것을 1~0 키로 바로 춰요. 이 순서가 곧 키 번호이고 서로에게 보내는 번호예요(최대 10가지)
+const DANCES = Object.keys(SHOP.dance), danceKey = id => (DANCES.indexOf(id) + 1) % 10, ownDance = id => SAVE.own.includes('dance:' + id);
 const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: '', pet: '', aura: '', dance: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '', hc: typeof s.hc === 'string' && s.hc.length === 1 && HKEYS.includes(s.hc) ? s.hc : '' }; })();
 // 미리보기 주소에서는 새 꾸미기를 바로 입어 볼 수 있게 코인을 넉넉히 줘요(정식 사이트는 그대로)
 if (/\.honam-games\.pages\.dev$/.test(location.hostname)) SAVE.coins = Math.max(SAVE.coins, 500000);
 for (const c of [...CATS, ...CATS2]) if (SAVE.on[c] && !(SHOP[c][SAVE.on[c]] && SAVE.own.includes(c + ':' + SAVE.on[c]))) SAVE.on[c] = '';
+if (!ownDance(SAVE.on.dance)) SAVE.on.dance = DANCES.find(ownDance) || '';   // 마지막에 춘 춤: 살아남으면 저절로 춰요
 const saveNow = () => { try { localStorage.setItem('disaster-save', JSON.stringify(SAVE)); } catch (e) {} };
 const skinStr = (on, hc) => CATS.map(c => (on || SAVE.on)[c] || '').join(',') + ',' + (hc == null ? SAVE.hc : hc) + ',' + CATS2.map(c => (on || SAVE.on)[c] || '').join(',');
 const coinTxt = n => n.toLocaleString('ko-KR');
@@ -1593,9 +1596,9 @@ function faceMat(id) {
   m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(id, m); return m;
 }
 function dressFigure(f, skin) {
-  const [hat, body, back, fx, face, hair, hcl, pet, aura, dance] = String(skin || '').split(','), H = f.head, T = f.torso;
+  const [hat, body, back, fx, face, hair, hcl, pet, aura] = String(skin || '').split(','), H = f.head, T = f.torso;
   { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
-  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet' || back === 'rocket'; f.props = null; f.fxT = 0; f.spin = null; f.twk = null; f.anim = null; f.emb = back === 'phx'; f.pet = SHOP.pet[pet] ? makePet(f, pet) : null; f.dance = SHOP.dance[dance] ? dance : ''; f.aura = null; if (SHOP.aura[aura]) makeAura(f, aura); f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
+  f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet' || back === 'rocket'; f.props = null; f.fxT = 0; f.spin = null; f.twk = null; f.anim = null; f.emb = back === 'phx'; f.pet = SHOP.pet[pet] ? makePet(f, pet) : null; f.aura = null; if (SHOP.aura[aura]) makeAura(f, aura); f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
   // 머리 모양: 둥근 덩어리로 윗머리(정수리)·앞머리·옆머리·뒷머리를 만들어요. 색은 7번째 칸(무료)
   const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino', 'icec', 'flamec'].includes(hat);
   const hasHair = !!SHOP.hair[hair], sg = softGeo; let c = hair === 'rainb' ? 0xff5f8f : hair === 'flame' ? 0xe8421a : hair === 'galaxy' ? GALM : hairColor(hair, hcl);
@@ -1886,7 +1889,7 @@ function makeAura(f, k) {
   }
 }
 
-// ---- 춤: 살아남으면 저절로, 대기실·판 중에는 G 키나 춤 단추로 (움직이면 멈춰요) ----
+// ---- 춤: 살아남으면 저절로, 대기실·판 중에는 1~0 키나 춤 단추로 (움직이면 멈춰요) ----
 function poseDance(f, id, t) {
   const b = f.b, { aL, aR, lL, lR, head: H, torso: T } = f, S1 = Math.sin, arms = (l, r) => { aL.rotation.z = -l; aR.rotation.z = r; };
   aL.rotation.x = aR.rotation.x = lL.rotation.x = lR.rotation.x = 0;
@@ -1904,6 +1907,22 @@ function poseDance(f, id, t) {
     b.position.set(-k * 0.07, Math.abs(s) * 0.13, 0); b.rotation.z = k * 0.13; b.rotation.y = -k * 0.12;
     lL.rotation.set(-0.45 * l, 0, -0.85 * l); lR.rotation.set(-0.45 * r, 0, 0.85 * r);
     aR.rotation.set(-2.19, 0, -0.456); aL.rotation.set(0.25 * k, 0, -0.55 - 0.35 * r); H.rotation.z = -k * 0.1; }
+  else if (id === 'horse') {
+    // 두 손을 모아 고삐를 잡고 다리를 번갈아 들며 뛰어요. 네 박자마다 오른팔을 머리 위로 돌려요
+    const w = t * 7, s = S1(w), l = Math.max(0, s), q = Math.max(0, -s), up = Math.floor(w / 6.283 / 2) % 2, h = Math.abs(S1(w));
+    b.position.y = h * 0.12; b.rotation.y = s * 0.12; b.rotation.z = s * 0.06; H.rotation.x = 0.1 * S1(w * 2);
+    lL.rotation.set(-0.95 * l, 0, -0.16); lR.rotation.set(-0.95 * q, 0, 0.16);
+    const y = -1.2 + 0.18 * S1(w * 2); aL.rotation.set(y, 0, 0.32); if (up) aR.rotation.set(-2.85 + 0.35 * Math.cos(w * 2), 0, 0.35 * S1(w * 2)); else aR.rotation.set(y, 0, -0.32); }
+  else if (id === 'floss') {
+    // 곧게 편 두 팔을 같은 쪽으로 흔들고 엉덩이는 반대로 가요. 팔은 몸 앞과 뒤를 번갈아 지나요
+    const w = t * 8, c = S1(w), k = Math.sign(c) * Math.pow(Math.abs(c), 0.6), side = v => { const u = v / 6.283, n = Math.floor(u), p = u - n, d = n % 2 ? 0.6 : -0.6; return p < 0.5 ? d : lerp(d, -d, sm((p - 0.5) * 2)); };   // 팔이 몸 바깥에 있을 때만 앞뒤를 바꿔서 몸을 뚫지 않아요
+    aL.rotation.set(side(w), 0, k * 0.95); aR.rotation.set(side(w + 3.1416), 0, k * 0.95);
+    b.position.x = -k * 0.09; b.rotation.z = k * 0.09; T.rotation.z = -k * 0.05; H.rotation.z = -k * 0.09; lL.rotation.z = lR.rotation.z = -k * 0.13; }
+  else if (id === 'headspin') {
+    // 몸을 뒤집어 머리로 서서 팽이처럼 돌아요
+    const k = sm(Math.min(1, t / 0.5)), r = k * Math.PI, v = Math.max(0, t - 0.4);
+    b.rotation.set(r, v * 9, 0); b.position.set(0, 0.95 * (1 - Math.cos(r)), -0.95 * S1(r));
+    const o = 0.55 + 0.3 * S1(t * 3); lL.rotation.set(-0.35 * k, 0, -o * k); lR.rotation.set(0.35 * k, 0, o * k); arms(1.15 * k, 1.15 * k); }
   else if (id === 'flip') {
     const u = (t % 1.9) / 1.9; let y = 0, r = 0, a = 0.3;
     if (u < 0.18) { const k = S1(u / 0.18 * Math.PI); y = 0; lL.rotation.x = lR.rotation.x = 0; a = 0.3 + k * 0.3; aL.rotation.x = aR.rotation.x = k * 0.9; b.rotation.x = 0; }
@@ -1940,7 +1959,7 @@ function payCoins(m, heliWin) {
 // ---- 상점 창 ----
 const shop = { open: false, cat: 'hair', sel: '', r: null, scene: null, cam: null, fig: null, look: '' };
 function shopFigure() {
-  const on = Object.assign({}, SAVE.on); if (shop.sel) on[shop.cat] = shop.sel;
+  const on = Object.assign({}, SAVE.on); if (shop.sel && shop.cat !== 'dance') on[shop.cat] = shop.sel;
   const look = skinStr(on); if (look === shop.look && shop.fig) return; shop.look = look;
   if (shop.fig) shop.scene.remove(shop.fig.g);
   shop.fig = makeFigure(me.col || 0, '', look, shop.scene); shop.fig.g.position.y = -0.95;
@@ -1949,14 +1968,14 @@ function drawShop() {
   $('shopCoins').innerHTML = '코인<b>' + coinTxt(SAVE.coins) + '</b>';
   document.querySelectorAll('#shopTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === shop.cat));
   const L = SHOP[shop.cat];
-  $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
+  $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = SAVE.own.includes(shop.cat + ':' + k), dn = shop.cat === 'dance', on = !dn && SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + (dn && !TOUCH ? '<b>' + danceKey(k) + '</b>' : '') + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
   // 머리 색 고르기(무료): 머리 탭에서만 보여요
   const hk0 = shop.cat === 'hair' ? (shop.sel || SAVE.on.hair) : '', hk = HAIRFIX.includes(hk0) ? '' : hk0;
   $('shopModal').classList.toggle('hairTab', shop.cat === 'hair');
   $('hairCols').innerHTML = ['', ...HKEYS].map(k => '<button data-h="' + k + '" class="' + (SAVE.hc === k ? 'on' : '') + (k ? '' : ' auto') + '" style="background:#' + hairColor(hk || 'short', k).toString(16).padStart(6, '0') + '"' + (hk ? '' : ' disabled') + '></button>').join('');
   const a = $('shopAct'), k = shop.sel;
   if (!k) { a.textContent = '아이템을 고르세요'; a.disabled = true; }
-  else { const own = SAVE.own.includes(shop.cat + ':' + k), on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = !own && SAVE.coins < price; a.textContent = on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
+  else { const own = SAVE.own.includes(shop.cat + ':' + k), dn = shop.cat === 'dance', on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = own ? dn : SAVE.coins < price; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : danceKey(k) + ' 키로 추기') : on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
   shopFigure();
 }
 function openShop(on) {
@@ -1972,6 +1991,7 @@ function openShop(on) {
 function shopAct() {
   const c = shop.cat, k = shop.sel; if (!k) return; const id = c + ':' + k, price = SHOP[c][k][1];
   if (!SAVE.own.includes(id)) { if (SAVE.coins < price) return; SAVE.coins -= price; SAVE.own.push(id); SAVE.on[c] = k; blip(523, 784, 0.25, 0.08); }
+  else if (c === 'dance') return;
   else SAVE.on[c] = SAVE.on[c] === k ? '' : k;
   saveNow(); sendNet({ t: 'skin', skin: skinStr() }); drawShop(); if (S.mode !== 'menu') showControls();
 }
@@ -1983,7 +2003,7 @@ function tickShop(dt) {
   else if (shop.cat === 'pet') { shop.fig.g.rotation.y = 0.15 + Math.sin(performance.now() / 1400) * 0.7; shop.cam.position.set(0.42, 0.05, 4.1); shop.cam.lookAt(0.42, -0.08, 0); }
   else if (shop.cat === 'dance' || shop.cat === 'aura') { shop.fig.g.rotation.y = Math.sin(performance.now() / 1600) * 0.5; shop.cam.position.set(0, 0.6, 5.4); shop.cam.lookAt(0, 0.25, 0); }
   else { shop.fig.g.rotation.y += dt * 0.9; shop.cam.position.set(0, 0.4, 4.4); shop.cam.lookAt(0, 0.2, 0); }
-  poseFigure(shop.fig, !!fxk && shop.cat !== 'dance', false, false, dt, 0, shop.cat === 'dance'); figAnim(shop.fig, false, false, dt, true);
+  poseFigure(shop.fig, !!fxk && shop.cat !== 'dance', false, false, dt, 0, shop.cat === 'dance' ? shop.sel || SAVE.on.dance : ''); figAnim(shop.fig, false, false, dt, true);
   // 걸음 효과 미리 보기: 발밑에서 조각이 피어올라요
   if (!shop.parts) { shop.parts = []; for (let i = 0; i < 36; i++) { const m = new THREE.Mesh(FXG.leaf, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.visible = false; shop.scene.add(m); shop.parts.push({ m, life: 0, vx: 0, vy: 0, vz: 0, rot: 0 }); } shop.pT = 0; shop.pI = 0; }
   shop.pT -= dt;
@@ -2272,8 +2292,18 @@ function blockedByTerrain(nx, nz) {
   const dist = Math.hypot(nx - me.x, nz - me.z); if (dist < 1e-6) return false;
   return terr(nx, nz) - me.y > dist * 1.45 + 0.04;
 }
-let dancing = false, danceCam = 0;
-function doDance() { if (SAVE.on.dance && !shop.open && me.on && (S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe))) dancing = !dancing; }
+let dancing = '', danceCam = 0, endOff = false;   // dancing: 지금 추는 춤 id, endOff: 살아남은 뒤 저절로 추는 춤을 멈췄는지
+function doDance(id) {
+  if (!id || !ownDance(id) || shop.open || !me.on || !(S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe))) return;
+  if (dancing === id) { dancing = ''; endOff = true; return; }
+  dancing = id; if (SAVE.on.dance !== id) { SAVE.on.dance = id; saveNow(); }
+}
+// 휴대폰: "춤" 단추를 누르면 산 춤 이름이 떠요(하나뿐이면 바로 춰요)
+function danceMenu(on) {
+  const L = DANCES.filter(ownDance), box = $('danceMenu'); if (on && L.length === 1) { doDance(L[0]); on = false; }
+  box.classList.toggle('hidden', !on); $('danceBtn').classList.toggle('on', on);
+  if (on) box.innerHTML = L.map(k => '<button type="button" data-k="' + k + '" class="' + (dancing === k ? 'on' : '') + '">' + SHOP.dance[k][0] + '</button>').join('');
+}
 // 갈라진 땅에 빠지면 조작이 안 되고, 가장 깊은 쪽으로 빨려 들며 캄캄한 바닥까지 떨어져요
 function stepCrack(dt) {
   me.crackT += dt; me.moving = false; me.on = false; jumpQ = false; me.vy = Math.max(-24, me.vy - 22 * dt); me.y += me.vy * dt;
@@ -3138,7 +3168,7 @@ function setMode(m) {
 function showControls() {
   const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe);
   $('keys').classList.toggle('hidden', !act || TOUCH || S.mode === 'play');
-  $('joy').classList.toggle('hidden', !act || !TOUCH); $('jumpBtn').classList.toggle('hidden', !act || !TOUCH); $('pushBtn').classList.toggle('hidden', !act || !TOUCH); $('danceBtn').classList.toggle('hidden', !act || !TOUCH || !SAVE.on.dance);
+  $('joy').classList.toggle('hidden', !act || !TOUCH); $('jumpBtn').classList.toggle('hidden', !act || !TOUCH); $('pushBtn').classList.toggle('hidden', !act || !TOUCH); $('danceBtn').classList.toggle('hidden', !act || !TOUCH || !SAVE.on.dance); if (!act) danceMenu(false);
   $('bars').classList.toggle('hidden', !(S.mode === 'play' && me.play && me.alive && !me.safe));
   const w = S.mode === 'play' && (!me.alive || me.safe) && !isEnd();
   $('watch').classList.toggle('hidden', !w); if (w) $('watch').textContent = me.safe ? (MAP === 'mars' ? '구조됨 · 우주선에서 지켜보는 중' : '구조됨 · 헬기에서 지켜보는 중') : others.size ? (TOUCH ? '관전 중 · 화면을 누르면 다른 사람' : '관전 중 · Space 로 다른 사람') : '관전 중';
@@ -3149,6 +3179,7 @@ function drawHud() {
   const m = S.room; if (!m || S.mode !== 'play') return;
   const left = Math.max(0, Math.ceil((m.endsAt - now()) / 1000)), t = $('phaseTag');
   t.className = 'pill ' + m.phase; t.innerHTML = m.phase === 'end' || m.phase === 'final' ? '끝' : (m.mr ? m.mr + '/' + m.mrN + ' · ' : '') + PH_NAME[m.phase] + '<b>' + left + '</b>';
+  $('roomTag').classList.toggle('hidden', solo); $('roomTag').innerHTML = '방<i> 코드</i><b>' + S.code + '</b>';
   const play = m.players.filter(p => p.play), my = m.players.find(p => p.id === S.you);
   $('aliveTag').innerHTML = '남은 사람<b>' + play.filter(p => p.alive && !p.away).length + '</b>';
   $('winTag').innerHTML = m.mr ? '점수<b>' + (my && my.pts || 0) + '</b>' : '생존<b>' + (my ? my.wins : 0) + '</b>' + (my && my.streak > 1 ? ' 연속<b>' + my.streak + '</b>' : '');
@@ -3177,7 +3208,7 @@ function showResult(m, my) {
   const got = ok && my.play ? payCoins(m, me.safe || !!my.safe) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? (MAP === 'mars' ? '우주선 생존' : '헬기 생존') : '생존') + ' · 코인<b>+' + got + '</b>';
   // 춤이 있으면 결과 창보다 먼저 2.6초 동안 내 춤을 가까이에서 보여 줘요
   const open = () => { if (S.phase === 'end' && S.mode === 'play') $('resultModal').classList.remove('hidden'); };
-  if (ok && SAVE.on.dance && me.alive && !me.safe && !my.safe) { danceCam = performance.now() + 2600; me.yaw = camYaw; setTimeout(open, 2600); } else open();
+  endOff = false; if (ok && SAVE.on.dance && me.alive && !me.safe && !my.safe) { danceCam = performance.now() + 2600; me.yaw = camYaw; setTimeout(open, 2600); } else open();
   $('fore').classList.remove('on');
   if (ok) { blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); }
 }
@@ -3233,7 +3264,7 @@ addEventListener('keydown', e => {
   if (typing() || S.mode === 'menu') return;
   keys[e.code] = true;
   if (e.code === 'KeyF' && !e.repeat) doPush();
-  if (e.code === 'KeyG' && !e.repeat) doDance();
+  const dk = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (dk && !e.repeat) doDance(DANCES[(+dk[1] + 9) % 10]);
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (S.mode === 'play' && !me.alive) nextWatch(); else jumpQ = true; } }
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -3267,7 +3298,9 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jumpQ = true; jumpHold = true; });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('jumpBtn').addEventListener(n, () => { jumpHold = false; });
   $('pushBtn').addEventListener('pointerdown', e => { e.preventDefault(); doPush(); });
-  $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); doDance(); });
+  $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); danceMenu($('danceMenu').classList.contains('hidden')); });
+  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { doDance(k.dataset.k); danceMenu(false); } });
+  canvas.addEventListener('pointerdown', () => danceMenu(false));
 }
 
 // =====================================================================
@@ -3285,20 +3318,21 @@ function frame(tms) {
   pushCd = Math.max(0, pushCd - dt); me.pushT = Math.max(0, me.pushT - dt);
   if (act && $('setModal').classList.contains('hidden') && $('helpModal').classList.contains('hidden') && !shop.open) stepMe(dt, td); else if (act) { jumpQ = false; }
   if (S.mode === 'play' && !me.alive) { const o = others.get(watchId); if (!o || !o.alive || o.safe) nextWatch(); }
-  const endDance = S.mode === 'play' && isEnd(); if (dancing && (me.moving || !me.on || !act)) dancing = false;
+  const endDance = S.mode === 'play' && isEnd(); if (dancing && (me.moving || !me.on || !act)) dancing = '';
+  if (endDance && !dancing && !endOff && act && !me.moving && me.on) dancing = SAVE.on.dance;   // 살아남으면 마지막에 춘 춤을 저절로
   // 내 모형
   if (me.fig) {
     const show = S.mode === 'lobby' || (S.mode === 'play' && me.play && !me.safe);
     me.fig.g.visible = show; me.ry = lerp(me.ry, me.y, Math.min(1, dt * 22)); if (Math.abs(me.ry - me.y) > 1.2 || !me.on) me.ry = me.y;
-    me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT, dancing || endDance); if (show && (S.mode === 'lobby' || me.alive)) figFx(me.fig, me.x, me.ry, me.z, me.moving, !me.on, dt);
+    me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT, dancing); if (show && (S.mode === 'lobby' || me.alive)) figFx(me.fig, me.x, me.ry, me.z, me.moving, !me.on, dt);
   }
   for (const o of others.values()) {
-    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04;
+    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a < 4 && !!(o.a & 2), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
     o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
-    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, !!(o.a & 2), !o.alive, dt, o.pushT, endDance || !!(o.a & 4)); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, !!(o.a & 2), dt);
+    o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
   }
-  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: (me.moving ? 1 : 0) | (me.on ? 0 : 2) | (dancing ? 4 : 0) }); }
+  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호
   // 판 안의 알림과 먼지
   if (S.mode === 'play' && S.phase === 'dis') {
     if (RD.fake && td >= 0.3 && !S.told.fake) { S.told.fake = true; toast('예보가 빗나갔습니다' + (RD.level < 2 ? ' · ' + NAME[RD.dis[0].k] : ''), 3200); blip(330, 220, 0.3, 0.09, 'square'); }
