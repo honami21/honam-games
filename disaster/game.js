@@ -1319,7 +1319,7 @@ function makeFigure(col, name, skin, parent) {
   (parent || scene).add(g); return f;
 }
 function poseFigure(f, moving, air, dead, dt, push, dance) {
-  if (f.danced) { f.danced = false; f.b.position.set(0, 0, 0); f.b.rotation.set(0, 0, 0); for (const p of [f.head, f.torso, f.aL, f.aR, f.lL, f.lR]) p.rotation.set(0, 0, 0); }
+  if (f.danced) { f.danced = false; if (f.lSign) f.lSign.visible = false; f.b.position.set(0, 0, 0); f.b.rotation.set(0, 0, 0); for (const p of [f.head, f.torso, f.aL, f.aR, f.lL, f.lR]) p.rotation.set(0, 0, 0); }
   f.fall = clamp(f.fall + (dead ? dt * 3 : -dt * 6), 0, 1);
   if (moving && !air) f.ph += dt * 11;
   const s = moving && !air ? Math.sin(f.ph) * 0.8 : 0, a = air ? 1 : 0;
@@ -1360,7 +1360,7 @@ const SHOP = {
     rainb: ['무지개 머리', 4000], flame: ['불꽃 머리', 6000], galaxy: ['은하수 머리', 8000] },
   pet: { chick: ['병아리', 2000], dog: ['강아지', 3000], cat: ['고양이', 3000], pengu: ['펭귄', 4000], sheep: ['구름 양', 5000], robo: ['꼬마 로봇', 7000], uni: ['아기 유니콘', 10000], dragon: ['아기 용', 15000] },
   aura: { ring: ['빛 고리', 3000], petal: ['벚꽃 바람', 4000], snow: ['눈꽃 바람', 4000], bolt: ['번개 오라', 6000], fire: ['불꽃 오라', 8000], rainb: ['무지개 고리', 10000], galaxy: ['은하 오라', 15000] },
-  dance: { yay: ['만세 춤', 2000], duck: ['오리 춤', 3000], robot: ['로봇 춤', 4500], spin: ['발레 회전', 6000], disco: ['디스코', 8000], flip: ['공중제비', 12000] }
+  dance: { yay: ['만세 춤', 2000], duck: ['오리 춤', 3000], robot: ['로봇 춤', 4500], spin: ['발레 회전', 6000], disco: ['디스코', 8000], ldance: ['L 춤', 9000], flip: ['공중제비', 12000] }
 };
 const HAIRFIX = ['rainb', 'flame', 'galaxy'];   // 색이 정해진 머리(머리 색을 못 바꿔요)
 // 머리 색(무료): 7번째 칸에 글자 하나(a~m). 비우면 머리 모양마다 정한 기본 색
@@ -1879,6 +1879,14 @@ function poseDance(f, id, t) {
     const u = t * 2.3, i = Math.floor(u), k = sm((u - i) * 4), q = P[i % 7], o = P[(i + 6) % 7], v = q.map((c, j) => lerp(o[j], c, k)); b.rotation.y = v[0]; aL.rotation.x = v[1]; aR.rotation.x = v[3]; arms(v[2], v[4]); H.rotation.y = v[5]; b.position.y = -0.0 + 0.03 * S1(Math.min(1, (u - i) * 4) * Math.PI); }
   else if (id === 'spin') { b.rotation.y = t * 7; b.position.y = 0.05 + 0.05 * S1(t * 3); const a = 2.75 + 0.15 * S1(t * 3); arms(a, a); lR.rotation.x = 0.75 + 0.15 * S1(t * 3); lR.rotation.z = 0.25; }
   else if (id === 'disco') { const s = S1(t * 5), up = Math.floor(t * 5 / 6.283 / 2) % 2; b.rotation.z = s * 0.1; b.rotation.y = s * 0.3; T.rotation.y = s * 0.25; b.position.y = Math.abs(S1(t * 5)) * 0.05; const hi = 2.35 + 0.25 * s, lo = 0.7 + 0.15 * s; if (up) { arms(hi, lo); aR.rotation.x = -0.5; } else { arms(lo, hi); aL.rotation.x = -0.5; } lL.rotation.z = -0.18; lR.rotation.z = 0.18; lL.rotation.x = Math.max(0, s) * -0.5; lR.rotation.x = Math.max(0, -s) * -0.5; H.rotation.z = (up ? 1 : -1) * 0.18; }
+  else if (id === 'ldance') {
+    // 오른손으로 이마에 L 을 만들고, 통통 뛰며 다리를 좌우로 번갈아 차요
+    const s = S1(t * 7.5), k = Math.sign(s) * Math.sqrt(Math.abs(s)), l = Math.max(0, -k), r = Math.max(0, k);
+    b.position.set(-k * 0.07, Math.abs(s) * 0.13, 0); b.rotation.z = k * 0.13; b.rotation.y = -k * 0.12;
+    lL.rotation.set(-0.45 * l, 0, -0.85 * l); lR.rotation.set(-0.45 * r, 0, 0.85 * r);
+    aR.rotation.set(-2.19, 0, -0.456); aL.rotation.set(0.25 * k, 0, -0.55 - 0.35 * r); H.rotation.z = -k * 0.1;
+    if (!f.lSign) { f.lSign = new THREE.Group(); f.lSign.position.set(0.04, 1.6, 0.44); b.add(f.lSign); bx(f.lSign, SKIN, 0.055, 0.26, 0.055, 0, 0.13, 0, 0, 0, 0, softGeo(0.3)); bx(f.lSign, SKIN, 0.2, 0.055, 0.055, 0.075, 0.02, 0, 0, 0, 0, softGeo(0.3)); }
+    f.lSign.visible = true; }
   else if (id === 'flip') {
     const u = (t % 1.9) / 1.9; let y = 0, r = 0, a = 0.3;
     if (u < 0.18) { const k = S1(u / 0.18 * Math.PI); y = 0; lL.rotation.x = lR.rotation.x = 0; a = 0.3 + k * 0.3; aL.rotation.x = aR.rotation.x = k * 0.9; b.rotation.x = 0; }
