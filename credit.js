@@ -89,3 +89,10 @@
   const start = () => { tick(); setInterval(tick, 500); };
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();
+// 기록 동기화 (공용): 게임이 열려 있다고 표시해 두고, 구글 로그인한 기기에서만 account.js를 불러와요
+(() => {
+  const src = document.currentScript && document.currentScript.src;
+  try { if (navigator.locks) navigator.locks.request('kacct-game', { mode: 'shared' }, () => new Promise(() => {})).catch(() => {}); } catch (e) {}
+  try { if (!src || !localStorage.getItem('kacct')) return; } catch (e) { return; }
+  const s = document.createElement('script'); s.src = src.replace(/credit\.js.*$/, 'account.js'); document.head.appendChild(s);
+})();
