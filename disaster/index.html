@@ -123,6 +123,8 @@
   .tbtn.on{background:#b98a12;border-color:var(--acc)}
   #jumpBtn{right:28px;bottom:40px} #pushBtn{right:120px;bottom:30px;width:66px;height:66px} #pushBtn img{width:42px;height:42px}
   #danceBtn{right:112px;bottom:108px;width:54px;height:54px;font-family:'Do Hyeon',sans-serif;font-size:20px}
+  #resultModal.dz{visibility:hidden}
+  #heliMark{position:fixed;left:0;top:0;z-index:39;pointer-events:none;border-color:var(--acc);display:flex;align-items:center;gap:6px} #heliMark.hidden{display:none} #heliMark svg{width:18px;height:18px;fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
   #roomTag i{font-style:normal}
   #danceMenu{position:fixed;right:28px;bottom:172px;z-index:31;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px} #danceMenu.hidden{display:none}
   #danceMenu button{height:36px;padding:0;border-radius:12px;border:2px solid #8fa3c4;background:var(--panel);color:var(--txt);font-family:'Do Hyeon',sans-serif;font-size:15px;touch-action:manipulation} #danceMenu button.on{border-color:var(--acc);color:var(--acc)}
@@ -219,6 +221,7 @@
 <div id="perks"></div>
 <div id="cloudTag" class="pill hidden"></div>
 <div id="radTag" class="pill hidden">방사선 노출 · 그늘로</div>
+<div id="heliMark" class="pill hidden"><svg id="heliArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg><span id="heliTxt"></span></div>
 <div id="windTag" class="hidden"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>
 <div id="bars" class="hidden"><div class="brow hidden" id="airRow"><img src="icon-air.png" alt=""><div class="bar" id="airBar"><i></i></div></div><div class="brow"><img src="icon-heart.png" alt=""><div class="bar" id="hpBar"><i></i></div></div></div>
 <div id="watch" class="pill hidden"></div>
@@ -271,10 +274,10 @@
       <div class="hrow"><b>둘러보기</b><span>15초 동안 맵을 둘러봅니다</span></div>
       <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
       <div class="hrow"><b>버티기</b><span>살아남으면 100점, 구조되면 200점</span></div>
-      <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다 (화성은 우주선)</span></div>
+      <div class="hrow"><b>구조 헬기</b><span>멀리서 날아와 끝나기 15초 전에 도착합니다. 남은 사람 절반만 탑니다 (화성은 우주선)</span></div>
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
-      <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 1~0 키로 춥니다. 살아남으면 저절로 춥니다</span></div>
+      <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 1~0 키로 춥니다</span></div>
       <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
       <div class="hrow"><b>5판 · 10판</b><span>점수 1~3위는 코인을 더 받습니다 (10판은 2배)</span></div>
     </div>

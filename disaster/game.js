@@ -1393,7 +1393,7 @@ const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('d
 // 미리보기 주소에서는 새 꾸미기를 바로 입어 볼 수 있게 코인을 넉넉히 줘요(정식 사이트는 그대로)
 if (/\.honam-games\.pages\.dev$/.test(location.hostname)) SAVE.coins = Math.max(SAVE.coins, 500000);
 for (const c of [...CATS, ...CATS2]) if (SAVE.on[c] && !(SHOP[c][SAVE.on[c]] && SAVE.own.includes(c + ':' + SAVE.on[c]))) SAVE.on[c] = '';
-if (!ownDance(SAVE.on.dance)) SAVE.on.dance = DANCES.find(ownDance) || '';   // 마지막에 춘 춤: 살아남으면 저절로 춰요
+if (!ownDance(SAVE.on.dance)) SAVE.on.dance = DANCES.find(ownDance) || '';   // 마지막에 춘 춤(상점 미리 보기)
 const saveNow = () => { try { localStorage.setItem('disaster-save', JSON.stringify(SAVE)); } catch (e) {} };
 const skinStr = (on, hc) => CATS.map(c => (on || SAVE.on)[c] || '').join(',') + ',' + (hc == null ? SAVE.hc : hc) + ',' + CATS2.map(c => (on || SAVE.on)[c] || '').join(',');
 const coinTxt = n => n.toLocaleString('ko-KR');
@@ -1889,7 +1889,7 @@ function makeAura(f, k) {
   }
 }
 
-// ---- 춤: 살아남으면 저절로, 대기실·판 중에는 1~0 키나 춤 단추로 (움직이면 멈춰요) ----
+// ---- 춤: 대기실·판 중에는 1~0 키나 춤 단추로 (움직이면 멈춰요) ----
 function poseDance(f, id, t) {
   const b = f.b, { aL, aR, lL, lR, head: H, torso: T } = f, S1 = Math.sin, arms = (l, r) => { aL.rotation.z = -l; aR.rotation.z = r; };
   aL.rotation.x = aR.rotation.x = lL.rotation.x = lR.rotation.x = 0;
@@ -2042,24 +2042,45 @@ const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 44, 18, 1, 
 const ropeMesh = new THREE.Mesh(figGeo, new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }));
 const liftMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.7, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));   // 우주선이 끌어 올리는 빛
 for (const o of [ringMesh, beamMesh, ropeMesh, liftMesh]) { o.visible = false; o.renderOrder = 3; scene.add(o); }
-let heliY = 0;
-const HFAR = new THREE.Vector3(), HNEAR = new THREE.Vector3();
+let heliY = 0, heliNow = 0;
+const HELI_IN = 10;   // 도착하기 이만큼 전부터 멀리서 날아오는 게 보여요. 화면 밖에 있으면 가장자리 화살표(#heliMark)로 어느 쪽인지 알려 줘요
+const heliLamp = [];
+for (const [g, x, y, z, c] of [[heliM, 1.6, -0.95, 0, 0xffffff], [heliM, -4.95, 1.6, 0, 0xff4a3d], [shipM, 0, 2.45, 0, 0xffc93c]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); g.add(m); heliLamp.push(m); }
+heli.traverse(o => { if (o.material) o.material.fog = false; });   // 멀리 있어도 안개에 묻히지 않게
 function drawHeli(td, t) {
-  const H = RD.heli, on = S.mode === 'play' && H && td >= H.s - 4 && td < RD.dur + 8;
+  const H = RD.heli, on = S.mode === 'play' && H && td >= H.s - HELI_IN && td < RD.dur + 8;
   heli.visible = !!on; const lit = on && td >= H.s && td < RD.dur && S.heli.left > 0;
   const mars = MAP === 'mars', hang = on && td >= H.s && td < RD.dur;
   ringMesh.visible = beamMesh.visible = !!lit; ropeMesh.visible = hang && !mars; liftMesh.visible = hang && mars;
-  if (!on) return;
+  heliNow = on ? 1 : 0; if (!on) return;
   heliM.visible = !mars; shipM.visible = mars;
   heliY = topAt(H.x, H.z);
-  HNEAR.set(H.x, heliY + 7.5 + Math.sin(t * 1.7) * 0.25, H.z); HFAR.set(H.x + 70, heliY + 32, H.z + 24);
-  const u = td < RD.dur ? sm((td - (H.s - 4)) / 4) : 1 - sm((td - RD.dur) / 6);
-  heli.position.lerpVectors(HFAR, HNEAR, u); if (mars) { heli.rotation.set(Math.sin(t * 1.3) * 0.04, t * 0.5, (1 - u) * 0.2); for (let i = 0; i < 3; i++) shipFire[i].scale.set(1, 0.75 + 0.3 * Math.sin(t * 31 + i * 2.1), 1); }
-  else { heli.rotation.set(0, Math.atan2(-24, -70) + Math.PI / 2 + Math.PI, (1 - u) * 0.25); rotor.rotation.y = t * 24; }
+  // 오는 길: 맵 바깥 먼 곳에서 낮게 날아와 점점 느려지며 H.s 에 딱 도착(도시는 둘레 고층 빌딩 위로 넘어와요). 떠날 때는 돌아서 온 쪽으로 가요
+  const hl = Math.hypot(H.x, H.z), dx = hl > 1 ? H.x / hl : 1, dz = hl > 1 ? H.z / hl : 0, p = clamp((td - H.s) / HELI_IN + 1, 0, 1), q = clamp((td - RD.dur) / 7, 0, 1);
+  const go = 165 * Math.pow(1 - p, 1.6) + 190 * q * q, near = heliY + 7.5, lean = (1 - p) * 1.2 + q, up = Math.min(1, 1 - p + q);
+  heli.position.set(H.x + dx * go, near + go * (CITY() ? 0.5 : mars ? 0.08 : 0) + 3 * Math.sin(Math.min(1, go / 60) * Math.PI) + Math.sin(t * 1.7) * 0.25, H.z + dz * go); heli.scale.setScalar(1 + 0.9 * Math.min(1, go / 120));   // 멀리서도 알아보게 조금 크게
+  if (mars) { heli.rotation.set(-dz * (1 - p) * 0.35 + dz * q * 0.35 + Math.sin(t * 1.3) * 0.04, 0, dx * (1 - p) * 0.35 - dx * q * 0.35); shipM.rotation.y = t * 0.5; for (let i = 0; i < 3; i++) shipFire[i].scale.set(1, 0.75 + up * 0.5 + 0.3 * Math.sin(t * 31 + i * 2.1), 1); }
+  else { heli.rotation.set(0, Math.atan2(dz, -dx) + Math.PI * sm(q * 3), -Math.min(0.3, lean * 0.3), 'YXZ'); rotor.rotation.y = t * 24; }
+  for (const m of heliLamp) m.visible = t % 0.8 < 0.45;
   ringMesh.position.set(H.x, heliY + 0.08, H.z); const k = 1 + 0.06 * Math.sin(t * 6); ringMesh.scale.set(k, 1, k);
   beamMesh.position.set(H.x, heliY + 22, H.z);
   const top = heli.position.y - 1.2, len = Math.max(0.1, top - heliY - 1.2); ropeMesh.position.set(H.x, heliY + 1.2 + len / 2, H.z); ropeMesh.scale.set(0.07, len, 0.07);
   if (mars) { const l2 = Math.max(0.1, heli.position.y - 1.4 - heliY); liftMesh.position.set(H.x, heliY + l2 / 2, H.z); liftMesh.scale.set(1, l2, 1); liftMesh.material.opacity = 0.24 + 0.08 * Math.sin(t * 5); }
+}
+
+// 날아오는 동안 어디 있는지 알려 주는 표시: 화면 안이면 헬기 위에, 밖이면 그쪽 가장자리에 화살표
+const hv = new THREE.Vector3();
+function drawHeliMark(td) {
+  const H = RD.heli, on = heliNow && S.phase === 'dis' && td < H.s, m = $('heliMark'); m.classList.toggle('hidden', !on); if (!on) return;
+  const W = innerWidth, D = innerHeight, px = 64, pt = $('windTag').classList.contains('hidden') ? (TOUCH ? 92 : 78) : $('windTag').getBoundingClientRect().bottom + 24, pb = D * 0.45;
+  hv.copy(heli.position).applyMatrix4(camera.matrixWorldInverse); const back = hv.z > -0.5; let vx = hv.x, vy = hv.y; hv.applyMatrix4(camera.projectionMatrix);
+  let x = (hv.x + 1) / 2 * W, y = (1 - hv.y) / 2 * D - 34, a = Math.PI, off = back || x < px || x > W - px || y < pt || y > D - pb;
+  if (off) {
+    if (back) { x = vx >= 0 ? W - px : px; y = D * 0.36; a = vx >= 0 ? Math.PI / 2 : -Math.PI / 2; }                 // 뒤쪽: 가까운 옆으로
+    else { const cx = clamp(x, px, W - px), cy = clamp(y, pt, D - pb); a = Math.atan2(x - cx, cy - y); x = cx; y = cy; }
+  }
+  m.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; $('heliArrow').style.transform = 'rotate(' + a.toFixed(2) + 'rad)';
+  $('heliTxt').textContent = (MAP === 'mars' ? '우주선 ' : '헬기 ') + Math.max(1, Math.ceil(H.s - td));
 }
 
 // =====================================================================
@@ -2292,10 +2313,10 @@ function blockedByTerrain(nx, nz) {
   const dist = Math.hypot(nx - me.x, nz - me.z); if (dist < 1e-6) return false;
   return terr(nx, nz) - me.y > dist * 1.45 + 0.04;
 }
-let dancing = '', danceCam = 0, endOff = false;   // dancing: 지금 추는 춤 id, endOff: 살아남은 뒤 저절로 추는 춤을 멈췄는지
+let dancing = '';   // 지금 추는 춤 id
 function doDance(id) {
   if (!id || !ownDance(id) || shop.open || !me.on || !(S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe))) return;
-  if (dancing === id) { dancing = ''; endOff = true; return; }
+  if (dancing === id) { dancing = ''; return; }
   dancing = id; if (SAVE.on.dance !== id) { SAVE.on.dance = id; saveNow(); }
 }
 // 휴대폰: "춤" 단추를 누르면 산 춤 이름이 떠요(하나뿐이면 바로 춰요)
@@ -2899,7 +2920,7 @@ function drawCamera(dt, td, t) {
   else if (me.safe && heli.visible) { tx = heli.position.x; ty = heli.position.y - 1; tz = heli.position.z; }
   else if (!me.alive && S.phase !== 'lobby') { const o = others.get(watchId); if (o && o.alive) { tx = o.x; ty = o.y + 1.5; tz = o.z; } }
   camT.x = lerp(camT.x, tx, Math.min(1, dt * 12)); camT.y = lerp(camT.y, ty, Math.min(1, dt * 12)); camT.z = lerp(camT.z, tz, Math.min(1, dt * 12));
-  const dz = isEnd() && performance.now() < danceCam; let dist = S.mode === 'menu' ? 46 : dz ? Math.min(camDist, 6) : camDist; const pitch = S.mode === 'menu' ? 0.5 : dz ? 0.2 : camPitch;
+  const dz = isEnd() && !!dancing; let dist = S.mode === 'menu' ? 46 : dz ? Math.min(camDist, 6) : camDist; const pitch = S.mode === 'menu' ? 0.5 : dz ? 0.2 : Math.max(0.05, camPitch);
   const rx = Math.sin(camYaw) * Math.cos(pitch), ry = Math.sin(pitch), rz = Math.cos(camYaw) * Math.cos(pitch);
   if (S.mode !== 'menu') {                                     // 카메라가 건물 속으로 들어가지 않게 앞으로 당김
     let hit = dist;
@@ -2921,6 +2942,7 @@ function drawCamera(dt, td, t) {
   const sh = (q * 0.55 + fx.shake * 0.5) * (S.mode === 'menu' ? 0.3 : 1);
   camera.position.set(cx + Math.sin(t * 47) * sh * 0.5, cy + Math.sin(t * 61 + 1) * sh * 0.5, cz + Math.cos(t * 53) * sh * 0.5);
   camera.lookAt(camT.x + Math.sin(t * 39) * sh * 0.25, camT.y + Math.cos(t * 43) * sh * 0.25, camT.z);
+  if (S.mode !== 'menu' && !dz && camPitch < 0.05) camera.rotateX(0.05 - camPitch);   // 더 올리면 카메라는 그대로 두고 하늘을 올려다봐요
   if (dbgView) { camera.position.set(dbgView[0], dbgView[1], dbgView[2]); camera.lookAt(dbgView[3], dbgView[4], dbgView[5]); }      // 시험용 고정 시점
   $('under').style.opacity = camera.position.y < waterAt(RD, camera.position.x, camera.position.z, td) ? 1 : 0;
 }
@@ -2928,14 +2950,15 @@ function drawCamera(dt, td, t) {
 // =====================================================================
 //  소리 (모두 만들어 내는 소리)
 // =====================================================================
-let AC = null, noiseBuf = null, rumbleG = null, waterG = null, windG = null, sndOn = true;
+let AC = null, noiseBuf = null, rumbleG = null, waterG = null, windG = null, heliG = null, chopG = null, sndOn = true;
 function audioInit() {
   if (AC || !sndOn) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const loop = (type, freq, q) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = AC.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(AC.destination); s.start(); return g; };
-    rumbleG = loop('lowpass', 85, 0.7); waterG = loop('bandpass', 620, 0.5); windG = loop('bandpass', 420, 0.8);
+    rumbleG = loop('lowpass', 85, 0.7); waterG = loop('bandpass', 620, 0.5); windG = loop('bandpass', 420, 0.8); heliG = loop('lowpass', 260, 0.9);
+    { const o = AC.createOscillator(); chopG = AC.createGain(); o.type = 'sine'; o.frequency.value = 11; chopG.gain.value = 0; o.connect(chopG).connect(heliG.gain); o.start(); }   // 날개가 두두두 도는 떨림
   } catch (e) { AC = null; }
 }
 function burst(vol, freq, dur) {
@@ -2957,6 +2980,8 @@ function tickSound(td) {
   for (const T of RD.twists) if (td > T.s - 2 && td < T.e + 1) { const p = twistPos(T, td), d = Math.hypot(p.x - camT.x, p.z - camT.z); wv += clamp(0.3 - d / 120, 0, 0.3); rq += clamp(0.7 - d / 60, 0, 0.6); }
   if (RD.storm) { const fr = stormFront(RD.storm, td), d = Math.abs(fr - (camT.x * RD.storm.dx + camT.z * RD.storm.dz)); if (td > RD.storm.s && td < RD.storm.e + 4) { wv += stormIn(RD, camT.x, camT.z, td) * 0.22 + clamp(0.2 - d / 300, 0, 0.2); rq += clamp(0.5 - d / 80, 0, 0.5); } }
   for (const g of RD.waves) { const u = td - g.t; if (u > 0 && u < 240 / g.sp) { const d = Math.abs(camT.x * g.dx + camT.z * g.dz - (-110 + u * g.sp)); w += clamp(0.25 - d / 200, 0, 0.25); } }
+  // 헬기·우주선 소리: 가까이 올수록 커져요
+  { const v = heliNow && sndOn ? 0.16 * clamp(1.15 - Math.hypot(heli.position.x - camT.x, heli.position.y - camT.y, heli.position.z - camT.z) / 170, 0, 1) : 0; heliG.gain.setTargetAtTime(v, t, 0.15); chopG.gain.setTargetAtTime(MAP === 'mars' ? 0 : v * 0.9, t, 0.15); }
   if (!sndOn) wv = 0;
   rumbleG.gain.setTargetAtTime(rq, t, 0.08); waterG.gain.setTargetAtTime(w, t, 0.3); windG.gain.setTargetAtTime(wv, t, 0.2);
 }
@@ -3206,9 +3231,7 @@ function showResult(m, my) {
   $('resBody').textContent = win.size ? '끝까지 버틴 사람 ' + win.size + '명' : '아무도 버티지 못했습니다';
   $('resChips').innerHTML = chipsHtml(m, win);
   const got = ok && my.play ? payCoins(m, me.safe || !!my.safe) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? (MAP === 'mars' ? '우주선 생존' : '헬기 생존') : '생존') + ' · 코인<b>+' + got + '</b>';
-  // 춤이 있으면 결과 창보다 먼저 2.6초 동안 내 춤을 가까이에서 보여 줘요
-  const open = () => { if (S.phase === 'end' && S.mode === 'play') $('resultModal').classList.remove('hidden'); };
-  endOff = false; if (ok && SAVE.on.dance && me.alive && !me.safe && !my.safe) { danceCam = performance.now() + 2600; me.yaw = camYaw; setTimeout(open, 2600); } else open();
+  $('resultModal').classList.remove('hidden');
   $('fore').classList.remove('on');
   if (ok) { blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); }
 }
@@ -3278,12 +3301,12 @@ let unlockAt = 0, lockSeen = 0;   // 마우스를 꺼내는 Esc 가 설정 창�
 function lockNow() { if (!lockOK() || locked() || !canvas.requestPointerLock) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
 document.addEventListener('pointerlockchange', () => { if (!locked()) unlockAt = performance.now(); });
 setInterval(() => { if (locked()) lockSeen = performance.now(); if (locked() && !lockOK()) document.exitPointerLock(); $('lookTip').classList.toggle('hidden', !lockOK() || locked() || !$('resultModal').classList.contains('hidden')); }, 200);
-document.addEventListener('mousemove', e => { if (!locked()) return; lockSeen = performance.now(); camYaw -= e.movementX * 0.003; camPitch = clamp(camPitch + e.movementY * 0.0022, 0.05, 1.25); });
+document.addEventListener('mousemove', e => { if (!locked()) return; lockSeen = performance.now(); camYaw -= e.movementX * 0.003; camPitch = clamp(camPitch + e.movementY * 0.0022, -0.6, 1.25); });
 canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') { if (!locked()) lockNow(); else if (S.mode === 'play' && !me.alive) nextWatch(); } });
 canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') return; if (lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; lookMoved = 0; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== lookId) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; lookMoved += Math.abs(dx) + Math.abs(dy);
-  if (S.mode === 'menu') return; camYaw -= dx * 0.0055; camPitch = clamp(camPitch + dy * 0.004, 0.05, 1.25);
+  if (S.mode === 'menu') return; camYaw -= dx * 0.0055; camPitch = clamp(camPitch + dy * 0.004, -0.6, 1.25);
 });
 const lookEnd = e => { if (e.pointerId !== lookId) return; lookId = null; if (lookMoved < 8 && S.mode === 'play' && !me.alive) nextWatch(); };
 canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
@@ -3318,8 +3341,8 @@ function frame(tms) {
   pushCd = Math.max(0, pushCd - dt); me.pushT = Math.max(0, me.pushT - dt);
   if (act && $('setModal').classList.contains('hidden') && $('helpModal').classList.contains('hidden') && !shop.open) stepMe(dt, td); else if (act) { jumpQ = false; }
   if (S.mode === 'play' && !me.alive) { const o = others.get(watchId); if (!o || !o.alive || o.safe) nextWatch(); }
-  const endDance = S.mode === 'play' && isEnd(); if (dancing && (me.moving || !me.on || !act)) dancing = '';
-  if (endDance && !dancing && !endOff && act && !me.moving && me.on) dancing = SAVE.on.dance;   // 살아남으면 마지막에 춘 춤을 저절로
+  if (dancing && (me.moving || !me.on || !act)) dancing = '';
+  $('resultModal').classList.toggle('dz', !!dancing && isEnd());   // 판이 끝난 뒤 춤을 추는 동안은 결과 창을 비켜 줘요
   // 내 모형
   if (me.fig) {
     const show = S.mode === 'lobby' || (S.mode === 'play' && me.play && !me.safe);
@@ -3337,6 +3360,7 @@ function frame(tms) {
   if (S.mode === 'play' && S.phase === 'dis') {
     if (RD.fake && td >= 0.3 && !S.told.fake) { S.told.fake = true; toast('예보가 빗나갔습니다' + (RD.level < 2 ? ' · ' + NAME[RD.dis[0].k] : ''), 3200); blip(330, 220, 0.3, 0.09, 'square'); }
     if (S.ev && td >= S.ev.t && td < S.ev.t + 2 && !S.told.ev) { S.told.ev = true; if (S.ev.k !== 'swap') { toast(EVN[S.ev.k], 2800); blip(784, 392, 0.3, 0.09, 'square'); } }
+    if (RD.heli && td >= RD.heli.s - HELI_IN + 0.5 && td < RD.heli.s && !S.told.heli) { S.told.heli = true; toast(MARS() ? '구조 우주선이 날아옵니다' : '구조 헬기가 날아옵니다', 2800); blip(392, 523, 0.35, 0.07, 'square'); }
     // 마지막 고비: 사이렌이 울리고, 하늘이 붉어져요. 끝나기 5초 전부터는 초읽기 소리.
     if (RD.climax != null && td >= RD.climax + 3.2 && td < RD.dur) {
       if (!S.told.climax) { S.told.climax = true; toast(CITY() ? '빌딩이 무너지기 시작합니다' : '큰 운석이 기지를 덮칩니다', 2600); }
@@ -3367,7 +3391,7 @@ function frame(tms) {
     && Math.hypot(me.x - H.x, me.z - H.z) < 2.45 && Math.abs(me.y - heliY) < 1.6) { boardT = tms; sendNet({ t: 'board' }); }
   roofTick(dt, td); drawHeli(td, t); drawCrates(td, t, tms); drawDomes(td, t); drawCloud(t);
   $('dark').style.opacity = S.mode === 'play' && evOn('dark', td) ? 1 : 0;
-  drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); drawCity(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); drawSky(td, dt); tickSound(td);
+  drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); drawCity(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); camera.updateMatrixWorld(); drawHeliMark(td); drawSky(td, dt); tickSound(td);
   renderer.render(scene, camera); tickShop(dt);
 }
 requestAnimationFrame(frame);
