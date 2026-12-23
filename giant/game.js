@@ -501,7 +501,7 @@ function step(dt) {
 
   // 웨이브
   if (waveState === 'break') stepBreak(dt);
-  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 x${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 3);
+  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 +${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 3);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
   let nearest = null, alive = 0, minD = 999;
   for (const t of giants) {
@@ -607,19 +607,18 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 // ───────── 환생, 돌파, 유물 ─────────
-// 신기록을 1웨이브 넘길 때마다 금화 값 5%(복리). 신기록이 없으면 조금만 오르고, 연달아 하면 절반씩 줄어요.
-function rebirthGain() {
-  if (!S.rbBest) return 1.5;
-  if (S.runMax > S.rbBest) return Math.pow(1.05, S.runMax - S.rbBest);
-  return 1 + 0.25 * Math.pow(S.runMax / S.rbBest, 4) * Math.pow(0.5, S.noRec);
-}
+// 원작과 같은 식: 금화 값에 "웨이브의 2.24제곱"만큼 더해요(멀리 갈수록 시간 대비 이득이라 남발이 손해).
+// 돌파로 건너뛴 웨이브는 빼고, 이번 판에 직접 깬 만큼만 쳐요.
+const rbF = w => 5.57e-4 * Math.pow(Math.max(0, w), 2.24);
+function rebirthGain() { return Math.max(0, rbF(S.runMax) - rbF(S.from || 0)); }
+const rebirthGold = () => 8 * waveGold(Math.max(1, S.runMax)) * goldMul();
 const canRebirth = () => S.runMax >= S.gate;
 function showRebirth() {
   if (!canRebirth()) return;
   const g = rebirthGain(), rec = S.runMax > S.rbBest, to = Math.max(1, Math.floor(Math.max(S.best, S.runMax) / 2));
   $('rbRows').innerHTML = `이번 판 ${S.runMax}웨이브` + (rec ? (S.rbBest ? ` (신기록 +${S.runMax - S.rbBest})` : '') : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`) + `<br>무기는 그대로, ${to}웨이브까지 돌파로 지나갑니다`;
-  $('rbMul').textContent = `금화 값 x${fmt2(S.mult)} → x${fmt2(S.mult * g)}`;
-  $('rbNote').textContent = rec ? '신기록 보상으로 유물을 하나 고릅니다' : '더 멀리 가서 신기록을 세우면 훨씬 크게 오릅니다';
+  $('rbMul').innerHTML = `금화 ${fmt(rebirthGold())}<br>금화 값 x${fmt2(S.mult)} → x${fmt2(S.mult + g)}`;
+  $('rbNote').textContent = rec ? '신기록 보상으로 유물을 하나 고릅니다' : '더 높은 웨이브일수록 훨씬 크게 오릅니다';
   openModal('rebirth');
 }
 const fmt2 = n => n < 100 ? n.toFixed(2) : fmt(n);
@@ -629,7 +628,7 @@ const RELICS = { dmg: ['거인의 이빨', '모든 무기 공격력 <b>+20%</b>'
 let breakTo = 0, breakT = 0;
 function doRebirth() {
   const rec = S.runMax > S.rbBest;
-  S.mult *= rebirthGain(); S.rebirths++;
+  S.gold += rebirthGold(); S.mult += rebirthGain(); S.rebirths++;
   if (rec) { S.rbBest = S.runMax; S.noRec = 0; } else S.noRec++;
   clearGiants(); waveState = 'break'; stuck = 0;
   breakTo = Math.max(1, Math.floor(S.best / 2)); S.wave = 1; S.runMax = 0; breakT = 0; S.gate = breakTo + 20;
@@ -645,7 +644,7 @@ function doRebirth() {
 function stepBreak(dt) {
   const per = Math.min(0.12, 20 / Math.max(1, breakTo)); breakT += dt;
   while (breakT >= per && S.wave < breakTo) { breakT -= per; S.gold += waveGold(S.wave) * (isBoss(S.wave) ? 4 : 1) * goldMul(); S.wave++; $('hWave').textContent = S.wave; shake = Math.max(shake, 0.25); if (S.wave % 3 === 0) boom(60, 0.3); }
-  if (S.wave >= breakTo) { S.runMax = breakTo - 1; waveState = 'rest'; restT = 1.2; say(breakTo > 1 ? `돌파 완료, 웨이브 ${breakTo}부터` : '다시 시작'); save(); }
+  if (S.wave >= breakTo) { S.runMax = breakTo - 1; S.from = breakTo - 1; waveState = 'rest'; restT = 1.2; say(breakTo > 1 ? `돌파 완료, 웨이브 ${breakTo}부터` : '다시 시작'); save(); }
   else $('msg').textContent = '돌파 중', $('msg').classList.add('on'), msgT = 0.3;
 }
 $('rbBtn').addEventListener('click', showRebirth);
