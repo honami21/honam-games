@@ -217,14 +217,14 @@ const lid = new THREE.Group(); lid.position.set(0, 1.1, -0.75); chestB.add(lid);
   for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) box(chestB, k % 2 ? wd : wd2, 0.06, 1.0, 0.46, sx * 1.18, 0.55, -0.48 + k * 0.48); const h = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 6, 12, Math.PI), ir); h.rotation.set(0, Math.PI / 2, Math.PI); h.position.set(sx * 1.26, 0.72, 0); chestB.add(h); }
   box(chestB, ir, 2.5, 0.12, 1.6, 0, 0.06, 0); box(chestB, ir, 2.5, 0.1, 1.6, 0, 1.05, 0);                                   // 아래위 쇠 테
   for (const x of [-0.78, 0.78]) { box(chestB, ir, 0.2, 1.1, 1.58, x, 0.55, 0); for (const z of [-0.8, 0.8]) for (const y of [0.3, 0.8]) { const r = new THREE.Mesh(RIVET_G, gd2); r.position.set(x, y, z); chestB.add(r); } }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box(chestB, gd, 0.22, 0.3, 0.22, sx * 1.16, 0.16, sz * 0.71); box(chestB, gd, 0.22, 0.26, 0.22, sx * 1.16, 0.98, sz * 0.71); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box(chestB, gd, 0.22, 0.3, 0.22, sx * 1.17, 0.17, sz * 0.72); box(chestB, gd, 0.22, 0.22, 0.22, sx * 1.17, 0.93, sz * 0.72); }
   const inner = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.25), new THREE.MeshBasicMaterial({ color: 0xffe9a0 })); inner.rotation.x = -Math.PI / 2; inner.position.y = 1.0; chestB.add(inner);
   for (let k = 0; k < 9; k++) { const c = new THREE.Mesh(COIN_G0, gd); c.scale.setScalar(0.5); c.position.set(-0.8 + (k % 5) * 0.4, 1.03 + (k % 3) * 0.03, -0.35 + (k % 4) * 0.22); c.rotation.set(0.3 * (k % 3), k, 0.2 * (k % 2)); chestB.add(c); }
   // 뚜껑: 둥근 지붕, 쇠 띠, 금 테, 보석
-  cyl(lid, wd, 0.74, 2.36, 0, 0.02, 0.75, true); for (let k = 0; k < 5; k++) cyl(lid, k % 2 ? wd2 : wd, 0.76, 0.44, -0.96 + k * 0.48, 0.02, 0.75, true);
+  cyl(lid, wd, 0.74, 2.3, 0, 0.02, 0.75, true); for (let k = 0; k < 5; k++) cyl(lid, k % 2 ? wd2 : wd, 0.76, 0.44, -0.96 + k * 0.48, 0.02, 0.75, true);
   for (const x of [-0.78, 0.78]) cyl(lid, ir, 0.79, 0.2, x, 0.02, 0.75, true);
-  for (const sx of [-1, 1]) { cyl(lid, gd, 0.8, 0.1, sx * 1.2, 0.02, 0.75, true); const cap = new THREE.Mesh(new THREE.CircleGeometry(0.74, 14, 0, Math.PI), wd3); cap.rotation.y = sx * Math.PI / 2; cap.position.set(sx * 1.19, 0.02, 0.75); lid.add(cap); }
-  box(lid, ir, 2.5, 0.1, 1.6, 0, 0.05, 0.75); box(lid, M(0x8a2030), 2.2, 0.04, 1.3, 0, -0.01, 0.75);   // 뚜껑 안쪽은 붉은 천
+  for (const sx of [-1, 1]) { cyl(lid, gd, 0.8, 0.1, sx * 1.22, 0.02, 0.75, true); const cap = new THREE.Mesh(new THREE.CircleGeometry(0.74, 14, 0, Math.PI), wd3); cap.rotation.y = sx * Math.PI / 2; cap.position.set(sx * 1.2, 0.02, 0.75); lid.add(cap); }
+  box(lid, ir, 2.44, 0.1, 1.54, 0, 0.05, 0.75); box(lid, M(0x8a2030), 2.2, 0.04, 1.3, 0, -0.01, 0.75);   // 뚜껑 안쪽은 붉은 천
   const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshLambertMaterial({ color: 0xff4050, emissive: 0x80101a, flatShading: true })); gem.position.set(0, 0.78, 0.75); lid.add(gem);
   for (const x of [-0.39, 0.39]) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.1), new THREE.MeshLambertMaterial({ color: 0x50b0ff, emissive: 0x103a70, flatShading: true })); s.position.set(x, 0.56, 1.28); lid.add(s); }
   // 자물쇠
