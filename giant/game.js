@@ -76,7 +76,7 @@ const SLOT = i => {
 };
 const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) * (1 + 0.2 * S.relic.dmg) : 0; };
 const totalDps = () => WEAPONS.reduce((a, _, i) => a + wDps(i), 0);
-const needMat = lv => 2 + lv;
+const needMat = lv => Math.pow(2, Math.min(lv, 30));   // 2, 4, 8, 16 … (사용자 결정 2026-12-23)
 
 // ───────── 장면 ─────────
 const canvas = $('c');
@@ -630,7 +630,7 @@ $('oBuy').addEventListener('click', () => {
   S.gold -= price; let o = S.own[f.i];
   if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요'); }
   else if (f.t > o.t) { o.t = f.t; say(TIERS[f.t].name + ' ' + WEAPONS[f.i].name); }
-  else { o.m += TIERS[f.t].mat; while (o.m >= needMat(o.lv)) { o.m -= needMat(o.lv); o.lv++; } say(WEAPONS[f.i].name + ' 레벨 ' + o.lv); }
+  else { o.m += TIERS[f.t].mat; const l0 = o.lv; while (o.m >= needMat(o.lv)) { o.m -= needMat(o.lv); o.lv++; } say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`); }
   S.offer = null; ping(880); placeWeapons(); save(); closeOffer();
 });
 $('oSkip').addEventListener('click', () => { S.offer = null; save(); closeOffer(); });
