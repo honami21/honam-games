@@ -53,7 +53,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 // 자리: 0~31번은 길 양옆 성벽(입구 쪽부터 번갈아), 32~41번은 정면 성벽(가운데가 가장 귀한 무기)
 const SLOT = i => {
   if (i < 32) { const k = i >> 1, sx = i % 2 ? 1 : -1; return { x: sx * (SIDE_X + 1.3), z: -SIDE_LEN + 8 + k * 5, sx, wx: sx * (SIDE_X + 4.2), wz: -SIDE_LEN + 8 + k * 5 }; }
-  const j = i - 32, x = (j % 2 ? 1 : -1) * (22.5 - (j >> 1) * 5); return { x, z: 0.6, sx: 0, wx: x, wz: 3.2 };
+  const j = i - 32, x = (j % 2 ? 1 : -1) * (22.9 - (j >> 1) * 4.6); return { x, z: 0.6, sx: 0, wx: x, wz: 3.2 };
 };
 const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) : 0; };
 const totalDps = () => WEAPONS.reduce((a, _, i) => a + wDps(i), 0);
@@ -180,15 +180,15 @@ const wallG = new THREE.Group(); scene.add(wallG);
   }
 }
 // 뽑기 상자, 금화 더미
-const BOX_POS = new THREE.Vector3(-7, WALL_H + 0.2, RAMP_W - 2.2);
-const PILE_POS = new THREE.Vector3(7, WALL_H + 0.2, RAMP_W - 2.2);
+const BOX_POS = new THREE.Vector3(-1.5, WALL_H + 0.2, 0.9);   // 정면 한가운데 앞쪽: 거인을 바라보며 열어요
+const PILE_POS = new THREE.Vector3(1.6, WALL_H + 0.2, 0.9);
 const chest = new THREE.Group(); chest.position.copy(BOX_POS); scene.add(chest);
 box(chest, M(0x7a4a22), 2.4, 1.3, 1.6, 0, 0.65, 0);
 const lid = new THREE.Group(); lid.position.set(0, 1.3, -0.8); chest.add(lid);
 box(lid, M(0x9a6030), 2.5, 0.5, 1.7, 0, 0.25, 0.8);
 box(chest, M(0xffd85a), 0.4, 0.5, 0.1, 0, 1.1, 0.83);
 const chestGlow = new THREE.PointLight(0xffd85a, 0, 12); chestGlow.position.set(0, 2.2, 0); chest.add(chestGlow);
-const pile = new THREE.Group(); pile.position.copy(PILE_POS); scene.add(pile);
+const pile = new THREE.Group(); pile.position.copy(PILE_POS); pile.scale.setScalar(0.68); scene.add(pile);
 box(pile, M(0x5a4634), 3.2, 0.3, 3.2, 0, 0.15, 0);
 const COIN_G = new THREE.CylinderGeometry(0.35, 0.35, 0.12, 10), COIN_M = M(0xffc830, { emissive: 0x6a4a00 });
 const pileCoins = [];
@@ -371,7 +371,8 @@ function ping(f) {
 // ───────── 조작 ─────────
 const me = { x: 0, z: RAMP_W - 3, yaw: 0, pitch: 0.12, face: Math.PI };
 // 걸을 수 있는 곳: 정면 성벽 위와 양옆 성벽 위
-const walkable = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
+const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && walkable0(x, z);
+const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
 const locked = () => document.pointerLockElement === canvas;
@@ -524,8 +525,8 @@ function step(dt) {
 
   // 가까이 가면 줍기, 상자 열기
   const dp = Math.hypot(me.x - PILE_POS.x, me.z - PILE_POS.z), db = Math.hypot(me.x - BOX_POS.x, me.z - BOX_POS.z);
-  if (dp < 3.2 && S.pile > 0) { S.gold += S.pile; S.pile = 0; ping(1040); }
-  near = db < 3.6 ? 'box' : '';
+  if (dp < 2.6 && S.pile > 0) { S.gold += S.pile; S.pile = 0; ping(1040); }
+  near = db < 3.4 ? 'box' : '';
   const pk = pendingId(); let used = 0;
   if (pk >= 0) {
     const T = SLOT(pk), seg = (x, z) => z > -0.5 && Math.abs(x) < SIDE_X + 0.8 ? 0 : Math.sign(x), a = seg(me.x, me.z), b = T.sx || 0;
