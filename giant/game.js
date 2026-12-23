@@ -422,7 +422,8 @@ const lockNow = () => {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && started && !modal) { dragOn = true; canvas.style.cursor = 'grabbing'; } });
-addEventListener('mouseup', () => { dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; });
+addEventListener('mouseup', () => { dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
+addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
 addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; const m = [...document.querySelectorAll('.modal.on')].pop(); if (!m) return; e.preventDefault(); const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk' }[m.id]; if (b) $(b).click(); });
 document.addEventListener('mousemove', e => { if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
@@ -441,7 +442,9 @@ if (TOUCH) {
 }
 
 // ───────── 뽑기 ─────────
-const luckNow = () => (1 + 0.004 * S.best) * (1 + 0.03 * S.relic.luck);   // 최고 웨이브가 오를수록 좋은 무기가 잘 나와요
+const luckNow = () => (1 + 0.004 * Math.floor(S.best / 5) * 5) * (1 + 0.03 * S.relic.luck);   // 최고 웨이브 5마다 한 계단씩
+const luckShow = () => Math.pow(luckNow(), 10);   // 화면에 보이는 행운: 10번 무기가 나올 확률이 처음보다 몇 배인지
+const luckNext = () => Math.floor(S.best / 5) * 5 + 5;   // 최고 웨이브가 오를수록 좋은 무기가 잘 나와요
 function roll() {
   const r = Math.min(0.93, 0.69 * luckNow());
   let sum = 0; const ws = WEAPONS.map((_, i) => { const v = Math.pow(r, i); sum += v; return v; });
@@ -461,7 +464,7 @@ function showOffer() {
     : `공격력 ${fmt(dps)}<br>1초에 ${W.rate}번 공격` + (traitText(TRAITS[f.i] || {}) ? '<br>' + traitText(TRAITS[f.i]) : '');
   $('oPrice').textContent = '금화 ' + fmt(price);
   const ok = S.gold >= price; $('oBuy').disabled = !ok;
-  $('oLuck').textContent = `뽑기 행운 ${luckNow().toFixed(2)}배 · 최고 웨이브 ${S.best + 1}에서 증가`;
+  $('oLuck').textContent = `행운 ${luckShow().toFixed(1)}배 · 웨이브 ${luckNext()}에서 다음 행운 업그레이드`;
   $('oNeed').textContent = ok ? '' : `모은 금화 ${Math.floor(S.gold / price * 100)}%`;
   modal = true; $('offer').classList.add('on'); if (locked()) document.exitPointerLock();
 }
@@ -701,7 +704,10 @@ function setOther(o, st) {
   for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
 function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g); net.others.delete(id); say(o.p.name + ' 퇴장'); }
+const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ transparent: true })); luckSign.position.set(BOX_POS.x, WALL_H + 3.6, BOX_POS.z); scene.add(luckSign); let luckKey = '';
+function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k !== luckKey) { luckKey = k; if (luckSign.material.map) luckSign.material.map.dispose(); luckSign.material.map = nameTag([`행운 ${luckShow().toFixed(1)}배`, `웨이브 ${luckNext()}에서 증가`]); luckSign.material.needsUpdate = true; } luckSign.quaternion.copy(cam.quaternion); }
 function stepNet(dt) {
+  stepLuck();
   for (const o of net.others.values()) {
     const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf;
     poseFigure(o.fig, !!o.mv, false, false, dt, 0, null); figAnim(o.fig, !!o.mv, false, dt, false);
