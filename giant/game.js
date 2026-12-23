@@ -481,13 +481,18 @@ const me = { x: 0, z: RAMP_W - 3, y: 0, vy: 0, yaw: 0, pitch: 0.12, face: Math.P
 function jump() { if (started && !modal && me.y <= 0) { me.vy = 8; ping(420); } }
 // 걸을 수 있는 곳: 정면 성벽 위와 양옆 성벽 위
 const hitWeapon = (x, z) => { for (const sl of slots) { const p = sl.g.position, d = Math.hypot(x - p.x, z - p.z); if (d < 1.6 && d < Math.hypot(me.x - p.x, me.z - p.z)) return true; } return false; };   // 무기는 못 지나감(겹쳐 있을 때는 빠져나오는 쪽만)
-const plazaOk = (x, z) => {                                                           // 광장(방에 들어갔을 때만): 성벽 뒤 넓은 길 + 같은 방 사람들의 성벽 위
+const plazaOk = (x, z) => {                                                           // 광장(방에 들어갔을 때만): 팔각형 광장 + 같은 방 사람들의 성벽 위
   if (!net.ws) return false;
-  const lo = -net.seat * BASE_GAP - 52, hi = (5 - net.seat) * BASE_GAP + 52;
-  if (x > lo && x < hi && z >= RAMP_W - 0.9 && z <= RAMP_W + PLAZA_D - 1.2) { const xl = Math.abs(((x + net.seat * BASE_GAP + BASE_GAP / 2) % BASE_GAP + BASE_GAP) % BASE_GAP - BASE_GAP / 2); return !(xl > 36.6 && xl < 51.6 && z < 12.2) && Math.hypot(x - plazaMid(), z - RAMP_W - PLAZA_D / 2) > 4.6; }
-  for (const o of net.others.values()) if (walkable0(x - o.off, z)) return true;
-  return false;
+  for (const o of net.others.values()) { const p = rotC(x, z, -o.th); if (walkable0(p[0], p[1])) return true; }
+  return inPlaza(x, z, 0);
 };
+// 팔각형 광장 안인지. 사람이 있는 성벽 쪽은 통로와 이어지게 조금 더 나가고, 빈 자리 쪽은 턱에서 막혀요.
+function inPlaza(x, z, pad) {
+  const dx = x - PC.x, dz = z - PC.z; if (Math.hypot(dx, dz) < 5.2) return false;
+  for (let k = 0; k < SEATS; k++) { const th = (k - net.seat) * SEAT_A, d = -(dx * Math.sin(th) + dz * Math.cos(th)), s = dx * Math.cos(th) - dz * Math.sin(th);   // d: 그 자리 쪽으로 나간 거리, s: 옆으로 벗어난 거리
+    const open = Math.abs(s) <= HALF - 0.6 && (k === net.seat || seatUsed(k)); if (d > PLAZA_A + (open ? 0.9 : -1.4) - pad) return false; }
+  return true;
+}
 const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && (walkable0(x, z) || plazaOk(x, z)) && !hitWeapon(x, z);
 const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
@@ -579,7 +584,7 @@ function step(dt) {
   let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   if (modal) fx = fz = 0;
   const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
-  const sp = 9 * (1 + 0.1 * S.relic.speed) * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
+  const sp = 9 * (1 + 0.1 * S.relic.speed) * (net.ws && inPlaza(me.x, me.z, 3) ? 1.7 : 1) * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
   const nx = me.x + (fx * c + fz * s) * sp, nz = me.z + (-fx * s + fz * c) * sp;
   if (walkable(nx, nz)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z)) me.x = nx; else if (walkable(me.x, nz)) me.z = nz;
   const mv = Math.min(1, l);
@@ -785,7 +790,13 @@ function checkAway() {
 
 // ───────── 광장: 같은 방 사람들의 성벽이 양옆에 보여요 ─────────
 const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam-giant.honami21.workers.dev');
-const BASE_GAP = 112, PLAZA_D = 26, net = { ws: null, code: '', seat: 0, others: new Map(), posT: 0, stT: 0, lastSt: '' };
+// 여덟 자리가 정팔각형으로 둘러서고 가운데가 광장이에요. 내 성벽은 늘 원점에 있고, 다른 자리는 광장 한가운데(PC)를 축으로 45도씩 돌려 놓아요.
+const SEATS = 8, SEAT_A = Math.PI * 2 / SEATS, PLAZA_A = 101.4, PC = { x: 0, z: RAMP_W + PLAZA_A };   // PLAZA_A: 광장 한가운데에서 성벽 뒤까지(한 변 84m)
+const net = { ws: null, code: '', seat: 0, others: new Map(), posT: 0, stT: 0, lastSt: '' };
+const rotC = (x, z, th) => { const dx = x - PC.x, dz = z - PC.z, c = Math.cos(th), s = Math.sin(th); return [PC.x + dx * c + dz * s, PC.z - dx * s + dz * c]; };
+const seatUsed = k => { for (const o of net.others.values()) if (o.p.seat === k) return true; return false; };
+// 자리 k 의 물건을 담는 묶음: 그 안에서는 그 사람 성벽 기준 좌표를 그대로 써요.
+function seatGroup(k, parent) { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(PC.x, 0, PC.z); a.rotation.y = (k - net.seat) * SEAT_A; b.position.set(-PC.x, 0, -PC.z); a.add(b); parent.add(a); b.userData.th = a.rotation.y; return b; }
 const myState = () => ({ w: S.wave, b: S.best, d: totalDps(), m: S.mult, o: Object.keys(S.own).filter(k => !S.own[k].p).map(k => k + '.' + S.own[k].t).join(',') });
 function nameTag(lines) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
@@ -794,42 +805,50 @@ function nameTag(lines) {
   x.font = '44px "Do Hyeon", sans-serif'; x.fillStyle = '#f4e6cc'; x.fillText(lines[1], 256, 116);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// 광장: 여섯 자리의 성벽 뒤를 잇는 넓은 돌 광장. 자리마다 문과 이름판이 있어요.
+// 광장: 정팔각형 돌 바닥. 변마다 한 사람의 성벽이 붙고, 문과 이름판이 있어요.
 let plazaG = null; const gates = [], bars = [];
-const plazaMid = () => (2.5 - net.seat) * BASE_GAP;
 function gateSign(seat, name) { const s = gates[seat]; if (!s) return; if (s.material.map) s.material.map.dispose(); s.material.map = nameTag([name, (seat + 1) + '번 성벽']); s.material.needsUpdate = true; if (bars[seat]) bars[seat].visible = name === '빈 자리'; }
 function buildPlaza() {
   if (plazaG) scene.remove(plazaG);
   const g = plazaG = new THREE.Group(); scene.add(g); gates.length = 0;
-  const st = new THREE.MeshLambertMaterial({ map: stoneTex }), st2 = new THREE.MeshLambertMaterial({ map: stoneTex, color: 0xd8cfc0 }), fl = new THREE.MeshLambertMaterial({ map: floorTex });
-  const x0 = -net.seat * BASE_GAP - 54, x1 = (5 - net.seat) * BASE_GAP + 54, L = x1 - x0, cx = (x0 + x1) / 2, Y = WALL_H, zc = RAMP_W + PLAZA_D / 2;
-  tbox(g, st, L, Y, PLAZA_D, cx, Y / 2, zc + 0.4); tbox(g, fl, L, 0.2, PLAZA_D - 0.8, cx, Y + 0.1, zc + 0.4, 3);
-  tbox(g, st2, L, 0.4, 0.9, cx, Y + 0.3, RAMP_W + PLAZA_D - 0.3, 3);                               // 뒤 낮은 턱(시점을 가리지 않게 낮게)
-  const dk = M(0x3a3028), wood = M(0x7a5230), fire = new THREE.MeshBasicMaterial({ color: 0xffb040 }), cloth = [0xb03a30, 0x2f6fb0, 0x3a9a50, 0xc9a020, 0x8a48b0, 0xd07030];
-  for (let k = 0; k < 6; k++) {
-    const bx = (k - net.seat) * BASE_GAP;
-    bars[k] = new THREE.Group(); g.add(bars[k]); tbox(bars[k], st2, HALF * 2 + 24, 1.3, 0.9, bx, Y + 0.65, RAMP_W + 0.3, 3);   // 빈 자리는 앞이 막혀 있음(사람이 오면 성벽이 그 앞에 생김)
-    for (const sx of [-1, 1]) { tbox(g, st2, 1.6, 6.4, 1.6, bx + sx * 7, Y + 3.2, RAMP_W + 1.4, 2); box(g, M(cloth[k]), 1.2, 3.2, 0.1, bx + sx * 7, Y + 4.2, RAMP_W + 2.26); }
-    tbox(g, st2, 17, 1.4, 2, bx, Y + 7.1, RAMP_W + 1.4, 2);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3), new THREE.MeshBasicMaterial({ transparent: true })); sign.position.set(bx, Y + 9.4, RAMP_W + 1.4); g.add(sign); gates[k] = sign;
+  const st = new THREE.MeshLambertMaterial({ map: stoneTex }), st2 = new THREE.MeshLambertMaterial({ map: stoneTex, color: 0xd8cfc0 }), fl = new THREE.MeshLambertMaterial({ map: floorTex }), fl2 = new THREE.MeshLambertMaterial({ map: floorTex, color: 0xc8b8a0 });
+  const Y = WALL_H, R = PLAZA_A / Math.cos(SEAT_A / 2);
+  const oct = (r, h, y, mats, tile) => {                                                     // 팔각 기둥(윗면은 바닥 무늬, 옆면은 돌 무늬)
+    const ge = new THREE.CylinderGeometry(r, r, h, SEATS, 1), p = ge.attributes.position, n = ge.attributes.normal, uv = ge.attributes.uv;
+    for (let i = 0; i < p.count; i++) { if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, p.getX(i) / tile, p.getZ(i) / tile); else uv.setXY(i, uv.getX(i) * r * 6.1 / 6, uv.getY(i) * h / 6); }
+    const m = new THREE.Mesh(ge, mats); m.rotation.y = SEAT_A / 2; m.position.set(PC.x, y, PC.z); m.receiveShadow = true; g.add(m); return m;
+  };
+  oct(R, Y, Y / 2, [st, fl, st], 3); oct(R * 0.62, 0.12, Y + 0.06, [st2, fl2, st2], 3); oct(R * 0.24, 0.24, Y + 0.12, [st2, fl, st2], 3);
+  const dk = M(0x3a3028), wood = M(0x7a5230), fire = new THREE.MeshBasicMaterial({ color: 0xffb040 }), cloth = [0xb03a30, 0x2f6fb0, 0x3a9a50, 0xc9a020, 0x8a48b0, 0xd07030, 0x30a0a0, 0xd05a90], FG = new THREE.SphereGeometry(0.42, 8, 6);
+  const lamp = (q, x, z) => { box(q, dk, 0.3, 4.2, 0.3, x, Y + 2.3, z); box(q, dk, 0.9, 0.2, 0.9, x, Y + 4.4, z); const f = new THREE.Mesh(FG, fire); f.position.set(x, Y + 4.8, z); q.add(f); };
+  for (let k = 0; k < SEATS; k++) {
+    const q = seatGroup(k, g), zr = RAMP_W;
+    bars[k] = new THREE.Group(); q.add(bars[k]); tbox(bars[k], st2, 84, 1.3, 0.9, 0, Y + 0.65, zr + 0.35, 3);          // 빈 자리는 턱으로 막혀 있음(사람이 오면 그 앞에 성벽이 생김)
+    for (const sx of [-1, 1]) { tbox(q, st2, 1.6, 6.4, 1.6, sx * 7, Y + 3.2, zr + 1.4, 2); box(q, M(cloth[k]), 1.2, 3.2, 0.1, sx * 7, Y + 4.2, zr + 2.26); tbox(q, st2, 2.4, 3.2, 2.4, sx * 41.2, Y + 1.6, zr + 1.2, 2); lamp(q, sx * 24, zr + 6); lamp(q, sx * 12, zr + 40); }
+    tbox(q, st2, 17, 1.4, 2, 0, Y + 7.1, zr + 1.4, 2);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3), new THREE.MeshBasicMaterial({ transparent: true })); sign.position.set(0, Y + 9.4, zr + 1.4); sign.userData.th = q.userData.th; q.add(sign); gates[k] = sign;
     gateSign(k, k === net.seat ? ($('nameIn').value.trim() || '나') : '빈 자리');
-    for (const sx of [-1, 1]) { const lx = bx + sx * 28, lz = RAMP_W + PLAZA_D - 3; box(g, dk, 0.3, 4.2, 0.3, lx, Y + 2.3, lz); box(g, dk, 0.9, 0.2, 0.9, lx, Y + 4.4, lz); const f = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), fire); f.position.set(lx, Y + 4.8, lz); g.add(f); }
-    box(g, wood, 5, 0.3, 1.2, bx + 18, Y + 0.85, RAMP_W + PLAZA_D - 3.2); box(g, wood, 0.4, 0.6, 1, bx + 16, Y + 0.5, RAMP_W + PLAZA_D - 3.2); box(g, wood, 0.4, 0.6, 1, bx + 20, Y + 0.5, RAMP_W + PLAZA_D - 3.2);   // 긴 의자
+    box(q, wood, 5, 0.3, 1.2, 18, Y + 0.85, zr + 5); box(q, wood, 0.4, 0.6, 1, 16, Y + 0.5, zr + 5); box(q, wood, 0.4, 0.6, 1, 20, Y + 0.5, zr + 5);   // 긴 의자
+    tbox(q, fl2, 6, 0.1, PLAZA_A - 26, 0, Y + 0.17, zr + (PLAZA_A - 26) / 2 + 1, 3);                                     // 문에서 한가운데로 가는 길
   }
   // 한가운데 기념비
-  const mx = plazaMid(); let c = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.9, 10), st2); c.position.set(mx, Y + 0.65, zc); g.add(c);
+  const mx = PC.x, zc = PC.z; let c = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.9, 8), st2); c.position.set(mx, Y + 0.65, zc); g.add(c);
   c = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 7, 8), st); c.position.set(mx, Y + 4.4, zc); g.add(c);
   c = new THREE.Mesh(new THREE.OctahedronGeometry(1.5), new THREE.MeshLambertMaterial({ color: 0xffd85a, emissive: 0xffa020, emissiveIntensity: 0.5 })); c.position.set(mx, Y + 9.4, zc); g.add(c); g.userData.gem = c;
   const pl = new THREE.PointLight(0xffb060, 30, 40); pl.position.set(mx, Y + 8, zc); g.add(pl);
+  // 사방의 먼 산(내 성벽 앞쪽은 원래 있음)
+  const mm = [M(0x8a7a74), M(0x6f7f5a), M(0x7d6c6a)];
+  for (let i = 0; i < 36; i++) { const a = 0.9 + i / 36 * (Math.PI * 2 - 1.8) + rnd(-0.05, 0.05), d = rnd(520, 760), h = rnd(70, 180), cn = new THREE.Mesh(new THREE.ConeGeometry(h * rnd(0.7, 1), h, 7), mm[i % 3]); cn.position.set(PC.x + Math.sin(a) * d, h / 2 - 3, PC.z - Math.cos(a) * d); cn.rotation.y = rnd(0, 3); g.add(cn); }
   g.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
 }
 function addOther(p) {
   if (net.others.has(p.id)) return;
-  const off = (p.seat - net.seat) * BASE_GAP, g = new THREE.Group(); g.position.x = off; scene.add(g);
+  const g = seatGroup(p.seat, scene), th = g.userData.th;
   g.add(wallG.clone()); const r = roadMesh.clone(); g.add(r);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(48, 15), new THREE.MeshBasicMaterial({ fog: false, transparent: true })); sign.position.set(0, WALL_H + 30, -20); g.add(sign);
-  const fig = makeFigure(new THREE.Color().setHSL((p.seat * 0.17 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, scene); const x0 = p.x || p.z ? p.x - net.seat * BASE_GAP : off; fig.g.position.set(x0, WALL_H + 0.2, p.z || 6);
-  const o = { p, g, off, sign, fig, weapons: new THREE.Group(), giants: [], tx: x0, tz: p.z || 6, tf: Math.PI, mv: 0, key: '' }; g.add(o.weapons);
+  const fig = makeFigure(new THREE.Color().setHSL((p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, scene);
+  const at = p.x === 0 && p.z === 6 ? rotC(0, 6, th) : rotC(p.x, p.z, -net.seat * SEAT_A); fig.g.position.set(at[0], WALL_H + 0.2, at[1]);
+  const o = { p, g, th, sign, fig, weapons: new THREE.Group(), giants: [], tx: at[0], tz: at[1], tf: Math.PI + th, mv: 0, key: '' }; g.add(o.weapons);
   for (let k = 0; k < 3; k++) { const t = makeGiant([13, 17, 21][k], 1, 0, false, 'walk'); scene.remove(t.g); g.add(t.g); t.bar.visible = false; t.g.position.set(-16 + k * 16, 0, SPAWN_Z + k * 50); t.spd = 5.5; o.giants.push(t); }
   net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장'); gateSign(p.seat, p.name);
 }
@@ -841,23 +860,23 @@ function setOther(o, st) {
   o.weapons.clear();
   for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
-function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장'); }
+function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g.parent); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장'); }
 const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ transparent: true })); luckSign.position.set(BOX_POS.x, WALL_H + 3.6, BOX_POS.z); scene.add(luckSign); let luckKey = '';
 function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k !== luckKey) { luckKey = k; if (luckSign.material.map) luckSign.material.map.dispose(); luckSign.material.map = nameTag([`행운 ${luckShow().toFixed(1)}배`, `웨이브 ${luckNext()}에서 증가`]); luckSign.material.needsUpdate = true; } luckSign.quaternion.copy(cam.quaternion); }
 function stepNet(dt) {
   stepLuck();
-  if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = cam.position.z > RAMP_W + 1.4 ? 0 : Math.PI; }
+  if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = rotC(cam.position.x, cam.position.z, -s.userData.th)[1] > RAMP_W + 1.4 ? 0 : Math.PI; }
   for (const o of net.others.values()) {
     const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf; f.position.y = WALL_H + 0.2 + (o.ty || 0);
     poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false);
-    o.sign.quaternion.copy(cam.quaternion);
+    o.sign.quaternion.copy(o.g.parent.quaternion).invert().multiply(cam.quaternion);
     for (const t of o.giants) {                                                             // 옆 성벽의 거인은 분위기용(실제 싸움은 그 사람 화면에서)
       t.g.position.z += t.spd * dt; if (t.g.position.z > WALL_Z - 30) t.g.position.z = SPAWN_Z; t.ph += dt * 2.6 * (15 / t.h + 0.5);
       const sw = Math.sin(t.ph) * 0.55; t.lL.rotation.x = sw; t.lR.rotation.x = -sw; t.kL.rotation.x = -Math.max(0, Math.cos(t.ph)) * 0.9; t.kR.rotation.x = -Math.max(0, -Math.cos(t.ph)) * 0.9; t.aL.rotation.x = -sw * 0.6; t.aR.rotation.x = sw * 0.6;
     }
   }
   if (!net.ws || net.ws.readyState !== 1) return;
-  net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; net.ws.send(JSON.stringify({ t: 'p', x: +(me.x + net.seat * BASE_GAP).toFixed(2), z: +me.z.toFixed(2), f: +me.face.toFixed(2), m: me.mv ? 1 : 0, y: +me.y.toFixed(2) })); }
+  net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; const gp = rotC(me.x, me.z, net.seat * SEAT_A); net.ws.send(JSON.stringify({ t: 'p', x: +gp[0].toFixed(2), z: +gp[1].toFixed(2), f: +(me.face + net.seat * SEAT_A).toFixed(2), m: me.mv ? 1 : 0, y: +me.y.toFixed(2) })); }
   net.stT -= dt; if (net.stT <= 0) { net.stT = 2; const st = myState(), k = JSON.stringify(st); if (k !== net.lastSt) { net.lastSt = k; net.ws.send(JSON.stringify({ t: 's', st })); } }
 }
 function joinRoom(code, onFail) {
@@ -866,11 +885,11 @@ function joinRoom(code, onFail) {
   ws.onopen = () => { ws.send(JSON.stringify({ t: 'hello', name: $('nameIn').value.trim() || '손님', skin: skinStr(), st: myState() })); };
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
-    if (m.t === 'full') onFail('방이 가득 찼습니다 (6명)');
+    if (m.t === 'full') onFail('방이 가득 찼습니다 (8명)');
     else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; buildPlaza(); begin(); say('성벽 뒤로 가면 광장입니다'); for (const p of m.players) addOther(p); }
     else if (m.t === 'join') addOther(m.p);
     else if (m.t === 'leave') dropOther(m.id);
-    else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { o.tx = m.x - net.seat * BASE_GAP; o.tz = m.z; o.tf = m.f; o.mv = m.m; o.ty = m.y || 0; } }
+    else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { const lp = rotC(m.x, m.z, -net.seat * SEAT_A); o.tx = lp[0]; o.tz = lp[1]; o.tf = m.f - net.seat * SEAT_A; o.mv = m.m; o.ty = m.y || 0; } }
     else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
   };
   ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; if (plazaG) { scene.remove(plazaG); plazaG = null; } if (!walkable0(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').style.display = 'none'; } };
@@ -892,7 +911,7 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { hero, S, showRebirth, doRebirth, giants, slots, me, step, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { hero, S, showRebirth, doRebirth, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
