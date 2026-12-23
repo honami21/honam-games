@@ -416,12 +416,16 @@ const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.
 const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
-const locked = () => document.pointerLockElement === canvas;
-const lockNow = () => { if (TOUCH || locked() || modal || !started) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} };
+const locked = () => false;   // 시점은 색칠 숨바꼭질처럼 왼쪽 버튼을 누른 채 끌어서 돌려요(포인터 잠금 없음)
+let dragOn = false;
+const lockNow = () => {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
-canvas.addEventListener('click', lockNow);
-document.addEventListener('mousemove', e => { if (!locked()) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && started && !modal) { dragOn = true; canvas.style.cursor = 'grabbing'; } });
+addEventListener('mouseup', () => { dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; });
+canvas.style.cursor = 'grab';
+addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; const m = [...document.querySelectorAll('.modal.on')].pop(); if (!m) return; e.preventDefault(); const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk' }[m.id]; if (b) $(b).click(); });
+document.addEventListener('mousemove', e => { if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
 const joy = { id: -1, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: -1, x: 0, y: 0 };
 if (TOUCH) {
   const J = $('joy'), K = $('joyKnob');
