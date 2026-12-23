@@ -45,7 +45,9 @@ const TRAITS = [
 ];
 const traitText = T => [T.pierce && (T.pierce > 50 ? '모든 거인 관통' : `거인 ${T.pierce + 1}명 관통`), T.splash && `폭발 반경 ${T.splash}m`, T.slow && `${Math.round(T.slow[0] * 100)}% 느리게`, T.burn && '불태우기', T.chain && `번개 ${T.chain}명에게 번짐`,
   T.crit && `${Math.round(T.crit[0] * 100)}% 확률로 ${T.crit[1]}배`, T.multi && `한 번에 ${T.multi}명`, T.boss && `보스에게 ${T.boss}배`, T.knock && '뒤로 밀어냄'].filter(Boolean).join(' · ');
-const waveHP = w => 60 * Math.pow(1.15, w - 1);     // 웨이브 전체 체력
+const HP_K = +QS.get('hp') || 1, BOSS_K = +QS.get('boss') || 2;   // 보스 웨이브 체력 배수(전 4배: 20웨이브에서 10분 넘게 갇혀 첫 환생이 너무 늦었음). 주소 값은 시험용
+const G1 = +QS.get('g1') || 1.15;
+const waveHP = w => 60 * HP_K * Math.pow(G1, Math.min(w, 20) - 1) * Math.pow(1.15, Math.max(0, w - 20));     // 웨이브 전체 체력
 const waveGold = w => 18 * Math.pow(1.14, w - 1);   // 웨이브 전체 금화
 const isBoss = w => w % 20 === 0;
 
@@ -372,7 +374,7 @@ function spawnGiant(e) {
 function startWave() {
   const w = S.wave, boss = isBoss(w), raid = !boss && w >= 5 && w % 5 === 0;
   const n = boss ? Math.min(8, 3 + (w / 20 | 0)) : Math.min(MAXG, Math.round((5 + w / 3) * (raid ? 1.4 : 1)));
-  const all = waveHP(w) * (boss ? 4 : 1), gold = waveGold(w) * (boss ? 4 : 1);
+  const all = waveHP(w) * (boss ? BOSS_K : 1), gold = waveGold(w) * (boss ? 4 : 1);
   waveHpAll = all; waveLeft = all; spawnQ.length = 0; waveT = 0;
   const list = [], BIG = [9, 13, 13, 17, 17, 21], SMALL = [8, 9, 9, 11, 13];
   const kindOf = fast => { const r = Math.random(); return QS.get('kind') || (w < 4 ? 'walk' : r < (fast ? 0.3 : 0.1) ? 'run' : r < (fast ? 0.42 : 0.18) ? 'crawl' : 'walk'); };
@@ -1246,6 +1248,10 @@ $('mnCodex').addEventListener('click', openCodex); $('cxClose').addEventListener
 if (BGM) $('mnMusic').addEventListener('click', () => { BGM.setOn(!BGM.on); $('mnMusic').textContent = BGM.on ? '음악 끄기' : '음악 켜기'; }); else $('mnMusic').style.display = 'none';
 $('mnSound').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('giant-mute', muted ? '1' : '0'); } catch (_) {} $('mnSound').textContent = muted ? '효과음 켜기' : '효과음 끄기'; });
 $('mnFirst').addEventListener('click', () => { save(); location.reload(); });
+// 처음부터 다시 하기: 금화·웨이브·무기·환생 기록을 지움(꾸미기와 보석은 남김). 두 번 눌러야 지워져요.
+{ const B = $('mnReset'); let sure = 0, tm = 0; B.addEventListener('click', () => {
+  if (!sure) { sure = 1; B.textContent = '한 번 더 누르면 지워집니다'; clearTimeout(tm); tm = setTimeout(() => { sure = 0; B.textContent = '처음부터 다시 하기'; }, 4000); return; }
+  removeEventListener('beforeunload', save); try { localStorage.setItem(KEY, JSON.stringify({ own: { 0: { t: 0, lv: 1, m: 0 } }, gems: S.gems, wear: S.wear, last: Date.now() })); } catch (_) {} location.reload(); }); }
 $('mnHome').addEventListener('click', () => { save(); location.href = '../'; });
 $('menuBtn').addEventListener('click', () => { if (started && !modal) showMenu(); });
 
