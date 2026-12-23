@@ -7,7 +7,9 @@ import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, sk
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
+const TESTING = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.honam-games\.pages\.dev$/.test(location.hostname);
 const QS = new URLSearchParams(location.search);
+if (!TESTING) for (const k of [...QS.keys()]) if (k !== 'room' && k !== 'low') QS.delete(k);   // 시험용 주소 값(금화·웨이브 등)은 정식 주소에서 안 먹게
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = (a, b) => a + Math.random() * (b - a);
