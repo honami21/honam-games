@@ -608,7 +608,18 @@ function inPlaza(x, z, pad) {
     const open = Math.abs(s) <= HALF - 0.6 && (k === net.seat || seatUsed(k)); if (d > PLAZA_A + (open ? 0.9 : -1.4) - pad) return false; }
   return true;
 }
-const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && (walkable0(x, z) || plazaOk(x, z)) && !hitWeapon(x, z);
+// 광장의 문 기둥·울타리·모퉁이 기둥·가로등·긴 의자(자리마다 같은 배치)에 막히는지
+function plazaHit(x, z) {
+  if (!net.ws) return false;
+  for (let k = 0; k < SEATS; k++) { const p = rotC(x, z, -(k - net.seat) * SEAT_A), ax = Math.abs(p[0]), lz = p[1] - RAMP_W; if (lz < -1 || lz > 42 || ax > 44) continue;
+    if (Math.abs(ax - 7) < 1.25 && Math.abs(lz - 1.4) < 1.25) return true;
+    if (ax > 7 && ax < 41.2 && Math.abs(lz - 1.4) < 0.75) return true;
+    if (Math.abs(ax - 41.2) < 1.65 && Math.abs(lz - 1.2) < 1.65) return true;
+    if (Math.hypot(ax - 24, lz - 6) < 0.6 || Math.hypot(ax - 12, lz - 40) < 0.6) return true;
+    if (Math.abs(p[0] - 18) < 2.95 && Math.abs(lz - 5) < 1.05) return true; }
+  return false;
+}
+const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && (walkable0(x, z) || plazaOk(x, z)) && !hitWeapon(x, z) && !plazaHit(x, z);
 const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
@@ -964,6 +975,7 @@ function nameTag(lines) {
 // 광장: 정팔각형 돌 바닥. 변마다 한 사람의 성벽이 붙고, 문과 이름판이 있어요.
 let plazaG = null; const gates = [], bars = [];
 function gateSign(seat, name) { const s = gates[seat]; if (!s) return; if (s.material.map) s.material.map.dispose(); s.material.map = nameTag([name, (seat + 1) + '번 성벽']); s.material.needsUpdate = true; if (bars[seat]) bars[seat].visible = name === '빈 자리'; }
+const SPIKE_G = new THREE.ConeGeometry(0.13, 0.4, 4);
 function buildPlaza() {
   if (plazaG) scene.remove(plazaG);
   const g = plazaG = new THREE.Group(); scene.add(g); gates.length = 0;
@@ -982,6 +994,10 @@ function buildPlaza() {
     bars[k] = new THREE.Group(); q.add(bars[k]); tbox(bars[k], st2, 84, 1.3, 0.9, 0, Y + 0.65, zr + 0.35, 3);          // 빈 자리는 턱으로 막혀 있음(사람이 오면 그 앞에 성벽이 생김)
     for (const sx of [-1, 1]) { tbox(q, st2, 1.6, 6.4, 1.6, sx * 7, Y + 3.2, zr + 1.4, 2); box(q, M(cloth[k]), 1.2, 3.2, 0.1, sx * 7, Y + 4.2, zr + 2.26); tbox(q, st2, 2.4, 3.2, 2.4, sx * 41.2, Y + 1.6, zr + 1.2, 2); lamp(q, sx * 24, zr + 6); lamp(q, sx * 12, zr + 40); }
     tbox(q, st2, 17, 1.4, 2, 0, Y + 7.1, zr + 1.4, 2);
+    for (const sx of [-1, 1]) {                                                                                          // 문 옆 울타리: 낮은 돌담 + 쇠 난간(문으로만 드나들게)
+      tbox(q, st2, 32.2, 1.0, 0.7, sx * 23.9, Y + 0.5, zr + 1.4, 2); box(q, dk, 32.2, 0.12, 0.12, sx * 23.9, Y + 1.85, zr + 1.4); box(q, dk, 32.2, 0.08, 0.08, sx * 23.9, Y + 1.45, zr + 1.4);
+      for (let j = 0; j <= 14; j++) { const fx = sx * (7.8 + j * 2.3); box(q, dk, 0.14, 1.1, 0.14, fx, Y + 1.5, zr + 1.4); const tip = new THREE.Mesh(SPIKE_G, dk); tip.position.set(fx, Y + 2.2, zr + 1.4); q.add(tip); }
+    }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3), new THREE.MeshBasicMaterial({ transparent: true })); sign.position.set(0, Y + 9.4, zr + 1.4); sign.userData.th = q.userData.th; q.add(sign); gates[k] = sign;
     gateSign(k, k === net.seat ? ($('nameIn').value.trim() || '나') : '빈 자리');
     box(q, wood, 5, 0.3, 1.2, 18, Y + 0.85, zr + 5); box(q, wood, 0.4, 0.6, 1, 16, Y + 0.5, zr + 5); box(q, wood, 0.4, 0.6, 1, 20, Y + 0.5, zr + 5);   // 긴 의자
