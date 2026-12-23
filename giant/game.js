@@ -73,7 +73,7 @@ scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x6a5340, 1.25));
 const sun = new THREE.DirectionalLight(0xffd9a8, 3.0);
 sun.position.set(-90, 110, 40); sun.target.position.set(0, 0, -55);
 sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 420 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6;
+Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 420 }); sun.shadow.bias = TOUCH ? -0.0012 : -0.0006; sun.shadow.normalBias = TOUCH ? 1.4 : 0.6;
 scene.add(sun, sun.target);
 
 // 하늘 (위는 짙은 파랑, 지평선은 노을빛)
@@ -158,13 +158,13 @@ const wallG = new THREE.Group(); scene.add(wallG);
   const L = HALF * 2, Y = WALL_H;
   tbox(wallG, st, L, Y, RAMP_W + 2, 0, Y / 2, RAMP_W / 2 - 1);
   tbox(wallG, fl, L, 0.2, RAMP_W, 0, Y + 0.1, RAMP_W / 2, 3);
-  tbox(wallG, st2, SIDE_X * 2, 0.7, 1.6, 0, Y - 0.6, -2.2);
-  tbox(wallG, st2, SIDE_X * 2, 0.5, 1.2, 0, Y + 0.25, -1.4, 3);
-  for (let x = -SIDE_X + 2; x < SIDE_X; x += 4) tbox(wallG, st2, 2, 1.4, 1.2, x, Y + 0.9, -1.4, 3);
+  tbox(wallG, st2, SIDE_X * 2 - 0.1, 0.7, 1.6, 0, Y - 0.62, -2.25);
+  tbox(wallG, st2, SIDE_X * 2 - 0.1, 0.5, 1.26, 0, Y + 0.25, -1.4, 3);
+  for (let x = -SIDE_X + 2; x < SIDE_X; x += 4) tbox(wallG, st2, 2, 1.4, 1.0, x, Y + 1.2, -1.4, 3);
   tbox(wallG, st2, L, 0.35, 0.8, 0, Y + 0.2, RAMP_W + 0.2, 3);
   const rf = M(0x9a4a3a), fm = M(0xb03a30), pm = M(0x4a3a2a);
   const tower = (tx, tz, h) => {
-    tbox(wallG, st, 13, Y + h, 13, tx, (Y + h) / 2, tz); tbox(wallG, st2, 14.4, 1.2, 14.4, tx, Y + h, tz);
+    tbox(wallG, st, 13, Y + h, 13.6, tx, (Y + h) / 2, tz); tbox(wallG, st2, 14.4, 1.2, 14.4, tx, Y + h, tz);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 10, 4), rf); roof.position.set(tx, Y + h + 5.6, tz); roof.rotation.y = Math.PI / 4; roof.castShadow = true; wallG.add(roof);
     box(wallG, pm, 0.25, 7, 0.25, tx, Y + h + 14, tz); box(wallG, fm, 3.4, 2, 0.1, tx + 1.8, Y + h + 16, tz);
   };
@@ -172,8 +172,8 @@ const wallG = new THREE.Group(); scene.add(wallG);
     const cx = sx * (SIDE_X + RAMP_W / 2), zc = -SIDE_LEN / 2 - 1;
     tbox(wallG, st, RAMP_W + 2, Y, SIDE_LEN, cx, Y / 2, zc - 1);
     tbox(wallG, fl, RAMP_W, 0.2, SIDE_LEN, cx, Y + 0.1, zc - 1, 3);
-    tbox(wallG, st2, 1.2, 0.5, SIDE_LEN, sx * (SIDE_X - 0.4), Y + 0.25, zc - 1, 3);
-    for (let z = -4; z > -SIDE_LEN; z -= 4) tbox(wallG, st2, 1.2, 1.4, 2, sx * (SIDE_X - 0.4), Y + 0.9, z, 3);        // 길 쪽 톱니
+    tbox(wallG, st2, 1.26, 0.5, SIDE_LEN - 0.1, sx * (SIDE_X - 0.4), Y + 0.25, zc - 1, 3);
+    for (let z = -4; z > -SIDE_LEN; z -= 4) tbox(wallG, st2, 1.0, 1.4, 2, sx * (SIDE_X - 0.4), Y + 1.2, z, 3);        // 길 쪽 톱니
     tbox(wallG, st2, 0.8, 0.35, SIDE_LEN + RAMP_W, sx * (HALF + 0.2), Y + 0.2, zc + RAMP_W / 2 - 1, 3);              // 바깥쪽 낮은 턱
     for (let z = -10; z > -SIDE_LEN; z -= 16) tbox(wallG, st2, 1.6, Y, 2.4, sx * (SIDE_X - 1.2), Y / 2, z);          // 버팀 기둥
     tower(sx * (HALF + 5), RAMP_W / 2, 10); tower(cx, -SIDE_LEN - 7, 6);
