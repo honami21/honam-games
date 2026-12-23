@@ -1215,7 +1215,7 @@ if (!TOUCH) { $('oBuy').textContent = '구매 (E)'; $('oSkip').textContent = '�
 // ───────── 설정 창 (Esc) ─────────
 function showMenu() { if (BGM) $('mnMusic').textContent = BGM.on ? '음악 끄기' : '음악 켜기'; $('mnSound').textContent = muted ? '효과음 켜기' : '효과음 끄기'; $('mnRoom').textContent = net.ws ? '방 번호 ' + net.code : '혼자 하는 중'; openModal('menu'); }
 $('mnGo').addEventListener('click', () => closeModal('menu'));
-// 무기 족보: 42종 현황(가진 무기는 단계 색 테두리와 레벨, 없는 무기는 검은 그림자). 누르거나 마우스를 올리면 아래에 자세히.
+// 무기 도감: 42종 현황(가진 무기는 단계 색 테두리와 레벨, 없는 무기는 검은 그림자). 누르거나 마우스를 올리면 아래에 자세히.
 const thumbC = {}; let thumbRT = null, thumbScene = null, thumbCam = null;
 function weaponThumb(i, tier) {
   const key = i + '.' + tier; if (thumbC[key]) return thumbC[key];
