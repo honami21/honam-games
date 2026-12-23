@@ -831,7 +831,7 @@ function step(dt) {
   let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   if (modal) fx = fz = 0;
   const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
-  const sp = 9 * (1 + 0.1 * S.relic.speed) * (plazaG && inPlaza(me.x, me.z, 3) ? 1.7 : 1) * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
+  const sp = 9 * (1 + 0.1 * S.relic.speed) * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
   const nx = me.x + (fx * c + fz * s) * sp, nz = me.z + (-fx * s + fz * c) * sp;
   if (walkable(nx, nz)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z)) me.x = nx; else if (walkable(me.x, nz)) me.z = nz;
   const mv = Math.min(1, l);
