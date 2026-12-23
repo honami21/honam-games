@@ -29,6 +29,17 @@ const RATE_OF = [1.6, 1.0, 1.2, 0.5, 0, 0, 3.0, 0, 0.6, 0.9, 2.0, 0.4];
 // 42종에 맞춘 임시 수치: 12종일 때와 처음~끝 차이가 같도록 한 칸 차이를 줄였어요
 const WEAPONS = NAMES.map((name, i) => ({ name, shape: shapeOf(name), rate: RATE_OF[shapeOf(name)], dps: 4 * Math.pow(1.17, i), price: 15 * Math.pow(1.366, i) }));
 const LV_MUL = 1.2;
+// 무기 특성(번호가 클수록 좋은 특성). pierce: 뒤의 거인 n명도 맞음(60%), splash: 반경 안 모두(50%), slow: [느려지는 비율, 초],
+// burn: 3초 동안 추가 피해 비율, chain: 다른 거인 n명에게 번짐(40%), crit: [확률, 배수], multi: 한 번에 n명, boss: 보스에게 배수, knock: 뒤로 밀어냄(m)
+const TRAITS = [
+  {}, {}, { pierce: 1 }, { crit: [0.1, 2] }, { crit: [0.15, 2] }, { slow: [0.2, 2] }, { pierce: 2 }, { splash: 6 }, { burn: 0.3 }, { crit: [0.1, 2] },
+  { slow: [0.3, 2] }, { splash: 8 }, { knock: 2 }, { multi: 2 }, { burn: 0.4, splash: 6 }, { splash: 11 }, { slow: [0.6, 0.7] }, { multi: 3 }, { pierce: 3 }, { splash: 10 },
+  { slow: [0.4, 2.5] }, { multi: 2, splash: 8 }, { splash: 13 }, { chain: 3 }, { pierce: 4, crit: [0.2, 2.5] }, { burn: 0.6, splash: 9 }, { splash: 16 }, { chain: 4, slow: [0.2, 1.5] }, { multi: 3, splash: 8 }, { burn: 1.0, pierce: 3 },
+  { splash: 12, slow: [0.5, 2] }, { burn: 0.8, boss: 2 }, { chain: 5, pierce: 2 }, { splash: 20 }, { burn: 1.0, pierce: 5 }, { chain: 6, knock: 3 }, { splash: 14, boss: 2 }, { pierce: 6, crit: [0.3, 5] }, { splash: 16, burn: 0.8, slow: [0.3, 2] }, { chain: 8, boss: 2.5 },
+  { pierce: 99, slow: [0.4, 2] }, { splash: 22, knock: 5, boss: 2 },
+];
+const traitText = T => [T.pierce && (T.pierce > 50 ? '모든 거인 관통' : `거인 ${T.pierce + 1}명 관통`), T.splash && `폭발 반경 ${T.splash}m`, T.slow && `${Math.round(T.slow[0] * 100)}% 느리게`, T.burn && '불태우기', T.chain && `번개 ${T.chain}명에게 번짐`,
+  T.crit && `${Math.round(T.crit[0] * 100)}% 확률로 ${T.crit[1]}배`, T.multi && `한 번에 ${T.multi}명`, T.boss && `보스에게 ${T.boss}배`, T.knock && '뒤로 밀어냄'].filter(Boolean).join(' · ');
 const waveHP = w => 60 * Math.pow(1.12, w - 1);     // 웨이브 전체 체력
 const waveGold = w => 18 * Math.pow(1.12, w - 1);   // 웨이브 전체 금화
 const isBoss = w => w % 20 === 0;
@@ -50,10 +61,10 @@ if (QS.has('gold')) S.gold = +QS.get('gold') || 0;
 let saveT = 0;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
 
-// 자리: 0~31번은 길 양옆 성벽(입구 쪽부터 번갈아), 32~41번은 정면 성벽(가운데가 가장 귀한 무기)
+// 자리(사용자 그림대로): 1~10번은 정면 성벽 왼쪽부터, 11번부터는 길 양옆 성벽에 왼쪽 홀수·오른쪽 짝수로 정면 쪽에서 입구 쪽으로
 const SLOT = i => {
-  if (i < 32) { const k = i >> 1, sx = i % 2 ? 1 : -1; return { x: sx * (SIDE_X + 1.3), z: -SIDE_LEN + 8 + k * 5, sx, wx: sx * (SIDE_X + 4.2), wz: -SIDE_LEN + 8 + k * 5 }; }
-  const j = i - 32, x = (j % 2 ? 1 : -1) * (22.5 - (j >> 1) * 5); return { x, z: 0.6, sx: 0, wx: x, wz: 3.2 };
+  if (i < 10) { const x = -22.5 + i * 5; return { x, z: 0.6, sx: 0, wx: x, wz: 3.0 }; }
+  const j = i - 10, k = j >> 1, sx = j % 2 ? 1 : -1, z = -6 - k * 5; return { x: sx * (SIDE_X + 1.3), z, sx, wx: sx * (SIDE_X + 4.2), wz: z };
 };
 const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) : 0; };
 const totalDps = () => WEAPONS.reduce((a, _, i) => a + wDps(i), 0);
@@ -333,13 +344,39 @@ function endWave(win) {
   $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 1.6 : 3; save();
 }
 
+// ───────── 피해와 특성 ─────────
+function hurt(t, d) {
+  if (t.dead || d <= 0) return;
+  d = Math.min(t.hp, d); t.hp -= d; waveLeft -= d; t.fg.scale.x = Math.max(0.001, t.bw * t.hp / t.max); t.fg.position.x = -(t.bw - t.fg.scale.x) / 2;
+  if (t.hp <= 0) { t.dead = 0.001; t.bar.visible = false; dropGold(t); boom(50, 0.5); }
+}
+const BLAST_M = new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.6, depthWrite: false });
+function hitGiant(t, dmg, T) {
+  if (t.dead) return;
+  if (T.crit && Math.random() < T.crit[0]) dmg *= T.crit[1];
+  const main = dmg * (T.boss && t.boss ? T.boss : 1), px = t.g.position.x, pz = t.g.position.z, others = giants.filter(g => !g.dead && g !== t);
+  if (T.slow) { t.slow = Math.max(t.slow || 0, T.slow[0] * (t.boss ? 0.5 : 1)); t.slowT = T.slow[1]; }
+  if (T.burn) { t.burn = (t.burn || 0) + dmg * T.burn / 3; t.burnT = 3; }
+  if (T.knock && !t.boss) t.g.position.z = Math.max(SPAWN_Z, pz - T.knock);
+  if (T.splash) { for (const g of others) if (Math.hypot(g.g.position.x - px, g.g.position.z - pz) < T.splash + g.h * 0.2) hurt(g, dmg * 0.5); const m = new THREE.Mesh(SPH, BLAST_M.clone()); m.position.set(px, t.h * 0.6, pz); scene.add(m); dusts.push({ m, k: 0.3, s: T.splash * 0.45, vy: 0, o: 0.6 }); }
+  if (T.pierce) { others.sort((a, b) => Math.abs(a.g.position.x - px) - Math.abs(b.g.position.x - px)); for (let k = 0; k < Math.min(T.pierce, others.length); k++) hurt(others[k], dmg * 0.6); }
+  if (T.chain) { for (let k = 0; k < Math.min(T.chain, others.length); k++) { const g = others[(k * 7 + (Math.random() * 3 | 0)) % others.length]; hurt(g, dmg * 0.4); bolt(t, g); } }
+  hurt(t, main);
+}
+// 번개가 번지는 선
+const bolts = [], BOLT_M = new THREE.LineBasicMaterial({ color: 0x9fe8ff, fog: false });
+function bolt(a, b) {
+  const p = []; for (let k = 0; k <= 6; k++) { const f = k / 6; p.push(new THREE.Vector3(a.g.position.x + (b.g.position.x - a.g.position.x) * f + (k % 6 ? rnd(-2, 2) : 0), a.h * 0.7 + (b.h * 0.7 - a.h * 0.7) * f + (k % 6 ? rnd(-2, 2) : 0), a.g.position.z + (b.g.position.z - a.g.position.z) * f)); }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), BOLT_M); scene.add(l); bolts.push({ l, t: 0.15 });
+}
+
 // ───────── 투사체, 금화 ─────────
 const shots = [], SHOT_G = new THREE.SphereGeometry(0.35, 6, 5);
 const SHOT_M = TIERS.map(t => new THREE.MeshBasicMaterial({ color: t.col === 0x9a6b3c ? 0xfff0c0 : t.col, fog: false }));
 function fire(slot, t, dmg) {
   const m = new THREE.Mesh(SHOT_G, SHOT_M[S.own[slot.i].t]); const sc = 0.7 + slot.i * 0.035; m.scale.setScalar(sc);
   m.position.copy(slot.g.position); m.position.y += 1.6; scene.add(m);
-  shots.push({ m, t, dmg, a: m.position.clone(), k: 0, dur: clamp(m.position.distanceTo(t.g.position) / 150, 0.12, 0.9) });
+  shots.push({ m, t, dmg, wi: slot.i, a: m.position.clone(), k: 0, dur: clamp(m.position.distanceTo(t.g.position) / 150, 0.12, 0.9) });
   const h = slot.g.userData.head; h.position.z = 0.35;
 }
 const coins = [];
@@ -412,7 +449,7 @@ function showOffer() {
   const dps = W.dps * T.mul;
   $('oRows').innerHTML = o
     ? (f.t > o.t ? `${TIERS[o.t].name}에서 ${T.name}(으)로 올라갑니다` : `레벨 재료 ${T.mat}개 (지금 레벨 ${o.lv}, ${o.m}/${needMat(o.lv)})`)
-    : `공격력 ${fmt(dps)}<br>1초에 ${W.rate}번 공격`;
+    : `공격력 ${fmt(dps)}<br>1초에 ${W.rate}번 공격` + (traitText(TRAITS[f.i] || {}) ? '<br>' + traitText(TRAITS[f.i]) : '');
   $('oPrice').textContent = '금화 ' + fmt(price);
   const ok = S.gold >= price; $('oBuy').disabled = !ok;
   $('oNeed').textContent = ok ? '' : `모은 금화 ${Math.floor(S.gold / price * 100)}%`;
@@ -470,7 +507,9 @@ function step(dt) {
     }
     alive++;
     const run = t.kind === 'run', crawl = t.kind === 'crawl';
-    t.g.position.z += t.spd * dt; t.ph += dt * (t.boss ? 1.5 : run ? 5.2 : crawl ? 4.6 : 2.6) * (15 / t.h + 0.5);
+    let sl = 1; if (t.slowT > 0) { t.slowT -= dt; sl = 1 - t.slow; if (t.slowT <= 0) t.slow = 0; }
+    if (t.burnT > 0) { t.burnT -= dt; hurt(t, t.burn * dt); if (t.burnT <= 0) t.burn = 0; if (t.dead) continue; if (Math.random() < 0.3) steam(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * rnd(0.3, 0.9), t.g.position.z, t.h * 0.04); }
+    t.g.position.z += t.spd * sl * dt; t.ph += sl * dt * (t.boss ? 1.5 : run ? 5.2 : crawl ? 4.6 : 2.6) * (15 / t.h + 0.5);
     const sw = Math.sin(t.ph) * (run ? 0.95 : 0.55);
     t.lL.rotation.x = sw; t.lR.rotation.x = -sw; t.kL.rotation.x = -Math.max(0, Math.cos(t.ph)) * (run ? 1.4 : 0.9); t.kR.rotation.x = -Math.max(0, -Math.cos(t.ph)) * (run ? 1.4 : 0.9);
     if (crawl) {                                                                              // 네 발로 기어 옴
@@ -499,7 +538,7 @@ function step(dt) {
     if (!nearest) continue;
     const W = WEAPONS[sl.i]; sl.cd -= dt;
     v3.copy(nearest.g.position).sub(sl.g.position); h.rotation.y = Math.atan2(-v3.x, -v3.z);
-    if (sl.cd <= 0) { sl.cd += 1 / W.rate; let tg = nearest; if (slots.length > 2 && Math.random() < 0.35) { const liv = giants.filter(g => !g.dead); tg = liv[Math.random() * liv.length | 0]; } fire(sl, tg, wDps(sl.i) / W.rate); }
+    if (sl.cd <= 0) { sl.cd += 1 / W.rate; let tg = nearest; if (slots.length > 2 && Math.random() < 0.35) { const liv = giants.filter(g => !g.dead); tg = liv[Math.random() * liv.length | 0]; } fire(sl, tg, wDps(sl.i) / W.rate); const mu = (TRAITS[sl.i] || {}).multi; if (mu > 1) { const liv = giants.filter(g => !g.dead && g !== tg); for (let q = 0; q < Math.min(mu - 1, liv.length); q++) fire(sl, liv[(q * 3 + (Math.random() * liv.length | 0)) % liv.length], wDps(sl.i) / W.rate); } }
   }
   for (let k = shots.length - 1; k >= 0; k--) {
     const sh = shots[k]; sh.k += dt / sh.dur;
@@ -507,10 +546,10 @@ function step(dt) {
     sh.m.position.lerpVectors(sh.a, v3, Math.min(1, sh.k)); sh.m.position.y += Math.sin(Math.min(1, sh.k) * Math.PI) * 4;
     if (sh.k >= 1) {
       scene.remove(sh.m); shots.splice(k, 1); const t = sh.t;
-      if (!t.dead) { const d = Math.min(t.hp, sh.dmg); t.hp -= d; waveLeft -= d; t.fg.scale.x = Math.max(0.001, t.bw * t.hp / t.max); t.fg.position.x = -(t.bw - t.fg.scale.x) / 2;
-        if (t.hp <= 0) { t.dead = 0.001; t.bar.visible = false; dropGold(t); boom(50, 0.5); } }
+      hitGiant(sh.t, sh.dmg, TRAITS[sh.wi] || {});
     }
   }
+  for (let k = bolts.length - 1; k >= 0; k--) { bolts[k].t -= dt; if (bolts[k].t <= 0) { scene.remove(bolts[k].l); bolts[k].l.geometry.dispose(); bolts.splice(k, 1); } }
   $('waveFill').style.width = clamp(waveLeft / waveHpAll, 0, 1) * 100 + '%';
 
   // 금화가 더미로 날아옴
