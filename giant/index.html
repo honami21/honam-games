@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="apple-touch-icon" href="/icons/icon-180.png"/>
+<link rel="icon" type="image/png" href="/icons/icon-192.png"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="apple-mobile-web-app-title" content="깨비샘과 쉬는 시간"/>
+<title>거인의 습격 - 깨비샘과 쉬는 시간</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#1a1410;color:#fff;font-family:'Do Hyeon',sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;justify-content:space-between;pointer-events:none}
+  .topbar .right{display:flex;gap:8px}
+  .topbar a,.topbar button{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;border:2px solid #c9b08a;border-radius:20px;padding:6px 13px;background:rgba(30,22,16,.72);color:#f4e6cc;font:inherit;font-size:15px;text-decoration:none;cursor:pointer}
+  .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  #hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:8px;pointer-events:none}
+  .pill{background:rgba(30,22,16,.72);border:2px solid #c9b08a;border-radius:20px;padding:6px 14px;font-size:17px;color:#f4e6cc;white-space:nowrap}
+  .pill b{color:#ffd85a;font-weight:400}
+  #waveBar{position:fixed;top:54px;left:50%;transform:translateX(-50%);width:min(46vw,420px);height:10px;border-radius:6px;background:rgba(0,0,0,.45);border:2px solid #c9b08a;z-index:40;overflow:hidden}
+  #waveFill{height:100%;width:0;background:#e2574c}
+  #msg{position:fixed;top:24%;left:50%;transform:translate(-50%,-50%);z-index:41;font-size:42px;color:#fff;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.6);opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;white-space:nowrap}
+  #msg.on{opacity:1}
+  #hint{position:fixed;bottom:17%;left:50%;transform:translateX(-50%);z-index:41;display:none}
+  #hint button{font:inherit;font-size:20px;padding:10px 26px;border-radius:24px;border:2px solid #7a5a1c;background:#ffd85a;color:#3a2a08;cursor:pointer}
+  #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);z-index:30;pointer-events:none}
+  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
+  .modal.on{display:flex}
+  .panel{width:min(86vw,380px);background:#2a2018;border:3px solid #c9b08a;border-radius:18px;padding:22px 22px 20px;text-align:center}
+  .panel h2{margin:0 0 4px;font-weight:400;font-size:28px;color:#ffd85a}
+  .panel .tier{font-size:17px;margin-bottom:10px}
+  .panel .new{display:inline-block;background:#e2574c;border-radius:10px;padding:1px 9px;font-size:14px;margin-left:6px;vertical-align:middle}
+  .panel .rows{font-size:18px;line-height:1.7;color:#f4e6cc;margin:8px 0 12px}
+  .panel .price{font-size:26px;color:#ffd85a;margin-bottom:4px}
+  .panel .need{font-size:15px;color:#c9b08a;min-height:20px;margin-bottom:12px}
+  .btns{display:flex;gap:10px;justify-content:center}
+  .btns button{flex:1;font:inherit;font-size:19px;padding:10px 0;border-radius:14px;border:2px solid #7a5a1c;cursor:pointer}
+  .b-y{background:#ffd85a;color:#3a2a08}.b-d{background:#4a3a2a;color:#f4e6cc;border-color:#c9b08a!important}
+  .b-y:disabled{opacity:.45;cursor:default}
+  #start{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
+  #start .panel h1{margin:0 0 14px;font-weight:400;font-size:40px;color:#ff8f86}
+  #start .panel p{margin:0 0 16px;font-size:17px;color:#f4e6cc;line-height:1.6}
+  #joy{position:fixed;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);z-index:45;display:none}
+  #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.45)}
+  @media (pointer:coarse){#joy{display:block}#cross{display:none}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="topbar">
+  <a href="../" id="home-link" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
+  <div class="right">
+    <button id="fs-btn" type="button" title="전체화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="t" id="fs-txt">전체화면</span></button>
+  </div>
+</div>
+<div id="hud">
+  <div class="pill">웨이브 <b id="hWave">1</b></div>
+  <div class="pill">금화 <b id="hGold">0</b></div>
+  <div class="pill">공격력 <b id="hDps">0</b></div>
+  <div class="pill">최고 <b id="hBest">0</b></div>
+</div>
+<div id="waveBar"><div id="waveFill"></div></div>
+<div id="msg"></div>
+<div id="cross"></div>
+<div id="hint"><button id="hintBtn" type="button"></button></div>
+<div id="joy"><i id="joyKnob"></i></div>
+
+<div class="modal" id="offer">
+  <div class="panel">
+    <h2 id="oName"></h2>
+    <div class="tier" id="oTier"></div>
+    <div class="rows" id="oRows"></div>
+    <div class="price" id="oPrice"></div>
+    <div class="need" id="oNeed"></div>
+    <div class="btns">
+      <button class="b-y" id="oBuy" type="button">구매</button>
+      <button class="b-d" id="oSkip" type="button">스킵</button>
+      <button class="b-d" id="oKeep" type="button">남겨 두기</button>
+    </div>
+  </div>
+</div>
+
+<div id="start">
+  <div class="panel">
+    <h1>거인의 습격</h1>
+    <p>성벽 위에서 거인을 막으세요.<br>금화를 주워 상자에서 무기를 뽑습니다.</p>
+    <div class="btns"><button class="b-y" id="startBtn" type="button">시작</button></div>
+  </div>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('fs-btn'),t=document.getElementById('fs-txt'),d=document,el=d.documentElement;
+  b.addEventListener('click',function(){ if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);} else {(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);} });
+  d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
+})();
+</script>
+<script type="module" src="game.js"></script>
+<script src="../keynav.js"></script>
+<script src="../credit.js"></script>
+</body>
+</html>
