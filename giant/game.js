@@ -1,5 +1,6 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
+import { humanoid, FACE_KEYS, HAIRS } from './giants.js';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js';
 import { makeFigure, poseFigure, figAnim, skinStr, setGround } from './figure.js';
 
@@ -243,50 +244,13 @@ const capG = {}; const cap = (r, l) => capG[r + '_' + l] || (capG[r + '_' + l] =
 const EYE_W = MS(0xf6f2ea), EYE_B = MS(0x1a1210), MOUTH = MS(0x3a100e), TEETH = MS(0xf2ecd8), EYE_BOSS = new THREE.MeshBasicMaterial({ color: 0xffd040 });
 function part(parent, geo, mat, sx, sy, sz, x, y, z) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 // 키 10짜리 사람 모양을 만들고 통째로 키워요. 얼굴은 -z 쪽.
-function humanoid(sk, hr, o) {
-  const body = new THREE.Group(), fat = o.fat || 1, hd = o.head || 1;
-  const leg = sx => {
-    const p = new THREE.Group(); p.position.set(sx * 0.8, 4.9, 0); body.add(p);
-    part(p, cap(0.62, 1.5), sk, 1, 1, 1, 0, -1.25, 0);
-    const k = new THREE.Group(); k.position.y = -2.45; p.add(k);
-    part(k, cap(0.48, 1.5), sk, 1, 1, 1, 0, -1.1, 0); part(k, SPH, sk, 0.56, 0.36, 1.0, 0, -2.15, -0.42);
-    return [p, k];
-  };
-  const arm = sx => {
-    const p = new THREE.Group(); p.position.set(sx * 2.05, 7.75, 0); body.add(p);
-    part(p, SPH, sk, 0.62, 0.62, 0.62, 0, 0, 0); part(p, cap(0.44, 1.5), sk, 1, 1, 1, 0, -1.15, 0);
-    const e = new THREE.Group(); e.position.y = -2.25; p.add(e);
-    part(e, cap(0.38, 1.4), sk, 1, 1, 1, 0, -1.0, 0); part(e, SPH, sk, 0.46, 0.55, 0.4, 0, -2.15, 0);
-    return [p, e];
-  };
-  const [lL, kL] = leg(-1), [lR, kR] = leg(1), [aL, eL] = arm(-1), [aR, eR] = arm(1);
-  part(body, SPH, sk, 1.45 * fat, 1.35, 1.1 * fat, 0, 5.5, -0.05 * fat);                       // 배
-  part(body, SPH, sk, 1.85, 1.45, 1.15, 0, 7.0, 0);                                          // 가슴
-  part(body, cap(0.5, 0.5), sk, 1, 1, 1, 0, 8.35, 0);                                        // 목
-  const head = new THREE.Group(); head.position.set(0, 9.0, -0.15); head.scale.setScalar(hd); body.add(head);
-  part(head, SPH, sk, 1.0, 1.12, 1.0, 0, 0, 0);
-  if (hr) part(head, HAIRG, hr, 1.06, 1.16, 1.06, 0, 0.05, 0.06);
-  part(head, SPH, sk, 0.2, 0.3, 0.16, -1.0, 0, 0.1); part(head, SPH, sk, 0.2, 0.3, 0.16, 1.0, 0, 0.1);
-  part(head, SPH, sk, 0.16, 0.26, 0.2, 0, -0.05, -1.0);                                      // 코
-  const ew = o.eyeMat || EYE_W;
-  for (const sx of [-1, 1]) { part(head, SPH, ew, 0.24, 0.2, 0.1, sx * 0.4, 0.22, -0.9); if (!o.eyeMat) part(head, SPH, EYE_B, 0.09, 0.09, 0.05, sx * 0.4, 0.22, -0.985); }
-  // 표정은 처음 정해진 그대로 끝까지 바뀌지 않아요
-  const fc = o.face || 'calm', teeth = (y, w) => { part(head, BOX, TEETH, w, 0.14, 0.32, 0, y, -0.81); for (let k = -3; k <= 3; k++) part(head, BOX, MOUTH, 0.025, 0.15, 0.33, k * w / 8, y, -0.812); };
-  if (fc === 'grin') { part(head, BOX, MOUTH, 1.3, 0.46, 0.3, 0, -0.52, -0.8); teeth(-0.38, 1.18); teeth(-0.66, 1.18); }
-  else if (fc === 'gape') { part(head, SPH, MOUTH, 0.5, 0.6, 0.3, 0, -0.55, -0.72); teeth(-0.2, 0.8); }
-  else if (fc === 'smile') { const m = part(head, BOX, MOUTH, 1.1, 0.2, 0.3, 0, -0.5, -0.8); teeth(-0.5, 1.0); part(head, BOX, MOUTH, 0.12, 0.3, 0.3, -0.58, -0.4, -0.78).rotation.z = -0.6; part(head, BOX, MOUTH, 0.12, 0.3, 0.3, 0.58, -0.4, -0.78).rotation.z = 0.6; }
-  else if (fc === 'blank') part(head, BOX, MOUTH, 0.7, 0.08, 0.2, 0, -0.5, -0.88);
-  else part(head, BOX, MOUTH, 0.5, 0.08, 0.2, 0, -0.5, -0.88);
-  if (o.arm) { aL.scale.y = aR.scale.y = o.arm; }
-  if (o.eye) for (const m of head.children) if (m.material === EYE_W) m.scale.multiplyScalar(o.eye);
-  return { body, lL, lR, kL, kR, aL, aR, eL, eR, head };
-}
 const FACES = ['grin', 'grin', 'gape', 'smile', 'blank'];
 function makeGiant(h, hp, gold, boss, kind) {
   const g = new THREE.Group(), u = h / 10;
   const sk = MS(boss ? 0xb85a48 : SKIN[Math.random() * 4 | 0]), hr = Math.random() < 0.15 && !boss ? null : MS(HAIR[Math.random() * 5 | 0]);
   // 몸 비율이 제각각: 배 나온 몸, 마른 몸, 큰 머리, 긴 팔
-  const H = humanoid(sk, hr, { fat: boss ? 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: boss ? 1.1 : rnd(0.95, 1.5), face: boss ? 'grin' : FACES[Math.random() * 5 | 0], eyeMat: boss ? EYE_BOSS : null, arm: boss ? 1 : rnd(0.85, 1.3), eye: rnd(0.8, 1.5) });
+  const pick = L => L[Math.random() * L.length | 0];
+  const H = humanoid(sk, hr, { boss, fat: boss ? 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: boss ? 1.1 : rnd(0.95, 1.5), face: QS.get('face') || (boss ? pick(['angry', 'under', 'grin']) : pick(FACE_KEYS)), hair: pick(HAIRS), beard: Math.random() < 0.2, eyeMat: boss ? EYE_BOSS : null, arm: boss ? 1 : rnd(0.85, 1.3), eye: rnd(0.85, 1.35), nose: rnd(0.75, 1.5), ear: rnd(0.8, 1.6), jaw: rnd(0.9, 1.2), muscle: boss ? 1.25 : rnd(0.75, 1.25) });
   H.body.scale.setScalar(u); g.add(H.body);
   const bar = new THREE.Group(); bar.position.y = h * (kind === 'crawl' ? 0.75 : 1.2); g.add(bar);
   const bw = Math.max(5, h * 0.42); const bg = new THREE.Mesh(HPB_G, HPB_BG); bg.scale.set(bw + 0.4, 1.0, 1); bar.add(bg);
