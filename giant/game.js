@@ -733,7 +733,7 @@ function frame(now) {
 }
 // ───────── 환생, 돌파, 유물 ─────────
 // 원작과 같은 식: 금화 값에 "웨이브의 2.24제곱"만큼 더해요(멀리 갈수록 시간 대비 이득이라 남발이 손해).
-// 돌파로 건너뛴 웨이브는 빼고, 이번 판에 직접 깬 만큼만 쳐요.
+// 환생하면 원작처럼 웨이브 1부터 다시 시작해요(돌파는 뺌).
 const rbF = w => 5.57e-4 * Math.pow(Math.max(0, w), 2.24);
 function rebirthGain() { return Math.max(0, rbF(S.runMax) - rbF(S.from || 0)); }
 const rebirthGold = () => 8 * waveGold(Math.max(1, S.runMax)) * goldMul();
@@ -741,7 +741,7 @@ const canRebirth = () => S.runMax >= S.gate;
 function showRebirth() {
   if (!canRebirth()) return;
   const g = rebirthGain(), rec = S.runMax > S.rbBest, to = Math.max(1, Math.floor(Math.max(S.best, S.runMax) / 2));
-  $('rbRows').innerHTML = `이번 판 ${S.runMax}웨이브` + (rec ? (S.rbBest ? ` (신기록 +${S.runMax - S.rbBest})` : '') : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`) + `<br>무기는 그대로, ${to}웨이브까지 돌파로 지나갑니다`;
+  $('rbRows').innerHTML = `이번 판 ${S.runMax}웨이브` + (rec ? (S.rbBest ? ` (신기록 +${S.runMax - S.rbBest})` : '') : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`) + `<br>무기는 그대로, 웨이브 1부터 다시 시작합니다`;
   $('rbMul').innerHTML = `금화 ${fmt(rebirthGold())}<br>금화 값 x${fmt2(S.mult)} → x${fmt2(S.mult + g)}`;
   $('rbNote').textContent = rec ? '신기록 보상으로 유물을 하나 고릅니다' : '더 높은 웨이브일수록 훨씬 크게 오릅니다';
   openModal('rebirth');
@@ -756,7 +756,7 @@ function doRebirth() {
   S.gold += rebirthGold(); S.mult += rebirthGain(); S.rebirths++;
   if (rec) { S.rbBest = S.runMax; S.noRec = 0; } else S.noRec++;
   clearGiants(); waveState = 'break'; stuck = 0;
-  breakTo = Math.max(1, Math.floor(S.best / 2)); S.wave = 1; S.runMax = 0; breakT = 0; S.gate = breakTo + 20;
+  breakTo = 1; S.wave = 1; S.runMax = 0; breakT = 0; S.gate = breakTo + 20;
   ping(520); boom(40, 0.8); save();
   if (rec) {
     const keys = Object.keys(RELICS).sort(() => Math.random() - 0.5).slice(0, 3), L = $('relicList'); L.innerHTML = '';
