@@ -31,9 +31,6 @@
   #rbBtn:disabled{background:rgba(30,22,16,.72);color:#9a8a72;border-color:#6a5a48;cursor:default}
   #rbBtn.warn{box-shadow:0 0 0 3px #e2574c}
   .panel .big{font-size:26px;color:#ffd85a;margin:6px 0}
-  .relics{display:flex;flex-direction:column;gap:8px}
-  .relics button{font:inherit;font-size:18px;padding:11px 8px;border-radius:14px;border:2px solid #c9b08a;background:#4a3a2a;color:#f4e6cc;cursor:pointer}
-  .relics button b{color:#ffd85a;font-weight:400}
   #dpsLine{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:40;font-size:24px;color:#fff;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
   #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);z-index:30;pointer-events:none}
   .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
@@ -167,13 +164,6 @@
     <div class="btns"><button class="b-y" id="rbGo" type="button">환생하기</button><button class="b-d" id="rbNo" type="button">아직</button></div>
   </div>
 </div>
-<div class="modal" id="relic">
-  <div class="panel">
-    <h2>거인의 유물</h2>
-    <div class="rows">하나를 고르세요</div>
-    <div class="relics" id="relicList"></div>
-  </div>
-</div>
 <button id="wardBtn" type="button">꾸미기</button>
 <div id="ward">
   <div class="wd-top"><b>꾸미기</b><span>보석 <b id="wdGem">0</b></span><button id="wdClose" type="button">닫기</button></div>
@@ -233,7 +223,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1223133923"></script>
+<script type="module" src="game.js?v=1223134222"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>

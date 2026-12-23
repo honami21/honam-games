@@ -60,21 +60,21 @@ function fmt(n) {
 // ───────── 저장 ─────────
 const KEY = 'giant-save';
 // mult: 금화 값 배수, runMax: 이번 판에 깬 최고 웨이브, gate: 환생이 열리는 웨이브, rbBest: 지난 환생까지의 최고 기록, noRec: 신기록 없이 연달아 환생한 횟수
-let S = { gold: 0, pile: 0, wave: 1, best: 0, own: { 0: { t: 0, lv: 1, m: 0 } }, offer: null, mult: 1, runMax: 0, gate: 20, rbBest: 0, noRec: 0, rebirths: 0, relic: { dmg: 0, gold: 0, luck: 0, speed: 0 }, last: 0 };
+let S = { gold: 0, pile: 0, wave: 1, best: 0, own: { 0: { t: 0, lv: 1, m: 0 } }, offer: null, mult: 1, runMax: 0, gate: 20, rbBest: 0, noRec: 0, rebirths: 0, last: 0 };
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.own) S = Object.assign(S, j); } catch (_) {}
 if (QS.has('wave')) S.wave = Math.max(1, +QS.get('wave') | 0);
 if (QS.has('gold')) S.gold = +QS.get('gold') || 0;
 let saveT = 0;
 const save = () => { try { S.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
-S.relic = Object.assign({ dmg: 0, gold: 0, luck: 0, speed: 0 }, S.relic);
-const goldMul = () => S.mult * (1 + 0.25 * S.relic.gold);
+delete S.relic;   // 유물은 없앰(사용자 결정 2026-12-23: 환생 보상은 원작처럼 금화 값만)
+const goldMul = () => S.mult;
 
 // 자리(사용자 그림대로): 1~10번은 정면 성벽 왼쪽부터, 11번부터는 길 양옆 성벽에 왼쪽 홀수·오른쪽 짝수로 정면 쪽에서 입구 쪽으로
 const SLOT = i => {
   if (i < 10) { const x = -22.5 + i * 5; return { x, z: 0.6, sx: 0, wx: x, wz: 3.0 }; }
   const j = i - 10, k = j >> 1, sx = j % 2 ? 1 : -1, z = -6 - k * 5; return { x: sx * (SIDE_X + 1.3), z, sx, wx: sx * (SIDE_X + 4.2), wz: z };
 };
-const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) * (1 + 0.2 * S.relic.dmg) : 0; };
+const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) : 0; };
 const totalDps = () => WEAPONS.reduce((a, _, i) => a + wDps(i), 0);
 const needMat = lv => Math.pow(2, Math.min(lv, 30));   // 2, 4, 8, 16 … (사용자 결정 2026-12-23)
 
@@ -733,7 +733,7 @@ if (TOUCH) {
 }
 
 // ───────── 뽑기 ─────────
-const luckNow = () => (1 + 0.004 * Math.floor(S.best / 5) * 5) * (1 + 0.03 * S.relic.luck);   // 최고 웨이브 5마다 한 계단씩
+const luckNow = () => 1 + 0.004 * Math.floor(S.best / 5) * 5;   // 최고 웨이브 5마다 한 계단씩
 const luckShow = () => Math.pow(luckNow(), 10);   // 화면에 보이는 행운: 10번 무기가 나올 확률이 처음보다 몇 배인지
 const luckNext = () => Math.floor(S.best / 5) * 5 + 5;   // 최고 웨이브가 오를수록 좋은 무기가 잘 나와요
 function roll() {
@@ -831,7 +831,7 @@ function step(dt) {
   let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   if (modal) fx = fz = 0;
   const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
-  const sp = 9 * (1 + 0.1 * S.relic.speed) * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
+  const sp = 9 * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
   const nx = me.x + (fx * c + fz * s) * sp, nz = me.z + (-fx * s + fz * c) * sp;
   if (walkable(nx, nz)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z)) me.x = nx; else if (walkable(me.x, nz)) me.z = nz;
   const mv = Math.min(1, l);
@@ -996,7 +996,7 @@ function frame(now) {
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
-// ───────── 환생, 돌파, 유물 ─────────
+// ───────── 환생 ─────────
 // 원작과 같은 식: 금화 값에 "웨이브의 2.24제곱"만큼 더해요(멀리 갈수록 시간 대비 이득이라 남발이 손해).
 // 환생하면 원작처럼 웨이브 1부터 다시 시작해요(돌파는 뺌).
 const rbF = w => 5.57e-4 * Math.pow(Math.max(0, w), 2.24);
@@ -1008,13 +1008,12 @@ function showRebirth() {
   const g = rebirthGain(), rec = S.runMax > S.rbBest, to = Math.max(1, Math.floor(Math.max(S.best, S.runMax) / 2));
   $('rbRows').innerHTML = `이번 판 ${S.runMax}웨이브` + (rec ? (S.rbBest ? ` (신기록 +${S.runMax - S.rbBest})` : '') : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`) + `<br>무기는 그대로, 웨이브 1부터 다시 시작합니다`;
   $('rbMul').innerHTML = `금화 ${fmt(rebirthGold())}<br>금화 값 x${fmt2(S.mult)} → x${fmt2(S.mult + g)}`;
-  $('rbNote').textContent = rec ? '신기록 보상으로 유물을 하나 고릅니다' : '더 높은 웨이브일수록 훨씬 크게 오릅니다';
+  $('rbNote').textContent = '더 높은 웨이브일수록 훨씬 크게 오릅니다';
   openModal('rebirth');
 }
 const fmt2 = n => n < 100 ? n.toFixed(2) : fmt(n);
 function openModal(id) { modal = true; $(id).classList.add('on'); if (locked()) document.exitPointerLock(); }
 function closeModal(id) { $(id).classList.remove('on'); modal = !!document.querySelector('.modal.on'); if (!modal) lockNow(); }
-const RELICS = { dmg: ['거인의 이빨', '모든 무기 공격력 <b>+20%</b>'], gold: ['거인의 금니', '금화 <b>+25%</b>'], luck: ['거인의 눈', '뽑기 행운 <b>+3%</b>'], speed: ['거인의 힘줄', '달리기 <b>+10%</b>'] };
 let breakTo = 0, breakT = 0;
 function doRebirth() {
   const rec = S.runMax > S.rbBest;
@@ -1023,12 +1022,7 @@ function doRebirth() {
   clearGiants(); waveState = 'break'; stuck = 0;
   breakTo = 1; S.wave = 1; S.runMax = 0; breakT = 0; S.gate = 20;
   if (!sfx('rebirth', 0.9)) { ping(520); boom(40, 0.8); } save();
-  if (rec) {
-    const keys = Object.keys(RELICS).sort(() => Math.random() - 0.5).slice(0, 3), L = $('relicList'); L.innerHTML = '';
-    for (const k of keys) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${RELICS[k][0]} · ${RELICS[k][1]}` + (S.relic[k] ? ` (지금 ${S.relic[k]}개)` : ''); b.addEventListener('click', () => { S.relic[k]++; placeWeapons(); save(); closeModal('relic'); }); L.appendChild(b); }
-    openModal('relic');
-  }
-  closeModal('rebirth');                                                                    // 유물 창이 떠 있으면 마우스를 잠그지 않아요
+  closeModal('rebirth');
 }
 // 돌파: 기록의 절반까지 한꺼번에 지나가며 금화를 받아요(약 한 웨이브에 0.12초, 길어도 20초)
 function stepBreak(dt) {
@@ -1233,7 +1227,7 @@ function weaponThumb(i, tier) {
 }
 let cxSel = 0;
 function codexTip(i) {
-  cxSel = i; const W = WEAPONS[i], o = S.own[i], T = TIERS[o ? o.t : 0], tt = traitText(TRAITS[i] || {}), base = W.dps * T.mul * (o ? Math.pow(LV_MUL, o.lv - 1) * (1 + 0.2 * S.relic.dmg) : 1);
+  cxSel = i; const W = WEAPONS[i], o = S.own[i], T = TIERS[o ? o.t : 0], tt = traitText(TRAITS[i] || {}), base = W.dps * T.mul * (o ? Math.pow(LV_MUL, o.lv - 1) : 1);
   let h = `<b style="color:${o ? T.css : '#8a7a66'}">${o ? T.name + ' ' : ''}${W.name}</b> <span>${i + 1}번</span><br>`;
   h += o ? `레벨 ${o.lv}${lvBar(o.m, needMat(o.lv), 0)}` : '<span>아직 없는 무기</span><br>';
   h += `공격력 <em>${fmt(base / W.rate)}</em> · 1초에 ${W.rate}번 · 초당 피해량 <em>${fmt(base)}</em>` + (tt ? '<br>' + tt : '');
