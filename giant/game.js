@@ -142,22 +142,23 @@ function tbox(parent, mat, w, h, d, x, y, z, tile = 6) {
   const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
 }
 
+let roadMesh = null;
 // 땅, 길, 먼 산, 나무
 {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshLambertMaterial({ map: grassTex }));
   grassTex.repeat.set(140, 140); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(58, 460), new THREE.MeshLambertMaterial({ map: dirtTex }));
-  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.06, -226); road.receiveShadow = true; scene.add(road);
+  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.06, -226); road.receiveShadow = true; scene.add(road); roadMesh = road;
   const mm = [M(0x8a7a74), M(0x6f7f5a), M(0x7d6c6a)], sn = M(0xf4efe8);
   for (let i = 0; i < 30; i++) {
     const side = i % 2 ? 1 : -1, h = rnd(60, 170), r = h * rnd(0.7, 1.0);
-    const x = side * (120 + r * 0.6 + rnd(0, 260)), z = rnd(-640, -40);
+    const z = rnd(-700, -240), x = side * (120 + r * 0.6 + rnd(0, 420));   // 옆 사람 성벽 자리(양옆)는 비워 둠
     const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mm[i % 3]); c.position.set(x, h / 2 - 3, z); c.rotation.y = rnd(0, 3); scene.add(c);
     if (h > 110) { const s = new THREE.Mesh(new THREE.ConeGeometry(r * 0.3, h * 0.3, 7), sn); s.position.set(x, h * 0.85 - 2.6, z); s.rotation.y = c.rotation.y; scene.add(s); }
   }
   const tm = [M(0x3f6a3a), M(0x4f7a40), M(0x35582f)], tk = M(0x5a4030), CG = new THREE.ConeGeometry(1, 1, 7);
   for (let i = 0; i < 110; i++) {
-    const side = i % 2 ? 1 : -1, x = side * rnd(48, 170), z = rnd(-380, 30), s = rnd(0.8, 1.9), t = new THREE.Group(); t.position.set(x, 0, z);
+    const side = i % 2 ? 1 : -1, x = side * rnd(46, 62), z = rnd(-380, 30), s = rnd(0.8, 1.9), t = new THREE.Group(); t.position.set(x, 0, z);
     box(t, tk, 0.8 * s, 3, 0.8 * s, 0, 1.5, 0);
     for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(CG, tm[i % 3]); c.scale.set((3.2 - k * 0.75) * s, 4 * s, (3.2 - k * 0.75) * s); c.position.y = (3.6 + k * 2.4) * s; c.castShadow = true; t.add(c); }
     scene.add(t);
@@ -213,8 +214,8 @@ for (let i = 0; i < 40; i++) {
 
 // ───────── 성벽 무기 ─────────
 const slots = [];
-function buildWeapon(i) {
-  const o = S.own[i], g = new THREE.Group(), tm = M(TIERS[o.t].col, o.t >= 2 ? { emissive: TIERS[o.t].col, emissiveIntensity: 0.35 } : {}), dk = M(0x3a3028);
+function buildWeapon(i, tier) {
+  const o = { t: tier == null ? S.own[i].t : tier }, g = new THREE.Group(), tm = M(TIERS[o.t].col, o.t >= 2 ? { emissive: TIERS[o.t].col, emissiveIntensity: 0.35 } : {}), dk = M(0x3a3028);
   const sh = WEAPONS[i].shape, s = 0.8 + i * 0.022, head = new THREE.Group(); head.position.y = 1.1 * s; g.add(head);
   box(g, dk, 1.6 * s, 0.5 * s, 1.6 * s, 0, 0.25 * s, 0); box(g, dk, 0.5 * s, 0.9 * s, 0.5 * s, 0, 0.7 * s, 0);
   if (sh === 0) { box(head, tm, 0.15, 1.0, 0.15, -0.35, 0.5, 0); box(head, tm, 0.15, 1.0, 0.15, 0.35, 0.5, 0); box(head, tm, 0.85, 0.15, 0.15, 0, 0, 0); }
@@ -495,6 +496,7 @@ function step(dt) {
   if (walkable(nx, nz)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z)) me.x = nx; else if (walkable(me.x, nz)) me.z = nz;
   const mv = Math.min(1, l);
   if (mv > 0.05) { const want = Math.atan2(fx * c + fz * s, -fx * s + fz * c); let d = want - me.face; d = Math.atan2(Math.sin(d), Math.cos(d)); me.face += d * Math.min(1, dt * 12); }
+  me.mv = mv > 0.05; stepNet(dt);
   hero.g.position.set(me.x, WALL_H + 0.2, me.z); hero.g.rotation.y = me.face;
   poseFigure(hero, mv > 0.05, false, false, dt, 0, null); figAnim(hero, mv > 0.05, false, dt, false);
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
@@ -663,13 +665,81 @@ function checkAway() {
   openModal('away');
 }
 
+// ───────── 광장: 같은 방 사람들의 성벽이 양옆에 보여요 ─────────
+const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam-giant.honami21.workers.dev');
+const BASE_GAP = 150, net = { ws: null, code: '', seat: 0, others: new Map(), posT: 0, stT: 0, lastSt: '' };
+const myState = () => ({ w: S.wave, b: S.best, d: totalDps(), m: S.mult, o: Object.keys(S.own).filter(k => !S.own[k].p).map(k => k + '.' + S.own[k].t).join(',') });
+function nameTag(lines) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
+  x.fillStyle = 'rgba(30,22,16,.8)'; x.fillRect(0, 0, 512, 160); x.strokeStyle = '#c9b08a'; x.lineWidth = 8; x.strokeRect(4, 4, 504, 152);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '64px "Do Hyeon", sans-serif'; x.fillStyle = '#ffd85a'; x.fillText(lines[0], 256, 52);
+  x.font = '44px "Do Hyeon", sans-serif'; x.fillStyle = '#f4e6cc'; x.fillText(lines[1], 256, 116);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function addOther(p) {
+  if (net.others.has(p.id)) return;
+  const off = (p.seat - net.seat) * BASE_GAP, g = new THREE.Group(); g.position.x = off; scene.add(g);
+  g.add(wallG.clone()); const r = roadMesh.clone(); g.add(r);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(48, 15), new THREE.MeshBasicMaterial({ fog: false, transparent: true })); sign.position.set(0, WALL_H + 30, -20); g.add(sign);
+  const fig = makeFigure(new THREE.Color().setHSL((p.seat * 0.17 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, g); fig.g.position.set(p.x || 0, WALL_H + 0.2, p.z || 6);
+  const o = { p, g, sign, fig, weapons: new THREE.Group(), giants: [], tx: p.x || 0, tz: p.z || 6, tf: Math.PI, mv: 0, key: '' }; g.add(o.weapons);
+  for (let k = 0; k < 3; k++) { const t = makeGiant([13, 17, 21][k], 1, 0, false, 'walk'); scene.remove(t.g); g.add(t.g); t.bar.visible = false; t.g.position.set(-16 + k * 16, 0, SPAWN_Z + k * 50); t.spd = 5.5; o.giants.push(t); }
+  net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장');
+}
+function setOther(o, st) {
+  o.p.st = st || {}; const key = o.p.st.o || '';
+  if (o.sign.material.map) o.sign.material.map.dispose();
+  o.sign.material.map = nameTag([o.p.name, `웨이브 ${o.p.st.w || 1} · 초당 ${fmt(o.p.st.d || 0)}`]); o.sign.material.needsUpdate = true;
+  if (key === o.key) return; o.key = key;
+  o.weapons.clear();
+  for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
+}
+function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g); net.others.delete(id); say(o.p.name + ' 퇴장'); }
+function stepNet(dt) {
+  for (const o of net.others.values()) {
+    const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf;
+    poseFigure(o.fig, !!o.mv, false, false, dt, 0, null); figAnim(o.fig, !!o.mv, false, dt, false);
+    o.sign.quaternion.copy(cam.quaternion);
+    for (const t of o.giants) {                                                             // 옆 성벽의 거인은 분위기용(실제 싸움은 그 사람 화면에서)
+      t.g.position.z += t.spd * dt; if (t.g.position.z > WALL_Z - 30) t.g.position.z = SPAWN_Z; t.ph += dt * 2.6 * (15 / t.h + 0.5);
+      const sw = Math.sin(t.ph) * 0.55; t.lL.rotation.x = sw; t.lR.rotation.x = -sw; t.kL.rotation.x = -Math.max(0, Math.cos(t.ph)) * 0.9; t.kR.rotation.x = -Math.max(0, -Math.cos(t.ph)) * 0.9; t.aL.rotation.x = -sw * 0.6; t.aR.rotation.x = sw * 0.6;
+    }
+  }
+  if (!net.ws || net.ws.readyState !== 1) return;
+  net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; net.ws.send(JSON.stringify({ t: 'p', x: +me.x.toFixed(2), z: +me.z.toFixed(2), f: +me.face.toFixed(2), m: me.mv ? 1 : 0 })); }
+  net.stT -= dt; if (net.stT <= 0) { net.stT = 2; const st = myState(), k = JSON.stringify(st); if (k !== net.lastSt) { net.lastSt = k; net.ws.send(JSON.stringify({ t: 's', st })); } }
+}
+function joinRoom(code, onFail) {
+  let ws; try { ws = new WebSocket(SERVER + '/giant/' + code); } catch (_) { onFail('서버에 연결하지 못했습니다'); return; }
+  let opened = false;
+  ws.onopen = () => { ws.send(JSON.stringify({ t: 'hello', name: $('nameIn').value.trim() || '손님', skin: skinStr(), st: myState() })); };
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+    if (m.t === 'full') onFail('방이 가득 찼습니다 (6명)');
+    else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; begin(); for (const p of m.players) addOther(p); }
+    else if (m.t === 'join') addOther(m.p);
+    else if (m.t === 'leave') dropOther(m.id);
+    else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { o.tx = m.x; o.tz = m.z; o.tf = m.f; o.mv = m.m; } }
+    else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
+  };
+  ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; $('roomPill').style.display = 'none'; } };
+}
+
 placeWeapons();
 $('hBest').textContent = S.best; $('hWave').textContent = S.wave; $('hGold').textContent = fmt(S.gold);
-$('startBtn').addEventListener('click', () => {
+function begin() {
+  if (started) return;
   $('start').style.display = 'none'; started = true; checkAway();
+  try { localStorage.setItem('lastName', $('nameIn').value.trim()); } catch (_) {}
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
   lockNow();
-});
+}
+try { $('nameIn').value = localStorage.getItem('lastName') || ''; } catch (_) {}
+$('startBtn').addEventListener('click', begin);
+const failMsg = t => { $('startMsg').textContent = t; };
+$('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); joinRoom(String(1000 + Math.floor(Math.random() * 9000)), failMsg); });
+$('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
+if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
 if (LOCAL || QS.has('debug')) window.__gt = { hero, S, showRebirth, doRebirth, giants, slots, me, step, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
 requestAnimationFrame(frame);

@@ -52,6 +52,9 @@
   #start{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
   #start .panel h1{margin:0 0 14px;font-weight:400;font-size:40px;color:#ff8f86}
   #start .panel p{margin:0 0 16px;font-size:17px;color:#f4e6cc;line-height:1.6}
+  #start input{font:inherit;font-size:19px;text-align:center;width:100%;padding:9px 6px;border-radius:14px;border:2px solid #c9b08a;background:#1e1610;color:#fff;margin-bottom:12px;min-width:0}
+  #start .btns input{flex:1;margin-bottom:0}
+  #roomPill{display:none}
   #joy{position:fixed;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);z-index:45;display:none}
   #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.45)}
   @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{top:108px;font-size:14px}#joy{display:block}#cross{display:none}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
@@ -70,6 +73,7 @@
   <div class="pill">금화 <b id="hGold">0</b></div>
   <b id="hDps" hidden></b>
   <div class="pill">최고 <b id="hBest">0</b></div>
+  <div class="pill" id="roomPill">방 <b id="hRoom"></b></div>
 </div>
 <div id="waveBar"><div id="waveFill"></div></div>
 <button id="rbBtn" type="button" disabled>환생</button>
@@ -123,7 +127,10 @@
   <div class="panel">
     <h1>거인의 습격</h1>
     <p>성벽 위에서 거인을 막으세요.<br>금화를 주워 상자에서 무기를 뽑습니다.</p>
-    <div class="btns"><button class="b-y" id="startBtn" type="button">시작</button></div>
+    <input id="nameIn" maxlength="8" placeholder="이름" autocomplete="off">
+    <div class="btns"><button class="b-y" id="startBtn" type="button">혼자 하기</button><button class="b-d" id="mkRoom" type="button">광장 만들기</button></div>
+    <div class="btns" style="margin-top:10px"><input id="codeIn" maxlength="4" inputmode="numeric" placeholder="방 번호" autocomplete="off"><button class="b-d" id="joinRoom" type="button">들어가기</button></div>
+    <div class="need" id="startMsg"></div>
   </div>
 </div>
 <script>
