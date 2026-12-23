@@ -483,7 +483,7 @@ $('oKeep').addEventListener('click', closeOffer);
 let near = '';
 function interact() {
   if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치'); save(); } return; }
-  if (near === 'box') { if (!S.offer) { S.offer = roll(); lidOpen = 1; ping(660); save(); } showOffer(); }
+  if (near === 'box') { if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) { S.offer = roll(); lidOpen = 1; ping(660); save(); } showOffer(); }
 }
 $('hintBtn').addEventListener('click', interact);
 
@@ -599,7 +599,7 @@ function step(dt) {
   } else ghost.visible = false;
   for (let k = used; k < 40; k++) trail[k].visible = false;
   const hint = $('hint');
-  if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : S.offer ? '남겨 둔 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
+  if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
   lidOpen = Math.max(0, lidOpen - dt * 0.6); lid.rotation.x = -(S.offer ? 1.1 : lidOpen * 1.1);
   chestGlow.intensity = S.offer ? 0 : 1.2 + Math.sin(performance.now() / 300) * 0.5;
   $('hGold').textContent = fmt(S.gold) + (S.pile > 0 ? ' (+' + fmt(S.pile) + ')' : '');
