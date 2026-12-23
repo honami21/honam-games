@@ -758,11 +758,12 @@ function showOffer() {
     ? (f.t > o.t ? `${TIERS[o.t].name}에서 ${T.name}(으)로 올라갑니다` : `레벨 ${o.lv} · 재료 +${T.mat}` + lvBar(o.m, needMat(o.lv), T.mat) + (o.m + T.mat >= needMat(o.lv) ? '사면 레벨이 오릅니다' : `레벨업까지 ${needMat(o.lv) - o.m - T.mat}개 더`))
     : `공격력 ${fmt(dps)}<br>1초에 ${W.rate}번 공격` + (traitText(TRAITS[f.i] || {}) ? '<br>' + traitText(TRAITS[f.i]) : '');
   $('oPrice').textContent = '금화 ' + fmt(price);
-  const ok = S.gold >= price; $('oBuy').disabled = !ok;
+  offerGold();
   $('oLuck').textContent = `행운 ${luckShow().toFixed(1)}배 · 웨이브 ${luckNext()}에서 다음 행운 업그레이드`;
-  $('oNeed').textContent = ok ? '' : `모은 금화 ${Math.floor(S.gold / price * 100)}%`;
   modal = true; offerAt = performance.now(); $('offer').classList.add('on'); if (locked()) document.exitPointerLock();
 }
+// 뽑기 창이 열려 있는 동안 금화가 모이면 바로 살 수 있게 계속 갱신
+function offerGold() { const f = S.offer; if (!f) return; const price = WEAPONS[f.i].price * TIERS[f.t].price, ok = S.gold >= price; if ($('oBuy').disabled === ok) $('oBuy').disabled = !ok; const s = ok ? '' : `모은 금화 ${Math.floor(S.gold / price * 100)}%`; if ($('oNeed').textContent !== s) $('oNeed').textContent = s; }
 function closeOffer() { modal = false; $('offer').classList.remove('on'); lockNow(); }
 $('oBuy').addEventListener('click', () => {
   const f = S.offer, price = WEAPONS[f.i].price * TIERS[f.t].price; if (!f || S.gold < price) return;
@@ -979,7 +980,7 @@ function step(dt) {
   const hint = $('hint');
   if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
   stepChest(dt); stepTierFx(dt); stepBgm(dt); bdT -= dt; if (bdT <= 0) { bdT = 2; drawBoard(myBoard, $('nameIn').value.trim() || '내 기록', myState()); }
-  $('hGold').textContent = fmt(S.gold);
+  $('hGold').textContent = fmt(S.gold); if ($('offer').classList.contains('on')) offerGold();
 
   stepFun(dt);
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').classList.remove('on'); }
