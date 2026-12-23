@@ -160,7 +160,7 @@ let roadMesh = null;
   }
   const tm = [M(0x3f6a3a), M(0x4f7a40), M(0x35582f)], tk = M(0x5a4030), CG = new THREE.ConeGeometry(1, 1, 7);
   for (let i = 0; i < 110; i++) {
-    const side = i % 2 ? 1 : -1, x = side * rnd(46, 62), z = rnd(-380, 30), s = rnd(0.8, 1.9), t = new THREE.Group(); t.position.set(x, 0, z);
+    const side = i % 2 ? 1 : -1, x = side * rnd(46, 54), z = rnd(-380, -12), s = rnd(0.8, 1.9), t = new THREE.Group(); t.position.set(x, 0, z);
     box(t, tk, 0.8 * s, 3, 0.8 * s, 0, 1.5, 0);
     for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(CG, tm[i % 3]); c.scale.set((3.2 - k * 0.75) * s, 4 * s, (3.2 - k * 0.75) * s); c.position.y = (3.6 + k * 2.4) * s; c.castShadow = true; t.add(c); }
     scene.add(t);
@@ -396,8 +396,9 @@ function dropGold(t) {
 }
 
 // ───────── 소리 (모두 합성) ─────────
-let AC = null;
+let AC = null, muted = false; try { muted = localStorage.getItem('giant-mute') === '1'; } catch (_) {}
 function boom(f, vol) {
+  if (muted) return;
   if (!AC) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
   o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.4, t + 0.35);
@@ -405,6 +406,7 @@ function boom(f, vol) {
   o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.5);
 }
 function ping(f) {
+  if (muted) return;
   if (!AC) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
   o.type = 'triangle'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
@@ -412,10 +414,18 @@ function ping(f) {
 }
 
 // ───────── 조작 ─────────
-const me = { x: 0, z: RAMP_W - 3, yaw: 0, pitch: 0.12, face: Math.PI };
+const me = { x: 0, z: RAMP_W - 3, y: 0, vy: 0, yaw: 0, pitch: 0.12, face: Math.PI };
+function jump() { if (started && !modal && me.y <= 0) { me.vy = 8; ping(420); } }
 // 걸을 수 있는 곳: 정면 성벽 위와 양옆 성벽 위
 const hitWeapon = (x, z) => { for (const sl of slots) { const p = sl.g.position, d = Math.hypot(x - p.x, z - p.z); if (d < 1.35 && d < Math.hypot(me.x - p.x, me.z - p.z)) return true; } return false; };   // 무기는 못 지나감(겹쳐 있을 때는 빠져나오는 쪽만)
-const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && walkable0(x, z) && !hitWeapon(x, z);
+const plazaOk = (x, z) => {                                                           // 광장(방에 들어갔을 때만): 성벽 뒤 넓은 길 + 같은 방 사람들의 성벽 위
+  if (!net.ws) return false;
+  const lo = -net.seat * BASE_GAP - 52, hi = (5 - net.seat) * BASE_GAP + 52;
+  if (x > lo && x < hi && z >= RAMP_W - 0.9 && z <= RAMP_W + PLAZA_D - 1.2) { const xl = Math.abs(((x + net.seat * BASE_GAP + BASE_GAP / 2) % BASE_GAP + BASE_GAP) % BASE_GAP - BASE_GAP / 2); return !(xl > 36.6 && xl < 51.6 && z < 12.2) && Math.hypot(x - plazaMid(), z - RAMP_W - PLAZA_D / 2) > 4.6; }
+  for (const o of net.others.values()) if (walkable0(x - o.off, z)) return true;
+  return false;
+};
+const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && (walkable0(x, z) || plazaOk(x, z)) && !hitWeapon(x, z);
 const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
@@ -423,13 +433,14 @@ const locked = () => false;   // 시점은 색칠 숨바꼭질처럼 왼쪽 버�
 let dragOn = false;
 const lockNow = () => {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started && $('offer').classList.contains('on')) { if (e.code === 'KeyE') { $('oBuy').click(); return; } if (e.code === 'KeyQ') { $('oSkip').click(); return; } }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); }
   if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && started && !modal) { dragOn = true; canvas.style.cursor = 'grabbing'; } });
 addEventListener('mouseup', () => { dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
 addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
-addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; const m = [...document.querySelectorAll('.modal.on')].pop(); if (!m) return; e.preventDefault(); const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk' }[m.id]; if (b) $(b).click(); });
+addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo' }[m.id]; if (b) $(b).click(); });
 document.addEventListener('mousemove', e => { if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
 const joy = { id: -1, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: -1, x: 0, y: 0 };
 if (TOUCH) {
@@ -509,9 +520,10 @@ function step(dt) {
   if (walkable(nx, nz)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z)) me.x = nx; else if (walkable(me.x, nz)) me.z = nz;
   const mv = Math.min(1, l);
   if (mv > 0.05) { const want = Math.atan2(fx * c + fz * s, -fx * s + fz * c); let d = want - me.face; d = Math.atan2(Math.sin(d), Math.cos(d)); me.face += d * Math.min(1, dt * 12); }
+  me.vy -= 22 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = 0; me.vy = 0; } const air = me.y > 0.02;
   me.mv = mv > 0.05; stepNet(dt);
-  hero.g.position.set(me.x, WALL_H + 0.2, me.z); hero.g.rotation.y = me.face;
-  poseFigure(hero, mv > 0.05, false, false, dt, 0, null); figAnim(hero, mv > 0.05, false, dt, false);
+  hero.g.position.set(me.x, WALL_H + 0.2 + me.y, me.z); hero.g.rotation.y = me.face;
+  poseFigure(hero, mv > 0.05, air, false, dt, 0, null); figAnim(hero, mv > 0.05, air, dt, false);
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
@@ -685,7 +697,7 @@ function checkAway() {
 
 // ───────── 광장: 같은 방 사람들의 성벽이 양옆에 보여요 ─────────
 const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam-giant.honami21.workers.dev');
-const BASE_GAP = 150, net = { ws: null, code: '', seat: 0, others: new Map(), posT: 0, stT: 0, lastSt: '' };
+const BASE_GAP = 112, PLAZA_D = 26, net = { ws: null, code: '', seat: 0, others: new Map(), posT: 0, stT: 0, lastSt: '' };
 const myState = () => ({ w: S.wave, b: S.best, d: totalDps(), m: S.mult, o: Object.keys(S.own).filter(k => !S.own[k].p).map(k => k + '.' + S.own[k].t).join(',') });
 function nameTag(lines) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
@@ -694,15 +706,44 @@ function nameTag(lines) {
   x.font = '44px "Do Hyeon", sans-serif'; x.fillStyle = '#f4e6cc'; x.fillText(lines[1], 256, 116);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// 광장: 여섯 자리의 성벽 뒤를 잇는 넓은 돌 광장. 자리마다 문과 이름판이 있어요.
+let plazaG = null; const gates = [], bars = [];
+const plazaMid = () => (2.5 - net.seat) * BASE_GAP;
+function gateSign(seat, name) { const s = gates[seat]; if (!s) return; if (s.material.map) s.material.map.dispose(); s.material.map = nameTag([name, (seat + 1) + '번 성벽']); s.material.needsUpdate = true; if (bars[seat]) bars[seat].visible = name === '빈 자리'; }
+function buildPlaza() {
+  if (plazaG) scene.remove(plazaG);
+  const g = plazaG = new THREE.Group(); scene.add(g); gates.length = 0;
+  const st = new THREE.MeshLambertMaterial({ map: stoneTex }), st2 = new THREE.MeshLambertMaterial({ map: stoneTex, color: 0xd8cfc0 }), fl = new THREE.MeshLambertMaterial({ map: floorTex });
+  const x0 = -net.seat * BASE_GAP - 54, x1 = (5 - net.seat) * BASE_GAP + 54, L = x1 - x0, cx = (x0 + x1) / 2, Y = WALL_H, zc = RAMP_W + PLAZA_D / 2;
+  tbox(g, st, L, Y, PLAZA_D, cx, Y / 2, zc + 0.4); tbox(g, fl, L, 0.2, PLAZA_D - 0.8, cx, Y + 0.1, zc + 0.4, 3);
+  tbox(g, st2, L, 0.4, 0.9, cx, Y + 0.3, RAMP_W + PLAZA_D - 0.3, 3);                               // 뒤 낮은 턱(시점을 가리지 않게 낮게)
+  const dk = M(0x3a3028), wood = M(0x7a5230), fire = new THREE.MeshBasicMaterial({ color: 0xffb040 }), cloth = [0xb03a30, 0x2f6fb0, 0x3a9a50, 0xc9a020, 0x8a48b0, 0xd07030];
+  for (let k = 0; k < 6; k++) {
+    const bx = (k - net.seat) * BASE_GAP;
+    bars[k] = new THREE.Group(); g.add(bars[k]); tbox(bars[k], st2, HALF * 2 + 24, 1.3, 0.9, bx, Y + 0.65, RAMP_W + 0.3, 3);   // 빈 자리는 앞이 막혀 있음(사람이 오면 성벽이 그 앞에 생김)
+    for (const sx of [-1, 1]) { tbox(g, st2, 1.6, 6.4, 1.6, bx + sx * 7, Y + 3.2, RAMP_W + 1.4, 2); box(g, M(cloth[k]), 1.2, 3.2, 0.1, bx + sx * 7, Y + 4.2, RAMP_W + 2.26); }
+    tbox(g, st2, 17, 1.4, 2, bx, Y + 7.1, RAMP_W + 1.4, 2);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3), new THREE.MeshBasicMaterial({ transparent: true })); sign.position.set(bx, Y + 9.4, RAMP_W + 1.4); g.add(sign); gates[k] = sign;
+    gateSign(k, k === net.seat ? ($('nameIn').value.trim() || '나') : '빈 자리');
+    for (const sx of [-1, 1]) { const lx = bx + sx * 28, lz = RAMP_W + PLAZA_D - 3; box(g, dk, 0.3, 4.2, 0.3, lx, Y + 2.3, lz); box(g, dk, 0.9, 0.2, 0.9, lx, Y + 4.4, lz); const f = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), fire); f.position.set(lx, Y + 4.8, lz); g.add(f); }
+    box(g, wood, 5, 0.3, 1.2, bx + 18, Y + 0.85, RAMP_W + PLAZA_D - 3.2); box(g, wood, 0.4, 0.6, 1, bx + 16, Y + 0.5, RAMP_W + PLAZA_D - 3.2); box(g, wood, 0.4, 0.6, 1, bx + 20, Y + 0.5, RAMP_W + PLAZA_D - 3.2);   // 긴 의자
+  }
+  // 한가운데 기념비
+  const mx = plazaMid(); let c = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.9, 10), st2); c.position.set(mx, Y + 0.65, zc); g.add(c);
+  c = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 7, 8), st); c.position.set(mx, Y + 4.4, zc); g.add(c);
+  c = new THREE.Mesh(new THREE.OctahedronGeometry(1.5), new THREE.MeshLambertMaterial({ color: 0xffd85a, emissive: 0xffa020, emissiveIntensity: 0.5 })); c.position.set(mx, Y + 9.4, zc); g.add(c); g.userData.gem = c;
+  const pl = new THREE.PointLight(0xffb060, 30, 40); pl.position.set(mx, Y + 8, zc); g.add(pl);
+  g.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
+}
 function addOther(p) {
   if (net.others.has(p.id)) return;
   const off = (p.seat - net.seat) * BASE_GAP, g = new THREE.Group(); g.position.x = off; scene.add(g);
   g.add(wallG.clone()); const r = roadMesh.clone(); g.add(r);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(48, 15), new THREE.MeshBasicMaterial({ fog: false, transparent: true })); sign.position.set(0, WALL_H + 30, -20); g.add(sign);
-  const fig = makeFigure(new THREE.Color().setHSL((p.seat * 0.17 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, g); fig.g.position.set(p.x || 0, WALL_H + 0.2, p.z || 6);
-  const o = { p, g, sign, fig, weapons: new THREE.Group(), giants: [], tx: p.x || 0, tz: p.z || 6, tf: Math.PI, mv: 0, key: '' }; g.add(o.weapons);
+  const fig = makeFigure(new THREE.Color().setHSL((p.seat * 0.17 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, scene); const x0 = p.x || p.z ? p.x - net.seat * BASE_GAP : off; fig.g.position.set(x0, WALL_H + 0.2, p.z || 6);
+  const o = { p, g, off, sign, fig, weapons: new THREE.Group(), giants: [], tx: x0, tz: p.z || 6, tf: Math.PI, mv: 0, key: '' }; g.add(o.weapons);
   for (let k = 0; k < 3; k++) { const t = makeGiant([13, 17, 21][k], 1, 0, false, 'walk'); scene.remove(t.g); g.add(t.g); t.bar.visible = false; t.g.position.set(-16 + k * 16, 0, SPAWN_Z + k * 50); t.spd = 5.5; o.giants.push(t); }
-  net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장');
+  net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장'); gateSign(p.seat, p.name);
 }
 function setOther(o, st) {
   o.p.st = st || {}; const key = o.p.st.o || '';
@@ -712,14 +753,15 @@ function setOther(o, st) {
   o.weapons.clear();
   for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
-function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g); net.others.delete(id); say(o.p.name + ' 퇴장'); }
+function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장'); }
 const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ transparent: true })); luckSign.position.set(BOX_POS.x, WALL_H + 3.6, BOX_POS.z); scene.add(luckSign); let luckKey = '';
 function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k !== luckKey) { luckKey = k; if (luckSign.material.map) luckSign.material.map.dispose(); luckSign.material.map = nameTag([`행운 ${luckShow().toFixed(1)}배`, `웨이브 ${luckNext()}에서 증가`]); luckSign.material.needsUpdate = true; } luckSign.quaternion.copy(cam.quaternion); }
 function stepNet(dt) {
   stepLuck();
+  if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = cam.position.z > RAMP_W + 1.4 ? 0 : Math.PI; }
   for (const o of net.others.values()) {
-    const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf;
-    poseFigure(o.fig, !!o.mv, false, false, dt, 0, null); figAnim(o.fig, !!o.mv, false, dt, false);
+    const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf; f.position.y = WALL_H + 0.2 + (o.ty || 0);
+    poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false);
     o.sign.quaternion.copy(cam.quaternion);
     for (const t of o.giants) {                                                             // 옆 성벽의 거인은 분위기용(실제 싸움은 그 사람 화면에서)
       t.g.position.z += t.spd * dt; if (t.g.position.z > WALL_Z - 30) t.g.position.z = SPAWN_Z; t.ph += dt * 2.6 * (15 / t.h + 0.5);
@@ -727,7 +769,7 @@ function stepNet(dt) {
     }
   }
   if (!net.ws || net.ws.readyState !== 1) return;
-  net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; net.ws.send(JSON.stringify({ t: 'p', x: +me.x.toFixed(2), z: +me.z.toFixed(2), f: +me.face.toFixed(2), m: me.mv ? 1 : 0 })); }
+  net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; net.ws.send(JSON.stringify({ t: 'p', x: +(me.x + net.seat * BASE_GAP).toFixed(2), z: +me.z.toFixed(2), f: +me.face.toFixed(2), m: me.mv ? 1 : 0, y: +me.y.toFixed(2) })); }
   net.stT -= dt; if (net.stT <= 0) { net.stT = 2; const st = myState(), k = JSON.stringify(st); if (k !== net.lastSt) { net.lastSt = k; net.ws.send(JSON.stringify({ t: 's', st })); } }
 }
 function joinRoom(code, onFail) {
@@ -737,13 +779,13 @@ function joinRoom(code, onFail) {
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
     if (m.t === 'full') onFail('방이 가득 찼습니다 (6명)');
-    else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; begin(); for (const p of m.players) addOther(p); }
+    else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; buildPlaza(); begin(); say('성벽 뒤로 가면 광장입니다'); for (const p of m.players) addOther(p); }
     else if (m.t === 'join') addOther(m.p);
     else if (m.t === 'leave') dropOther(m.id);
-    else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { o.tx = m.x; o.tz = m.z; o.tf = m.f; o.mv = m.m; } }
+    else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { o.tx = m.x - net.seat * BASE_GAP; o.tz = m.z; o.tf = m.f; o.mv = m.m; o.ty = m.y || 0; } }
     else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
   };
-  ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; $('roomPill').style.display = 'none'; } };
+  ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; if (plazaG) { scene.remove(plazaG); plazaG = null; } if (!walkable0(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').style.display = 'none'; } };
 }
 
 placeWeapons();
@@ -767,3 +809,13 @@ requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
 if (!TOUCH) { $('oBuy').textContent = '구매 (E)'; $('oSkip').textContent = '스킵 (Q)'; }
+
+// ───────── 설정 창 (Esc) ─────────
+function showMenu() { $('mnSound').textContent = muted ? '소리 켜기' : '소리 끄기'; $('mnRoom').textContent = net.ws ? '방 번호 ' + net.code : '혼자 하는 중'; openModal('menu'); }
+$('mnGo').addEventListener('click', () => closeModal('menu'));
+$('mnSound').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('giant-mute', muted ? '1' : '0'); } catch (_) {} $('mnSound').textContent = muted ? '소리 켜기' : '소리 끄기'; });
+$('mnFirst').addEventListener('click', () => { save(); location.reload(); });
+$('mnHome').addEventListener('click', () => { save(); location.href = '../'; });
+$('menuBtn').addEventListener('click', () => { if (started && !modal) showMenu(); });
+
+if (TOUCH) { const jb = document.createElement('button'); jb.id = 'jumpBtn'; jb.type = 'button'; jb.textContent = '점프'; document.body.appendChild(jb); jb.addEventListener('touchstart', e => { e.preventDefault(); jump(); }, { passive: false }); }

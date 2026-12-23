@@ -46,7 +46,7 @@ export class GiantRoom {
         this.send(p, { t: 'welcome', id: p.id, seat: p.seat, players: [...this.players.values()].filter(q => q.ok && q !== p).map(q => this.pub(q)) });
         this.cast({ t: 'join', p: this.pub(p) }, p);
       } else if (!p.ok) return;
-      else if (m.t === 'p') { p.x = num(m.x, 60); p.z = num(m.z, 120); this.cast({ t: 'p', id: p.id, x: p.x, z: p.z, f: num(m.f, 10), m: m.m ? 1 : 0 }, p); }
+      else if (m.t === 'p') { p.x = num(m.x, 2000); p.z = num(m.z, 200); this.cast({ t: 'p', id: p.id, x: p.x, z: p.z, f: num(m.f, 10), m: m.m ? 1 : 0, y: num(m.y, 30) }, p); }
       else if (m.t === 's') { p.st = stateOf(m.st); this.cast({ t: 's', id: p.id, st: p.st }, p); }
     });
     const bye = () => { if (!this.players.delete(p.id)) return; if (p.ok) this.cast({ t: 'leave', id: p.id }); };
