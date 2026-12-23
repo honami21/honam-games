@@ -533,7 +533,7 @@ function addWeak(t, fin) {
   if (fin) g.position.set(0, h * 0.74, -h * 0.2); else if (t.kind === 'crawl') g.position.set(rnd(-1, 1) * h * 0.08, h * 0.42, -h * 0.3); else g.position.set(s[0] * h, (s[1] + (t.kind === 'run' ? -0.05 : 0)) * h, s[2] * h);
   t.g.add(g); weaks.push({ g, a, b, t, life: fin ? 5 : 4.5, fin, r: 1, wp: new THREE.Vector3() });
 }
-function floatText(x, y, s, c, cls) { const d = document.createElement('div'); d.className = 'ft' + (cls ? ' ' + cls : ''); d.textContent = s; d.style.left = x + 'px'; d.style.top = y + 'px'; if (c) d.style.color = c; document.body.appendChild(d); ftN++; setTimeout(() => { d.remove(); ftN--; }, 900); }
+function floatText(x, y, s, c, cls) { if (bgRun) return; const d = document.createElement('div'); d.className = 'ft' + (cls ? ' ' + cls : ''); d.textContent = s; d.style.left = x + 'px'; d.style.top = y + 'px'; if (c) d.style.color = c; document.body.appendChild(d); ftN++; setTimeout(() => { d.remove(); ftN--; }, 900); }
 // 거인 머리 위 화면 좌표(안 보이면 null)
 function scrOf(t, hk) { v3.set(t.g.position.x, t.h * hk, t.g.position.z).project(cam); return v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1 ? [(v3.x * 0.5 + 0.5) * innerWidth, (-v3.y * 0.5 + 0.5) * innerHeight] : null; }
 function tapAt(cx, cy) {
@@ -1039,12 +1039,24 @@ $('rbGo').addEventListener('click', doRebirth);
 $('rbNo').addEventListener('click', () => closeModal('rebirth'));
 
 // ───────── 자리 비운 동안의 보상 (최대 8시간, 평소의 4분의 1 속도) ─────────
-function checkAway() {
-  if (!S.last || S.best < 1) return;
-  const sec = Math.min(8 * 3600, (Date.now() - S.last) / 1000); if (sec < 120) return;
+function awayGold(sec) {
   const w = Math.max(1, S.wave - 1), g = sec / 32 * waveGold(w) * goldMul() * 0.25;
   S.pile += g; save(); setTimeout(() => say('자리 비운 동안 쌓인 금화 ' + fmt(g)), 1200);
 }
+function checkAway() {
+  if (!S.last || S.best < 1) return;
+  const sec = Math.min(8 * 3600, (Date.now() - S.last) / 1000); if (sec >= 120) awayGold(sec);
+}
+// 창이 가려져도(다른 탭, 최소화) 게임은 계속 진행해요. 브라우저가 화면 그리기를 멈추므로 그동안은 1초마다 계산만 이어 가고 소리와 글자는 끔.
+// 브라우저가 아예 재운 시간(휴대폰 등, 한 번에 3분 넘게 건너뛴 만큼)은 자리 비운 금화로 쳐 줘요.
+let bgRun = false, bgTimer = 0, bgLast = 0;
+function bgTick() {
+  const now = Date.now(), real = (now - bgLast) / 1000; bgLast = now; if (!started || real <= 0) return;
+  let el = Math.min(180, real); const m0 = muted; muted = true; bgRun = true;
+  try { while (el > 0.0001) { const d = Math.min(0.05, el); step(d); el -= d; } } finally { bgRun = false; muted = m0; }
+  if (real > 300) awayGold(Math.min(8 * 3600, real - 180));
+}
+document.addEventListener('visibilitychange', () => { clearInterval(bgTimer); if (document.hidden) { bgLast = Date.now(); bgTimer = setInterval(bgTick, 1000); } else if (bgLast) { bgTick(); bgLast = 0; last = performance.now(); } });
 
 // ───────── 광장: 같은 방 사람들의 성벽이 양옆에 보여요 ─────────
 const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam-giant.honami21.workers.dev');
