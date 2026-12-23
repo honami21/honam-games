@@ -24,7 +24,7 @@ const num = (v, lim) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Mat
 const skinOf = v => String(v || '').replace(/[^a-z0-9,]/g, '').slice(0, 80);
 const rid = () => Math.random().toString(36).slice(2, 10);
 // 성벽 상태: w 웨이브, b 최고 기록, d 초당 피해량, m 금화 값 배수, o 무기 목록("번호.단계" 를 쉼표로)
-const stateOf = v => { v = v || {}; return { w: Math.round(num(v.w, 1e6)), b: Math.round(num(v.b, 1e6)), d: num(v.d, 1e300), m: num(v.m, 1e300), o: String(v.o || '').replace(/[^0-9.,]/g, '').slice(0, 260) }; };
+const stateOf = v => { v = v || {}; return { w: Math.round(num(v.w, 1e6)), b: Math.round(num(v.b, 1e6)), d: num(v.d, 1e300), m: num(v.m, 1e300), r: Math.round(num(v.r, 1e6)), o: String(v.o || '').replace(/[^0-9.,]/g, '').slice(0, 420) }; };
 
 export class GiantRoom {
   constructor(state, env) { this.players = new Map(); }

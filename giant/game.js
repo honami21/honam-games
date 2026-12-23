@@ -542,7 +542,7 @@ function stepFun(dt) {
 const ward = { open: false, cat: 'hat', tryOn: null, face: 0, turn: 0 };
 const wardLight = new THREE.PointLight(0xfff0e0, 0, 14); scene.add(wardLight);
 let footT = 0;
-function footFx(f, moving, dt) { if (!f.gfx || !moving) return; f.fxT2 = (f.fxT2 || 0) - dt; if (f.fxT2 > 0) return; f.fxT2 = 0.09; const c = FXC[f.gfx], p = f.g.position; puf(p.x + rnd(-0.2, 0.2), p.y + 0.08, p.z + rnd(-0.2, 0.2), c[0][Math.random() * c[0].length | 0], c[2], c[2] * (f.gfx === 'steam' || f.gfx === 'dust' ? 2.4 : 0.2), rnd(0.4, 0.8), rnd(-0.4, 0.4), c[1], rnd(-0.4, 0.4), 0.9); }
+function footFx(f, moving, dt, pv) { if (!f.gfx || !moving) return; f.fxT2 = (f.fxT2 || 0) - dt; if (f.fxT2 > 0) return; f.fxT2 = pv ? 0.04 : 0.09; const c = FXC[f.gfx], p = f.g.position, k = pv ? 1.7 : 1, sp = pv ? 0.5 : 0.2; puf(p.x + rnd(-sp, sp), p.y + 0.08, p.z + rnd(-sp, sp), c[0][Math.random() * c[0].length | 0], c[2] * k, c[2] * k * (f.gfx === 'steam' || f.gfx === 'dust' ? 2.4 : 0.2), rnd(0.5, 0.9), rnd(-0.4, 0.4), c[1], rnd(-0.4, 0.4), 0.95); }
 const wOwn = (c, id) => S.wear.own.includes(c + ':' + id);
 function drawWard() {
   const c = ward.cat, L = $('wdList'), on = ward.tryOn; L.innerHTML = '';
@@ -616,7 +616,8 @@ function plazaHit(x, z) {
     if (ax > 7 && ax < 41.2 && Math.abs(lz - 1.4) < 0.75) return true;
     if (Math.abs(ax - 41.2) < 1.65 && Math.abs(lz - 1.2) < 1.65) return true;
     if (Math.hypot(ax - 24, lz - 6) < 0.6 || Math.hypot(ax - 12, lz - 40) < 0.6) return true;
-    if (Math.abs(p[0] - 18) < 2.95 && Math.abs(lz - 5) < 1.05) return true; }
+    if (Math.abs(p[0] - 18) < 2.95 && Math.abs(lz - 5) < 1.05) return true;
+    if (Math.abs(p[0] + 13.2) < 5.0 && Math.abs(lz - 2.5) < 0.75) return true; }
   return false;
 }
 const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && (walkable0(x, z) || plazaOk(x, z)) && !hitWeapon(x, z) && !plazaHit(x, z);
@@ -758,7 +759,8 @@ function step(dt) {
   me.vy -= 22 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = 0; me.vy = 0; } const air = me.y > 0.02;
   me.mv = mv > 0.05; stepNet(dt);
   hero.g.position.set(me.x, WALL_H + 0.2 + me.y, me.z); if (!ward.open) hero.g.rotation.y = me.face;
-  poseFigure(hero, mv > 0.05, air, false, dt, 0, null); figAnim(hero, mv > 0.05, air, dt, false); footFx(hero, mv > 0.05 && !air, dt);
+  const fxPv = ward.open && ward.cat === 'fx';   // 꾸미기 창의 발자국 탭에서는 제자리걸음으로 효과를 보여 줌
+  poseFigure(hero, mv > 0.05 || fxPv, air, false, dt, 0, null); figAnim(hero, mv > 0.05 || fxPv, air, dt, false); footFx(hero, (mv > 0.05 && !air) || fxPv, dt, fxPv);
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
@@ -878,7 +880,7 @@ function step(dt) {
     E.innerHTML = `<b style="color:${T.css}">${T.name} ${W.name}</b> <span>${wi + 1}번</span><br>레벨 ${o.lv}${lvBar(o.m, needMat(o.lv), 0)}공격력 ${fmt(d / W.rate)} · 1초에 ${W.rate}번<br>초당 피해량 <b>${fmt(d)}</b>` + (tt ? '<br>' + tt : ''); E.style.display = 'block'; } }
   const hint = $('hint');
   if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
-  stepChest(dt); stepTierFx(dt);
+  stepChest(dt); stepTierFx(dt); bdT -= dt; if (bdT <= 0) { bdT = 2; drawBoard(myBoard, $('nameIn').value.trim() || '내 기록', myState()); }
   $('hGold').textContent = fmt(S.gold) + (S.pile > 0 ? ' (+' + fmt(S.pile) + ')' : '');
 
   stepFun(dt);
@@ -894,7 +896,7 @@ function frame(now) {
   cam.position.set(me.x + sy * D + cy * 1.4 + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D - sy * 1.4);
   cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
   wardLight.intensity = ward.open ? 22 : 0;
-  if (ward.open) { const a = ward.face, nar = innerWidth < 760; cam.position.set(me.x + Math.sin(a) * 3.3 + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * 3.3 - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + Math.sin(performance.now() / 1400) * 0.6; }
+  if (ward.open) { const a = ward.face, nar = innerWidth < 760, fxv = ward.cat === 'fx', cd = fxv ? 4.6 : 3.3; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + Math.sin(performance.now() / 1400) * 0.6; }
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
@@ -964,7 +966,7 @@ const rotC = (x, z, th) => { const dx = x - PC.x, dz = z - PC.z, c = Math.cos(th
 const seatUsed = k => { for (const o of net.others.values()) if (o.p.seat === k) return true; return false; };
 // 자리 k 의 물건을 담는 묶음: 그 안에서는 그 사람 성벽 기준 좌표를 그대로 써요.
 function seatGroup(k, parent) { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(PC.x, 0, PC.z); a.rotation.y = (k - net.seat) * SEAT_A; b.position.set(-PC.x, 0, -PC.z); a.add(b); parent.add(a); b.userData.th = a.rotation.y; return b; }
-const myState = () => ({ w: S.wave, b: S.best, d: totalDps(), m: S.mult, o: Object.keys(S.own).filter(k => !S.own[k].p).map(k => k + '.' + S.own[k].t).join(',') });
+const myState = () => ({ w: S.wave, b: S.best, d: totalDps(), m: S.mult, r: S.rebirths || 0, o: Object.keys(S.own).filter(k => !S.own[k].p).map(k => k + '.' + S.own[k].t + '.' + S.own[k].lv).join(',') });
 function nameTag(lines) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
   x.fillStyle = 'rgba(30,22,16,.8)'; x.fillRect(0, 0, 512, 160); x.strokeStyle = '#c9b08a'; x.lineWidth = 8; x.strokeRect(4, 4, 504, 152);
@@ -976,6 +978,31 @@ function nameTag(lines) {
 let plazaG = null; const gates = [], bars = [];
 function gateSign(seat, name) { const s = gates[seat]; if (!s) return; if (s.material.map) s.material.map.dispose(); s.material.map = nameTag([name, (seat + 1) + '번 성벽']); s.material.needsUpdate = true; if (bars[seat]) bars[seat].visible = name === '빈 자리'; }
 const SPIKE_G = new THREE.ConeGeometry(0.13, 0.4, 4);
+// 대문 옆 기록 게시판: 그 성벽 주인의 기록(최고 웨이브, 환생, 무기 수집, 단계별·레벨별 개수)
+const boards = [];
+function boardSign(seat, name, st) { const b = boards[seat]; if (!b) return; b.g.visible = !!st; if (st) drawBoard(b, name, st); }
+// 게시판 틀: face 1 이면 +z(광장 쪽), -1 이면 -z(성벽 안쪽)를 봄
+function makeBoard(parent, bx, z, face) {
+  const bg = new THREE.Group(), wood = M(0x7a5230), Y = WALL_H; parent.add(bg);
+  for (const s of [-1, 1]) box(bg, wood, 0.7, 5.6, 0.5, bx + s * 4.25, Y + 2.8, z); box(bg, wood, 9.2, 0.6, 0.6, bx, Y + 5.5, z); box(bg, wood, 9.2, 0.5, 0.6, bx, Y + 0.95, z); box(bg, wood, 7.9, 4.2, 0.2, bx, Y + 3.2, z - face * 0.05);
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 4.05), new THREE.MeshBasicMaterial({ color: 0x6f6453 })); bm.position.set(bx, Y + 3.22, z + face * 0.07); if (face < 0) bm.rotation.y = Math.PI; bg.add(bm);
+  return { g: bg, m: bm, key: '' };
+}
+function drawBoard(b, name, st) {
+  const key = name + JSON.stringify(st); if (key === b.key) return; b.key = key;
+  const ws = String(st.o || '').split(',').filter(Boolean).map(e => e.split('.').map(Number)), tn = [0, 0, 0, 0]; let top = 1;
+  for (const [, t, lv = 1] of ws) { for (let k = 0; k <= Math.min(3, t); k++) tn[k]++; top = Math.max(top, lv); }       // 그 단계까지 올린 무기 수
+  const N = WEAPONS.length, c = document.createElement('canvas'); c.width = 1024; c.height = 560; const x = c.getContext('2d');
+  x.fillStyle = '#6f6453'; x.fillRect(0, 0, 1024, 560); x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#e9dfc8'; x.font = '40px "Do Hyeon", sans-serif'; x.fillText(name, 512, 46, 900);
+  x.fillStyle = '#fff'; x.font = '92px "Do Hyeon", sans-serif'; x.fillText(`${ws.length}/${N} 무기`, 512, 132);
+  for (let k = 1; k < 4; k++) { const cx = 512 + (k - 2) * 300; x.fillStyle = TIERS[k].css; x.font = '44px "Do Hyeon", sans-serif'; x.fillText(TIERS[k].name, cx, 222); x.fillStyle = '#f4ecd8'; x.font = '64px "Do Hyeon", sans-serif'; x.fillText(`${tn[k]}/${N}`, cx, 284); }
+  x.fillStyle = '#d8ccb0'; x.font = '44px "Do Hyeon", sans-serif'; x.fillText('가장 높은 웨이브', 512, 376);
+  x.fillStyle = '#fff'; x.font = '84px "Do Hyeon", sans-serif'; x.lineWidth = 8; x.strokeStyle = '#1a1410'; x.strokeText('웨이브 ' + (st.b || 0), 512, 452); x.fillText('웨이브 ' + (st.b || 0), 512, 452);
+  x.fillStyle = '#d8ccb0'; x.font = '34px "Do Hyeon", sans-serif'; x.fillText(`환생 ${st.r || 0}번 · 가장 높은 무기 레벨 ${top}`, 512, 524);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (b.m.material.map) b.m.material.map.dispose(); b.m.material.map = t; b.m.material.color.set(0xffffff); b.m.material.needsUpdate = true;
+}
+const BOARD_X = -13.2, myBoard = makeBoard(scene, BOARD_X, RAMP_W - 0.42, -1); let bdT = 0;   // 내 성벽 안쪽 게시판(혼자 할 때도 있음)
 function buildPlaza() {
   if (plazaG) scene.remove(plazaG);
   const g = plazaG = new THREE.Group(); scene.add(g); gates.length = 0;
@@ -1000,6 +1027,7 @@ function buildPlaza() {
     }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3), new THREE.MeshBasicMaterial({ transparent: true })); sign.position.set(0, Y + 9.4, zr + 1.4); sign.userData.th = q.userData.th; q.add(sign); gates[k] = sign;
     gateSign(k, k === net.seat ? ($('nameIn').value.trim() || '나') : '빈 자리');
+    boards[k] = makeBoard(q, BOARD_X, zr + 2.5, 1); boards[k].g.visible = false;
     box(q, wood, 5, 0.3, 1.2, 18, Y + 0.85, zr + 5); box(q, wood, 0.4, 0.6, 1, 16, Y + 0.5, zr + 5); box(q, wood, 0.4, 0.6, 1, 20, Y + 0.5, zr + 5);   // 긴 의자
     tbox(q, fl2, 6, 0.1, PLAZA_A - 26, 0, Y + 0.17, zr + (PLAZA_A - 26) / 2 + 1, 3);                                     // 문에서 한가운데로 가는 길
   }
@@ -1022,10 +1050,10 @@ function addOther(p) {
   const at = p.x === 0 && p.z === 6 ? rotC(0, 6, th) : rotC(p.x, p.z, -net.seat * SEAT_A); fig.g.position.set(at[0], WALL_H + 0.2, at[1]);
   const o = { p, g, th, sign, fig, weapons: new THREE.Group(), giants: [], tx: at[0], tz: at[1], tf: Math.PI + th, mv: 0, key: '' }; g.add(o.weapons);
   for (let k = 0; k < 3; k++) { const t = makeGiant([13, 17, 21][k], 1, 0, false, 'walk'); scene.remove(t.g); g.add(t.g); t.bar.visible = false; t.g.position.set(-16 + k * 16, 0, SPAWN_Z + k * 50); t.spd = 5.5; o.giants.push(t); }
-  net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장'); gateSign(p.seat, p.name);
+  o.board = makeBoard(g, BOARD_X, RAMP_W - 0.42, -1); net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장'); gateSign(p.seat, p.name);
 }
 function setOther(o, st) {
-  o.p.st = st || {}; const key = o.p.st.o || '';
+  o.p.st = st || {}; const key = (o.p.st.o || '').split(',').map(e => e.split('.').slice(0, 2).join('.')).join(','); boardSign(o.p.seat, o.p.name, o.p.st); if (o.board) drawBoard(o.board, o.p.name, o.p.st);
   if (o.sign.material.map) o.sign.material.map.dispose();
   o.sign.material.map = nameTag([o.p.name, `웨이브 ${o.p.st.w || 1} · 초당 ${fmt(o.p.st.d || 0)}`]); o.sign.material.needsUpdate = true;
   if (key === o.key) return; o.key = key;
@@ -1049,7 +1077,7 @@ function stepNet(dt) {
   }
   if (!net.ws || net.ws.readyState !== 1) return;
   net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; const gp = rotC(me.x, me.z, net.seat * SEAT_A); net.ws.send(JSON.stringify({ t: 'p', x: +gp[0].toFixed(2), z: +gp[1].toFixed(2), f: +(me.face + net.seat * SEAT_A).toFixed(2), m: me.mv ? 1 : 0, y: +me.y.toFixed(2) })); }
-  net.stT -= dt; if (net.stT <= 0) { net.stT = 2; const st = myState(), k = JSON.stringify(st); if (k !== net.lastSt) { net.lastSt = k; net.ws.send(JSON.stringify({ t: 's', st })); } }
+  net.stT -= dt; if (net.stT <= 0) { net.stT = 2; const st = myState(), k = JSON.stringify(st); boardSign(net.seat, $('nameIn').value.trim() || '나', st); if (k !== net.lastSt) { net.lastSt = k; net.ws.send(JSON.stringify({ t: 's', st })); } }
 }
 function joinRoom(code, onFail) {
   let ws; try { ws = new WebSocket(SERVER + '/giant/' + code); } catch (_) { onFail('서버에 연결하지 못했습니다'); return; }
