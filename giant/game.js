@@ -265,25 +265,37 @@ function humanoid(sk, hr, o) {
   part(head, SPH, sk, 0.16, 0.26, 0.2, 0, -0.05, -1.0);                                      // 코
   const ew = o.eyeMat || EYE_W;
   for (const sx of [-1, 1]) { part(head, SPH, ew, 0.24, 0.2, 0.1, sx * 0.4, 0.22, -0.9); if (!o.eyeMat) part(head, SPH, EYE_B, 0.09, 0.09, 0.05, sx * 0.4, 0.22, -0.985); }
-  if (o.grin) { part(head, BOX, MOUTH, 1.25, 0.46, 0.3, 0, -0.52, -0.8); part(head, BOX, TEETH, 1.12, 0.15, 0.32, 0, -0.38, -0.81); part(head, BOX, TEETH, 1.12, 0.13, 0.32, 0, -0.66, -0.81); }
+  // 표정은 처음 정해진 그대로 끝까지 바뀌지 않아요
+  const fc = o.face || 'calm', teeth = (y, w) => { part(head, BOX, TEETH, w, 0.14, 0.32, 0, y, -0.81); for (let k = -3; k <= 3; k++) part(head, BOX, MOUTH, 0.025, 0.15, 0.33, k * w / 8, y, -0.812); };
+  if (fc === 'grin') { part(head, BOX, MOUTH, 1.3, 0.46, 0.3, 0, -0.52, -0.8); teeth(-0.38, 1.18); teeth(-0.66, 1.18); }
+  else if (fc === 'gape') { part(head, SPH, MOUTH, 0.5, 0.6, 0.3, 0, -0.55, -0.72); teeth(-0.2, 0.8); }
+  else if (fc === 'smile') { const m = part(head, BOX, MOUTH, 1.1, 0.2, 0.3, 0, -0.5, -0.8); teeth(-0.5, 1.0); part(head, BOX, MOUTH, 0.12, 0.3, 0.3, -0.58, -0.4, -0.78).rotation.z = -0.6; part(head, BOX, MOUTH, 0.12, 0.3, 0.3, 0.58, -0.4, -0.78).rotation.z = 0.6; }
+  else if (fc === 'blank') part(head, BOX, MOUTH, 0.7, 0.08, 0.2, 0, -0.5, -0.88);
   else part(head, BOX, MOUTH, 0.5, 0.08, 0.2, 0, -0.5, -0.88);
+  if (o.arm) { aL.scale.y = aR.scale.y = o.arm; }
+  if (o.eye) for (const m of head.children) if (m.material === EYE_W) m.scale.multiplyScalar(o.eye);
   return { body, lL, lR, kL, kR, aL, aR, eL, eR, head };
 }
-function makeGiant(h, hp, gold, boss) {
+const FACES = ['grin', 'grin', 'gape', 'smile', 'blank'];
+function makeGiant(h, hp, gold, boss, kind) {
   const g = new THREE.Group(), u = h / 10;
   const sk = MS(boss ? 0xb85a48 : SKIN[Math.random() * 4 | 0]), hr = Math.random() < 0.15 && !boss ? null : MS(HAIR[Math.random() * 5 | 0]);
-  const H = humanoid(sk, hr, { fat: boss ? 1.1 : rnd(0.85, 1.5), head: boss ? 1.1 : rnd(1.0, 1.35), grin: true, eyeMat: boss ? EYE_BOSS : null });
+  // 몸 비율이 제각각: 배 나온 몸, 마른 몸, 큰 머리, 긴 팔
+  const H = humanoid(sk, hr, { fat: boss ? 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: boss ? 1.1 : rnd(0.95, 1.5), face: boss ? 'grin' : FACES[Math.random() * 5 | 0], eyeMat: boss ? EYE_BOSS : null, arm: boss ? 1 : rnd(0.85, 1.3), eye: rnd(0.8, 1.5) });
   H.body.scale.setScalar(u); g.add(H.body);
-  const bar = new THREE.Group(); bar.position.y = h * 1.14; g.add(bar);
+  const bar = new THREE.Group(); bar.position.y = h * (kind === 'crawl' ? 0.75 : 1.2); g.add(bar);
   const bw = Math.max(5, h * 0.42); const bg = new THREE.Mesh(HPB_G, HPB_BG); bg.scale.set(bw + 0.4, 1.0, 1); bar.add(bg);
   const fg = new THREE.Mesh(HPB_G, HPB_FG); fg.scale.set(bw, 0.6, 1); fg.position.z = 0.02; bar.add(fg);
   g.rotation.y = Math.PI;                                                                   // 성벽(+z)을 보게
   scene.add(g);
-  return Object.assign(H, { g, bar, fg, bw, h, hp, max: hp, gold, boss, ph: Math.random() * 6, dead: 0, stepAt: 0, spd: 0 });
+  return Object.assign(H, { g, bar, fg, bw, h, hp, max: hp, gold, boss, kind: kind || 'walk', ph: Math.random() * 6, dead: 0, stepAt: 0, spd: 0, st: Math.random() });
 }
 // 발 디딜 때 먼지
 const dusts = [], DUST_M = new THREE.MeshBasicMaterial({ color: 0xd8c0a0, transparent: true, opacity: 0.5, depthWrite: false });
-function dust(x, z, s) { const m = new THREE.Mesh(SPH, DUST_M.clone()); m.position.set(x, 0.5, z); scene.add(m); dusts.push({ m, k: 0, s }); }
+function dust(x, z, s) { const m = new THREE.Mesh(SPH, DUST_M.clone()); m.position.set(x, 0.5, z); scene.add(m); dusts.push({ m, k: 0, s, vy: 0, o: 0.5 }); }
+// 몸에서 피어오르는 김
+const STEAM_M = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false });
+function steam(x, y, z, s) { if (dusts.length > 90) return; const m = new THREE.Mesh(SPH, STEAM_M.clone()); m.position.set(x, y, z); scene.add(m); dusts.push({ m, k: 0, s, vy: s * 2.2, o: 0.35 }); }
 
 // ───────── 주인공 (재난에서 살아남기 모형, 꾸미기도 그대로) ─────────
 setGround(WALL_H + 0.2);
@@ -296,13 +308,20 @@ function startWave() {
   const w = S.wave, boss = isBoss(w), n = boss ? 1 : Math.min(9, 3 + Math.floor(w / 5));
   const all = waveHP(w) * (boss ? 4 : 1), gold = waveGold(w) * (boss ? 4 : 1);
   waveHpAll = all; waveLeft = all;
+  // 크기 등급(작은 것부터 아주 큰 것까지)과 기행종(달려오는 것, 네 발로 기는 것)
+  const list = [];
   for (let k = 0; k < n; k++) {
-    const h = boss ? 46 : rnd(13, 19) + Math.min(8, w * 0.05);
-    const t = makeGiant(h, all / n, gold / n, boss);
-    t.g.position.set(boss ? 0 : (k - (n - 1) / 2) * (44 / Math.max(1, n - 1)) + rnd(-1.5, 1.5), 0, SPAWN_Z - (boss ? 0 : rnd(0, 26)));
-    t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * (boss ? 0.8 : rnd(0.95, 1.05));
-    giants.push(t);
+    const r = Math.random(), kind = QS.get('kind') || boss || w < 4 ? (QS.get('kind') || 'walk') : r < 0.12 ? 'run' : r < 0.22 ? 'crawl' : 'walk';
+    const h = boss ? 46 : [9, 13, 13, 17, 17, 21][Math.random() * 6 | 0] * rnd(0.92, 1.08);
+    list.push({ kind, h, wt: boss ? 1 : (h / 15) * (kind === 'walk' ? 1 : 0.55) });
   }
+  const wsum = list.reduce((a, e) => a + e.wt, 0);
+  list.forEach((e, k) => {
+    const t = makeGiant(e.h, all * e.wt / wsum, gold * e.wt / wsum, boss, e.kind);
+    t.g.position.set(boss ? 0 : (k - (n - 1) / 2) * (44 / Math.max(1, n - 1)) + rnd(-1.5, 1.5), 0, SPAWN_Z - (boss ? 0 : rnd(0, 26)));
+    t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * (boss ? 0.8 : e.kind === 'run' ? 1.7 : e.kind === 'crawl' ? 1.45 : rnd(0.9, 1.08));
+    giants.push(t);
+  });
   waveState = 'fight';
   $('hWave').textContent = w;
   say(boss ? '보스 거인 등장' : '웨이브 ' + w);
@@ -437,26 +456,40 @@ function step(dt) {
   if (mv > 0.05) { const want = Math.atan2(fx * c + fz * s, -fx * s + fz * c); let d = want - me.face; d = Math.atan2(Math.sin(d), Math.cos(d)); me.face += d * Math.min(1, dt * 12); }
   hero.g.position.set(me.x, WALL_H + 0.2, me.z); hero.g.rotation.y = me.face;
   poseFigure(hero, mv > 0.05, false, false, dt, 0, null); figAnim(hero, mv > 0.05, false, dt, false);
-  for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = 0.5 * (1 - d.k); if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
+  for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
   let nearest = null, alive = 0, minD = 999;
   for (const t of giants) {
-    if (t.dead) { t.dead += dt; t.body.rotation.x = -Math.min(1.5, t.dead * 1.6); t.g.position.y = -Math.max(0, t.dead - 1.2) * t.h * 0.5; continue; }
+    if (t.dead) {                                                                             // 쓰러진 뒤 김을 내며 사라져요
+      t.dead += dt; t.body.rotation.x = -Math.min(1.5, t.dead * 1.6);
+      if (t.dead > 1) { const k = Math.max(0.02, 1 - (t.dead - 1) / 2); t.body.scale.setScalar(t.h / 10 * k); if (Math.random() < 0.6) steam(t.g.position.x + rnd(-1, 1) * t.h * 0.3, rnd(0.5, t.h * 0.25), t.g.position.z + rnd(0, 1) * t.h * 0.8, t.h * 0.1); }
+      continue;
+    }
     alive++;
-    t.g.position.z += t.spd * dt; t.ph += dt * (t.boss ? 1.5 : 2.6) * (15 / t.h + 0.5);
-    const sw = Math.sin(t.ph) * 0.55;
-    t.lL.rotation.x = sw; t.lR.rotation.x = -sw; t.kL.rotation.x = -Math.max(0, Math.cos(t.ph)) * 0.9; t.kR.rotation.x = -Math.max(0, -Math.cos(t.ph)) * 0.9;
-    t.aL.rotation.x = -sw * 0.6 + 0.15; t.aR.rotation.x = sw * 0.6 + 0.15; t.aL.rotation.z = -0.12; t.aR.rotation.z = 0.12; t.eL.rotation.x = t.eR.rotation.x = 0.35; t.head.rotation.z = Math.sin(t.ph * 0.5) * 0.08;
-    t.body.position.y = Math.abs(Math.cos(t.ph)) * t.h * 0.012; t.body.rotation.z = Math.sin(t.ph) * 0.04; t.body.rotation.x = -0.06;
+    const run = t.kind === 'run', crawl = t.kind === 'crawl';
+    t.g.position.z += t.spd * dt; t.ph += dt * (t.boss ? 1.5 : run ? 5.2 : crawl ? 4.6 : 2.6) * (15 / t.h + 0.5);
+    const sw = Math.sin(t.ph) * (run ? 0.95 : 0.55);
+    t.lL.rotation.x = sw; t.lR.rotation.x = -sw; t.kL.rotation.x = -Math.max(0, Math.cos(t.ph)) * (run ? 1.4 : 0.9); t.kR.rotation.x = -Math.max(0, -Math.cos(t.ph)) * (run ? 1.4 : 0.9);
+    if (crawl) {                                                                              // 네 발로 기어 옴
+      t.body.rotation.x = -1.25; t.body.position.set(0, -t.h * 0.2 + Math.abs(Math.cos(t.ph)) * t.h * 0.01, -t.h * 0.1);
+      t.aL.rotation.x = 1.25 - sw * 0.8; t.aR.rotation.x = 1.25 + sw * 0.8; t.eL.rotation.x = t.eR.rotation.x = 0.2; t.head.rotation.x = 1.0; t.lL.rotation.x = 0.9 + sw * 0.6; t.lR.rotation.x = 0.9 - sw * 0.6; t.kL.rotation.x = t.kR.rotation.x = -1.5;
+    } else if (run) {                                                                         // 팔을 휘저으며 달려옴
+      t.body.rotation.x = -0.32; t.body.rotation.z = Math.sin(t.ph) * 0.1; t.body.position.y = Math.abs(Math.cos(t.ph)) * t.h * 0.03;
+      t.aL.rotation.x = 2.7 + Math.sin(t.ph * 1.3) * 0.5; t.aR.rotation.x = 2.7 + Math.cos(t.ph * 1.3) * 0.5; t.aL.rotation.z = -0.5; t.aR.rotation.z = 0.5; t.head.rotation.z = Math.sin(t.ph) * 0.2;
+    } else {
+      t.aL.rotation.x = -sw * 0.6 + 0.15; t.aR.rotation.x = sw * 0.6 + 0.15; t.aL.rotation.z = -0.12; t.aR.rotation.z = 0.12; t.eL.rotation.x = t.eR.rotation.x = 0.35; t.head.rotation.z = Math.sin(t.ph * 0.5) * 0.08;
+      t.body.position.y = Math.abs(Math.cos(t.ph)) * t.h * 0.012; t.body.rotation.z = Math.sin(t.ph) * 0.04; t.body.rotation.x = -0.06;
+    }
+    t.st -= dt; if (t.st <= 0) { t.st = t.boss ? 0.12 : 0.5; steam(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * (crawl ? 0.45 : rnd(0.7, 1.0)), t.g.position.z + rnd(-1, 1) * t.h * 0.1, t.h * (t.boss ? 0.07 : 0.05)); }
     const d = WALL_Z - t.g.position.z; if (d < minD) { minD = d; nearest = t; }
     const stp = Math.floor(t.ph / Math.PI);
     if (stp !== t.stepAt) { t.stepAt = stp; const k = clamp(1 - d / 200, 0, 1) * (t.boss ? 1 : 0.4); dust(t.g.position.x + (stp % 2 ? 1 : -1) * t.h * 0.08, t.g.position.z, t.h * 0.12); if (k > 0.03) { shake = Math.max(shake, k * 0.55); boom(t.boss ? 42 : 70, k * 0.8); } }
     t.bar.quaternion.copy(cam.quaternion).premultiply(Q_PI);                      // 몸이 180도 돌아 있어 되돌림
     if (d <= 0) { endWave(false); return; }
   }
-  for (let k = giants.length - 1; k >= 0; k--) if (giants[k].dead > 3) { scene.remove(giants[k].g); giants.splice(k, 1); }
+  for (let k = giants.length - 1; k >= 0; k--) if (giants[k].dead > 3.1) { scene.remove(giants[k].g); giants.splice(k, 1); }
   if (waveState === 'fight' && alive === 0) endWave(true);
 
   // 무기
