@@ -343,8 +343,9 @@ function endWave(win) {
 function hurt(t, d) {
   if (t.dead || t.fin > 0 || d <= 0) return;
   d = Math.min(t.hp, d); t.hp -= d; waveLeft -= d; t.fg.scale.x = Math.max(0.001, t.bw * t.hp / t.max); t.fg.position.x = -(t.bw - t.fg.scale.x) / 2;
-  if (t.hp <= 0) { if (t.boss && !t.finDone) { t.finDone = 1; t.fin = 5; t.bar.visible = false; addWeak(t, true); boom(40, 0.9); say('보스가 무릎을 꿇었습니다. 빛나는 약점을 누르세요' + (TOUCH ? '' : ' (F)')); } else kill(t); }
+  if (t.hp <= 0) { if (FINISH_ON && t.boss && !t.finDone) { t.finDone = 1; t.fin = 5; t.bar.visible = false; addWeak(t, true); boom(40, 0.9); say('보스가 무릎을 꿇었습니다. 빛나는 약점을 누르세요' + (TOUCH ? '' : ' (F)')); } else kill(t); }
 }
+const FINISH_ON = false;   // 사용자 결정(2026-12-23): 보스 마무리 일격은 넣지 않음
 function kill(t) { if (t.boss) addGems(10, '보스'); else if (t.gold2) addGems(5, '황금 거인'); t.fin = 0; t.dead = 0.001; t.bar.visible = false; dropGold(t); boom(50, 0.5); }
 const BLAST_M = new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.6, depthWrite: false });
 function hitGiant(t, dmg, T) {
