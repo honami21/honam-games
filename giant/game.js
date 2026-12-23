@@ -350,48 +350,82 @@ function addGems(n, why) { S.gems += n; $('hGem').textContent = S.gems; floatTex
 
 // ───────── 웨이브 ─────────
 let waveHpAll = 1, waveLeft = 0, waveState = 'rest', restT = 1.2, stuck = 0;
+const spawnQ = []; let waveT = 0;
+const MAXG = TOUCH ? 12 : 20;                       // 한 웨이브에 나오는 거인 수 한도
+function spawnGiant(e) {
+  const t = makeGiant(e.h, e.hp, e.gold, !!e.boss, e.kind);
+  t.g.position.set(e.x, 0, SPAWN_Z - (e.back || 0)); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * e.sp; giants.push(t);
+}
+// 웨이브 구성: 앞서 오는 무리가 띄엄띄엄 나오고, 조금 뒤에 작은 거인들이 한꺼번에 몰려와요. 5웨이브마다 대습격(세 번 몰아침), 보스는 호위를 데리고 옴.
+// 전체 체력과 금화는 그대로이고 나누는 방법만 달라요.
 function startWave() {
-  const w = S.wave, boss = isBoss(w), n = boss ? 1 : Math.min(9, 3 + Math.floor(w / 5));
+  const w = S.wave, boss = isBoss(w), raid = !boss && w >= 5 && w % 5 === 0;
+  const n = boss ? Math.min(8, 3 + (w / 20 | 0)) : Math.min(MAXG, Math.round((5 + w / 3) * (raid ? 1.4 : 1)));
   const all = waveHP(w) * (boss ? 4 : 1), gold = waveGold(w) * (boss ? 4 : 1);
-  waveHpAll = all; waveLeft = all;
-  // 크기 등급(작은 것부터 아주 큰 것까지)과 기행종(달려오는 것, 네 발로 기는 것)
-  const list = [];
-  for (let k = 0; k < n; k++) {
-    const r = Math.random(), kind = QS.get('kind') || boss || w < 4 ? (QS.get('kind') || 'walk') : r < 0.12 ? 'run' : r < 0.22 ? 'crawl' : 'walk';
-    const h = boss ? 46 : [9, 13, 13, 17, 17, 21][Math.random() * 6 | 0] * rnd(0.92, 1.08);
-    list.push({ kind, h, wt: boss ? 1 : (h / 15) * (kind === 'walk' ? 1 : 0.55) });
-  }
-  const wsum = list.reduce((a, e) => a + e.wt, 0);
-  list.forEach((e, k) => {
-    const t = makeGiant(e.h, all * e.wt / wsum, gold * e.wt / wsum, boss, e.kind);
-    t.g.position.set(boss ? 0 : (k - (n - 1) / 2) * (44 / Math.max(1, n - 1)) + rnd(-1.5, 1.5), 0, SPAWN_Z - (boss ? 0 : rnd(0, 26)));
-    t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * (boss ? 0.8 : e.kind === 'run' ? 1.7 : e.kind === 'crawl' ? 1.45 : rnd(0.9, 1.08));
-    giants.push(t);
-  });
+  waveHpAll = all; waveLeft = all; spawnQ.length = 0; waveT = 0;
+  const list = [], BIG = [9, 13, 13, 17, 17, 21], SMALL = [8, 9, 9, 11, 13];
+  const kindOf = fast => { const r = Math.random(); return QS.get('kind') || (w < 4 ? 'walk' : r < (fast ? 0.3 : 0.1) ? 'run' : r < (fast ? 0.42 : 0.18) ? 'crawl' : 'walk'); };
+  const add = (at, x, rush, msg) => { const kind = kindOf(rush), h = (rush ? SMALL : BIG)[Math.random() * (rush ? 5 : 6) | 0] * rnd(0.92, 1.08);
+    list.push({ at, x: clamp(x, -24, 24), kind, h, msg, wt: (h / 15) * (kind === 'walk' ? 1 : 0.55), sp: (kind === 'run' ? 1.7 : kind === 'crawl' ? 1.45 : rnd(0.9, 1.08)) * (rush && kind === 'walk' ? 1.2 : 1) }); };
+  if (boss) { for (let k = 0; k < n; k++) add(4 + k * 0.5, (k - (n - 1) / 2) * 7 + rnd(-1, 1), true, k === 0 ? '호위 거인들이 따라옵니다' : ''); }
+  else if (raid) { for (let k = 0; k < n; k++) { const gI = k * 3 / n | 0, cx = [-13, 13, 0][gI]; add(gI * 5 + (k % Math.ceil(n / 3)) * 0.2, cx + rnd(-10, 10), true, gI && k === Math.ceil(gI * n / 3) ? '또 몰려옵니다' : ''); } }
+  else { const nf = w < 3 ? n : Math.max(2, Math.round(n * 0.4)), cx = rnd(-12, 12);
+    for (let k = 0; k < nf; k++) add(k * 0.9, (k % 2 ? 1 : -1) * rnd(3, 22), false, '');
+    for (let k = nf; k < n; k++) add(nf * 0.9 + 3.5 + (k - nf) * 0.2, cx + rnd(-11, 11), true, k === nf ? '거인 무리가 몰려옵니다' : ''); }
+  const wsum = list.reduce((a, e) => a + e.wt, 0), share = boss ? 0.2 : 1;
+  for (const e of list) { e.hp = all * share * e.wt / wsum; e.gold = gold * share * e.wt / wsum; }
+  if (boss) list.unshift({ at: 0, x: 0, kind: 'walk', h: 46, boss: true, sp: 0.8, hp: all * 0.8, gold: gold * 0.8 });
+  list.sort((a, b) => a.at - b.at); for (const e of list) spawnQ.push(e);
+  while (spawnQ.length && spawnQ[0].at <= 0) spawnGiant(spawnQ.shift());
   waveState = 'fight';
   $('hWave').textContent = w;
-  say(boss ? '보스 거인 등장' : '웨이브 ' + w);
+  say(boss ? '보스 거인 등장' : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w); if (raid || boss) horn();
   // 황금 거인: 가끔 작은 금빛 거인이 달려와요. 잡으면 금화를 많이 주고, 놓쳐도 성벽은 안 뚫려요.
   if (QS.has('golden') || (!boss && w >= 3 && Math.random() < 0.15)) {
     const t = makeGiant(8, all * 0.2, gold * 2, false, 'run', true); t.gold2 = 1;
     t.g.position.set(rnd(-18, 18), 0, SPAWN_Z); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * 2.1; giants.push(t); waveHpAll += t.hp; waveLeft += t.hp; say('황금 거인 등장');
   }
 }
-function clearGiants() { for (const t of giants) scene.remove(t.g); giants.length = 0; }
+function clearGiants() { for (const t of giants) scene.remove(t.g); giants.length = 0; spawnQ.length = 0; }
+// 성벽 돌파: 거인이 닿으면 바로 넘어가지 않고 2.6초 동안 무너지는 장면을 보여 줘요.
+let brT = 0, hbT = 0, ftN = 0, killT = 0, kCombo = 0;
+function horn() { if (muted || !AC) return; const t = AC.currentTime; for (const f of [98, 147]) { const o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.25); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.09, t + 0.15); g2.gain.setValueAtTime(0.09, t + 0.9); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g2).connect(AC.destination); o.start(t); o.stop(t + 1.55); } }
+function debris(x, n) { for (let k = 0; k < n; k++) puf(x + rnd(-6, 6), WALL_H * rnd(0.5, 1.05), WALL_Z + 2 + rnd(0, 2), [0xb9a888, 0x8a7a64, 0xd8c8a8][k % 3], rnd(0.5, 1.1), 0.3, rnd(0.7, 1.3), rnd(-7, 7), rnd(4, 14), rnd(2, 12), 1); for (let k = 0; k < 3; k++) dust(x + rnd(-8, 8), WALL_Z + rnd(-2, 3), rnd(5, 9)); }
+function startBreach(t) {
+  waveState = 'breach'; brT = 2.6; shake = 2.2; boom(45, 1); setTimeout(() => boom(70, 0.8), 180); horn();
+  debris(t.g.position.x, 16);
+  $('brSub').textContent = S.wave > 1 ? `웨이브 ${S.wave - 1}(으)로 물러납니다` : '다시 막아냅시다'; const B = $('breach'); B.classList.remove('on'); void B.offsetWidth; B.classList.add('on');
+}
+function stepBreach(dt) {
+  brT -= dt; shake = Math.max(shake, 0.7 * brT / 2.6); if (Math.random() < dt * 5) debris(rnd(-24, 24), 5);
+  if (brT <= 0) { $('breach').classList.remove('on'); endWave(false); }
+}
+// 거인이 성벽에 가까워지면 화면 가장자리가 붉게 뛰어요.
+function stepDanger(dt, d) {
+  const k = clamp(1 - d / 48, 0, 1); $('danger').style.opacity = k ? (k * (0.6 + 0.4 * Math.sin(performance.now() / (170 - 90 * k)))).toFixed(2) : 0;
+  if (k > 0.25) { hbT -= dt; if (hbT <= 0) { hbT = 0.95 - 0.55 * k; boom(52, 0.35 + 0.4 * k); } }
+}
 function endWave(win) {
   if (win) { if (S.wave > S.best) addGems(2, '신기록'); S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
-  else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; shake = 1.6; boom(60, 0.9); say('성벽이 뚫렸습니다'); }
-  $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 1.6 : 3; save();
+  else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; }
+  $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 1.6 : 1.4; save();
 }
 
 // ───────── 피해와 특성 ─────────
 function hurt(t, d) {
-  if (t.dead || t.fin > 0 || d <= 0) return;
+  if (t.dead || t.fin > 0 || d <= 0 || waveState === 'breach') return;
+  t.fl = 0.14; t.acc = (t.acc || 0) + d;
   d = Math.min(t.hp, d); t.hp -= d; waveLeft -= d; t.fg.scale.x = Math.max(0.001, t.bw * t.hp / t.max); t.fg.position.x = -(t.bw - t.fg.scale.x) / 2;
   if (t.hp <= 0) { if (FINISH_ON && t.boss && !t.finDone) { t.finDone = 1; t.fin = 5; t.bar.visible = false; addWeak(t, true); boom(40, 0.9); say('보스가 무릎을 꿇었습니다. 빛나는 약점을 누르세요' + (TOUCH ? '' : ' (F)')); } else kill(t); }
 }
 const FINISH_ON = false;   // 사용자 결정(2026-12-23): 보스 마무리 일격은 넣지 않음
-function kill(t) { if (t.boss) addGems(10, '보스'); else if (t.gold2) addGems(5, '황금 거인'); t.fin = 0; t.dead = 0.001; t.bar.visible = false; dropGold(t); boom(50, 0.5); }
+function kill(t) { if (t.boss) addGems(10, '보스'); else if (t.gold2) addGems(5, '황금 거인'); t.fin = 0; t.dead = 0.001; t.bar.visible = false; dropGold(t); boom(50, 0.5);
+  // 잡는 맛: 금화 글자, 연속 처치 소리와 글자, 터지는 김
+  const p = scrOf(t, 0.9); if (p) floatText(p[0], p[1], '+' + fmt(t.gold * goldMul()), '#ffd85a', 'gd');
+  kCombo = killT > 0 ? kCombo + 1 : 1; killT = 1.6; ping(520 + Math.min(kCombo, 12) * 55);
+  if (kCombo >= 3) floatText(innerWidth / 2, innerHeight * 0.34, kCombo + '연속 처치', '', 'cb');
+  for (let k = 0; k < 6; k++) puf(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * rnd(0.4, 0.9), t.g.position.z, 0xffffff, t.h * 0.06, t.h * 0.22, rnd(0.4, 0.8), rnd(-3, 3), rnd(2, 7), rnd(-3, 3), 0.6);
+}
 const BLAST_M = new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.6, depthWrite: false });
 function hitGiant(t, dmg, T) {
   if (t.dead) return;
@@ -452,7 +486,7 @@ function fire(slot, t, dmg) {
 }
 const coins = [];
 function dropGold(t) {
-  const n = t.boss ? 14 : t.gold2 ? 10 : 3;
+  const n = t.boss ? 24 : t.gold2 ? 12 : clamp(Math.round(2 + t.h / 4), 4, 7);
   for (let k = 0; k < n; k++) {
     const m = new THREE.Mesh(COIN_G, COIN_M); m.scale.setScalar(t.boss ? 3 : 2);
     m.position.set(t.g.position.x + rnd(-3, 3), t.h * 0.5, t.g.position.z + rnd(-3, 3)); scene.add(m);
@@ -472,7 +506,9 @@ function addWeak(t, fin) {
   if (fin) g.position.set(0, h * 0.74, -h * 0.2); else if (t.kind === 'crawl') g.position.set(rnd(-1, 1) * h * 0.08, h * 0.42, -h * 0.3); else g.position.set(s[0] * h, (s[1] + (t.kind === 'run' ? -0.05 : 0)) * h, s[2] * h);
   t.g.add(g); weaks.push({ g, a, b, t, life: fin ? 5 : 4.5, fin, r: 1, wp: new THREE.Vector3() });
 }
-function floatText(x, y, s, c) { const d = document.createElement('div'); d.className = 'ft'; d.textContent = s; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = c; document.body.appendChild(d); setTimeout(() => d.remove(), 900); }
+function floatText(x, y, s, c, cls) { const d = document.createElement('div'); d.className = 'ft' + (cls ? ' ' + cls : ''); d.textContent = s; d.style.left = x + 'px'; d.style.top = y + 'px'; if (c) d.style.color = c; document.body.appendChild(d); ftN++; setTimeout(() => { d.remove(); ftN--; }, 900); }
+// 거인 머리 위 화면 좌표(안 보이면 null)
+function scrOf(t, hk) { v3.set(t.g.position.x, t.h * hk, t.g.position.z).project(cam); return v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1 ? [(v3.x * 0.5 + 0.5) * innerWidth, (-v3.y * 0.5 + 0.5) * innerHeight] : null; }
 function tapAt(cx, cy) {
   if (!started || modal) return false;
   let best = null, bd = 1e9; const k = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360);
@@ -765,12 +801,16 @@ function step(dt) {
 
   // 웨이브
   if (waveState === 'break') stepBreak(dt);
-  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 +${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 3);
+  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 +${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 1);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
-  let nearest = null, alive = 0, minD = 999;
+  if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) { say(e.msg); horn(); } spawnGiant(e); } }
+  if (waveState === 'breach') stepBreach(dt);
+  let nearest = null, alive = 0, minD = 999; if (killT > 0) killT -= dt;
   for (const t of giants) {
     if (t.dead) {                                                                             // 쓰러진 뒤 김을 내며 사라져요
-      t.dead += dt; t.body.rotation.x = -Math.min(1.5, t.dead * 1.6);
+      t.dead += dt; t.body.rotation.x = -Math.min(1.5, t.dead * t.dead * 1.9);
+      if (!t.thud && t.dead > 0.88 && t.g.visible) { t.thud = 1; const px = t.g.position.x, pz = t.g.position.z, k = clamp(1 - (WALL_Z - pz) / 240, 0.2, 1) * Math.min(1.6, t.h / 17);   // 쓰러지며 땅이 울림
+        shake = Math.max(shake, 0.55 * k); boom(48, 0.75 * k); for (let q = 0; q < 4; q++) dust(px + rnd(-1, 1) * t.h * 0.35, pz + t.h * rnd(0.2, 0.9), t.h * 0.3); tRing(px, 0.4, pz + t.h * 0.5, 0xe8d8b8, t.h * 0.85, 0.55); }
       if (t.dead > 1) { const k = Math.max(0.02, 1 - (t.dead - 1) / 2); t.body.scale.setScalar(t.h / 10 * k); if (Math.random() < 0.6) steam(t.g.position.x + rnd(-1, 1) * t.h * 0.3, rnd(0.5, t.h * 0.25), t.g.position.z + rnd(0, 1) * t.h * 0.8, t.h * 0.1); }
       continue;
     }
@@ -802,11 +842,16 @@ function step(dt) {
     const d = WALL_Z - t.g.position.z; if (d < minD) { minD = d; nearest = t; }
     const stp = Math.floor(t.ph / Math.PI);
     if (stp !== t.stepAt) { t.stepAt = stp; const k = clamp(1 - d / 200, 0, 1) * (t.boss ? 1 : 0.4); dust(t.g.position.x + (stp % 2 ? 1 : -1) * t.h * 0.08, t.g.position.z, t.h * 0.12); if (k > 0.03) { shake = Math.max(shake, k * 0.55); boom(t.boss ? 42 : 70, k * 0.8); } }
+    if (t.fl > 0) { t.fl -= dt; t.body.rotation.x += t.fl * 1.5; }                             // 맞으면 움찔
+    t.dT = (t.dT || 0) - dt; if (t.acc > 0 && t.dT <= 0 && ftN < 14) { const p = scrOf(t, 1.08); if (p) floatText(p[0] + rnd(-14, 14), p[1], fmt(t.acc), '', 'dm'); t.dT = 0.45; t.acc = 0; }
     t.bar.quaternion.copy(cam.quaternion).premultiply(Q_PI);                      // 몸이 180도 돌아 있어 되돌림
-    if (d <= 0) { if (t.gold2) { waveLeft -= t.hp; t.dead = 3.2; t.g.visible = false; say('황금 거인이 달아났습니다'); continue; } endWave(false); return; }
+    if (d <= 0) { if (t.gold2) { waveLeft -= t.hp; t.dead = 3.2; t.g.visible = false; say('황금 거인이 달아났습니다'); continue; }
+      if (waveState === 'fight') startBreach(t);
+      t.g.position.z = WALL_Z; t.aL.rotation.x = 2.5 + Math.sin(t.ph * 3) * 0.7; t.aR.rotation.x = 2.5 - Math.sin(t.ph * 3) * 0.7; t.ph += dt * 4; }     // 성벽을 두드림
   }
   for (let k = giants.length - 1; k >= 0; k--) if (giants[k].dead > 3.1) { scene.remove(giants[k].g); giants.splice(k, 1); }
-  if (waveState === 'fight' && alive === 0) endWave(true);
+  if (waveState === 'fight' && alive === 0 && !spawnQ.length) endWave(true);
+  stepDanger(dt, waveState === 'fight' && alive ? minD : 999);
 
   // 무기
   for (const sl of slots) {
