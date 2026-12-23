@@ -2,7 +2,8 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, FACE_KEYS, HAIRS } from './giants.js';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js';
-import { makeFigure, poseFigure, figAnim, skinStr, setGround } from './figure.js';
+import { poseFigure, figAnim, setGround } from './figure.js';
+import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, skinStr as wSkin } from './wardrobe.js';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -293,8 +294,14 @@ function steam(x, y, z, s) { if (dusts.length > 90) return; const m = new THREE.
 
 // ───────── 주인공 (재난에서 살아남기 모형, 꾸미기도 그대로) ─────────
 setGround(WALL_H + 0.2);
-const hero = makeFigure(new THREE.Color(0x4a7ac8), '', skinStr(), scene);
-hero.g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+// 꾸미기: S.wear = { own: ['hat:helm', ...], on: { hat: 'helm', ... }, hc: 머리 색 글자 }. 보석으로 사요.
+S.gems = Math.max(0, S.gems | 0); S.wear = Object.assign({ own: [], on: {}, hc: '' }, S.wear || {});
+if (/\.honam-games\.pages\.dev$/.test(location.hostname) || QS.has('gems')) S.gems = Math.max(S.gems, 5000);   // 미리보기 주소에서는 바로 입어 볼 수 있게
+const skinStr = on => wSkin(on || S.wear.on, S.wear.hc);
+const HERO_COL = new THREE.Color(0x4a7ac8);
+let hero = makeFig(HERO_COL, '', skinStr(), scene);
+function dressHero(on) { const p = hero.g.position.clone(), r = hero.g.rotation.y; scene.remove(hero.g); if (hero.pet) scene.remove(hero.pet.g); hero = makeFig(HERO_COL, '', skinStr(on), scene); hero.g.position.copy(p); hero.g.rotation.y = r; }
+function addGems(n, why) { S.gems += n; $('hGem').textContent = S.gems; floatText(innerWidth / 2, innerHeight * 0.3, `보석 +${n}` + (why ? ' · ' + why : ''), '#8fe8ff'); }
 
 // ───────── 웨이브 ─────────
 let waveHpAll = 1, waveLeft = 0, waveState = 'rest', restT = 1.2, stuck = 0;
@@ -327,7 +334,7 @@ function startWave() {
 }
 function clearGiants() { for (const t of giants) scene.remove(t.g); giants.length = 0; }
 function endWave(win) {
-  if (win) { S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
+  if (win) { if (S.wave > S.best) addGems(2, '신기록'); S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
   else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; shake = 1.6; boom(60, 0.9); say('성벽이 뚫렸습니다'); }
   $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 1.6 : 3; save();
 }
@@ -338,7 +345,7 @@ function hurt(t, d) {
   d = Math.min(t.hp, d); t.hp -= d; waveLeft -= d; t.fg.scale.x = Math.max(0.001, t.bw * t.hp / t.max); t.fg.position.x = -(t.bw - t.fg.scale.x) / 2;
   if (t.hp <= 0) { if (t.boss && !t.finDone) { t.finDone = 1; t.fin = 5; t.bar.visible = false; addWeak(t, true); boom(40, 0.9); say('보스가 무릎을 꿇었습니다. 빛나는 약점을 누르세요' + (TOUCH ? '' : ' (F)')); } else kill(t); }
 }
-function kill(t) { t.fin = 0; t.dead = 0.001; t.bar.visible = false; dropGold(t); boom(50, 0.5); }
+function kill(t) { if (t.boss) addGems(10, '보스'); else if (t.gold2) addGems(5, '황금 거인'); t.fin = 0; t.dead = 0.001; t.bar.visible = false; dropGold(t); boom(50, 0.5); }
 const BLAST_M = new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.6, depthWrite: false });
 function hitGiant(t, dmg, T) {
   if (t.dead) return;
@@ -432,9 +439,9 @@ function popWeak(w, cx, cy) {
   if (w.fin) {                                                                               // 보스 마무리 일격: 금화 두 배
     v3.set(me.x, WALL_H + 2, me.z); zapLine(v3, p, 0xffffff, 4); zapLine(v3, p, 0xffe060, 6); beamLine(tgtV.set(p.x, p.y + 120, p.z), p, 0xfff0a0, t.h * 0.06);
     hitFx('blast', p.x, p.y, p.z, t.h * 0.16); hitFx('star', p.x, p.y, p.z, t.h * 0.2, 0xffe060); shake = 1.4; boom(55, 1); ping(1320);
-    t.gold *= 2; kill(t); say('마무리 일격! 금화 2배'); floatText(cx, cy, '금화 2배', '#ffe060'); return;
+    t.gold *= 2; S.gems += 10; kill(t); say('마무리 일격! 금화 2배'); floatText(cx, cy, '금화 2배', '#ffe060'); return;
   }
-  combo++; comboT = 5; const m = Math.min(5, combo);
+  combo++; comboT = 5; const m = Math.min(5, combo); if (combo % 5 === 0) addGems(1, '연속 ' + combo);
   const dmg = Math.max(totalDps() * 4, t.max * (t.boss ? 0.02 : t.gold2 ? 0.34 : 0.12)), gold = waveGold(S.wave) * 0.02 * m * goldMul();
   hitFx('star', p.x, p.y, p.z, t.h * 0.1, 0xffe060); hitFx('spark', p.x, p.y, p.z, t.h * 0.14); shake = Math.max(shake, 0.22); ping(620 + m * 110); boom(120, 0.3);
   hurt(t, dmg); S.gold += gold;
@@ -482,6 +489,41 @@ function stepFun(dt) {
   }
   if (SKILLS_ON && skEl.style.display === 'none') skEl.style.display = '';
   SKILLS.forEach((s, i) => { skT[i] = Math.max(0, skT[i] - dt); s.i.style.height = skT[i] / s.cd * 100 + '%'; s.b.classList.toggle('act', (i === 1 && drumT > 0) || (i === 2 && iceT > 0)); });
+}
+
+// ───────── 꾸미기 창 ─────────
+const ward = { open: false, cat: 'hat', tryOn: null, face: 0, turn: 0 };
+const wardLight = new THREE.PointLight(0xfff0e0, 0, 14); scene.add(wardLight);
+let footT = 0;
+function footFx(f, moving, dt) { if (!f.gfx || !moving) return; f.fxT2 = (f.fxT2 || 0) - dt; if (f.fxT2 > 0) return; f.fxT2 = 0.09; const c = FXC[f.gfx], p = f.g.position; puf(p.x + rnd(-0.2, 0.2), p.y + 0.08, p.z + rnd(-0.2, 0.2), c[0][Math.random() * c[0].length | 0], c[2], c[2] * (f.gfx === 'steam' || f.gfx === 'dust' ? 2.4 : 0.2), rnd(0.4, 0.8), rnd(-0.4, 0.4), c[1], rnd(-0.4, 0.4), 0.9); }
+const wOwn = (c, id) => S.wear.own.includes(c + ':' + id);
+function drawWard() {
+  const c = ward.cat, L = $('wdList'), on = ward.tryOn; L.innerHTML = '';
+  $('wdTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+  $('wdGem').textContent = S.gems; ward.turn = c === 'back' ? Math.PI : 0;
+  const mk = (id, name, price) => {
+    const b = document.createElement('button'); b.type = 'button'; const own = !id || wOwn(c, id), worn = (S.wear.on[c] || '') === id, tried = (on[c] || '') === id;
+    b.className = (tried ? 'sel ' : '') + (own ? 'own' : ''); b.innerHTML = `<span>${name}</span><em>${worn ? '입는 중' : own ? (id ? '가짐' : '') : '보석 ' + price}</em>`;
+    b.addEventListener('click', () => { on[c] = id; if (own) { S.wear.on[c] = id; save(); sendSkin(); } dressHero(on); drawWard(); ping(own ? 700 : 520); });
+    L.appendChild(b);
+  };
+  mk('', '없음', 0); for (const id in WSHOP[c]) mk(id, WSHOP[c][id][0], WSHOP[c][id][1]);
+  // 머리 색(무료)
+  const H = $('wdHair'); H.innerHTML = ''; H.style.display = c === 'hair' ? 'flex' : 'none';
+  if (c === 'hair') HCOLS.forEach((col, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = '#' + col.toString(16).padStart(6, '0'); b.className = S.wear.hc === HKEYS[i] ? 'sel' : ''; b.addEventListener('click', () => { S.wear.hc = S.wear.hc === HKEYS[i] ? '' : HKEYS[i]; save(); sendSkin(); dressHero(on); drawWard(); }); H.appendChild(b); });
+  // 사기 단추: 입어 보는 것 중 아직 없는 것
+  const id = on[c] || '', need = id && !wOwn(c, id), B = $('wdBuy');
+  if (need) { const p = WSHOP[c][id][1]; B.style.display = ''; B.disabled = S.gems < p; B.textContent = S.gems < p ? `보석 ${p - S.gems}개 부족` : `${WSHOP[c][id][0]} 사기 · 보석 ${p}`; } else B.style.display = 'none';
+}
+function sendSkin() { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify({ t: 'k', skin: skinStr() })); }
+function openWard() { if (!started || ward.open) return; for (const m of document.querySelectorAll('.modal.on')) m.classList.remove('on'); ward.open = true; modal = true; ward.tryOn = Object.assign({}, S.wear.on); ward.face = 0; ward.turn = 0; $('ward').classList.add('on'); drawWard(); }
+function closeWard() { if (!ward.open) return; ward.open = false; $('ward').classList.remove('on'); modal = !!document.querySelector('.modal.on'); dressHero(); }
+{
+  const T = $('wdTabs'); for (const c of WCATS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = CAT_NAME[c]; b.addEventListener('click', () => { ward.cat = c; drawWard(); }); T.appendChild(b); }
+  $('wdBuy').addEventListener('click', () => { const c = ward.cat, id = ward.tryOn[c], p = id && WSHOP[c][id] && WSHOP[c][id][1]; if (!id || wOwn(c, id) || S.gems < p) return; S.gems -= p; S.wear.own.push(c + ':' + id); S.wear.on[c] = id; $('hGem').textContent = S.gems; save(); sendSkin(); ping(880); setTimeout(() => ping(1320), 100); drawWard(); });
+  $('wdClose').addEventListener('click', closeWard); $('wardBtn').addEventListener('click', openWard); $('mnWard').addEventListener('click', () => { closeModal('menu'); openWard(); });
+  addEventListener('keydown', e => { if (e.code === 'KeyC' && started && !e.repeat && document.activeElement.tagName !== 'INPUT') { if (ward.open) closeWard(); else if (!modal) openWard(); } });
+  $('hGem').textContent = S.gems;
 }
 
 // ───────── 소리 (모두 합성) ─────────
@@ -535,7 +577,7 @@ canvas.addEventListener('mousedown', e => { if (e.button === 0 && started && !mo
 addEventListener('mouseup', () => { dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
 addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
-addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo' }[m.id]; if (b) $(b).click(); });
+addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; if (ward.open) { e.preventDefault(); closeWard(); return; } const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo' }[m.id]; if (b) $(b).click(); });
 document.addEventListener('mousemove', e => { if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
 const joy = { id: -1, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: -1, x: 0, y: 0 };
 if (TOUCH) {
@@ -655,8 +697,8 @@ function step(dt) {
   if (mv > 0.05) { const want = Math.atan2(fx * c + fz * s, -fx * s + fz * c); let d = want - me.face; d = Math.atan2(Math.sin(d), Math.cos(d)); me.face += d * Math.min(1, dt * 12); }
   me.vy -= 22 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = 0; me.vy = 0; } const air = me.y > 0.02;
   me.mv = mv > 0.05; stepNet(dt);
-  hero.g.position.set(me.x, WALL_H + 0.2 + me.y, me.z); hero.g.rotation.y = me.face;
-  poseFigure(hero, mv > 0.05, air, false, dt, 0, null); figAnim(hero, mv > 0.05, air, dt, false);
+  hero.g.position.set(me.x, WALL_H + 0.2 + me.y, me.z); if (!ward.open) hero.g.rotation.y = me.face;
+  poseFigure(hero, mv > 0.05, air, false, dt, 0, null); figAnim(hero, mv > 0.05, air, dt, false); footFx(hero, mv > 0.05 && !air, dt);
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
@@ -791,6 +833,8 @@ function frame(now) {
   const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), D = TOUCH ? 8.5 : 7;
   cam.position.set(me.x + sy * D + cy * 1.4 + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D - sy * 1.4);
   cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
+  wardLight.intensity = ward.open ? 22 : 0;
+  if (ward.open) { const a = ward.face, nar = innerWidth < 760; cam.position.set(me.x + Math.sin(a) * 3.3 + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * 3.3 - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + Math.sin(performance.now() / 1400) * 0.6; }
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
@@ -909,7 +953,7 @@ function addOther(p) {
   const g = seatGroup(p.seat, scene), th = g.userData.th;
   g.add(wallG.clone()); const r = roadMesh.clone(); g.add(r);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(48, 15), new THREE.MeshBasicMaterial({ fog: false, transparent: true })); sign.position.set(0, WALL_H + 30, -20); g.add(sign);
-  const fig = makeFigure(new THREE.Color().setHSL((p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, scene);
+  const fig = makeFig(new THREE.Color().setHSL((p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, scene);
   const at = p.x === 0 && p.z === 6 ? rotC(0, 6, th) : rotC(p.x, p.z, -net.seat * SEAT_A); fig.g.position.set(at[0], WALL_H + 0.2, at[1]);
   const o = { p, g, th, sign, fig, weapons: new THREE.Group(), giants: [], tx: at[0], tz: at[1], tf: Math.PI + th, mv: 0, key: '' }; g.add(o.weapons);
   for (let k = 0; k < 3; k++) { const t = makeGiant([13, 17, 21][k], 1, 0, false, 'walk'); scene.remove(t.g); g.add(t.g); t.bar.visible = false; t.g.position.set(-16 + k * 16, 0, SPAWN_Z + k * 50); t.spd = 5.5; o.giants.push(t); }
@@ -931,7 +975,7 @@ function stepNet(dt) {
   if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = rotC(cam.position.x, cam.position.z, -s.userData.th)[1] > RAMP_W + 1.4 ? 0 : Math.PI; }
   for (const o of net.others.values()) {
     const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf; f.position.y = WALL_H + 0.2 + (o.ty || 0);
-    poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false);
+    poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false); footFx(o.fig, !!o.mv && !(o.ty > 0.02), dt);
     o.sign.quaternion.copy(o.g.parent.quaternion).invert().multiply(cam.quaternion);
     for (const t of o.giants) {                                                             // 옆 성벽의 거인은 분위기용(실제 싸움은 그 사람 화면에서)
       t.g.position.z += t.spd * dt; if (t.g.position.z > WALL_Z - 30) t.g.position.z = SPAWN_Z; t.ph += dt * 2.6 * (15 / t.h + 0.5);
@@ -954,6 +998,7 @@ function joinRoom(code, onFail) {
     else if (m.t === 'leave') dropOther(m.id);
     else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { const lp = rotC(m.x, m.z, -net.seat * SEAT_A); o.tx = lp[0]; o.tz = lp[1]; o.tf = m.f - net.seat * SEAT_A; o.mv = m.m; o.ty = m.y || 0; } }
     else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
+    else if (m.t === 'k') { const o = net.others.get(m.id); if (o) { const p = o.fig.g.position.clone(); scene.remove(o.fig.g); if (o.fig.pet) scene.remove(o.fig.pet.g); o.p.skin = m.skin; o.fig = makeFig(new THREE.Color().setHSL((o.p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), o.p.name, m.skin, scene); o.fig.g.position.copy(p); } }
   };
   ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; if (plazaG) { scene.remove(plazaG); plazaG = null; } if (!walkable0(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').style.display = 'none'; } };
 }
@@ -974,7 +1019,7 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { hero, S, showRebirth, doRebirth, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, openWard, dressHero, ward, S, showRebirth, doRebirth, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)

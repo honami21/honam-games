@@ -48,6 +48,7 @@ export class GiantRoom {
       } else if (!p.ok) return;
       else if (m.t === 'p') { p.x = num(m.x, 2000); p.z = num(m.z, 2000); this.cast({ t: 'p', id: p.id, x: p.x, z: p.z, f: num(m.f, 10), m: m.m ? 1 : 0, y: num(m.y, 30) }, p); }
       else if (m.t === 's') { p.st = stateOf(m.st); this.cast({ t: 's', id: p.id, st: p.st }, p); }
+      else if (m.t === 'k') { p.skin = skinOf(m.skin); this.cast({ t: 'k', id: p.id, skin: p.skin }, p); }   // 꾸미기를 바꿈
     });
     const bye = () => { if (!this.players.delete(p.id)) return; if (p.ok) this.cast({ t: 'leave', id: p.id }); };
     ws.addEventListener('close', bye); ws.addEventListener('error', bye);

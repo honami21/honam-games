@@ -329,12 +329,13 @@ function faceMat(id) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(id, m); return m;
 }
+const COVX = new Set();
 function dressFigure(f, skin) {
   const [hat, body, back, fx, face, hair, hcl, pet, aura] = String(skin || '').split(','), H = f.head, T = f.torso;
   { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
   f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet' || back === 'rocket'; f.props = null; f.fxT = 0; f.spin = null; f.twk = null; f.anim = null; f.emb = back === 'phx'; f.pet = SHOP.pet[pet] ? makePet(f, pet) : null; f.aura = null; if (SHOP.aura[aura]) makeAura(f, aura); f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
   // 머리 모양: 둥근 덩어리로 윗머리(정수리)·앞머리·옆머리·뒷머리를 만들어요. 색은 7번째 칸(무료)
-  const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino', 'icec', 'flamec'].includes(hat);
+  const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino', 'icec', 'flamec'].includes(hat) || COVX.has(hat);   // COVX: 거인의 습격 전용 모자(wardrobe.js)
   const hasHair = !!SHOP.hair[hair], sg = softGeo; let c = hair === 'rainb' ? 0xff5f8f : hair === 'flame' ? 0xe8421a : hair === 'galaxy' ? GALM : hairColor(hair, hcl);
   const hp = (sx, sy, sz, x, y, z, rx, ry, rz, g) => bx(H, c, sx, sy, sz, x, y, z, rx, ry, rz, g || sg(0.32));
   const cap = () => cov ? hp(0.41, 0.13, 0.41, 0, 0.29, -0.005) : hp(0.44, 0.21, 0.44, 0, 0.315, -0.01, 0, 0, 0, sg(0.3));
@@ -386,7 +387,7 @@ function dressFigure(f, skin) {
     case 'braid': cap(); bangs('swept'); nape(0.1); for (let i = 0; i < 5; i++) hp(0.11 - i * 0.01, 0.1, 0.095, (i % 2 ? 0.014 : -0.014), 0.06 - i * 0.085, -0.245, 0, 0, (i % 2 ? 0.35 : -0.35), sg(0.45)); tie(0, -0.37, -0.245); break;
   }
   // 모자는 한 묶음(HT): 머리숱이 있으면 조금 크게·위로 올려 머리카락을 덮어요
-  const HT = new THREE.Group(); H.add(HT); if (hasHair && hair !== 'mohawk') { HT.scale.set(1.17, 1, 1.17); HT.position.y = cov ? 0 : 0.035; }
+  const HT = new THREE.Group(); H.add(HT); f.HT = HT; if (hasHair && hair !== 'mohawk') { HT.scale.set(1.17, 1, 1.17); HT.position.y = cov ? 0 : 0.035; }
   switch (hat) {
     case 'band': bx(HT, 0xff6a5e, 0.37, 0.07, 0.37, 0, 0.27, 0); break;
     case 'cap': bx(HT, 0xd23a2e, 0.38, 0.1, 0.38, 0, 0.39, 0); bx(HT, 0xd23a2e, 0.3, 0.04, 0.2, 0, 0.36, 0.27); break;
@@ -692,4 +693,4 @@ function payCoins(m, heliWin) {
 
 // ---- 상점 창 ----
 const shop = { open: false, cat: 'hair', sel: '', r: null, scene: null, cam: null, fig: null, look: '' };
-export { makeFigure, poseFigure, figAnim, dropFigure, skinStr, SAVE };
+export { makeFigure, poseFigure, figAnim, dropFigure, skinStr, SAVE, SHOP, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX };
