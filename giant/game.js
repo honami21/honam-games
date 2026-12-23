@@ -1,5 +1,6 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
+import { makeFigure, poseFigure, figAnim, skinStr, setGround } from './figure.js';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -9,7 +10,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ───────── 수치 ─────────
-const WALL_H = 10, WALL_LEN = 64, RAMP_W = 9;      // 성벽 높이, 길이, 위쪽 통로 너비
+const WALL_H = 10, RAMP_W = 9;                      // 성벽 높이, 위쪽 통로 너비
+const SIDE_X = 30, SIDE_LEN = 90, HALF = SIDE_X + RAMP_W;   // 옆 성벽 안쪽 면, 옆 성벽 길이, 정면 성벽 절반 길이
 const SPAWN_Z = -170, WALL_Z = -4;                 // 거인이 나타나는 곳, 닿으면 지는 곳
 const WALK_SEC = 30;                                // 거인이 성벽까지 걸어오는 시간
 const TIERS = [
@@ -18,9 +20,14 @@ const TIERS = [
   { name: '용암', col: 0xe2572c, css: '#ff8a5c', mul: 9, price: 64, mat: 10 },
   { name: '천둥', col: 0x6fd6ff, css: '#8fe3ff', mul: 27, price: 512, mat: 30 },
 ];
-const NAMES = ['새총', '투창대', '석궁', '투석기', '쇠뇌포', '화포', '연발 석궁', '쇠사슬 작살', '대포', '벼락 종', '용의 숨결', '수호 거인'];
-const RATES = [1.6, 1.0, 1.2, 0.5, 0.8, 0.7, 3.0, 0.6, 0.5, 0.9, 2.0, 0.4];
-const WEAPONS = NAMES.map((name, i) => ({ name, rate: RATES[i], dps: 4 * Math.pow(1.8, i), price: 15 * Math.pow(3.2, i) }));
+const NAMES = ['새총', '돌팔매', '투창대', '단궁', '석궁', '덫 발사기', '쇠뇌', '투석기', '불화살대', '연발 석궁', '쇠사슬 작살', '화포', '바람 쇠뇌', '쌍발 석궁',
+  '기름 투척기', '대형 투석기', '철퇴 발사기', '신기전', '회전 쇠뇌', '대포', '얼음 작살', '쌍포', '폭뢰 투척기', '벼락 종', '강철 대궁', '화룡포', '유성 투석기', '천둥 북',
+  '삼연발 대포', '용의 숨결', '서리 대포', '태양 거울', '뇌전 창', '운석 포', '불사조 쇠뇌', '폭풍 종', '흑철 거포', '별빛 대궁', '용왕포', '천벌의 창', '세계수 쇠뇌', '수호 거인'];
+// 모양 번호: 0 새총, 1 창, 2 활, 3 투석기, 6 연발 활, 8 대포, 9 종, 10 용, 11 거인
+const shapeOf = n => /거인/.test(n) ? 11 : /숨결|용왕|화룡/.test(n) ? 10 : /종|북|거울/.test(n) ? 9 : /새총|돌팔매/.test(n) ? 0 : /창|작살/.test(n) ? 1 : /연발 석궁|쌍발|회전|신기전/.test(n) ? 6 : /궁|쇠뇌|화살/.test(n) ? 2 : /투석기|투척기|발사기/.test(n) ? 3 : 8;
+const RATE_OF = [1.6, 1.0, 1.2, 0.5, 0, 0, 3.0, 0, 0.6, 0.9, 2.0, 0.4];
+// 42종에 맞춘 임시 수치: 12종일 때와 처음~끝 차이가 같도록 한 칸 차이를 줄였어요
+const WEAPONS = NAMES.map((name, i) => ({ name, shape: shapeOf(name), rate: RATE_OF[shapeOf(name)], dps: 4 * Math.pow(1.17, i), price: 15 * Math.pow(1.366, i) }));
 const LV_MUL = 1.2;
 const waveHP = w => 60 * Math.pow(1.12, w - 1);     // 웨이브 전체 체력
 const waveGold = w => 18 * Math.pow(1.12, w - 1);   // 웨이브 전체 금화
@@ -28,7 +35,7 @@ const isBoss = w => w % 20 === 0;
 
 function fmt(n) {
   if (n < 1000) return String(Math.floor(n));
-  const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi'];
+  const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
   let i = -1;
   while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
   return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i];
@@ -43,7 +50,11 @@ if (QS.has('gold')) S.gold = +QS.get('gold') || 0;
 let saveT = 0;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
 
-const SLOT_X = i => (i - (WEAPONS.length - 1) / 2) * 5;
+// 자리: 0~31번은 길 양옆 성벽(입구 쪽부터 번갈아), 32~41번은 정면 성벽(가운데가 가장 귀한 무기)
+const SLOT = i => {
+  if (i < 32) { const k = i >> 1, sx = i % 2 ? 1 : -1; return { x: sx * (SIDE_X + 1.3), z: -SIDE_LEN + 8 + k * 5, sx, wx: sx * (SIDE_X + 4.2), wz: -SIDE_LEN + 8 + k * 5 }; }
+  const j = i - 32, x = (j % 2 ? 1 : -1) * (22.5 - (j >> 1) * 5); return { x, z: 0.6, sx: 0, wx: x, wz: 3.2 };
+};
 const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) : 0; };
 const totalDps = () => WEAPONS.reduce((a, _, i) => a + wDps(i), 0);
 const needMat = lv => 2 + lv;
@@ -132,38 +143,45 @@ function tbox(parent, mat, w, h, d, x, y, z, tile = 6) {
   }
   const tm = [M(0x3f6a3a), M(0x4f7a40), M(0x35582f)], tk = M(0x5a4030), CG = new THREE.ConeGeometry(1, 1, 7);
   for (let i = 0; i < 110; i++) {
-    const side = i % 2 ? 1 : -1, x = side * rnd(36, 150), z = rnd(-380, 30), s = rnd(0.8, 1.9), t = new THREE.Group(); t.position.set(x, 0, z);
+    const side = i % 2 ? 1 : -1, x = side * rnd(48, 170), z = rnd(-380, 30), s = rnd(0.8, 1.9), t = new THREE.Group(); t.position.set(x, 0, z);
     box(t, tk, 0.8 * s, 3, 0.8 * s, 0, 1.5, 0);
     for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(CG, tm[i % 3]); c.scale.set((3.2 - k * 0.75) * s, 4 * s, (3.2 - k * 0.75) * s); c.position.y = (3.6 + k * 2.4) * s; c.castShadow = true; t.add(c); }
     scene.add(t);
   }
   const rk = M(0x8f877c);
-  for (let i = 0; i < 40; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.6, 2.4), 0), rk); r.position.set((i % 2 ? 1 : -1) * rnd(30, 60), 0.3, rnd(-320, -10)); r.rotation.set(rnd(0, 3), rnd(0, 3), 0); r.castShadow = true; scene.add(r); }
+  for (let i = 0; i < 40; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.6, 2.4), 0), rk); r.position.set((i % 2 ? 1 : -1) * rnd(8, 27), 0.3, rnd(-330, -100)); r.rotation.set(rnd(0, 3), rnd(0, 3), 0); r.castShadow = true; scene.add(r); }
 }
-// 성벽
+// 성벽 (ㄷ자: 정면 + 길 양옆)
 const wallG = new THREE.Group(); scene.add(wallG);
 {
   const st = new THREE.MeshLambertMaterial({ map: stoneTex }), st2 = new THREE.MeshLambertMaterial({ map: stoneTex, color: 0xd8cfc0 }), fl = new THREE.MeshLambertMaterial({ map: floorTex });
-  const L = WALL_LEN + 80;
-  tbox(wallG, st, L, WALL_H, RAMP_W + 2, 0, WALL_H / 2, RAMP_W / 2 - 1);
-  tbox(wallG, fl, L, 0.2, RAMP_W, 0, WALL_H + 0.1, RAMP_W / 2, 3);
-  tbox(wallG, st2, L, 0.7, 1.6, 0, WALL_H - 0.6, -2.2);                                      // 앞으로 튀어나온 띠
-  for (let x = -L / 2 + 1; x <= L / 2; x += 4) tbox(wallG, st2, 2, 1.4, 1.2, x, WALL_H + 0.9, -1.4, 3);
-  tbox(wallG, st2, L, 0.5, 1.2, 0, WALL_H + 0.25, -1.4, 3);
-  tbox(wallG, st2, L, 0.35, 0.8, 0, WALL_H + 0.2, RAMP_W + 0.2, 3);
-  for (let x = -L / 2 + 6; x < L / 2; x += 12) tbox(wallG, st2, 2.4, WALL_H, 1.6, x, WALL_H / 2, -2.4);   // 버팀 기둥
+  const L = HALF * 2, Y = WALL_H;
+  tbox(wallG, st, L, Y, RAMP_W + 2, 0, Y / 2, RAMP_W / 2 - 1);
+  tbox(wallG, fl, L, 0.2, RAMP_W, 0, Y + 0.1, RAMP_W / 2, 3);
+  tbox(wallG, st2, SIDE_X * 2, 0.7, 1.6, 0, Y - 0.6, -2.2);
+  tbox(wallG, st2, SIDE_X * 2, 0.5, 1.2, 0, Y + 0.25, -1.4, 3);
+  for (let x = -SIDE_X + 2; x < SIDE_X; x += 4) tbox(wallG, st2, 2, 1.4, 1.2, x, Y + 0.9, -1.4, 3);
+  tbox(wallG, st2, L, 0.35, 0.8, 0, Y + 0.2, RAMP_W + 0.2, 3);
   const rf = M(0x9a4a3a), fm = M(0xb03a30), pm = M(0x4a3a2a);
+  const tower = (tx, tz, h) => {
+    tbox(wallG, st, 13, Y + h, 13, tx, (Y + h) / 2, tz); tbox(wallG, st2, 14.4, 1.2, 14.4, tx, Y + h, tz);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 10, 4), rf); roof.position.set(tx, Y + h + 5.6, tz); roof.rotation.y = Math.PI / 4; roof.castShadow = true; wallG.add(roof);
+    box(wallG, pm, 0.25, 7, 0.25, tx, Y + h + 14, tz); box(wallG, fm, 3.4, 2, 0.1, tx + 1.8, Y + h + 16, tz);
+  };
   for (const sx of [-1, 1]) {
-    const tx = sx * (WALL_LEN / 2 + 8);
-    tbox(wallG, st, 13, WALL_H + 10, 15, tx, (WALL_H + 10) / 2, RAMP_W / 2);
-    tbox(wallG, st2, 14.4, 1.2, 16.4, tx, WALL_H + 10, RAMP_W / 2);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(11, 10, 4), rf); roof.position.set(tx, WALL_H + 15.6, RAMP_W / 2); roof.rotation.y = Math.PI / 4; roof.castShadow = true; wallG.add(roof);
-    box(wallG, pm, 0.25, 7, 0.25, tx, WALL_H + 24, RAMP_W / 2); box(wallG, fm, 3.4, 2, 0.1, tx + 1.8, WALL_H + 26, RAMP_W / 2);
+    const cx = sx * (SIDE_X + RAMP_W / 2), zc = -SIDE_LEN / 2 - 1;
+    tbox(wallG, st, RAMP_W + 2, Y, SIDE_LEN, cx, Y / 2, zc - 1);
+    tbox(wallG, fl, RAMP_W, 0.2, SIDE_LEN, cx, Y + 0.1, zc - 1, 3);
+    tbox(wallG, st2, 1.2, 0.5, SIDE_LEN, sx * (SIDE_X - 0.4), Y + 0.25, zc - 1, 3);
+    for (let z = -4; z > -SIDE_LEN; z -= 4) tbox(wallG, st2, 1.2, 1.4, 2, sx * (SIDE_X - 0.4), Y + 0.9, z, 3);        // 길 쪽 톱니
+    tbox(wallG, st2, 0.8, 0.35, SIDE_LEN + RAMP_W, sx * (HALF + 0.2), Y + 0.2, zc + RAMP_W / 2 - 1, 3);              // 바깥쪽 낮은 턱
+    for (let z = -10; z > -SIDE_LEN; z -= 16) tbox(wallG, st2, 1.6, Y, 2.4, sx * (SIDE_X - 1.2), Y / 2, z);          // 버팀 기둥
+    tower(sx * (HALF + 5), RAMP_W / 2, 10); tower(cx, -SIDE_LEN - 7, 6);
   }
 }
 // 뽑기 상자, 금화 더미
-const BOX_POS = new THREE.Vector3(-14, WALL_H + 0.2, RAMP_W - 2.2);
-const PILE_POS = new THREE.Vector3(14, WALL_H + 0.2, RAMP_W - 2.2);
+const BOX_POS = new THREE.Vector3(-7, WALL_H + 0.2, RAMP_W - 2.2);
+const PILE_POS = new THREE.Vector3(7, WALL_H + 0.2, RAMP_W - 2.2);
 const chest = new THREE.Group(); chest.position.copy(BOX_POS); scene.add(chest);
 box(chest, M(0x7a4a22), 2.4, 1.3, 1.6, 0, 0.65, 0);
 const lid = new THREE.Group(); lid.position.set(0, 1.3, -0.8); chest.add(lid);
@@ -183,20 +201,20 @@ for (let i = 0; i < 40; i++) {
 const slots = [];
 function buildWeapon(i) {
   const o = S.own[i], g = new THREE.Group(), tm = M(TIERS[o.t].col, o.t >= 2 ? { emissive: TIERS[o.t].col, emissiveIntensity: 0.35 } : {}), dk = M(0x3a3028);
-  const s = 0.8 + i * 0.07, head = new THREE.Group(); head.position.y = 1.1 * s; g.add(head);
+  const sh = WEAPONS[i].shape, s = 0.8 + i * 0.022, head = new THREE.Group(); head.position.y = 1.1 * s; g.add(head);
   box(g, dk, 1.6 * s, 0.5 * s, 1.6 * s, 0, 0.25 * s, 0); box(g, dk, 0.5 * s, 0.9 * s, 0.5 * s, 0, 0.7 * s, 0);
-  if (i === 0) { box(head, tm, 0.15, 1.0, 0.15, -0.35, 0.5, 0); box(head, tm, 0.15, 1.0, 0.15, 0.35, 0.5, 0); box(head, tm, 0.85, 0.15, 0.15, 0, 0, 0); }
-  else if (i === 1 || i === 7) { box(head, tm, 0.5 * s, 0.5 * s, 1.4 * s, 0, 0.2, 0); box(head, M(0xdddddd), 0.12, 0.12, 2.8 * s, 0, 0.3, -1.0 * s); }
-  else if (i === 2 || i === 4 || i === 6) { box(head, tm, 0.4 * s, 0.35 * s, 2.2 * s, 0, 0.2, -0.3); box(head, tm, 2.4 * s, 0.2 * s, 0.25 * s, 0, 0.25, -1.1 * s); if (i === 6) box(head, dk, 0.7 * s, 0.7 * s, 0.9 * s, 0, 0.75, 0); }
-  else if (i === 3) { box(head, tm, 1.4 * s, 0.3, 2.2 * s, 0, 0, 0); const arm = box(head, tm, 0.25, 0.25, 2.6 * s, 0, 0.9, 0.2); arm.rotation.x = 0.7; box(head, dk, 0.7, 0.5, 0.7, 0, 1.75, 1.2); }
-  else if (i === 9) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * s, 0.9 * s, 1.4 * s, 8), tm); b.position.y = 1.0; head.add(b); box(head, dk, 0.2, 2.6, 0.2, -1.1 * s, 0.9, 0); box(head, dk, 0.2, 2.6, 0.2, 1.1 * s, 0.9, 0); box(head, dk, 2.4 * s, 0.2, 0.2, 0, 2.2, 0); }
-  else if (i === 10) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.8 * s, 2.6 * s, 5), tm); c.rotation.x = -Math.PI / 2; c.position.set(0, 0.5, -0.8); head.add(c); box(head, M(0xffd85a), 0.2, 0.2, 0.2, -0.4, 0.9, 0.1); box(head, M(0xffd85a), 0.2, 0.2, 0.2, 0.4, 0.9, 0.1); }
-  else if (i === 11) { box(head, tm, 1.6, 2.4, 1.0, 0, 1.6, 0); box(head, tm, 1.0, 1.0, 1.0, 0, 3.4, 0); box(head, tm, 0.5, 2.2, 0.5, -1.1, 1.6, 0); box(head, tm, 0.5, 2.2, 0.5, 1.1, 1.6, 0); box(head, tm, 0.6, 1.6, 0.6, -0.45, -0.3, 0); box(head, tm, 0.6, 1.6, 0.6, 0.45, -0.3, 0); }
+  if (sh === 0) { box(head, tm, 0.15, 1.0, 0.15, -0.35, 0.5, 0); box(head, tm, 0.15, 1.0, 0.15, 0.35, 0.5, 0); box(head, tm, 0.85, 0.15, 0.15, 0, 0, 0); }
+  else if (sh === 1) { box(head, tm, 0.5 * s, 0.5 * s, 1.4 * s, 0, 0.2, 0); box(head, M(0xdddddd), 0.12, 0.12, 2.8 * s, 0, 0.3, -1.0 * s); }
+  else if (sh === 2 || sh === 6) { box(head, tm, 0.4 * s, 0.35 * s, 2.2 * s, 0, 0.2, -0.3); box(head, tm, 2.4 * s, 0.2 * s, 0.25 * s, 0, 0.25, -1.1 * s); if (sh === 6) box(head, dk, 0.7 * s, 0.7 * s, 0.9 * s, 0, 0.75, 0); }
+  else if (sh === 3) { box(head, tm, 1.4 * s, 0.3, 2.2 * s, 0, 0, 0); const arm = box(head, tm, 0.25, 0.25, 2.6 * s, 0, 0.9, 0.2); arm.rotation.x = 0.7; box(head, dk, 0.7, 0.5, 0.7, 0, 1.75, 1.2); }
+  else if (sh === 9) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * s, 0.9 * s, 1.4 * s, 8), tm); b.position.y = 1.0; head.add(b); box(head, dk, 0.2, 2.6, 0.2, -1.1 * s, 0.9, 0); box(head, dk, 0.2, 2.6, 0.2, 1.1 * s, 0.9, 0); box(head, dk, 2.4 * s, 0.2, 0.2, 0, 2.2, 0); }
+  else if (sh === 10) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.8 * s, 2.6 * s, 5), tm); c.rotation.x = -Math.PI / 2; c.position.set(0, 0.5, -0.8); head.add(c); box(head, M(0xffd85a), 0.2, 0.2, 0.2, -0.4, 0.9, 0.1); box(head, M(0xffd85a), 0.2, 0.2, 0.2, 0.4, 0.9, 0.1); }
+  else if (sh === 11) { box(head, tm, 1.6, 2.4, 1.0, 0, 1.6, 0); box(head, tm, 1.0, 1.0, 1.0, 0, 3.4, 0); box(head, tm, 0.5, 2.2, 0.5, -1.1, 1.6, 0); box(head, tm, 0.5, 2.2, 0.5, 1.1, 1.6, 0); box(head, tm, 0.6, 1.6, 0.6, -0.45, -0.3, 0); box(head, tm, 0.6, 1.6, 0.6, 0.45, -0.3, 0); }
   else { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * s, 0.42 * s, 2.6 * s, 8), tm); c.rotation.x = Math.PI / 2; c.position.set(0, 0.3, -0.9 * s); head.add(c); box(head, dk, 0.9 * s, 0.7 * s, 1.0 * s, 0, 0.2, 0.3); }
   g.userData.head = head; return g;
 }
 // 무기마다 정해진 자리. 새로 산 무기는 그 자리에 가서 설치해야 쏘기 시작해요.
-const pads = WEAPONS.map((_, i) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.12, 16), M(0x6a6258)); p.position.set(SLOT_X(i), WALL_H + 0.26, 0.6); p.receiveShadow = true; scene.add(p); return p; });
+const pads = WEAPONS.map((_, i) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.12, 16), M(0x6a6258)); p.position.set(SLOT(i).x, WALL_H + 0.26, SLOT(i).z); p.receiveShadow = true; scene.add(p); return p; });
 const ghost = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd85a, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); ghost.visible = false; scene.add(ghost);
 const trail = []; { const dg = new THREE.CylinderGeometry(0.22, 0.22, 0.06, 10), dm = new THREE.MeshBasicMaterial({ color: 0xffd85a }); for (let k = 0; k < 40; k++) { const d = new THREE.Mesh(dg, dm); d.visible = false; scene.add(d); trail.push(d); } }
 const pendingId = () => { for (const k in S.own) if (S.own[k].p) return +k; return -1; };
@@ -205,7 +223,7 @@ function placeWeapons() {
   slots.length = 0;
   for (const k of Object.keys(S.own).map(Number).sort((a, b) => a - b)) {
     if (S.own[k].p) continue;
-    const g = buildWeapon(k); g.position.set(SLOT_X(k), WALL_H + 0.3, 0.6); g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    const g = buildWeapon(k); g.position.set(SLOT(k).x, WALL_H + 0.3, SLOT(k).z); g.traverse(m => { if (m.isMesh) m.castShadow = true; });
     scene.add(g); slots.push({ i: k, g, cd: Math.random() });
   }
   $('hDps').textContent = fmt(totalDps());
@@ -267,15 +285,10 @@ function makeGiant(h, hp, gold, boss) {
 const dusts = [], DUST_M = new THREE.MeshBasicMaterial({ color: 0xd8c0a0, transparent: true, opacity: 0.5, depthWrite: false });
 function dust(x, z, s) { const m = new THREE.Mesh(SPH, DUST_M.clone()); m.position.set(x, 0.5, z); scene.add(m); dusts.push({ m, k: 0, s }); }
 
-// ───────── 주인공 (3인칭) ─────────
-const hero = humanoid(MS(0xf0c8a8), MS(0x3a2a20), {});
-{
-  const cl = MS(0x4a6a3a), wh = MS(0xe8e0d0), bt = MS(0x3a2a20);
-  part(hero.body, SPH, wh, 1.9, 1.5, 1.2, 0, 7.0, 0); part(hero.body, SPH, wh, 1.5, 1.4, 1.15, 0, 5.5, 0);
-  const cape = part(hero.body, SPH, cl, 1.9, 2.7, 0.22, 0, 6.0, 1.3); cape.rotation.x = 0.12; hero.cape = cape;
-  part(hero.kL, cap(0.56, 1.0), bt, 1, 1, 1, 0, -1.5, 0); part(hero.kR, cap(0.56, 1.0), bt, 1, 1, 1, 0, -1.5, 0);
-  hero.body.scale.setScalar(0.19); hero.g = new THREE.Group(); hero.g.add(hero.body); hero.g.position.y = WALL_H + 0.2; scene.add(hero.g);
-}
+// ───────── 주인공 (재난에서 살아남기 모형, 꾸미기도 그대로) ─────────
+setGround(WALL_H + 0.2);
+const hero = makeFigure(new THREE.Color(0x4a7ac8), '', skinStr(), scene);
+hero.g.traverse(m => { if (m.isMesh) m.castShadow = true; });
 
 // ───────── 웨이브 ─────────
 let waveHpAll = 1, waveLeft = 0, waveState = 'rest', restT = 1.2, stuck = 0;
@@ -305,7 +318,7 @@ function endWave(win) {
 const shots = [], SHOT_G = new THREE.SphereGeometry(0.35, 6, 5);
 const SHOT_M = TIERS.map(t => new THREE.MeshBasicMaterial({ color: t.col === 0x9a6b3c ? 0xfff0c0 : t.col, fog: false }));
 function fire(slot, t, dmg) {
-  const m = new THREE.Mesh(SHOT_G, SHOT_M[S.own[slot.i].t]); const sc = 0.7 + slot.i * 0.12; m.scale.setScalar(sc);
+  const m = new THREE.Mesh(SHOT_G, SHOT_M[S.own[slot.i].t]); const sc = 0.7 + slot.i * 0.035; m.scale.setScalar(sc);
   m.position.copy(slot.g.position); m.position.y += 1.6; scene.add(m);
   shots.push({ m, t, dmg, a: m.position.clone(), k: 0, dur: clamp(m.position.distanceTo(t.g.position) / 150, 0.12, 0.9) });
   const h = slot.g.userData.head; h.position.z = 0.35;
@@ -337,7 +350,9 @@ function ping(f) {
 }
 
 // ───────── 조작 ─────────
-const me = { x: 0, z: RAMP_W - 3, yaw: 0, pitch: 0.12, face: 0, run: 0 };
+const me = { x: 0, z: RAMP_W - 3, yaw: 0, pitch: 0.12, face: Math.PI };
+// 걸을 수 있는 곳: 정면 성벽 위와 양옆 성벽 위
+const walkable = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
 const locked = () => document.pointerLockElement === canvas;
@@ -362,7 +377,7 @@ if (TOUCH) {
 
 // ───────── 뽑기 ─────────
 function roll() {
-  const r = Math.min(0.75, 0.25 * (1 + 0.025 * S.best));
+  const r = Math.min(0.93, 0.69 * (1 + 0.004 * S.best));
   let sum = 0; const ws = WEAPONS.map((_, i) => { const v = Math.pow(r, i); sum += v; return v; });
   let x = Math.random() * sum, i = 0; while (i < ws.length - 1 && (x -= ws[i]) > 0) i++;
   if (Object.keys(S.own).length === 1 && i === 0) i = 1;                               // 첫 뽑기는 새 무기
@@ -416,13 +431,12 @@ function step(dt) {
   if (modal) fx = fz = 0;
   const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
   const sp = 9 * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
-  me.x = clamp(me.x + (fx * c + fz * s) * sp, -WALL_LEN / 2 + 1, WALL_LEN / 2 - 1);
-  me.z = clamp(me.z + (-fx * s + fz * c) * sp, -0.2, RAMP_W - 0.8);
+  const nx = me.x + (fx * c + fz * s) * sp, nz = me.z + (-fx * s + fz * c) * sp;
+  if (walkable(nx, nz)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z)) me.x = nx; else if (walkable(me.x, nz)) me.z = nz;
   const mv = Math.min(1, l);
-  if (mv > 0.05) { const want = Math.atan2(-(fx * c + fz * s), -(-fx * s + fz * c)); let d = want - me.face; d = Math.atan2(Math.sin(d), Math.cos(d)); me.face += d * Math.min(1, dt * 12); me.run += dt * 11; }
-  const rs = Math.sin(me.run) * 0.8 * mv; hero.lL.rotation.x = rs; hero.lR.rotation.x = -rs; hero.kL.rotation.x = -Math.max(0, Math.cos(me.run)) * mv; hero.kR.rotation.x = -Math.max(0, -Math.cos(me.run)) * mv; hero.aL.rotation.x = -rs; hero.aR.rotation.x = rs; hero.cape.rotation.x = 0.12 + mv * 0.35 + Math.sin(me.run * 2) * 0.05 * mv;
-  hero.g.position.set(me.x, WALL_H + 0.2 + Math.abs(Math.sin(me.run)) * 0.08 * mv, me.z); hero.g.rotation.y = me.face;
-
+  if (mv > 0.05) { const want = Math.atan2(fx * c + fz * s, -fx * s + fz * c); let d = want - me.face; d = Math.atan2(Math.sin(d), Math.cos(d)); me.face += d * Math.min(1, dt * 12); }
+  hero.g.position.set(me.x, WALL_H + 0.2, me.z); hero.g.rotation.y = me.face;
+  poseFigure(hero, mv > 0.05, false, false, dt, 0, null); figAnim(hero, mv > 0.05, false, dt, false);
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = 0.5 * (1 - d.k); if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
@@ -481,9 +495,16 @@ function step(dt) {
   near = db < 3.6 ? 'box' : '';
   const pk = pendingId(); let used = 0;
   if (pk >= 0) {
-    const sx = SLOT_X(pk), sz = 2.6, dx = sx - me.x, dz = sz - me.z, dist = Math.hypot(dx, dz), n = Math.min(40, Math.floor(dist / 1.1)), off = (performance.now() / 500) % 1;
-    for (let k = 0; k < n; k++) { const f = (k + off) * 1.1 / dist; trail[k].position.set(me.x + dx * f, WALL_H + 0.26, me.z + dz * f); trail[k].visible = true; }
-    used = n; ghost.visible = true; ghost.position.set(sx, WALL_H + 1.8, 0.6); ghost.rotation.y += dt; ghost.material.opacity = 0.3 + Math.sin(performance.now() / 250) * 0.12;
+    const T = SLOT(pk), seg = (x, z) => z > -0.5 && Math.abs(x) < SIDE_X + 0.8 ? 0 : Math.sign(x), a = seg(me.x, me.z), b = T.sx || 0;
+    const pts = [[me.x, me.z]]; if (a !== b) { if (a) pts.push([a * (SIDE_X + 4.5), 4]); if (b) pts.push([b * (SIDE_X + 4.5), 4]); } pts.push([T.wx, T.wz]);
+    const off = (performance.now() / 500) % 1 * 1.1; let acc = off;
+    for (let q = 0; q < pts.length - 1 && used < 40; q++) {
+      const [x0, z0] = pts[q], [x1, z1] = pts[q + 1], len = Math.hypot(x1 - x0, z1 - z0);
+      for (; acc < len && used < 40; acc += 1.1) { trail[used].position.set(x0 + (x1 - x0) * acc / len, WALL_H + 0.26, z0 + (z1 - z0) * acc / len); trail[used++].visible = true; }
+      acc -= len;
+    }
+    const dist = Math.hypot(T.wx - me.x, T.wz - me.z);
+    ghost.visible = true; ghost.position.set(T.x, WALL_H + 1.8, T.z); ghost.rotation.y += dt; ghost.material.opacity = 0.3 + Math.sin(performance.now() / 250) * 0.12;
     if (dist < 2.6) near = 'slot';
   } else ghost.visible = false;
   for (let k = used; k < 40; k++) trail[k].visible = false;
