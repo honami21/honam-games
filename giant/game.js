@@ -261,6 +261,51 @@ function placeWeapons() {
   $('hDps').textContent = fmt(totalDps()); $('dpsLine').textContent = '초당 피해량 ' + Math.round(totalDps()).toLocaleString('ko-KR');
 }
 
+
+// ───────── 단계 효과: 강철 반짝임, 용암 불티, 천둥 번개 / 변신 연출 ─────────
+const TBOLT_G = new THREE.BoxGeometry(1, 1, 1), TBOLT_M = [new THREE.MeshBasicMaterial({ color: 0xdff8ff, fog: false }), new THREE.MeshBasicMaterial({ color: 0x7fdcff, fog: false })];
+const tBolts = [], tRings = [], tBeams = [], _bv = new THREE.Vector3();
+function tBolt(x0, y0, z0, x1, y1, z1, w, life, jag) {
+  let px = x0, py = y0, pz = z0; const n = 4;
+  for (let k = 1; k <= n; k++) {
+    const f = k / n, j = k < n ? jag : 0, qx = x0 + (x1 - x0) * f + rnd(-j, j), qy = y0 + (y1 - y0) * f + rnd(-j, j), qz = z0 + (z1 - z0) * f + rnd(-j, j);
+    const m = new THREE.Mesh(TBOLT_G, TBOLT_M[k % 2]); m.position.set((px + qx) / 2, (py + qy) / 2, (pz + qz) / 2); m.lookAt(_bv.set(qx, qy, qz)); m.scale.set(w, w, Math.hypot(qx - px, qy - py, qz - pz)); scene.add(m); tBolts.push({ m, t: life });
+    px = qx; py = qy; pz = qz;
+  }
+}
+const TRING_G = new THREE.RingGeometry(0.86, 1, 40); TRING_G.rotateX(-Math.PI / 2);
+function tRing(x, y, z, c, r1, life) { const m = new THREE.Mesh(TRING_G, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set(x, y, z); m.scale.setScalar(0.3); scene.add(m); tRings.push({ m, t: 0, life, r1 }); }
+const TBEAM_G = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true); TBEAM_G.translate(0, 0.5, 0);
+function tBeam(x, y, z, c, r, h, life) { const m = new THREE.Mesh(TBEAM_G, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); m.scale.set(r, h, r); scene.add(m); tBeams.push({ m, t: 0, life, r }); }
+const TIER_FX = [0xffe9b0, 0xeaf4ff, 0xff6a2a, 0x8fe3ff];
+// 변신하는 순간: 빛기둥, 충격파 두 겹, 조각, 무기가 부풀었다 돌아옴
+function tierUpFx(i) {
+  const s = slots.find(q => q.i === i); if (!s) return; const t = S.own[i].t, c = TIER_FX[t], p = s.g.position;
+  tBeam(p.x, p.y, p.z, c, 1.5, 34, 1.3); tBeam(p.x, p.y, p.z, 0xffffff, 0.55, 34, 0.9);
+  tRing(p.x, p.y + 0.15, p.z, c, 9, 0.7); tRing(p.x, p.y + 0.15, p.z, 0xffffff, 5.5, 0.5);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; puf(p.x, p.y + 1.4, p.z, k % 2 ? c : 0xffffff, 0.4, 0.05, rnd(0.5, 0.9), Math.cos(a) * rnd(5, 9), rnd(3, 10), Math.sin(a) * rnd(5, 9), 1); }
+  if (t === 2) for (let k = 0; k < 8; k++) puf(p.x + rnd(-1, 1), p.y + 0.5, p.z + rnd(-1, 1), 0xffb040, 0.7, 0.1, rnd(0.6, 1.1), rnd(-1, 1), rnd(6, 12), rnd(-1, 1), 0.9);
+  if (t === 3) for (let k = 0; k < 4; k++) tBolt(p.x + rnd(-2, 2), p.y + 22, p.z + rnd(-2, 2), p.x + rnd(-0.6, 0.6), p.y + 1, p.z + rnd(-0.6, 0.6), 0.16, 0.28, 1.6);
+  s.pop = 1; shake = Math.max(shake, 0.16); boom(t === 3 ? 60 : 90, 0.4);
+  [0, 90, 180, 300].forEach((d, k) => setTimeout(() => ping([523, 659, 784, 1047][k] * (1 + t * 0.06)), d));
+}
+function levelUpFx(i) { const s = slots.find(q => q.i === i); if (!s) return; const p = s.g.position; tRing(p.x, p.y + 0.15, p.z, 0xffd24a, 4, 0.45); for (let k = 0; k < 6; k++) puf(p.x + rnd(-0.8, 0.8), p.y + 0.6, p.z + rnd(-0.8, 0.8), 0xffe27a, 0.28, 0.04, rnd(0.5, 0.8), 0, rnd(4, 8), 0, 1); s.pop = 0.5; }
+function stepTierFx(dt) {
+  for (let k = tBolts.length - 1; k >= 0; k--) { const b = tBolts[k]; b.t -= dt; b.m.visible = Math.random() < 0.8; if (b.t <= 0) { scene.remove(b.m); tBolts.splice(k, 1); } }
+  for (let k = tRings.length - 1; k >= 0; k--) { const r = tRings[k]; r.t += dt; const f = r.t / r.life; r.m.scale.setScalar(0.3 + (r.r1 - 0.3) * (1 - (1 - f) * (1 - f))); r.m.material.opacity = 0.9 * (1 - f); if (f >= 1) { scene.remove(r.m); r.m.material.dispose(); tRings.splice(k, 1); } }
+  for (let k = tBeams.length - 1; k >= 0; k--) { const b = tBeams[k]; b.t += dt; const f = b.t / b.life; b.m.scale.x = b.m.scale.z = b.r * (1 - f * 0.7); b.m.material.opacity = 0.75 * (1 - f) * (1 - f); if (f >= 1) { scene.remove(b.m); b.m.material.dispose(); tBeams.splice(k, 1); } }
+  for (const s of slots) {
+    if (s.pop > 0) { s.pop = Math.max(0, s.pop - dt * 1.6); s.g.scale.setScalar((s.s0 || (s.s0 = s.g.scale.x)) * (1 + 0.4 * s.pop * s.pop)); }
+    const t = S.own[s.i] ? S.own[s.i].t : 0; if (!t) continue;
+    const p = s.g.position, d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 60 || fxs.length > 120) continue;
+    s.fx = (s.fx || 0) - dt; if (s.fx > 0) continue;
+    if (t === 1) { s.fx = rnd(0.35, 0.9); puf(p.x + rnd(-1.1, 1.1), p.y + rnd(0.5, 2.6), p.z + rnd(-1.1, 1.1), 0xffffff, 0.02, 0.2, 0.16, 0, 0, 0, 1); }
+    else if (t === 2) { s.fx = rnd(0.12, 0.3); puf(p.x + rnd(-1.2, 1.2), p.y + rnd(0.1, 1.2), p.z + rnd(-1.2, 1.2), Math.random() < 0.5 ? 0xffb030 : 0xff5a1a, rnd(0.1, 0.17), 0.02, rnd(0.7, 1.3), rnd(-0.4, 0.4), rnd(1.4, 3), rnd(-0.4, 0.4), 0.95); }
+    else { s.fx = rnd(0.18, 0.6); const a = rnd(0, 6.28), b2 = a + rnd(1.2, 2.6), r = rnd(1.0, 1.5); tBolt(p.x + Math.cos(a) * r, p.y + rnd(0.2, 3), p.z + Math.sin(a) * r, p.x + Math.cos(b2) * r, p.y + rnd(0.2, 3), p.z + Math.sin(b2) * r, 0.055, rnd(0.07, 0.14), 0.4);
+      if (Math.random() < 0.3) puf(p.x + rnd(-1, 1), p.y + rnd(0.5, 2.5), p.z + rnd(-1, 1), 0xbff0ff, 0.25, 0.02, 0.2, 0, 0, 0, 0.9); }
+  }
+}
+
 // ───────── 거인 ─────────
 const SKIN = [0xe0b095, 0xd6a084, 0xe8bea4, 0xcc957a], HAIR = [0x2e221a, 0x5a4030, 0x1e1a18, 0x8a6a40, 0xb8a070];
 const giants = [], Q_PI = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
@@ -627,11 +672,11 @@ function showOffer() {
 function closeOffer() { modal = false; $('offer').classList.remove('on'); lockNow(); }
 $('oBuy').addEventListener('click', () => {
   const f = S.offer, price = WEAPONS[f.i].price * TIERS[f.t].price; if (!f || S.gold < price) return;
-  S.gold -= price; let o = S.own[f.i];
+  S.gold -= price; let o = S.own[f.i], fxUp = 0;
   if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요'); }
-  else if (f.t > o.t) { o.t = f.t; say(TIERS[f.t].name + ' ' + WEAPONS[f.i].name); }
-  else { o.m += TIERS[f.t].mat; const l0 = o.lv; while (o.m >= needMat(o.lv)) { o.m -= needMat(o.lv); o.lv++; } say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`); }
-  S.offer = null; ping(880); placeWeapons(); save(); closeOffer();
+  else if (f.t > o.t) { o.t = f.t; say(TIERS[f.t].name + ' ' + WEAPONS[f.i].name + ' · 공격력 3배'); fxUp = 2; }
+  else { o.m += TIERS[f.t].mat; const l0 = o.lv; while (o.m >= needMat(o.lv)) { o.m -= needMat(o.lv); o.lv++; } if (o.lv > l0) fxUp = 1; say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`); }
+  S.offer = null; ping(880); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); closeOffer();
 });
 $('oSkip').addEventListener('click', () => { S.offer = null; save(); closeOffer(); });
 $('oKeep').addEventListener('click', closeOffer);
@@ -822,7 +867,7 @@ function step(dt) {
     E.innerHTML = `<b style="color:${T.css}">${T.name} ${W.name}</b> <span>${wi + 1}번</span><br>레벨 ${o.lv}${lvBar(o.m, needMat(o.lv), 0)}공격력 ${fmt(d / W.rate)} · 1초에 ${W.rate}번<br>초당 피해량 <b>${fmt(d)}</b>` + (tt ? '<br>' + tt : ''); E.style.display = 'block'; } }
   const hint = $('hint');
   if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
-  stepChest(dt);
+  stepChest(dt); stepTierFx(dt);
   $('hGold').textContent = fmt(S.gold) + (S.pile > 0 ? ' (+' + fmt(S.pile) + ')' : '');
 
   stepFun(dt);
@@ -1023,7 +1068,7 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, openWard, dressHero, ward, S, showRebirth, doRebirth, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, openWard, dressHero, ward, S, showRebirth, doRebirth, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, tierUpFx, levelUpFx, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
