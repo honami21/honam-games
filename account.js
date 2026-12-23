@@ -34,6 +34,13 @@
     return { [key]: !isObj(L) ? c[key] : !isObj(C) ? l[key] : JSON.stringify(merge3(parse(b[key]), L, C)) };
   };
   const best = key => (b, l, c) => ({ [key]: String(Math.max(+l[key] || 0, +c[key] || 0)) });
+  function giant(b, l, c) {                               // 거인의 습격: 환생하면 웨이브가 1로 돌아가서 값을 섞지 않고, 더 멀리 간 기록을 통째로 골라요
+    const L = parse(l['giant-save']), C = parse(c['giant-save']);
+    if (!isObj(L) || !isObj(C)) return { 'giant-save': isObj(L) ? l['giant-save'] : c['giant-save'] };
+    const k = s => [+s.mult || 1, Math.max(+s.best || 0, +s.runMax || 0), +s.last || 0];
+    const kl = k(L), kc = k(C), i = kl.findIndex((v, n) => v !== kc[n]), win = i >= 0 && kl[i] > kc[i] ? L : C;
+    return { 'giant-save': JSON.stringify(win) };
+  }
   function points(b, l, c) {                             // 포인트: 하루 단위, 하루에 모을 수 있는 만큼까지만
     const L = parse(l.kpoint), C = parse(c.kpoint), B = parse(b.kpoint);
     if (!L || !C) return { kpoint: L ? l.kpoint : c.kpoint };
@@ -82,6 +89,7 @@
     [['disaster-save'], json('disaster-save')],
     [['race-save'], json('race-save')],
     [['defense-save'], json('defense-save')],
+    [['giant-save'], giant],
     [['sniper-story'], json('sniper-story')],
     [['tetrisHighScore'], best('tetrisHighScore')],
     [['spellingBest'], best('spellingBest')],
