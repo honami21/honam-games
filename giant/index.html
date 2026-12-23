@@ -55,6 +55,8 @@
   #start input{font:inherit;font-size:19px;text-align:center;width:100%;padding:9px 6px;border-radius:14px;border:2px solid #c9b08a;background:#1e1610;color:#fff;margin-bottom:12px;min-width:0}
   #start .btns input{flex:1;margin-bottom:0}
   #roomPill{display:none}
+  #winfo{display:none;position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:40;background:rgba(30,22,16,.88);border:2px solid #c9b08a;border-radius:14px;padding:10px 18px;color:#f4e6cc;font-size:17px;line-height:1.5;text-align:center;pointer-events:none;white-space:nowrap}
+  #winfo b{color:#ffd85a;font-size:20px}#winfo span{opacity:.7}
   #joy{position:fixed;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);z-index:45;display:none}
   #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.45)}
   @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{top:108px;font-size:14px}#joy{display:block}#cross{display:none}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
@@ -80,6 +82,7 @@
 <div id="msg"></div>
 <div id="dpsLine"></div>
 <div id="cross"></div>
+<div id="winfo"></div>
 <div id="hint"><button id="hintBtn" type="button"></button></div>
 <div id="joy"><i id="joyKnob"></i></div>
 
@@ -141,7 +144,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=12230804"></script>
+<script type="module" src="game.js?v=1223080635"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>

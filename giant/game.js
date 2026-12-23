@@ -40,7 +40,7 @@ const TRAITS = [
 ];
 const traitText = T => [T.pierce && (T.pierce > 50 ? '모든 거인 관통' : `거인 ${T.pierce + 1}명 관통`), T.splash && `폭발 반경 ${T.splash}m`, T.slow && `${Math.round(T.slow[0] * 100)}% 느리게`, T.burn && '불태우기', T.chain && `번개 ${T.chain}명에게 번짐`,
   T.crit && `${Math.round(T.crit[0] * 100)}% 확률로 ${T.crit[1]}배`, T.multi && `한 번에 ${T.multi}명`, T.boss && `보스에게 ${T.boss}배`, T.knock && '뒤로 밀어냄'].filter(Boolean).join(' · ');
-const waveHP = w => 60 * Math.pow(1.12, w - 1);     // 웨이브 전체 체력
+const waveHP = w => 60 * Math.pow(1.15, w - 1);     // 웨이브 전체 체력
 const waveGold = w => 18 * Math.pow(1.12, w - 1);   // 웨이브 전체 금화
 const isBoss = w => w % 20 === 0;
 
@@ -412,7 +412,8 @@ function ping(f) {
 // ───────── 조작 ─────────
 const me = { x: 0, z: RAMP_W - 3, yaw: 0, pitch: 0.12, face: Math.PI };
 // 걸을 수 있는 곳: 정면 성벽 위와 양옆 성벽 위
-const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && walkable0(x, z);
+const hitWeapon = (x, z) => { for (const sl of slots) { const p = sl.g.position, d = Math.hypot(x - p.x, z - p.z); if (d < 1.35 && d < Math.hypot(me.x - p.x, me.z - p.z)) return true; } return false; };   // 무기는 못 지나감(겹쳐 있을 때는 빠져나오는 쪽만)
+const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && walkable0(x, z) && !hitWeapon(x, z);
 const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
@@ -480,7 +481,7 @@ $('oBuy').addEventListener('click', () => {
 });
 $('oSkip').addEventListener('click', () => { S.offer = null; save(); closeOffer(); });
 $('oKeep').addEventListener('click', closeOffer);
-let near = '';
+let near = '', winfoKey = '';
 function interact() {
   if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치'); save(); } return; }
   if (near === 'box') { if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) { S.offer = roll(); lidOpen = 1; ping(660); save(); } showOffer(); }
@@ -598,6 +599,11 @@ function step(dt) {
     if (dist < 2.6) near = 'slot';
   } else ghost.visible = false;
   for (let k = used; k < 40; k++) trail[k].visible = false;
+  // 무기 가까이 가면 정보
+  let wi = -1, wd = 3.2; for (const sl of slots) { const d = Math.hypot(me.x - sl.g.position.x, me.z - sl.g.position.z); if (d < wd) { wd = d; wi = sl.i; } }
+  const wkey = wi < 0 || modal ? '' : wi + '/' + S.own[wi].t + '/' + S.own[wi].lv + '/' + S.own[wi].m;
+  if (wkey !== winfoKey) { winfoKey = wkey; const E = $('winfo'); if (!wkey) E.style.display = 'none'; else { const W = WEAPONS[wi], o = S.own[wi], T = TIERS[o.t], d = wDps(wi), tt = traitText(TRAITS[wi] || {});
+    E.innerHTML = `<b style="color:${T.css}">${T.name} ${W.name}</b> <span>${wi + 1}번</span><br>레벨 ${o.lv} (${o.m}/${needMat(o.lv)}) · 공격력 ${fmt(d / W.rate)} · 1초에 ${W.rate}번<br><b>${fmt(d)}</b> 초당 피해량` + (tt ? '<br>' + tt : ''); E.style.display = 'block'; } }
   const hint = $('hint');
   if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
   lidOpen = Math.max(0, lidOpen - dt * 0.6); lid.rotation.x = -(S.offer ? 1.1 : lidOpen * 1.1);
