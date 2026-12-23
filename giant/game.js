@@ -986,7 +986,7 @@ function step(dt) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (started) step(dt);
-  shake *= Math.pow(0.02, dt);
+  shake *= Math.pow(0.02, dt); if (plazaG && inPlaza(me.x, me.z, 0)) shake = 0;   // 광장에서는 땅이 안 흔들림
   // 어깨 너머 3인칭: 주인공 뒤에서 보는 방향으로 물러남
   const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), D = TOUCH ? 8.5 : 7;
   cam.position.set(me.x + sy * D + cy * 1.4 + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D - sy * 1.4);
