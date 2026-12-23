@@ -593,39 +593,44 @@ let near = '', winfoKey = '', draw = null, lidA = 0, floatW = null, floatKey = '
 // 뽑기 연출: 상자가 덜컹거리다 뚜껑이 열리고 빛기둥과 함께 무기가 솟아올라요. 귀한 무기일수록 오래 덜컹거리고 빛 색이 달라요.
 const RAR_COL = [0xffffff, 0x6fe07a, 0x5ab0ff, 0xc070ff, 0xffc83a], rarBand = i => i < 8 ? 0 : i < 18 ? 1 : i < 28 ? 2 : i < 36 ? 3 : 4;
 const SIL_M = new THREE.MeshBasicMaterial({ color: 0x15101c }), _bx = new THREE.Box3(), _sz = new THREE.Vector3();
+const floatCache = new Map();
+function floatModel(i, t, sil) {                                                             // 상자 위에 띄울 무기(크기를 맞춰 묶음에 담음). 그림자는 종류별로 한 번만 만듦
+  const key = sil ? 's' + i : i + '.' + t; if (sil && floatCache.has(key)) return floatCache.get(key);
+  const w = buildWeapon(i, t); if (sil) w.traverse(m => { if (m.isMesh) m.material = SIL_M; if (m.isLight) m.visible = false; });
+  _bx.setFromObject(w).getSize(_sz); const s = 1.5 / Math.max(_sz.x, _sz.y, _sz.z, 0.1); w.scale.setScalar(s); w.position.y = -(_bx.min.y + _sz.y / 2) * s;
+  const q = new THREE.Group(); q.add(w); if (sil) floatCache.set(key, q); return q;
+}
+function setFloat(q) { if (floatW) chest.remove(floatW); floatW = q; if (q) chest.add(q); }
+// 원작처럼: 뚜껑이 열리고 무기 그림자가 휙휙 바뀌다가 하나로 멈춰요. 가진 무기는 제 색으로, 없는 무기는 검은 그림자로 남아요.
 function stepChest(dt) {
   const f = S.offer, now = performance.now(), col = f ? (f.t ? TIERS[f.t].col : RAR_COL[rarBand(f.i)]) : 0xffd85a;
-  let lidTo = 0; chestB.rotation.z = 0; chestB.position.y = 0.3;
   if (draw && !f) draw = null;
+  const open = !!f; lidA += ((open ? 1.3 : 0) - lidA) * Math.min(1, dt * 9); lid.rotation.x = -lidA;
+  chestB.rotation.z = 0;
   if (draw) {
     draw.t += dt; const k = Math.min(1, draw.t / draw.shake);
-    if (!draw.pop) {
-      chestB.rotation.z = Math.sin(now / 26) * 0.05 * (0.3 + k) * (1 + draw.b * 0.3); chestB.position.y = 0.3 + Math.abs(Math.sin(now / 55)) * 0.1 * k * (1 + draw.b * 0.25);
-      lidTo = 0.1 * k + Math.max(0, Math.sin(now / 70)) * 0.1 * k; chestGlow.color.setHex(k > 0.55 ? RAR_COL[draw.b] : 0xffd85a); chestGlow.intensity = 2 + 9 * k;
-      draw.tk -= dt; if (draw.tk <= 0) { draw.tk = 0.15 - 0.09 * k; ping(380 + 520 * k); if (k > 0.3) puf(BOX_POS.x + rnd(-1, 1), BOX_POS.y + 1.5, BOX_POS.z + rnd(-0.6, 0.6), RAR_COL[draw.b], 0.12, 0.02, 0.5, rnd(-1, 1), rnd(2, 5), rnd(-1, 1), 0.9); }
-      if (k >= 1) {                                                                           // 펑 하고 열림
-        draw.pop = 1; draw.t = 0; lidA = 1.35; shake = Math.max(shake, 0.18 + draw.b * 0.12); boom(90 - draw.b * 8, 0.5 + draw.b * 0.12); ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180);
-        const x = BOX_POS.x, y = BOX_POS.y + 1.6, z = BOX_POS.z; hitFx('star', x, y, z, 0.5 + draw.b * 0.2, col); hitFx('ring', x, y + 0.4, z, 0.5, col);
-        for (let q = 0; q < 10 + draw.b * 5; q++) puf(x, y, z, q % 3 ? col : 0xffffff, 0.16, 0.03, rnd(0.5, 1.1), rnd(-4, 4), rnd(3, 9), rnd(-4, 4), 1);
-        if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!');
-      }
-    } else if (draw.t > 0.8) { draw = null; showOffer(); }
+    chestB.rotation.z = Math.sin(now / 30) * 0.025 * (1 - k); chestGlow.color.setHex(0xffe9a0); chestGlow.intensity = 3 + 5 * k;
+    draw.tk -= dt;
+    if (draw.tk <= 0 && k < 1) { draw.tk = 0.06 + 0.22 * k * k; let r; do { r = Math.random() * Math.min(WEAPONS.length, 12 + f.i + 8) | 0; } while (r === draw.last); draw.last = r; setFloat(floatModel(r, 0, true)); floatKey = '~'; floatT = 1; ping(420 + (r % 7) * 60); }
+    if (k >= 1 && !draw.pop) {                                                                // 멈춤
+      draw.pop = 1; draw.t2 = 0; floatKey = ''; shake = Math.max(shake, 0.15 + draw.b * 0.12); boom(90 - draw.b * 8, 0.45 + draw.b * 0.12); ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180);
+      const x = BOX_POS.x, y = BOX_POS.y + 2.6, z = BOX_POS.z; hitFx('star', x, y, z, 0.5 + draw.b * 0.2, col); hitFx('ring', x, y, z, 0.5, col);
+      for (let q = 0; q < 10 + draw.b * 5; q++) puf(x, y, z, q % 3 ? col : 0xffffff, 0.16, 0.03, rnd(0.5, 1.1), rnd(-4, 4), rnd(1, 7), rnd(-4, 4), 1);
+      if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!');
+    }
+    if (draw.pop) { draw.t2 += dt; if (draw.t2 > 0.55) { draw = null; showOffer(); } }
   }
-  const open = f && (!draw || draw.pop); if (open) lidTo = 1.3;
-  lidA += (lidTo - lidA) * Math.min(1, dt * (open ? 5 : 16)); lid.rotation.x = -lidA;
+  const shown = open && (!draw || draw.pop);
   if (!draw || draw.pop) { chestGlow.color.setHex(open ? col : 0xffd85a); chestGlow.intensity = open ? 5 + Math.sin(now / 200) * 1.5 : 1.2 + Math.sin(now / 300) * 0.5; }
-  chestBeam.visible = !!open; if (open) { chestBeam.material.color.setHex(col); chestBeam.material.opacity = 0.16 + Math.sin(now / 240) * 0.05 + (draw ? 0.25 * (1 - draw.t / 0.8) : 0); chestBeam.rotation.y += dt * 0.6; }
-  // 나온 무기가 상자 위에 떠서 돌아요(아직 없는 무기는 검은 그림자로)
-  const key = open ? f.i + '.' + f.t + (S.own[f.i] ? '' : 'n') : '';
-  if (key !== floatKey) {
-    floatKey = key; if (floatW) { chest.remove(floatW); floatW = null; }
-    if (key) { const w = buildWeapon(f.i, f.t); if (!S.own[f.i]) w.traverse(m => { if (m.isMesh) m.material = SIL_M; if (m.isLight) m.visible = false; }); _bx.setFromObject(w).getSize(_sz); const s = 1.5 / Math.max(_sz.x, _sz.y, _sz.z, 0.1); w.scale.setScalar(s); w.userData.s = s; floatW = new THREE.Group(); floatW.add(w); w.position.y = -(_bx.min.y + _sz.y / 2) * s; chest.add(floatW); floatT = draw ? 0 : 1; }
-  }
-  if (floatW) { floatT = Math.min(1, floatT + dt * 1.7); const e = 1 - Math.pow(1 - floatT, 3); floatW.position.y = 1.2 + 1.5 * e + Math.sin(now / 420) * 0.08; floatW.scale.setScalar(0.25 + 0.75 * e); floatW.rotation.y += dt * (1.2 + 6 * (1 - e)); if (Math.random() < 0.25) puf(BOX_POS.x + rnd(-0.9, 0.9), BOX_POS.y + rnd(1.6, 3.4), BOX_POS.z + rnd(-0.9, 0.9), col, 0.07, 0.01, 0.6, 0, 0.8, 0, 0.9); }
+  chestBeam.visible = shown; if (shown) { chestBeam.material.color.setHex(col); chestBeam.material.opacity = 0.14 + Math.sin(now / 240) * 0.05 + (draw ? 0.3 * (1 - draw.t2 / 0.55) : 0); chestBeam.rotation.y += dt * 0.6; }
+  const key = shown ? f.i + '.' + f.t + (S.own[f.i] ? '' : 'n') : (draw ? floatKey : '');
+  if (key !== floatKey) { floatKey = key; setFloat(key ? floatModel(f.i, f.t, !S.own[f.i]) : null); floatT = 0.6; }
+  if (floatW) { floatT = Math.min(1, floatT + dt * 2.5); const e = 1 - Math.pow(1 - floatT, 3); floatW.position.y = 2.55 + Math.sin(now / 420) * 0.07; floatW.scale.setScalar(draw && !draw.pop ? 1 : 0.6 + 0.4 * e + (floatT < 1 ? Math.sin(floatT * Math.PI) * 0.25 : 0)); floatW.rotation.y = draw && !draw.pop ? 0.5 : floatW.rotation.y + dt * 1.1;
+    if (shown && Math.random() < 0.25) puf(BOX_POS.x + rnd(-0.9, 0.9), BOX_POS.y + rnd(1.8, 3.6), BOX_POS.z + rnd(-0.9, 0.9), col, 0.07, 0.01, 0.6, 0, 0.8, 0, 0.9); }
 }
 function interact() {
   if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치'); save(); } return; }
-  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: 0.7 + 0.3 * b + 0.15 * S.offer.t, b, tk: 0, pop: 0 }; ping(520); } else showOffer(); }
+  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: 1.0 + 0.3 * b + 0.15 * S.offer.t, b, tk: 0, pop: 0, last: -1 }; ping(520); } else showOffer(); }
 }
 $('hintBtn').addEventListener('click', interact);
 
@@ -919,7 +924,7 @@ function setOther(o, st) {
   for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
 function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g.parent); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장'); }
-const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ transparent: true })); luckSign.position.set(BOX_POS.x, WALL_H + 4.9, BOX_POS.z); scene.add(luckSign); let luckKey = '';
+const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ transparent: true })); luckSign.position.set(BOX_POS.x, WALL_H + 5.4, BOX_POS.z); scene.add(luckSign); let luckKey = '';
 function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k !== luckKey) { luckKey = k; if (luckSign.material.map) luckSign.material.map.dispose(); luckSign.material.map = nameTag([`행운 ${luckShow().toFixed(1)}배`, `웨이브 ${luckNext()}에서 증가`]); luckSign.material.needsUpdate = true; } luckSign.quaternion.copy(cam.quaternion); }
 function stepNet(dt) {
   stepLuck();
