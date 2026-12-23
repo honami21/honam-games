@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#789}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from './three.module.min.js';
+import { buildWeapon, shotMesh, SHOT } from './weapons.js';
+const q = new URLSearchParams(location.search), from = +(q.get('from') || 0), n = +(q.get('n') || 12), tier = +(q.get('tier') || 0), cols = +(q.get('cols') || 6), shots = q.has('shots');
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x8aa0b4);
+s.add(new THREE.HemisphereLight(0xfff0e0, 0x554433, 1.5)); const d = new THREE.DirectionalLight(0xffe0b0, 2.2); d.position.set(-6, 12, 8); s.add(d);
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: 0xa08f7c })); fl.rotation.x = -Math.PI / 2; s.add(fl);
+const rows = Math.ceil(n / cols), gap = +(q.get('gap') || 5.2); window.errs = [];
+for (let k = 0; k < n; k++) { const i = from + k; if (i >= 42) break; try { const g = shots ? shotMesh(i, q.has('tk') ? k % 4 : tier) : buildWeapon(i, q.has('tk') ? k % 4 : tier); g.position.set((k % cols - (cols - 1) / 2) * gap, shots ? 1.5 : 0, (Math.floor(k / cols) - (rows - 1) / 2) * gap * 1.15); if (shots) g.rotation.y = 2.4; else g.rotation.y = +(q.get('ry') || 0.6); s.add(g); } catch (e) { window.errs.push(i + ': ' + e.message); } }
+const w = cols * gap / 2 + 1, h = w * innerHeight / innerWidth; const c = new THREE.OrthographicCamera(-w, w, h, -h, 0.1, 500); c.position.set(0, 30, 40); c.lookAt(0, shots ? 1 : 1.6, 0);
+r.render(s, c); window.done = true;
+</script>

@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from './three.module.min.js';
+import { humanoid, FACE_KEYS, HAIRS } from './giants.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x8aa0b4);
+s.add(new THREE.HemisphereLight(0xfff0e0, 0x554433, 1.4)); const d = new THREE.DirectionalLight(0xffe0b0, 2.2); d.position.set(-6, 12, -14); s.add(d);
+const SK = [0xe8b89a, 0xd9a07e, 0xc98f6e, 0xf0c8a8], HR = [0x2a1a12, 0x5a3a1c, 0x1a1a1a, 0x8a5a2a, 0xc9b08a];
+const head = q.has('head'), n = 12, cols = head ? 6 : 6, gap = head ? 3.2 : 7; window.errs = []; let tris = 0;
+for (let k = 0; k < n; k++) { try { const boss = q.has('boss') && k === 0; const H = humanoid(new THREE.MeshLambertMaterial({ color: boss ? 0xb85a48 : SK[k % 4] }), k % 5 === 4 ? null : new THREE.MeshLambertMaterial({ color: HR[k % 5] }), { boss, face: FACE_KEYS[k % 12], hair: HAIRS[k % 8], beard: k % 4 === 1, fat: k % 3 === 2 ? 1.6 : 1, head: 1 + (k % 4) * 0.12, arm: 1, eye: 1, nose: 0.8 + (k % 3) * 0.3, ear: 1, muscle: 0.8 + (k % 3) * 0.2 });
+  H.body.traverse(m => { if (m.isMesh) tris += m.geometry.attributes.position.count / 3; });
+  H.body.position.set((k % cols - (cols - 1) / 2) * gap, head ? -9 + (k < 6 ? 2.0 : -1.6) : (k < 6 ? 0.5 : -11), 0); H.body.rotation.y = q.has('back') ? 0.5 : -0.25; s.add(H.body); } catch (e) { window.errs.push(k + ': ' + e.message + e.stack); } }
+window.tris = tris / n;
+const w = head ? 10 : 22, h = w * innerHeight / innerWidth; const c = new THREE.OrthographicCamera(-w, w, h, -h, 0.1, 500); c.position.set(0, head ? 0.2 : 2, -60); c.lookAt(0, head ? 0.2 : 0, 0);
+r.render(s, c); window.done = true;
+</script>
