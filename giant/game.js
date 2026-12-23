@@ -53,7 +53,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 // 자리: 0~31번은 길 양옆 성벽(입구 쪽부터 번갈아), 32~41번은 정면 성벽(가운데가 가장 귀한 무기)
 const SLOT = i => {
   if (i < 32) { const k = i >> 1, sx = i % 2 ? 1 : -1; return { x: sx * (SIDE_X + 1.3), z: -SIDE_LEN + 8 + k * 5, sx, wx: sx * (SIDE_X + 4.2), wz: -SIDE_LEN + 8 + k * 5 }; }
-  const j = i - 32, x = (j % 2 ? 1 : -1) * (22.9 - (j >> 1) * 4.6); return { x, z: 0.6, sx: 0, wx: x, wz: 3.2 };
+  const j = i - 32, x = (j % 2 ? 1 : -1) * (22.5 - (j >> 1) * 5); return { x, z: 0.6, sx: 0, wx: x, wz: 3.2 };
 };
 const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) : 0; };
 const totalDps = () => WEAPONS.reduce((a, _, i) => a + wDps(i), 0);
@@ -180,8 +180,8 @@ const wallG = new THREE.Group(); scene.add(wallG);
   }
 }
 // 뽑기 상자, 금화 더미
-const BOX_POS = new THREE.Vector3(-1.5, WALL_H + 0.2, 0.9);   // 정면 한가운데 앞쪽: 거인을 바라보며 열어요
-const PILE_POS = new THREE.Vector3(1.6, WALL_H + 0.2, 0.9);
+const BOX_POS = new THREE.Vector3(-1.6, WALL_H + 0.2, 4.6);   // 정면 한가운데 앞쪽: 거인을 바라보며 열어요
+const PILE_POS = new THREE.Vector3(1.7, WALL_H + 0.2, 4.6);
 const chest = new THREE.Group(); chest.position.copy(BOX_POS); scene.add(chest);
 box(chest, M(0x7a4a22), 2.4, 1.3, 1.6, 0, 0.65, 0);
 const lid = new THREE.Group(); lid.position.set(0, 1.3, -0.8); chest.add(lid);
