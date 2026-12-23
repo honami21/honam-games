@@ -31,8 +31,8 @@ const shapeOf = n => /거인/.test(n) ? 11 : /숨결|용왕|화룡/.test(n) ? 10
 const RATE_OF = [1.6, 1.0, 1.2, 0.5, 0, 0, 3.0, 0, 0.6, 0.9, 2.0, 0.4];
 // 42종에 맞춘 임시 수치: 12종일 때와 처음~끝 차이가 같도록 한 칸 차이를 줄였어요
 // 무기 값: 그 무기가 나올 무렵(웨이브 2i+1)의 웨이브 수입 x (1.5 + 0.025 i^2.3). 뒤쪽 무기일수록 수입 대비 훨씬 비싸요(원작처럼).
-const priceOf = i => { if (!i) return 15; const w = 2 * i + 1; return 18 * Math.pow(1.12, w - 1) * (1 + 2.5 * 5.57e-4 * Math.pow(w, 2.24)) * (1.5 + 0.025 * Math.pow(i, 2.3)); };
-const WEAPONS = NAMES.map((name, i) => ({ name, shape: shapeOf(name), rate: RATE_OF[shapeOf(name)], dps: 4 * Math.pow(1.17, i), price: priceOf(i) }));
+const priceOf = i => { if (!i) return 15; const w = 2 * i + 1; return 18 * Math.pow(1.14, w - 1) * (1 + 2.5 * 5.57e-4 * Math.pow(w, 2.24)) * (1.5 + 0.05 * Math.pow(i, 3)); };   // 2026-12-23 원작 수준: 42번 나무 약 826억, 천둥 약 42T (sim4.py)
+const WEAPONS = NAMES.map((name, i) => ({ name, shape: shapeOf(name), rate: RATE_OF[shapeOf(name)], dps: 4 * Math.pow(1.23, i), price: priceOf(i) }));
 const LV_MUL = 1.2;
 // 무기 특성(번호가 클수록 좋은 특성). pierce: 뒤의 거인 n명도 맞음(60%), splash: 반경 안 모두(50%), slow: [느려지는 비율, 초],
 // burn: 3초 동안 추가 피해 비율, chain: 다른 거인 n명에게 번짐(40%), crit: [확률, 배수], multi: 한 번에 n명, boss: 보스에게 배수, knock: 뒤로 밀어냄(m)
@@ -46,7 +46,7 @@ const TRAITS = [
 const traitText = T => [T.pierce && (T.pierce > 50 ? '모든 거인 관통' : `거인 ${T.pierce + 1}명 관통`), T.splash && `폭발 반경 ${T.splash}m`, T.slow && `${Math.round(T.slow[0] * 100)}% 느리게`, T.burn && '불태우기', T.chain && `번개 ${T.chain}명에게 번짐`,
   T.crit && `${Math.round(T.crit[0] * 100)}% 확률로 ${T.crit[1]}배`, T.multi && `한 번에 ${T.multi}명`, T.boss && `보스에게 ${T.boss}배`, T.knock && '뒤로 밀어냄'].filter(Boolean).join(' · ');
 const waveHP = w => 60 * Math.pow(1.15, w - 1);     // 웨이브 전체 체력
-const waveGold = w => 18 * Math.pow(1.12, w - 1);   // 웨이브 전체 금화
+const waveGold = w => 18 * Math.pow(1.14, w - 1);   // 웨이브 전체 금화
 const isBoss = w => w % 20 === 0;
 
 function fmt(n) {
