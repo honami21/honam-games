@@ -463,13 +463,14 @@ function useSkill(i) {
   if (i === 1) { drumT = 10; boom(95, 0.9); setTimeout(() => boom(95, 0.9), 220); setTimeout(() => boom(70, 1), 440); for (const sl of slots) hitFx('ring', sl.g.position.x, WALL_H + 1.6, sl.g.position.z, 0.6, 0xffd85a); say('북소리! 공격 속도 2배'); }
   if (i === 2) { iceT = 6; ping(330); ping(495); for (const t of liv) hitFx('ice', t.g.position.x, t.h * 0.6, t.g.position.z, t.h * 0.16); say('얼음 나팔! 거인이 느려집니다'); }
 }
+const WEAK_ON = false;   // 사용자 결정(2026-12-23): 약점 터뜨리기는 뺌. 황금 거인만 남김
 function stepFun(dt) {
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
   drumT = Math.max(0, drumT - dt); iceT = Math.max(0, iceT - dt);
   if (iceT > 0 && Math.random() < 0.5) { const liv = giants.filter(t => !t.dead); if (liv.length) { const t = liv[Math.random() * liv.length | 0]; puf(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * rnd(0.1, 0.9), t.g.position.z + t.h * 0.15, 0xcfefff, t.h * 0.05, t.h * 0.01, 0.6, 0, -2, 0, 0.8); } }
   // 약점: 달려오는 황금 거인에게 먼저, 그다음 아무 거인에게
   wkT -= dt;
-  if (wkT <= 0 && waveState === 'fight') {
+  if (WEAK_ON && wkT <= 0 && waveState === 'fight') {
     wkT = rnd(1.5, 2.6);
     const c = giants.filter(t => !t.dead && !t.fin && t.g.visible && t.g.position.z > SPAWN_Z + 6 && !weaks.some(w => w.t === t)), gd = c.find(t => t.gold2);
     if (gd) addWeak(gd); else if (c.length && weaks.length < 2) addWeak(c[Math.random() * c.length | 0]);
