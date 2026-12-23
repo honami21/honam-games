@@ -441,8 +441,9 @@ if (TOUCH) {
 }
 
 // ───────── 뽑기 ─────────
+const luckNow = () => (1 + 0.004 * S.best) * (1 + 0.03 * S.relic.luck);   // 최고 웨이브가 오를수록 좋은 무기가 잘 나와요
 function roll() {
-  const r = Math.min(0.93, 0.69 * (1 + 0.004 * S.best) * (1 + 0.03 * S.relic.luck));
+  const r = Math.min(0.93, 0.69 * luckNow());
   let sum = 0; const ws = WEAPONS.map((_, i) => { const v = Math.pow(r, i); sum += v; return v; });
   let x = Math.random() * sum, i = 0; while (i < ws.length - 1 && (x -= ws[i]) > 0) i++;
   if (Object.keys(S.own).length === 1 && i === 0) i = 1;                               // 첫 뽑기는 새 무기
@@ -460,6 +461,7 @@ function showOffer() {
     : `공격력 ${fmt(dps)}<br>1초에 ${W.rate}번 공격` + (traitText(TRAITS[f.i] || {}) ? '<br>' + traitText(TRAITS[f.i]) : '');
   $('oPrice').textContent = '금화 ' + fmt(price);
   const ok = S.gold >= price; $('oBuy').disabled = !ok;
+  $('oLuck').textContent = `뽑기 행운 ${luckNow().toFixed(2)}배 · 최고 웨이브 ${S.best + 1}에서 증가`;
   $('oNeed').textContent = ok ? '' : `모은 금화 ${Math.floor(S.gold / price * 100)}%`;
   modal = true; $('offer').classList.add('on'); if (locked()) document.exitPointerLock();
 }
@@ -747,3 +749,5 @@ if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
 if (LOCAL || QS.has('debug')) window.__gt = { hero, S, showRebirth, doRebirth, giants, slots, me, step, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
 requestAnimationFrame(frame);
+
+$('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
