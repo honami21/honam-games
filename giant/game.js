@@ -756,7 +756,7 @@ function doRebirth() {
   S.gold += rebirthGold(); S.mult += rebirthGain(); S.rebirths++;
   if (rec) { S.rbBest = S.runMax; S.noRec = 0; } else S.noRec++;
   clearGiants(); waveState = 'break'; stuck = 0;
-  breakTo = 1; S.wave = 1; S.runMax = 0; breakT = 0; S.gate = breakTo + 20;
+  breakTo = 1; S.wave = 1; S.runMax = 0; breakT = 0; S.gate = 20;
   ping(520); boom(40, 0.8); save();
   if (rec) {
     const keys = Object.keys(RELICS).sort(() => Math.random() - 0.5).slice(0, 3), L = $('relicList'); L.innerHTML = '';
