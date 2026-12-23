@@ -287,9 +287,9 @@ function tierUpFx(i) {
   if (t === 2) for (let k = 0; k < 8; k++) puf(p.x + rnd(-1, 1), p.y + 0.5, p.z + rnd(-1, 1), 0xffb040, 0.7, 0.1, rnd(0.6, 1.1), rnd(-1, 1), rnd(6, 12), rnd(-1, 1), 0.9);
   if (t === 3) for (let k = 0; k < 4; k++) tBolt(p.x + rnd(-2, 2), p.y + 22, p.z + rnd(-2, 2), p.x + rnd(-0.6, 0.6), p.y + 1, p.z + rnd(-0.6, 0.6), 0.16, 0.28, 1.6);
   s.pop = 1; shake = Math.max(shake, 0.16); boom(t === 3 ? 60 : 90, 0.4);
-  [0, 90, 180, 300].forEach((d, k) => setTimeout(() => ping([523, 659, 784, 1047][k] * (1 + t * 0.06)), d));
+  if (!sfx('tier-up', 0.9)) [0, 90, 180, 300].forEach((d, k) => setTimeout(() => ping([523, 659, 784, 1047][k] * (1 + t * 0.06)), d));
 }
-function levelUpFx(i) { const s = slots.find(q => q.i === i); if (!s) return; const p = s.g.position; tRing(p.x, p.y + 0.15, p.z, 0xffd24a, 4, 0.45); for (let k = 0; k < 6; k++) puf(p.x + rnd(-0.8, 0.8), p.y + 0.6, p.z + rnd(-0.8, 0.8), 0xffe27a, 0.28, 0.04, rnd(0.5, 0.8), 0, rnd(4, 8), 0, 1); s.pop = 0.5; }
+function levelUpFx(i) { const s = slots.find(q => q.i === i); if (!s) return; const p = s.g.position; tRing(p.x, p.y + 0.15, p.z, 0xffd24a, 4, 0.45); for (let k = 0; k < 6; k++) puf(p.x + rnd(-0.8, 0.8), p.y + 0.6, p.z + rnd(-0.8, 0.8), 0xffe27a, 0.28, 0.04, rnd(0.5, 0.8), 0, rnd(4, 8), 0, 1); s.pop = 0.5; sfx('level-up', 0.8); }
 function stepTierFx(dt) {
   for (let k = tBolts.length - 1; k >= 0; k--) { const b = tBolts[k]; b.t -= dt; b.m.visible = Math.random() < 0.8; if (b.t <= 0) { scene.remove(b.m); tBolts.splice(k, 1); } }
   for (let k = tRings.length - 1; k >= 0; k--) { const r = tRings[k]; r.t += dt; const f = r.t / r.life; r.m.scale.setScalar(0.3 + (r.r1 - 0.3) * (1 - (1 - f) * (1 - f))); r.m.material.opacity = 0.9 * (1 - f); if (f >= 1) { scene.remove(r.m); r.m.material.dispose(); tRings.splice(k, 1); } }
@@ -379,20 +379,20 @@ function startWave() {
   while (spawnQ.length && spawnQ[0].at <= 0) spawnGiant(spawnQ.shift());
   waveState = 'fight';
   $('hWave').textContent = w;
-  say(boss ? '보스 거인 등장' : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w); if (raid || boss) horn();
+  say(boss ? '보스 거인 등장' : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, 0.72, 1), 700);
   // 황금 거인: 가끔 작은 금빛 거인이 달려와요. 잡으면 금화를 많이 주고, 놓쳐도 성벽은 안 뚫려요.
   if (QS.has('golden') || (!boss && w >= 3 && Math.random() < 0.15)) {
     const t = makeGiant(8, all * 0.2, gold * 2, false, 'run', true); t.gold2 = 1;
-    t.g.position.set(rnd(-18, 18), 0, SPAWN_Z); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * 2.1; giants.push(t); waveHpAll += t.hp; waveLeft += t.hp; say('황금 거인 등장');
+    t.g.position.set(rnd(-18, 18), 0, SPAWN_Z); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * 2.1; giants.push(t); waveHpAll += t.hp; waveLeft += t.hp; say('황금 거인 등장'); sfx('golden', 0.8);
   }
 }
 function clearGiants() { for (const t of giants) scene.remove(t.g); giants.length = 0; spawnQ.length = 0; }
 // 성벽 돌파: 거인이 닿으면 바로 넘어가지 않고 2.6초 동안 무너지는 장면을 보여 줘요.
 let brT = 0, hbT = 0, ftN = 0, killT = 0, kCombo = 0;
-function horn() { if (muted || !AC) return; const t = AC.currentTime; for (const f of [98, 147]) { const o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.25); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.09, t + 0.15); g2.gain.setValueAtTime(0.09, t + 0.9); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g2).connect(AC.destination); o.start(t); o.stop(t + 1.55); } }
+function horn() { if (muted || !AC) return; if (sfx('horn', 0.6, 1, 1.2)) return; const t = AC.currentTime; for (const f of [98, 147]) { const o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.25); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.09, t + 0.15); g2.gain.setValueAtTime(0.09, t + 0.9); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g2).connect(AC.destination); o.start(t); o.stop(t + 1.55); } }
 function debris(x, n) { for (let k = 0; k < n; k++) puf(x + rnd(-6, 6), WALL_H * rnd(0.5, 1.05), WALL_Z + 2 + rnd(0, 2), [0xb9a888, 0x8a7a64, 0xd8c8a8][k % 3], rnd(0.5, 1.1), 0.3, rnd(0.7, 1.3), rnd(-7, 7), rnd(4, 14), rnd(2, 12), 1); for (let k = 0; k < 3; k++) dust(x + rnd(-8, 8), WALL_Z + rnd(-2, 3), rnd(5, 9)); }
 function startBreach(t) {
-  waveState = 'breach'; brT = 2.6; shake = 2.2; boom(45, 1); setTimeout(() => boom(70, 0.8), 180); horn();
+  waveState = 'breach'; brT = 2.6; shake = 2.2; if (!sfx('wall-breach', 1)) { boom(45, 1); setTimeout(() => boom(70, 0.8), 180); horn(); } setTimeout(() => sfx('roar', 0.7, 0.85, 1), 500);
   debris(t.g.position.x, 16);
   $('brSub').textContent = S.wave > 1 ? `웨이브 ${S.wave - 1}(으)로 물러납니다` : '다시 막아냅시다'; const B = $('breach'); B.classList.remove('on'); void B.offsetWidth; B.classList.add('on');
 }
@@ -469,6 +469,7 @@ function zapLine(a, b, c, w = 2.5) { const p = []; for (let k = 0; k <= 8; k++) 
 function beamLine(a, b, c, r) { const m = new THREE.Mesh(BEAM_G, fxMat(c).clone()); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(V_UP, v3.copy(b).sub(a).normalize()); const len = a.distanceTo(b); m.scale.set(r, len, r); scene.add(m); fxs.push({ m, t: 0, life: 0.22, s0: r, s1: r * 0.2, vx: 0, vy: 0, vz: 0, o: 0.85, beam: len }); }
 const V_UP = new THREE.Vector3(0, 1, 0), muzV = new THREE.Vector3(), tgtV = new THREE.Vector3();
 function fire(slot, t, dmg) {
+  shotSnd(slot);
   const d = SHOT[slot.i], tier = S.own[slot.i].t, h = slot.g.userData.head, mz = slot.g.userData.muz, cy = Math.cos(h.rotation.y), sy = Math.sin(h.rotation.y);
   muzV.set(slot.g.position.x + mz[0] * cy + mz[2] * sy, slot.g.position.y + mz[1], slot.g.position.z - mz[0] * sy + mz[2] * cy);
   tgtV.copy(t.g.position); tgtV.y += t.h * (t.kind === 'crawl' ? 0.35 : 0.7);
@@ -611,6 +612,25 @@ function closeWard() { if (!ward.open) return; ward.open = false; $('ward').clas
 
 // ───────── 소리 (모두 합성) ─────────
 let AC = null, muted = false; try { muted = localStorage.getItem('giant-mute') === '1'; } catch (_) {}
+// 소리 파일(수노로 만든 효과음). 아직 안 받아졌으면 false 를 돌려줘서 코드로 내는 소리가 대신 나요.
+const SFX = {}, sfxAt = {}, SFX_N = ['wall-breach', 'horn', 'chest-open', 'tick', 'reveal-common', 'reveal-rare', 'tier-up', 'level-up', 'coin', 'golden', 'shot-bow', 'shot-catapult', 'shot-cannon', 'shot-thunder', 'rebirth', 'click', 'step', 'fall', 'roar'];
+function loadSfx() { if (!AC) return; for (const n of SFX_N) fetch('audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SFX[n] = buf; }).catch(() => {}); }
+function sfx(n, vol = 1, rate = 1, gap = 0.05) {
+  if (muted || !AC) return true; const b = SFX[n]; if (!b) return false;
+  const now = AC.currentTime; if (now - (sfxAt[n] || -9) < gap) return true; sfxAt[n] = now;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(AC.destination); s.start(); return true;
+}
+const SHOT_SND = { arrow: 'shot-bow', bolt: 'shot-bow', javelin: 'shot-bow', harpoon: 'shot-bow', spear: 'shot-bow', leaf: 'shot-bow', spike: 'shot-bow', stone: 'shot-catapult', pot: 'shot-catapult', trap: 'shot-catapult', bomb: 'shot-catapult', meteor: 'shot-catapult',
+  zap: 'shot-thunder', beam: 'shot-thunder', light: 'shot-thunder', ring: 'shot-thunder', orb: 'shot-thunder' };   // 나머지는 대포 소리
+let shotSndAt = 0;
+function shotSnd(slot) { if (muted || !AC) return; const now = AC.currentTime; if (now - shotSndAt < 0.05) return; shotSndAt = now;
+  const p = slot.g.position, k = clamp(1 - Math.hypot(p.x - me.x, p.z - me.z) / 80, 0.12, 1); sfx(SHOT_SND[SHOT[slot.i].k] || 'shot-cannon', 0.24 * k, rnd(0.9, 1.15) * (1.08 - slot.i * 0.006), 0.09); }
+addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) sfx('click', 0.7, 1, 0.04); }, true);
+// 배경음악: 전투, 보스, 광장
+const BGM = window.KBGM || null; let bgmCur = 'battle', bgmT = 0;
+if (BGM) { BGM.init({ key: 'giant', tracks: { battle: 'audio/bgm-battle.mp3', boss: 'audio/bgm-boss.mp3', plaza: 'audio/bgm-plaza.mp3' }, start: 'battle' }); BGM.calm(); }
+function stepBgm(dt) { if (!BGM) return; bgmT -= dt; if (bgmT > 0) return; bgmT = 0.5;
+  const want = net.ws && inPlaza(me.x, me.z, 0) ? 'plaza' : isBoss(S.wave) && (waveState === 'fight' || waveState === 'breach') ? 'boss' : 'battle'; if (want !== bgmCur) { bgmCur = want; BGM.track(want); } }
 function boom(f, vol) {
   if (muted) return;
   if (!AC) return;
@@ -750,9 +770,9 @@ function stepChest(dt) {
     draw.t += dt; const k = Math.min(1, draw.t / draw.shake);
     chestB.rotation.z = Math.sin(now / 30) * 0.025 * (1 - k); chestGlow.color.setHex(0xffe9a0); chestGlow.intensity = 3 + 5 * k;
     draw.tk -= dt;
-    if (draw.tk <= 0 && k < 1) { draw.tk = 0.06 + 0.22 * k * k; let r; do { r = Math.random() * Math.min(WEAPONS.length, 12 + f.i + 8) | 0; } while (r === draw.last); draw.last = r; setFloat(floatModel(r, 0, true)); floatKey = '~'; floatT = 1; ping(420 + (r % 7) * 60); }
+    if (draw.tk <= 0 && k < 1) { draw.tk = 0.06 + 0.22 * k * k; let r; do { r = Math.random() * Math.min(WEAPONS.length, 12 + f.i + 8) | 0; } while (r === draw.last); draw.last = r; setFloat(floatModel(r, 0, true)); floatKey = '~'; floatT = 1; if (!sfx('tick', 0.9, 0.9 + (r % 7) * 0.05, 0.03)) ping(420 + (r % 7) * 60); }
     if (k >= 1 && !draw.pop) {                                                                // 멈춤
-      draw.pop = 1; draw.t2 = 0; floatKey = ''; shake = Math.max(shake, 0.15 + draw.b * 0.12); boom(90 - draw.b * 8, 0.45 + draw.b * 0.12); ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180);
+      draw.pop = 1; draw.t2 = 0; floatKey = ''; shake = Math.max(shake, 0.15 + draw.b * 0.12); boom(90 - draw.b * 8, 0.45 + draw.b * 0.12); if (!sfx(draw.b >= 2 || f.t >= 1 ? 'reveal-rare' : 'reveal-common', 0.85)) { ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180); }
       const x = BOX_POS.x, y = BOX_POS.y + 2.6, z = BOX_POS.z; hitFx('star', x, y, z, 0.5 + draw.b * 0.2, col); hitFx('ring', x, y, z, 0.5, col);
       for (let q = 0; q < 10 + draw.b * 5; q++) puf(x, y, z, q % 3 ? col : 0xffffff, 0.16, 0.03, rnd(0.5, 1.1), rnd(-4, 4), rnd(1, 7), rnd(-4, 4), 1);
       if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!');
@@ -769,7 +789,7 @@ function stepChest(dt) {
 }
 function interact() {
   if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치'); save(); } return; }
-  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: 1.0 + 0.3 * b + 0.15 * S.offer.t, b, tk: 0, pop: 0, last: -1 }; ping(520); } else showOffer(); }
+  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: 1.0 + 0.3 * b + 0.15 * S.offer.t, b, tk: 0, pop: 0, last: -1 }; if (!sfx('chest-open', 0.85)) ping(520); } else showOffer(); }
 }
 $('hintBtn').addEventListener('click', interact);
 
@@ -803,14 +823,14 @@ function step(dt) {
   if (waveState === 'break') stepBreak(dt);
   const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 +${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 1);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
-  if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) { say(e.msg); horn(); } spawnGiant(e); } }
+  if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) { say(e.msg); horn(); sfx('roar', 0.5, rnd(0.9, 1.15), 1.5); } spawnGiant(e); } }
   if (waveState === 'breach') stepBreach(dt);
   let nearest = null, alive = 0, minD = 999; if (killT > 0) killT -= dt;
   for (const t of giants) {
     if (t.dead) {                                                                             // 쓰러진 뒤 김을 내며 사라져요
       t.dead += dt; t.body.rotation.x = -Math.min(1.5, t.dead * t.dead * 1.9);
       if (!t.thud && t.dead > 0.88 && t.g.visible) { t.thud = 1; const px = t.g.position.x, pz = t.g.position.z, k = clamp(1 - (WALL_Z - pz) / 240, 0.2, 1) * Math.min(1.6, t.h / 17);   // 쓰러지며 땅이 울림
-        shake = Math.max(shake, 0.55 * k); boom(48, 0.75 * k); for (let q = 0; q < 4; q++) dust(px + rnd(-1, 1) * t.h * 0.35, pz + t.h * rnd(0.2, 0.9), t.h * 0.3); tRing(px, 0.4, pz + t.h * 0.5, 0xe8d8b8, t.h * 0.85, 0.55); }
+        shake = Math.max(shake, 0.55 * k); if (!sfx('fall', Math.min(1, 0.7 * k), rnd(0.9, 1.15), 0.22)) boom(48, 0.75 * k); for (let q = 0; q < 4; q++) dust(px + rnd(-1, 1) * t.h * 0.35, pz + t.h * rnd(0.2, 0.9), t.h * 0.3); tRing(px, 0.4, pz + t.h * 0.5, 0xe8d8b8, t.h * 0.85, 0.55); }
       if (t.dead > 1) { const k = Math.max(0.02, 1 - (t.dead - 1) / 2); t.body.scale.setScalar(t.h / 10 * k); if (Math.random() < 0.6) steam(t.g.position.x + rnd(-1, 1) * t.h * 0.3, rnd(0.5, t.h * 0.25), t.g.position.z + rnd(0, 1) * t.h * 0.8, t.h * 0.1); }
       continue;
     }
@@ -841,7 +861,7 @@ function step(dt) {
     t.st -= dt; if (t.st <= 0) { t.st = t.boss ? 0.12 : 0.5; steam(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * (crawl ? 0.45 : rnd(0.7, 1.0)), t.g.position.z + rnd(-1, 1) * t.h * 0.1, t.h * (t.boss ? 0.07 : 0.05)); }
     const d = WALL_Z - t.g.position.z; if (d < minD) { minD = d; nearest = t; }
     const stp = Math.floor(t.ph / Math.PI);
-    if (stp !== t.stepAt) { t.stepAt = stp; const k = clamp(1 - d / 200, 0, 1) * (t.boss ? 1 : 0.4); dust(t.g.position.x + (stp % 2 ? 1 : -1) * t.h * 0.08, t.g.position.z, t.h * 0.12); if (k > 0.03) { shake = Math.max(shake, k * 0.55); boom(t.boss ? 42 : 70, k * 0.8); } }
+    if (stp !== t.stepAt) { t.stepAt = stp; const k = clamp(1 - d / 200, 0, 1) * (t.boss ? 1 : 0.4); dust(t.g.position.x + (stp % 2 ? 1 : -1) * t.h * 0.08, t.g.position.z, t.h * 0.12); if (k > 0.03) { shake = Math.max(shake, k * 0.55); if (!sfx('step', Math.min(1, k * 1.1), t.boss ? 0.7 : rnd(0.9, 1.2), 0.14)) boom(t.boss ? 42 : 70, k * 0.8); } }
     if (t.fl > 0) { t.fl -= dt; t.body.rotation.x += t.fl * 1.5; }                             // 맞으면 움찔
     t.dT = (t.dT || 0) - dt; if (t.acc > 0 && t.dT <= 0 && ftN < 14) { const p = scrOf(t, 1.08); if (p) floatText(p[0] + rnd(-14, 14), p[1], fmt(t.acc), '', 'dm'); t.dT = 0.45; t.acc = 0; }
     t.bar.quaternion.copy(cam.quaternion).premultiply(Q_PI);                      // 몸이 180도 돌아 있어 되돌림
@@ -894,14 +914,14 @@ function step(dt) {
     const cn = coins[k]; cn.k += dt * 0.7; cn.m.rotation.x += dt * 6;
     if (cn.k < 0) continue;
     cn.m.position.lerpVectors(cn.a, PILE_POS, cn.k); cn.m.position.y += Math.sin(cn.k * Math.PI) * 26;
-    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.pile += cn.v * goldMul(); }
+    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.pile += cn.v * goldMul(); sfx('coin', 0.22, rnd(1.1, 1.4), 0.12); }
   }
   const show = S.pile > 0 ? clamp(3 + Math.log10(1 + S.pile) * 5 | 0, 3, 40) : 0;
   for (let k = 0; k < 40; k++) pileCoins[k].visible = k < show;
 
   // 가까이 가면 줍기, 상자 열기
   const dp = Math.hypot(me.x - PILE_POS.x, me.z - PILE_POS.z), db = Math.hypot(me.x - BOX_POS.x, me.z - BOX_POS.z);
-  if (dp < 2.6 && S.pile > 0) { S.gold += S.pile; S.pile = 0; ping(1040); }
+  if (dp < 2.6 && S.pile > 0) { S.gold += S.pile; S.pile = 0; if (!sfx('coin', 1)) ping(1040); }
   near = db < 3.4 ? 'box' : '';
   const pk = pendingId(); let used = 0;
   if (pk >= 0) {
@@ -925,7 +945,7 @@ function step(dt) {
     E.innerHTML = `<b style="color:${T.css}">${T.name} ${W.name}</b> <span>${wi + 1}번</span><br>레벨 ${o.lv}${lvBar(o.m, needMat(o.lv), 0)}공격력 ${fmt(d / W.rate)} · 1초에 ${W.rate}번<br>초당 피해량 <b>${fmt(d)}</b>` + (tt ? '<br>' + tt : ''); E.style.display = 'block'; } }
   const hint = $('hint');
   if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
-  stepChest(dt); stepTierFx(dt); bdT -= dt; if (bdT <= 0) { bdT = 2; drawBoard(myBoard, $('nameIn').value.trim() || '내 기록', myState()); }
+  stepChest(dt); stepTierFx(dt); stepBgm(dt); bdT -= dt; if (bdT <= 0) { bdT = 2; drawBoard(myBoard, $('nameIn').value.trim() || '내 기록', myState()); }
   $('hGold').textContent = fmt(S.gold) + (S.pile > 0 ? ' (+' + fmt(S.pile) + ')' : '');
 
   stepFun(dt);
@@ -971,7 +991,7 @@ function doRebirth() {
   if (rec) { S.rbBest = S.runMax; S.noRec = 0; } else S.noRec++;
   clearGiants(); waveState = 'break'; stuck = 0;
   breakTo = 1; S.wave = 1; S.runMax = 0; breakT = 0; S.gate = 20;
-  ping(520); boom(40, 0.8); save();
+  if (!sfx('rebirth', 0.9)) { ping(520); boom(40, 0.8); } save();
   if (rec) {
     const keys = Object.keys(RELICS).sort(() => Math.random() - 0.5).slice(0, 3), L = $('relicList'); L.innerHTML = '';
     for (const k of keys) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${RELICS[k][0]} · ${RELICS[k][1]}` + (S.relic[k] ? ` (지금 ${S.relic[k]}개)` : ''); b.addEventListener('click', () => { S.relic[k]++; placeWeapons(); save(); closeModal('relic'); }); L.appendChild(b); }
@@ -1148,6 +1168,7 @@ function begin() {
   $('start').style.display = 'none'; started = true; checkAway();
   try { localStorage.setItem('lastName', $('nameIn').value.trim()); } catch (_) {}
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  loadSfx(); if (BGM) BGM.full();
   lockNow();
 }
 try { $('nameIn').value = localStorage.getItem('lastName') || ''; } catch (_) {}
@@ -1164,9 +1185,10 @@ $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) clo
 if (!TOUCH) { $('oBuy').textContent = '구매 (E)'; $('oSkip').textContent = '스킵 (Q)'; }
 
 // ───────── 설정 창 (Esc) ─────────
-function showMenu() { $('mnSound').textContent = muted ? '소리 켜기' : '소리 끄기'; $('mnRoom').textContent = net.ws ? '방 번호 ' + net.code : '혼자 하는 중'; openModal('menu'); }
+function showMenu() { if (BGM) $('mnMusic').textContent = BGM.on ? '음악 끄기' : '음악 켜기'; $('mnSound').textContent = muted ? '효과음 켜기' : '효과음 끄기'; $('mnRoom').textContent = net.ws ? '방 번호 ' + net.code : '혼자 하는 중'; openModal('menu'); }
 $('mnGo').addEventListener('click', () => closeModal('menu'));
-$('mnSound').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('giant-mute', muted ? '1' : '0'); } catch (_) {} $('mnSound').textContent = muted ? '소리 켜기' : '소리 끄기'; });
+if (BGM) $('mnMusic').addEventListener('click', () => { BGM.setOn(!BGM.on); $('mnMusic').textContent = BGM.on ? '음악 끄기' : '음악 켜기'; }); else $('mnMusic').style.display = 'none';
+$('mnSound').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('giant-mute', muted ? '1' : '0'); } catch (_) {} $('mnSound').textContent = muted ? '효과음 켜기' : '효과음 끄기'; });
 $('mnFirst').addEventListener('click', () => { save(); location.reload(); });
 $('mnHome').addEventListener('click', () => { save(); location.href = '../'; });
 $('menuBtn').addEventListener('click', () => { if (started && !modal) showMenu(); });
