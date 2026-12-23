@@ -419,7 +419,8 @@ let started = false, shake = 0, modal = false;
 const locked = () => false;   // 시점은 색칠 숨바꼭질처럼 왼쪽 버튼을 누른 채 끌어서 돌려요(포인터 잠금 없음)
 let dragOn = false;
 const lockNow = () => {};
-addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
+addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started && $('offer').classList.contains('on')) { if (e.code === 'KeyE') { $('oBuy').click(); return; } if (e.code === 'KeyQ') { $('oSkip').click(); return; } }
+  if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && started && !modal) { dragOn = true; canvas.style.cursor = 'grabbing'; } });
 addEventListener('mouseup', () => { dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
@@ -757,3 +758,4 @@ if (LOCAL || QS.has('debug')) window.__gt = { hero, S, showRebirth, doRebirth, g
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
+if (!TOUCH) { $('oBuy').textContent = '구매 (E)'; $('oSkip').textContent = '스킵 (Q)'; }
