@@ -1340,7 +1340,7 @@ function makeFigure(col, name, skin, parent) {
   (parent || scene).add(g); return f;
 }
 function poseFigure(f, moving, air, dead, dt, push, dance) {
-  if (f.danced) { f.danced = false; f.b.position.set(0, 0, 0); f.b.rotation.set(0, 0, 0); for (const p of [f.head, f.torso, f.aL, f.aR, f.lL, f.lR]) p.rotation.set(0, 0, 0); }
+  if (f.danced) { f.danced = false; f.b.position.set(0, 0, 0); f.b.rotation.set(0, 0, 0); for (const p of [f.head, f.torso, f.aL, f.aR, f.lL, f.lR]) p.rotation.set(0, 0, 0); f.aL.position.z = 0; f.aL.scale.y = 1; }
   f.fall = clamp(f.fall + (dead ? dt * 3 : -dt * 6), 0, 1);
   if (moving && !air) f.ph += dt * 11;
   const s = moving && !air ? Math.sin(f.ph) * 0.8 : 0, a = air ? 1 : 0;
@@ -1904,11 +1904,11 @@ function poseDance(f, id, t) {
   else if (id === 'spin') { b.rotation.y = t * 7; b.position.y = 0.05 + 0.05 * S1(t * 3); const a = 2.75 + 0.15 * S1(t * 3); arms(a, a); lR.rotation.x = 0.75 + 0.15 * S1(t * 3); lR.rotation.z = 0.25; }
   else if (id === 'disco') { const s = S1(t * 5), up = Math.floor(t * 5 / 6.283 / 2) % 2; b.rotation.z = s * 0.1; b.rotation.y = s * 0.3; T.rotation.y = s * 0.25; b.position.y = Math.abs(S1(t * 5)) * 0.05; const hi = 2.35 + 0.25 * s, lo = 0.7 + 0.15 * s; if (up) { arms(hi, lo); aR.rotation.x = -0.5; } else { arms(lo, hi); aL.rotation.x = -0.5; } lL.rotation.z = -0.18; lR.rotation.z = 0.18; lL.rotation.x = Math.max(0, s) * -0.5; lR.rotation.x = Math.max(0, -s) * -0.5; H.rotation.z = (up ? 1 : -1) * 0.18; }
   else if (id === 'ldance') {
-    // 오른손을 이마에 대고(손가락은 안 그림), 통통 뛰며 다리를 좌우로 번갈아 차요
+    // 오른손을 이마에 대고(손가락은 안 그림) 왼손은 몸 앞 아래쪽에 모은 채, 통통 뛰며 다리를 좌우로 번갈아 차요
     const s = S1(t * 7.5), k = Math.sign(s) * Math.sqrt(Math.abs(s)), l = Math.max(0, -k), r = Math.max(0, k);
     b.position.set(-k * 0.07, Math.abs(s) * 0.13, 0); b.rotation.z = k * 0.13; b.rotation.y = -k * 0.12;
     lL.rotation.set(-0.45 * l, 0, -0.85 * l); lR.rotation.set(-0.45 * r, 0, 0.85 * r);
-    aR.rotation.set(-2.19, 0, -0.456); aL.rotation.set(0.25 * k, 0, -0.55 - 0.35 * r); H.rotation.z = -k * 0.1; }
+    aR.rotation.set(-2.19, 0, -0.456); aL.position.z = 0.14; aL.scale.y = 1.3; aL.rotation.set(-0.2, 0, 0.53 + 0.04 * k); H.rotation.z = -k * 0.1; }
   else if (id === 'horse') {
     // 두 손을 모아 고삐를 잡고 다리를 번갈아 들며 뛰어요. 네 박자마다 오른팔을 머리 위로 돌려요
     const w = t * 7, s = S1(w), l = Math.max(0, s), q = Math.max(0, -s), up = Math.floor(w / 6.283 / 2) % 2, h = Math.abs(S1(w));
