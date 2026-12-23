@@ -608,13 +608,15 @@ function roll() {
   if (o) { const top = Math.min(3, o.t + 1); let s2 = 0; const ts = []; for (let k = 0; k <= top; k++) { ts.push(Math.pow(0.22, k)); s2 += ts[k]; } let y = Math.random() * s2; while (t < top && (y -= ts[t]) > 0) t++; }
   return { i, t };
 }
+// 레벨 게이지: 모은 재료 / 필요한 재료 (add: 이번에 사면 더해지는 만큼을 밝은 색으로)
+const lvBar = (m, need, add) => `<div class="lvbar"><i style="width:${Math.min(100, m / need * 100)}%"></i><u style="left:${Math.min(100, m / need * 100)}%;width:${Math.min(100 - Math.min(100, m / need * 100), add / need * 100)}%"></u><span>${m}${add ? ' +' + add : ''} / ${need}</span></div>`;
 function showOffer() {
   const f = S.offer, W = WEAPONS[f.i], T = TIERS[f.t], o = S.own[f.i], price = W.price * T.price;
   $('oName').innerHTML = (o ? W.name : '???') + (o ? '' : '<span class="new">신규</span>');
   $('oTier').textContent = T.name + ' 단계'; $('oTier').style.color = T.css;
   const dps = W.dps * T.mul;
   $('oRows').innerHTML = o
-    ? (f.t > o.t ? `${TIERS[o.t].name}에서 ${T.name}(으)로 올라갑니다` : `레벨 재료 ${T.mat}개 (지금 레벨 ${o.lv}, ${o.m}/${needMat(o.lv)})`)
+    ? (f.t > o.t ? `${TIERS[o.t].name}에서 ${T.name}(으)로 올라갑니다` : `레벨 ${o.lv} · 재료 +${T.mat}` + lvBar(o.m, needMat(o.lv), T.mat) + (o.m + T.mat >= needMat(o.lv) ? '사면 레벨이 오릅니다' : `레벨업까지 ${needMat(o.lv) - o.m - T.mat}개 더`))
     : `공격력 ${fmt(dps)}<br>1초에 ${W.rate}번 공격` + (traitText(TRAITS[f.i] || {}) ? '<br>' + traitText(TRAITS[f.i]) : '');
   $('oPrice').textContent = '금화 ' + fmt(price);
   const ok = S.gold >= price; $('oBuy').disabled = !ok;
@@ -817,7 +819,7 @@ function step(dt) {
   let wi = -1, wd = 3.2; for (const sl of slots) { const d = Math.hypot(me.x - sl.g.position.x, me.z - sl.g.position.z); if (d < wd) { wd = d; wi = sl.i; } }
   const wkey = wi < 0 || modal ? '' : wi + '/' + S.own[wi].t + '/' + S.own[wi].lv + '/' + S.own[wi].m;
   if (wkey !== winfoKey) { winfoKey = wkey; const E = $('winfo'); if (!wkey) E.style.display = 'none'; else { const W = WEAPONS[wi], o = S.own[wi], T = TIERS[o.t], d = wDps(wi), tt = traitText(TRAITS[wi] || {});
-    E.innerHTML = `<b style="color:${T.css}">${T.name} ${W.name}</b> <span>${wi + 1}번</span><br>레벨 ${o.lv} (${o.m}/${needMat(o.lv)}) · 공격력 ${fmt(d / W.rate)} · 1초에 ${W.rate}번<br>초당 피해량 <b>${fmt(d)}</b>` + (tt ? '<br>' + tt : ''); E.style.display = 'block'; } }
+    E.innerHTML = `<b style="color:${T.css}">${T.name} ${W.name}</b> <span>${wi + 1}번</span><br>레벨 ${o.lv}${lvBar(o.m, needMat(o.lv), 0)}공격력 ${fmt(d / W.rate)} · 1초에 ${W.rate}번<br>초당 피해량 <b>${fmt(d)}</b>` + (tt ? '<br>' + tt : ''); E.style.display = 'block'; } }
   const hint = $('hint');
   if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
   stepChest(dt);
