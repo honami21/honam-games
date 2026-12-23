@@ -158,3 +158,44 @@ export function humanoid(sk, hr, o) {
   bake(body);
   return { body, lL, lR, kL, kR, aL, aR, eL, eR, head };
 }
+
+// ───────── 떼로 몰려오는 작은 거인(3~5m급) ─────────
+// 수십 명이 한꺼번에 나와도 가볍도록, 색을 꼭짓점에 넣어 재질 하나로 그리고 몸통+머리·팔 둘·다리 둘 다섯 덩어리만 써요.
+// 모양 12가지를 한 번만 만들어 두고 같이 씁니다. 관절은 어깨와 엉덩이만 있어요(무릎·팔꿈치·머리는 빈 것).
+const LS = new THREE.SphereGeometry(1, 8, 6).toNonIndexed(), LS2 = new THREE.SphereGeometry(1, 6, 4).toNonIndexed();
+const lcapG = {}; const lcap = (r, l) => lcapG[r + '_' + l] || (lcapG[r + '_' + l] = new THREE.CapsuleGeometry(r, l, 2, 6).toNonIndexed());
+const LITE_M = new THREE.MeshLambertMaterial({ vertexColors: true }), NONE = new THREE.Object3D();
+function mergeC(parts) {                                                                   // [도형, 색, 크기 3, 자리 3, 기울기 3] 묶음을 한 덩어리로
+  let n = 0; for (const p of parts) n += p[0].attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), a3 = new THREE.Vector3(), b3 = new THREE.Vector3(); let o = 0;
+  for (const p of parts) {
+    m4.compose(a3.set(p[5], p[6], p[7]), q.setFromEuler(e.set(p[8] || 0, p[9] || 0, p[10] || 0)), b3.set(p[2], p[3], p[4])); _n.getNormalMatrix(m4); c.set(p[1]);
+    const a = p[0].attributes.position, b = p[0].attributes.normal;
+    for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(m4); pos[o] = _v.x; pos[o + 1] = _v.y; pos[o + 2] = _v.z; _v.fromBufferAttribute(b, i).applyMatrix3(_n).normalize(); nor[o] = _v.x; nor[o + 1] = _v.y; nor[o + 2] = _v.z; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; o += 3; }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+}
+const L_SKIN = [0xd9a07a, 0xc98a66, 0xe2b494, 0xb87a5a], L_HAIR = [0x2a1c14, 0x5a3a20, 0x8a6a3a, 0x1a1a1a, 0x7a3a20];
+function liteShape(v) {
+  const sk = L_SKIN[v % 4], hc = L_HAIR[v % 5], fat = [1, 1.55, 0.82][v % 3], hd = [1.25, 1.55, 1.1, 1.75][(v >> 1) % 4], fc = (v >> 2) % 3, wf = Math.max(1, fat * 0.92), B = [];
+  B.push([LS, sk, 1.35, 0.9, 1.0, 0, 4.9, 0], [LS, sk, 1.4 * fat, 1.3, 1.05 * fat, 0, 5.6, -0.05 * fat], [LS, sk, 1.8, 1.4, 1.1, 0, 7.0, 0], [LS2, sk, 0.55, 0.6, 0.55, 0, 8.3, 0]);
+  B.push([LS2, 0x6a4a30, 1.5 * wf, 0.55, 1.2 * wf, 0, 4.72, 0], [BOX, 0x4a3220, 1.1, 1.3, 0.12, 0, 4.0, -1.02 * wf, -0.08]);
+  const hy = 9.0 + (hd - 1) * 0.7, H = (geo, c, sx, sy, sz, x, y, z, rx) => B.push([geo, c, sx * hd, sy * hd, sz * hd, x * hd, hy + y * hd, -0.15 + z * hd, rx || 0]);
+  H(LS, sk, 1.0, 1.12, 1.0, 0, 0, 0);
+  for (const sx of [-1, 1]) { H(LS2, 0xf6f2ea, 0.27, 0.27, 0.14, sx * 0.4, 0.22, -0.88); H(LS2, 0x16100e, 0.1, 0.1, 0.08, sx * 0.4, 0.22, -1.0); H(LS2, sk, 0.12, 0.27, 0.2, sx * 1.0, 0.05, 0); H(BOX, hc, 0.4, 0.07, 0.08, sx * 0.4, 0.56, -0.9, 0); }
+  H(LS2, sk, 0.14, 0.2, 0.17, 0, -0.05, -1.0);
+  if (fc === 0) { H(BOX, 0x3a0e0c, 1.15, 0.36, 0.12, 0, -0.45, -0.88); H(BOX, 0xf0e9d2, 1.02, 0.2, 0.14, 0, -0.45, -0.9); }       // 이를 드러낸 웃음
+  else if (fc === 1) { H(LS2, 0x3a0e0c, 0.44, 0.5, 0.22, 0, -0.52, -0.84); H(BOX, 0xf0e9d2, 0.62, 0.1, 0.14, 0, -0.22, -0.92); }  // 크게 벌린 입
+  else { H(BOX, 0x3a0e0c, 0.8, 0.13, 0.1, 0, -0.48, -0.94); H(BOX, 0xf0e9d2, 0.5, 0.07, 0.1, 0, -0.45, -0.97); }                  // 꾹 다문 입
+  if (v % 5) H(HAIRCAP, hc, 1.06, 1.16, 1.06, 0, 0.05, 0.04);
+  const arm = [[LS2, sk, 0.68, 0.64, 0.66, 0, 0.05, 0], [lcap(0.44, 1.5), sk, 1, 1, 1, 0, -1.15, 0], [lcap(0.36, 1.4), sk, 1, 1, 1, 0, -3.2, -0.12, 0.12], [LS2, sk, 0.4, 0.46, 0.28, 0, -4.5, -0.25]];
+  const leg = [[lcap(0.6, 1.5), sk, 1, 1, 1, 0, -1.25, 0], [lcap(0.44, 1.4), sk, 1, 1, 1, 0, -3.55, 0], [LS2, sk, 0.5, 0.28, 0.86, 0, -4.68, -0.4]];
+  return { body: mergeC(B), arm: mergeC(arm), leg: mergeC(leg) };
+}
+const LITE = [];
+export function humanoidLite() {
+  if (!LITE.length) for (let v = 0; v < 12; v++) LITE.push(liteShape(v * 7 + 3));
+  const T = LITE[Math.random() * LITE.length | 0], body = new THREE.Group(), bm = new THREE.Mesh(T.body, LITE_M); bm.castShadow = true; body.add(bm);
+  const J = (geo, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(new THREE.Mesh(geo, LITE_M)); body.add(p); return p; };
+  return { body, lL: J(T.leg, -0.8, 4.9), lR: J(T.leg, 0.8, 4.9), kL: NONE, kR: NONE, aL: J(T.arm, -2.05, 7.75), aR: J(T.arm, 2.05, 7.75), eL: NONE, eR: NONE, head: NONE, lite: 1 };
+}
