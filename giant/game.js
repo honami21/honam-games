@@ -54,19 +54,22 @@ function fmt(n) {
 
 // ───────── 저장 ─────────
 const KEY = 'giant-save';
-let S = { gold: 0, pile: 0, wave: 1, best: 0, own: { 0: { t: 0, lv: 1, m: 0 } }, offer: null };
+// mult: 금화 값 배수, runMax: 이번 판에 깬 최고 웨이브, gate: 환생이 열리는 웨이브, rbBest: 지난 환생까지의 최고 기록, noRec: 신기록 없이 연달아 환생한 횟수
+let S = { gold: 0, pile: 0, wave: 1, best: 0, own: { 0: { t: 0, lv: 1, m: 0 } }, offer: null, mult: 1, runMax: 0, gate: 20, rbBest: 0, noRec: 0, rebirths: 0, relic: { dmg: 0, gold: 0, luck: 0, speed: 0 }, last: 0 };
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.own) S = Object.assign(S, j); } catch (_) {}
 if (QS.has('wave')) S.wave = Math.max(1, +QS.get('wave') | 0);
 if (QS.has('gold')) S.gold = +QS.get('gold') || 0;
 let saveT = 0;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
+const save = () => { try { S.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
+S.relic = Object.assign({ dmg: 0, gold: 0, luck: 0, speed: 0 }, S.relic);
+const goldMul = () => S.mult * (1 + 0.25 * S.relic.gold);
 
 // 자리(사용자 그림대로): 1~10번은 정면 성벽 왼쪽부터, 11번부터는 길 양옆 성벽에 왼쪽 홀수·오른쪽 짝수로 정면 쪽에서 입구 쪽으로
 const SLOT = i => {
   if (i < 10) { const x = -22.5 + i * 5; return { x, z: 0.6, sx: 0, wx: x, wz: 3.0 }; }
   const j = i - 10, k = j >> 1, sx = j % 2 ? 1 : -1, z = -6 - k * 5; return { x: sx * (SIDE_X + 1.3), z, sx, wx: sx * (SIDE_X + 4.2), wz: z };
 };
-const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) : 0; };
+const wDps = i => { const o = S.own[i]; return o && !o.p ? WEAPONS[i].dps * TIERS[o.t].mul * Math.pow(LV_MUL, o.lv - 1) * (1 + 0.2 * S.relic.dmg) : 0; };
 const totalDps = () => WEAPONS.reduce((a, _, i) => a + wDps(i), 0);
 const needMat = lv => 2 + lv;
 
@@ -237,7 +240,7 @@ function placeWeapons() {
     const g = buildWeapon(k); g.position.set(SLOT(k).x, WALL_H + 0.3, SLOT(k).z); g.traverse(m => { if (m.isMesh) m.castShadow = true; });
     scene.add(g); slots.push({ i: k, g, cd: Math.random() });
   }
-  $('hDps').textContent = fmt(totalDps());
+  $('hDps').textContent = fmt(totalDps()); $('dpsLine').textContent = Math.round(totalDps()).toLocaleString('ko-KR') + ' 초당 피해량';
 }
 
 // ───────── 거인 ─────────
@@ -339,7 +342,7 @@ function startWave() {
 }
 function clearGiants() { for (const t of giants) scene.remove(t.g); giants.length = 0; }
 function endWave(win) {
-  if (win) { S.best = Math.max(S.best, S.wave); S.wave++; stuck = 0; }
+  if (win) { S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
   else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; shake = 1.6; boom(60, 0.9); say('성벽이 뚫렸습니다'); }
   $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 1.6 : 3; save();
 }
@@ -414,7 +417,7 @@ const keys = {};
 let started = false, shake = 0, modal = false;
 const locked = () => document.pointerLockElement === canvas;
 const lockNow = () => { if (TOUCH || locked() || modal || !started) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} };
-addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyE' && started && !modal) interact(); });
+addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 canvas.addEventListener('click', lockNow);
 document.addEventListener('mousemove', e => { if (!locked()) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
@@ -434,7 +437,7 @@ if (TOUCH) {
 
 // ───────── 뽑기 ─────────
 function roll() {
-  const r = Math.min(0.93, 0.69 * (1 + 0.004 * S.best));
+  const r = Math.min(0.93, 0.69 * (1 + 0.004 * S.best) * (1 + 0.03 * S.relic.luck));
   let sum = 0; const ws = WEAPONS.map((_, i) => { const v = Math.pow(r, i); sum += v; return v; });
   let x = Math.random() * sum, i = 0; while (i < ws.length - 1 && (x -= ws[i]) > 0) i++;
   if (Object.keys(S.own).length === 1 && i === 0) i = 1;                               // 첫 뽑기는 새 무기
@@ -487,7 +490,7 @@ function step(dt) {
   let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   if (modal) fx = fz = 0;
   const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
-  const sp = 9 * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
+  const sp = 9 * (1 + 0.1 * S.relic.speed) * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
   const nx = me.x + (fx * c + fz * s) * sp, nz = me.z + (-fx * s + fz * c) * sp;
   if (walkable(nx, nz)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z)) me.x = nx; else if (walkable(me.x, nz)) me.z = nz;
   const mv = Math.min(1, l);
@@ -497,6 +500,8 @@ function step(dt) {
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
+  if (waveState === 'break') stepBreak(dt);
+  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 x${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 3);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
   let nearest = null, alive = 0, minD = 999;
   for (const t of giants) {
@@ -557,7 +562,7 @@ function step(dt) {
     const cn = coins[k]; cn.k += dt * 0.7; cn.m.rotation.x += dt * 6;
     if (cn.k < 0) continue;
     cn.m.position.lerpVectors(cn.a, PILE_POS, cn.k); cn.m.position.y += Math.sin(cn.k * Math.PI) * 26;
-    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.pile += cn.v; }
+    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.pile += cn.v * goldMul(); }
   }
   const show = S.pile > 0 ? clamp(3 + Math.log10(1 + S.pile) * 5 | 0, 3, 40) : 0;
   for (let k = 0; k < 40; k++) pileCoins[k].visible = k < show;
@@ -601,13 +606,71 @@ function frame(now) {
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
+// ───────── 환생, 돌파, 유물 ─────────
+// 신기록을 1웨이브 넘길 때마다 금화 값 5%(복리). 신기록이 없으면 조금만 오르고, 연달아 하면 절반씩 줄어요.
+function rebirthGain() {
+  if (!S.rbBest) return 1.5;
+  if (S.runMax > S.rbBest) return Math.pow(1.05, S.runMax - S.rbBest);
+  return 1 + 0.25 * Math.pow(S.runMax / S.rbBest, 4) * Math.pow(0.5, S.noRec);
+}
+const canRebirth = () => S.runMax >= S.gate;
+function showRebirth() {
+  if (!canRebirth()) return;
+  const g = rebirthGain(), rec = S.runMax > S.rbBest, to = Math.max(1, Math.floor(Math.max(S.best, S.runMax) / 2));
+  $('rbRows').innerHTML = `이번 판 ${S.runMax}웨이브` + (rec ? (S.rbBest ? ` (신기록 +${S.runMax - S.rbBest})` : '') : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`) + `<br>무기는 그대로, ${to}웨이브까지 돌파로 지나갑니다`;
+  $('rbMul').textContent = `금화 값 x${fmt2(S.mult)} → x${fmt2(S.mult * g)}`;
+  $('rbNote').textContent = rec ? '신기록 보상으로 유물을 하나 고릅니다' : '더 멀리 가서 신기록을 세우면 훨씬 크게 오릅니다';
+  openModal('rebirth');
+}
+const fmt2 = n => n < 100 ? n.toFixed(2) : fmt(n);
+function openModal(id) { modal = true; $(id).classList.add('on'); if (locked()) document.exitPointerLock(); }
+function closeModal(id) { $(id).classList.remove('on'); modal = !!document.querySelector('.modal.on'); if (!modal) lockNow(); }
+const RELICS = { dmg: ['거인의 이빨', '모든 무기 공격력 <b>+20%</b>'], gold: ['거인의 금니', '금화 <b>+25%</b>'], luck: ['거인의 눈', '뽑기 행운 <b>+3%</b>'], speed: ['거인의 힘줄', '달리기 <b>+10%</b>'] };
+let breakTo = 0, breakT = 0;
+function doRebirth() {
+  const rec = S.runMax > S.rbBest;
+  S.mult *= rebirthGain(); S.rebirths++;
+  if (rec) { S.rbBest = S.runMax; S.noRec = 0; } else S.noRec++;
+  clearGiants(); waveState = 'break'; stuck = 0;
+  breakTo = Math.max(1, Math.floor(S.best / 2)); S.wave = 1; S.runMax = 0; breakT = 0; S.gate = breakTo + 20;
+  ping(520); boom(40, 0.8); save();
+  if (rec) {
+    const keys = Object.keys(RELICS).sort(() => Math.random() - 0.5).slice(0, 3), L = $('relicList'); L.innerHTML = '';
+    for (const k of keys) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${RELICS[k][0]} · ${RELICS[k][1]}` + (S.relic[k] ? ` (지금 ${S.relic[k]}개)` : ''); b.addEventListener('click', () => { S.relic[k]++; placeWeapons(); save(); closeModal('relic'); }); L.appendChild(b); }
+    openModal('relic');
+  }
+  closeModal('rebirth');                                                                    // 유물 창이 떠 있으면 마우스를 잠그지 않아요
+}
+// 돌파: 기록의 절반까지 한꺼번에 지나가며 금화를 받아요(약 한 웨이브에 0.12초, 길어도 20초)
+function stepBreak(dt) {
+  const per = Math.min(0.12, 20 / Math.max(1, breakTo)); breakT += dt;
+  while (breakT >= per && S.wave < breakTo) { breakT -= per; S.gold += waveGold(S.wave) * (isBoss(S.wave) ? 4 : 1) * goldMul(); S.wave++; $('hWave').textContent = S.wave; shake = Math.max(shake, 0.25); if (S.wave % 3 === 0) boom(60, 0.3); }
+  if (S.wave >= breakTo) { S.runMax = breakTo - 1; waveState = 'rest'; restT = 1.2; say(breakTo > 1 ? `돌파 완료, 웨이브 ${breakTo}부터` : '다시 시작'); save(); }
+  else $('msg').textContent = '돌파 중', $('msg').classList.add('on'), msgT = 0.3;
+}
+$('rbBtn').addEventListener('click', showRebirth);
+$('rbGo').addEventListener('click', doRebirth);
+$('rbNo').addEventListener('click', () => closeModal('rebirth'));
+
+// ───────── 자리 비운 동안의 보상 (최대 8시간, 평소의 4분의 1 속도) ─────────
+function checkAway() {
+  if (!S.last || S.best < 1) return;
+  const sec = Math.min(8 * 3600, (Date.now() - S.last) / 1000); if (sec < 120) return;
+  const w = Math.max(1, S.wave - 1), g = sec / 32 * waveGold(w) * goldMul() * 0.25;
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+  $('awayRows').textContent = (h ? h + '시간 ' : '') + m + '분 동안 성벽이 버텼습니다' + (sec >= 8 * 3600 ? ' (최대 8시간)' : '');
+  $('awayGold').textContent = '금화 ' + fmt(g);
+  $('awayOk').onclick = () => { S.gold += g; ping(1040); save(); closeModal('away'); };
+  openModal('away');
+}
+
 placeWeapons();
 $('hBest').textContent = S.best; $('hWave').textContent = S.wave; $('hGold').textContent = fmt(S.gold);
 $('startBtn').addEventListener('click', () => {
-  $('start').style.display = 'none'; started = true;
+  $('start').style.display = 'none'; started = true; checkAway();
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
   lockNow();
 });
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { hero, S, giants, slots, me, step, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { hero, S, showRebirth, doRebirth, giants, slots, me, step, startWave, WEAPONS, roll, placeWeapons, get state() { return waveState; } };
 requestAnimationFrame(frame);

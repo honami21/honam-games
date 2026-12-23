@@ -27,6 +27,14 @@
   #msg.on{opacity:1}
   #hint{position:fixed;bottom:17%;left:50%;transform:translateX(-50%);z-index:41;display:none}
   #hint button{font:inherit;font-size:20px;padding:10px 26px;border-radius:24px;border:2px solid #7a5a1c;background:#ffd85a;color:#3a2a08;cursor:pointer}
+  #rbBtn{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:42;font:inherit;font-size:17px;padding:6px 20px;border-radius:20px;border:2px solid #7a5a1c;background:#ffd85a;color:#3a2a08;cursor:pointer}
+  #rbBtn:disabled{background:rgba(30,22,16,.72);color:#9a8a72;border-color:#6a5a48;cursor:default}
+  #rbBtn.warn{box-shadow:0 0 0 3px #e2574c}
+  .panel .big{font-size:26px;color:#ffd85a;margin:6px 0}
+  .relics{display:flex;flex-direction:column;gap:8px}
+  .relics button{font:inherit;font-size:18px;padding:11px 8px;border-radius:14px;border:2px solid #c9b08a;background:#4a3a2a;color:#f4e6cc;cursor:pointer}
+  .relics button b{color:#ffd85a;font-weight:400}
+  #dpsLine{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:40;font-size:24px;color:#fff;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
   #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);z-index:30;pointer-events:none}
   .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
   .modal.on{display:flex}
@@ -46,7 +54,7 @@
   #start .panel p{margin:0 0 16px;font-size:17px;color:#f4e6cc;line-height:1.6}
   #joy{position:fixed;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);z-index:45;display:none}
   #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.45)}
-  @media (pointer:coarse){#joy{display:block}#cross{display:none}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
+  @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{top:108px;font-size:14px}#joy{display:block}#cross{display:none}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
 </style>
 </head>
 <body>
@@ -60,11 +68,13 @@
 <div id="hud">
   <div class="pill">웨이브 <b id="hWave">1</b></div>
   <div class="pill">금화 <b id="hGold">0</b></div>
-  <div class="pill">공격력 <b id="hDps">0</b></div>
+  <b id="hDps" hidden></b>
   <div class="pill">최고 <b id="hBest">0</b></div>
 </div>
 <div id="waveBar"><div id="waveFill"></div></div>
+<button id="rbBtn" type="button" disabled>환생</button>
 <div id="msg"></div>
+<div id="dpsLine"></div>
 <div id="cross"></div>
 <div id="hint"><button id="hintBtn" type="button"></button></div>
 <div id="joy"><i id="joyKnob"></i></div>
@@ -81,6 +91,31 @@
       <button class="b-d" id="oSkip" type="button">스킵</button>
       <button class="b-d" id="oKeep" type="button">남겨 두기</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="rebirth">
+  <div class="panel">
+    <h2>환생</h2>
+    <div class="rows" id="rbRows"></div>
+    <div class="big" id="rbMul"></div>
+    <div class="need" id="rbNote"></div>
+    <div class="btns"><button class="b-y" id="rbGo" type="button">환생하기</button><button class="b-d" id="rbNo" type="button">아직</button></div>
+  </div>
+</div>
+<div class="modal" id="relic">
+  <div class="panel">
+    <h2>거인의 유물</h2>
+    <div class="rows">하나를 고르세요</div>
+    <div class="relics" id="relicList"></div>
+  </div>
+</div>
+<div class="modal" id="away">
+  <div class="panel">
+    <h2>자리를 비운 동안</h2>
+    <div class="rows" id="awayRows"></div>
+    <div class="big" id="awayGold"></div>
+    <div class="btns"><button class="b-y" id="awayOk" type="button">받기</button></div>
   </div>
 </div>
 
