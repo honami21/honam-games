@@ -420,8 +420,9 @@ const SKILLS = [{ name: '낙석', cd: 25 }, { name: '북소리', cd: 40 }, { nam
 const ROCK_G = new THREE.DodecahedronGeometry(1, 0), ROCK_M = M(0x7a7068);
 const skEl = document.createElement('div'); skEl.id = 'skills'; skEl.style.display = 'none'; document.body.appendChild(skEl);
 SKILLS.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i></i><span>${s.name}</span>` + (TOUCH ? '' : `<em>${i + 1}</em>`); b.addEventListener('click', () => useSkill(i)); b.addEventListener('touchstart', e => { e.preventDefault(); useSkill(i); }, { passive: false }); skEl.appendChild(b); s.b = b; s.i = b.firstChild; });
+const SKILLS_ON = false;   // 사용자 결정(2026-12-23): 스킬은 일단 뺌. 다시 넣으려면 true
 function useSkill(i) {
-  if (!started || modal || skT[i] > 0) return;
+  if (!SKILLS_ON || !started || modal || skT[i] > 0) return;
   const liv = giants.filter(t => !t.dead && !t.fin);
   if (i !== 1 && !liv.length) { say('거인이 올 때 쓰세요'); return; }
   skT[i] = SKILLS[i].cd;
@@ -454,7 +455,7 @@ function stepFun(dt) {
     const top = t.h * (t.kind === 'crawl' ? 0.45 : 0.95); r.m.position.set(t.g.position.x, top + (r.y0 - top) * (1 - r.k * r.k), t.g.position.z); r.m.rotation.x += dt * 5; r.m.rotation.z += dt * 3;
     if (r.k >= 1) { scene.remove(r.m); rocks.splice(k, 1); hitFx('blast', r.m.position.x, top, r.m.position.z, t.h * 0.14); dust(t.g.position.x, t.g.position.z, t.h * 0.3); shake = Math.max(shake, 0.5); if (!t.dead) hurt(t, totalDps() * 6); }
   }
-  if (skEl.style.display === 'none') skEl.style.display = '';
+  if (SKILLS_ON && skEl.style.display === 'none') skEl.style.display = '';
   SKILLS.forEach((s, i) => { skT[i] = Math.max(0, skT[i] - dt); s.i.style.height = skT[i] / s.cd * 100 + '%'; s.b.classList.toggle('act', (i === 1 && drumT > 0) || (i === 2 && iceT > 0)); });
 }
 
