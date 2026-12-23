@@ -234,6 +234,8 @@ const lid = new THREE.Group(); lid.position.set(0, 1.1, -0.75); chestB.add(lid);
 const chestGlow = new THREE.PointLight(0xffd85a, 0, 12); chestGlow.position.set(0, 2.4, 0); chest.add(chestGlow);
 const chestBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.55, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false })); chestBeam.position.y = 8.2; chestBeam.visible = false; chest.add(chestBeam);
 const pile = new THREE.Group(); pile.position.copy(PILE_POS); pile.scale.setScalar(0.68); scene.add(pile);
+// 금화 더미에는 자리 비운 동안 쌓인 금화만 쌓이고, 닿으면 받아요. 위에 얼마인지 뜸.
+const pileTag = (() => { const c = document.createElement('canvas'); c.width = 384; c.height = 96; const x = c.getContext('2d'); x.font = '46px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(3.6, 0.9, 1); s.position.set(PILE_POS.x, PILE_POS.y + 2.3, PILE_POS.z); s.visible = false; s.userData.x = x; scene.add(s); return s; })();
 box(pile, M(0x5a4634), 3.2, 0.3, 3.2, 0, 0.15, 0);
 const COIN_G = COIN_G0, COIN_M = M(0xffc830, { emissive: 0x6a4a00 });
 const pileCoins = [];
@@ -913,15 +915,16 @@ function step(dt) {
   for (let k = coins.length - 1; k >= 0; k--) {
     const cn = coins[k]; cn.k += dt * 0.7; cn.m.rotation.x += dt * 6;
     if (cn.k < 0) continue;
-    cn.m.position.lerpVectors(cn.a, PILE_POS, cn.k); cn.m.position.y += Math.sin(cn.k * Math.PI) * 26;
-    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.pile += cn.v * goldMul(); sfx('coin', 0.22, rnd(1.1, 1.4), 0.12); }
+    cn.m.position.lerpVectors(cn.a, v3.set(me.x, WALL_H + 1.3 + me.y, me.z), cn.k); cn.m.position.y += Math.sin(cn.k * Math.PI) * 26;   // 금화는 주인공에게 날아와 바로 들어옴
+    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.gold += cn.v * goldMul(); sfx('coin', 0.22, rnd(1.1, 1.4), 0.12); }
   }
   const show = S.pile > 0 ? clamp(3 + Math.log10(1 + S.pile) * 5 | 0, 3, 40) : 0;
   for (let k = 0; k < 40; k++) pileCoins[k].visible = k < show;
 
   // 가까이 가면 줍기, 상자 열기
   const dp = Math.hypot(me.x - PILE_POS.x, me.z - PILE_POS.z), db = Math.hypot(me.x - BOX_POS.x, me.z - BOX_POS.z);
-  if (dp < 2.6 && S.pile > 0) { S.gold += S.pile; S.pile = 0; if (!sfx('coin', 1)) ping(1040); }
+  if (dp < 1.7 && S.pile > 0) { say('쌓인 금화 ' + fmt(S.pile) + ' 받음'); S.gold += S.pile; S.pile = 0; if (!sfx('coin', 1)) ping(1040); save(); }
+  pileTag.visible = S.pile > 0; if (S.pile > 0 && pileTag.userData.v !== S.pile) { pileTag.userData.v = S.pile; const x = pileTag.userData.x; x.clearRect(0, 0, 384, 96); x.fillStyle = 'rgba(30,22,16,.82)'; x.beginPath(); x.roundRect(4, 4, 376, 88, 20); x.fill(); x.strokeStyle = '#c9b08a'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#ffd85a'; x.fillText('쌓인 금화 ' + fmt(S.pile), 192, 50, 350); pileTag.material.map.needsUpdate = true; }
   near = db < 3.4 ? 'box' : '';
   const pk = pendingId(); let used = 0;
   if (pk >= 0) {
@@ -946,7 +949,7 @@ function step(dt) {
   const hint = $('hint');
   if (near && !modal) { hint.style.display = 'block'; $('hintBtn').textContent = (near === 'slot' ? '설치하기' : pendingId() >= 0 ? '먼저 설치하세요' : S.offer ? '나온 무기 보기' : '상자 열기') + (TOUCH ? '' : ' (E)'); } else hint.style.display = 'none';
   stepChest(dt); stepTierFx(dt); stepBgm(dt); bdT -= dt; if (bdT <= 0) { bdT = 2; drawBoard(myBoard, $('nameIn').value.trim() || '내 기록', myState()); }
-  $('hGold').textContent = fmt(S.gold) + (S.pile > 0 ? ' (+' + fmt(S.pile) + ')' : '');
+  $('hGold').textContent = fmt(S.gold);
 
   stepFun(dt);
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').classList.remove('on'); }
@@ -1015,11 +1018,7 @@ function checkAway() {
   if (!S.last || S.best < 1) return;
   const sec = Math.min(8 * 3600, (Date.now() - S.last) / 1000); if (sec < 120) return;
   const w = Math.max(1, S.wave - 1), g = sec / 32 * waveGold(w) * goldMul() * 0.25;
-  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
-  $('awayRows').textContent = (h ? h + '시간 ' : '') + m + '분 동안 성벽이 버텼습니다' + (sec >= 8 * 3600 ? ' (최대 8시간)' : '');
-  $('awayGold').textContent = '금화 ' + fmt(g);
-  $('awayOk').onclick = () => { S.gold += g; ping(1040); save(); closeModal('away'); };
-  openModal('away');
+  S.pile += g; save(); setTimeout(() => say('자리 비운 동안 쌓인 금화 ' + fmt(g)), 1200);
 }
 
 // ───────── 광장: 같은 방 사람들의 성벽이 양옆에 보여요 ─────────
