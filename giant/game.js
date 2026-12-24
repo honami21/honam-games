@@ -2,8 +2,8 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=6';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=2';
-import { poseFigure, figAnim, setGround } from './figure.js?v=2';
-import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, skinStr as wSkin } from './wardrobe.js?v=2';
+import { poseFigure, figAnim, setGround } from './figure.js?v=3';
+import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin } from './wardrobe.js?v=3';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -448,6 +448,7 @@ function steam(x, y, z, s) { if (dusts.length > 90) return; const m = new THREE.
 setGround(WALL_H + 0.2);
 // 꾸미기: S.wear = { own: ['hat:helm', ...], on: { hat: 'helm', ... }, hc: 머리 색 글자 }. 보석으로 사요.
 S.gems = Math.max(0, S.gems | 0); S.wear = Object.assign({ own: [], on: {}, hc: '' }, S.wear || {});
+{ let back = 0; S.wear.own = S.wear.own.filter(k => { if (GONE[k] == null) return true; back += GONE[k]; return false; }); for (const c of ['face', 'hair']) if (S.wear.on[c] && !WSHOP[c][S.wear.on[c]]) S.wear.on[c] = ''; if (back) { S.gems += back; setTimeout(() => say('없어진 꾸미기 값으로 보석 ' + back + '개를 돌려받았어요'), 3000); } }   // 중세 분위기에 안 맞아 없앤 얼굴·머리는 보석으로 환불
 if (/\.honam-games\.pages\.dev$/.test(location.hostname) || QS.has('gems')) S.gems = Math.max(S.gems, 5000);   // 미리보기 주소에서는 바로 입어 볼 수 있게
 const skinStr = on => wSkin(on || S.wear.on, S.wear.hc);
 const HERO_COL = new THREE.Color(0x4a7ac8);
