@@ -20,7 +20,7 @@ function hornArc(par, mat, x, y, z, sx, len, r, up, fw, tip) {
   for (let j = 0; j < n; j++) { const t = j / (n - 1), th = t * 1.45 * up, k = 1 - t * 0.8; px += sx * Math.cos(th) * st; py += Math.sin(th) * st; pz -= fw * t * st * 0.5; P(par, S3, j >= n - 2 && tip ? tip : mat, r * k, r * k, r * k, px, py, pz); }
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
-const IRIS = [0x5a3a1c, 0x2f5a3a, 0x3a5a8a, 0x6a6a6a, 0x8a5a1a].map(MS);
+const IRIS = [0x3a2410, 0x4a3a18, 0x5a1a12, 0x2a2a2a, 0x6a4a10].map(MS);
 const shadeC = new Map();
 const shade = (m, to, k) => { const key = m.uuid + to + k; let s = shadeC.get(key); if (!s) { s = MS(m.color.clone().lerp(new THREE.Color(to), k).getHex()); shadeC.set(key, s); } return s; };
 function P(parent, geo, mat, sx, sy, sz, x, y, z, rx = 0, ry = 0, rz = 0) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m; }
@@ -44,19 +44,19 @@ function bake(group) {
 
 // 표정: 눈(윗꺼풀·아랫꺼풀·눈동자 크기와 방향·눈 크기), 눈썹(각도·높이), 입(너비·휘어짐·벌어짐·이)
 // mouth: w 너비, c 휘어짐(+ 웃음, - 찡그림), h 벌어진 높이, top/bot 윗니·아랫니, 그 밖의 특징
-export const FACES = {
-  grin:   { lid: [0.1, 0.1], pup: [0.07, 0.07], look: [[0, 0], [0, 0]], es: [1, 1], brow: [0.05, 0.05], bh: 0, m: { w: 1.5, c: 0.16, h: 0.46, top: 1, bot: 1 } },
-  gape:   { lid: [0, 0], pup: [0.05, 0.05], look: [[0, 0], [0, 0]], es: [1.15, 1.15], brow: [0.1, 0.1], bh: 0.1, m: { w: 0.9, c: -0.04, h: 0.9, top: 1, bot: 1, tongue: 1, y: -0.12 } },
-  smile:  { lid: [0.35, 0.3], pup: [0.09, 0.09], look: [[0, 0], [0, 0]], es: [1, 1], brow: [0.15, 0.15], bh: 0.04, m: { w: 1.25, c: 0.3, h: 0.1, dimple: 1 } },
-  blank:  { lid: [0, 0], pup: [0.04, 0.04], look: [[0, 0], [0, 0]], es: [1.2, 1.2], brow: [0, 0], bh: 0.06, m: { w: 0.6, c: 0, h: 0.06 } },
-  angry:  { lid: [0.3, 0.1], pup: [0.07, 0.07], look: [[0, -0.02], [0, -0.02]], es: [0.95, 0.95], brow: [-0.55, -0.55], bh: -0.1, m: { w: 1.2, c: -0.2, h: 0.4, top: 1, bot: 1, clench: 1 } },
-  sad:    { lid: [0.3, 0], pup: [0.09, 0.09], look: [[0, -0.05], [0, -0.05]], es: [1, 1], brow: [0.5, 0.5], bh: 0.06, m: { w: 0.9, c: -0.32, h: 0.1 } },
-  crazy:  { lid: [0, 0], pup: [0.04, 0.1], look: [[0.08, 0.06], [-0.05, -0.07]], es: [1.45, 0.8], brow: [0.4, -0.3], bh: 0.05, m: { w: 1.4, c: 0.22, h: 0.5, top: 1, bot: 1, tongue: 2, tilt: 0.18 } },
-  sleepy: { lid: [0.62, 0.15], pup: [0.09, 0.09], look: [[0, -0.06], [0, -0.06]], es: [1, 1], brow: [0.2, 0.2], bh: -0.02, m: { w: 0.7, c: -0.05, h: 0.26, drool: 1 } },
-  shock:  { lid: [0, 0], pup: [0.035, 0.035], look: [[0, 0], [0, 0]], es: [1.35, 1.35], brow: [0.25, 0.25], bh: 0.22, m: { w: 0.55, c: 0, h: 0.6, round: 1 } },
-  sneer:  { lid: [0.35, 0.1], pup: [0.07, 0.07], look: [[0.06, 0], [0.06, 0]], es: [0.9, 1.05], brow: [-0.45, 0.3], bh: 0, m: { w: 1.2, c: 0.1, h: 0.3, top: 1, tilt: -0.28, half: 1 } },
-  under:  { lid: [0.25, 0.1], pup: [0.06, 0.06], look: [[0, 0], [0, 0]], es: [0.9, 0.9], brow: [-0.3, -0.3], bh: -0.08, m: { w: 1.3, c: -0.12, h: 0.28, bot: 1, tusk: 1, jaw: 1 } },
-  laugh:  { lid: [1, 0], pup: [0.07, 0.07], look: [[0, 0], [0, 0]], es: [1, 1], brow: [0.3, 0.3], bh: 0.1, m: { w: 1.5, c: 0.34, h: 0.7, top: 1, tongue: 1, y: -0.04 }, closed: 1 },
+export const FACES = {   // 모두 기괴하고 흉폭하게: 깜빡이지 않는 큰 눈에 점 같은 눈동자, 입술 없이 드러난 큰 이(사용자 결정 2026-12-24)
+  grin:   { lid: [0, 0.05], pup: [0.04, 0.04], look: [[0, 0], [0, 0]], es: [1.15, 1.15], brow: [-0.15, -0.15], bh: 0.02, m: { w: 1.85, c: 0.2, h: 0.56, top: 1, bot: 1, clench: 1 } },
+  gape:   { lid: [0, 0], pup: [0.03, 0.03], look: [[0, 0.03], [0, 0.03]], es: [1.25, 1.25], brow: [-0.1, -0.1], bh: 0.1, m: { w: 1.25, c: -0.04, h: 1.05, top: 1, bot: 1, tongue: 1, y: -0.14 } },
+  smile:  { lid: [0, 0], pup: [0.035, 0.035], look: [[0, 0], [0, 0]], es: [1.25, 1.25], brow: [0.05, 0.05], bh: 0.08, m: { w: 1.9, c: 0.32, h: 0.36, top: 1, bot: 1, clench: 1 } },
+  blank:  { lid: [0, 0], pup: [0.03, 0.03], look: [[0.05, 0], [-0.05, 0]], es: [1.35, 1.35], brow: [0, 0], bh: 0.08, m: { w: 1.55, c: 0, h: 0.32, top: 1, bot: 1, clench: 1 } },
+  angry:  { lid: [0.3, 0.1], pup: [0.05, 0.05], look: [[0, -0.02], [0, -0.02]], es: [0.95, 0.95], brow: [-0.6, -0.6], bh: -0.1, m: { w: 1.5, c: -0.2, h: 0.5, top: 1, bot: 1, clench: 1 } },
+  sad:    { lid: [0.2, 0], pup: [0.04, 0.04], look: [[0, -0.04], [0, -0.04]], es: [1.05, 1.05], brow: [-0.5, -0.5], bh: -0.06, m: { w: 1.45, c: -0.28, h: 0.55, top: 1, bot: 1, tusk: 1 } },
+  crazy:  { lid: [0, 0], pup: [0.03, 0.08], look: [[0.1, 0.07], [-0.06, -0.08]], es: [1.55, 0.85], brow: [0.4, -0.4], bh: 0.05, m: { w: 1.6, c: 0.22, h: 0.62, top: 1, bot: 1, tongue: 2, tilt: 0.2 } },
+  sleepy: { lid: [0.45, 0.1], pup: [0.04, 0.04], look: [[0, -0.06], [0, -0.06]], es: [1.1, 1.1], brow: [-0.2, -0.2], bh: -0.04, m: { w: 1.65, c: 0.1, h: 0.42, top: 1, bot: 1, clench: 1, drool: 1 } },
+  shock:  { lid: [0, 0], pup: [0.025, 0.025], look: [[0, 0], [0, 0]], es: [1.45, 1.45], brow: [0.2, 0.2], bh: 0.2, m: { w: 1.0, c: 0, h: 1.1, round: 1, top: 1, bot: 1 } },
+  sneer:  { lid: [0.3, 0.05], pup: [0.045, 0.045], look: [[0.06, 0], [0.06, 0]], es: [0.9, 1.2], brow: [-0.5, 0.3], bh: 0, m: { w: 1.5, c: 0.1, h: 0.42, top: 1, bot: 1, tilt: -0.3, half: 1 } },
+  under:  { lid: [0.25, 0.1], pup: [0.045, 0.045], look: [[0, 0], [0, 0]], es: [0.95, 0.95], brow: [-0.4, -0.4], bh: -0.08, m: { w: 1.4, c: -0.12, h: 0.34, bot: 1, tusk: 1, jaw: 1 } },
+  laugh:  { lid: [0, 0], pup: [0.03, 0.03], look: [[0, 0.04], [0, 0.04]], es: [1.3, 1.3], brow: [0.25, 0.25], bh: 0.12, m: { w: 1.8, c: 0.34, h: 0.82, top: 1, bot: 1, tongue: 1, y: -0.06 } },
 };
 export const FACE_KEYS = Object.keys(FACES);
 export const HAIRS = ['bald', 'short', 'short', 'bowl', 'long', 'mohawk', 'top', 'tuft'];
@@ -75,12 +75,13 @@ function face(head, sk, hr, F, o) {
   // 눈
   [-1, 1].forEach((sx, k) => {
     const es = F.es[k] * (o.eye || 1), ex = sx * 0.42, ey = 0.2, ez = fz(ex, ey) + 0.06, rw = 0.25 * es, rh = 0.21 * es;
+    P(head, S2, dk, rw * 1.32, rh * 1.38, 0.1, ex, ey, ez + 0.035);   // 움푹 꺼진 눈두덩
     P(head, S2, o.eyeMat || EYE_W, rw, rh, 0.12, ex, ey, ez);
     if (F.closed) { P(head, S2, sk, rw * 1.1, rh * 1.1, 0.14, ex, ey, ez - 0.01); for (let j = -2; j <= 2; j++) P(head, BOX, BLACK, rw * 0.46, 0.035, 0.03, ex + j * rw * 0.38, ey + 0.02 - Math.abs(j) * 0.04, ez - 0.14, 0, 0, -j * 0.28); return; }
-    if (!o.eyeMat) { const lx = ex + F.look[k][0], ly = ey + F.look[k][1]; P(head, S3, o.iris, 0.115 * es, 0.115 * es, 0.05, lx, ly, ez - 0.095); P(head, S3, BLACK, F.pup[k] * es, F.pup[k] * es, 0.03, lx, ly, ez - 0.135); P(head, S3, EYE_W, 0.025, 0.025, 0.02, lx - 0.03, ly + 0.04, ez - 0.16); }
+    if (!o.eyeMat) { const lx = ex + F.look[k][0], ly = ey + F.look[k][1]; P(head, S3, o.iris, 0.075 * es, 0.075 * es, 0.05, lx, ly, ez - 0.095); P(head, S3, BLACK, F.pup[k] * es, F.pup[k] * es, 0.03, lx, ly, ez - 0.135); }
     if (F.lid[0] > 0) P(head, S2, sk, rw * 1.12, rh * 1.05, 0.15, ex, ey + rh * 2 * (1 - F.lid[0]) * 0.92, ez + 0.005);
     if (F.lid[1] > 0) P(head, S2, sk, rw * 1.12, rh * 1.05, 0.15, ex, ey - rh * 2 * (1 - F.lid[1]) * 0.92, ez + 0.005);
-    P(head, S3, dk, rw * 1.05, 0.03, 0.05, ex, ey - rh * 1.25, ez - 0.02);                                        // 눈 밑 그늘
+    P(head, S3, dk, rw * 1.2, 0.07, 0.06, ex, ey - rh * 1.3, ez - 0.02); P(head, S3, dk, rw * 1.25, 0.05, 0.05, ex, ey + rh * 1.25, ez + 0.0);                                        // 눈 밑 그늘
     P(head, BOX, hr || dk, 0.46 * es, 0.085, 0.1, ex, 0.56 + F.bh + (es - 1) * 0.12, fz(ex, 0.56) - 0.02, 0.2, 0, sx * F.brow[k]);
   });
   // 입: 얼굴 둥근 면을 따라 조각을 늘어놓음
