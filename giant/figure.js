@@ -57,6 +57,11 @@ const FXK = {
 const figGeo = new THREE.BoxGeometry(1, 1, 1);
 const SKIN = new THREE.MeshLambertMaterial({ color: 0xe8c9a0 }), PANTS = new THREE.MeshLambertMaterial({ color: 0x3a4660 });
 const colorOf = i => new THREE.Color().setHSL((i * 0.618034 + 0.03) % 1, 0.68, 0.55);
+// 여자 체형용 모양: 높이별 너비(-0.5 아래 ~ 0.5 위)
+const femW = t => { const P = [[-0.5, 0.95], [-0.25, 0.7], [0.02, 0.84], [0.28, 1], [0.5, 1]]; for (let i = 1; i < P.length; i++) if (t <= P[i][0]) { const k = (t - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k; } return 1; };
+const shaped = (seg, fx, fz) => { const ge = new THREE.BoxGeometry(1, 1, 1, 1, seg, 1), p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * fx(y)); p.setZ(i, p.getZ(i) * (fz ? fz(y, p.getZ(i)) : 1)); } ge.computeVertexNormals(); return ge; };
+const FEM_TORSO = shaped(8, femW, y => 0.9 + (femW(y) - 0.7) * 0.33);
+const FEM_HEAD = shaped(6, y => y > -0.05 ? 1 : 1 - Math.pow((-0.05 - y) / 0.45, 1.5) * 0.5, (y, z) => z < 0 && y < -0.05 ? 1 - (-0.05 - y) / 0.45 * 0.12 : 1);   // 광대 아래부터 턱으로 좁아짐(앞면은 평평하게 둬서 얼굴 그림이 그대로 붙음)
 function makeFigure(col, name, skin, parent) {
   const g = new THREE.Group(), body = new THREE.Group(), look = bodyLook(String(skin || '').split(',')[1], col), mat = look.t, arm = look.a, PANTS = look.p;
   const part = (m, sx, sy, sz, x, y, z, py) => { const pv = new THREE.Group(); pv.position.set(x, y, z); const b = new THREE.Mesh(figGeo, m); b.scale.set(sx, sy, sz); b.position.y = py; b.castShadow = true; pv.add(b); body.add(pv); return pv; };
@@ -64,8 +69,11 @@ function makeFigure(col, name, skin, parent) {
     lL: part(PANTS, 0.22, 0.74, 0.24, -0.14, 0.74, 0, -0.37), lR: part(PANTS, 0.22, 0.74, 0.24, 0.14, 0.74, 0, -0.37),
     aL: part(arm, 0.16, 0.56, 0.18, -0.35, 1.32, 0, -0.28), aR: part(arm, 0.16, 0.56, 0.18, 0.35, 1.32, 0, -0.28), ph: 0, fall: 0 };
   g.add(body); dressFigure(f, skin);
-  // 여자 체형: 어깨·팔·다리를 조금 가늘게, 머리를 살짝 작게(옷·갑옷도 같이 줄어듦). 몸 굴곡은 넣지 않아요(학생용).
-  if (String(skin || '').split(',')[9] === 'f') { f.torso.scale.set(0.84, 1, 0.88); for (const [a, s] of [[f.aL, -1], [f.aR, 1]]) { a.position.x = s * 0.3; a.scale.set(0.8, 0.98, 0.84); } for (const l of [f.lL, f.lR]) l.scale.set(0.86, 1, 0.9); f.head.scale.set(0.93, 0.96, 0.95); body.scale.setScalar(0.97); }
+  // 여자 체형(사용자 2026-12-24: 크기는 남자와 같게, 얼굴은 턱이 갸름하게, 몸은 허리가 들어가게). 가슴 굴곡은 넣지 않아요(학생용).
+  if (String(skin || '').split(',')[9] === 'f') {
+    f.head.children[0].geometry = FEM_HEAD; f.torso.children[0].geometry = FEM_TORSO;
+    for (let k = 1; k < f.torso.children.length; k++) { const m = f.torso.children[k]; if (!m.isMesh || Math.abs(m.position.x) > 0.08 || m.scale.x < 0.4) continue; const y = Math.max(0, Math.min(0.62, m.position.y)), w = femW(y / 0.62 - 0.5); if (m.scale.y < 0.3) m.scale.x *= w; else m.scale.x *= Math.max(w, 0.9); }   // 허리띠·옷 띠도 허리선에 맞춤
+  }
   if (name) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '40px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(15,20,30,.85)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
