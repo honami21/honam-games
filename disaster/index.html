@@ -123,12 +123,18 @@
   .tbtn.on{background:#b98a12;border-color:var(--acc)}
   #jumpBtn{right:28px;bottom:40px} #pushBtn{right:120px;bottom:30px;width:66px;height:66px} #pushBtn img{width:42px;height:42px}
   #danceBtn{right:112px;bottom:108px;width:54px;height:54px;font-family:'Do Hyeon',sans-serif;font-size:20px}
+  #resultModal.dz{visibility:hidden}
+  #heliMark{position:fixed;left:0;top:0;z-index:39;pointer-events:none;border-color:var(--acc);display:flex;align-items:center;gap:6px} #heliMark.hidden{display:none} #heliMark svg{width:18px;height:18px;fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  #roomTag i{font-style:normal}
+  #danceMenu{position:fixed;right:28px;bottom:172px;z-index:31;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px} #danceMenu.hidden{display:none}
+  #danceMenu button{height:36px;padding:0;border-radius:12px;border:2px solid #8fa3c4;background:var(--panel);color:var(--txt);font-family:'Do Hyeon',sans-serif;font-size:15px;touch-action:manipulation} #danceMenu button.on{border-color:var(--acc);color:var(--acc)}
+  #shopGrid button span b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--cyan);margin-right:5px}
   #shopTabs button{min-width:0;font-size:16px}
   @media (max-width:700px), (max-height:500px){
     .topbar{top:6px;left:6px;right:6px}
     .topbar a,.topbar button{font-size:13px;padding:5px 9px;gap:4px}
     .topbar .t{display:none}
-    #hud{top:6px;gap:5px} .pill{font-size:13px;padding:4px 9px}
+    #hud{top:6px;gap:5px} #roomTag i{display:none} .pill{font-size:13px;padding:4px 9px}
     #fore .a{font-size:15px} #fore .b{font-size:30px} #fore .ic img{width:44px;height:44px}
     #bars{bottom:14px;width:min(220px,34vw)} #watch{bottom:16px}
     #shopView{width:120px;height:136px} #shopGrid button{font-size:13px} #hairCols{gap:3px;flex-wrap:wrap} #hairCols button{width:18px;height:18px}
@@ -137,10 +143,13 @@
     #lobby{top:44px;padding:8px 10px}
   }
   #shopTabs button{white-space:nowrap}
+  /* 휴대폰 세로: 위쪽 알약이 단추와 안 겹치게 한 줄 아래로 */
+  @media (max-width:500px){ #toast{width:max-content;max-width:92vw;white-space:normal;word-break:keep-all;font-size:18px} #hud{top:46px;gap:3px} #hud .pill{font-size:12px;padding:4px 7px} #hud .pill b{margin-left:4px} #perks{top:82px} #cloudTag,#radTag{top:112px} #windTag{top:150px} }
   @media (max-width:500px){ #shopTabs{gap:3px} #shopTabs button{font-size:13px;padding:7px 0;border-radius:9px} }
   /* 휴대폰 가로: 예고 글자와 카드 알약이 안 겹치게, 결과·꾸미기 창이 화면 안에 들어오고 밀어서 볼 수 있게 */
   .screen,.modal{touch-action:pan-y}
   @media (max-height:500px){
+    #danceMenu{width:384px;grid-template-columns:repeat(4,1fr)}
     #fore{top:36%} #perks{top:auto;bottom:40px} #toast{top:68%;font-size:17px;padding:6px 16px}
     .screen,.modal{padding:42px 10px 6px}
     #resultModal .card{pointer-events:auto;max-height:calc(100dvh - 48px);overflow-y:auto;touch-action:pan-y;padding:4px 10px 6px}
@@ -206,12 +215,13 @@
 })();
 </script>
 
-<div id="hud" class="hidden"><span class="pill" id="phaseTag"></span><span class="pill" id="aliveTag"></span><span class="pill" id="winTag"></span><span class="pill hidden" id="heliTag"></span></div>
+<div id="hud" class="hidden"><span class="pill hidden" id="roomTag"></span><span class="pill" id="phaseTag"></span><span class="pill" id="aliveTag"></span><span class="pill" id="winTag"></span><span class="pill hidden" id="heliTag"></span></div>
 <div id="fore"><div class="a" id="foreA"></div><div class="ic" id="foreIc"></div><div class="b" id="foreB"></div></div>
 <div id="toast"></div>
 <div id="perks"></div>
 <div id="cloudTag" class="pill hidden"></div>
 <div id="radTag" class="pill hidden">방사선 노출 · 그늘로</div>
+<div id="heliMark" class="pill hidden"><svg id="heliArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg><span id="heliTxt"></span></div>
 <div id="windTag" class="hidden"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>
 <div id="bars" class="hidden"><div class="brow hidden" id="airRow"><img src="icon-air.png" alt=""><div class="bar" id="airBar"><i></i></div></div><div class="brow"><img src="icon-heart.png" alt=""><div class="bar" id="hpBar"><i></i></div></div></div>
 <div id="watch" class="pill hidden"></div>
@@ -264,10 +274,10 @@
       <div class="hrow"><b>둘러보기</b><span>15초 동안 맵을 둘러봅니다</span></div>
       <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
       <div class="hrow"><b>버티기</b><span>살아남으면 100점, 구조되면 200점</span></div>
-      <div class="hrow"><b>구조 헬기</b><span>끝나기 15초 전, 남은 사람 절반만 탑니다 (화성은 우주선)</span></div>
+      <div class="hrow"><b>구조 헬기</b><span>멀리서 날아와 끝나기 15초 전에 도착합니다. 남은 사람 절반만 탑니다 (화성은 우주선)</span></div>
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
-      <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 춥니다 (G 키). 살아남으면 저절로 춥니다</span></div>
+      <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 1~0 키로 춥니다</span></div>
       <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
       <div class="hrow"><b>5판 · 10판</b><span>점수 1~3위는 코인을 더 받습니다 (10판은 2배)</span></div>
     </div>
@@ -302,7 +312,7 @@
       <div class="hrow"><img src="icon-fire.png" alt="" onerror="this.remove()"><b>빌딩 화재</b><span>불이 한 층씩 올라옵니다, 다리로 건너가세요</span></div>
       <div class="hrow"><img src="icon-blackout.png" alt="" onerror="this.remove()"><b>정전</b><span>도시의 불이 꺼집니다</span></div>
       <div class="hrow"><img src="icon-sign.png" alt="" onerror="this.remove()"><b>간판 추락</b><span>바닥 표시를 피하세요, 벽 옆이 위험합니다</span></div>
-      <div class="hrow"><img src="icon-kaiju.png" alt="" onerror="this.remove()"><b>거대 괴수</b><span>옥상이 붉게 깜빡이면 그 빌딩을 떠나세요</span></div>
+      <div class="hrow"><img src="icon-kaiju.png" alt="" onerror="this.remove()"><b>거대 괴수</b><span>옥상이 붉게 깜빡이면 떠나세요, 몸에 닿으면 탈락</span></div>
     </div>
     <div class="hpage hidden" data-p="2">
       <p class="hsub">판마다 한 장씩 무작위로 받습니다</p>
@@ -322,6 +332,7 @@
       <div class="hrow"><b>스프링 신발</b><span>높이 뜁니다</span></div>
       <div class="hrow"><b>무거운 신발</b><span>밀리지 않습니다</span></div>
       <div class="hrow"><b>구급상자</b><span>체력을 채웁니다</span></div>
+      <div class="hrow"><b>낙하산</b><span>도시 · 옥상마다 하나씩, 떨어질 때 저절로 한 번 펴집니다</span></div>
       <div class="hrow"><b>방호복</b><span>화성 · 방사선을 막습니다</span></div>
       <div class="hrow"><b>보호막</b><span>화성 · 상자 자리에 펼쳐져 여럿을 지킵니다</span></div>
       <div class="hrow"><b>제트팩</b><span>화성 · 뛰기를 누르고 있으면 떠오릅니다</span></div>
@@ -365,9 +376,10 @@
 </div>
 
 <div id="lookTip" class="hidden">화면을 누르면 마우스로 둘러보기</div>
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>G</b>춤</span><span><b>마우스</b>둘러보기</span><span><b>Esc</b>설정</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>1~0</b>춤</span><span><b>마우스</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="danceBtn" class="tbtn hidden" type="button" aria-label="춤">춤</button>
+<div id="danceMenu" class="hidden"></div>
 <button id="pushBtn" class="tbtn hidden" type="button" aria-label="밀치기"><img src="icon-push.png" alt=""></button>
 <button id="jumpBtn" class="tbtn hidden" type="button" aria-label="뛰기"><img src="icon-jump.png" alt=""></button>
 <div id="fade"></div>
