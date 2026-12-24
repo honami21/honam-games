@@ -47,7 +47,8 @@
   .b-y{background:#ffd85a;color:#3a2a08}.b-d{background:#4a3a2a;color:#f4e6cc;border-color:#c9b08a!important}
   .b-y:disabled{opacity:.45;cursor:default}
   #start{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
-  #start .panel h1{margin:0 0 14px;font-weight:400;font-size:40px;color:#ff8f86}
+  #start .panel h1{margin:0 0 10px;font-weight:400;font-size:0;line-height:0}
+  #start .panel h1 img{display:block;width:min(100%,430px);height:auto;aspect-ratio:1200/384;margin:0 auto;filter:drop-shadow(0 0 10px rgba(255,190,150,.55))}
   #start .panel p{margin:0 0 16px;font-size:17px;color:#f4e6cc;line-height:1.6}
   #start input{font:inherit;font-size:19px;text-align:center;width:100%;padding:9px 6px;border-radius:14px;border:2px solid #c9b08a;background:#1e1610;color:#fff;margin-bottom:12px;min-width:0}
   #start .btns input{flex:1;margin-bottom:0}
@@ -209,7 +210,7 @@
 
 <div id="start">
   <div class="panel">
-    <h1>거인의 습격</h1>
+    <h1><img src="logo.png?v=1" alt="거인의 습격"></h1>
     <p>성벽 위에서 거인을 막으세요.<br>금화를 주워 상자에서 무기를 뽑습니다.</p>
     <input id="nameIn" maxlength="8" placeholder="이름" autocomplete="off">
     <div class="btns"><button class="b-y" id="startBtn" type="button">혼자 하기</button><button class="b-d" id="mkRoom" type="button">광장 만들기</button></div>
