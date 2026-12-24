@@ -19,11 +19,16 @@ const G_ICO = () => geo('ico', () => new THREE.IcosahedronGeometry(1));
 const MC = new Map();
 const mat = (c, o) => { const key = c + JSON.stringify(o || 0); let m = MC.get(key); if (!m) { m = o && o.basic ? new THREE.MeshBasicMaterial({ color: c, fog: !o.nofog }) : new THREE.MeshLambertMaterial(Object.assign({ color: c }, o)); MC.set(key, m); } return m; };
 const glow = (c, k = 0.9) => mat(c, { emissive: c, emissiveIntensity: k });
+// 윤이 나는 금속(강철·황금): 햇빛을 받으면 번쩍여요
+const shiny = (c, spec, sh, em = 0, ek = 0) => { const key = 'ph' + c + '/' + spec + '/' + sh + '/' + em + '/' + ek; let m = MC.get(key); if (!m) { m = new THREE.MeshPhongMaterial({ color: c, specular: spec, shininess: sh, emissive: em, emissiveIntensity: ek }); MC.set(key, m); } return m; };
 const PAL = [
   { F: mat(0xa8713c), F2: mat(0x6e4a28), Mt: mat(0x55514f), Tr: mat(0x2f2c2b), Rp: mat(0xdccb9f), Gl: mat(0xc9a24a), Dk: mat(0x2f2c2b), aura: null, col: 0xfff0c0 },
-  { F: mat(0x8fa3b5), F2: mat(0x5d6c7a), Mt: mat(0xd3dce4), Tr: mat(0x39444f), Rp: mat(0xeef3f6), Gl: mat(0xffffff), Dk: mat(0x39444f), aura: null, col: 0xdfeaf4 },
-  { F: mat(0x4a312b), F2: mat(0x2a1c19), Mt: mat(0x6a3324), Tr: glow(0xff6a20, 0.8), Rp: glow(0xff8a3a, 0.7), Gl: glow(0xffb040, 1), Dk: mat(0x1a1110), aura: 0xff6a20, col: 0xff7a30 },
-  { F: mat(0x2a3c6e), F2: mat(0x17223f), Mt: mat(0x4868aa), Tr: glow(0x6fd6ff, 0.8), Rp: glow(0xc8f2ff, 0.8), Gl: glow(0xbff0ff, 1), Dk: mat(0x0e1730), aura: 0x6fd6ff, col: 0x8fe3ff },
+  // 강철: 밝은 은빛 판금
+  { F: shiny(0xb9c9da, 0xffffff, 70, 0x5f7fa0, 0.18), F2: shiny(0x6c7d90, 0xdfe8f0, 50), Mt: shiny(0xeef4fb, 0xffffff, 110, 0x8fb0d0, 0.2), Tr: mat(0x3d4752), Rp: mat(0xf4f7fa), Gl: shiny(0xffffff, 0xffffff, 120, 0xbfd6ea, 0.35), Dk: mat(0x39444f), aura: null, col: 0xdfeaf4 },
+  // 용암: 검붉은 바위에 이글거리는 금
+  { F: mat(0x6a2c1e, { emissive: 0xff3a08, emissiveIntensity: 0.16 }), F2: mat(0x38170f), Mt: mat(0x8a3a22, { emissive: 0xff4a10, emissiveIntensity: 0.25 }), Tr: glow(0xff6a20, 0.9), Rp: glow(0xff8a3a, 0.8), Gl: glow(0xffb040, 1), Dk: mat(0x1a0d0a), aura: 0xff6a20, col: 0xff7a30 },
+  // 천둥: 반짝이는 황금
+  { F: shiny(0xf0b422, 0xfff6c8, 90, 0xa86a00, 0.3), F2: shiny(0xb9801a, 0xffe9a0, 60, 0x6a4000, 0.25), Mt: shiny(0xffe07a, 0xffffff, 120, 0xc89010, 0.35), Tr: glow(0xfff0a0, 0.9), Rp: glow(0xfffbe0, 0.85), Gl: glow(0xfff6c0, 1), Dk: mat(0x4a2f0a), aura: 0xffd84a, col: 0xffd84a },
 ];
 const C = {
   gold: mat(0xe2b93b), brass: mat(0xb8893a), red: mat(0xb5362c), blue: mat(0x2f62a8), green: mat(0x4f9a3c), leaf: mat(0x7cc24a), bark: mat(0x6b4a2c),
@@ -245,13 +250,27 @@ const BUILD = [
 
 export function buildWeapon(i, tier) {
   const k = new Kit(tier), g = new THREE.Group(); BUILD[i](k);
-  if (k.P.aura) { k.on('base').tor(glow(k.P.aura, 1), 1.75, 0.045, 0, 0.06, 0, Math.PI / 2, 0, 0, 20); for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + 0.4; k.gem(glow(k.P.aura, 1), 0.09, Math.cos(a) * 1.75, 0.3, Math.sin(a) * 1.75, 2.2); } }
-  else if (tier === 1) k.on('base').tor(k.P.Mt, 1.75, 0.035, 0, 0.05, 0, Math.PI / 2, 0, 0, 20);
+  // 단계 받침: 단계가 오를수록 높고 화려한 단 위에 올라가요(멀리서도 단계가 보이게)
+  const P = k.P, lift = [0, 0.3, 0.42, 0.62][tier];
+  if (lift) { const up = new THREE.Matrix4().makeTranslation(0, lift, 0); for (const q of k.parts.base) q.mx.premultiply(up); }
+  k.on('base'); k.st = [new THREE.Matrix4()];
+  if (tier === 1) {
+    k.cyl(P.F, 1.9, 0.14, 0, 0.07, 0, 0, 0, 0, 16).cyl(P.F2, 1.78, 0.18, 0, 0.21, 0, 0, 0, 0, 16).tor(P.Mt, 1.78, 0.05, 0, 0.3, 0, Math.PI / 2, 0, 0, 24);
+    for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + 0.39; k.ball(P.Mt, 0.11, Math.cos(a) * 1.84, 0.16, Math.sin(a) * 1.84, 1, 1, 1, 6); }
+  } else if (tier === 2) {
+    k.cyl(P.Dk, 1.95, 0.2, 0, 0.1, 0, 0, 0, 0, 9).cyl(P.F2, 1.8, 0.22, 0, 0.31, 0, 0, 0, 0, 9).tor(P.Tr, 1.86, 0.06, 0, 0.21, 0, Math.PI / 2, 0, 0, 20).tor(P.Gl, 1.76, 0.04, 0, 0.43, 0, Math.PI / 2, 0, 0, 20);
+    for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3 + 0.3; k.gem(P.Tr, 0.15, Math.cos(a) * 1.88, 0.5, Math.sin(a) * 1.88, 2.6); k.rock(P.Dk, 0.24, Math.cos(a + 0.5) * 1.9, 0.16, Math.sin(a + 0.5) * 1.9, 0.8); }
+  } else if (tier === 3) {
+    k.cyl(P.F2, 2.0, 0.2, 0, 0.1, 0, 0, 0, 0, 8).cyl(P.F, 1.86, 0.2, 0, 0.3, 0, 0, 0, 0, 16).cyl(P.F2, 1.72, 0.22, 0, 0.51, 0, 0, 0, 0, 16);
+    k.tor(P.Gl, 1.86, 0.05, 0, 0.41, 0, Math.PI / 2, 0, 0, 24).tor(P.Tr, 1.72, 0.045, 0, 0.63, 0, Math.PI / 2, 0, 0, 24);
+    for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 1.82, z = Math.sin(a) * 1.82; k.cyl(P.F, 0.12, 0.7, x, 0.75, z, 0, 0, 0, 6).ball(P.Mt, 0.17, x, 1.14, z, 1, 1, 1, 6).cone(P.Gl, 0.09, [x, 1.2, z], [x, 1.7, z], 5); }
+    for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4; k.gem(P.Gl, 0.08, Math.cos(a) * 1.94, 0.3, Math.sin(a) * 1.94, 1.8); }
+  }
   for (const m of merge(k.parts.base)) g.add(m);
-  const head = new THREE.Group(); head.position.y = k.pivot; g.add(head); for (const m of merge(k.parts.head)) head.add(m);
+  const head = new THREE.Group(); head.position.y = k.pivot + lift; g.add(head); for (const m of merge(k.parts.head)) head.add(m);
   if (k.spin) { const sp = new THREE.Group(); sp.position.set(k.spin.at[0], k.spin.at[1], k.spin.at[2]); for (const m of merge(k.parts.spin)) sp.add(m); head.add(sp); g.userData.spin = { o: sp, axis: k.spin.axis, speed: k.spin.speed, bob: k.spin.bob || 0, y: k.spin.at[1] }; }
-  const s = 0.92 + i * 0.004; g.scale.setScalar(s);
-  g.userData.head = head; g.userData.muz = [k.muz[0] * s, (k.muz[1] + k.pivot) * s, k.muz[2] * s]; g.userData.tierCol = k.P.col;
+  const s = (0.92 + i * 0.004) * [1, 1.05, 1.1, 1.16][tier]; g.scale.setScalar(s);   // 단계가 오르면 조금씩 커져요
+  g.userData.head = head; g.userData.muz = [k.muz[0] * s, (k.muz[1] + k.pivot + lift) * s, k.muz[2] * s]; g.userData.tierCol = k.P.col;
   return g;
 }
 
