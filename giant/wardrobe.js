@@ -28,7 +28,7 @@ export const GONE = { 'face:wink': 20, 'face:sleepy': 20, 'face:wow': 25, 'face:
 export const DANCES = Object.keys(BASE.dance);
 export const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair', 'pet', 'aura', 'dance'], CAT_NAME = { dance: '춤', hat: '투구', body: '옷', back: '등', fx: '발자국', face: '얼굴', hair: '머리', pet: '펫', aura: '오라' };
 export { HCOLS, HKEYS, HAIRFIX };
-export const skinStr = (on, hc) => ['hat', 'body', 'back', 'fx', 'face', 'hair'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + ',' + (hc || '') + ',' + ['pet', 'aura'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',');
+export const skinStr = (on, hc, gen) => ['hat', 'body', 'back', 'fx', 'face', 'hair'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + ',' + (hc || '') + ',' + ['pet', 'aura'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + (gen === 'f' ? ',f' : '');   // 10번째 칸: 여자 체형이면 f
 // 발자국 색: [색들, 위로 뜨는 빠르기, 크기]
 export const FXC = { dust: [[0xc8b090, 0xa89070], 0.6, 0.16], leaf: [[0x5a9a40, 0x8ab040, 0xc89030], 1.2, 0.1], snow: [[0xffffff, 0xdff2ff], 0.5, 0.09], spark: [[0xfff2a0, 0xffffff], 1.6, 0.08], star: [[0xbfd8ff, 0xfff0c0], 1.8, 0.09], ember: [[0xff7a20, 0xffd040, 0xff3a10], 2.2, 0.1], steam: [[0xffffff, 0xf0f0f0], 1.5, 0.22], coin: [[0xffc830, 0xffe27a], 2.0, 0.09], lava: [[0xff4a10, 0xffa020, 0x3a2018], 1.0, 0.14], bolt: [[0x9fe8ff, 0xffffff, 0xfff060], 3.0, 0.08] };
 

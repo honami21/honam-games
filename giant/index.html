@@ -72,6 +72,7 @@
   #wardBtn{position:fixed;left:14px;top:64px;z-index:42;font:inherit;font-size:16px;padding:6px 16px;border-radius:18px;border:2px solid #c9b08a;background:rgba(30,22,16,.72);color:#f4e6cc;cursor:pointer}
   #ward{display:none;position:fixed;right:18px;top:18px;bottom:18px;width:min(460px,calc(100vw - 36px));z-index:61;background:none;border:22px solid transparent;border-image:url(panel-frame.png?v=1) 40 fill round;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5));padding:4px 4px 6px;box-sizing:border-box;flex-direction:column;gap:10px;color:#f4e6cc}
   #ward.on{display:flex}
+  #wdGen{display:flex;gap:8px;justify-content:center}#wdGen button{flex:0 0 96px;font:inherit;font-size:16px;padding:5px 0;border-radius:16px;border:2px solid #6a5a48;background:rgba(30,22,16,.6);color:#cdbfa8;cursor:pointer}#wdGen button.on{border-color:#ffd85a;color:#ffd85a;background:rgba(70,52,24,.8)}
   .wd-top{display:flex;align-items:center;gap:12px;font-size:22px}.wd-top span{margin-left:auto;font-size:18px}.wd-top span b{color:#8fe8ff;font-weight:400}.wd-top b{font-weight:400;color:#ffd85a}
   #wdClose{font:inherit;font-size:16px;padding:6px 16px;border-radius:14px;border:2px solid #c9b08a;background:#4a3a2a;color:#f4e6cc;cursor:pointer}
   #wdTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -183,6 +184,7 @@
 <button id="wardBtn" type="button">꾸미기</button>
 <div id="ward">
   <div class="wd-top"><b>꾸미기</b><span>보석 <b id="wdGem">0</b></span><button id="wdClose" type="button">닫기</button></div>
+  <div id="wdGen"><button type="button" data-g="">남자</button><button type="button" data-g="f">여자</button></div>
   <div id="wdTabs"></div>
   <div id="wdHair"></div>
   <div id="wdList"></div>
@@ -237,7 +239,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1224060756"></script>
+<script type="module" src="game.js?v=1224061740"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
