@@ -543,7 +543,6 @@ function kill(t) { if (t.boss) addGems(10, '보스'); else if (t.gold2) addGems(
   // 잡는 맛: 금화 글자, 연속 처치 소리와 글자, 터지는 김
   const p = (!t.lite || ftN < 8) && scrOf(t, 0.9); if (p) floatText(p[0], p[1], '+' + fmt(t.gold * goldMul()), '#ffd85a', 'gd');
   kCombo = killT > 0 ? kCombo + 1 : 1; killT = 1.6; if (performance.now() - pingAt > 45) { pingAt = performance.now(); ping(520 + Math.min(kCombo, 12) * 55); }
-  if (kCombo >= 3 && performance.now() - comboAt > 120) { comboAt = performance.now(); floatText(innerWidth / 2, innerHeight * 0.34, kCombo + '연속 처치', '', 'cb'); }
   for (let k = 0; k < (t.lite ? 3 : 6); k++) puf(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * rnd(0.4, 0.9), t.g.position.z, 0xffffff, t.h * 0.06, t.h * 0.22, rnd(0.4, 0.8), rnd(-3, 3), rnd(2, 7), rnd(-3, 3), 0.6);
 }
 const BLAST_M = new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.6, depthWrite: false });
@@ -1275,8 +1274,8 @@ function setOther(o, st) {
   for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
 function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g.parent); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장'); }
-const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ transparent: true })); luckSign.position.set(BOX_POS.x, WALL_H + 5.4, BOX_POS.z); scene.add(luckSign); let luckKey = '';
-function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k !== luckKey) { luckKey = k; if (luckSign.material.map) luckSign.material.map.dispose(); luckSign.material.map = nameTag([`행운 ${luckShow().toFixed(1)}배`, `웨이브 ${luckNext()}에서 증가`]); luckSign.material.needsUpdate = true; } luckSign.quaternion.copy(cam.quaternion); }
+const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.4), new THREE.MeshBasicMaterial({ transparent: true })); luckSign.position.set(BOX_POS.x - 4.4, WALL_H + 0.26, BOX_POS.z + 0.1); luckSign.rotation.x = -Math.PI / 2; scene.add(luckSign); let luckKey = '';   // 상자 왼쪽 바닥에 눕혀 적음(사용자 지정 2026-12-24: 위에 떠 있으면 거슬림)
+function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k !== luckKey) { luckKey = k; if (luckSign.material.map) luckSign.material.map.dispose(); luckSign.material.map = nameTag([`행운 ${luckShow().toFixed(1)}배`, `웨이브 ${luckNext()}에서 증가`]); luckSign.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); luckSign.material.needsUpdate = true; } }
 function stepNet(dt) {
   stepLuck();
   if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = rotC(cam.position.x, cam.position.z, -s.userData.th)[1] > RAMP_W + 1.4 ? 0 : Math.PI; }
