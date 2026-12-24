@@ -2863,12 +2863,12 @@ const carPool = [], NCAR = 10, NBUS = 3;
 }
 const CAR_COL = [0xd9483a, 0x3f7fd0, 0xe8c23a, 0x5fae6a, 0xc9ced8, 0xe07a2c], BUS_COL = [0x3fa0a8, 0x2f6bd0];
 // 길이 갈라지면: 이미 달리던 차는 갈라진 틈으로 떨어지고, 그 뒤로는 그 길에 차가 오지 않아요
-const CAR_G = 20, FIS_OPEN = 2.5;       // FIS_OPEN: 금이 가고 이만큼 뒤에 차가 빠질 만큼 벌어짐(fisDepth)
+const CAR_G = 20, FIS_OPEN = 2.2;       // FIS_OPEN: 금이 가고 이만큼 뒤에 차가 빠질 만큼 벌어짐(fisDepth)
 function carFall(c) {
   c.ft = Infinity; c.fhi = 0;
   for (const F of RD.fis) {
     const ex = F.bx - F.ax, ez = F.bz - F.az, L2 = ex * ex + ez * ez, open = F.t0 + FIS_OPEN; let lo = null, hi = 0;
-    for (let q = -48; q <= 48; q += 0.5) { const p = q * c.dir, x = c.ax ? c.c : p, z = c.ax ? p : c.c, k = clamp(((x - F.ax) * ex + (z - F.az) * ez) / L2, 0, 1); if (Math.hypot(x - F.ax - ex * k, z - F.az - ez * k) < F.w * 0.75) { if (lo === null) lo = q; hi = q; } }
+    for (let q = -48; q <= 48; q += 0.5) { const p = q * c.dir, x = c.ax ? c.c : p, z = c.ax ? p : c.c, k = clamp(((x - F.ax) * ex + (z - F.az) * ez) / L2, 0, 1); if (Math.hypot(x - F.ax - ex * k, z - F.az - ez * k) < F.w * 0.9) { if (lo === null) lo = q - c.len * 0.32; hi = q; } }
     if (lo === null) continue;
     if (c.t > F.t0) { c.ft = -1; return; }                                          // 갈라진 뒤에 출발할 차: 오지 않아요
     const at = Math.max(lo, -62 + (open - c.t) * c.sp); if (at > hi) continue;       // 벌어지기 전에 지나간 차
