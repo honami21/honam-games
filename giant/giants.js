@@ -20,6 +20,7 @@ function hornArc(par, mat, x, y, z, sx, len, r, up, fw, tip) {
   for (let j = 0; j < n; j++) { const t = j / (n - 1), th = t * 1.45 * up, k = 1 - t * 0.8; px += sx * Math.cos(th) * st; py += Math.sin(th) * st; pz -= fw * t * st * 0.5; P(par, S3, j >= n - 2 && tip ? tip : mat, r * k, r * k, r * k, px, py, pz); }
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
+const EYEG = [GL(0xff2a18, 1), GL(0xff2a18, 1), GL(0xffa018, 1), GL(0xfff2d0, 1)];
 const IRIS = [0x3a2410, 0x4a3a18, 0x5a1a12, 0x2a2a2a, 0x6a4a10].map(MS);
 const shadeC = new Map();
 const shade = (m, to, k) => { const key = m.uuid + to + k; let s = shadeC.get(key); if (!s) { s = MS(m.color.clone().lerp(new THREE.Color(to), k).getHex()); shadeC.set(key, s); } return s; };
@@ -73,32 +74,35 @@ function face(head, sk, hr, F, o) {
   // 귀
   const er = o.ear || 1; for (const sx of [-1, 1]) { P(head, S3, sk, 0.1, 0.3 * er, 0.2 * er, sx * 1.0, 0.02, 0.08, 0, sx * 0.35, 0); P(head, S3, dk, 0.05, 0.16 * er, 0.1 * er, sx * 1.06, 0.02, 0.03, 0, sx * 0.35, 0); }
   // 눈
+  // 눈: 검게 꺼진 눈구멍 속에 작게 빛나는 눈, 그 위를 덮는 굵은 눈썹뼈(흰자·눈꺼풀 없음: 우스꽝스럽지 않게, 사용자 결정 2026-12-24)
+  const glow = o.eyeMat || EYEG[Math.random() * EYEG.length | 0];
   [-1, 1].forEach((sx, k) => {
-    const es = F.es[k] * (o.eye || 1), ex = sx * 0.42, ey = 0.2, ez = fz(ex, ey) + 0.06, rw = 0.25 * es, rh = 0.21 * es;
-    P(head, S2, dk, rw * 1.32, rh * 1.38, 0.1, ex, ey, ez + 0.035);   // 움푹 꺼진 눈두덩
-    P(head, S2, o.eyeMat || EYE_W, rw, rh, 0.12, ex, ey, ez);
-    if (F.closed) { P(head, S2, sk, rw * 1.1, rh * 1.1, 0.14, ex, ey, ez - 0.01); for (let j = -2; j <= 2; j++) P(head, BOX, BLACK, rw * 0.46, 0.035, 0.03, ex + j * rw * 0.38, ey + 0.02 - Math.abs(j) * 0.04, ez - 0.14, 0, 0, -j * 0.28); return; }
-    if (!o.eyeMat) { const lx = ex + F.look[k][0], ly = ey + F.look[k][1]; P(head, S3, o.iris, 0.075 * es, 0.075 * es, 0.05, lx, ly, ez - 0.095); P(head, S3, BLACK, F.pup[k] * es, F.pup[k] * es, 0.03, lx, ly, ez - 0.135); }
-    if (F.lid[0] > 0) P(head, S2, sk, rw * 1.12, rh * 1.05, 0.15, ex, ey + rh * 2 * (1 - F.lid[0]) * 0.92, ez + 0.005);
-    if (F.lid[1] > 0) P(head, S2, sk, rw * 1.12, rh * 1.05, 0.15, ex, ey - rh * 2 * (1 - F.lid[1]) * 0.92, ez + 0.005);
-    P(head, S3, dk, rw * 1.2, 0.07, 0.06, ex, ey - rh * 1.3, ez - 0.02); P(head, S3, dk, rw * 1.25, 0.05, 0.05, ex, ey + rh * 1.25, ez + 0.0);                                        // 눈 밑 그늘
-    P(head, BOX, hr || dk, 0.46 * es, 0.085, 0.1, ex, 0.56 + F.bh + (es - 1) * 0.12, fz(ex, 0.56) - 0.02, 0.2, 0, sx * F.brow[k]);
+    const es = Math.min(1.05, 0.72 + F.es[k] * 0.2) * (o.eye || 1), ex = sx * 0.4, ey = 0.2, ez = fz(ex, ey) + 0.06, rw = 0.25 * es, rh = 0.17 * es;
+    P(head, S2, dk, rw * 1.5, rh * 1.6, 0.1, ex, ey - 0.02, ez + 0.03);
+    P(head, S2, BLACK, rw * 1.12, rh * 1.05, 0.11, ex, ey, ez + 0.0, 0, 0, sx * -0.18);
+    const lx = ex + F.look[k][0] * 0.5 - sx * 0.03, ly = ey + F.look[k][1] * 0.5 - 0.01;
+    P(head, S3, glow, 0.062 * es, 0.062 * es, 0.04, lx, ly, ez - 0.1);
+    const ba = sx * Math.min(-0.3, F.brow[k] - 0.15);
+    P(head, S3, sk, 0.46, 0.2, 0.3, ex + sx * 0.02, ey + rh + 0.13, ez - 0.07, 0.25, 0, ba);             // 눈썹뼈
+    P(head, BOX, dk, 0.5, 0.05, 0.1, ex + sx * 0.02, ey + rh + 0.02, ez - 0.2, 0.2, 0, ba);               // 눈썹뼈 밑 그늘
+    P(head, BOX, dk, 0.3, 0.035, 0.06, ex + sx * 0.06, ey - rh * 1.7, ez - 0.05, 0, 0, sx * 0.3);          // 눈 밑 주름
+    P(head, BOX, dk, 0.04, 0.5, 0.06, sx * 0.3, -0.42, -0.93, 0, 0, sx * -0.38);                           // 코 옆 팔자 주름
   });
+  for (const sx of [-1, 1]) P(head, BOX, dk, 0.035, 0.22, 0.06, sx * 0.07, 0.5, -0.99, 0, 0, sx * 0.25);   // 미간 주름
   // 입: 얼굴 둥근 면을 따라 조각을 늘어놓음
   const N = 13, my = -0.56 + (m.y || 0), hw = m.w / 2, tilt = m.tilt || 0;
   for (let j = 0; j < N; j++) {
     const u = (j - (N - 1) / 2) / ((N - 1) / 2), x = u * hw, cy = my + m.c * u * u + tilt * u, z = -1.03 + 0.2 * u * u * (m.w / 1.3), ry = -u * 0.5 * (m.w / 1.3), rz = Math.atan((2 * m.c * u + tilt) / hw), sw = m.w / N * 1.35;
     const hh = m.round ? m.h * Math.sqrt(Math.max(0.15, 1 - u * u)) : m.half ? m.h * (0.25 + 0.75 * Math.max(0, -u * Math.sign(tilt || 1) * 0.5 + 0.5)) : m.h * (1 - 0.45 * u * u);
     P(head, BOX, MOUTH, sw, hh, 0.12, x, cy, z, 0, ry, rz);
-    P(head, BOX, lip, sw * 1.04, 0.06, 0.14, x, cy + hh / 2 + 0.03, z - 0.005, 0, ry, rz); P(head, BOX, lip, sw * 1.04, 0.06, 0.14, x, cy - hh / 2 - 0.03, z - 0.005, 0, ry, rz);
-    if (m.top && hh > 0.14 && j % 2 === 0) { const th = m.clench ? hh * 0.5 : Math.min(0.17, hh * 0.42); P(head, BOX, TEETH, sw * 1.5, th, 0.1, x, cy + hh / 2 - th / 2, z - 0.035, 0, ry, rz); if (m.clench || hh > 0.3) P(head, BOX, GUM, sw, 0.04, 0.09, x, cy + hh / 2 - 0.005, z - 0.03, 0, ry, rz); }
-    if (m.bot && hh > 0.14 && j % 2 === 0) { const th = m.clench ? hh * 0.5 : Math.min(0.15, hh * 0.38); P(head, BOX, TEETH2, sw * 1.5, th, 0.1, x, cy - hh / 2 + th / 2, z - 0.035, 0, ry, rz); }
+    P(head, BOX, GUM, sw * 1.04, 0.07, 0.13, x, cy + hh / 2 + 0.02, z - 0.005, 0, ry, rz); P(head, BOX, GUM, sw * 1.04, 0.07, 0.13, x, cy - hh / 2 - 0.02, z - 0.005, 0, ry, rz);   // 입술 없이 잇몸
+    // 들쭉날쭉한 송곳니
+    const jag = 0.75 + ((j * 7 + 3) % 5) * 0.12, fang = (j === 3 || j === N - 4) ? 1.5 : 1;
+    if (m.top && hh > 0.1) { const th = Math.min(0.34, Math.max(0.13, hh * (m.clench ? 0.62 : 0.45))) * jag * fang; P(head, CONE, TEETH, sw * 0.52, th, 0.07, x, cy + hh / 2 - th / 2 + 0.02, z - 0.05, 0, ry, rz + Math.PI); }
+    if (m.bot && hh > 0.1 && j % 2 === 1) { const th = Math.min(0.3, Math.max(0.12, hh * (m.clench ? 0.58 : 0.4))) * jag; P(head, CONE, TEETH2, sw * 0.52, th, 0.07, x, cy - hh / 2 + th / 2 - 0.02, z - 0.045, 0, ry, rz); }
   }
   if (m.tusk) for (const sx of [-1, 1]) P(head, CONE, BONE, 0.09, 0.42, 0.09, sx * 0.36, my + 0.22, -1.0, 0.12, 0, sx * -0.08);
-  if (m.tongue === 1) P(head, S3, TONGUE, 0.26, 0.1, 0.22, 0, my - m.h * 0.3, -0.98);
-  if (m.tongue === 2) { P(head, S3, TONGUE, 0.16, 0.34, 0.07, 0.34, my - 0.42, -1.02, -0.25, 0, 0.25); }
-  if (m.drool) P(head, S3, EYE_W, 0.03, 0.2, 0.03, 0.18, my - 0.3, -1.04);
-  if (m.dimple) for (const sx of [-1, 1]) P(head, S3, dk, 0.05, 0.1, 0.04, sx * (hw + 0.1), my + m.c + 0.02, -0.82);
+  for (const sx of [-1, 1]) P(head, BOX, MOUTH, 0.3, 0.07, 0.08, sx * (hw + 0.1), my + m.c + tilt * sx + 0.04, -1.03 + 0.2 * (m.w / 1.3) + 0.09, 0, -sx * 0.75, sx * 0.3);   // 찢어진 입가
 }
 
 function hair(head, hr, style, o) {
@@ -247,11 +251,11 @@ function liteShape(v) {
   B.push([LS2, 0x6a4a30, 1.5 * wf, 0.55, 1.2 * wf, 0, 4.72, 0], [BOX, 0x4a3220, 1.1, 1.3, 0.12, 0, 4.0, -1.02 * wf, -0.08]);
   const hy = 9.0 + (hd - 1) * 0.7, H = (geo, c, sx, sy, sz, x, y, z, rx) => B.push([geo, c, sx * hd, sy * hd, sz * hd, x * hd, hy + y * hd, -0.15 + z * hd, rx || 0]);
   H(LS, sk, 1.0, 1.12, 1.0, 0, 0, 0);
-  for (const sx of [-1, 1]) { H(LS2, 0xf6f2ea, 0.27, 0.27, 0.14, sx * 0.4, 0.22, -0.88); H(LS2, 0x16100e, 0.1, 0.1, 0.08, sx * 0.4, 0.22, -1.0); H(LS2, sk, 0.12, 0.27, 0.2, sx * 1.0, 0.05, 0); H(BOX, hc, 0.4, 0.07, 0.08, sx * 0.4, 0.56, -0.9, 0); }
+  for (const sx of [-1, 1]) { H(LS2, 0x16100e, 0.3, 0.2, 0.14, sx * 0.4, 0.2, -0.86); H(LS2, [0xff2a18, 0xffa018, 0xfff2d0][v % 3], 0.08, 0.08, 0.07, sx * 0.38, 0.19, -0.97); H(LS2, sk, 0.12, 0.27, 0.2, sx * 1.0, 0.05, 0); H(LS2, sk, 0.44, 0.16, 0.22, sx * 0.4, 0.44, -0.86, 0.25); }
   H(LS2, sk, 0.14, 0.2, 0.17, 0, -0.05, -1.0);
-  if (fc === 0) { H(BOX, 0x3a0e0c, 1.15, 0.36, 0.12, 0, -0.45, -0.88); H(BOX, 0xf0e9d2, 1.02, 0.2, 0.14, 0, -0.45, -0.9); }       // 이를 드러낸 웃음
-  else if (fc === 1) { H(LS2, 0x3a0e0c, 0.44, 0.5, 0.22, 0, -0.52, -0.84); H(BOX, 0xf0e9d2, 0.62, 0.1, 0.14, 0, -0.22, -0.92); }  // 크게 벌린 입
-  else { H(BOX, 0x3a0e0c, 0.8, 0.13, 0.1, 0, -0.48, -0.94); H(BOX, 0xf0e9d2, 0.5, 0.07, 0.1, 0, -0.45, -0.97); }                  // 꾹 다문 입
+  const mh = [0.4, 0.62, 0.28][fc], mw = [1.25, 1.0, 1.1][fc];
+  H(BOX, 0x3a0e0c, mw, mh, 0.12, 0, -0.5, -0.87);
+  for (let j = -3; j <= 3; j++) { H(CONE, 0xf0e9d2, 0.075, mh * 0.6, 0.06, j * mw * 0.14, -0.5 + mh * 0.22, -0.93 + Math.abs(j) * 0.012, Math.PI); if (j % 2) H(CONE, 0xd8cba0, 0.075, mh * 0.5, 0.06, j * mw * 0.14, -0.5 - mh * 0.25, -0.93); }
   if (v % 5) H(HAIRCAP, hc, 1.06, 1.16, 1.06, 0, 0.05, 0.04);
   const arm = [[LS2, sk, 0.68, 0.64, 0.66, 0, 0.05, 0], [lcap(0.44, 1.5), sk, 1, 1, 1, 0, -1.15, 0], [lcap(0.36, 1.4), sk, 1, 1, 1, 0, -3.2, -0.12, 0.12], [LS2, sk, 0.4, 0.46, 0.28, 0, -4.5, -0.25]];
   const leg = [[lcap(0.6, 1.5), sk, 1, 1, 1, 0, -1.25, 0], [lcap(0.44, 1.4), sk, 1, 1, 1, 0, -3.55, 0], [LS2, sk, 0.5, 0.28, 0.86, 0, -4.68, -0.4]];
