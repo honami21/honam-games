@@ -1328,14 +1328,36 @@ function syncWorld(td) {
 // =====================================================================
 const figGeo = new THREE.BoxGeometry(1, 1, 1);
 const SKIN = new THREE.MeshLambertMaterial({ color: 0xe8c9a0 }), PANTS = new THREE.MeshLambertMaterial({ color: 0x3a4660 });
+const isFem = skin => String(skin || '').split(',')[9] === 'f';
 const colorOf = i => new THREE.Color().setHSL((i * 0.618034 + 0.03) % 1, 0.68, 0.55);
+// ---- 여자 체형 (꾸미기 문자열 10번째 칸이 'f'): 키와 크기는 남자와 같고, 턱이 갸름하고 허리가 들어가고 팔다리가 끝으로 갈수록 가늘어요 ----
+// femW: 몸통 높이별 너비(-0.5 아래 ~ 0.5 위), femD: 앞뒤 두께
+const femW = t => { const P = [[-0.5, 0.95], [-0.25, 0.7], [0.02, 0.84], [0.28, 1], [0.5, 1]]; if (t <= -0.5) return 0.95; for (let i = 1; i < P.length; i++) if (t <= P[i][0]) return lerp(P[i - 1][1], P[i][1], (t - P[i - 1][0]) / (P[i][0] - P[i - 1][0])); return 1; }, femD = t => 0.9 + (femW(t) - 0.7) * 0.33;
+const shaped = (seg, fx, fz) => { const ge = new THREE.BoxGeometry(1, 1, 1, 1, seg, 1), p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); p.setX(i, p.getX(i) * fx(y)); p.setZ(i, z * fz(y, z)); } ge.computeVertexNormals(); return ge; };
+const FEM_TORSO = shaped(8, femW, femD), FEM_ARM = shaped(4, y => 0.65 + y * 0.22, y => 0.68 + y * 0.2), FEM_LEG = shaped(6, y => 0.74 + y * (y > 0 ? 0.32 : 0.28), y => 0.82 + y * 0.2);
+const FEM_HEAD = shaped(6, y => y > -0.05 ? 1 : 1 - Math.pow((-0.05 - y) / 0.45, 1.5) * 0.5, (y, z) => z < 0 && y < -0.05 ? 1 - (-0.05 - y) / 0.45 * 0.12 : 1);   // 앞면은 평평하게 둬서 얼굴 그림이 그대로 붙어요
+// 몸통에 붙은 옷 조각을 몸통과 같은 식으로 줄여요(허리선을 따라 붙게). 같은 조각은 한 번만 만들어요
+const FEMG = new Map(), figGeoSeg = new THREE.BoxGeometry(1, 1, 1, 1, 8, 1);
+function femFit(m) {
+  const P = m.position, S = m.scale, R = m.rotation; if (P.y > 0.66 || P.z < -0.17 || Math.abs(P.x) > 0.4 || m.geometry === torusGeo) return;
+  if (R.x || R.y || R.z) { const t = P.y / 0.62 - 0.5; P.x *= femW(t); P.z *= femD(t); return; }
+  const key = [m.geometry.uuid, ...P.toArray(), ...S.toArray()].join(); let ge = FEMG.get(key);
+  if (!ge) { ge = (m.geometry === figGeo ? figGeoSeg : m.geometry).clone(); const p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const t = (P.y + p.getY(i) * S.y) / 0.62 - 0.5; p.setX(i, ((P.x + p.getX(i) * S.x) * femW(t) - P.x) / S.x); p.setZ(i, ((P.z + p.getZ(i) * S.z) * femD(t) - P.z) / S.z); } ge.computeVertexNormals(); FEMG.set(key, ge); }
+  m.geometry = ge;
+}
+function femFigure(f) {
+  f.torso.children.slice(1).forEach(m => { if (m.isMesh) femFit(m); });
+  f.head.children[0].geometry = FEM_HEAD; f.torso.children[0].geometry = FEM_TORSO;
+  const limb = (pv, x, geo, w) => { pv.position.x = x; pv.children.forEach((m, k) => { if (!k) m.geometry = geo; else if (m.isMesh) { const q = w(-m.position.y); m.scale.x *= q; m.scale.z *= q; } }); };
+  for (const [a, l, s] of [[f.aL, f.lL, -1], [f.aR, f.lR, 1]]) { limb(a, s * 0.318, FEM_ARM, y => y < 0.12 ? 0.88 : 0.66); limb(l, s * 0.118, FEM_LEG, y => 0.9 - clamp(y / 0.74, 0, 1) * 0.22); }
+}
 function makeFigure(col, name, skin, parent) {
   const g = new THREE.Group(), body = new THREE.Group(), look = bodyLook(String(skin || '').split(',')[1], col), mat = look.t, arm = look.a, PANTS = look.p;
   const part = (m, sx, sy, sz, x, y, z, py) => { const pv = new THREE.Group(); pv.position.set(x, y, z); const b = new THREE.Mesh(figGeo, m); b.scale.set(sx, sy, sz); b.position.y = py; b.castShadow = true; pv.add(b); body.add(pv); return pv; };
   const f = { g, b: body, torso: part(mat, 0.52, 0.62, 0.3, 0, 0.74, 0, 0.31), head: part(SKIN, 0.34, 0.34, 0.34, 0, 1.38, 0, 0.17),
     lL: part(PANTS, 0.22, 0.74, 0.24, -0.14, 0.74, 0, -0.37), lR: part(PANTS, 0.22, 0.74, 0.24, 0.14, 0.74, 0, -0.37),
     aL: part(arm, 0.16, 0.56, 0.18, -0.35, 1.32, 0, -0.28), aR: part(arm, 0.16, 0.56, 0.18, 0.35, 1.32, 0, -0.28), ph: 0, fall: 0 };
-  g.add(body); dressFigure(f, skin);
+  g.add(body); dressFigure(f, skin); if (isFem(skin)) femFigure(f);   // 옷을 다 입힌 뒤에 체형을 맞춰요
   if (name) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '40px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(15,20,30,.85)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
@@ -1392,16 +1414,16 @@ const HAIRFIX = ['rainb', 'flame', 'galaxy'];   // 색이 정해진 머리(머�
 const HCOLS = [0x1f2229, 0x3b2a20, 0x6b4226, 0x9a6a3a, 0xe9c46a, 0xf3e6c0, 0xc0392b, 0xe8833a, 0xff8fc0, 0x9b6bd6, 0x4a7bd0, 0x5fcfb8, 0xc9ced8], HKEYS = 'abcdefghijklm';
 const HAIRD = { short: 0x3b2a20, spiky: 0x23262e, bob: 0x23262e, long: 0x6b4226, pink: 0xff8fc0, curl: 0x8a5a2b, pony: 0x6b4226, twin: 0x23262e, bun: 0x3b2a20, braid: 0xe9c46a, part: 0x3b2a20, shaggy: 0x6b4226, pixie: 0x8a5a2b, hime: 0x1f2229, side: 0x3b2a20, topbun: 0x23262e, wave: 0x9a6a3a, half: 0x6b4226, twinb: 0xe9c46a, mohawk: 0x23262e };
 const hairColor = (hair, k) => k && k.length === 1 && HKEYS.includes(k) ? HCOLS[HKEYS.indexOf(k)] : (HAIRD[hair] || 0x3b2a20);
-const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair'], CATS2 = ['pet', 'aura'];   // 꾸미기 문자열의 칸 순서: CATS, 머리 색, CATS2 (새 카테고리는 CATS2 뒤에만 덧붙일 것)
+const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair'], CATS2 = ['pet', 'aura'];   // 꾸미기 문자열의 칸 순서: CATS, 머리 색, CATS2, 성별('f' 여자) (새 칸은 성별 뒤에만 덧붙일 것, 서버가 80자까지만 받음)
 // 춤은 입지 않고, 산 것을 1~0 키로 바로 춰요. 이 순서가 곧 키 번호이고 서로에게 보내는 번호예요(최대 10가지)
 const DANCES = Object.keys(SHOP.dance), danceKey = id => (DANCES.indexOf(id) + 1) % 10, ownDance = id => SAVE.own.includes('dance:' + id);
-const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: '', pet: '', aura: '', dance: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '', hc: typeof s.hc === 'string' && s.hc.length === 1 && HKEYS.includes(s.hc) ? s.hc : '' }; })();
+const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: '', pet: '', aura: '', dance: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '', hc: typeof s.hc === 'string' && s.hc.length === 1 && HKEYS.includes(s.hc) ? s.hc : '', gen: s.gen === 'f' ? 'f' : '' }; })();
 // 미리보기 주소에서는 새 꾸미기를 바로 입어 볼 수 있게 코인을 넉넉히 줘요(정식 사이트는 그대로)
 if (/\.honam-games\.pages\.dev$/.test(location.hostname)) SAVE.coins = Math.max(SAVE.coins, 500000);
 for (const c of [...CATS, ...CATS2]) if (SAVE.on[c] && !(SHOP[c][SAVE.on[c]] && SAVE.own.includes(c + ':' + SAVE.on[c]))) SAVE.on[c] = '';
 if (!ownDance(SAVE.on.dance)) SAVE.on.dance = DANCES.find(ownDance) || '';   // 마지막에 춘 춤(상점 미리 보기)
 const saveNow = () => { try { localStorage.setItem('disaster-save', JSON.stringify(SAVE)); } catch (e) {} };
-const skinStr = (on, hc) => CATS.map(c => (on || SAVE.on)[c] || '').join(',') + ',' + (hc == null ? SAVE.hc : hc) + ',' + CATS2.map(c => (on || SAVE.on)[c] || '').join(',');
+const skinStr = (on, hc) => CATS.map(c => (on || SAVE.on)[c] || '').join(',') + ',' + (hc == null ? SAVE.hc : hc) + ',' + CATS2.map(c => (on || SAVE.on)[c] || '').join(',') + ',' + SAVE.gen;
 const coinTxt = n => n.toLocaleString('ko-KR');
 
 const MATS = new Map();
@@ -1560,8 +1582,8 @@ function bodyLook(id, col) {
 }
 // 얼굴: 머리 앞면에 붙이는 그림. 기본 눈코입은 모두에게 있고, 표정은 상점에서 사요.
 const faceGeo = new THREE.PlaneGeometry(0.34, 0.34), FACES = new Map();
-function faceMat(id) {
-  let m = FACES.get(id); if (m) return m;
+function faceMat(id, fem) {
+  const key = id + (fem ? '|f' : ''); let m = FACES.get(key); if (m) return m;
   const cv = document.createElement('canvas'); cv.width = cv.height = 96; const x = cv.getContext('2d'); x.scale(1.5, 1.5);
   const INK = '#2b211c'; x.fillStyle = INK; x.strokeStyle = INK; x.lineWidth = 3.5; x.lineCap = 'round'; x.lineJoin = 'round';
   const dot = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, 6.283); x.fill(); };
@@ -1598,12 +1620,17 @@ function faceMat(id) {
     case 'flame': for (const cx of [20, 44]) for (const [c, k] of [['#e8321a', 1], ['#ff9a2a', 0.7], ['#fff08a', 0.38]]) { x.fillStyle = c; x.save(); x.translate(cx, 34); x.scale(k, k); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-11, 0, -11, -9, -6, -14); x.quadraticCurveTo(-5, -10, -3, -10); x.quadraticCurveTo(-3, -18, 3, -23); x.quadraticCurveTo(2, -15, 6, -12); x.bezierCurveTo(11, -7, 9, 0, 0, 0); x.fill(); x.restore(); } x.lineWidth = 4; line(12, 9, 24, 14); line(52, 9, 40, 14); x.lineWidth = 3.5; arc(34, 42, 8, 0.2 * Math.PI, 0.75 * Math.PI); break;
     default: eyes(); line(26, 48, 38, 48);
   }
+  // 여자 얼굴: 눈이 그대로 보이는 표정에는 속눈썹, 입이 보이는 표정에는 옅은 입술
+  if (fem) {
+    if (['', 'smile', 'angry', 'tongue', 'cat', 'blush', 'freckle', 'bandage', 'glasses'].includes(id)) { x.strokeStyle = INK; x.lineWidth = 2; for (const s of [-1, 1]) { line(32 + s * 14.5, 26, 32 + s * 19.5, 24.5); line(32 + s * 14, 24.5, 32 + s * 17.8, 21); } }
+    if (!['wow', 'cry', 'angry', 'tongue', 'cat', 'grin', 'mustache', 'robot', 'alien'].includes(id)) { x.fillStyle = 'rgba(196,84,84,.5)'; x.beginPath(); x.ellipse(32, id === '' || id === 'sleepy' ? 49.5 : 51.5, 4.2, 1.7, 0, 0, 6.283); x.fill(); }
+  }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(id, m); return m;
+  m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(key, m); return m;
 }
 function dressFigure(f, skin) {
   const [hat, body, back, fx, face, hair, hcl, pet, aura] = String(skin || '').split(','), H = f.head, T = f.torso;
-  { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
+  { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '', isFem(skin))); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
   f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet' || back === 'rocket'; f.props = null; f.fxT = 0; f.spin = null; f.twk = null; f.anim = null; f.emb = back === 'phx'; f.pet = SHOP.pet[pet] ? makePet(f, pet) : null; f.aura = null; if (SHOP.aura[aura]) makeAura(f, aura); f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
   // 머리 모양: 둥근 덩어리로 윗머리(정수리)·앞머리·옆머리·뒷머리를 만들어요. 색은 7번째 칸(무료)
   const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino', 'icec', 'flamec'].includes(hat);
@@ -1981,6 +2008,7 @@ function drawShop() {
   const hk0 = shop.cat === 'hair' ? (shop.sel || SAVE.on.hair) : '', hk = HAIRFIX.includes(hk0) ? '' : hk0;
   $('shopModal').classList.toggle('hairTab', shop.cat === 'hair');
   $('hairCols').innerHTML = ['', ...HKEYS].map(k => '<button data-h="' + k + '" class="' + (SAVE.hc === k ? 'on' : '') + (k ? '' : ' auto') + '" style="background:#' + hairColor(hk || 'short', k).toString(16).padStart(6, '0') + '"' + (hk ? '' : ' disabled') + '></button>').join('');
+  document.querySelectorAll('#genSel button').forEach(b => b.classList.toggle('on', b.dataset.g === SAVE.gen));
   const a = $('shopAct'), k = shop.sel;
   if (!k) { a.textContent = '아이템을 고르세요'; a.disabled = true; }
   else { const own = SAVE.own.includes(shop.cat + ':' + k), dn = shop.cat === 'dance', on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = own ? dn : SAVE.coins < price; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : danceKey(k) + ' 키로 추기') : on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
@@ -3328,6 +3356,7 @@ $('helpClose').addEventListener('click', () => openHelp(false));
 for (const id of ['shopBtn', 'shopBtn2']) $(id).addEventListener('click', () => openShop(true));
 $('shopClose').addEventListener('click', () => openShop(false));
 $('hairCols').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; SAVE.hc = b.dataset.h; saveNow(); sendNet({ t: 'skin', skin: skinStr() }); drawShop(); }); $('shopAct').addEventListener('click', shopAct);
+document.querySelectorAll('#genSel button').forEach(b => b.addEventListener('click', () => { if (SAVE.gen === b.dataset.g) return; SAVE.gen = b.dataset.g; saveNow(); sendNet({ t: 'skin', skin: skinStr() }); drawShop(); }));
 document.querySelectorAll('#shopTabs button').forEach(b => b.addEventListener('click', () => { shop.cat = b.dataset.c; shop.sel = ''; drawShop(); }));
 $('shopGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shop.sel = shop.sel === b.dataset.k ? '' : b.dataset.k; drawShop(); });
 $('setBtn').addEventListener('click', () => openSet(true)); $('setResume').addEventListener('click', () => { openSet(false); lockNow(); });
