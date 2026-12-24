@@ -940,6 +940,7 @@ addEventListener('resize', resize); resize();
 function step(dt) {
   // 움직임 (성벽 위 통로 안에서만)
   let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
+  if (modal && (fx || fz) && $('offer').classList.contains('on') && performance.now() - offerAt > 350) closeOffer();   // 뽑기 창은 걸어가면 닫힘(나온 무기는 상자에 남음)
   if (modal) fx = fz = 0;
   const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
   const sp = 9 * dt, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
