@@ -1,6 +1,6 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
-import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=5';
+import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=6';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=2';
 import { poseFigure, figAnim, setGround } from './figure.js';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, skinStr as wSkin } from './wardrobe.js';
@@ -323,7 +323,7 @@ function stepTierFx(dt) {
 }
 
 // ───────── 거인 ─────────
-const SKIN = [0xcfa58c, 0xc09078, 0xd8b6a0, 0xb48468, 0xbfa392], HAIR = [0x2e221a, 0x5a4030, 0x1e1a18, 0x8a6a40, 0xb8a070];
+const SKIN = [0xb89a88, 0xa88572, 0xc4aa9a, 0x9a7a66, 0xa89a8e, 0x8f8078], HAIR = [0x2e221a, 0x5a4030, 0x1e1a18, 0x8a6a40, 0xb8a070];
 const giants = [], Q_PI = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 const HPB_G = new THREE.PlaneGeometry(1, 1), HPB_BG = new THREE.MeshBasicMaterial({ color: 0x1a1410, fog: false }), HPB_FG = new THREE.MeshBasicMaterial({ color: 0xe2574c, fog: false });
 const SPH = new THREE.SphereGeometry(1, 18, 14), HAIRG = new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI * 0.52);
