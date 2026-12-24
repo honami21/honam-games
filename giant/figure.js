@@ -64,6 +64,8 @@ function makeFigure(col, name, skin, parent) {
     lL: part(PANTS, 0.22, 0.74, 0.24, -0.14, 0.74, 0, -0.37), lR: part(PANTS, 0.22, 0.74, 0.24, 0.14, 0.74, 0, -0.37),
     aL: part(arm, 0.16, 0.56, 0.18, -0.35, 1.32, 0, -0.28), aR: part(arm, 0.16, 0.56, 0.18, 0.35, 1.32, 0, -0.28), ph: 0, fall: 0 };
   g.add(body); dressFigure(f, skin);
+  // 여자 체형: 어깨·팔·다리를 조금 가늘게, 머리를 살짝 작게(옷·갑옷도 같이 줄어듦). 몸 굴곡은 넣지 않아요(학생용).
+  if (String(skin || '').split(',')[9] === 'f') { f.torso.scale.set(0.84, 1, 0.88); for (const [a, s] of [[f.aL, -1], [f.aR, 1]]) { a.position.x = s * 0.3; a.scale.set(0.8, 0.98, 0.84); } for (const l of [f.lL, f.lR]) l.scale.set(0.86, 1, 0.9); f.head.scale.set(0.93, 0.96, 0.95); body.scale.setScalar(0.97); }
   if (name) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '40px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(15,20,30,.85)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
@@ -298,8 +300,8 @@ function bodyLook(id, col) {
 }
 // 얼굴: 머리 앞면에 붙이는 그림. 기본 눈코입은 모두에게 있고, 표정은 상점에서 사요.
 const faceGeo = new THREE.PlaneGeometry(0.34, 0.34), FACES = new Map();
-function faceMat(id) {
-  let m = FACES.get(id); if (m) return m;
+function faceMat(id, fem) {
+  const key = id + (fem ? '|f' : ''); let m = FACES.get(key); if (m) return m;
   const cv = document.createElement('canvas'); cv.width = cv.height = 96; const x = cv.getContext('2d'); x.scale(1.5, 1.5);
   const INK = '#2b211c'; x.fillStyle = INK; x.strokeStyle = INK; x.lineWidth = 3.5; x.lineCap = 'round'; x.lineJoin = 'round';
   const dot = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, 6.283); x.fill(); };
@@ -361,13 +363,15 @@ function faceMat(id) {
     case 'flame': for (const cx of [20, 44]) for (const [c, k] of [['#e8321a', 1], ['#ff9a2a', 0.7], ['#fff08a', 0.38]]) { x.fillStyle = c; x.save(); x.translate(cx, 34); x.scale(k, k); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-11, 0, -11, -9, -6, -14); x.quadraticCurveTo(-5, -10, -3, -10); x.quadraticCurveTo(-3, -18, 3, -23); x.quadraticCurveTo(2, -15, 6, -12); x.bezierCurveTo(11, -7, 9, 0, 0, 0); x.fill(); x.restore(); } x.lineWidth = 4; line(12, 9, 24, 14); line(52, 9, 40, 14); x.lineWidth = 3.5; arc(34, 42, 8, 0.2 * Math.PI, 0.75 * Math.PI); break;
     default: eyes(); line(26, 48, 38, 48);
   }
+  // 여자 체형(꾸미기 문자열 10번째 칸 'f'): 속눈썹과 옅은 입술. 수염 얼굴과 눈을 가린 쪽은 빼요.
+  if (fem && !['beard', 'elder', 'goatee', 'mustache'].includes(id)) { x.strokeStyle = INK; x.lineWidth = 2; if (id !== 'ice' && id !== 'thunder' && id !== 'flame') { line(16.5, 24.5, 13, 21); line(19, 23, 17.5, 19.5); if (id !== 'wrap' && id !== 'patch') { line(47.5, 24.5, 51, 21); line(45, 23, 46.5, 19.5); } } x.fillStyle = 'rgba(196,84,84,.5)'; x.beginPath(); x.ellipse(32, 49.5, 4.2, 1.7, 0, 0, 6.283); x.fill(); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(id, m); return m;
+  m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); FACES.set(key, m); return m;
 }
 const COVX = new Set();
 function dressFigure(f, skin) {
-  const [hat, body, back, fx, face, hair, hcl, pet, aura] = String(skin || '').split(','), H = f.head, T = f.torso;
-  { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
+  const [hat, body, back, fx, face, hair, hcl, pet, aura, gen] = String(skin || '').split(','), H = f.head, T = f.torso;
+  { const fm = new THREE.Mesh(faceGeo, faceMat(SHOP.face[face] ? face : '', gen === 'f')); fm.position.set(0, 0.17, 0.1715); H.add(fm); }
   f.fx = SHOP.fx[fx] ? fx : ''; f.jet = back === 'jet' || back === 'rocket'; f.props = null; f.fxT = 0; f.spin = null; f.twk = null; f.anim = null; f.emb = back === 'phx'; f.pet = SHOP.pet[pet] ? makePet(f, pet) : null; f.aura = null; if (SHOP.aura[aura]) makeAura(f, aura); f.legK = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
   // 머리 모양: 둥근 덩어리로 윗머리(정수리)·앞머리·옆머리·뒷머리를 만들어요. 색은 7번째 칸(무료)
   const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino', 'icec', 'flamec'].includes(hat) || COVX.has(hat);   // COVX: 거인의 습격 전용 모자(wardrobe.js)
