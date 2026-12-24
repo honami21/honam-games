@@ -1306,7 +1306,6 @@ $('mnFirst').addEventListener('click', () => { save(); location.reload(); });
 { const B = $('mnReset'); let sure = 0, tm = 0; B.addEventListener('click', () => {
   if (!sure) { sure = 1; B.textContent = '한 번 더 누르면 지워집니다'; clearTimeout(tm); tm = setTimeout(() => { sure = 0; B.textContent = '처음부터 다시 하기'; }, 4000); return; }
   removeEventListener('beforeunload', save); try { localStorage.setItem(KEY, JSON.stringify({ own: { 0: { t: 0, lv: 1, m: 0 } }, gems: S.gems, wear: S.wear, last: Date.now() })); } catch (_) {} location.reload(); }); }
-$('mnHome').addEventListener('click', () => { save(); location.href = '../'; });
 $('menuBtn').addEventListener('click', () => { if (started && !modal) showMenu(); });
 
 if (TOUCH) { const db = document.createElement('button'); db.id = 'danceBtn'; db.type = 'button'; db.textContent = '춤'; document.body.appendChild(db); const dm = document.createElement('div'); dm.id = 'danceMenu'; document.body.appendChild(dm); db.addEventListener('click', () => dm.classList.toggle('on')); drawDanceBtn(); }
