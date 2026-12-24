@@ -908,7 +908,7 @@ function cityBlock(b, wall, hw, hd) {
   }
   if (b.floors >= 5) { const cx = b.x0 + 0.5, cz = b.z0 + 0.5, m = addPiece(b, cx, b.top + 0.8, cz, 0.1, 1.3, 0.1, C_RAIL, null); addPiece(b, cx, b.top + 1.5, cz, 0.3, 0.3, 0.3, new THREE.Color(1, 0.12, 0.1), m, 3); }
 }
-// 옥상 다리: 높이가 같으면 평평한 철판, 한 층 다르면 높은 쪽에 계단. 건물 계단(비상계단)과 겹치지 않는 자리를 찾아 놓아요.
+// 옥상 다리: 높이가 같으면 평평한 철판, 한 층 다르면 높은 쪽에 계단. 건물 계단(비상계단)과 겹치거나 머리가 닿지 않는 자리를 찾아 놓아요.
 function buildLink(K) {
   const A = K.a, B = K.b, ax = K.ax, lo = A.top <= B.top ? A : B, hi = lo === A ? B : A, yl = lo.top, dy = hi.top - lo.top;
   const U0 = b => ax ? b.z0 : b.x0, U1 = b => ax ? b.z1 : b.x1, V0 = b => ax ? b.x0 : b.z0, V1 = b => ax ? b.x1 : b.z1;
@@ -923,11 +923,11 @@ function buildLink(K) {
     else { P.push([ua - 0.05, ub - nst * SD, yl]); for (let i = 0; i < nst; i++) P.push([ub - (nst - i) * SD, ub - (nst - i - 1) * SD + (i === nst - 1 ? 0.05 : 0), yl + (i + 1) * STEP_H]); }
     return P.map(q => ax ? { x0: vc - W, x1: vc + W, z0: q[0], z1: q[1], y0: q[2] - 0.2, y1: q[2], roof: 1 } : { x0: q[0], x1: q[1], z0: vc - W, z1: vc + W, y0: q[2] - 0.2, y1: q[2], roof: 1 });
   };
-  const mid = lerp(v0, v1, 0.3 + K.off * 0.4), cands = [mid]; for (let d = 0.6; d < v1 - v0; d += 0.6) cands.push(mid + d, mid - d);
+  const mid = lerp(v0, v1, 0.3 + K.off * 0.4), cands = [mid]; for (let d = 0.2; d < v1 - v0; d += 0.2) cands.push(mid + d, mid - d);
   for (const vc of cands) {
     if (vc < v0 - 0.01 || vc > v1 + 0.01) continue;
     const P = mk(vc);
-    if (P.some(q => [A, B].some(b => b.steps.some(s => s.x1 > q.x0 - 0.3 && s.x0 < q.x1 + 0.3 && s.z1 > q.z0 - 0.3 && s.z0 < q.z1 + 0.3 && s.y1 > q.y0 - 1.95)))) continue;
+    if (P.some(q => [A, B].some(b => b.steps.some(s => s.x1 > q.x0 - 0.65 && s.x0 < q.x1 + 0.65 && s.z1 > q.z0 - 0.65 && s.z0 < q.z1 + 0.65 && s.y1 > q.y0 - 1.95)))) continue;
     K.sol = P; K.ok = true; K.vc = vc; break;
   }
   if (!K.ok) return;
@@ -1012,19 +1012,23 @@ function buildRound(R) {
     }
     // 계단: 건물을 한 바퀴 감아 올라가요. 바람개비처럼 네 팔로 나뉘어요.
     const arms = [[b.x0 - RING, b.z0 - RING, b.x1, b.z0, 0], [b.x1, b.z0 - RING, b.x1 + RING, b.z1, 1], [b.x1 + RING, b.z1, b.x0, b.z1 + RING, 0], [b.x0 - RING, b.z1 + RING, b.x0, b.z0, 1]];
-    let need = Math.round((b.top - b.y0) / STEP_H), k = 0;
-    for (let a = 0; a < 4 && need > 0; a++) {
-      const A = arms[(b.arm + a) % 4], len = Math.abs(A[4] ? A[3] - A[1] : A[2] - A[0]), n = Math.min(need, Math.max(1, Math.round(len / 0.72)));
-      const full = Math.max(1, Math.round(len / 0.72));
+    // 모퉁이는 넓고 평평한 한 칸이에요. (모퉁이를 잘게 나누면 안쪽으로 걸을 때 두 칸 높이에 막혀요)
+    const need = Math.round((b.top - b.y0) / STEP_H), sideL = a => (b.arm + a) % 2 ? b.z1 - b.z0 : b.x1 - b.x0;
+    let tread = 0.72, k = 0;
+    const treads = a => Math.max(1, Math.round(sideL(a) / tread));
+    while (tread > 0.5 && 4 + treads(0) + treads(1) + treads(2) + treads(3) < need) tread -= 0.01;          // 높은 건물은 네 팔 안에 들어가게 칸을 조금 좁혀요
+    for (let a = 0; a < 4 && k < need; a++) {
+      const A = arms[(b.arm + a) % 4], len = Math.abs(A[4] ? A[3] - A[1] : A[2] - A[0]);
+      let full = treads(a); if (need - k - 1 - full === 1) full++;                                          // 마지막 칸이 모퉁이면 옥상에 닿지 않으니 한 칸 더 넣어 이 팔에서 끝내요
+      const n = Math.min(need - k, full + 1), at = i => (i ? RING + (len - RING) * (i - 1) / full : 0) / len;
       for (let i = 0; i < n; i++, k++) {
-        const u0 = i / full, u1 = (i + 1) / full, top = b.y0 + (k + 1) * STEP_H;
+        const u0 = at(i), u1 = at(i + 1), top = b.y0 + (k + 1) * STEP_H;
         const s = A[4] ? { x0: Math.min(A[0], A[2]), x1: Math.max(A[0], A[2]), z0: Math.min(lerp(A[1], A[3], u0), lerp(A[1], A[3], u1)), z1: Math.max(lerp(A[1], A[3], u0), lerp(A[1], A[3], u1)) }
           : { x0: Math.min(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), x1: Math.max(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), z0: Math.min(A[1], A[3]), z1: Math.max(A[1], A[3]) };
         s.y0 = b.y0 - 1.5; s.y1 = top; s.b = b; b.steps.push(s);
         if (city && top > b.y0 + 2.3) { s.y0 = top - 0.3; s.roof = 1; }          // 도시는 벽에 붙은 비상계단: 얇은 철판이라 밑으로 지나다녀요
         addPiece(b, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, k % 2 ? C_STEP : C_STEP.clone().multiplyScalar(0.93), null);
       }
-      need -= n;
     }
   }
   for (const K of R.links) { K.pieces = []; K.fallen = false; K.st = -1; buildLink(K); }
