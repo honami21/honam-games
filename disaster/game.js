@@ -1982,8 +1982,8 @@ function figFx(f, x, y, z, moving, air, dt) {
   if (f.jet && air) puff(x, y + 0.75, z, 1, 'ember', 0.5, -2.5, 0.14, 2);
   if (f.fx && moving && !air) for (let i = FXK[f.fx][6] || 1; i > 0; i--) fxPuff(f.fx, x, y + 0.1, z);
 }
-// 연속 생존 보너스: 이어서 살아남으면 체력이 다 차지 않으므로 2연속 +50, 3연속 +100, 4연속 +150, 5연속부터 +200
-const streakCoins = streak => Math.min(200, Math.max(0, streak - 1) * 50);
+// 연속 생존 보너스: 이어서 살아남으면 체력이 다 차지 않으므로 2연속 +50, 3연속 +100, 그 뒤로 50씩 계속 늘어남
+const streakCoins = streak => Math.max(0, streak - 1) * 50;
 // 판이 끝났을 때 코인: 생존 100, 헬기로 생존 200 + 연속 생존 보너스
 function payCoins(m, heliWin, bonus) {
   const key = (S.code || 'solo') + ':' + m.round + ':' + m.seed; if (SAVE.paid === key) return 0;

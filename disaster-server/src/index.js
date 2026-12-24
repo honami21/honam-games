@@ -29,7 +29,7 @@ const ROUND_SEL = [5, 10];
 const FINAL_SEC = 15;         // 최종 순위를 보여 주는 시간
 const BONUS = [300, 200, 100]; // 1~3위 추가 코인
 const PTS_WIN = 100, PTS_HELI = 200;
-const streakPts = streak => Math.min(200, Math.max(0, streak - 1) * 50);   // 연속 생존 보너스: 2연속 +50 ~ 5연속부터 +200 (disaster/game.js 의 streakCoins 와 같아야 해요)
+const streakPts = streak => Math.max(0, streak - 1) * 50;   // 연속 생존 보너스: 2연속 +50, 그 뒤로 50씩 계속 늘어남 (disaster/game.js 의 streakCoins 와 같아야 해요)
 const HELI_SEC = 15;          // 끝나기 이만큼 전에 구조 헬기가 옴 (disaster/game.js 의 makeRound 와 같아야 해요)
 const PUSH_GAP = 1000;        // 밀치기 다시 쓰기까지 (ms)
 const CLOUD_MS = 10000;       // 먹구름이 붙고 벼락이 치기까지
