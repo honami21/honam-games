@@ -2,7 +2,7 @@
 // 사람 모형은 figure.js(재난에서 살아남기 모형)를 그대로 쓰고, 이 게임에 맞는 투구·갑옷·등에 메는 것을 여기서 덧붙여요.
 // 꾸미기 문자열 칸 순서는 figure.js 와 같아요: 모자, 옷, 등, 발자국, 얼굴, 머리, 머리 색, 펫, 오라
 import * as THREE from './three.module.min.js';
-import { makeFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=2';
+import { makeFigure, femFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=4';
 
 // [이름, 보석 값]. 순서가 상점에 보이는 순서예요. figure.js 에 같은 id 가 있는 것(왕관, 망토, 날개 등)은 그쪽 모형을 써요.
 export const WSHOP = {
@@ -17,15 +17,18 @@ export const WSHOP = {
   pet: { chick: ['병아리', 150], dog: ['강아지', 250], cat: ['고양이', 250], sheep: ['구름 양', 400], uni: ['아기 유니콘', 800], dragon: ['아기 용', 1200] },
   aura: { ring: ['빛 고리', 300], snow: ['눈꽃 바람', 400], bolt: ['번개 오라', 600], fire: ['불꽃 오라', 800], rainb: ['무지개 고리', 1000] },
 };
-// 얼굴과 머리는 재난에서 살아남기 것을 그대로(세계관에 안 맞는 것만 빼고), 값만 보석으로
-for (const k in BASE.face) if (!['alien', 'robot', 'neon'].includes(k)) WSHOP.face[k] = [BASE.face[k][0], Math.max(10, Math.round(BASE.face[k][1] / 100) * 5)];
+// 얼굴과 머리는 figure.js 의 중세 목록, 값만 보석으로
+for (const k in BASE.face) WSHOP.face[k] = [BASE.face[k][0], Math.max(10, Math.round(BASE.face[k][1] / 100) * 5)];
 for (const k in BASE.hair) WSHOP.hair[k] = [BASE.hair[k][0], Math.max(10, Math.round(BASE.hair[k][1] / 100) * 5)];
 // 춤은 재난에서 살아남기와 같은 열 가지. 입는 것이 아니라 산 것을 1~0 키로 춰요. 이 순서가 키 번호이고 서로에게 보내는 번호예요.
 for (const k in BASE.dance) WSHOP.dance[k] = [BASE.dance[k][0], Math.max(60, Math.round(BASE.dance[k][1] / 100) * 5)];
+// 없앤 얼굴·머리(재난 게임 분위기였던 것)와 그때 값: 갖고 있던 사람에게 보석으로 돌려줘요
+export const GONE = { 'face:wink': 20, 'face:sleepy': 20, 'face:wow': 25, 'face:cry': 25, 'face:tongue': 30, 'face:cat': 35, 'face:cool': 40, 'face:heart': 60, 'face:blush': 20, 'face:lash': 25, 'face:shine': 40, 'face:grin': 15, 'face:bandage': 25, 'face:glasses': 30, 'face:star': 45, 'face:gem': 175,
+  'hair:spiky': 15, 'hair:twin': 30, 'hair:bun': 30, 'hair:pink': 50, 'hair:pixie': 20, 'hair:hime': 30, 'hair:side': 30, 'hair:rainb': 200, 'hair:galaxy': 400 };
 export const DANCES = Object.keys(BASE.dance);
 export const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair', 'pet', 'aura', 'dance'], CAT_NAME = { dance: '춤', hat: '투구', body: '옷', back: '등', fx: '발자국', face: '얼굴', hair: '머리', pet: '펫', aura: '오라' };
 export { HCOLS, HKEYS, HAIRFIX };
-export const skinStr = (on, hc) => ['hat', 'body', 'back', 'fx', 'face', 'hair'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + ',' + (hc || '') + ',' + ['pet', 'aura'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',');
+export const skinStr = (on, hc, gen) => ['hat', 'body', 'back', 'fx', 'face', 'hair'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + ',' + (hc || '') + ',' + ['pet', 'aura'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + (gen === 'f' ? ',f' : '');   // 10번째 칸: 여자 체형이면 f
 // 발자국 색: [색들, 위로 뜨는 빠르기, 크기]
 export const FXC = { dust: [[0xc8b090, 0xa89070], 0.6, 0.16], leaf: [[0x5a9a40, 0x8ab040, 0xc89030], 1.2, 0.1], snow: [[0xffffff, 0xdff2ff], 0.5, 0.09], spark: [[0xfff2a0, 0xffffff], 1.6, 0.08], star: [[0xbfd8ff, 0xfff0c0], 1.8, 0.09], ember: [[0xff7a20, 0xffd040, 0xff3a10], 2.2, 0.1], steam: [[0xffffff, 0xf0f0f0], 1.5, 0.22], coin: [[0xffc830, 0xffe27a], 2.0, 0.09], lava: [[0xff4a10, 0xffa020, 0x3a2018], 1.0, 0.14], bolt: [[0x9fe8ff, 0xffffff, 0xfff060], 3.0, 0.08] };
 
@@ -105,6 +108,7 @@ export function makeFig(col, name, skin, parent) {
   if (WSHOP.body[p[1]] && !BASE.body[p[1]]) body(f, p[1]);
   if (WSHOP.back[p[2]] && !BASE.back[p[2]]) back(f, p[2]);
   f.gfx = FXC[p[3]] ? p[3] : '';
+  if (p[9] === 'f') femFigure(f);   // 옷을 다 입힌 뒤에 체형을 맞춤
   f.g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return f;
 }
