@@ -32,7 +32,6 @@
   #rbBtn.warn{box-shadow:0 0 0 3px #e2574c}
   .panel .big{font-size:26px;color:#ffd85a;margin:6px 0}
   #dpsLine{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:40;font-size:24px;color:#fff;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
-  #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);z-index:30;pointer-events:none}
   .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
   .modal.on{display:flex}
   .panel{width:min(86vw,380px);background:#2a2018;border:3px solid #c9b08a;border-radius:18px;padding:22px 22px 20px;text-align:center}
@@ -110,7 +109,7 @@
   @media (max-width:760px){#cxBody{display:block}#cxSide{width:auto;position:sticky;bottom:-16px;background:#2a2018;padding:8px 0 16px;margin-bottom:-16px}#cxGrid{grid-template-columns:repeat(6,1fr);gap:4px}.cx{font-size:11px}.cx .n,.cx .l{font-size:10px}#cxTip{font-size:14px;min-height:96px;margin-bottom:8px}}
   #joy{position:fixed;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);z-index:45;display:none}
   #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.45)}
-  @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{top:108px;font-size:14px}#joy{display:block}#cross{display:none}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
+  @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{top:108px;font-size:14px}#joy{display:block}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
 </style>
 </head>
 <body>
@@ -136,7 +135,6 @@
 <div id="danger"></div>
 <div id="breach"><b>성벽 돌파!</b><span id="brSub"></span></div>
 <div id="dpsLine"></div>
-<div id="cross"></div>
 <div id="winfo"></div>
 <div id="hint"><button id="hintBtn" type="button"></button></div>
 <div id="joy"><i id="joyKnob"></i></div>
@@ -226,7 +224,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1224002458"></script>
+<script type="module" src="game.js?v=1224003216"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>

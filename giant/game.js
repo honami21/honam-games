@@ -1,6 +1,6 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
-import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=2';
+import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=3';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=2';
 import { poseFigure, figAnim, setGround } from './figure.js';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, skinStr as wSkin } from './wardrobe.js';
@@ -332,19 +332,31 @@ const EYE_W = MS(0xf6f2ea), EYE_B = MS(0x1a1210), MOUTH = MS(0x3a100e), TEETH = 
 function part(parent, geo, mat, sx, sy, sz, x, y, z) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 // 키 10짜리 사람 모양을 만들고 통째로 키워요. 얼굴은 -z 쪽.
 const GOLD_SK = new THREE.MeshLambertMaterial({ color: 0xffc830, emissive: 0x8a5a00 });
+// 보스 다섯 종류(20웨이브마다 차례로, 갈수록 커지고 흉폭해짐). 100웨이브 뒤로는 보랏빛 기운을 두른 채 다시 돌아요.
+const BOSSES = [
+  { name: '붉은 거인', skin: 0xb85a48, eye: 0xffd040, faces: ['angry', 'under', 'grin'], hair: 1, fx: 0 },
+  { name: '바위 거인', skin: 0x8a7a6a, eye: 0xffe070, faces: ['under', 'angry'], hair: 0, fx: 0, fat: 1.25, muscle: 1.4 },
+  { name: '뿔 거인', skin: 0x6a3442, eye: 0xff3a2a, faces: ['under', 'angry'], hair: 0, fx: 0, arm: 1.22, muscle: 1.45, head: 1.0 },
+  { name: '용암 거인', skin: 0x2c2020, eye: 0xff8a20, faces: ['angry', 'crazy'], hair: 0, fx: 1, muscle: 1.4 },
+  { name: '해골 대왕', skin: 0x4a5548, eye: 0x7dffb0, faces: ['grin', 'sneer', 'angry'], hair: 0, fx: 2, muscle: 1.3, arm: 1.12 },
+];
+const bossNo = w => Math.max(1, +QS.get('bossn') || Math.floor(w / 20));              // 몇 번째 보스인지(시험 주소 ?bossn=)
+const bossH = n => Math.min(110, 46 + (n - 1) * 8);                                   // 46m에서 시작해 보스마다 8m씩 커져요
+const BOSS_EYE = new Map(), bossEye = c => BOSS_EYE.get(c) || (BOSS_EYE.set(c, new THREE.MeshBasicMaterial({ color: c })), BOSS_EYE.get(c));
 function makeGiant(h, hp, gold, boss, kind, golden) {
-  const g = new THREE.Group(), u = h / 10;
-  const sk = golden ? GOLD_SK : MS(boss ? 0xb85a48 : SKIN[Math.random() * 4 | 0]), hr = Math.random() < 0.15 && !boss ? null : MS(HAIR[Math.random() * 5 | 0]);
+  const g = new THREE.Group(), u = h / 10, bn = +boss || 0, B = bn ? BOSSES[(bn - 1) % 5] : null, awake = bn ? Math.floor((bn - 1) / 5) : 0;
+  const skc = B ? new THREE.Color(B.skin).lerp(new THREE.Color(0x140a1c), Math.min(0.5, awake * 0.25)).getHex() : 0;
+  const sk = golden ? GOLD_SK : MS(B ? skc : SKIN[Math.random() * 4 | 0]), hr = (B ? !B.hair : Math.random() < 0.15) ? null : MS(HAIR[Math.random() * 5 | 0]);
   // 몸 비율이 제각각: 배 나온 몸, 마른 몸, 큰 머리, 긴 팔
   const pick = L => L[Math.random() * L.length | 0];
-  const H = humanoid(sk, hr, { boss, fat: boss ? 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: boss ? 1.1 : rnd(0.95, 1.5), face: QS.get('face') || (boss ? pick(['angry', 'under', 'grin']) : pick(FACE_KEYS)), hair: pick(HAIRS), beard: Math.random() < 0.2, eyeMat: boss ? EYE_BOSS : null, arm: boss ? 1 : rnd(0.85, 1.3), eye: rnd(0.85, 1.35), nose: rnd(0.75, 1.5), ear: rnd(0.8, 1.6), jaw: rnd(0.9, 1.2), muscle: boss ? 1.25 : rnd(0.75, 1.25) });
+  const H = humanoid(sk, hr, { boss: B ? (bn - 1) % 5 + 1 : 0, awake, fat: B ? B.fat || 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: B ? B.head || 1.1 : rnd(0.95, 1.5), face: QS.get('face') || (B ? pick(B.faces) : pick(FACE_KEYS)), hair: B && !B.hair ? 'bald' : pick(HAIRS), beard: !B && Math.random() < 0.2, eyeMat: B ? bossEye(awake ? 0xd070ff : B.eye) : null, arm: B ? B.arm || 1 : rnd(0.85, 1.3), eye: rnd(0.85, 1.35), nose: rnd(0.75, 1.5), ear: rnd(0.8, 1.6), jaw: rnd(0.9, 1.2), muscle: B ? B.muscle || 1.25 : rnd(0.75, 1.25) });
   H.body.scale.setScalar(u); g.add(H.body);
   const bar = new THREE.Group(); bar.position.y = h * (kind === 'crawl' ? 0.75 : 1.2); g.add(bar);
   const bw = Math.max(5, h * 0.42); const bg = new THREE.Mesh(HPB_G, HPB_BG); bg.scale.set(bw + 0.4, 1.0, 1); bar.add(bg);
   const fg = new THREE.Mesh(HPB_G, HPB_FG); fg.scale.set(bw, 0.6, 1); fg.position.z = 0.02; bar.add(fg);
   g.rotation.y = Math.PI;                                                                   // 성벽(+z)을 보게
   scene.add(g);
-  return Object.assign(H, { g, bar, fg, bw, h, hp, max: hp, gold, boss, kind: kind || 'walk', ph: Math.random() * 6, dead: 0, stepAt: 0, spd: 0, st: Math.random() });
+  return Object.assign(H, { g, bar, fg, bw, h, hp, max: hp, gold, boss, bfx: B ? B.fx : 0, awake, kind: kind || 'walk', ph: Math.random() * 6, dead: 0, stepAt: 0, spd: 0, st: Math.random() });
 }
 // 떼로 몰려오는 작은 거인(3~5m급): 가벼운 모형, 체력 막대 없음
 const NOBAR = new THREE.Object3D();
@@ -377,7 +389,7 @@ const MAXG = TOUCH ? 12 : 20;                       // 한 웨이브에 나오�
 const MAXS = QS.has('swarm') ? +QS.get('swarm') : TOUCH ? 40 : 120;  // 작은 거인 떼 한도
 const SWARM_HP = 0.5;                               // 떼가 나눠 갖는 웨이브 체력·금화 몫(전체는 그대로)
 function spawnGiant(e) {
-  const t = e.lite ? makeLite(e.h, e.hp, e.gold, e.kind) : makeGiant(e.h, e.hp, e.gold, !!e.boss, e.kind);
+  const t = e.lite ? makeLite(e.h, e.hp, e.gold, e.kind) : makeGiant(e.h, e.hp, e.gold, e.boss || 0, e.kind);
   t.g.position.set(e.x, 0, e.z || SPAWN_Z - (e.back || 0)); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * e.sp; giants.push(t);
   if (e.z) { t.rise = 0.8; t.g.position.y = -t.h; if (dusts.length < 70) dust(e.x, e.z, t.h * 0.35); }   // 땅에서 솟아오름
 }
@@ -405,12 +417,12 @@ function startWave() {
   const wsum = list.reduce((a, e) => a + e.wt, 0), sShare = ns ? (boss ? 0.12 : raid ? 0.6 : SWARM_HP) : 0, share = (boss ? 0.2 : 1) - sShare;
   for (const e of list) { e.hp = all * share * e.wt / wsum; e.gold = gold * share * e.wt / wsum; }
   for (const e of sw) { e.hp = all * sShare / ns; e.gold = gold * sShare / ns; list.push(e); }
-  if (boss) list.unshift({ at: 0, x: 0, kind: 'walk', h: 46, boss: true, sp: 0.8, hp: all * 0.8, gold: gold * 0.8 });
+  if (boss) list.unshift({ at: 0, x: 0, kind: 'walk', h: bossH(bossNo(w)), boss: bossNo(w), sp: 0.8, hp: all * 0.8, gold: gold * 0.8 });
   list.sort((a, b) => a.at - b.at); for (const e of list) spawnQ.push(e);
   while (spawnQ.length && spawnQ[0].at <= 0) spawnGiant(spawnQ.shift());
   waveState = 'fight';
   $('hWave').textContent = w;
-  say(boss ? '보스 거인 등장' : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, 0.72, 1), 700);
+  say(boss ? '보스 등장 · ' + (bossNo(w) > 5 ? '깨어난 ' : '') + BOSSES[(bossNo(w) - 1) % 5].name : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, Math.max(0.5, 0.76 - bossNo(w) * 0.04), 1), 700);
   // 황금 거인: 가끔 작은 금빛 거인이 달려와요. 잡으면 금화를 많이 주고, 놓쳐도 성벽은 안 뚫려요.
   if (QS.has('golden') || (!boss && w >= 3 && Math.random() < 0.15)) {
     const t = makeGiant(8, all * 0.2, gold * 2, false, 'run', true); t.gold2 = 1;
@@ -901,6 +913,7 @@ function step(dt) {
       t.aL.rotation.x = -sw * 0.6 + 0.15; t.aR.rotation.x = sw * 0.6 + 0.15; t.aL.rotation.z = -0.12; t.aR.rotation.z = 0.12; t.eL.rotation.x = t.eR.rotation.x = 0.35; t.head.rotation.z = Math.sin(t.ph * 0.5) * 0.08;
       t.body.position.y = Math.abs(Math.cos(t.ph)) * t.h * 0.012; t.body.rotation.z = Math.sin(t.ph) * 0.04; t.body.rotation.x = -0.06;
     }
+    if (t.boss && (t.bfx || t.awake) && Math.random() < dt * 14) { const c = t.awake && Math.random() < 0.5 ? 0xb060ff : t.bfx === 1 ? (Math.random() < 0.5 ? 0xffb030 : 0xff5a1a) : t.bfx === 2 ? 0x7dffb0 : 0xb060ff; puf(t.g.position.x + rnd(-1, 1) * t.h * 0.22, t.h * rnd(0.25, 1.0), t.g.position.z + rnd(-1, 1) * t.h * 0.12, c, t.h * 0.012, t.h * 0.004, rnd(0.8, 1.6), rnd(-1, 1), t.h * rnd(0.08, 0.2), rnd(-1, 1), 0.95); }
     t.st -= dt; if (t.st <= 0) { t.st = t.boss ? 0.12 : 0.5; steam(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * (crawl ? 0.45 : rnd(0.7, 1.0)), t.g.position.z + rnd(-1, 1) * t.h * 0.1, t.h * (t.boss ? 0.07 : 0.05)); }
     const d = WALL_Z - t.g.position.z; if (d < minD) { minD = d; nearest = t; }
     const stp = Math.floor(t.ph / Math.PI);
@@ -974,7 +987,7 @@ function step(dt) {
   const pk = pendingId(); let used = 0;
   if (pk >= 0) {
     const T = SLOT(pk), seg = (x, z) => z > -0.5 && Math.abs(x) < SIDE_X + 0.8 ? 0 : Math.sign(x), a = seg(me.x, me.z), b = T.sx || 0;
-    const pts = [[me.x, me.z]]; if (a !== b) { if (a) pts.push([a * (SIDE_X + 4.5), 4]); if (b) pts.push([b * (SIDE_X + 4.5), 4]); } pts.push([T.wx, T.wz]);
+    const pts = [[me.x, me.z]]; if (a !== b) { if (a) pts.push([a * (SIDE_X + 4.5), 4]); if (b) pts.push([b * (SIDE_X + 4.5), 4]); } pts.push([T.wx, T.wz]); pts.push([T.x, T.z]);   // 안내선은 무기 자리 원 한가운데에서 끝나요
     const off = (performance.now() / 500) % 1 * 1.1; let acc = off;
     for (let q = 0; q < pts.length - 1 && used < 40; q++) {
       const [x0, z0] = pts[q], [x1, z1] = pts[q + 1], len = Math.hypot(x1 - x0, z1 - z0);
