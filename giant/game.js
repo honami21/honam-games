@@ -432,7 +432,7 @@ function startWave() {
 function clearGiants() { for (const t of giants) scene.remove(t.g); giants.length = 0; spawnQ.length = 0; }
 // 성벽 돌파: 거인이 닿으면 바로 넘어가지 않고 2.6초 동안 무너지는 장면을 보여 줘요.
 let brT = 0, hbT = 0, ftN = 0, killT = 0, kCombo = 0;
-function horn() { if (muted || !AC) return; if (sfx('horn', 0.6, 1, 1.2)) return; const t = AC.currentTime; for (const f of [98, 147]) { const o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.25); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.09, t + 0.15); g2.gain.setValueAtTime(0.09, t + 0.9); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g2).connect(AC.destination); o.start(t); o.stop(t + 1.55); } }
+function horn() { if (muted || !AC) return; if (sfx('horn', 0.6, 1, 1.2)) return; const t = AC.currentTime; for (const f of [98, 147]) { const o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.25); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.09, t + 0.15); g2.gain.setValueAtTime(0.09, t + 0.9); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g2).connect(OUT()); o.start(t); o.stop(t + 1.55); } }
 function debris(x, n) { for (let k = 0; k < n; k++) puf(x + rnd(-6, 6), WALL_H * rnd(0.5, 1.05), WALL_Z + 2 + rnd(0, 2), [0xb9a888, 0x8a7a64, 0xd8c8a8][k % 3], rnd(0.5, 1.1), 0.3, rnd(0.7, 1.3), rnd(-7, 7), rnd(4, 14), rnd(2, 12), 1); for (let k = 0; k < 3; k++) dust(x + rnd(-8, 8), WALL_Z + rnd(-2, 3), rnd(5, 9)); }
 function startBreach(t) {
   waveState = 'breach'; brT = 2.6; shake = 2.2; if (!sfx('wall-breach', 1)) { boom(45, 1); setTimeout(() => boom(70, 0.8), 180); horn(); } setTimeout(() => sfx('roar', 0.7, 0.85, 1), 500);
@@ -666,14 +666,17 @@ function closeWard() { if (!ward.open) return; ward.open = false; $('ward').clas
 }
 
 // ───────── 소리 (모두 합성) ─────────
-let AC = null, muted = false; try { muted = localStorage.getItem('giant-mute') === '1'; } catch (_) {}
+// 효과음 크기(0~1). 모든 효과음은 OUT() 하나를 거쳐 나가서 음량 슬라이더가 한 번에 조절함
+let AC = null, muted = false, sfxVol = 1; try { const v = localStorage.getItem('giant-sfx'); sfxVol = v !== null && !isNaN(+v) ? clamp(+v, 0, 1) : localStorage.getItem('giant-mute') === '1' ? 0 : 1; muted = sfxVol <= 0; } catch (_) {}
+function OUT() { if (!AC._out) { AC._out = AC.createGain(); AC._out.gain.value = sfxVol; AC._out.connect(AC.destination); } return AC._out; }
+function setSfxVol(v) { sfxVol = clamp(v, 0, 1); muted = sfxVol <= 0; if (AC && AC._out) AC._out.gain.value = sfxVol; try { localStorage.setItem('giant-sfx', sfxVol); } catch (_) {} }
 // 소리 파일(수노로 만든 효과음). 아직 안 받아졌으면 false 를 돌려줘서 코드로 내는 소리가 대신 나요.
 const SFX = {}, sfxAt = {}, SFX_N = ['wall-breach', 'horn', 'chest-open', 'tick', 'reveal-common', 'reveal-rare', 'tier-up', 'level-up', 'coin', 'golden', 'shot-bow', 'shot-catapult', 'shot-cannon', 'shot-thunder', 'rebirth', 'click', 'step', 'fall', 'roar'];
 function loadSfx() { if (!AC) return; for (const n of SFX_N) fetch('audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SFX[n] = buf; }).catch(() => {}); }
 function sfx(n, vol = 1, rate = 1, gap = 0.05) {
   if (muted || !AC) return true; const b = SFX[n]; if (!b) return false;
   const now = AC.currentTime; if (now - (sfxAt[n] || -9) < gap) return true; sfxAt[n] = now;
-  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(AC.destination); s.start(); return true;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(OUT()); s.start(); return true;
 }
 const SHOT_SND = { arrow: 'shot-bow', bolt: 'shot-bow', javelin: 'shot-bow', harpoon: 'shot-bow', spear: 'shot-bow', leaf: 'shot-bow', spike: 'shot-bow', stone: 'shot-catapult', pot: 'shot-catapult', trap: 'shot-catapult', bomb: 'shot-catapult', meteor: 'shot-catapult',
   zap: 'shot-thunder', beam: 'shot-thunder', light: 'shot-thunder', ring: 'shot-thunder', orb: 'shot-thunder' };   // 나머지는 대포 소리
@@ -692,14 +695,14 @@ function boom(f, vol) {
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
   o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.4, t + 0.35);
   g.gain.setValueAtTime(vol * 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.5);
+  o.connect(g).connect(OUT()); o.start(t); o.stop(t + 0.5);
 }
 function ping(f) {
   if (muted) return;
   if (!AC) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
   o.type = 'triangle'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.3);
+  o.connect(g).connect(OUT()); o.start(t); o.stop(t + 0.3);
 }
 
 // ───────── 조작 ─────────
@@ -1257,7 +1260,7 @@ $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) clo
 if (!TOUCH) { $('oBuy').textContent = '구매 (E)'; $('oSkip').textContent = '스킵 (Q)'; }
 
 // ───────── 설정 창 (Esc) ─────────
-function showMenu() { if (BGM) $('mnMusic').textContent = BGM.on ? '음악 끄기' : '음악 켜기'; $('mnSound').textContent = muted ? '효과음 켜기' : '효과음 끄기'; $('mnRoom').textContent = net.ws ? '방 번호 ' + net.code : '혼자 하는 중'; openModal('menu'); }
+function showMenu() { if (BGM) $('mnMusic').value = BGM.on ? Math.round(BGM.vol / 0.7 * 100) : 0; $('mnSound').value = Math.round(sfxVol * 100); paintSl(); $('mnRoom').textContent = net.ws ? '방 번호 ' + net.code : '혼자 하는 중'; openModal('menu'); }
 $('mnGo').addEventListener('click', () => closeModal('menu'));
 // 무기 현황: 42종 현황(가진 무기는 단계 색 테두리와 레벨, 없는 무기는 검은 그림자). 누르거나 마우스를 올리면 아래에 자세히.
 const thumbC = {}; let thumbRT = null, thumbScene = null, thumbCam = null;
@@ -1293,8 +1296,11 @@ function openCodex() {
 }
 { const pick = e => { const c = e.target.closest('.cx'); if (c) codexTip(+c.dataset.i); }; $('cxGrid').addEventListener('click', pick); $('cxGrid').addEventListener('mouseover', pick); $('cxGrid').addEventListener('focusin', pick); }
 $('mnCodex').addEventListener('click', openCodex); $('cxClose').addEventListener('click', () => { closeModal('codex'); showMenu(); });
-if (BGM) $('mnMusic').addEventListener('click', () => { BGM.setOn(!BGM.on); $('mnMusic').textContent = BGM.on ? '음악 끄기' : '음악 켜기'; }); else $('mnMusic').style.display = 'none';
-$('mnSound').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('giant-mute', muted ? '1' : '0'); } catch (_) {} $('mnSound').textContent = muted ? '효과음 켜기' : '효과음 끄기'; });
+// 음량 슬라이더: 음악(가장 큰 값이 0.7), 효과음. 채워진 만큼 노랗게 칠함
+function paintSl() { for (const id of ['mnMusic', 'mnSound']) { const e = $(id); e.style.setProperty('--f', e.value + '%'); } }
+if (BGM) $('mnMusic').addEventListener('input', () => { BGM.setVol($('mnMusic').value / 100 * 0.7); paintSl(); }); else $('mnMusicRow').style.display = 'none';
+$('mnSound').addEventListener('input', () => { setSfxVol($('mnSound').value / 100); paintSl(); });
+$('mnSound').addEventListener('change', () => ping(700));
 $('mnFirst').addEventListener('click', () => { save(); location.reload(); });
 // 처음부터 다시 하기: 금화·웨이브·무기·환생 기록을 지움(꾸미기와 보석은 남김). 두 번 눌러야 지워져요.
 { const B = $('mnReset'); let sure = 0, tm = 0; B.addEventListener('click', () => {
