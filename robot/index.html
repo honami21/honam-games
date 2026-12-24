@@ -127,6 +127,8 @@
     #startScreen .game-btn { height:calc(var(--p) * 46); padding:0 calc(var(--p) * 6); font-size:calc(var(--p) * 19); border-width:0 calc(var(--p) * 23); border-image-width:0 calc(var(--p) * 23); }
     #startScreen .msg { min-height:calc(var(--p) * 20); font-size:calc(var(--p) * 15); margin-top:calc(var(--p) * 10); }
   }
+  /* 방 번호(/roomcode.js)가 뜨면 가운데 표시가 비켜 감 */
+  @media (max-width:620px){ html.kcode-on #hud{top:44px} html.kcode-on #mis{top:78px} html.kcode-on #alarm{top:122px} }
 </style>
 </head>
 <body>
@@ -226,6 +228,7 @@
 <div id="fade"></div>
 
 <script src="../roomkick.js"></script>
+<script src="../roomcode.js"></script>
 <script src="../audio/bgm.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
@@ -1377,6 +1380,7 @@ function updateAlarms(dt, t) {
 //  방: 접속, 대기실, 판 시작과 끝
 // =====================================================================
 const toast = (s, ms = 2200) => { const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), ms); };
+window.KCODE?.(() => S.mode === 'play' ? S.code : '');   // 화면 위 방 번호 (/roomcode.js)
 function setMode(m) {
   S.mode = m;
   $('home-link').classList.toggle('hidden', m !== 'menu');                 // 게임 중에는 설정 창(Esc)의 쉬는 시간으로

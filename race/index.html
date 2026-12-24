@@ -144,6 +144,8 @@
     #startScreen .row2 { gap:calc(var(--p) * 8); }
     #startScreen .msg { font-size:calc(var(--p) * 15); margin-top:calc(var(--p) * 10); }
   }
+  /* 방 번호(/roomcode.js)가 뜨면 가운데 표시가 비켜 감 */
+  @media (max-width:620px){ html.kcode-on #hud{top:44px} html.kcode-on #cue{top:82px} }
 </style>
 </head>
 <body>
@@ -293,6 +295,7 @@
 <div id="fade"></div>
 
 <script src="../roomkick.js"></script>
+<script src="../roomcode.js"></script>
 <script src="../audio/bgm.js"></script>
 <script type="module" src="game.js"></script>
 <script src="../keynav.js"></script>

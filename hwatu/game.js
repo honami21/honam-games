@@ -188,7 +188,6 @@ function bigPop(text, cls = '', sub = '', img = '') {
 }
 function show(id) {
   ['startScreen', 'waitScreen', 'game', 'sutda'].forEach(s => $(s).classList.toggle('hidden', s !== id));
-  $('sideRoom').classList.toggle('hidden', !(id === 'game' && mode === 'online'));
   if (id === 'startScreen') updStake();
   if (id !== 'game' && id !== 'sutda') { setTrack('lobby'); KBGM.calm(); } else { setTrack('play'); KBGM.full(); }
 }
@@ -998,6 +997,7 @@ $('joinBtn').onclick = async () => {
   }
   busy = false; $('joinBtn').disabled = false;
 };
+window.KCODE?.(() => mode === 'online' && !$('game').classList.contains('hidden') ? code : '');   // 화면 위 방 번호 (/roomcode.js)
 async function joinRoom(c, name) {
   const F = await fb(), r = F.doc(F.db, ROOMS, c);
   return F.runTransaction(F.db, async tx => {
@@ -1019,7 +1019,6 @@ async function enterRoom(c) {
   g = null; pendingG = null; room = null;
   if (unsub) unsub();
   unsub = F.onSnapshot(ref, onRoom, e => { console.error(e); toast('연결이 끊겼어요. ' + errText(e), 3000); });
-  $('sideCode').textContent = c;
 }
 function onRoom(snap) {
   if (!snap.exists()) { toast('방이 사라졌어요.', 2500); leaveLocal(); return; }

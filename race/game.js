@@ -1277,6 +1277,7 @@ function leave() {
 // =====================================================================
 //  화면 글자와 단추
 // =====================================================================
+window.KCODE?.(() => S.mode === 'play' && !solo ? S.code : '');   // 화면 위 방 번호 (/roomcode.js)
 function setMode(m) {
   S.mode = m;
   $('home-link').classList.toggle('hidden', m !== 'menu');

@@ -106,7 +106,6 @@
   #placeBtn { background:var(--coral); font-size:19px !important; padding:9px 26px !important; }
   .side-ggobi { position:fixed; left:max(12px, calc(50% - 560px)); bottom:10px; width:170px; pointer-events:none; filter:drop-shadow(0 4px 0 rgba(20,10,50,.25)); transition:opacity .3s; }
   .side-room { position:fixed; right:max(12px, calc(50% - 560px)); bottom:18px; background:var(--cream); border:3px solid var(--ink); border-radius:16px; box-shadow:0 4px 0 var(--ink); padding:6px 14px; font-size:15px; color:var(--ink2); text-align:center; }
-  .side-room b { display:block; font-size:24px; color:var(--coral-d); font-weight:normal; letter-spacing:3px; }
   @media (max-width:1000px), (max-height:560px){ .side-ggobi, .side-room { display:none; } }
 
   /* 응원 스티커 */
@@ -199,7 +198,7 @@
   <div id="actions"></div>
 </div>
 <img class="side-ggobi hidden" id="sideGgobi" src="img/ggobi-think.png" alt="">
-<div class="side-room hidden" id="sideRoom">방 코드<b id="sideCode"></b><span id="sideRule"></span></div>
+<div class="side-room hidden" id="sideRoom"><span id="sideRule"></span></div>
 
 <!-- 시작 화면 -->
 <div id="startScreen" class="screen">
@@ -313,6 +312,7 @@
 <div id="toast"></div>
 
 <script src="../audio/bgm.js"></script>
+<script src="../roomcode.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import {
@@ -581,6 +581,7 @@ $('joinBtn').onclick = async () => {
   busy = false; $('joinBtn').disabled = false;
 };
 
+window.KCODE?.(() => code && role !== 'local' && role !== 'cpu' && !$('game').classList.contains('hidden') ? code : '');   // 화면 위 방 번호 (/roomcode.js)
 async function joinRoom(c, name) {
   const r = doc(db, ROOMS, c);
   return runTransaction(db, async tx => {
@@ -718,7 +719,7 @@ function render() {
   if (playing) { KBGM.full(); bgmJingled = false; } else KBGM.calm();
   $('pB').classList.toggle('turn', playing && room.turn === 'b');
   $('pW').classList.toggle('turn', playing && room.turn === 'w');
-  $('sideCode').textContent = code; $('sideRoom').classList.toggle('hidden', (role === 'local' || role === 'cpu'));
+  $('sideRoom').classList.toggle('hidden', (role === 'local' || role === 'cpu'));
   $('sideRule').innerHTML = (room.rule === 'renju' ? '공식 규칙' : '쉬운 규칙') + ' · ' + (room.timer ? '1분' : '시간 무제한');
   // 연결 끊김 표시
   document.querySelectorAll('.pcard .off').forEach(e => e.remove());
