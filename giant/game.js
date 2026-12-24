@@ -21,7 +21,7 @@ const SPAWN_Z = -170, WALL_Z = -4;                 // 거인이 나타나는 곳
 const WALK_SEC = 30;                                // 거인이 성벽까지 걸어오는 시간
 const TIERS = [   // mat = 중복으로 뽑았을 때 레벨 재료 수. 원작에서 첫 승급 단계가 +4(기본 +1)인 것을 사용자가 확인(2026-12-24). 16·64는 같은 4배로 이어 간 추정값
   { name: '나무', col: 0x9a6b3c, css: '#d9a066', mul: 1, price: 1, mat: 1 },
-  { name: '강철', col: 0x9fb2c4, css: '#c5d6e6', mul: 3, price: 8, mat: 4 },
+  { name: '강철', col: 0x9fb2c4, css: '#c5d6e6', mul: 2, price: 8, mat: 4 }   // 공격력 2배·재료 4는 원작 화면에서 확인(2026-12-24),
   { name: '용암', col: 0xe2572c, css: '#ff8a5c', mul: 9, price: 64, mat: 16 },
   { name: '천둥', col: 0xffcf3a, css: '#ffd84a', mul: 27, price: 512, mat: 64 },   // 반짝이는 황금색(사용자 결정 2026-12-24: 파란색은 강철과 헷갈림)
 ];
@@ -865,7 +865,7 @@ function showOffer() {
   $('oTier').textContent = T.name + ' 단계'; $('oTier').style.color = T.css;
   const dps = W.dps * T.mul;
   $('oRows').innerHTML = o
-    ? (f.t > o.t ? `<b style="color:${T.css}">${T.name}${f.t === 1 ? '로' : '으로'} 승급 · 공격력 3배</b><br>` : '') + (`레벨 ${o.lv} · 재료 +${T.mat}` + lvBar(o.m, needMat(o.lv), T.mat) + (o.m + T.mat >= needMat(o.lv) ? '사면 레벨이 오릅니다' : `레벨업까지 ${needMat(o.lv) - o.m - T.mat}개 더`))
+    ? (f.t > o.t ? `<b style="color:${T.css}">${T.name}${f.t === 1 ? '로' : '으로'} 승급 · 공격력 ${+(T.mul / TIERS[o.t].mul).toFixed(1)}배</b><br>` : '') + (`레벨 ${o.lv} · 재료 +${T.mat}` + lvBar(o.m, needMat(o.lv), T.mat) + (o.m + T.mat >= needMat(o.lv) ? '사면 레벨이 오릅니다' : `레벨업까지 ${needMat(o.lv) - o.m - T.mat}개 더`))
     : `공격력 ${fmt(dps)}<br>1초에 ${W.rate}번 공격` + (traitText(TRAITS[f.i] || {}) ? '<br>' + traitText(TRAITS[f.i]) : '');
   $('oPrice').textContent = '금화 ' + fmt(price);
   offerGold();
@@ -879,7 +879,7 @@ $('oBuy').addEventListener('click', () => {
   const f = S.offer, price = WEAPONS[f.i].price * TIERS[f.t].price; if (!f || S.gold < price) return;
   S.gold -= price; let o = S.own[f.i], fxUp = 0;
   if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요'); }
-  else if (f.t > o.t) { o.t = f.t; const up = addMat(o, TIERS[f.t].mat); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ' 승급 · 공격력 3배' + (up ? ' · 레벨 ' + o.lv : '')); fxUp = 2; }
+  else if (f.t > o.t) { const m0 = TIERS[o.t].mul; o.t = f.t; const up = addMat(o, TIERS[f.t].mat); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ` 승급 · 공격력 ${+(TIERS[f.t].mul / m0).toFixed(1)}배` + (up ? ' · 레벨 ' + o.lv : '')); fxUp = 2; }
   else { const l0 = o.lv; addMat(o, TIERS[f.t].mat); if (o.lv > l0) fxUp = 1; say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`); }
   S.offer = null; ping(880); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); closeOffer();
 });
