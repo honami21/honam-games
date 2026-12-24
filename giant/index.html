@@ -34,7 +34,7 @@
   #dpsLine{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:40;font-size:24px;color:#fff;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
   .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
   .modal.on{display:flex}
-  .panel{width:min(86vw,380px);background:#2a2018;border:3px solid #c9b08a;border-radius:18px;padding:22px 22px 20px;text-align:center}
+  .panel{width:min(86vw,380px);background:none;border:22px solid transparent;border-image:url(panel-frame.png?v=1) 40 fill round;border-radius:0;padding:10px 10px 8px;text-align:center;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
   .panel h2{margin:0 0 4px;font-weight:400;font-size:28px;color:#ffd85a}
   .panel .tier{font-size:17px;margin-bottom:10px}
   .panel .new{display:inline-block;background:#e2574c;color:#fff;border:2px solid #ffe14a;border-radius:12px;padding:2px 12px 1px;font-size:20px;margin-left:8px;vertical-align:middle;animation:newp .7s ease-in-out infinite alternate}
@@ -48,12 +48,12 @@
   .b-y:disabled{opacity:.45;cursor:default}
   #start{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
   /* 첫 화면 창은 색칠 숨바꼭질 첫 화면과 같은 크기(컴퓨터 화면 약 45% x 68%)로: 안의 크기는 모두 em */
-  #start .panel{--w:min(88vw,max(380px,min(45vw,72vh)));width:var(--w);font-size:calc(var(--w) / 23.75);padding:1.5em 1.5em .5em;border-width:.2em;border-radius:1.2em}
+  #start .panel{--w:min(88vw,max(380px,min(45vw,72vh)));width:var(--w);font-size:calc(var(--w) / 23.75);padding:.6em .6em .6em;border-width:1.35em}
   #start .panel h1{margin:0;font-weight:400;font-size:0;line-height:0}
   #start .panel h1 img{display:block;width:100%;height:auto;aspect-ratio:1200/384;margin:0 auto 18px;filter:drop-shadow(0 0 10px rgba(255,190,150,.55))}
   #start input{font:inherit;font-size:1.2em;text-align:center;width:100%;padding:.55em .3em;border-radius:.75em;border:.11em solid #c9b08a;background:#1e1610;color:#fff;margin-bottom:.7em;min-width:0;box-sizing:border-box}
   #start .btns{gap:.65em}#start .btns button{font-size:1.2em;padding:.6em 0;border-radius:.75em;border-width:.11em}
-  #start .need{font-size:1em;min-height:1.3em;margin:.45em 0 0}
+  #start .need{font-size:1em;min-height:0;margin:.45em 0 0}#start .need:empty{display:none}
   #start .btns input{flex:1;margin-bottom:0}
   #roomPill{display:none}
   #winfo{display:none;position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:40;background:rgba(30,22,16,.88);border:2px solid #c9b08a;border-radius:14px;padding:10px 18px;color:#f4e6cc;font-size:17px;line-height:1.5;text-align:center;pointer-events:none;white-space:nowrap}
@@ -68,7 +68,7 @@
   #skills button em{position:absolute;left:6px;top:3px;font-style:normal;font-size:13px;color:#ffd85a}
   #skills button.act{border-color:#ffd85a;box-shadow:0 0 14px #ffd85a}
   @media (pointer:coarse){#skills{right:110px;bottom:30px;gap:7px}#skills button{width:60px;height:60px;font-size:13px;border-radius:14px}.ft{font-size:19px}}
-  #offer{background:none;align-items:flex-start}#offer .panel{margin-top:9vh;transform:scale(.86);transform-origin:top center;background-color:rgba(30,22,16,.9)}
+  #offer{background:none;align-items:flex-start}#offer .panel{margin-top:9vh;transform:scale(.86);transform-origin:top center}
   #wardBtn{position:fixed;left:14px;top:64px;z-index:42;font:inherit;font-size:16px;padding:6px 16px;border-radius:18px;border:2px solid #c9b08a;background:rgba(30,22,16,.72);color:#f4e6cc;cursor:pointer}
   #ward{display:none;position:fixed;right:0;top:0;bottom:0;width:min(440px,100vw);z-index:61;background:rgba(30,22,16,.94);border-left:3px solid #c9b08a;padding:14px 14px 16px;box-sizing:border-box;flex-direction:column;gap:10px;color:#f4e6cc}
   #ward.on{display:flex}
@@ -105,7 +105,7 @@
   @media (pointer:coarse){#breach b{font-size:54px}#breach span{font-size:20px}.ft.dm{font-size:13px}.ft.cb{font-size:24px}.ft.tu{font-size:34px}}
   #jumpBtn{position:fixed;right:22px;bottom:26px;z-index:42;width:74px;height:74px;border-radius:50%;border:3px solid #c9b08a;background:rgba(42,32,24,.7);color:#f4e6cc;font:inherit;font-size:18px}
   .btns.col{flex-direction:column}
-  #codex .panel{width:min(96vw,1000px);max-height:94vh;overflow-y:auto;padding:14px 18px 16px}
+  #codex .panel{width:min(96vw,1000px);max-height:94vh;overflow-y:auto;padding:4px 8px 6px}
   #cxBody{display:flex;gap:16px;align-items:center}#cxGrid{flex:1}#cxSide{width:250px;flex:none}
   #codex .rows{font-size:16px;margin:2px 0 8px}#codex .rows b{font-weight:400}
   #cxGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -234,7 +234,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1224012636"></script>
+<script type="module" src="game.js?v=1224013807"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
