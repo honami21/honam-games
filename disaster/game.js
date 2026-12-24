@@ -1955,11 +1955,13 @@ function figFx(f, x, y, z, moving, air, dt) {
   if (f.jet && air) puff(x, y + 0.75, z, 1, 'ember', 0.5, -2.5, 0.14, 2);
   if (f.fx && moving && !air) for (let i = FXK[f.fx][6] || 1; i > 0; i--) fxPuff(f.fx, x, y + 0.1, z);
 }
-// 판이 끝났을 때 코인: 생존 100, 헬기로 생존 200 (혼자 하기는 절반)
-function payCoins(m, heliWin) {
+// 연속 생존 보너스: 이어서 살아남으면 체력이 다 차지 않으므로 2연속 +50, 3연속 +100, 4연속 +150, 5연속부터 +200 (혼자 하기는 절반)
+const streakCoins = streak => Math.min(200, Math.max(0, streak - 1) * 50) * (solo ? 0.5 : 1);
+// 판이 끝났을 때 코인: 생존 100, 헬기로 생존 200 (혼자 하기는 절반) + 연속 생존 보너스
+function payCoins(m, heliWin, bonus) {
   const key = (S.code || 'solo') + ':' + m.round + ':' + m.seed; if (SAVE.paid === key) return 0;
   const n = (heliWin ? 200 : 100) * (solo ? 0.5 : 1);
-  SAVE.coins += n; SAVE.paid = key; saveNow(); return n;
+  SAVE.coins += n + bonus; SAVE.paid = key; saveNow(); return n;
 }
 
 // ---- 상점 창 ----
@@ -3261,7 +3263,7 @@ function drawHud() {
   $('roomTag').classList.toggle('hidden', solo); $('roomTag').innerHTML = '방<i> 코드</i><b>' + S.code + '</b>';
   const play = m.players.filter(p => p.play), my = m.players.find(p => p.id === S.you);
   $('aliveTag').innerHTML = '남은 사람<b>' + play.filter(p => p.alive && !p.away).length + '</b>';
-  $('winTag').innerHTML = m.mr ? '점수<b>' + (my && my.pts || 0) + '</b>' : '생존<b>' + (my ? my.wins : 0) + '</b>' + (my && my.streak > 1 ? ' 연속<b>' + my.streak + '</b>' : '');
+  $('winTag').innerHTML = (m.mr ? '점수<b>' + (my && my.pts || 0) + '</b>' : '생존<b>' + (my ? my.wins : 0) + '</b>') + (my && my.streak > 1 ? ' 연속<b>' + my.streak + '</b>' : '');
   const hz = $('heliTag'); hz.classList.toggle('hidden', !S.heli.seats || m.phase !== 'dis'); hz.innerHTML = (MAP === 'mars' ? '우주선 자리<b>' : '헬기 자리<b>') + S.heli.left + '</b>';
   if (m.phase === 'end') $('resCount').innerHTML = (m.result && m.result.last ? '최종 순위까지 <b>' : '다음 판까지 <b>') + left + '</b>';
   if (m.phase === 'final') $('resCount').innerHTML = '대기실까지 <b>' + left + '</b>';
@@ -3284,7 +3286,8 @@ function showResult(m, my) {
   t.className = ok ? 'win' : 'lose'; t.textContent = !my.play ? '판 끝' : ok ? '생존' : '탈락';
   $('resBody').textContent = win.size ? '끝까지 버틴 사람 ' + win.size + '명' : '아무도 버티지 못했습니다';
   $('resChips').innerHTML = chipsHtml(m, win);
-  const got = ok && my.play ? payCoins(m, me.safe || !!my.safe) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? (MAP === 'mars' ? '우주선 생존' : '헬기 생존') : '생존') + ' · 코인<b>+' + got + '</b>';
+  const bonus = streakCoins(my.streak), got = ok && my.play ? payCoins(m, me.safe || !!my.safe, bonus) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? (MAP === 'mars' ? '우주선 생존' : '헬기 생존') : '생존') + ' · 코인<b>+' + got + '</b>';
+  $('resStreak').classList.toggle('hidden', !got || !bonus); $('resStreak').innerHTML = my.streak + '연속 보너스 · 코인<b>+' + bonus + '</b>';
   $('resultModal').classList.remove('hidden');
   $('fore').classList.remove('on');
   if (ok) { blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); }
@@ -3297,7 +3300,7 @@ function showFinal(m, my) {
   $('resChips').innerHTML = L.slice(0, 8).map(r => '<div class="rank' + (r.id === S.you ? ' me' : '') + (r.rank <= 3 ? ' top' : '') + '"><b>' + r.rank + '</b><span>' + r.name + '</span><i>' + r.pts + '</i>' + (r.bonus ? '<em>+' + r.bonus + '</em>' : '<em></em>') + '</div>').join('');
   let got = 0;
   if (mine && mine.bonus) { const key = S.code + ':final:' + m.round + ':' + m.seed; if (SAVE.paid2 !== key) { SAVE.paid2 = key; SAVE.coins += mine.bonus; saveNow(); got = mine.bonus; } }
-  $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (mine ? mine.rank : '') + '위 · 코인<b>+' + got + '</b>';
+  $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (mine ? mine.rank : '') + '위 · 코인<b>+' + got + '</b>'; $('resStreak').classList.add('hidden');
   $('resultModal').classList.remove('hidden'); $('fore').classList.remove('on');
   blip(523, 523, 0.15, 0.1); setTimeout(() => blip(659, 659, 0.15, 0.1), 160); setTimeout(() => blip(784, 784, 0.4, 0.1), 320);
 }

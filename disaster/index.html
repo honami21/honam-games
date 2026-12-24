@@ -111,7 +111,7 @@
   .rank{display:flex;align-items:center;gap:10px;width:100%;padding:5px 12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:18px;text-align:left;border:2px solid transparent}
   .rank b{font-family:Fredoka,sans-serif;font-weight:700;width:22px;text-align:center;color:#9fb0cc} .rank.top b{color:var(--acc)} .rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rank i{font-style:normal;font-family:Fredoka,sans-serif;font-weight:700} .rank em{font-style:normal;font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);min-width:48px;text-align:right} .rank.me{border-color:var(--cyan)}
-  #resCoin{display:inline-block;border-color:var(--acc);margin-bottom:4px} #resCoin.hidden{display:none}
+  #resCoin,#resStreak{display:inline-block;border-color:var(--acc);margin-bottom:4px} #resCoin.hidden,#resStreak.hidden{display:none}
   #lobby .hint{font-size:15px;color:#9fb0cc;margin-top:8px}
   #resTitle{font-size:38px;font-weight:400;margin-bottom:6px} #resTitle.win{color:#8ff09a} #resTitle.lose{color:#ffb1aa}
   #resBody{font-size:18px;color:#cfd8e6} .sub{font-size:16px;color:#9fb0cc;margin-top:8px}
@@ -278,7 +278,7 @@
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
       <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 1~0 키로 춥니다</span></div>
-      <div class="hrow"><b>연속 생존</b><span>재난이 세지고 예고가 흐려집니다</span></div>
+      <div class="hrow"><b>연속 생존</b><span>재난이 세지고 체력은 40만 회복됩니다. 2연속부터 보너스 코인 50~200</span></div>
       <div class="hrow"><b>5판 · 10판</b><span>점수 1~3위는 코인을 더 받습니다 (10판은 2배)</span></div>
     </div>
     <div class="hpage hidden" data-p="1">
@@ -371,6 +371,7 @@
     <div id="resBody"></div>
     <div id="resChips"></div>
     <div class="pill hidden" id="resCoin"></div>
+    <div class="pill hidden" id="resStreak"></div>
     <div class="sub" id="resCount"></div>
   </div>
 </div>
