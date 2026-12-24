@@ -2,8 +2,8 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=6';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=2';
-import { poseFigure, figAnim, setGround } from './figure.js';
-import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, skinStr as wSkin } from './wardrobe.js';
+import { poseFigure, figAnim, setGround } from './figure.js?v=2';
+import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, skinStr as wSkin } from './wardrobe.js?v=2';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -626,7 +626,7 @@ function stepFun(dt) {
 }
 
 // ───────── 꾸미기 창 ─────────
-const ward = { open: false, cat: 'hat', tryOn: null, face: 0, turn: 0 };
+const ward = { open: false, cat: 'hat', tryOn: null, face: 0, turn: 0, spin: 0, zoom: 1, drag: false, held: false };
 const wardLight = new THREE.PointLight(0xfff0e0, 0, 14); scene.add(wardLight);
 let footT = 0;
 function footFx(f, moving, dt, pv) { if (!f.gfx || !moving) return; f.fxT2 = (f.fxT2 || 0) - dt; if (f.fxT2 > 0) return; f.fxT2 = pv ? 0.04 : 0.09; const c = FXC[f.gfx], p = f.g.position, k = pv ? 1.7 : 1, sp = pv ? 0.5 : 0.2; puf(p.x + rnd(-sp, sp), p.y + 0.08, p.z + rnd(-sp, sp), c[0][Math.random() * c[0].length | 0], c[2] * k, c[2] * k * (f.gfx === 'steam' || f.gfx === 'dust' ? 2.4 : 0.2), rnd(0.5, 0.9), rnd(-0.4, 0.4), c[1], rnd(-0.4, 0.4), 0.95); }
@@ -637,24 +637,29 @@ function drawWard() {
   $('wdGem').textContent = S.gems; ward.turn = c === 'back' ? Math.PI : 0;
   const mk = (id, name, price) => {
     const b = document.createElement('button'); b.type = 'button'; const own = !id || wOwn(c, id), worn = (S.wear.on[c] || '') === id, tried = (on[c] || '') === id;
-    b.className = (tried ? 'sel ' : '') + (own ? 'own' : ''); b.innerHTML = `<span>${name}</span><em>${worn ? '입는 중' : own ? (id ? '가짐' : '') : '보석 ' + price}</em>`;
-    b.addEventListener('click', () => { on[c] = id; if (own) { S.wear.on[c] = id; save(); sendSkin(); } dressHero(on); drawWard(); ping(own ? 700 : 520); });
+    const dn = c === 'dance';
+    b.className = (tried ? 'sel ' : '') + (own ? 'own' : ''); b.innerHTML = `<span>${name}</span><em>${dn ? (own ? (id ? (TOUCH ? '가짐' : (DANCES.indexOf(id) + 1) % 10 + '번 키') : '') : '보석 ' + price) : worn ? '입는 중' : own ? (id ? '가짐' : '') : '보석 ' + price}</em>`;
+    b.addEventListener('click', () => { on[c] = id; if (dn) { drawWard(); ping(own ? 700 : 520); return; } if (own) { S.wear.on[c] = id; save(); sendSkin(); } dressHero(on); drawWard(); ping(own ? 700 : 520); });
     L.appendChild(b);
   };
-  mk('', '없음', 0); for (const id in WSHOP[c]) mk(id, WSHOP[c][id][0], WSHOP[c][id][1]);
+  if (c !== 'dance') mk('', '없음', 0); for (const id in WSHOP[c]) mk(id, WSHOP[c][id][0], WSHOP[c][id][1]);
   // 머리 색(무료)
   const H = $('wdHair'); H.innerHTML = ''; H.style.display = c === 'hair' ? 'flex' : 'none';
-  if (c === 'hair') HCOLS.forEach((col, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = '#' + col.toString(16).padStart(6, '0'); b.className = S.wear.hc === HKEYS[i] ? 'sel' : ''; b.addEventListener('click', () => { S.wear.hc = S.wear.hc === HKEYS[i] ? '' : HKEYS[i]; save(); sendSkin(); dressHero(on); drawWard(); }); H.appendChild(b); });
+  const hcOff = !on.hair || HAIRFIX.includes(on.hair); H.classList.toggle('off', hcOff);   // 색이 정해진 머리(무지개·불꽃·은하수)나 머리가 없을 때는 색을 못 고름
+  if (c === 'hair') HCOLS.forEach((col, i) => { const b = document.createElement('button'); b.type = 'button'; b.disabled = hcOff; b.style.background = '#' + col.toString(16).padStart(6, '0'); b.className = S.wear.hc === HKEYS[i] ? 'sel' : ''; b.addEventListener('click', () => { S.wear.hc = S.wear.hc === HKEYS[i] ? '' : HKEYS[i]; save(); sendSkin(); dressHero(on); drawWard(); }); H.appendChild(b); });
   // 사기 단추: 입어 보는 것 중 아직 없는 것
   const id = on[c] || '', need = id && !wOwn(c, id), B = $('wdBuy');
   if (need) { const p = WSHOP[c][id][1]; B.style.display = ''; B.disabled = S.gems < p; B.textContent = S.gems < p ? `보석 ${p - S.gems}개 부족` : `${WSHOP[c][id][0]} 사기 · 보석 ${p}`; } else B.style.display = 'none';
 }
+// 춤: 산 춤을 1~0 키(휴대폰은 춤 단추)로. 움직이면 멈춤. 다른 사람에게는 위치 메시지의 높이 칸에 10+번호로 실어 보냄(서버를 안 고치려고)
+function doDance(id) { if (!id || !wOwn('dance', id) || ward.open) return; me.dance = me.dance === id ? '' : id; }
+function drawDanceBtn() { const B = $('danceBtn'); if (!B) return; const own = DANCES.filter(d => wOwn('dance', d)); B.style.display = own.length ? '' : 'none'; const M = $('danceMenu'); M.innerHTML = ''; for (const d of own) { const b = document.createElement('button'); b.type = 'button'; b.textContent = WSHOP.dance[d][0]; b.addEventListener('click', () => { M.classList.remove('on'); doDance(d); }); M.appendChild(b); } }
 function sendSkin() { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify({ t: 'k', skin: skinStr() })); }
-function openWard() { if (!started || ward.open) return; for (const m of document.querySelectorAll('.modal.on')) m.classList.remove('on'); ward.open = true; modal = true; ward.tryOn = Object.assign({}, S.wear.on); ward.face = 0; ward.turn = 0; $('ward').classList.add('on'); drawWard(); }
+function openWard() { if (!started || ward.open) return; for (const m of document.querySelectorAll('.modal.on')) m.classList.remove('on'); ward.open = true; modal = true; ward.tryOn = Object.assign({}, S.wear.on); ward.tryOn.dance = ''; ward.face = 0; ward.turn = 0; ward.spin = 0; ward.zoom = 1; ward.held = false; me.dance = ''; $('ward').classList.add('on'); drawWard(); }
 function closeWard() { if (!ward.open) return; ward.open = false; $('ward').classList.remove('on'); modal = !!document.querySelector('.modal.on'); dressHero(); }
 {
-  const T = $('wdTabs'); for (const c of WCATS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = CAT_NAME[c]; b.addEventListener('click', () => { ward.cat = c; drawWard(); }); T.appendChild(b); }
-  $('wdBuy').addEventListener('click', () => { const c = ward.cat, id = ward.tryOn[c], p = id && WSHOP[c][id] && WSHOP[c][id][1]; if (!id || wOwn(c, id) || S.gems < p) return; S.gems -= p; S.wear.own.push(c + ':' + id); S.wear.on[c] = id; $('hGem').textContent = S.gems; save(); sendSkin(); ping(880); setTimeout(() => ping(1320), 100); drawWard(); });
+  const T = $('wdTabs'); for (const c of WCATS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = CAT_NAME[c]; b.addEventListener('click', () => { ward.cat = c; ward.spin = 0; ward.held = false; drawWard(); }); T.appendChild(b); }
+  $('wdBuy').addEventListener('click', () => { const c = ward.cat, id = ward.tryOn[c], p = id && WSHOP[c][id] && WSHOP[c][id][1]; if (!id || wOwn(c, id) || S.gems < p) return; S.gems -= p; S.wear.own.push(c + ':' + id); if (c !== 'dance') S.wear.on[c] = id; else drawDanceBtn(); $('hGem').textContent = S.gems; save(); sendSkin(); ping(880); setTimeout(() => ping(1320), 100); drawWard(); });
   $('wdClose').addEventListener('click', closeWard); $('wardBtn').addEventListener('click', openWard); $('mnWard').addEventListener('click', () => { closeModal('menu'); openWard(); });
   addEventListener('keydown', e => { if (e.code === 'KeyC' && started && !e.repeat && document.activeElement.tagName !== 'INPUT') { if (ward.open) closeWard(); else if (!modal) openWard(); } });
   $('hGem').textContent = S.gems;
@@ -735,15 +740,16 @@ let dragOn = false;
 const lockNow = () => {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started && $('offer').classList.contains('on')) { if (performance.now() - offerAt < 350) return; if (e.code === 'KeyE') { $('oBuy').click(); return; } if (e.code === 'KeyQ') { $('oSkip').click(); return; } }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); }
-  if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) useSkill(n); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
+  if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && SKILLS_ON) useSkill(n); const dk = /^Digit\d$/.test(e.code) && !SKILLS_ON ? (+e.code[5] + 9) % 10 : -1; if (dk >= 0) doDance(DANCES[dk]); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
   if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0 && started && !modal) { if (tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; } });
-addEventListener('mouseup', () => { dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && ward.open) { ward.drag = true; ward.held = true; canvas.style.cursor = 'grabbing'; return; } if (e.button === 0 && started && !modal) { if (tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; } });
+addEventListener('mouseup', () => { ward.drag = false; dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
 addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
 addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; if (ward.open) { e.preventDefault(); closeWard(); return; } const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo', codex: 'cxClose' }[m.id]; if (b) $(b).click(); });
-document.addEventListener('mousemove', e => { if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
+canvas.addEventListener('wheel', e => { if (!ward.open) return; e.preventDefault(); ward.zoom = clamp(ward.zoom + Math.sign(e.deltaY) * 0.1, 0.55, 1.3); }, { passive: false });
+document.addEventListener('mousemove', e => { if (ward.open && ward.drag) { ward.spin += e.movementX * 0.012; return; } if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
 const joy = { id: -1, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: -1, x: 0, y: 0 };
 if (TOUCH) {
   const J = $('joy'), K = $('joyKnob');
@@ -751,6 +757,7 @@ if (TOUCH) {
   addEventListener('touchmove', e => {
     for (const t of e.changedTouches) {
       if (t.identifier === joy.id) { joy.x = clamp((t.clientX - joy.cx) / 50, -1, 1); joy.y = clamp((t.clientY - joy.cy) / 50, -1, 1); K.style.transform = `translate(${joy.x * 36}px,${joy.y * 36}px)`; }
+      else if (t.identifier === look.id && ward.open) { ward.spin += (t.clientX - look.x) * 0.014; ward.held = true; look.x = t.clientX; look.y = t.clientY; }
       else if (t.identifier === look.id) { me.yaw -= (t.clientX - look.x) * 0.005; me.pitch = clamp(me.pitch - (t.clientY - look.y) * 0.005, -0.7, 1.1); look.x = t.clientX; look.y = t.clientY; }
     }
   }, { passive: false });
@@ -869,7 +876,8 @@ function step(dt) {
   me.mv = mv > 0.05; stepNet(dt);
   hero.g.position.set(me.x, WALL_H + 0.2 + me.y, me.z); if (!ward.open) hero.g.rotation.y = me.face;
   const fxPv = ward.open && ward.cat === 'fx';   // 꾸미기 창의 발자국 탭에서는 제자리걸음으로 효과를 보여 줌
-  poseFigure(hero, mv > 0.05 || fxPv, air, false, dt, 0, null); figAnim(hero, mv > 0.05 || fxPv, air, dt, false); footFx(hero, (mv > 0.05 && !air) || fxPv, dt, fxPv);
+  if (mv > 0.05 || air) me.dance = '';
+  poseFigure(hero, mv > 0.05 || fxPv, air, false, dt, 0, ward.open ? (ward.cat === 'dance' ? ward.tryOn.dance || null : null) : me.dance || null); figAnim(hero, mv > 0.05 || fxPv, air, dt, false); footFx(hero, (mv > 0.05 && !air) || fxPv, dt, fxPv);
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
@@ -1022,7 +1030,7 @@ function frame(now) {
   cam.position.set(me.x + sy * D + cy * 1.4 + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D - sy * 1.4);
   cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
   wardLight.intensity = ward.open ? 22 : 0;
-  if (ward.open) { const a = ward.face, nar = innerWidth < 760, fxv = ward.cat === 'fx', cd = fxv ? 4.6 : 3.3; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + Math.sin(performance.now() / 1400) * 0.6; }
+  if (ward.open) { const a = ward.face, nar = innerWidth < 760, fxv = ward.cat === 'fx', cd = (fxv ? 4.6 : 3.3) * ward.zoom; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + ward.spin + (ward.held ? 0 : Math.sin(performance.now() / 1400) * 0.6); }
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
@@ -1196,7 +1204,7 @@ function stepNet(dt) {
   if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = rotC(cam.position.x, cam.position.z, -s.userData.th)[1] > RAMP_W + 1.4 ? 0 : Math.PI; }
   for (const o of net.others.values()) {
     const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf; f.position.y = WALL_H + 0.2 + (o.ty || 0);
-    poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false); footFx(o.fig, !!o.mv && !(o.ty > 0.02), dt);
+    poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, o.dance || null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false); footFx(o.fig, !!o.mv && !(o.ty > 0.02), dt);
     o.sign.quaternion.copy(o.g.parent.quaternion).invert().multiply(cam.quaternion);
     for (const t of o.giants) {                                                             // 옆 성벽의 거인은 분위기용(실제 싸움은 그 사람 화면에서)
       t.g.position.z += t.spd * dt; if (t.g.position.z > WALL_Z - 30) t.g.position.z = SPAWN_Z; t.ph += dt * 2.6 * (15 / t.h + 0.5);
@@ -1204,7 +1212,7 @@ function stepNet(dt) {
     }
   }
   if (!net.ws || net.ws.readyState !== 1) { if (plazaG) { net.stT -= dt; if (net.stT <= 0) { net.stT = 2; boardSign(net.seat, $('nameIn').value.trim() || '나', myState()); } } return; }
-  net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; const gp = rotC(me.x, me.z, net.seat * SEAT_A); net.ws.send(JSON.stringify({ t: 'p', x: +gp[0].toFixed(2), z: +gp[1].toFixed(2), f: +(me.face + net.seat * SEAT_A).toFixed(2), m: me.mv ? 1 : 0, y: +me.y.toFixed(2) })); }
+  net.posT -= dt; if (net.posT <= 0) { net.posT = 0.12; const gp = rotC(me.x, me.z, net.seat * SEAT_A); net.ws.send(JSON.stringify({ t: 'p', x: +gp[0].toFixed(2), z: +gp[1].toFixed(2), f: +(me.face + net.seat * SEAT_A).toFixed(2), m: me.mv ? 1 : 0, y: me.dance ? 11 + DANCES.indexOf(me.dance) : +me.y.toFixed(2) })); }
   net.stT -= dt; if (net.stT <= 0) { net.stT = 2; const st = myState(), k = JSON.stringify(st); boardSign(net.seat, $('nameIn').value.trim() || '나', st); if (k !== net.lastSt) { net.lastSt = k; net.ws.send(JSON.stringify({ t: 's', st })); } }
 }
 function joinRoom(code, onFail) {
@@ -1217,7 +1225,7 @@ function joinRoom(code, onFail) {
     else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; buildPlaza(); begin(); say('성벽 뒤로 가면 광장입니다'); for (const p of m.players) addOther(p); }
     else if (m.t === 'join') addOther(m.p);
     else if (m.t === 'leave') dropOther(m.id);
-    else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { const lp = rotC(m.x, m.z, -net.seat * SEAT_A); o.tx = lp[0]; o.tz = lp[1]; o.tf = m.f - net.seat * SEAT_A; o.mv = m.m; o.ty = m.y || 0; } }
+    else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { const lp = rotC(m.x, m.z, -net.seat * SEAT_A); o.tx = lp[0]; o.tz = lp[1]; o.tf = m.f - net.seat * SEAT_A; o.mv = m.m; const dy = m.y || 0; o.dance = dy >= 10 ? DANCES[Math.round(dy) - 11] || '' : ''; o.ty = dy >= 10 ? 0 : dy; } }
     else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
     else if (m.t === 'k') { const o = net.others.get(m.id); if (o) { const p = o.fig.g.position.clone(); scene.remove(o.fig.g); if (o.fig.pet) scene.remove(o.fig.pet.g); o.p.skin = m.skin; o.fig = makeFig(new THREE.Color().setHSL((o.p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), o.p.name, m.skin, scene); o.fig.g.position.copy(p); } }
   };
@@ -1295,4 +1303,5 @@ $('mnFirst').addEventListener('click', () => { save(); location.reload(); });
 $('mnHome').addEventListener('click', () => { save(); location.href = '../'; });
 $('menuBtn').addEventListener('click', () => { if (started && !modal) showMenu(); });
 
+if (TOUCH) { const db = document.createElement('button'); db.id = 'danceBtn'; db.type = 'button'; db.textContent = '춤'; document.body.appendChild(db); const dm = document.createElement('div'); dm.id = 'danceMenu'; document.body.appendChild(dm); db.addEventListener('click', () => dm.classList.toggle('on')); drawDanceBtn(); }
 if (TOUCH) { const jb = document.createElement('button'); jb.id = 'jumpBtn'; jb.type = 'button'; jb.textContent = '점프'; document.body.appendChild(jb); jb.addEventListener('touchstart', e => { e.preventDefault(); jump(); }, { passive: false }); }

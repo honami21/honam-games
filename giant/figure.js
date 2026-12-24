@@ -157,6 +157,16 @@ const TWK = new THREE.MeshBasicMaterial({ color: 0xfffbe0 });
 const HELMG = new THREE.MeshPhongMaterial({ color: 0xd6f2ff, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.34, depthWrite: false });   // 우주 헬멧 유리
 const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
 const STEEL = new THREE.MeshPhongMaterial({ color: 0xaab4c4, specular: 0xffffff, shininess: 80, flatShading: true });
+// 머리 가닥 밝기 바꾸기(k < 0 어둡게, k > 0 밝게)와, 가닥들을 재질별로 한 덩어리로 합치기(그리는 횟수 줄이기)
+const SHADEC = new Map();
+function shadeHex(c, k) { if (!k) return c; const key = c + ':' + k; let v = SHADEC.get(key); if (v == null) { const t = k < 0 ? 0 : 255, a = Math.abs(k), f = sh => Math.round(((c >> sh) & 255) * (1 - a) + t * a); v = (f(16) << 16) | (f(8) << 8) | f(0); SHADEC.set(key, v); } return v; }
+function bakeHair(G) {
+  const by = new Map();
+  for (const m of G.children) { m.updateMatrix(); let g = m.geometry.clone(); if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; } g.applyMatrix4(m.matrix); let a = by.get(m.material); if (!a) by.set(m.material, a = []); a.push(g); }
+  G.clear();
+  for (const [mat, gs] of by) { let n = 0; for (const g of gs) n += g.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0; for (const g of gs) { P.set(g.attributes.position.array, o); N.set(g.attributes.normal.array, o); if (g.attributes.uv) U.set(g.attributes.uv.array, o / 3 * 2); o += g.attributes.position.count * 3; g.dispose(); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); const me = new THREE.Mesh(geo, mat); me.castShadow = true; G.add(me); }
+}
 function bx(pv, m, sx, sy, sz, x, y, z, rx, ry, rz, geo) {
   const b = new THREE.Mesh(geo || figGeo, typeof m === 'number' ? matOf(m) : m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); if (rx || ry || rz) b.rotation.set(rx || 0, ry || 0, rz || 0); b.castShadow = true; pv.add(b); return b;
 }
@@ -337,55 +347,74 @@ function dressFigure(f, skin) {
   // 머리 모양: 둥근 덩어리로 윗머리(정수리)·앞머리·옆머리·뒷머리를 만들어요. 색은 7번째 칸(무료)
   const cov = ['cap', 'beanie', 'hard', 'shark', 'tophat', 'prop', 'crown', 'straw', 'beret', 'santa', 'pirate', 'wizard', 'dino', 'icec', 'flamec'].includes(hat) || COVX.has(hat);   // COVX: 거인의 습격 전용 모자(wardrobe.js)
   const hasHair = !!SHOP.hair[hair], sg = softGeo; let c = hair === 'rainb' ? 0xff5f8f : hair === 'flame' ? 0xe8421a : hair === 'galaxy' ? GALM : hairColor(hair, hcl);
-  const hp = (sx, sy, sz, x, y, z, rx, ry, rz, g) => bx(H, c, sx, sy, sz, x, y, z, rx, ry, rz, g || sg(0.32));
-  const cap = () => cov ? hp(0.41, 0.13, 0.41, 0, 0.29, -0.005) : hp(0.44, 0.21, 0.44, 0, 0.315, -0.01, 0, 0, 0, sg(0.3));
-  const nape = (yb, w, fl) => hp(w || 0.42, 0.38 - yb, 0.14, 0, (0.38 + yb) / 2, -0.155, 0, 0, 0, sg(0.3, fl || 0));
-  const sides = (yb, t, fl, zf) => { for (const s of [-1, 1]) hp(t || 0.07, 0.33 - yb, zf || 0.3, s * (0.17 + (t || 0.07) / 2 - 0.012), (0.33 + yb) / 2, -0.03 + ((zf || 0.3) - 0.3) / 2, 0, 0, 0, sg(0.4, fl || 0)); };
-  // 앞으로 넘긴 머리(어깨 앞으로 내려옴)
-  const locks = (yb, w) => { for (const s of [-1, 1]) hp(w || 0.11, 0.24 - yb, 0.085, s * 0.2, (0.24 + yb) / 2, 0.125, -0.26, 0, s * 0.03, sg(0.42, 0.3)); };
-  // 물결 머리: 겹치는 덩어리를 지그재그로 이어 내려요
-  const wavy = (s, y0, n, x0, z0, dz) => { for (let i = 0; i < n; i++) hp(0.13 - i * 0.006, 0.16, 0.1, x0 + s * (i % 2 ? 0.022 : 0), y0 - i * 0.085, z0 + i * dz, 0, 0, (i % 2 ? -1 : 1) * 0.2, sg(0.42)); };
-  const tips = (yb, n) => { for (let i = 0; i < n; i++) hp(0.44 / n + 0.04, 0.12, 0.13, -0.22 + 0.44 / n * (i + 0.5), yb + (i % 2 ? 0.015 : -0.005), -0.155, 0, 0, (i % 2 ? 0.2 : -0.2), sg(0.45, 0.3)); };
-  const bangs = k => {
-    if (k === 'blunt') hp(0.39, 0.08, 0.05, 0, 0.27, 0.178, 0, 0, 0, sg(0.3));
-    else if (k === 'short') hp(0.38, 0.05, 0.045, 0, 0.31, 0.18, 0, 0, 0, sg(0.35));
-    else if (k === 'part') { hp(0.27, 0.075, 0.05, 0.06, 0.3, 0.18, 0, 0, -0.2, sg(0.35)); hp(0.12, 0.05, 0.05, -0.13, 0.31, 0.178, 0, 0, 0.25, sg(0.35)); }
-    else if (k === 'messy') for (let i = 0; i < 5; i++) hp(0.085, 0.1 + (i % 2) * 0.03, 0.05, -0.15 + i * 0.075, 0.28 - (i % 2) * 0.012, 0.178, 0, 0, (i - 2) * 0.12, sg(0.4, 0.7));
-    else { const s = k === 'sweptR' ? -1 : 1; for (let i = 0; i < 4; i++) hp(0.11, 0.09 + i * 0.012, 0.05, s * (-0.13 + i * 0.085), 0.282 - i * 0.008, 0.178, 0, 0, s * 0.42, sg(0.4, 0.55)); }
+  // 거인의 습격: 머리 모양을 가닥 단위로 다시 만들었어요(재난 쪽 figure 와 다른 부분). 가닥마다 밝기를 조금씩 달리해 결이 보이고, 끝나면 재질별로 합쳐요.
+  const HG = new THREE.Group(); H.add(HG);
+  const TN = [0, -0.15, 0.13, -0.07], tone = i => typeof c === 'number' ? shadeHex(c, TN[((i % 4) + 4) % 4]) : c, TOP = 0.35;
+  const hp = (sx, sy, sz, x, y, z, rx, ry, rz, g) => bx(HG, c, sx, sy, sz, x, y, z, rx, ry, rz, g || sg(0.32));
+  const st = (i, sx, sy, sz, x, y, z, rx, ry, rz, g) => bx(HG, tone(i), sx, sy, sz, x, y, z, rx, ry, rz, g || sg(0.42, 0.45));
+  // 정수리: 둥근 두 겹 + 앞뒤로 흐르는 결
+  const dome = flat => {
+    if (cov) { hp(0.41, 0.13, 0.41, 0, 0.29, -0.005); return; }
+    hp(0.43, 0.15, 0.43, 0, 0.3, -0.01, 0, 0, 0, sg(0.3)); hp(0.4, 0.1, 0.41, 0, 0.375, -0.015, 0, 0, 0, sg(0.45));
+    if (!flat) for (let i = 0; i < 6; i++) { const u = (i - 2.5) / 2.5; st(i, 0.09, 0.05, 0.385, u * 0.15, 0.402 - u * u * 0.035, -0.015, 0, 0, -u * 0.35, sg(0.45)); }
   };
-  const tie = (x, y, z, col) => bx(H, col || 0xff6a9a, 0.07, 0.07, 0.07, x, y, z, 0, 0, 0, sg(0.4));
+  // 앞머리: 일곱 가닥
+  const fringe = kind => {
+    hp(0.38, 0.045, 0.05, 0, TOP - 0.012, 0.176, 0, 0, 0, sg(0.4));
+    for (let i = 0; i < 7; i++) { const u = (i - 3) / 3; let len = 0.1, rz = 0;
+      if (kind === 'blunt') len = 0.112 + (i % 2) * 0.006;
+      else if (kind === 'short') { len = 0.06 + (i % 2) * 0.022; rz = -u * 0.18; }
+      else if (kind === 'part') { const d = u - 0.25; len = 0.065 + Math.abs(d) * 0.085; rz = (d > 0 ? -1 : 1) * 0.5; }
+      else if (kind === 'messy') { len = 0.085 + ((i * 5) % 3) * 0.032; rz = ((i * 7) % 5 - 2) * 0.15; }
+      else { const s = kind === 'sweptR' ? -1 : 1; len = 0.075 + (s * u + 1) * 0.042; rz = s * 0.5; }
+      st(i, 0.078, len, 0.055, u * 0.158, TOP + 0.012 - len / 2, 0.183, 0, 0, rz, sg(0.42, 0.55)); }
+  };
+  // 뒷머리: 세로 가닥을 나란히(yb 까지 내려옴)
+  const rear = (yb, o = {}) => { const n = o.n || 7, w = o.w || 0.42;
+    hp(w - 0.05, TOP - yb - 0.04, 0.1, 0, (TOP + yb + 0.04) / 2, -0.15, 0, 0, 0, sg(0.3));
+    for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) / ((n - 1) / 2), len = TOP - yb + (i % 2 ? 0.022 : 0) - u * u * (o.round || 0); st(i + 1, w / n + 0.028, len, 0.09, u * (w / 2 - 0.035), TOP - len / 2, -0.186 - (i % 2) * 0.012 + u * u * 0.035, 0, 0, u * (o.flare || 0), sg(0.42, o.tip == null ? 0.4 : o.tip)); } };
+  // 옆머리: 한쪽에 세 가닥(front: 맨 앞 가닥을 그만큼 짧게)
+  const side = (yb, o = {}) => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const len = Math.max(0.05, TOP - yb - (i === 0 ? (o.front || 0) : 0) + (i % 2 ? 0.016 : 0)); st(i + (s > 0 ? 2 : 0), 0.07, len, 0.118, s * 0.2, TOP - len / 2, 0.1 - i * 0.108, 0, 0, s * (o.flare || 0), sg(0.42, o.tip == null ? 0.4 : o.tip)); } };
+  const locks = yb => { for (const s of [-1, 1]) for (let i = 0; i < 2; i++) st(i + 1, 0.07 - i * 0.008, 0.24 - yb, 0.07, s * (0.17 + i * 0.06), (0.24 + yb) / 2, 0.128 - i * 0.02, -0.26, 0, s * 0.03, sg(0.42, 0.4)); };
+  // 묶은 머리·땋은 머리: 마디를 이어 붙임(br: 땋은 결)
+  const tail = (x, y, z, n, r, dx, dy, dz, br) => { for (let i = 0; i < n; i++) { const k = 1 - i / n * (br ? 0.3 : 0.6); st(i, r * k, r * 1.3, r * k * 0.9, x + dx * i + (br ? (i % 2 ? 0.014 : -0.014) : 0), y + dy * i, z + dz * i, 0, 0, (i % 2 ? 1 : -1) * (br ? 0.4 : 0.14), sg(0.45, i === n - 1 && !br ? 0.6 : 0)); } };
+  const bunAt = (x, y, z, r) => { hp(r, r, r, x, y, z, 0, 0, 0, ballGeo); for (let i = 0; i < 5; i++) { const a = i * 1.257; st(i, r * 0.5, r * 0.5, r * 0.5, x + Math.cos(a) * r * 0.62, y + Math.sin(a * 2) * r * 0.2, z + Math.sin(a) * r * 0.62, 0, 0, 0, ballGeo); } };
+  const wavy = (s, y0, n, x0, z0, dz) => { for (let i = 0; i < n; i++) st(i, 0.13 - i * 0.006, 0.16, 0.1, x0 + s * (i % 2 ? 0.022 : 0), y0 - i * 0.085, z0 + i * dz, 0, 0, (i % 2 ? -1 : 1) * 0.2, sg(0.42)); };
+  const tips = (yb, n) => { for (let i = 0; i < n; i++) st(i, 0.44 / n + 0.04, 0.12, 0.13, -0.22 + 0.44 / n * (i + 0.5), yb + (i % 2 ? 0.015 : -0.005), -0.155, 0, 0, (i % 2 ? 0.2 : -0.2), sg(0.45, 0.3)); };
+  const tie = (x, y, z, col) => bx(HG, col || 0xff6a9a, 0.07, 0.07, 0.07, x, y, z, 0, 0, 0, sg(0.4));
   if (hasHair) switch (hair) {
-    case 'short': cap(); bangs('short'); nape(0.14, 0.4); sides(0.17, 0.05); break;
-    case 'part': cap(); bangs('part'); nape(0.13, 0.41); sides(0.16, 0.055); break;
-    case 'shaggy': cap(); bangs('messy'); nape(0.07, 0.42); for (let i = 0; i < 4; i++) hp(0.1, 0.12, 0.06, -0.15 + i * 0.1, 0.07, -0.19, 0.2, 0, (i - 1.5) * 0.15, sg(0.4, 0.7)); sides(0.1, 0.06, 0.3); break;
-    case 'spiky': cap(); bangs('short'); nape(0.14); sides(0.17, 0.05); if (!cov) for (const [x, z, tx, tz] of [[-0.1, 0.08, 0.3, -0.3], [0.1, 0.08, 0.3, 0.3], [0, -0.02, -0.1, 0], [-0.11, -0.1, -0.3, -0.3], [0.11, -0.1, -0.3, 0.3], [0, 0.12, 0.4, 0]]) hp(0.11, 0.16, 0.11, x, 0.43, z, Math.PI + tx, 0, tz, sg(0.2, 0.85)); break;
-    case 'mohawk': hp(0.36, 0.03, 0.36, 0, 0.34, 0, 0, 0, 0, sg(0.3)); nape(0.16, 0.38); if (!cov) for (let i = 0; i < 5; i++) hp(0.07, 0.2 - Math.abs(i - 1.5) * 0.02, 0.1, 0, 0.42, 0.15 - i * 0.075, Math.PI + 0.35 - i * 0.12, 0, 0, sg(0.25, 0.8)); break;
-    case 'pixie': cap(); bangs('sweptR'); nape(0.11, 0.42); sides(0.12, 0.065, -0.2); break;
-    case 'bob': cap(); bangs('blunt'); nape(0.03, 0.44, -0.25); sides(0.04, 0.085, -0.35, 0.32); break;
-    case 'hime': cap(); bangs('blunt'); nape(-0.38, 0.44, -0.05); for (const s of [-1, 1]) hp(0.085, 0.28, 0.1, s * 0.205, 0.17, 0.115, 0, 0, 0, sg(0.3)); sides(0.02, 0.08, 0, 0.3); break;
-    case 'long': cap(); bangs('swept'); nape(-0.36, 0.44, -0.12); sides(0.0, 0.085, -0.1, 0.34); locks(-0.22); break;
-    case 'wave': cap(); bangs('sweptR'); nape(-0.24, 0.46, -0.15); tips(-0.3, 5); sides(0.02, 0.085, -0.15, 0.34); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 2, s * 0.18, 0.18, 0); wavy(s, 0.12, 5, s * 0.24, -0.12, -0.008); } break;
-    case 'pink': cap(); bangs('swept'); nape(-0.48, 0.48, -0.2); tips(-0.54, 6); sides(0.0, 0.085, -0.15, 0.34); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 4, s * 0.18, 0.18, 0); wavy(s, 0.12, 8, s * 0.25, -0.13, -0.01); } for (const [x, y] of [[0.15, 0.34], [0.19, 0.29]]) bx(H, 0xfff3b0, 0.05, 0.05, 0.05, x, y, 0.13, 0, 0, Math.PI / 4); break;
-    case 'half': cap(); bangs('swept'); nape(-0.3, 0.44, -0.1); sides(0.02, 0.085, -0.1, 0.34); locks(-0.14); bx(H, 0xff6a9a, 0.2, 0.1, 0.05, 0, 0.3, -0.225, 0, 0, 0, sg(0.4)); bx(H, 0xe84a80, 0.06, 0.06, 0.06, 0, 0.3, -0.23); break;
-    case 'curl': cap(); for (const [x, y, z, r] of [[0, 0.38, 0, 0.17], [-0.13, 0.35, 0.07, 0.11], [0.13, 0.35, 0.07, 0.11], [-0.15, 0.28, -0.12, 0.12], [0.15, 0.28, -0.12, 0.12], [0, 0.26, -0.18, 0.13], [-0.19, 0.2, -0.02, 0.09], [0.19, 0.2, -0.02, 0.09], [-0.1, 0.13, -0.17, 0.1], [0.1, 0.13, -0.17, 0.1], [-0.06, 0.3, 0.17, 0.07], [0.06, 0.3, 0.17, 0.07]]) if (!cov || y < 0.31) hp(r, r, r, x, y, z, 0, 0, 0, ballGeo); break;
-    case 'pony': cap(); bangs('short'); nape(0.12); sides(0.17, 0.05); tie(0, 0.27, -0.225); hp(0.16, 0.44, 0.15, 0, 0.07, -0.3, 0.3, 0, 0, sg(0.45, 0.6)); break;
-    case 'side': cap(); bangs('swept'); nape(0.12); sides(0.16, 0.055); tie(0.215, 0.22, -0.04); hp(0.15, 0.46, 0.13, 0.22, 0.02, 0.12, -0.5, 0, 0.08, sg(0.45, 0.6)); break;
-    case 'twin': cap(); bangs('blunt'); nape(0.1); for (const s of [-1, 1]) { tie(s * 0.215, 0.26, -0.06); hp(0.16, 0.44, 0.15, s * 0.28, 0.06, -0.07, 0, 0, s * 0.3, sg(0.45, 0.6)); } break;
-    case 'twinb': cap(); bangs('blunt'); nape(0.1); for (const s of [-1, 1]) { tie(s * 0.2, 0.2, -0.02); for (let i = 0; i < 6; i++) hp(0.12 - i * 0.007, 0.12, 0.1, s * (0.205 - i * 0.006 + (i % 2 ? 0.012 : -0.012)), 0.17 - i * 0.075, 0.04 + i * 0.03, -0.4, 0, (i % 2 ? 0.35 : -0.35), sg(0.45)); tie(s * 0.175, -0.29, 0.2); } break;
-    case 'bun': cap(); bangs('blunt'); nape(0.12); sides(0.14, 0.05); if (!cov) for (const sx of [-1, 1]) hp(0.12, 0.12, 0.12, sx * 0.14, 0.43, -0.04, 0, 0, 0, ballGeo); break;
-    case 'topbun': cap(); bangs('short'); nape(0.13, 0.41); sides(0.16, 0.05); if (!cov) { hp(0.16, 0.14, 0.16, 0, 0.48, -0.05, 0, 0, 0, ballGeo); bx(H, 0xff6a9a, 0.13, 0.035, 0.13, 0, 0.41, -0.04, 0, 0, 0, sg(0.45)); } break;
-    case 'rainb': { cap(); bangs('swept'); const RC = [0xff5a5a, 0xff9f43, 0xffd23c, 0x6fdc7a, 0x4fb3ff, 0x9b6bd6]; nape(-0.1, 0.42);
+    case 'short': dome(); fringe('short'); rear(0.15); side(0.2); break;
+    case 'part': dome(); fringe('part'); rear(0.13); side(0.17); if (!cov) bx(HG, tone(1), 0.014, 0.02, 0.3, 0.04, 0.428, 0.02); break;
+    case 'shaggy': dome(); fringe('messy'); rear(0.04, { flare: 0.3, tip: 0.7 }); side(0.09, { flare: 0.18, tip: 0.7 }); if (!cov) for (const [x, z, rz] of [[-0.1, 0.05, 0.5], [0.12, -0.04, -0.6], [0.02, -0.12, 0.2]]) st(2, 0.06, 0.09, 0.06, x, 0.45, z, Math.PI, 0, rz, sg(0.3, 0.8)); break;
+    case 'spiky': dome(1); fringe('short'); rear(0.15); side(0.2); if (!cov) for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - (r % 2); i++) { const x = (i - (3 - (r % 2)) / 2) * 0.105; st(i + r, 0.1, 0.17 + (r === 1 ? 0.03 : 0), 0.1, x, 0.455, 0.11 - r * 0.115, Math.PI + 0.35 - r * 0.32, 0, -x * 2.2, sg(0.2, 0.85)); } break;
+    case 'mohawk': bx(HG, tone(1), 0.375, 0.05, 0.375, 0, 0.335, 0, 0, 0, 0, sg(0.3)); for (const sd of [-1, 1]) bx(HG, tone(1), 0.02, 0.14, 0.3, sd * 0.185, 0.27, -0.03, 0, 0, 0, sg(0.3)); bx(HG, tone(1), 0.36, 0.16, 0.02, 0, 0.27, -0.185, 0, 0, 0, sg(0.3)); if (!cov) for (let i = 0; i < 9; i++) st(i, 0.1, 0.27 - Math.abs(i - 3.5) * 0.022, 0.1, 0, 0.46, 0.17 - i * 0.045, Math.PI + 0.45 - i * 0.11, 0, 0, sg(0.25, 0.8)); else rear(0.2, { w: 0.2, n: 3 }); break;
+    case 'pixie': dome(); fringe('sweptR'); rear(0.12, { tip: 0.65 }); side(0.13, { tip: 0.65, front: -0.03 }); break;
+    case 'bob': dome(); fringe('blunt'); rear(0.02, { tip: 0, w: 0.45 }); side(0.03, { tip: 0 }); hp(0.44, 0.07, 0.11, 0, 0.045, -0.165, 0.25, 0, 0, sg(0.45)); for (const s of [-1, 1]) hp(0.08, 0.07, 0.3, s * 0.185, 0.05, -0.02, 0, 0, s * 0.25, sg(0.45)); break;
+    case 'hime': dome(); fringe('blunt'); rear(-0.4, { tip: 0.08, w: 0.44 }); side(0.0, { tip: 0.05, front: 0.07 }); for (const s of [-1, 1]) st(3, 0.075, 0.3, 0.09, s * 0.205, 0.19, 0.125, 0, 0, 0, sg(0.3)); break;
+    case 'long': dome(); fringe('swept'); rear(-0.36, { tip: 0.5, w: 0.44 }); side(0.0, { tip: 0.2 }); locks(-0.22); break;
+    case 'wave': dome(); fringe('sweptR'); rear(-0.22, { tip: 0.2, w: 0.45 }); tips(-0.3, 5); side(0.02, { tip: 0.2 }); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 2, s * 0.18, 0.18, 0); wavy(s, 0.12, 5, s * 0.24, -0.12, -0.008); } break;
+    case 'pink': dome(); fringe('swept'); rear(-0.46, { tip: 0.2, w: 0.47 }); tips(-0.54, 6); side(0.0, { tip: 0.2 }); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 4, s * 0.18, 0.18, 0); wavy(s, 0.12, 8, s * 0.25, -0.13, -0.01); } for (const [x, y] of [[0.15, 0.34], [0.19, 0.29]]) bx(HG, 0xfff3b0, 0.05, 0.05, 0.05, x, y, 0.13, 0, 0, Math.PI / 4); break;
+    case 'half': dome(); fringe('swept'); rear(-0.3, { tip: 0.45, w: 0.44 }); side(0.02, { tip: 0.2 }); locks(-0.14); bunAt(0, 0.33, -0.24, 0.075); bx(HG, 0xff6a9a, 0.2, 0.09, 0.05, 0, 0.26, -0.235, 0, 0, 0, sg(0.4)); bx(HG, 0xe84a80, 0.06, 0.06, 0.06, 0, 0.26, -0.245); break;
+    case 'curl': dome(1); for (let i = 0; i < 26; i++) { const a = i * 2.4, v = 0.12 + (i / 26) * 1.5, r = 0.085 + (i % 3) * 0.012, R = 0.215, y = 0.22 + Math.cos(v) * R * 1.05, x = Math.sin(v) * Math.cos(a) * R, z = Math.sin(v) * Math.sin(a) * R - 0.02; if (z > 0.1 && y < 0.3) continue; if (!cov || y < 0.31) st(i, r, r, r, x, y, z, 0, 0, 0, ballGeo); } for (let i = 0; i < 5; i++) st(i, 0.06, 0.06, 0.05, -0.14 + i * 0.07, 0.31 - (i % 2) * 0.012, 0.185, 0, 0, 0, ballGeo); break;
+    case 'pony': dome(); fringe('short'); rear(0.14); side(0.2); tie(0, 0.29, -0.235); tail(0, 0.25, -0.27, 7, 0.15, 0, -0.072, -0.012); break;
+    case 'side': dome(); fringe('swept'); rear(0.13); side(0.17); tie(0.225, 0.22, -0.02); tail(0.25, 0.17, 0.0, 7, 0.14, 0.004, -0.07, 0.022); break;
+    case 'twin': dome(); fringe('blunt'); rear(0.12); side(0.2); for (const s of [-1, 1]) { tie(s * 0.225, 0.27, -0.05); tail(s * 0.26, 0.22, -0.06, 7, 0.145, s * 0.012, -0.07, 0); } break;
+    case 'twinb': dome(); fringe('blunt'); rear(0.12); side(0.2); for (const s of [-1, 1]) { tie(s * 0.21, 0.2, 0.0); tail(s * 0.215, 0.14, 0.03, 7, 0.115, s * 0.003, -0.066, 0.024, 1); tie(s * 0.235, -0.33, 0.2); } break;
+    case 'bun': dome(); fringe('blunt'); rear(0.13); side(0.16); if (!cov) for (const sx of [-1, 1]) { bunAt(sx * 0.15, 0.45, -0.04, 0.085); tie(sx * 0.15, 0.4, -0.04); } break;
+    case 'topbun': dome(); fringe('short'); rear(0.14, { w: 0.41 }); side(0.18); if (!cov) { bunAt(0, 0.485, -0.05, 0.1); bx(HG, 0xff6a9a, 0.13, 0.03, 0.13, 0, 0.425, -0.05, 0, 0, 0, sg(0.45)); } break;
+    case 'rainb': { dome(1); fringe('swept'); const RC = [0xff5a5a, 0xff9f43, 0xffd23c, 0x6fdc7a, 0x4fb3ff, 0x9b6bd6]; rear(-0.1, { w: 0.42 });
       for (let i = 0; i < 6; i++) { c = RC[i]; const x = -0.19 + i * 0.076, e = Math.abs(i - 2.5) * 0.03; for (let j = 0; j < 4; j++) hp(0.1, 0.24, 0.11, x + (j % 2 ? 0.014 : -0.014), 0.2 - j * 0.17 + (j === 3 ? e : 0), -0.2 - j * 0.012, 0, 0, j % 2 ? 0.12 : -0.12, sg(0.42, j === 3 ? 0.55 : 0)); }
       for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { c = RC[s < 0 ? i : 5 - i]; hp(0.115 - i * 0.008, 0.15, 0.1, s * (0.215 - i * 0.004 + (i % 2 ? 0.02 : 0)), 0.2 - i * 0.095, 0.06 + i * 0.022, 0, 0, (i % 2 ? -1 : 1) * 0.2, sg(0.42)); } break; }
-    case 'flame': { cap(); bangs('messy'); nape(0.05, 0.43); sides(0.1, 0.07); const FL = [];
+    case 'flame': { dome(1); fringe('messy'); rear(0.05, { tip: 0.7, flare: 0.2 }); side(0.1, { tip: 0.7 }); const FL = [];
       // [x, y, z, 크기, 앞뒤 기울기, 좌우 기울기]
       const P = cov ? [[-0.15, 0.2, -0.2, 0.8, -1.2, 0.3], [0, 0.22, -0.22, 1, -1.2, 0], [0.15, 0.2, -0.2, 0.8, -1.2, -0.3]] : [[0, 0.4, 0.08, 0.95, 0.1, 0], [-0.12, 0.38, 0.03, 0.8, 0, 0.35], [0.12, 0.38, 0.03, 0.8, 0, -0.35], [0, 0.42, -0.06, 1.25, -0.2, 0], [-0.13, 0.35, -0.12, 0.95, -0.5, 0.45], [0.13, 0.35, -0.12, 0.95, -0.5, -0.45], [0, 0.32, -0.18, 1.1, -0.8, 0]];
       P.forEach(([x, y, z, k, rx, rz], i) => { const G = new THREE.Group(); G.position.set(x, y, z); G.rotation.set(rx, 0, rz); H.add(G); FL.push([G, k, i * 1.9]); flameAt(G); });
       addAnim(f, t => { for (const [G, k, p] of FL) { G.scale.set(k, k * (1 + 0.16 * Math.sin(t * 9 + p) + 0.08 * Math.sin(t * 17 + p * 2)), k); } }); break; }
-    case 'galaxy': cap(); bangs('swept'); nape(-0.44, 0.47, -0.2); tips(-0.5, 6); sides(0.0, 0.085, -0.15, 0.34); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 4, s * 0.18, 0.18, 0); wavy(s, 0.12, 7, s * 0.25, -0.13, -0.01); }
+    case 'galaxy': dome(1); fringe('swept'); rear(-0.42, { tip: 0.2, w: 0.46 }); tips(-0.5, 6); side(0.0, { tip: 0.2 }); for (const s of [-1, 1]) { wavy(s, 0.17, 2, s * 0.215, 0.08, 0.02); wavy(s, -0.03, 4, s * 0.18, 0.18, 0); wavy(s, 0.12, 7, s * 0.25, -0.13, -0.01); }
       addTwinks(f, H, [[0.2, 0.36, 0.14], [-0.22, 0.2, 0.14], [0.1, 0.05, -0.26], [-0.14, -0.2, -0.27], [0.24, -0.22, 0.18], [-0.08, 0.38, -0.2]], TWK, 0.8); break;
-    case 'braid': cap(); bangs('swept'); nape(0.1); for (let i = 0; i < 5; i++) hp(0.11 - i * 0.01, 0.1, 0.095, (i % 2 ? 0.014 : -0.014), 0.06 - i * 0.085, -0.245, 0, 0, (i % 2 ? 0.35 : -0.35), sg(0.45)); tie(0, -0.37, -0.245); break;
+    case 'braid': dome(); fringe('swept'); rear(0.12); side(0.18); tail(0, 0.1, -0.245, 7, 0.12, 0, -0.07, 0, 1); tie(0, -0.37, -0.245); break;
   }
+  bakeHair(HG);
   // 모자는 한 묶음(HT): 머리숱이 있으면 조금 크게·위로 올려 머리카락을 덮어요
   const HT = new THREE.Group(); H.add(HT); f.HT = HT; if (hasHair && hair !== 'mohawk') { HT.scale.set(1.17, 1, 1.17); HT.position.y = cov ? 0 : 0.035; }
   switch (hat) {

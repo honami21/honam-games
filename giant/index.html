@@ -47,7 +47,8 @@
   .b-y{background:#ffd85a;color:#3a2a08}.b-d{background:#4a3a2a;color:#f4e6cc;border-color:#c9b08a!important}
   .b-y:disabled{opacity:.45;cursor:default}
   #start{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
-  #start .panel h1{margin:0 0 14px;font-weight:400;font-size:40px;color:#ff8f86}
+  #start .panel h1{margin:0 0 10px;font-weight:400;font-size:0;line-height:0}
+  #start .panel h1 img{display:block;width:min(100%,430px);height:auto;aspect-ratio:1200/384;margin:0 auto;filter:drop-shadow(0 0 10px rgba(255,190,150,.55))}
   #start .panel p{margin:0 0 16px;font-size:17px;color:#f4e6cc;line-height:1.6}
   #start input{font:inherit;font-size:19px;text-align:center;width:100%;padding:9px 6px;border-radius:14px;border:2px solid #c9b08a;background:#1e1610;color:#fff;margin-bottom:12px;min-width:0}
   #start .btns input{flex:1;margin-bottom:0}
@@ -70,11 +71,17 @@
   #ward.on{display:flex}
   .wd-top{display:flex;align-items:center;gap:12px;font-size:22px}.wd-top span{margin-left:auto;font-size:18px}.wd-top span b{color:#8fe8ff;font-weight:400}.wd-top b{font-weight:400;color:#ffd85a}
   #wdClose{font:inherit;font-size:16px;padding:6px 16px;border-radius:14px;border:2px solid #c9b08a;background:#4a3a2a;color:#f4e6cc;cursor:pointer}
-  #wdTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  #wdTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   #wdTabs button{font:inherit;font-size:16px;padding:7px 0;border-radius:12px;border:2px solid #6a5a48;background:#3a2c20;color:#f4e6cc;cursor:pointer}
   #wdTabs button.on{background:#ffd85a;color:#3a2a08;border-color:#7a5a1c}
   #wdHair{display:none;flex-wrap:wrap;gap:6px;justify-content:center}
-  #wdHair button{width:26px;height:26px;border-radius:50%;border:2px solid #c9b08a;cursor:pointer;padding:0}#wdHair button.sel{box-shadow:0 0 0 3px #ffd85a}
+  #wdHair button{width:26px;height:26px;border-radius:50%;border:2px solid #c9b08a;cursor:pointer;padding:0}#wdHair button.sel{box-shadow:0 0 0 3px #ffd85a}#wdHair.off{opacity:.28}#wdHair.off button{cursor:not-allowed;box-shadow:none}
+  #wdHint{display:none;position:fixed;left:calc((100vw - min(440px,100vw))/2);bottom:26px;transform:translateX(-50%);z-index:60;font-size:16px;color:#f4e6cc;background:rgba(30,22,16,.6);padding:5px 16px;border-radius:14px;pointer-events:none}
+  #ward.on~#wdHint{display:block}
+  #danceBtn{position:fixed;right:106px;bottom:34px;z-index:42;width:58px;height:58px;border-radius:50%;border:3px solid #c9b08a;background:rgba(42,32,24,.7);color:#f4e6cc;font:inherit;font-size:17px}
+  #danceMenu{display:none;position:fixed;right:22px;bottom:112px;z-index:43;flex-direction:column;gap:6px;background:rgba(30,22,16,.9);border:2px solid #c9b08a;border-radius:14px;padding:8px}#danceMenu.on{display:flex}
+  #danceMenu button{font:inherit;font-size:16px;padding:7px 16px;border-radius:10px;border:2px solid #6a5a48;background:#3a2c20;color:#f4e6cc}
+  @media (max-width:760px){#wdHint{left:50%;bottom:calc(52vh + 10px)}}
   #wdList{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;align-content:start;padding-right:2px}
   #wdList button{font:inherit;min-height:62px;border-radius:12px;border:2px solid #6a5a48;background:#3a2c20;color:#f4e6cc;cursor:pointer;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
   #wdList button span{font-size:15px;word-break:keep-all;line-height:1.15}#wdList button em{font-style:normal;font-size:13px;color:#8fe8ff}
@@ -172,6 +179,7 @@
   <div id="wdList"></div>
   <button class="b-y" id="wdBuy" type="button"></button>
 </div>
+<div id="wdHint">끌어서 돌려 보기</div>
 <div class="modal" id="menu">
   <div class="panel">
     <h2>설정</h2>
@@ -209,7 +217,7 @@
 
 <div id="start">
   <div class="panel">
-    <h1>거인의 습격</h1>
+    <h1><img src="logo.png?v=1" alt="거인의 습격"></h1>
     <p>성벽 위에서 거인을 막으세요.<br>금화를 주워 상자에서 무기를 뽑습니다.</p>
     <input id="nameIn" maxlength="8" placeholder="이름" autocomplete="off">
     <div class="btns"><button class="b-y" id="startBtn" type="button">혼자 하기</button><button class="b-d" id="mkRoom" type="button">광장 만들기</button></div>
@@ -224,7 +232,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1224004553"></script>
+<script type="module" src="game.js?v=1224011952"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
