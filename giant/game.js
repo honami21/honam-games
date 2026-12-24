@@ -1066,7 +1066,8 @@ function step(dt) {
   // 가까이 가면 줍기, 상자 열기
   const dp = Math.hypot(me.x - PILE_POS.x, me.z - PILE_POS.z), db = Math.hypot(me.x - BOX_POS.x, me.z - BOX_POS.z);
   if (dp < 1.7 && S.pile > 0) { say('쌓인 금화 ' + fmt(S.pile) + ' 받음'); S.gold += S.pile; S.pile = 0; if (!sfx('coin', 1)) ping(1040); save(); }
-  pileTag.visible = S.pile > 0; if (S.pile > 0 && pileTag.userData.v !== S.pile) { pileTag.userData.v = S.pile; const x = pileTag.userData.x; x.clearRect(0, 0, 384, 96); x.fillStyle = 'rgba(30,22,16,.82)'; x.beginPath(); x.roundRect(4, 4, 376, 88, 20); x.fill(); x.strokeStyle = '#c9b08a'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#ffd85a'; x.fillText('쌓인 금화 ' + fmt(S.pile), 192, 50, 350); pileTag.material.map.needsUpdate = true; }
+  pileTag.visible = S.pile > 0; if (S.pile > 0 && pileTag.userData.v !== S.pile) { pileTag.userData.v = S.pile; const x = pileTag.userData.x; x.clearRect(0, 0, 384, 96); x.fillStyle = 'rgba(30,22,16,.82)'; x.beginPath(); x.roundRect(4, 4, 376, 88, 20); x.fill(); x.strokeStyle = '#c9b08a'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#ffd85a'; x.fillText('쌓인 금화 ' + fmt(S.pile), 192, 50, 350); pileTag.material.map.needsUpdate = true;
+    if (!pileTag.userData.f && document.fonts) { pileTag.userData.f = 1; document.fonts.load('46px "Do Hyeon"', '쌓인 금화').then(() => { pileTag.userData.v = -1; }); } }   // 글꼴 조각이 늦게 와서 '쌓'만 다른 글꼴로 그려지던 것: 받은 뒤 다시 그림
   near = db < 3.4 ? 'box' : '';
   const pk = pendingId(); let used = 0;
   if (pk >= 0) {
