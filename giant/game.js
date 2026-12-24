@@ -816,6 +816,7 @@ function stepChest(dt) {
       const x = BOX_POS.x, y = BOX_POS.y + 2.6, z = BOX_POS.z; hitFx('star', x, y, z, 0.5 + draw.b * 0.2, col); hitFx('ring', x, y, z, 0.5, col);
       for (let q = 0; q < 10 + draw.b * 5; q++) puf(x, y, z, q % 3 ? col : 0xffffff, 0.16, 0.03, rnd(0.5, 1.1), rnd(-4, 4), rnd(1, 7), rnd(-4, 4), 1);
       if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!');
+      if (!S.own[f.i]) { floatText(innerWidth / 2, innerHeight * 0.5, '새 무기!', '#ffe14a', 'tu'); for (let k = 0; k < 10; k++) glint(BOX_POS.x + rnd(-1.6, 1.6), WALL_H + rnd(1.2, 4.2), BOX_POS.z + rnd(-1.2, 1.2), k % 2 ? 0xffe27a : 0xffffff, rnd(1.2, 2.4), rnd(0.5, 1)); }
     }
     if (draw.pop) { draw.t2 += dt; if (draw.t2 > 0.55) { draw = null; showOffer(); } }
   }
