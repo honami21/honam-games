@@ -38,7 +38,8 @@
   .panel{width:min(86vw,380px);background:#2a2018;border:3px solid #c9b08a;border-radius:18px;padding:22px 22px 20px;text-align:center}
   .panel h2{margin:0 0 4px;font-weight:400;font-size:28px;color:#ffd85a}
   .panel .tier{font-size:17px;margin-bottom:10px}
-  .panel .new{display:inline-block;background:#e2574c;border-radius:10px;padding:1px 9px;font-size:14px;margin-left:6px;vertical-align:middle}
+  .panel .new{display:inline-block;background:#e2574c;color:#fff;border:2px solid #ffe14a;border-radius:12px;padding:2px 12px 1px;font-size:20px;margin-left:8px;vertical-align:middle;animation:newp .7s ease-in-out infinite alternate}
+  @keyframes newp{from{transform:scale(1);box-shadow:0 0 0 rgba(255,225,74,0)}to{transform:scale(1.14);box-shadow:0 0 14px rgba(255,225,74,.9)}}
   .panel .rows{font-size:18px;line-height:1.7;color:#f4e6cc;margin:8px 0 12px}
   .panel .price{font-size:26px;color:#ffd85a;margin-bottom:4px}
   .panel .need{font-size:15px;color:#c9b08a;min-height:20px;margin-bottom:12px}
@@ -55,6 +56,7 @@
   #winfo{display:none;position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:40;background:rgba(30,22,16,.88);border:2px solid #c9b08a;border-radius:14px;padding:10px 18px;color:#f4e6cc;font-size:17px;line-height:1.5;text-align:center;pointer-events:none;white-space:nowrap}
   #winfo b{color:#ffd85a;font-size:20px}#winfo span{opacity:.7}
   .ft{position:fixed;z-index:43;transform:translate(-50%,-50%);font-size:24px;color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap;animation:ft .9s ease-out forwards}
+  @keyframes ftu{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}12%{transform:translate(-50%,-50%) scale(1.15);opacity:1}22%{transform:translate(-50%,-50%) scale(1)}75%{transform:translate(-50%,-70%);opacity:1}100%{transform:translate(-50%,-110%);opacity:0}}
   @keyframes ft{to{transform:translate(-50%,-260%);opacity:0}}
   #skills{position:fixed;right:20px;bottom:20px;z-index:42;display:flex;gap:10px}
   #skills button{position:relative;overflow:hidden;width:78px;height:78px;border-radius:16px;border:3px solid #c9b08a;background:rgba(42,32,24,.82);color:#f4e6cc;font:inherit;font-size:16px;line-height:1.2;cursor:pointer;padding:0}
@@ -89,9 +91,9 @@
   #breach span{font-size:30px;color:#ffd9c9;margin-top:6px;text-shadow:0 2px 0 #000}
   @keyframes brt{from{transform:scale(2.6);opacity:0}to{transform:scale(1);opacity:1}}
   @keyframes brf{from{filter:brightness(3)}to{filter:brightness(1)}}
-  .ft.dm{font-size:17px;animation-duration:.75s}.ft.gd{font-size:26px}.ft.cb{font-size:36px;color:#ffd85a}
+  .ft.dm{font-size:17px;animation-duration:.75s}.ft.gd{font-size:26px}.ft.cb{font-size:36px;color:#ffd85a}.ft.tu{font-size:58px;animation:ftu 2s ease-out forwards;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.8)}
   #rbBtn.warn::after{content:'!';position:absolute;right:-10px;top:-10px;width:24px;height:24px;line-height:24px;border-radius:50%;background:#e2574c;color:#fff;font-size:17px;text-align:center}
-  @media (pointer:coarse){#breach b{font-size:54px}#breach span{font-size:20px}.ft.dm{font-size:13px}.ft.cb{font-size:24px}}
+  @media (pointer:coarse){#breach b{font-size:54px}#breach span{font-size:20px}.ft.dm{font-size:13px}.ft.cb{font-size:24px}.ft.tu{font-size:34px}}
   #jumpBtn{position:fixed;right:22px;bottom:26px;z-index:42;width:74px;height:74px;border-radius:50%;border:3px solid #c9b08a;background:rgba(42,32,24,.7);color:#f4e6cc;font:inherit;font-size:18px}
   .btns.col{flex-direction:column}
   #codex .panel{width:min(96vw,1000px);max-height:94vh;overflow-y:auto;padding:14px 18px 16px}
@@ -224,7 +226,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1223143548"></script>
+<script type="module" src="game.js?v=1224002458"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
