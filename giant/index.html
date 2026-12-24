@@ -47,10 +47,13 @@
   .b-y{background:#ffd85a;color:#3a2a08}.b-d{background:#4a3a2a;color:#f4e6cc;border-color:#c9b08a!important}
   .b-y:disabled{opacity:.45;cursor:default}
   #start{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
-  #start .panel h1{margin:0 0 10px;font-weight:400;font-size:0;line-height:0}
-  #start .panel h1 img{display:block;width:min(100%,430px);height:auto;aspect-ratio:1200/384;margin:0 auto;filter:drop-shadow(0 0 10px rgba(255,190,150,.55))}
-  #start .panel p{margin:0 0 16px;font-size:17px;color:#f4e6cc;line-height:1.6}
-  #start input{font:inherit;font-size:19px;text-align:center;width:100%;padding:9px 6px;border-radius:14px;border:2px solid #c9b08a;background:#1e1610;color:#fff;margin-bottom:12px;min-width:0}
+  /* 첫 화면 창은 색칠 숨바꼭질 첫 화면과 같은 크기(컴퓨터 화면 약 45% x 68%)로: 안의 크기는 모두 em */
+  #start .panel{--w:min(88vw,max(380px,min(45vw,72vh)));width:var(--w);font-size:calc(var(--w) / 23.75);padding:1.5em 1.5em .5em;border-width:.2em;border-radius:1.2em}
+  #start .panel h1{margin:0;font-weight:400;font-size:0;line-height:0}
+  #start .panel h1 img{display:block;width:100%;height:auto;aspect-ratio:1200/384;margin:0 auto 18px;filter:drop-shadow(0 0 10px rgba(255,190,150,.55))}
+  #start input{font:inherit;font-size:1.2em;text-align:center;width:100%;padding:.55em .3em;border-radius:.75em;border:.11em solid #c9b08a;background:#1e1610;color:#fff;margin-bottom:.7em;min-width:0;box-sizing:border-box}
+  #start .btns{gap:.65em}#start .btns button{font-size:1.2em;padding:.6em 0;border-radius:.75em;border-width:.11em}
+  #start .need{font-size:1em;min-height:1.3em;margin:.45em 0 0}
   #start .btns input{flex:1;margin-bottom:0}
   #roomPill{display:none}
   #winfo{display:none;position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:40;background:rgba(30,22,16,.88);border:2px solid #c9b08a;border-radius:14px;padding:10px 18px;color:#f4e6cc;font-size:17px;line-height:1.5;text-align:center;pointer-events:none;white-space:nowrap}
@@ -218,10 +221,9 @@
 <div id="start">
   <div class="panel">
     <h1><img src="logo.png?v=1" alt="거인의 습격"></h1>
-    <p>성벽 위에서 거인을 막으세요.<br>금화를 주워 상자에서 무기를 뽑습니다.</p>
     <input id="nameIn" maxlength="8" placeholder="이름" autocomplete="off">
     <div class="btns"><button class="b-y" id="startBtn" type="button">혼자 하기</button><button class="b-d" id="mkRoom" type="button">광장 만들기</button></div>
-    <div class="btns" style="margin-top:10px"><input id="codeIn" maxlength="4" inputmode="numeric" placeholder="방 번호" autocomplete="off"><button class="b-d" id="joinRoom" type="button">들어가기</button></div>
+    <div class="btns" style="margin-top:.7em"><input id="codeIn" maxlength="4" inputmode="numeric" placeholder="방 번호" autocomplete="off"><button class="b-d" id="joinRoom" type="button">들어가기</button></div>
     <div class="need" id="startMsg"></div>
   </div>
 </div>
@@ -232,7 +234,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1224011952"></script>
+<script type="module" src="game.js?v=1224012636"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
