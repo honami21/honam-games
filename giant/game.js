@@ -15,7 +15,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ───────── 수치 ─────────
-const WALL_H = 10, RAMP_W = 9, FRONT_W = 14;        // 성벽 높이, 옆 성벽 통로 너비, 정면 성벽 통로 깊이(사용자 2026-12-24: 상자 뒤가 좁다 → 9에서 넓힘)
+const WALL_H = 10, RAMP_W = 9, FRONT_W = 22;        // 성벽 높이, 옆 성벽 통로 너비, 정면 성벽 통로 깊이(사용자 2026-12-24: 상자 뒤가 좁다 → 9에서 14, 다시 "더 더 넓게" → 22)
 const SIDE_X = 30, SIDE_LEN = 90, HALF = SIDE_X + RAMP_W;   // 옆 성벽 안쪽 면, 옆 성벽 길이, 정면 성벽 절반 길이
 const SPAWN_Z = -170, WALL_Z = -4;                 // 거인이 나타나는 곳, 닿으면 지는 곳
 const WALK_SEC = 30;                                // 거인이 성벽까지 걸어오는 시간
@@ -851,7 +851,7 @@ function roll() {
   let x = Math.random() * sum, i = 0; while (i < ws.length - 1 && (x -= ws[i]) > 0) i++;
   if (Object.keys(S.own).length === 1 && i === 0) i = 1;                               // 첫 뽑기는 새 무기
   let t = 0; const o = S.own[i];
-  if (o) { const top = Math.min(3, o.t + 1); let s2 = 0; const ts = []; for (let k = 0; k <= top; k++) { ts.push(Math.pow(0.22, k)); s2 += ts[k]; } let y = Math.random() * s2; while (t < top && (y -= ts[t]) > 0) t++; }
+  if (o) { const top = Math.min(3, o.t + 1); let s2 = 0; const ts = []; for (let k = 0; k <= top; k++) { ts.push(k === 3 ? 0.00127 : Math.pow(0.22, k)); s2 += ts[k]; }   /* 승급 확률: 강철 18%, 용암 3.8%, 천둥 0.1%(사용자 승인 2026-12-24: 천둥은 극악으로) */ let y = Math.random() * s2; while (t < top && (y -= ts[t]) > 0) t++; }
   return { i, t };
 }
 // 레벨 게이지: 모은 재료 / 필요한 재료 (add: 이번에 사면 더해지는 만큼을 밝은 색으로)
