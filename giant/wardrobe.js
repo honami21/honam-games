@@ -2,7 +2,7 @@
 // 사람 모형은 figure.js(재난에서 살아남기 모형)를 그대로 쓰고, 이 게임에 맞는 투구·갑옷·등에 메는 것을 여기서 덧붙여요.
 // 꾸미기 문자열 칸 순서는 figure.js 와 같아요: 모자, 옷, 등, 발자국, 얼굴, 머리, 머리 색, 펫, 오라
 import * as THREE from './three.module.min.js';
-import { makeFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=3';
+import { makeFigure, femFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=4';
 
 // [이름, 보석 값]. 순서가 상점에 보이는 순서예요. figure.js 에 같은 id 가 있는 것(왕관, 망토, 날개 등)은 그쪽 모형을 써요.
 export const WSHOP = {
@@ -108,6 +108,7 @@ export function makeFig(col, name, skin, parent) {
   if (WSHOP.body[p[1]] && !BASE.body[p[1]]) body(f, p[1]);
   if (WSHOP.back[p[2]] && !BASE.back[p[2]]) back(f, p[2]);
   f.gfx = FXC[p[3]] ? p[3] : '';
+  if (p[9] === 'f') femFigure(f);   // 옷을 다 입힌 뒤에 체형을 맞춤
   f.g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return f;
 }

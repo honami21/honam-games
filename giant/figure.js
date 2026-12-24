@@ -61,6 +61,8 @@ const colorOf = i => new THREE.Color().setHSL((i * 0.618034 + 0.03) % 1, 0.68, 0
 const femW = t => { const P = [[-0.5, 0.95], [-0.25, 0.7], [0.02, 0.84], [0.28, 1], [0.5, 1]]; for (let i = 1; i < P.length; i++) if (t <= P[i][0]) { const k = (t - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k; } return 1; };
 const shaped = (seg, fx, fz) => { const ge = new THREE.BoxGeometry(1, 1, 1, 1, seg, 1), p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * fx(y)); p.setZ(i, p.getZ(i) * (fz ? fz(y, p.getZ(i)) : 1)); } ge.computeVertexNormals(); return ge; };
 const FEM_TORSO = shaped(8, femW, y => 0.9 + (femW(y) - 0.7) * 0.33);
+const FEM_ARM = shaped(4, y => 0.54 + (y + 0.5) * 0.22, y => 0.58 + (y + 0.5) * 0.2);   // 어깨 0.76 → 손목 0.54
+const FEM_LEG = shaped(6, y => y > 0 ? 0.74 + y * 0.32 : 0.74 + y * 0.28 + (y > -0.3 ? 0 : 0), y => 0.72 + (y + 0.5) * 0.2);   // 허벅지 0.9 → 무릎 0.74 → 발목 0.6
 const FEM_HEAD = shaped(6, y => y > -0.05 ? 1 : 1 - Math.pow((-0.05 - y) / 0.45, 1.5) * 0.5, (y, z) => z < 0 && y < -0.05 ? 1 - (-0.05 - y) / 0.45 * 0.12 : 1);   // 광대 아래부터 턱으로 좁아짐(앞면은 평평하게 둬서 얼굴 그림이 그대로 붙음)
 function makeFigure(col, name, skin, parent) {
   const g = new THREE.Group(), body = new THREE.Group(), look = bodyLook(String(skin || '').split(',')[1], col), mat = look.t, arm = look.a, PANTS = look.p;
@@ -69,17 +71,20 @@ function makeFigure(col, name, skin, parent) {
     lL: part(PANTS, 0.22, 0.74, 0.24, -0.14, 0.74, 0, -0.37), lR: part(PANTS, 0.22, 0.74, 0.24, 0.14, 0.74, 0, -0.37),
     aL: part(arm, 0.16, 0.56, 0.18, -0.35, 1.32, 0, -0.28), aR: part(arm, 0.16, 0.56, 0.18, 0.35, 1.32, 0, -0.28), ph: 0, fall: 0 };
   g.add(body); dressFigure(f, skin);
-  // 여자 체형(사용자 2026-12-24: 크기는 남자와 같게, 얼굴은 턱이 갸름하게, 몸은 허리가 들어가게). 가슴 굴곡은 넣지 않아요(학생용).
-  if (String(skin || '').split(',')[9] === 'f') {
-    f.head.children[0].geometry = FEM_HEAD; f.torso.children[0].geometry = FEM_TORSO;
-    for (let k = 1; k < f.torso.children.length; k++) { const m = f.torso.children[k]; if (!m.isMesh || Math.abs(m.position.x) > 0.08 || m.scale.x < 0.4) continue; const y = Math.max(0, Math.min(0.62, m.position.y)), w = femW(y / 0.62 - 0.5); if (m.scale.y < 0.3) m.scale.x *= w; else m.scale.x *= Math.max(w, 0.9); }   // 허리띠·옷 띠도 허리선에 맞춤
-  }
   if (name) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '40px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(15,20,30,.85)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(2.6, 0.65, 1); sp.position.y = 2.15; sp.renderOrder = 5; g.add(sp); f.label = sp;
   }
   (parent || scene).add(g); return f;
+}
+function femFigure(f) {
+  // 여자 체형(사용자 2026-12-24: 크기는 남자와 같게, 얼굴은 턱이 갸름하게, 몸은 허리가 들어가게). 가슴 굴곡은 넣지 않아요(학생용).
+    f.head.children[0].geometry = FEM_HEAD; f.torso.children[0].geometry = FEM_TORSO;
+    // 팔다리: 가늘고 끝으로 갈수록 좁아지게(길이는 그대로). 팔에 붙은 토시·장화 같은 조각도 같이 가늘게.
+    for (const [pv, s] of [[f.aL, -1], [f.aR, 1]]) { pv.position.x = s * 0.318; pv.children[0].geometry = FEM_ARM; for (let k = 1; k < pv.children.length; k++) { const m = pv.children[k]; if (m.isMesh) { const w = m.position.y > -0.12 ? 0.88 : 0.66; m.scale.x *= w; m.scale.z *= w; } } }
+    for (const [pv, s] of [[f.lL, -1], [f.lR, 1]]) { pv.position.x = s * 0.118; pv.children[0].geometry = FEM_LEG; for (let k = 1; k < pv.children.length; k++) { const m = pv.children[k]; if (m.isMesh) { const t = Math.max(0, Math.min(1, -m.position.y / 0.74)), w = 0.9 - t * 0.22; m.scale.x *= w; m.scale.z *= w; } } }
+    for (let k = 1; k < f.torso.children.length; k++) { const m = f.torso.children[k]; if (!m.isMesh || Math.abs(m.position.x) > 0.08 || m.scale.x < 0.4) continue; const y = Math.max(0, Math.min(0.62, m.position.y)), w = femW(y / 0.62 - 0.5); if (m.scale.y < 0.3) m.scale.x *= w; else m.scale.x *= Math.max(w, 0.9); }   // 허리띠·옷 띠도 허리선에 맞춤
 }
 function poseFigure(f, moving, air, dead, dt, push, dance) {
   if (f.danced) { f.danced = false; f.b.position.set(0, 0, 0); f.b.rotation.set(0, 0, 0); for (const p of [f.head, f.torso, f.aL, f.aR, f.lL, f.lR]) p.rotation.set(0, 0, 0); }
@@ -766,4 +771,4 @@ function payCoins(m, heliWin) {
 
 // ---- 상점 창 ----
 const shop = { open: false, cat: 'hair', sel: '', r: null, scene: null, cam: null, fig: null, look: '' };
-export { makeFigure, poseFigure, figAnim, dropFigure, skinStr, SAVE, SHOP, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX };
+export { makeFigure, femFigure, poseFigure, figAnim, dropFigure, skinStr, SAVE, SHOP, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX };
