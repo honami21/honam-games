@@ -1274,13 +1274,13 @@ function setOther(o, st) {
   for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
 function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g.parent); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장'); }
-// 행운: 상자 왼쪽 바닥에 한 줄로 길게 적음(사용자 지정 2026-12-24: 위에 뜬 판은 거슬림, 바닥에 좌우로 길게)
-const luckCv = document.createElement('canvas'); luckCv.width = 1024; luckCv.height = 160;
-const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(luckCv), transparent: true, depthWrite: false })); luckSign.material.map.colorSpace = THREE.SRGBColorSpace; luckSign.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+// 행운: 상자 왼쪽 바닥에 두 줄로 적음(아랫줄은 작게)(사용자 지정 2026-12-24: 위에 뜬 판은 거슬림, 바닥에 좌우로 길게)
+const luckCv = document.createElement('canvas'); luckCv.width = 1024; luckCv.height = 400;
+const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(luckCv), transparent: true, depthWrite: false })); luckSign.material.map.colorSpace = THREE.SRGBColorSpace; luckSign.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
 luckSign.position.set(BOX_POS.x - 4.4, WALL_H + 0.26, BOX_POS.z + 0.9); luckSign.rotation.x = -Math.PI / 2; scene.add(luckSign); let luckKey = '';
-function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k === luckKey) return; luckKey = k; const x = luckCv.getContext('2d'), a = `행운 ${luckShow().toFixed(1)}배`, b = `  웨이브 ${luckNext()}에서 증가`;
-  const draw = () => { x.clearRect(0, 0, 1024, 160); x.textBaseline = 'middle'; x.font = '112px "Do Hyeon", sans-serif'; const wa = x.measureText(a).width; x.font = '72px "Do Hyeon", sans-serif'; const wb = x.measureText(b).width, sc = Math.min(1, 1000 / (wa + wb)); x.save(); x.translate(512 - (wa + wb) * sc / 2, 84); x.scale(sc, 1); x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,10,.75)'; x.lineWidth = 12;
-    x.font = '112px "Do Hyeon", sans-serif'; x.strokeText(a, 0, 0); x.fillStyle = '#ffd85a'; x.fillText(a, 0, 0); x.font = '72px "Do Hyeon", sans-serif'; x.strokeText(b, wa, 6); x.fillStyle = '#e8dcc4'; x.fillText(b, wa, 6); x.restore(); luckSign.material.map.needsUpdate = true; };
+function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k === luckKey) return; luckKey = k; const x = luckCv.getContext('2d'), a = `행운 ${luckShow().toFixed(1)}배`, b = `웨이브 ${luckNext()}에서 증가`;
+  const draw = () => { x.clearRect(0, 0, 1024, 400); x.textBaseline = 'middle'; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,10,.75)'; x.lineWidth = 14;
+    x.font = '210px "Do Hyeon", sans-serif'; x.strokeText(a, 512, 130, 990); x.fillStyle = '#ffd85a'; x.fillText(a, 512, 130, 990); x.font = '104px "Do Hyeon", sans-serif'; x.lineWidth = 10; x.strokeText(b, 512, 318, 990); x.fillStyle = '#e8dcc4'; x.fillText(b, 512, 318, 990); luckSign.material.map.needsUpdate = true; };
   draw(); if (document.fonts) document.fonts.load('112px "Do Hyeon"', a + b).then(draw); }
 function stepNet(dt) {
   stepLuck();
