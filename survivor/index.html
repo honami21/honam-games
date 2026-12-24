@@ -3472,8 +3472,16 @@ const MAP_HIDE = {};
 // 이 이어하기 코드를 넣은 기기는 모든 맵이 열려요 (코드 자체가 아니라 devHash 값만 적어요)
 const MAP_MASTER = [3860374139];
 function mapMaster() { try { const c = (localStorage.getItem('survivor-save-code') || '').trim(); return !!c && MAP_MASTER.includes(devHash(c)); } catch (e) { return false; } }
-const IS_PREVIEW = location.hostname !== 'honam-games.pages.dev';   // 미리보기 주소에서는 모든 맵을 바로 열어 확인할 수 있어요
-function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || IS_PREVIEW || !!SHOP.ranks[MAP_LOCK[id][0]] || DEV.ok || mapMaster()); }
+const IS_PREVIEW = /(\.honam-games\.pages\.dev|^localhost)$/.test(location.hostname);   // 미리보기 주소에서는 모든 맵을 바로 열어 확인할 수 있어요
+function mapOpen(id) { return !MAP_HIDE[id] && (!MAP_LOCK[id] || IS_PREVIEW || !!SHOP.ranks[MAP_LOCK[id][0]] || (id === 'bridge' && !!SHOP.ranks._market) || DEV.ok || mapMaster()); }
+// 예전 주소나 다른 기기에서 이미 깬 사람: 랭킹에 남은 클리어 기록(맵 이름 목록)만큼 맵을 열어요. 새로 열린 맵 이름을 돌려줘요.
+function openCleared(maps) {
+  const got = [], add = (k, n) => { if (!SHOP.ranks[k]) { SHOP.ranks[k] = 1; got.push(n); } };
+  if (maps.length) add('_bridge', MAPS.bridge.name);
+  if (maps.some(m => m === 'bridge' || m === 'market')) add('_market', MAPS.market.name);
+  if (got.length) { shopSave(); if (modal === 'start') buildMapPick(); }
+  return got;
+}
 function buildMapPick() {
   if (!mapOpen(pickedMap)) pickedMap = 'forest';
   $('map-pick').innerHTML = Object.keys(MAPS).filter(id => !MAP_HIDE[id]).map(id => `<button type="button" class="mp ${id === pickedMap ? 'on' : ''} ${mapOpen(id) ? '' : 'lock'}" data-map="${id}"><span class="th ${id}"></span><span>${MAPS[id].name}${mapOpen(id) ? '' : '<small>' + MAP_LOCK[id][1] + '</small>'}</span></button>`).join('');
@@ -3770,6 +3778,8 @@ window.SURVIVOR_CLOUD = {
   async get(code) { const { fs, db } = await getFb(); const d = await fs.getDoc(fs.doc(db, 'survivor-saves', code)); return d.exists() ? d.data() : null; },
   async put(code, data) { const { fs, db } = await getFb(); await fs.setDoc(fs.doc(db, 'survivor-saves', code), data); },
 };
+// 이 사람(학교+이름)이 랭킹에 남긴 클리어 기록의 맵 목록
+const clearedMaps = (docs, school, name) => docs.map(d => d.data()).filter(v => v.cleared && KRANK.key(v.school, v.name) === KRANK.key(school, name)).map(v => v.map || 'forest');
 let fb = null;
 async function getFb() {
   if (fb) return fb;
@@ -3792,9 +3802,9 @@ $('save-btn').addEventListener('click', async () => {
   try {
     const { fs, db } = await getFb();
     // 같은 학교·이름의 기록이 이미 있으면 더 높을 때만 새로 저장
-    let prev = null;
+    let prev = null, opened = [];
     const COL = SCORES_COLLECTION;
-    try { prev = KRANK.bestOf((await fs.getDocs(fs.query(fs.collection(db, COL), fs.where('name', '==', name)))).docs, school, name); } catch (e) { console.warn('이전 기록 확인 실패', e); }
+    try { const mine = (await fs.getDocs(fs.query(fs.collection(db, COL), fs.where('name', '==', name)))).docs; prev = KRANK.bestOf(mine, school, name); opened = openCleared(clearedMaps(mine, school, name)); } catch (e) { console.warn('이전 기록 확인 실패', e); }
     let id;
     if (prev && (prev.data().score || 0) >= r.score) {
       id = prev.id;
@@ -3807,7 +3817,8 @@ $('save-btn').addEventListener('click', async () => {
       id = ref.id;
       setStatus(prev ? '최고 기록 갱신!' : '저장했어요!');
     }
-    try { localStorage.setItem('lastSchool', school); } catch (e) {}
+    if (opened.length) setStatus('예전에 깬 기록이 있어서 ' + opened.join(', ') + ' 맵이 열렸어요!');
+    try { localStorage.setItem('lastSchool', school); localStorage.setItem('lastName', name); } catch (e) {}
     $('name-input').value = '';
     showRanking(id);
   } catch (e) {
@@ -3815,6 +3826,15 @@ $('save-btn').addEventListener('click', async () => {
     setStatus('저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', true);
   }
 });
+// 이 기기에 적어 둔 학교·이름으로 예전에 깬 기록이 있으면 시작할 때 맵을 열어 둬요
+(async () => {
+  try {
+    const school = localStorage.getItem('lastSchool'), name = localStorage.getItem('lastName');
+    if (!school || !name || SHOP.ranks._market) return;
+    const { fs, db } = await getFb();
+    openCleared(clearedMaps((await fs.getDocs(fs.query(fs.collection(db, SCORES_COLLECTION), fs.where('name', '==', name)))).docs, school, name));
+  } catch (e) { console.warn('예전 클리어 기록 확인 실패', e); }
+})();
 window.showRanking = async function (highlightId) {
   const list = $('ranking-list');
   $('ranking').classList.remove('hidden');
