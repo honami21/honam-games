@@ -15,7 +15,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ───────── 수치 ─────────
-const WALL_H = 10, RAMP_W = 9;                      // 성벽 높이, 위쪽 통로 너비
+const WALL_H = 10, RAMP_W = 9, FRONT_W = 22;        // 성벽 높이, 옆 성벽 통로 너비, 정면 성벽 통로 깊이(사용자 2026-12-24: 상자 뒤가 좁다 → 9에서 14, 다시 "더 더 넓게" → 22)
 const SIDE_X = 30, SIDE_LEN = 90, HALF = SIDE_X + RAMP_W;   // 옆 성벽 안쪽 면, 옆 성벽 길이, 정면 성벽 절반 길이
 const SPAWN_Z = -170, WALL_Z = -4;                 // 거인이 나타나는 곳, 닿으면 지는 곳
 const WALK_SEC = 30;                                // 거인이 성벽까지 걸어오는 시간
@@ -241,16 +241,16 @@ const wallG = new THREE.Group(); scene.add(wallG);
 {
   const st = new THREE.MeshLambertMaterial({ map: stoneTex }), st2 = new THREE.MeshLambertMaterial({ map: stoneTex, color: 0xd8cfc0 }), fl = new THREE.MeshLambertMaterial({ map: floorTex });
   const L = HALF * 2, Y = WALL_H;
-  tbox(wallG, st, L, Y, RAMP_W + 2, 0, Y / 2, RAMP_W / 2 - 1);
-  tbox(wallG, fl, L, 0.2, RAMP_W, 0, Y + 0.1, RAMP_W / 2, 3);
+  tbox(wallG, st, L, Y, FRONT_W + 2, 0, Y / 2, FRONT_W / 2 - 1);
+  tbox(wallG, fl, L, 0.2, FRONT_W, 0, Y + 0.1, FRONT_W / 2, 3);
   tbox(wallG, st2, SIDE_X * 2 - 0.1, 0.7, 1.6, 0, Y - 0.62, -2.25);
   tbox(wallG, st2, SIDE_X * 2 - 0.1, 0.5, 1.26, 0, Y + 0.25, -1.4, 3);
   for (let x = -SIDE_X + 2; x < SIDE_X; x += 4) tbox(wallG, st2, 2, 1.4, 1.0, x, Y + 1.2, -1.4, 3);
-  tbox(wallG, st2, L, 0.35, 0.8, 0, Y + 0.2, RAMP_W + 0.2, 3);
+  tbox(wallG, st2, L, 0.35, 0.8, 0, Y + 0.2, FRONT_W + 0.2, 3);
   const rf = M(0x5c2e28), fm = M(0x9a2c24), pm = M(0x3a2e24);
-  const tower = (tx, tz, h) => {
-    tbox(wallG, st, 13, Y + h, 13.6, tx, (Y + h) / 2, tz); tbox(wallG, st2, 14.4, 1.2, 14.4, tx, Y + h, tz);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 10, 4), rf); roof.position.set(tx, Y + h + 5.6, tz); roof.rotation.y = Math.PI / 4; roof.castShadow = true; wallG.add(roof);
+  const tower = (tx, tz, h, d = 13.6) => {
+    tbox(wallG, st, 13, Y + h, d, tx, (Y + h) / 2, tz); tbox(wallG, st2, 14.4, 1.2, d + 0.8, tx, Y + h, tz);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 10, 4).rotateY(Math.PI / 4), rf); roof.position.set(tx, Y + h + 5.6, tz); roof.scale.z = d / 13.6; roof.castShadow = true; wallG.add(roof);
     box(wallG, pm, 0.25, 7, 0.25, tx, Y + h + 14, tz); box(wallG, fm, 3.4, 2, 0.1, tx + 1.8, Y + h + 16, tz);
   };
   for (const sx of [-1, 1]) {
@@ -259,9 +259,9 @@ const wallG = new THREE.Group(); scene.add(wallG);
     tbox(wallG, fl, RAMP_W, 0.2, SIDE_LEN, cx, Y + 0.1, zc - 1, 3);
     tbox(wallG, st2, 1.26, 0.5, SIDE_LEN - 0.1, sx * (SIDE_X - 0.4), Y + 0.25, zc - 1, 3);
     for (let z = -4; z > -SIDE_LEN; z -= 4) tbox(wallG, st2, 1.0, 1.4, 2, sx * (SIDE_X - 0.4), Y + 1.2, z, 3);        // 길 쪽 톱니
-    tbox(wallG, st2, 0.8, 0.35, SIDE_LEN + RAMP_W, sx * (HALF + 0.2), Y + 0.2, zc + RAMP_W / 2 - 1, 3);              // 바깥쪽 낮은 턱
+    tbox(wallG, st2, 0.8, 0.35, SIDE_LEN + FRONT_W, sx * (HALF + 0.2), Y + 0.2, zc + FRONT_W / 2 - 1, 3);              // 바깥쪽 낮은 턱
     for (let z = -10; z > -SIDE_LEN; z -= 16) tbox(wallG, st2, 1.6, Y, 2.4, sx * (SIDE_X - 1.2), Y / 2, z);          // 버팀 기둥
-    tower(sx * (HALF + 5), RAMP_W / 2, 10); tower(cx, -SIDE_LEN - 7, 6);
+    tower(sx * (HALF + 5), FRONT_W / 2, 10, FRONT_W + 4.6); tower(cx, -SIDE_LEN - 7, 6);
   }
   // 횃불: 정면 성벽 뒤쪽 턱과 옆 성벽 바깥 턱에 중간중간(사용자 제안 2026-12-24). 불빛은 내 성벽 몇 곳에만(옆 사람 성벽은 모형만 복사됨)
   const FCG = new THREE.ConeGeometry(1, 1, 6), BWL = new THREE.CylinderGeometry(0.3, 0.17, 0.26, 8), FY = Y + 3.0, iron = [], fls = [[], [], []], glow = [];
@@ -270,7 +270,7 @@ const wallG = new THREE.Group(); scene.add(wallG);
     glow.push(x, FY + 0.35, z); };
   for (let x = -28; x <= 28; x += 8) torch(x, Y + 1.9, -1.4);                                                  // 정면 톱니 위
   for (const sx of [-1, 1]) { for (let z = -8; z > -SIDE_LEN; z -= 12) torch(sx * (SIDE_X - 0.4), Y + 1.9, z); for (let z = -14; z > -SIDE_LEN; z -= 24) torch(sx * (HALF + 0.2), Y + 0.37, z); }   // 옆 성벽 톱니 위, 바깥 턱
-  for (const x of [-34, -17, 17, 34]) torch(x, Y + 0.37, RAMP_W + 0.2);                                         // 뒤쪽 턱(가운데는 시야를 가려 비움)
+  for (const x of [-34, -17, 17, 34]) torch(x, Y + 0.37, FRONT_W + 0.2);                                         // 뒤쪽 턱(가운데는 시야를 가려 비움)
   const im = new THREE.Mesh(mergeC(iron), vcM); im.castShadow = true; wallG.add(im);
   for (const f of fls) { const m = new THREE.Mesh(mergeC(f), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.position.y = FY; wallG.add(m); torches.push(m); }
   const glowT = canvasTex(64, (x, s) => { const gr = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); gr.addColorStop(0, 'rgba(255,190,90,.9)'); gr.addColorStop(0.35, 'rgba(255,120,40,.35)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = gr; x.fillRect(0, 0, s, s); });
@@ -778,7 +778,7 @@ function ping(f) {
 }
 
 // ───────── 조작 ─────────
-const me = { x: 0, z: RAMP_W - 3, y: 0, vy: 0, yaw: 0, pitch: 0.12, face: Math.PI };
+const me = { x: 0, z: FRONT_W - 3, y: 0, vy: 0, yaw: 0, pitch: 0.12, face: Math.PI };
 function jump() { if (started && !modal && me.y <= 0) { me.vy = 8; ping(420); } }
 // 걸을 수 있는 곳: 정면 성벽 위와 양옆 성벽 위
 const hitWeapon = (x, z) => { for (const sl of slots) { const p = sl.g.position, d = Math.hypot(x - p.x, z - p.z); if (d < 1.6 + (S.own[sl.i] ? S.own[sl.i].t : 0) * 0.2 && d < Math.hypot(me.x - p.x, me.z - p.z)) return true; } return false; };   // 무기는 못 지나감(겹쳐 있을 때는 빠져나오는 쪽만)
@@ -797,7 +797,7 @@ function inPlaza(x, z, pad) {
 // 광장의 문 기둥·울타리·모퉁이 기둥·가로등·긴 의자(자리마다 같은 배치)에 막히는지
 function plazaHit(x, z) {
   if (!plazaG) return false;
-  for (let k = 0; k < SEATS; k++) { const p = rotC(x, z, -(k - net.seat) * SEAT_A), ax = Math.abs(p[0]), lz = p[1] - RAMP_W; if (lz < -1 || lz > 42 || ax > 44) continue;
+  for (let k = 0; k < SEATS; k++) { const p = rotC(x, z, -(k - net.seat) * SEAT_A), ax = Math.abs(p[0]), lz = p[1] - FRONT_W; if (lz < -1 || lz > 42 || ax > 44) continue;
     if (Math.abs(ax - 7) < 1.25 && Math.abs(lz - 1.4) < 1.25) return true;
     if (ax > 7 && ax < 41.2 && Math.abs(lz - 1.4) < 0.75) return true;
     if (Math.abs(ax - 41.2) < 1.65 && Math.abs(lz - 1.2) < 1.65) return true;
@@ -807,7 +807,7 @@ function plazaHit(x, z) {
   return false;
 }
 const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.75 && (walkable0(x, z) || plazaOk(x, z)) && !hitWeapon(x, z) && !plazaHit(x, z);
-const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= RAMP_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= RAMP_W - 0.8 && z >= -SIDE_LEN + 1);
+const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= FRONT_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= FRONT_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
 const locked = () => false;   // 시점은 색칠 숨바꼭질처럼 왼쪽 버튼을 누른 채 끌어서 돌려요(포인터 잠금 없음)
@@ -851,7 +851,7 @@ function roll() {
   let x = Math.random() * sum, i = 0; while (i < ws.length - 1 && (x -= ws[i]) > 0) i++;
   if (Object.keys(S.own).length === 1 && i === 0) i = 1;                               // 첫 뽑기는 새 무기
   let t = 0; const o = S.own[i];
-  if (o) { const top = Math.min(3, o.t + 1); let s2 = 0; const ts = []; for (let k = 0; k <= top; k++) { ts.push(Math.pow(0.22, k)); s2 += ts[k]; } let y = Math.random() * s2; while (t < top && (y -= ts[t]) > 0) t++; }
+  if (o) { const top = Math.min(3, o.t + 1); let s2 = 0; const ts = []; for (let k = 0; k <= top; k++) { ts.push(k === 3 ? 0.00127 : Math.pow(0.22, k)); s2 += ts[k]; }   /* 승급 확률: 강철 18%, 용암 3.8%, 천둥 0.1%(사용자 승인 2026-12-24: 천둥은 극악으로) */ let y = Math.random() * s2; while (t < top && (y -= ts[t]) > 0) t++; }
   return { i, t };
 }
 // 레벨 게이지: 모은 재료 / 필요한 재료 (add: 이번에 사면 더해지는 만큼을 밝은 색으로)
@@ -1172,7 +1172,7 @@ document.addEventListener('visibilitychange', () => { clearInterval(bgTimer); if
 // ───────── 광장: 같은 방 사람들의 성벽이 양옆에 보여요 ─────────
 const SERVER = QS.get('server') || (LOCAL ? 'ws://localhost:8787' : 'wss://honam-giant.honami21.workers.dev');
 // 여덟 자리가 정팔각형으로 둘러서고 가운데가 광장이에요. 내 성벽은 늘 원점에 있고, 다른 자리는 광장 한가운데(PC)를 축으로 45도씩 돌려 놓아요.
-const SEATS = 8, SEAT_A = Math.PI * 2 / SEATS, PLAZA_A = 101.4, PC = { x: 0, z: RAMP_W + PLAZA_A };   // PLAZA_A: 광장 한가운데에서 성벽 뒤까지(한 변 84m)
+const SEATS = 8, SEAT_A = Math.PI * 2 / SEATS, PLAZA_A = 101.4, PC = { x: 0, z: FRONT_W + PLAZA_A };   // PLAZA_A: 광장 한가운데에서 성벽 뒤까지(한 변 84m)
 const net = { ws: null, code: '', seat: 0, others: new Map(), posT: 0, stT: 0, lastSt: '' };
 const rotC = (x, z, th) => { const dx = x - PC.x, dz = z - PC.z, c = Math.cos(th), s = Math.sin(th); return [PC.x + dx * c + dz * s, PC.z - dx * s + dz * c]; };
 const seatUsed = k => { for (const o of net.others.values()) if (o.p.seat === k) return true; return false; };
@@ -1214,7 +1214,7 @@ function drawBoard(b, name, st) {
   x.fillStyle = '#d8ccb0'; x.font = '34px "Do Hyeon", sans-serif'; x.fillText(`환생 ${st.r || 0}번 · 가장 높은 무기 레벨 ${top}`, 512, 524);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (b.m.material.map) b.m.material.map.dispose(); b.m.material.map = t; b.m.material.color.set(0xffffff); b.m.material.needsUpdate = true;
 }
-const BOARD_X = -13.2, myBoard = makeBoard(scene, BOARD_X, RAMP_W - 0.42, -1); let bdT = 0;   // 내 성벽 안쪽 게시판(혼자 할 때도 있음)
+const BOARD_X = -13.2, myBoard = makeBoard(scene, BOARD_X, FRONT_W - 0.42, -1); let bdT = 0;   // 내 성벽 안쪽 게시판(혼자 할 때도 있음)
 function buildPlaza() {
   if (plazaG) scene.remove(plazaG);
   const g = plazaG = new THREE.Group(); scene.add(g); gates.length = 0;
@@ -1229,7 +1229,7 @@ function buildPlaza() {
   const dk = M(0x3a3028), wood = M(0x7a5230), fire = new THREE.MeshBasicMaterial({ color: 0xffb040 }), cloth = [0xb03a30, 0x2f6fb0, 0x3a9a50, 0xc9a020, 0x8a48b0, 0xd07030, 0x30a0a0, 0xd05a90], FG = new THREE.SphereGeometry(0.42, 8, 6);
   const lamp = (q, x, z) => { box(q, dk, 0.3, 4.2, 0.3, x, Y + 2.3, z); box(q, dk, 0.9, 0.2, 0.9, x, Y + 4.4, z); const f = new THREE.Mesh(FG, fire); f.position.set(x, Y + 4.8, z); q.add(f); };
   for (let k = 0; k < SEATS; k++) {
-    const q = seatGroup(k, g), zr = RAMP_W;
+    const q = seatGroup(k, g), zr = FRONT_W;
     bars[k] = new THREE.Group(); q.add(bars[k]); tbox(bars[k], st2, 84, 1.3, 0.9, 0, Y + 0.65, zr + 0.35, 3);          // 빈 자리는 턱으로 막혀 있음(사람이 오면 그 앞에 성벽이 생김)
     for (const sx of [-1, 1]) { tbox(q, st2, 1.6, 6.4, 1.6, sx * 7, Y + 3.2, zr + 1.4, 2); box(q, M(cloth[k]), 1.2, 3.2, 0.1, sx * 7, Y + 4.2, zr + 2.26); tbox(q, st2, 2.4, 3.2, 2.4, sx * 41.2, Y + 1.6, zr + 1.2, 2); lamp(q, sx * 24, zr + 6); lamp(q, sx * 12, zr + 40); }
     tbox(q, st2, 17, 1.4, 2, 0, Y + 7.1, zr + 1.4, 2);
@@ -1263,7 +1263,7 @@ function addOther(p) {
   const at = p.x === 0 && p.z === 6 ? rotC(0, 6, th) : rotC(p.x, p.z, -net.seat * SEAT_A); fig.g.position.set(at[0], WALL_H + 0.2, at[1]);
   const o = { p, g, th, sign, fig, weapons: new THREE.Group(), giants: [], tx: at[0], tz: at[1], tf: Math.PI + th, mv: 0, key: '' }; g.add(o.weapons);
   for (let k = 0; k < 3; k++) { const t = makeGiant([13, 17, 21][k], 1, 0, false, 'walk'); scene.remove(t.g); g.add(t.g); t.bar.visible = false; t.g.position.set(-16 + k * 16, 0, SPAWN_Z + k * 50); t.spd = 5.5; o.giants.push(t); }
-  o.board = makeBoard(g, BOARD_X, RAMP_W - 0.42, -1); net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장'); gateSign(p.seat, p.name);
+  o.board = makeBoard(g, BOARD_X, FRONT_W - 0.42, -1); net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장'); gateSign(p.seat, p.name);
 }
 function setOther(o, st) {
   o.p.st = st || {}; const key = (o.p.st.o || '').split(',').map(e => e.split('.').slice(0, 2).join('.')).join(','); boardSign(o.p.seat, o.p.name, o.p.st); if (o.board) drawBoard(o.board, o.p.name, o.p.st);
@@ -1284,7 +1284,7 @@ function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k 
   draw(); if (document.fonts) document.fonts.load('112px "Do Hyeon"', a + b).then(draw); }
 function stepNet(dt) {
   stepLuck();
-  if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = rotC(cam.position.x, cam.position.z, -s.userData.th)[1] > RAMP_W + 1.4 ? 0 : Math.PI; }
+  if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = rotC(cam.position.x, cam.position.z, -s.userData.th)[1] > FRONT_W + 1.4 ? 0 : Math.PI; }
   for (const o of net.others.values()) {
     const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf; f.position.y = WALL_H + 0.2 + (o.ty || 0);
     poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, o.dance || null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false); footFx(o.fig, !!o.mv && !(o.ty > 0.02), dt);
