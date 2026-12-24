@@ -3287,7 +3287,7 @@ function showResult(m, my) {
   $('resBody').textContent = win.size ? '끝까지 버틴 사람 ' + win.size + '명' : '아무도 버티지 못했습니다';
   $('resChips').innerHTML = chipsHtml(m, win);
   const bonus = streakCoins(my.streak), got = ok && my.play ? payCoins(m, me.safe || !!my.safe, bonus) : 0; $('resCoin').classList.toggle('hidden', !got); $('resCoin').innerHTML = (me.safe || my.safe ? (MAP === 'mars' ? '우주선 생존' : '헬기 생존') : '생존') + ' · 코인<b>+' + got + '</b>';
-  $('resStreak').classList.toggle('hidden', !got || !bonus); $('resStreak').innerHTML = my.streak + '연속 보너스 · 코인<b>+' + bonus + '</b>';
+  $('resStreak').classList.toggle('hidden', !got || !bonus); $('resStreak').innerHTML = my.streak + '연속 보너스 · ' + (solo ? '코인' : '점수와 코인') + '<b>+' + bonus + '</b>';
   $('resultModal').classList.remove('hidden');
   $('fore').classList.remove('on');
   if (ok) { blip(523, 523, 0.15, 0.1); setTimeout(() => blip(784, 784, 0.3, 0.1), 160); }
