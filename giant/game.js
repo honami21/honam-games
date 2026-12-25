@@ -863,7 +863,14 @@ if (TOUCH) {
     }
   }, { passive: false });
   canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (tapAt(t.clientX, t.clientY)) { e.preventDefault(); return; } if (look.id < 0) { look.id = t.identifier; look.x = t.clientX; look.y = t.clientY; } e.preventDefault(); }, { passive: false });
-  addEventListener('touchend', e => { for (const t of e.changedTouches) { if (t.identifier === joy.id) { joy.id = -1; joy.x = joy.y = 0; K.style.transform = ''; } if (t.identifier === look.id) look.id = -1; } });
+  const touchUp = e => { for (const t of e.changedTouches) { if (t.identifier === joy.id) { joy.id = -1; joy.x = joy.y = 0; K.style.transform = ''; } if (t.identifier === look.id) look.id = -1; } };
+  addEventListener('touchend', touchUp); addEventListener('touchcancel', touchUp);
+  /* 화면을 돌리면 누르고 있던 손가락이 끝났다는 신호 없이 사라져 조이스틱·시점이 눌린 채로 남고, 아이폰은 화면이 살짝 밀려 단추 자리가 어긋남 → 돌릴 때 모두 풀고 제자리로 */
+  const touchReset = () => { joy.id = -1; joy.x = joy.y = 0; K.style.transform = ''; look.id = -1; for (const k in keys) keys[k] = 0; scrollTo(0, 0); resize(); };
+  const turned = () => { touchReset(); setTimeout(touchReset, 250); setTimeout(touchReset, 700); };
+  addEventListener('orientationchange', turned); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', turned);
+  let lastLand = innerWidth > innerHeight; addEventListener('resize', () => { const l = innerWidth > innerHeight; if (l !== lastLand) { lastLand = l; turned(); } });
+
 }
 
 // ───────── 뽑기 ─────────
