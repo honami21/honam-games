@@ -1009,7 +1009,8 @@ function step(dt) {
   if (waveState === 'break') stepBreak(dt);
   const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.title = cr ? `환생하면 금화 값 +${fmt2(rebirthGain())}` : `웨이브 ${S.gate}을 넘으면 환생할 수 있어요`;   /* 단추 글자는 원작처럼 '환생'만(사용자 요청 2026-12-25). 얻는 양은 환생 창에서 보여 줌 */ rb.classList.toggle('warn', cr && stuck >= 1);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
-  if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) { say(e.msg); horn(); sfx('roar', 0.5, rnd(0.9, 1.15), 1.5); } spawnGiant(e); } }
+  if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) say(e.msg);   /* 사용자 2026-12-26: 웨이브가 빨라져 나팔·울부짖음이 계속 울려 산만함 → 대습격·보스 시작에만 남김 */
+    spawnGiant(e); } }
   if (waveState === 'breach') stepBreach(dt);
   let nearest = null, alive = 0, minD = 999, liteNear = 0; nearL = null; if (killT > 0) killT -= dt;
   for (const t of giants) {
