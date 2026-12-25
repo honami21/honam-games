@@ -752,8 +752,9 @@ function drawWard() {
 function doDance(id) { if (!id || !wOwn('dance', id) || ward.open) return; me.dance = me.dance === id ? '' : id; }
 function drawDanceBtn() { const B = $('danceBtn'); if (!B) return; const own = DANCES.filter(d => wOwn('dance', d)); B.style.display = own.length ? '' : 'none'; const M = $('danceMenu'); M.innerHTML = ''; for (const d of own) { const b = document.createElement('button'); b.type = 'button'; b.textContent = WSHOP.dance[d][0]; b.addEventListener('click', () => { M.classList.remove('on'); doDance(d); }); M.appendChild(b); } }
 function sendSkin() { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify({ t: 'k', skin: skinStr() })); }
-function openWard() { if (!started || ward.open) return; for (const m of document.querySelectorAll('.modal.on')) m.classList.remove('on'); ward.open = true; modal = true; ward.tryOn = Object.assign({}, S.wear.on); ward.tryOn.dance = ''; ward.face = 0; ward.turn = 0; ward.spin = 0; ward.zoom = 1; ward.held = false; me.dance = ''; $('ward').classList.add('on'); drawWard(); }
-function closeWard() { if (!ward.open) return; ward.open = false; $('ward').classList.remove('on'); modal = !!document.querySelector('.modal.on'); dressHero(); }
+let wardVO = 0, wardVW = 0, wardVH = 0;
+function openWard() { if (!started || ward.open) return; for (const m of document.querySelectorAll('.modal.on')) m.classList.remove('on'); ward.open = true; modal = true; ward.tryOn = Object.assign({}, S.wear.on); ward.tryOn.dance = ''; ward.face = 0; ward.turn = 0; ward.spin = 0; ward.zoom = 1; ward.held = false; me.dance = ''; $('ward').classList.add('on'); document.body.classList.add('warding'); drawWard(); }
+function closeWard() { if (!ward.open) return; ward.open = false; $('ward').classList.remove('on'); document.body.classList.remove('warding'); modal = !!document.querySelector('.modal.on'); dressHero(); }
 {
   for (const b of $('wdGen').querySelectorAll('button')) b.addEventListener('click', () => { S.wear.gen = b.dataset.g; save(); sendSkin(); dressHero(ward.tryOn); drawWard(); ping(700); });   // 체형(무료)
   const T = $('wdTabs'); for (const c of WCATS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = CAT_NAME[c]; b.addEventListener('click', () => { const c0 = ward.cat, t0 = ward.tryOn[c0]; if (c0 !== c && t0 && !wOwn(c0, t0)) { ward.tryOn[c0] = c0 === 'dance' ? '' : S.wear.on[c0] || ''; dressHero(ward.tryOn); }   /* 안 산 것은 다른 탭으로 가면 벗음 */ ward.cat = c; ward.spin = 0; ward.held = false; drawWard(); }); T.appendChild(b); }
@@ -901,6 +902,7 @@ function showOffer() {
   offerGold();
   $('oLuck').textContent = `행운 ${luckShow().toFixed(1)}배 · 웨이브 ${luckNext()}에서 다음 행운 업그레이드`;
   modal = true; offerAt = performance.now(); $('offer').classList.add('on'); if (locked()) document.exitPointerLock();
+  fitPanels();
   autoBuyAt = 0; if (S.auto && autoOn) { if (S.gold >= price) autoBuyAt = offerAt + 450; else autoStop(); } autoPaint();
 }
 // 자동 구매(사용자 2026-12-26): 켜 두면 살 수 있는 무기는 사고 상자를 다시 열기를 되풀이해요. 못 사는 값의 무기가 나오면 거기서 멈춰요(나중에 금화가 모여도 저절로 사지 않음).
@@ -1156,7 +1158,10 @@ function frame(now) {
   cam.position.set(me.x + sy * D + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D);   // 주인공이 화면 정가운데(사용자 2026-12-25, 전에는 옆으로 1.4m 비켜 있었음)
   cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
   wardLight.intensity = ward.open ? 22 : 0;
-  if (ward.open) { const a = ward.face, nar = innerWidth < 760, fxv = ward.cat === 'fx', cd = (fxv ? 4.6 : 3.3) * ward.zoom; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + ward.spin + (ward.held ? 0 : Math.sin(performance.now() / 1400) * 0.6); }
+  /* 휴대폰: 꾸미기 창이 화면 아래(세로)·오른쪽(가로)을 덮으므로, 남은 자리의 한가운데에 주인공 온몸이 보이게 화면 중심을 옮김 */
+  { const W = innerWidth, H = innerHeight, sheet = ward.open && W < 760 && H > W, sidep = ward.open && !sheet && H <= 480, k = sheet ? 1 : sidep ? 2 : 0;
+    if (k !== wardVO || (k && (W !== wardVW || H !== wardVH))) { wardVO = k; wardVW = W; wardVH = H; if (k === 1) cam.setViewOffset(W, H, 0, H * 0.26, W, H); else if (k === 2) cam.setViewOffset(W, H, Math.min(400, W * 0.52) / 2, 0, W, H); else cam.clearViewOffset(); } }
+  if (ward.open) { const a = ward.face, nar = wardVO > 0, fxv = ward.cat === 'fx', cd = (wardVO === 1 ? 5.4 : wardVO === 2 ? 4.2 : fxv ? 4.6 : 3.3) * ward.zoom; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 1.6 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 1.05 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + ward.spin + (ward.held ? 0 : Math.sin(performance.now() / 1400) * 0.6); }
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
@@ -1179,7 +1184,12 @@ function fillRebirth() {   // 창이 열린 동안 웨이브가 넘어가면 end
   $('rbNote').textContent = '더 높은 웨이브 = 더 많은 보상';
 }
 const fmt2 = n => n < 100 ? n.toFixed(2) : fmt(n);
-function openModal(id) { modal = true; $(id).classList.add('on'); if (locked()) document.exitPointerLock(); }
+/* 낮은 화면(휴대폰 가로)에서 창이 화면 밖으로 잘리지 않게 높이에 맞춰 줄임 */
+function fitPanels() { for (const id of ['offer', 'menu', 'rebirth']) { const m = $(id), p = m && m.querySelector('.panel'); if (!p || !m.classList.contains('on')) continue; const H = p.offsetHeight, ih = innerHeight;
+  if (id === 'offer') { const top = ih * 0.09, tight = H * 0.86 + top > ih - 6; p.style.marginTop = tight ? '4px' : ''; p.style.transform = tight ? `scale(${Math.min(0.86, (ih - 8) / H).toFixed(3)})` : ''; }
+  else p.style.transform = H > ih - 12 ? `scale(${((ih - 12) / H).toFixed(3)})` : ''; } }
+addEventListener('resize', () => setTimeout(fitPanels, 60));
+function openModal(id) { modal = true; $(id).classList.add('on'); if (locked()) document.exitPointerLock(); fitPanels(); }
 function closeModal(id) { $(id).classList.remove('on'); modal = !!document.querySelector('.modal.on'); if (!modal) lockNow(); }
 let breakTo = 0, breakT = 0;
 function doRebirth() {
