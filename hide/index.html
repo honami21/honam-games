@@ -1270,7 +1270,7 @@ function onSnap(list) {
 // ===== 단계 바뀜 =====
 function onPhase(prev) {
   $('resultModal').classList.add('hidden');
-  if (S.phase !== 'seek' && document.pointerLockElement) document.exitPointerLock();
+  if (S.phase !== 'seek' && document.pointerLockElement && !look) document.exitPointerLock();
   if (S.phase === 'hide') {
     me.pose = 0;
     if (S.role === 'seek') { place(mapInfo.seek[0], 0, mapInfo.seek[1]); yaw = Math.PI; pitch = 0.05; KBGM.full(); }
@@ -1643,11 +1643,11 @@ function hitMine(x, y) {
 const locked = () => document.pointerLockElement === canvas;
 const wantLock = () => !TOUCH && S.role === 'seek' && S.phase === 'seek';
 document.addEventListener('mousemove', e => {
-  if (!locked()) return;
+  if (!locked() || look) return;
   yaw -= e.movementX * 0.0024; pitch = Math.max(-1.25, Math.min(1.2, pitch + e.movementY * 0.0024));
 });
 // 컴퓨터에서는 클릭으로 쏘지 않고 F 키로만 쏴요 (실수 방지)
-document.addEventListener('pointerlockchange', () => { if (!locked() && wantLock() && !setOpen()) openSet(); });   // 조준 중 Esc → 설정 창
+document.addEventListener('pointerlockchange', () => { if (locked() && !look && !wantLock()) document.exitPointerLock(); if (!locked() && wantLock() && !setOpen()) openSet(); });   // 조준 중 Esc → 설정 창
 
 // ===== 설정 창 =====
 const setOpen = () => !$('setModal').classList.contains('hidden');
@@ -1656,7 +1656,7 @@ function openSet() {
   if (setOpen() || !S.me) return;
   for (const k in keys) keys[k] = false;
   joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = '';
-  $('setModal').classList.remove('hidden'); setAt = performance.now();
+  $('setModal').classList.remove('hidden'); setAt = performance.now(); lookStop();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function closeSet(relock) {
@@ -1671,17 +1671,26 @@ $('setLeave').onclick = () => { closeSet(false); leave(''); };
 $('setHome').onclick = () => { location.href = '../'; };
 $('setModal').addEventListener('pointerdown', e => { if (e.target === $('setModal')) closeSet(true); });
 const drags = new Map(); let pinch = 0;
+// 마우스로 시점을 끄는 동안 커서를 제자리에 묶어요. 오른쪽 버튼은 누르는 순간부터, 왼쪽 버튼은 색 뽑기(짧게 누르기)와 겹치지 않게 끌기 시작할 때부터
+let look = null;
+function lookGrab(d) { if (look) return; look = d; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+function lookEnd() { look = null; if (locked() && !wantLock()) document.exitPointerLock(); }
+function lookStop() { if (!look) return; for (const [k, d] of drags) if (d === look) drags.delete(k); lookEnd(); }
+addEventListener('blur', lookStop);
 canvas.addEventListener('pointerdown', e => {
   if (locked()) return;
   if (wantLock()) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} return; }
-  const d = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, paint: false };
+  const d = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, paint: false, right: e.pointerType === 'mouse' && e.button === 2 };
   drags.set(e.pointerId, d); canvas.setPointerCapture(e.pointerId); pinch = 0;
+  if (d.right) { lookGrab(d); return; }   // 오른쪽 버튼은 내 몸 위에서도 시점만 돌려요
   if (drags.size === 1) { const h = hitMine(e.clientX, e.clientY); if (h) { d.paint = true; if (brushAt(h)) SFX.tick(); } }
   else for (const o of drags.values()) o.paint = false;
 });
 canvas.addEventListener('pointermove', e => {
   const d = drags.get(e.pointerId); if (!d) return;
-  const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy);
+  let dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (d === look && locked()) { dx = e.movementX; dy = e.movementY; if (Math.abs(dx) > 600 || Math.abs(dy) > 600) return; }   // 묶인 동안에는 커서 자리가 그대로라 움직인 양만 씀
+  d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy);
   if (drags.size === 2) {
     const [a, b] = [...drags.values()], L = Math.hypot(a.x - b.x, a.y - b.y);
     if (pinch) camDist = Math.max(2, Math.min(9, camDist * pinch / L)); pinch = L; return;
@@ -1691,10 +1700,13 @@ canvas.addEventListener('pointermove', e => {
     for (let i = 1; i <= n; i++) { const h = hitMine(e.clientX - dx * (1 - i / n), e.clientY - dy * (1 - i / n)); if (h) brushAt(h); }
     return;
   }
-  if (d.moved > 6) { yaw -= dx * 0.006; pitch = Math.max(fpv() ? -1.25 : -0.35, Math.min(1.2, pitch + dy * 0.005)); }
+  if (d.moved > 6 && e.pointerType === 'mouse') lookGrab(d);
+  if (d.moved > 6 || d.right) { yaw -= dx * 0.006; pitch = Math.max(fpv() ? -1.25 : -0.35, Math.min(1.2, pitch + dy * 0.005)); }
 });
 const up = e => {
   const d = drags.get(e.pointerId); drags.delete(e.pointerId); pinch = 0; if (!d) return;
+  if (d === look) lookEnd();
+  if (d.right) return;
   if (d.paint) { commitAct(); updateFig(); return; }
   if (e.type === 'pointerup' && d.moved <= (TOUCH ? 18 : 8) && performance.now() - d.t < 700) tap(e.clientX, e.clientY);
 };
