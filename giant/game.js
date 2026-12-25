@@ -541,7 +541,7 @@ function stepDanger(dt, d) {
 function endWave(win) {
   if (win) { if (S.wave > S.best) addGems(2, '신기록'); S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
   else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; }
-  $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 1.6 : 1.4; save();
+  $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 0.5 : 1.4; save();
   if ($('rebirth').classList.contains('on')) fillRebirth();
 }
 
@@ -1033,6 +1033,7 @@ function step(dt) {
   for (let k = giants.length - 1; k >= 0; k--) if (giants[k].dead > 3.1) { scene.remove(giants[k].g); giants.splice(k, 1); }
   if (liteNear) { rumT -= dt; if (rumT <= 0) { rumT = rnd(0.09, 0.16); boom(rnd(60, 95), Math.min(0.34, 0.08 + liteNear * 0.03)); } }   // 떼가 달려오는 발소리
   if (waveState === 'fight' && alive === 0 && !spawnQ.length) endWave(true);
+  else if (waveState === 'fight' && alive === 0 && waveT < spawnQ[0].at) waveT = spawnQ[0].at;   // 다 잡았으면 다음 무리를 기다리지 않고 바로 부름(사용자 2026-12-25: 무기가 세져도 나오는 간격 때문에 뚝뚝 끊김)
   stepDanger(dt, waveState === 'fight' && alive ? minD : 999);
 
   // 무기
