@@ -1079,8 +1079,8 @@ function step(dt) {
   for (let k = coins.length - 1; k >= 0; k--) {
     const cn = coins[k]; cn.k += dt * 0.7; cn.m.rotation.x += dt * 6;
     if (cn.k < 0) continue;
-    cn.m.position.lerpVectors(cn.a, v3.set(me.x, WALL_H + 1.3 + me.y, me.z), cn.k); cn.m.position.y += Math.sin(cn.k * Math.PI) * 26;   // 금화는 주인공에게 날아와 바로 들어옴
-    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.gold += cn.v * goldMul(); sfx('coin', 0.22, rnd(1.1, 1.4), 0.12); }
+    cn.m.position.lerpVectors(cn.a, v3.set(PILE_POS.x + Math.sin(cn.a.x * 7.3) * 0.7, PILE_POS.y + 0.35, PILE_POS.z + Math.cos(cn.a.z * 5.1) * 0.7), cn.k); cn.m.position.y += Math.sin(cn.k * Math.PI) * 26;   // 금화는 상자 옆 금화 통으로 날아가 바로 들어옴(사용자 2026-12-26, 전에는 주인공에게)
+    if (cn.k >= 1) { scene.remove(cn.m); coins.splice(k, 1); S.gold += cn.v * goldMul(); sfx('coin', 0.22, rnd(1.1, 1.4), 0.12); if (Math.random() < 0.35) glint(cn.m.position.x, PILE_POS.y + rnd(0.5, 1.1), cn.m.position.z, 0xffe27a, rnd(0.7, 1.2), 0.45); }
   }
   const show = S.pile > 0 ? clamp(3 + Math.log10(1 + S.pile) * 5 | 0, 3, 40) : 0;
   for (let k = 0; k < 40; k++) pileCoins[k].visible = k < show;
