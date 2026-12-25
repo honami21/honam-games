@@ -1250,8 +1250,10 @@ function drawBoard(b, name, st) {
   x.fillStyle = '#e9dfc8'; x.font = '40px "Do Hyeon", sans-serif'; x.fillText(name, 512, 46, 900);
   x.fillStyle = '#fff'; x.font = '92px "Do Hyeon", sans-serif'; x.fillText(`${ws.length}/${N} 무기`, 512, 132);
   for (let k = 1; k < 4; k++) { const cx = 512 + (k - 2) * 300; x.fillStyle = TIERS[k].css; x.font = '44px "Do Hyeon", sans-serif'; x.fillText(TIERS[k].name, cx, 222); x.fillStyle = '#f4ecd8'; x.font = '64px "Do Hyeon", sans-serif'; x.fillText(`${tn[k]}/${N}`, cx, 284); }
-  x.fillStyle = '#d8ccb0'; x.font = '44px "Do Hyeon", sans-serif'; x.fillText('가장 높은 웨이브', 512, 376);
-  x.fillStyle = '#fff'; x.font = '84px "Do Hyeon", sans-serif'; x.lineWidth = 8; x.strokeStyle = '#1a1410'; x.strokeText('웨이브 ' + (st.b || 0), 512, 452); x.fillText('웨이브 ' + (st.b || 0), 512, 452);
+  x.lineWidth = 8; x.strokeStyle = '#1a1410';                                                   /* 사용자 2026-12-26: 게시판에 초당 피해량도 */
+  for (const [cx, lab, val] of [[276, '가장 높은 웨이브', '웨이브 ' + (st.b || 0)], [748, '초당 피해량', fmt(st.d || 0)]]) {
+    x.fillStyle = '#d8ccb0'; x.font = '44px "Do Hyeon", sans-serif'; x.fillText(lab, cx, 376);
+    x.fillStyle = '#fff'; x.font = '80px "Do Hyeon", sans-serif'; x.strokeText(val, cx, 452, 440); x.fillText(val, cx, 452, 440); }
   x.fillStyle = '#d8ccb0'; x.font = '34px "Do Hyeon", sans-serif'; x.fillText(`환생 ${st.r || 0}번 · 가장 높은 무기 레벨 ${top}`, 512, 524);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (b.m.material.map) b.m.material.map.dispose(); b.m.material.map = t; b.m.material.color.set(0xffffff); b.m.material.needsUpdate = true;
 }
