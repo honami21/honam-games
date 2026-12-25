@@ -460,7 +460,7 @@ function dressHero(on) { const p = hero.g.position.clone(), r = hero.g.rotation.
 function addGems(n, why) { S.gems += n; $('hGem').textContent = S.gems; floatText(innerWidth / 2, innerHeight * 0.3, `보석 +${n}` + (why ? ' · ' + why : ''), '#8fe8ff'); }
 
 // ───────── 웨이브 ─────────
-let waveHpAll = 1, waveLeft = 0, waveState = 'rest', restT = 1.2, stuck = 0;
+let waveHpAll = 1, waveLeft = 1, waveState = 'rest', restT = 1.2, stuck = 0;
 const spawnQ = []; let waveT = 0;
 const MAXG = TOUCH ? 12 : 20;                       // 한 웨이브에 나오는 (큰) 거인 수 한도
 const MAXS = QS.has('swarm') ? +QS.get('swarm') : TOUCH ? 40 : 120;  // 작은 거인 떼 한도
@@ -1109,9 +1109,9 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (started) step(dt);
   shake *= Math.pow(0.02, dt); if (plazaG && inPlaza(me.x, me.z, 0)) shake = 0;   // 광장에서는 땅이 안 흔들림
-  // 어깨 너머 3인칭: 주인공 뒤에서 보는 방향으로 물러남
+  // 3인칭: 주인공 바로 뒤에서 보는 방향으로 물러남
   const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), D = TOUCH ? 8.5 : 7;
-  cam.position.set(me.x + sy * D + cy * 1.4 + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D - sy * 1.4);
+  cam.position.set(me.x + sy * D + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D);   // 주인공이 화면 정가운데(사용자 2026-12-25, 전에는 옆으로 1.4m 비켜 있었음)
   cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
   wardLight.intensity = ward.open ? 22 : 0;
   if (ward.open) { const a = ward.face, nar = innerWidth < 760, fxv = ward.cat === 'fx', cd = (fxv ? 4.6 : 3.3) * ward.zoom; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + ward.spin + (ward.held ? 0 : Math.sin(performance.now() / 1400) * 0.6); }
@@ -1332,7 +1332,7 @@ $('hBest').textContent = S.best; $('hWave').textContent = S.wave; $('hGold').tex
 function begin() {
   if (started) return;
   if (!plazaG) buildPlaza();                                                                 // 혼자 할 때도 성벽 뒤에 광장이 있어요(다른 자리는 빈 자리)
-  $('start').style.display = 'none'; started = true; checkAway();
+  $('start').style.display = 'none'; started = true; document.body.classList.add('play'); checkAway();
   try { localStorage.setItem('lastName', $('nameIn').value.trim()); } catch (_) {}
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
   loadSfx(); if (BGM) BGM.full();
