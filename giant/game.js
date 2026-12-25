@@ -838,7 +838,7 @@ addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started &&
   if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && SKILLS_ON) useSkill(n); const dk = /^Digit\d$/.test(e.code) && !SKILLS_ON ? (+e.code[5] + 9) % 10 : -1; if (dk >= 0) doDance(DANCES[dk]); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
   if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0 && ward.open) { ward.drag = true; ward.held = true; canvas.style.cursor = 'grabbing'; return; } if (e.button === 0 && started && !modal) { if (tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; } });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && ward.open) { ward.drag = true; ward.held = true; canvas.style.cursor = 'grabbing'; return; } if ((e.button === 0 || e.button === 2) && started && !modal) { if (e.button === 0 && tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; } });   // 오른쪽 버튼 끌기도 시점(사용자 2026-12-26)
 addEventListener('mouseup', () => { ward.drag = false; dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
 addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
