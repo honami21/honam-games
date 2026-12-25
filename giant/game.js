@@ -283,8 +283,9 @@ const wallG = new THREE.Group(); scene.add(wallG);
 }
 // 뽑기 상자, 금화 더미
 const COIN_G0 = new THREE.CylinderGeometry(0.35, 0.35, 0.12, 10), RIVET_G = new THREE.SphereGeometry(0.06, 6, 4);
-const BOX_POS = new THREE.Vector3(-1.6, WALL_H + 0.2, 4.6);   // 정면 한가운데 앞쪽: 거인을 바라보며 열어요
-const PILE_POS = new THREE.Vector3(1.7, WALL_H + 0.2, 4.6);
+const BOX_Z = 10.6;   // 사용자 2026-12-25: 상자가 정면 무기와 너무 가깝다 → 4.6에서 뒤로 6m
+const BOX_POS = new THREE.Vector3(-1.6, WALL_H + 0.2, BOX_Z);   // 정면 한가운데: 거인을 바라보며 열어요
+const PILE_POS = new THREE.Vector3(1.7, WALL_H + 0.2, BOX_Z);
 // 보물 상자: 돌 받침 위의 나무 상자. 쇠 띠, 금 모서리, 둥근 뚜껑, 자물쇠, 보석. 열리면 안에서 빛이 나와요.
 const chest = new THREE.Group(); chest.position.copy(BOX_POS); scene.add(chest);
 const chestB = new THREE.Group(); chestB.position.y = 0.3; chest.add(chestB);                 // 흔들리는 몸통(받침은 가만히)
