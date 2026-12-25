@@ -1128,9 +1128,13 @@ const canRebirth = () => S.runMax >= S.gate;
 function showRebirth() {
   if (!canRebirth()) return;
   const g = rebirthGain(), rec = S.runMax > S.rbBest, to = Math.max(1, Math.floor(Math.max(S.best, S.runMax) / 2));
-  $('rbRows').innerHTML = `이번 판 ${S.runMax}웨이브` + (rec ? (S.rbBest ? ` (신기록 +${S.runMax - S.rbBest})` : '') : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`) + `<br>무기는 그대로, 웨이브 1부터 다시 시작합니다`;
-  $('rbMul').innerHTML = `금화 ${fmt(rebirthGold())}<br>금화 값 x${fmt2(S.mult)} → x${fmt2(S.mult + g)}`;
-  $('rbNote').textContent = '더 높은 웨이브일수록 훨씬 크게 오릅니다';
+  // 원작 구성(사용자 2026-12-25): 제목에 이번 판 웨이브, 받는 보상(금화, 금화 값 A » B, 증가율). 스킵은 없음
+  $('rbTitle').textContent = `환생: 웨이브 ${S.runMax}`;
+  $('rbRows').innerHTML = '웨이브 1로 돌아갑니다.<br>다른 모든 것은 그대로 남습니다.' + (rec ? '' : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`);
+  $('rbGold').textContent = '금화 ' + fmt(rebirthGold());
+  $('rbMul').innerHTML = `<i></i>x${fmt2(S.mult)} <em>»</em> x${fmt2(S.mult + g)}`;
+  $('rbPct').textContent = `(모든 금화 값 +${Math.round(g * 100)}% 증가)`;
+  $('rbNote').textContent = '더 높은 웨이브 = 더 많은 보상';
   openModal('rebirth');
 }
 const fmt2 = n => n < 100 ? n.toFixed(2) : fmt(n);
