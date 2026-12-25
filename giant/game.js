@@ -830,7 +830,7 @@ const walkable = (x, z) => Math.hypot(x - BOX_POS.x, (z - BOX_POS.z) * 1.3) > 1.
 const walkable0 = (x, z) => (Math.abs(x) <= HALF - 0.6 && z >= -0.2 && z <= FRONT_W - 0.8) || (Math.abs(x) >= SIDE_X + 0.8 && Math.abs(x) <= HALF - 0.6 && z <= FRONT_W - 0.8 && z >= -SIDE_LEN + 1);
 const keys = {};
 let started = false, shake = 0, modal = false;
-const locked = () => false;   // 시점은 색칠 숨바꼭질처럼 왼쪽 버튼을 누른 채 끌어서 돌려요(포인터 잠금 없음)
+const locked = () => !!document.pointerLockElement;   /* 사용자 2026-12-26: 원작처럼 끄는 동안만 커서를 제자리에 고정(버튼을 떼면 풀림) */   // 시점은 색칠 숨바꼭질처럼 왼쪽 버튼을 누른 채 끌어서 돌려요(포인터 잠금 없음)
 let dragOn = false;
 const lockNow = () => {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started && $('offer').classList.contains('on')) { if (performance.now() - offerAt < 350) return; if (e.code === 'KeyE') { $('oBuy').click(); return; } if (e.code === 'KeyQ') { $('oSkip').click(); return; } }
@@ -838,8 +838,8 @@ addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started &&
   if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && SKILLS_ON) useSkill(n); const dk = /^Digit\d$/.test(e.code) && !SKILLS_ON ? (+e.code[5] + 9) % 10 : -1; if (dk >= 0) doDance(DANCES[dk]); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
   if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0 && ward.open) { ward.drag = true; ward.held = true; canvas.style.cursor = 'grabbing'; return; } if ((e.button === 0 || e.button === 2) && started && !modal) { if (e.button === 0 && tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; } });   // 오른쪽 버튼 끌기도 시점(사용자 2026-12-26)
-addEventListener('mouseup', () => { ward.drag = false; dragOn = false; canvas.style.cursor = 'grab'; }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && ward.open) { ward.drag = true; ward.held = true; canvas.style.cursor = 'grabbing'; return; } if ((e.button === 0 || e.button === 2) && started && !modal) { if (e.button === 0 && tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; try { const pr = canvas.requestPointerLock && canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (err) {} } });   // 오른쪽 버튼 끌기도 시점(사용자 2026-12-26)
+addEventListener('mouseup', () => { ward.drag = false; dragOn = false; canvas.style.cursor = 'grab'; if (locked()) document.exitPointerLock(); }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
 addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
 addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; if (ward.open) { e.preventDefault(); closeWard(); return; } const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo', codex: 'cxClose' }[m.id]; if (b) $(b).click(); });
