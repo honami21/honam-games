@@ -72,6 +72,9 @@ let saveT = 0;
 const save = () => { try { S.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
 delete S.relic;   // 유물은 없앰(사용자 결정 2026-12-23: 환생 보상은 원작처럼 금화 값만)
 const goldMul = () => S.mult;
+// 오른쪽 묶음: 다음 보스까지 남은 웨이브, 금화 값 배수. 바뀔 때만 글자를 고침
+let sideKey = '';
+function sideHud() { const w = S.wave, n = (20 - w % 20) % 20, k = w + '|' + S.mult; if (k === sideKey) return; sideKey = k; const B = $('bossIn'); B.textContent = n ? `보스까지 ${n} 웨이브` : '보스 웨이브'; B.classList.toggle('now', !n); $('waveBar').classList.toggle('boss', !n); $('hMul').textContent = 'x' + fmt2(S.mult); }
 
 // 자리(사용자 그림대로): 1~10번은 정면 성벽 왼쪽부터, 11번부터는 길 양옆 성벽에 왼쪽 홀수·오른쪽 짝수로 정면 쪽에서 입구 쪽으로
 const SLOT = i => {
@@ -457,7 +460,7 @@ function dressHero(on) { const p = hero.g.position.clone(), r = hero.g.rotation.
 function addGems(n, why) { S.gems += n; $('hGem').textContent = S.gems; floatText(innerWidth / 2, innerHeight * 0.3, `보석 +${n}` + (why ? ' · ' + why : ''), '#8fe8ff'); }
 
 // ───────── 웨이브 ─────────
-let waveHpAll = 1, waveLeft = 0, waveState = 'rest', restT = 1.2, stuck = 0;
+let waveHpAll = 1, waveLeft = 1, waveState = 'rest', restT = 1.2, stuck = 0;
 const spawnQ = []; let waveT = 0;
 const MAXG = TOUCH ? 12 : 20;                       // 한 웨이브에 나오는 (큰) 거인 수 한도
 const MAXS = QS.has('swarm') ? +QS.get('swarm') : TOUCH ? 40 : 120;  // 작은 거인 떼 한도
@@ -961,7 +964,7 @@ function step(dt) {
 
   // 웨이브
   if (waveState === 'break') stepBreak(dt);
-  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 +${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 1);
+  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.title = cr ? `환생하면 금화 값 +${fmt2(rebirthGain())}` : `웨이브 ${S.gate}을 넘으면 환생할 수 있어요`;   /* 단추 글자는 원작처럼 '환생'만(사용자 요청 2026-12-25). 얻는 양은 환생 창에서 보여 줌 */ rb.classList.toggle('warn', cr && stuck >= 1);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
   if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) { say(e.msg); horn(); sfx('roar', 0.5, rnd(0.9, 1.15), 1.5); } spawnGiant(e); } }
   if (waveState === 'breach') stepBreach(dt);
@@ -1054,7 +1057,8 @@ function step(dt) {
     e.m.position.x += e.vx * dt; e.m.position.y += e.vy * dt; e.m.position.z += e.vz * dt; e.m.material.opacity = e.o * (1 - f);
   }
   for (let k = bolts.length - 1; k >= 0; k--) { bolts[k].t -= dt; if (bolts[k].t <= 0) { scene.remove(bolts[k].l); bolts[k].l.geometry.dispose(); bolts.splice(k, 1); } }
-  $('waveFill').style.width = clamp(waveLeft / waveHpAll, 0, 1) * 100 + '%';
+  $('waveFill').style.width = clamp(1 - waveLeft / waveHpAll, 0, 1) * 100 + '%';   // 거인을 잡을수록 차오름(원작처럼)
+  sideHud();
 
   // 금화가 더미로 날아옴
   for (let k = coins.length - 1; k >= 0; k--) {
@@ -1105,9 +1109,9 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (started) step(dt);
   shake *= Math.pow(0.02, dt); if (plazaG && inPlaza(me.x, me.z, 0)) shake = 0;   // 광장에서는 땅이 안 흔들림
-  // 어깨 너머 3인칭: 주인공 뒤에서 보는 방향으로 물러남
+  // 3인칭: 주인공 바로 뒤에서 보는 방향으로 물러남
   const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), D = TOUCH ? 8.5 : 7;
-  cam.position.set(me.x + sy * D + cy * 1.4 + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D - sy * 1.4);
+  cam.position.set(me.x + sy * D + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D);   // 주인공이 화면 정가운데(사용자 2026-12-25, 전에는 옆으로 1.4m 비켜 있었음)
   cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
   wardLight.intensity = ward.open ? 22 : 0;
   if (ward.open) { const a = ward.face, nar = innerWidth < 760, fxv = ward.cat === 'fx', cd = (fxv ? 4.6 : 3.3) * ward.zoom; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 2.3 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 0.6 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + ward.spin + (ward.held ? 0 : Math.sin(performance.now() / 1400) * 0.6); }
@@ -1124,9 +1128,13 @@ const canRebirth = () => S.runMax >= S.gate;
 function showRebirth() {
   if (!canRebirth()) return;
   const g = rebirthGain(), rec = S.runMax > S.rbBest, to = Math.max(1, Math.floor(Math.max(S.best, S.runMax) / 2));
-  $('rbRows').innerHTML = `이번 판 ${S.runMax}웨이브` + (rec ? (S.rbBest ? ` (신기록 +${S.runMax - S.rbBest})` : '') : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`) + `<br>무기는 그대로, 웨이브 1부터 다시 시작합니다`;
-  $('rbMul').innerHTML = `금화 ${fmt(rebirthGold())}<br>금화 값 x${fmt2(S.mult)} → x${fmt2(S.mult + g)}`;
-  $('rbNote').textContent = '더 높은 웨이브일수록 훨씬 크게 오릅니다';
+  // 원작 구성(사용자 2026-12-25): 제목에 이번 판 웨이브, 받는 보상(금화, 금화 값 A » B, 증가율). 스킵은 없음
+  $('rbTitle').textContent = `환생: 웨이브 ${S.runMax}`;
+  $('rbRows').innerHTML = '웨이브 1로 돌아갑니다.<br>다른 모든 것은 그대로 남습니다.' + (rec ? '' : `<br>지난 기록 ${S.rbBest}웨이브를 넘지 못했습니다`);
+  $('rbGold').textContent = '금화 ' + fmt(rebirthGold());
+  $('rbMul').innerHTML = `<i></i>x${fmt2(S.mult)} <em>»</em> x${fmt2(S.mult + g)}`;
+  $('rbPct').textContent = `(모든 금화 값 +${Math.round(g * 100)}% 증가)`;
+  $('rbNote').textContent = '더 높은 웨이브 = 더 많은 보상';
   openModal('rebirth');
 }
 const fmt2 = n => n < 100 ? n.toFixed(2) : fmt(n);
@@ -1324,7 +1332,7 @@ $('hBest').textContent = S.best; $('hWave').textContent = S.wave; $('hGold').tex
 function begin() {
   if (started) return;
   if (!plazaG) buildPlaza();                                                                 // 혼자 할 때도 성벽 뒤에 광장이 있어요(다른 자리는 빈 자리)
-  $('start').style.display = 'none'; started = true; checkAway();
+  $('start').style.display = 'none'; started = true; document.body.classList.add('play'); checkAway();
   try { localStorage.setItem('lastName', $('nameIn').value.trim()); } catch (_) {}
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
   loadSfx(); if (BGM) BGM.full();

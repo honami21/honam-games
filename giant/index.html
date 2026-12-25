@@ -15,19 +15,33 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#1a1410;color:#fff;font-family:'Do Hyeon',sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
   canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;justify-content:space-between;pointer-events:none}
-  .topbar .right{display:flex;gap:8px}
+  .topbar .right{display:flex;gap:8px;margin-left:auto}
+  /* 게임 중에는 왼쪽 위에 저작권 글자만(사용자 2026-12-25: 쉬는 시간·꾸미기는 설정 창에서) */
+  body.play #home-link,body.play #wardBtn{display:none}body.play #kcredit{display:none!important}
+  #crPlay{display:none;position:fixed;left:14px;top:14px;z-index:40;font:600 10px/1.2 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:.02em;color:rgba(255,248,232,.6);text-shadow:0 1px 2px rgba(10,8,40,.85);pointer-events:none;user-select:none}body.play #crPlay{display:block}
   .topbar a,.topbar button{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;border:2px solid #c9b08a;border-radius:20px;padding:6px 13px;background:rgba(30,22,16,.72);color:#f4e6cc;font:inherit;font-size:15px;text-decoration:none;cursor:pointer}
   .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   #hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:8px;pointer-events:none}
   .pill{background:rgba(30,22,16,.72);border:2px solid #c9b08a;border-radius:20px;padding:6px 14px;font-size:17px;color:#f4e6cc;white-space:nowrap}
   .pill b{color:#ffd85a;font-weight:400}
-  #waveBar{position:fixed;top:54px;left:50%;transform:translateX(-50%);width:min(46vw,420px);height:10px;border-radius:6px;background:rgba(0,0,0,.45);border:2px solid #c9b08a;z-index:40;overflow:hidden}
-  #waveFill{height:100%;width:0;background:#e2574c}
+  /* 오른쪽 중하단 묶음(원작 배치): 보스 예보, 웨이브 막대(차오름), 환생, 금화 값 */
+  #side{position:fixed;right:14px;top:50%;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:9px;width:230px}
+  #bossIn{font-size:15px;color:#e9dcc6;text-shadow:0 2px 0 #000,0 0 6px #000;white-space:nowrap;pointer-events:none}#bossIn.now{color:#ff6a5c;font-size:18px}
+  #waveBar{position:relative;width:100%;height:42px;border-radius:8px;background:rgba(20,14,10,.72);border:2px solid #c9b08a;overflow:hidden;pointer-events:none}
+  #waveFill{position:absolute;left:0;top:0;height:100%;width:0;background:linear-gradient(#b9a59a,#8f7d76)}
+  #waveBar.boss #waveFill{background:linear-gradient(#e2574c,#a8322c)}
+  #waveBar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;text-shadow:0 2px 0 #000,0 0 5px #000}#waveBar b{font-weight:400;margin-left:6px}
+  #mulLine{align-self:center;font-size:18px;color:#f4e6cc;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}#mulLine{display:flex;align-items:center;gap:7px;font-size:24px}#mulLine b{color:#ffd85a;font-weight:400}#mulLine i{width:20px;height:20px;border-radius:50%;background:#ffd85a;border:3px solid #3a2a08;box-shadow:inset 0 0 0 3px #b8860b}
   #msg{position:fixed;top:24%;left:50%;transform:translate(-50%,-50%);z-index:41;font-size:42px;color:#fff;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.6);opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;white-space:nowrap}
   #msg.on{opacity:1}
   #hint{position:fixed;bottom:17%;left:50%;transform:translateX(-50%);z-index:41;display:none}
   #hint button{font:inherit;font-size:20px;padding:10px 26px;border-radius:24px;border:2px solid #7a5a1c;background:#ffd85a;color:#3a2a08;cursor:pointer}
-  #rbBtn{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:42;font:inherit;font-size:17px;padding:6px 20px;border-radius:20px;border:2px solid #7a5a1c;background:#ffd85a;color:#3a2a08;cursor:pointer}
+  #rbBtn{position:relative;font:inherit;font-size:22px;padding:10px 10px;border-radius:10px;width:78%;box-shadow:0 4px 0 #7a5a1c;border:2px solid #7a5a1c;background:#ffd85a;color:#3a2a08;cursor:pointer}
+  /* 환생 안내 창(원작 구성: 제목에 웨이브, 받는 보상, 배수 A » B, 증가율) */
+  #rebirth .panel{position:relative}#rbNo{position:absolute;right:6px;top:6px;width:40px;height:40px;border-radius:10px;border:2px solid #6a5a48;background:rgba(30,22,16,.7);cursor:pointer;padding:0}#rbNo svg{width:22px;height:22px;stroke:#f4e6cc;stroke-width:3;fill:none;stroke-linecap:round}
+  #rebirth .rows{color:#cdbfa8;margin:4px 0 14px}.rb-cap{font-size:18px;color:#cdbfa8;margin-bottom:4px}
+  #rbGold{color:#ffd85a}#rbMul{display:flex;align-items:center;justify-content:center;gap:10px;color:#ffd85a}#rbMul i{width:24px;height:24px;border-radius:50%;background:#ffd85a;border:3px solid #3a2a08;box-shadow:inset 0 0 0 3px #b8860b;flex:none}#rbMul em{font-style:normal;color:#f4e6cc}
+  .rb-pct{font-size:18px;color:#e6c66a;margin:2px 0 14px}#rebirth .btns .b-y{min-width:60%}
   #rbBtn:disabled{background:rgba(30,22,16,.72);color:#9a8a72;border-color:#6a5a48;cursor:default}
   #rbBtn.warn{box-shadow:0 0 0 3px #e2574c}
   .panel .big{font-size:26px;color:#ffd85a;margin:6px 0}
@@ -126,7 +140,7 @@
   @media (max-width:760px){#cxBody{display:block}#cxSide{width:auto;position:sticky;bottom:-16px;background:#2a2018;padding:8px 0 16px;margin-bottom:-16px}#cxGrid{grid-template-columns:repeat(6,1fr);gap:4px}.cx{font-size:11px}.cx .n,.cx .l{font-size:10px}#cxTip{font-size:14px;min-height:96px;margin-bottom:8px}}
   #joy{position:fixed;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);z-index:45;display:none}
   #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.45)}
-  @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{top:108px;font-size:14px}#joy{display:block}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}#waveBar{top:86px}}
+  @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{font-size:14px;padding:6px 8px}#side{top:auto;bottom:118px;right:8px;width:150px;gap:5px}#waveBar{height:30px}#waveBar span{font-size:16px}#bossIn{font-size:12px}#bossIn.now{font-size:14px}#mulLine{font-size:17px}#mulLine i{width:14px;height:14px;border-width:2px;box-shadow:inset 0 0 0 2px #b8860b}#joy{display:block}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{top:50px}}
 </style>
 </head>
 <body>
@@ -139,15 +153,18 @@
   </div>
 </div>
 <div id="hud">
-  <div class="pill">웨이브 <b id="hWave">1</b></div>
   <div class="pill">금화 <b id="hGold">0</b></div>
   <b id="hDps" hidden></b>
   <div class="pill">최고 <b id="hBest">0</b></div>
   <div class="pill">보석 <b id="hGem" style="color:#8fe8ff">0</b></div>
   <div class="pill" id="roomPill">방 <b id="hRoom"></b></div>
 </div>
-<div id="waveBar"><div id="waveFill"></div></div>
-<button id="rbBtn" type="button" disabled>환생</button>
+<div id="side">
+  <div id="bossIn"></div>
+  <div id="waveBar"><div id="waveFill"></div><span>웨이브 <b id="hWave">1</b></span></div>
+  <button id="rbBtn" type="button" disabled>환생</button>
+  <div id="mulLine"><i></i><b id="hMul">x1</b></div>
+</div>
 <div id="msg"></div>
 <div id="danger"></div>
 <div id="breach"><b>성벽 돌파!</b><span id="brSub"></span></div>
@@ -172,16 +189,21 @@
   </div>
 </div>
 
-<div class="modal" id="rebirth">
+<div class="modal" id="rebirth" data-credit="off">
   <div class="panel">
-    <h2>환생</h2>
+    <button id="rbNo" type="button" title="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="rbTitle">환생</h2>
     <div class="rows" id="rbRows"></div>
+    <div class="rb-cap">받는 보상</div>
+    <div class="big" id="rbGold"></div>
     <div class="big" id="rbMul"></div>
+    <div class="rb-pct" id="rbPct"></div>
     <div class="need" id="rbNote"></div>
-    <div class="btns"><button class="b-y" id="rbGo" type="button">환생하기</button><button class="b-d" id="rbNo" type="button">아직</button></div>
+    <div class="btns"><button class="b-y" id="rbGo" type="button">환생</button></div>
   </div>
 </div>
 <button id="wardBtn" type="button">꾸미기</button>
+<div id="crPlay" aria-hidden="true">© 깨비샘</div>
 <div id="ward">
   <div class="wd-top"><b>꾸미기</b><span>보석 <b id="wdGem">0</b></span><button id="wdClose" type="button">닫기</button></div>
   <div id="wdGen"><button type="button" data-g="">남자</button><button type="button" data-g="f">여자</button></div>
@@ -191,7 +213,7 @@
   <button class="b-y" id="wdBuy" type="button"></button>
 </div>
 <div id="wdHint">끌어서 돌려 보기</div>
-<div class="modal" id="menu">
+<div class="modal" id="menu" data-credit="off">
   <div class="panel">
     <h2>설정</h2>
     <div class="rows" id="mnRoom"></div>
@@ -204,7 +226,7 @@
     </div>
   </div>
 </div>
-<div class="modal" id="codex">
+<div class="modal" id="codex" data-credit="off">
   <div class="panel">
     <h2>무기 현황</h2>
     <div class="rows" id="cxSum"></div>
@@ -214,7 +236,7 @@
     </div>
   </div>
 </div>
-<div class="modal" id="away">
+<div class="modal" id="away" data-credit="off">
   <div class="panel">
     <h2>자리를 비운 동안</h2>
     <div class="rows" id="awayRows"></div>
@@ -239,7 +261,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1225142939"></script>
+<script type="module" src="game.js?v=1225144338"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js" data-spots="home"></script>
