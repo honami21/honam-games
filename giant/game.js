@@ -1,6 +1,6 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
-import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=6';
+import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=7';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=2';
 import { poseFigure, figAnim, setGround } from './figure.js?v=5';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin } from './wardrobe.js?v=6';
