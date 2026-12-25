@@ -348,14 +348,18 @@ const pads = WEAPONS.map((_, i) => { const p = new THREE.Mesh(new THREE.Cylinder
 const ghost = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd85a, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); ghost.visible = false; scene.add(ghost);
 const trail = []; { const dg = new THREE.CylinderGeometry(0.22, 0.22, 0.06, 10), dm = new THREE.MeshBasicMaterial({ color: 0xffd85a }); for (let k = 0; k < 40; k++) { const d = new THREE.Mesh(dg, dm); d.visible = false; scene.add(d); trail.push(d); } }
 const pendingId = () => { for (const k in S.own) if (S.own[k].p) return +k; return -1; };
+function freeModel(g) { g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
 function placeWeapons() {
-  for (const s of slots) scene.remove(s.g);
-  slots.length = 0;
+  /* 2026-12-26: 살 때마다 모든 무기를 새로 만들고 옛 모형을 안 지워서 그래픽 메모리가 계속 늘었음(휴대폰에서 튕김). 바뀐 무기만 다시 만들고 옛 모형은 지움 */
+  const old = new Map(slots.map(s => [s.i, s])); slots.length = 0;
   for (const k of Object.keys(S.own).map(Number).sort((a, b) => a - b)) {
     if (S.own[k].p) continue;
+    const o = old.get(k), tier = S.own[k].t;
+    if (o && o.tier === tier) { slots.push(o); old.delete(k); continue; }
     const g = buildWeapon(k); g.position.set(SLOT(k).x, WALL_H + 0.3, SLOT(k).z);
-    scene.add(g); slots.push({ i: k, g, cd: Math.random() });
+    scene.add(g); slots.push({ i: k, g, tier, cd: o ? o.cd : Math.random() });
   }
+  for (const s of old.values()) { scene.remove(s.g); freeModel(s.g); }
   $('hDps').textContent = fmt(totalDps()); $('dpsLine').innerHTML = '초당 피해량 ' + Math.round(totalDps()).toLocaleString('ko-KR').replace(/,/g, '<i class="cm">,</i>');   /* 이 글꼴의 쉼표는 점처럼 보여서 쉼표만 다른 글꼴로 */
 }
 
@@ -520,7 +524,8 @@ function startWave() {
     t.g.position.set(rnd(-18, 18), 0, SPAWN_Z); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * 2.1; giants.push(t); waveHpAll += t.hp; waveLeft += t.hp; say('황금 거인 등장'); sfx('golden', 0.8);
   }
 }
-function clearGiants() { for (const t of giants) scene.remove(t.g); giants.length = 0; spawnQ.length = 0; }
+function freeGiant(t) { scene.remove(t.g); if (!t.lite) freeModel(t.g); }   /* 큰 거인은 한 명마다 모형을 새로 굽기 때문에 지울 때 그래픽 메모리도 돌려줘야 함(작은 거인은 같은 모형을 나눠 씀) */
+function clearGiants() { for (const t of giants) freeGiant(t); giants.length = 0; spawnQ.length = 0; }
 // 성벽 돌파: 거인이 닿으면 바로 넘어가지 않고 2.6초 동안 무너지는 장면을 보여 줘요.
 let brT = 0, hbT = 0, ftN = 0, killT = 0, kCombo = 0;
 function horn() { if (muted || !AC) return; if (sfx('horn', 0.6, 1, 1.2)) return; const t = AC.currentTime; for (const f of [98, 147]) { const o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.25); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.09, t + 0.15); g2.gain.setValueAtTime(0.09, t + 0.9); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g2).connect(OUT()); o.start(t); o.stop(t + 1.55); } }
@@ -925,9 +930,9 @@ function floatModel(i, t, sil) {                                                
   const key = sil ? 's' + i : i + '.' + t; if (sil && floatCache.has(key)) return floatCache.get(key);
   const w = buildWeapon(i, t); if (sil) w.traverse(m => { if (m.isMesh) m.material = SIL_M; if (m.isLight) m.visible = false; });
   _bx.setFromObject(w).getSize(_sz); const s = 1.5 / Math.max(_sz.x, _sz.y, _sz.z, 0.1); w.scale.setScalar(s); w.position.y = -(_bx.min.y + _sz.y / 2) * s;
-  const q = new THREE.Group(); q.add(w); if (sil) floatCache.set(key, q); return q;
+  const q = new THREE.Group(); q.add(w); if (sil) { q.userData.keep = 1; floatCache.set(key, q); } return q;
 }
-function setFloat(q) { if (floatW) chest.remove(floatW); floatW = q; if (q) chest.add(q); }
+function setFloat(q) { if (floatW && floatW !== q) { chest.remove(floatW); if (!floatW.userData.keep) freeModel(floatW); } floatW = q; if (q) chest.add(q); }
 // 원작처럼: 뚜껑이 열리고 무기 그림자가 휙휙 바뀌다가 하나로 멈춰요. 가진 무기는 제 색으로, 없는 무기는 검은 그림자로 남아요.
 function stepChest(dt) {
   const f = S.offer, now = performance.now(), col = f ? (f.t ? TIERS[f.t].col : RAR_COL[rarBand(f.i)]) : 0xffd85a;
@@ -1045,7 +1050,7 @@ function step(dt) {
       if (waveState === 'fight') startBreach(t);
       t.g.position.z = WALL_Z; t.aL.rotation.x = 2.5 + Math.sin(t.ph * 3) * 0.7; t.aR.rotation.x = 2.5 - Math.sin(t.ph * 3) * 0.7; t.ph += dt * 4; }     // 성벽을 두드림
   }
-  for (let k = giants.length - 1; k >= 0; k--) if (giants[k].dead > 3.1) { scene.remove(giants[k].g); giants.splice(k, 1); }
+  for (let k = giants.length - 1; k >= 0; k--) if (giants[k].dead > 3.1) { freeGiant(giants[k]); giants.splice(k, 1); }
   if (liteNear) { rumT -= dt; if (rumT <= 0) { rumT = rnd(0.09, 0.16); boom(rnd(60, 95), Math.min(0.34, 0.08 + liteNear * 0.03)); } }   // 떼가 달려오는 발소리
   if (waveState === 'fight' && alive === 0 && !spawnQ.length) endWave(true);
   else if (waveState === 'fight' && alive === 0 && waveT < spawnQ[0].at) waveT = spawnQ[0].at;   // 다 잡았으면 다음 무리를 기다리지 않고 바로 부름(사용자 2026-12-25: 무기가 세져도 나오는 간격 때문에 뚝뚝 끊김)
@@ -1376,7 +1381,7 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, tierUpFx, levelUpFx, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
