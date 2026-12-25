@@ -150,6 +150,8 @@
   #joy{position:fixed;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);z-index:45;display:none}
   #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,255,255,.45)}
   @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{font-size:14px;padding:6px 8px}#side{top:auto;bottom:118px;right:8px;width:150px;gap:5px}#waveBar{height:30px}#waveBar span{font-size:16px}#bossIn{font-size:12px}#bossIn.now{font-size:14px}#mulLine{font-size:17px}#mulLine i{width:14px;height:14px;border-width:2px;box-shadow:inset 0 0 0 2px #b8860b}#joy{display:block}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{left:50%;bottom:auto;top:10px;transform:translateX(-50%);flex-direction:row;align-items:center;gap:6px}#hud .pill{font-size:14px;padding:5px 9px;border-radius:20px;min-width:0}#hudWard .k{display:none}}
+  /* 휴대폰 세로: 가운데 한 줄이면 메뉴 단추와 겹쳐서 왼쪽 위에 세로로, 안내 단추는 오른쪽 묶음 위로 */
+  @media (pointer:coarse) and (orientation:portrait){#hud{left:8px;top:34px;transform:none;flex-direction:column;align-items:flex-start;gap:5px}#hud .pill{min-width:86px}#hint{bottom:250px}#hint button{font-size:18px;padding:9px 22px}}
 </style>
 </head>
 <body>
@@ -273,7 +275,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1225160946"></script>
+<script type="module" src="game.js?v=1225172106"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js" data-spots="home"></script>
