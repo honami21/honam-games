@@ -284,8 +284,8 @@ const wallG = new THREE.Group(); scene.add(wallG);
 // 뽑기 상자, 금화 더미
 const COIN_G0 = new THREE.CylinderGeometry(0.35, 0.35, 0.12, 10), RIVET_G = new THREE.SphereGeometry(0.06, 6, 4);
 const BOX_Z = 10.6;   // 사용자 2026-12-25: 상자가 정면 무기와 너무 가깝다 → 4.6에서 뒤로 6m
-const BOX_POS = new THREE.Vector3(-1.6, WALL_H + 0.2, BOX_Z);   // 정면 한가운데: 거인을 바라보며 열어요
-const PILE_POS = new THREE.Vector3(1.7, WALL_H + 0.2, BOX_Z);
+const BOX_POS = new THREE.Vector3(0, WALL_H + 0.2, BOX_Z);   // 정면 한가운데: 거인을 바라보며 열어요
+const PILE_POS = new THREE.Vector3(4.8, WALL_H + 0.2, BOX_Z);   // 사용자 2026-12-25: 행운 글자·상자·금화 자리가 붙어 있다 → 사이를 2m쯤 띄움
 // 보물 상자: 돌 받침 위의 나무 상자. 쇠 띠, 금 모서리, 둥근 뚜껑, 자물쇠, 보석. 열리면 안에서 빛이 나와요.
 const chest = new THREE.Group(); chest.position.copy(BOX_POS); scene.add(chest);
 const chestB = new THREE.Group(); chestB.position.y = 0.3; chest.add(chestB);                 // 흔들리는 몸통(받침은 가만히)
@@ -319,7 +319,19 @@ const chestBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.55, 14, 12, 1
 const pile = new THREE.Group(); pile.position.copy(PILE_POS); pile.scale.setScalar(0.68); scene.add(pile);
 // 금화 더미에는 자리 비운 동안 쌓인 금화만 쌓이고, 닿으면 받아요. 위에 얼마인지 뜸.
 const pileTag = (() => { const c = document.createElement('canvas'); c.width = 384; c.height = 96; const x = c.getContext('2d'); x.font = '46px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(3.6, 0.9, 1); s.position.set(PILE_POS.x, PILE_POS.y + 2.3, PILE_POS.z); s.visible = false; s.userData.x = x; scene.add(s); return s; })();
-box(pile, M(0x5a4634), 3.2, 0.3, 3.2, 0, 0.15, 0);
+// 금화 모이는 자리(사용자 2026-12-25: 판자 대신 꾸미기): 팔각 돌 테두리 + 금 띠 + 모서리 기둥, 뒤에 돈 자루
+{ const st = M(0x6f6a72), stD = M(0x3d3940), gd = M(0xe0b040, { emissive: 0x3a2800 }), sack = M(0x9a7b4f), tie = M(0x4a2f1c);
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(1.86, 1.86, 0.14, 8), stD); fl.position.y = 0.07; fl.rotation.y = Math.PI / 8; pile.add(fl);
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, seg = new THREE.Group(); seg.position.set(Math.sin(a) * 1.78, 0, Math.cos(a) * 1.78); seg.rotation.y = a; pile.add(seg);
+    box(seg, st, 1.5, 0.5, 0.42, 0, 0.25, 0); box(seg, gd, 1.52, 0.07, 0.46, 0, 0.535, 0);
+    const b = a + Math.PI / 8, px = Math.sin(b) * 1.93, pz = Math.cos(b) * 1.93;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.78, 6), stD); post.position.set(px, 0.39, pz); pile.add(post);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.26, 6), gd); cap.position.set(px, 0.91, pz); pile.add(cap); }
+  for (const [x, z, s] of [[-1.25, -2.75, 1], [0.95, -2.85, 0.82], [-0.1, -3.0, 0.66]]) { const o = new THREE.Group(); o.position.set(x, 0, z); o.scale.setScalar(s); pile.add(o);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 7, 5), sack); body.scale.y = 0.82; body.position.y = 0.48; o.add(body);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.16, 0.3, 6), sack); neck.position.y = 1.08; o.add(neck);
+    const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 6), tie); tw.position.y = 0.95; o.add(tw);
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 10), gd); coin.rotation.x = Math.PI / 2; coin.position.set(0, 0.5, 0.6 * 0.98); o.add(coin); } }
 const COIN_G = COIN_G0, COIN_M = M(0xffc830, { emissive: 0x6a4a00 });
 const pileCoins = [];
 for (let i = 0; i < 40; i++) {
@@ -1290,7 +1302,7 @@ function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.rem
 // 행운: 상자 왼쪽 바닥에 두 줄로 적음(아랫줄은 작게)(사용자 지정 2026-12-24: 위에 뜬 판은 거슬림, 바닥에 좌우로 길게)
 const luckCv = document.createElement('canvas'); luckCv.width = 1024; luckCv.height = 400;
 const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(luckCv), transparent: true, depthWrite: false })); luckSign.material.map.colorSpace = THREE.SRGBColorSpace; luckSign.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-luckSign.position.set(BOX_POS.x - 4.4, WALL_H + 0.26, BOX_POS.z + 0.45); luckSign.rotation.x = -Math.PI / 2; scene.add(luckSign); let luckKey = '';
+luckSign.position.set(BOX_POS.x - 6.3, WALL_H + 0.26, BOX_POS.z + 0.45); luckSign.rotation.x = -Math.PI / 2; scene.add(luckSign); { const bd = new THREE.Group(); bd.position.set(BOX_POS.x - 6.3, WALL_H + 0.2, BOX_POS.z + 0.45); scene.add(bd); box(bd, M(0x5a4634), 5.0, 0.08, 2.3, 0, 0.04, 0); for (const sx of [-1, 1]) box(bd, M(0x3a2a1e), 0.14, 0.1, 2.3, sx * 2.43, 0.05, 0); luckSign.position.y = WALL_H + 0.3; luckSign.renderOrder = 2; } /* 사용자 2026-12-25: 금화 자리에 있던 판자를 행운 글자 받침으로 */ let luckKey = '';
 function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k === luckKey) return; luckKey = k; const x = luckCv.getContext('2d'), a = `행운 ${luckShow().toFixed(1)}배`, b = `웨이브 ${luckNext()}에서 증가`;
   const draw = () => { x.clearRect(0, 0, 1024, 400); x.textBaseline = 'middle'; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,10,.75)'; x.lineWidth = 14;
     x.font = '210px "Do Hyeon", sans-serif'; x.strokeText(a, 512, 130, 990); x.fillStyle = '#ffd85a'; x.fillText(a, 512, 130, 990); x.font = '104px "Do Hyeon", sans-serif'; x.lineWidth = 10; x.strokeText(b, 512, 318, 990); x.fillStyle = '#e8dcc4'; x.fillText(b, 512, 318, 990); luckSign.material.map.needsUpdate = true; };
