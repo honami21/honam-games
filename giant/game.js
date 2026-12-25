@@ -356,7 +356,7 @@ function placeWeapons() {
     const g = buildWeapon(k); g.position.set(SLOT(k).x, WALL_H + 0.3, SLOT(k).z);
     scene.add(g); slots.push({ i: k, g, cd: Math.random() });
   }
-  $('hDps').textContent = fmt(totalDps()); $('dpsLine').textContent = '초당 피해량 ' + Math.round(totalDps()).toLocaleString('ko-KR');
+  $('hDps').textContent = fmt(totalDps()); $('dpsLine').innerHTML = '초당 피해량 ' + Math.round(totalDps()).toLocaleString('ko-KR').replace(/,/g, '<i class="cm">,</i>');   /* 이 글꼴의 쉼표는 점처럼 보여서 쉼표만 다른 글꼴로 */
 }
 
 
