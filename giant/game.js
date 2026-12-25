@@ -889,28 +889,32 @@ function showOffer() {
   offerGold();
   $('oLuck').textContent = `행운 ${luckShow().toFixed(1)}배 · 웨이브 ${luckNext()}에서 다음 행운 업그레이드`;
   modal = true; offerAt = performance.now(); $('offer').classList.add('on'); if (locked()) document.exitPointerLock();
-  autoBuyAt = S.auto && S.gold >= price ? offerAt + 450 : 0; autoPaint();
+  autoBuyAt = 0; if (S.auto && autoOn) { if (S.gold >= price) autoBuyAt = offerAt + 450; else autoStop(); } autoPaint();
 }
 // 자동 구매(사용자 2026-12-26): 켜 두면 살 수 있는 무기는 사고 상자를 다시 열기를 되풀이해요. 못 사는 값의 무기가 나오면 거기서 멈춰요(나중에 금화가 모여도 저절로 사지 않음).
-let autoBuyAt = 0, autoNext = false;
+let autoBuyAt = 0, autoOn = false;   /* autoOn: 자동 구매가 이어지는 중. 상자에서 멀어져도 이어지고(창 없이 한 줄 안내만), 못 사는 무기가 나오면 꺼짐 */
 function autoPaint() { $('oAuto').classList.toggle('on', !!S.auto); $('oAuto').setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
-$('oAuto').addEventListener('click', () => { S.auto = S.auto ? 0 : 1; save(); autoPaint(); const f = S.offer; autoBuyAt = S.auto && f && S.gold >= WEAPONS[f.i].price * TIERS[f.t].price ? performance.now() + 300 : 0; if (!S.auto) autoNext = false; });
+function autoStop() { autoOn = false; autoBuyAt = 0; if (!$('offer').classList.contains('on')) { say('자동 구매 멈춤 · 금화가 모자랍니다'); ping(330); setTimeout(() => ping(262), 140); } }
+$('oAuto').addEventListener('click', () => { S.auto = S.auto ? 0 : 1; save(); autoPaint(); autoOn = !!S.auto; const f = S.offer; autoBuyAt = S.auto && f && S.gold >= WEAPONS[f.i].price * TIERS[f.t].price ? performance.now() + 300 : 0; });
 function stepAuto() {
-  if (autoBuyAt && $('offer').classList.contains('on')) { if (performance.now() >= autoBuyAt) { autoBuyAt = 0; if (S.auto) $('oBuy').click(); } }
-  else if (autoNext) { if (!S.auto || near !== 'box' || pendingId() >= 0) autoNext = false; else if (!modal && !draw && !S.offer) { autoNext = false; interact(); if (draw) draw.shake *= 0.5; } }
+  if (!S.auto || !autoOn || draw || pendingId() >= 0) return;                                 // 새 무기는 설치한 뒤에 이어 감
+  if (!S.offer) { startDraw(true); return; }
+  if ($('offer').classList.contains('on')) { if (autoBuyAt && performance.now() >= autoBuyAt) { autoBuyAt = 0; $('oBuy').click(); } return; }
+  const f = S.offer; if (S.gold >= WEAPONS[f.i].price * TIERS[f.t].price) buyOffer(); else autoStop();   // 창 없이(멀리 있거나 다른 창이 열려 있을 때)
 }
 // 뽑기 창이 열려 있는 동안 금화가 모이면 바로 살 수 있게 계속 갱신
 function offerGold() { const f = S.offer; if (!f) return; const price = WEAPONS[f.i].price * TIERS[f.t].price, ok = S.gold >= price; if ($('oBuy').disabled === ok) $('oBuy').disabled = !ok; const s = ok ? '' : `모은 금화 ${Math.floor(S.gold / price * 100)}%`; if ($('oNeed').textContent !== s) $('oNeed').textContent = s; }
 function closeOffer() { autoBuyAt = 0; modal = false; $('offer').classList.remove('on'); lockNow(); }
-$('oBuy').addEventListener('click', () => {
-  const f = S.offer, price = WEAPONS[f.i].price * TIERS[f.t].price; if (!f || S.gold < price) return;
+function buyOffer() {
+  const f = S.offer; if (!f) return false; const price = WEAPONS[f.i].price * TIERS[f.t].price; if (S.gold < price) return false;
   S.gold -= price; let o = S.own[f.i], fxUp = 0;
   if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요'); }
   else if (f.t > o.t) { const m0 = TIERS[o.t].mul; o.t = f.t; const up = addMat(o, TIERS[f.t].mat); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ` 승급 · 공격력 ${+(TIERS[f.t].mul / m0).toFixed(1)}배` + (up ? ' · 레벨 ' + o.lv : '')); fxUp = 2; }
   else { const l0 = o.lv; addMat(o, TIERS[f.t].mat); if (o.lv > l0) fxUp = 1; say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`); }
-  S.offer = null; ping(880); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); closeOffer(); autoNext = !!S.auto;
-});
-$('oSkip').addEventListener('click', () => { S.offer = null; autoBuyAt = 0; save(); closeOffer(); });
+  S.offer = null; ping(880); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); autoOn = !!S.auto; return true;
+}
+$('oBuy').addEventListener('click', () => { if (buyOffer()) closeOffer(); });
+$('oSkip').addEventListener('click', () => { S.offer = null; autoBuyAt = 0; autoOn = !!S.auto; save(); closeOffer(); });
 $('oKeep').addEventListener('click', closeOffer);
 let near = '', winfoKey = '', draw = null, lidA = 0, floatW = null, floatKey = '', floatT = 0, offerAt = 0;
 // 뽑기 연출: 상자가 덜컹거리다 뚜껑이 열리고 빛기둥과 함께 무기가 솟아올라요. 귀한 무기일수록 오래 덜컹거리고 빛 색이 달라요.
@@ -936,13 +940,13 @@ function stepChest(dt) {
     draw.tk -= dt;
     if (draw.tk <= 0 && k < 1) { draw.tk = 0.06 + 0.22 * k * k; let r; do { r = Math.random() * Math.min(WEAPONS.length, 12 + f.i + 8) | 0; } while (r === draw.last); draw.last = r; setFloat(floatModel(r, 0, true)); floatKey = '~'; floatT = 1; if (!sfx('tick', 0.9, 0.9 + (r % 7) * 0.05, 0.03)) ping(420 + (r % 7) * 60); }
     if (k >= 1 && !draw.pop) {                                                                // 멈춤
-      draw.pop = 1; draw.t2 = 0; floatKey = ''; shake = Math.max(shake, 0.15 + draw.b * 0.12); boom(90 - draw.b * 8, 0.45 + draw.b * 0.12); if (!sfx(draw.b >= 2 || f.t >= 1 ? 'reveal-rare' : 'reveal-common', 0.85)) { ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180); }
+      draw.pop = 1; draw.t2 = 0; floatKey = ''; if (!draw.auto || near === 'box') shake = Math.max(shake, 0.15 + draw.b * 0.12); boom(90 - draw.b * 8, 0.45 + draw.b * 0.12); if (!sfx(draw.b >= 2 || f.t >= 1 ? 'reveal-rare' : 'reveal-common', 0.85)) { ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180); }
       const x = BOX_POS.x, y = BOX_POS.y + 2.6, z = BOX_POS.z; hitFx('star', x, y, z, 0.5 + draw.b * 0.2, col); hitFx('ring', x, y, z, 0.5, col);
       for (let q = 0; q < 10 + draw.b * 5; q++) puf(x, y, z, q % 3 ? col : 0xffffff, 0.16, 0.03, rnd(0.5, 1.1), rnd(-4, 4), rnd(1, 7), rnd(-4, 4), 1);
       if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!');
       if (!S.own[f.i]) { floatText(innerWidth / 2, innerHeight * 0.5, '새 무기!', '#ffe14a', 'tu'); for (let k = 0; k < 10; k++) glint(BOX_POS.x + rnd(-1.6, 1.6), WALL_H + rnd(1.2, 4.2), BOX_POS.z + rnd(-1.2, 1.2), k % 2 ? 0xffe27a : 0xffffff, rnd(1.2, 2.4), rnd(0.5, 1)); }
     }
-    if (draw.pop) { draw.t2 += dt; if (draw.t2 > 0.55) { draw = null; showOffer(); } }
+    if (draw.pop) { draw.t2 += dt; if (draw.t2 > 0.55) { const quiet = draw.auto && (near !== 'box' || modal); draw = null; if (!quiet) showOffer(); } }
   }
   const shown = open && (!draw || draw.pop);
   if (!draw || draw.pop) { chestGlow.color.setHex(open ? col : 0xffd85a); chestGlow.intensity = open ? 5 + Math.sin(now / 200) * 1.5 : 1.2 + Math.sin(now / 300) * 0.5; }
@@ -952,9 +956,10 @@ function stepChest(dt) {
   if (floatW) { floatT = Math.min(1, floatT + dt * 2.5); const e = 1 - Math.pow(1 - floatT, 3); floatW.position.y = 2.55 + Math.sin(now / 420) * 0.07; floatW.scale.setScalar(draw && !draw.pop ? 1 : 0.6 + 0.4 * e + (floatT < 1 ? Math.sin(floatT * Math.PI) * 0.25 : 0)); floatW.rotation.y = draw && !draw.pop ? 0.5 : floatW.rotation.y + dt * 1.1;
     if (shown && Math.random() < 0.25) puf(BOX_POS.x + rnd(-0.9, 0.9), BOX_POS.y + rnd(1.8, 3.6), BOX_POS.z + rnd(-0.9, 0.9), col, 0.07, 0.01, 0.6, 0, 0.8, 0, 0.9); }
 }
+function startDraw(auto) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: (1.0 + 0.3 * b + 0.15 * S.offer.t) * (auto ? 0.5 : 1), b, tk: 0, pop: 0, last: -1, auto }; if (!sfx('chest-open', 0.85)) ping(520); }
 function interact() {
   if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치'); save(); } return; }
-  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: 1.0 + 0.3 * b + 0.15 * S.offer.t, b, tk: 0, pop: 0, last: -1 }; if (!sfx('chest-open', 0.85)) ping(520); } else showOffer(); }
+  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) startDraw(false); else showOffer(); }
 }
 $('hintBtn').addEventListener('click', interact);
 
