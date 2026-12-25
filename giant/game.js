@@ -1394,6 +1394,7 @@ if (BGM) $('mnMusic').addEventListener('input', () => { BGM.setVol($('mnMusic').
 $('mnSound').addEventListener('input', () => { setSfxVol($('mnSound').value / 100); paintSl(); });
 $('mnSound').addEventListener('change', () => ping(700));
 $('mnFirst').addEventListener('click', () => { save(); location.reload(); });
+$('mnHome').addEventListener('click', () => { save(); location.href = '../'; });   // 쉬는 시간으로(사용자 2026-12-25: 왼쪽 위 단추를 뺐으니 설정 창에)
 // 처음부터 다시 하기: 금화·웨이브·무기·환생 기록을 지움(꾸미기와 보석은 남김). 두 번 눌러야 지워져요.
 { const B = $('mnReset'); let sure = 0, tm = 0; B.addEventListener('click', () => {
   if (!sure) { sure = 1; B.textContent = '한 번 더 누르면 지워집니다'; clearTimeout(tm); tm = setTimeout(() => { sure = 0; B.textContent = '처음부터 다시 하기'; }, 4000); return; }
