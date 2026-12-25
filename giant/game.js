@@ -1420,9 +1420,15 @@ $('mnSound').addEventListener('change', () => ping(700));
 $('mnFirst').addEventListener('click', () => { save(); location.reload(); });
 $('mnHome').addEventListener('click', () => { save(); location.href = '../'; });   // 쉬는 시간으로(사용자 2026-12-25: 왼쪽 위 단추를 뺐으니 설정 창에)
 // 처음부터 다시 하기: 금화·웨이브·무기·환생 기록을 지움(꾸미기와 보석은 남김). 두 번 눌러야 지워져요.
-{ const B = $('mnReset'); let sure = 0, tm = 0; B.addEventListener('click', () => {
-  if (!sure) { sure = 1; B.textContent = '한 번 더 누르면 지워집니다'; clearTimeout(tm); tm = setTimeout(() => { sure = 0; B.textContent = '처음부터 다시 하기'; }, 4000); return; }
-  removeEventListener('beforeunload', save); try { localStorage.setItem(KEY, JSON.stringify({ own: { 0: { t: 0, lv: 1, m: 0 } }, gems: S.gems, wear: S.wear, last: Date.now() })); } catch (_) {} location.reload(); }); }
+// 처음부터 다시 하기(사용자 2026-12-26): 실수로 연달아 눌러 지워지지 않게, 정해진 낱말을 직접 써야 지워져요.
+{ const B = $('mnReset'), R = $('mnResetRow'), I = $('mnResetIn'), G = $('mnResetGo'), WORD = '초기화';
+  const hide = () => { R.classList.remove('on'); I.value = ''; G.disabled = true; };
+  B.addEventListener('click', () => { if (R.classList.contains('on')) { hide(); return; } R.classList.add('on'); I.value = ''; G.disabled = true; I.focus(); });
+  I.addEventListener('input', () => { G.disabled = I.value.trim() !== WORD; });
+  I.addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); });
+  $('mnGo').addEventListener('click', hide);
+  G.addEventListener('click', () => { if (I.value.trim() !== WORD) return;
+    removeEventListener('beforeunload', save); try { localStorage.setItem(KEY, JSON.stringify({ own: { 0: { t: 0, lv: 1, m: 0 } }, gems: S.gems, wear: S.wear, last: Date.now() })); } catch (_) {} location.reload(); }); }
 $('menuBtn').addEventListener('click', () => { if (started && !modal) showMenu(); });
 
 if (TOUCH) { const db = document.createElement('button'); db.id = 'danceBtn'; db.type = 'button'; db.textContent = '춤'; document.body.appendChild(db); const dm = document.createElement('div'); dm.id = 'danceMenu'; document.body.appendChild(dm); db.addEventListener('click', () => dm.classList.toggle('on')); drawDanceBtn(); }

@@ -62,6 +62,9 @@
   .btns button{flex:1;font:inherit;font-size:19px;padding:10px 0;border-radius:14px;border:2px solid #7a5a1c;cursor:pointer}
   .b-y{background:#ffd85a;color:#3a2a08}.b-d{background:#4a3a2a;color:#f4e6cc;border-color:#c9b08a!important}
   .b-y:disabled{opacity:.45;cursor:default}
+  #mnResetRow{display:none}#mnResetRow.on{display:block}#mnResetRow .need{margin:4px 0 8px;min-height:0}#mnResetRow b{color:#ffd85a}
+  #mnResetIn{flex:1.4;min-width:0;box-sizing:border-box;font:inherit;font-size:19px;text-align:center;padding:10px 4px;border-radius:14px;border:2px solid #c9b08a;background:#1e1610;color:#fff}
+  #mnResetGo:disabled{opacity:.45;cursor:default}
   .tgl{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 0;padding:4px 8px;background:none;border:0;font:inherit;font-size:17px;color:#c9b08a;cursor:pointer}
   .tgl i{position:relative;width:46px;height:24px;border-radius:12px;background:#4a3a2a;border:2px solid #c9b08a;box-sizing:border-box;transition:background .15s}
   .tgl i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#c9b08a;transition:transform .15s,background .15s}
@@ -231,6 +234,7 @@
       <div class="vol"><label id="mnMusicRow"><span>음악</span><input id="mnMusic" type="range" min="0" max="100" step="5"></label><label><span>효과음</span><input id="mnSound" type="range" min="0" max="100" step="5"></label></div>
       <div class="btns"><button class="b-d" id="mnFirst" type="button">처음 화면</button><button class="b-d" id="mnHome" type="button">쉬는 시간</button></div>
       <button class="b-t" id="mnReset" type="button">처음부터 다시 하기</button>
+      <div id="mnResetRow"><div class="need">기록을 지우려면 <b>초기화</b>라고 써 주세요</div><div class="btns"><input id="mnResetIn" type="text" maxlength="6" autocomplete="off" aria-label="초기화 입력"><button class="b-d" id="mnResetGo" type="button" disabled>지우기</button></div></div>
     </div>
   </div>
 </div>
@@ -269,7 +273,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1225154717"></script>
+<script type="module" src="game.js?v=1225155009"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js" data-spots="home"></script>
