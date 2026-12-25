@@ -62,6 +62,10 @@
   .btns button{flex:1;font:inherit;font-size:19px;padding:10px 0;border-radius:14px;border:2px solid #7a5a1c;cursor:pointer}
   .b-y{background:#ffd85a;color:#3a2a08}.b-d{background:#4a3a2a;color:#f4e6cc;border-color:#c9b08a!important}
   .b-y:disabled{opacity:.45;cursor:default}
+  .tgl{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 0;padding:4px 8px;background:none;border:0;font:inherit;font-size:17px;color:#c9b08a;cursor:pointer}
+  .tgl i{position:relative;width:46px;height:24px;border-radius:12px;background:#4a3a2a;border:2px solid #c9b08a;box-sizing:border-box;transition:background .15s}
+  .tgl i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#c9b08a;transition:transform .15s,background .15s}
+  .tgl.on{color:#ffd85a}.tgl.on i{background:#ffd85a;border-color:#7a5a1c}.tgl.on i::after{transform:translateX(22px);background:#3a2a08}
   #start{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
   /* 첫 화면 창은 색칠 숨바꼭질 첫 화면과 같은 크기(컴퓨터 화면 약 45% x 68%)로: 안의 크기는 모두 em */
   #start .panel{--w:min(88vw,max(380px,min(45vw,72vh)));width:var(--w);font-size:calc(var(--w) / 23.75);padding:.6em .6em .6em;border-width:1.35em}
@@ -189,6 +193,7 @@
       <button class="b-d" id="oSkip" type="button">스킵</button>
       <button class="b-d" id="oKeep" type="button" style="display:none">닫기</button>
     </div>
+    <button class="tgl" id="oAuto" type="button" aria-pressed="false"><span>자동 구매</span><i></i></button>
   </div>
 </div>
 
@@ -264,7 +269,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1225154045"></script>
+<script type="module" src="game.js?v=1225154717"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js" data-spots="home"></script>
