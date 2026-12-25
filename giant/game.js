@@ -1212,9 +1212,10 @@ $('rbBtn').addEventListener('click', showRebirth);
 $('rbGo').addEventListener('click', doRebirth);
 $('rbNo').addEventListener('click', () => closeModal('rebirth'));
 
-// ───────── 자리 비운 동안의 보상 (최대 8시간, 평소의 4분의 1 속도) ─────────
+// ───────── 자리 비운 동안의 보상 (최대 8시간) ─────────
+// 사용자 2026-12-26: 너무 적다 → 기준은 가장 높이 깬 웨이브(최고 기록), 10초에 한 웨이브를 깬 것의 절반(전에는 지금 웨이브·32초·4분의 1)
 function awayGold(sec) {
-  const w = Math.max(1, S.wave - 1), g = sec / 32 * waveGold(w) * goldMul() * 0.25;
+  const w = Math.max(1, S.best), g = sec / 10 * waveGold(w) * goldMul() * 0.5;
   S.pile += g; save(); setTimeout(() => say('자리 비운 동안 쌓인 금화 ' + fmt(g)), 1200);
 }
 function checkAway() {
