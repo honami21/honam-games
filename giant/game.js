@@ -50,7 +50,8 @@ const traitText = T => [T.pierce && (T.pierce > 50 ? '모든 거인 관통' : `�
 const HP_K = +QS.get('hp') || 1, BOSS_K = +QS.get('boss') || 2;   // 보스 웨이브 체력 배수(전 4배: 20웨이브에서 10분 넘게 갇혀 첫 환생이 너무 늦었음). 주소 값은 시험용
 const G1 = +QS.get('g1') || 1.15;
 const waveHP = w => 60 * HP_K * Math.pow(G1, Math.min(w, 20) - 1) * Math.pow(1.15, Math.max(0, w - 20));     // 웨이브 전체 체력
-const waveGold = w => 18 * Math.pow(1.14, w - 1);   // 웨이브 전체 금화
+const GOLD_K = 12;   // 사용자 2026-12-26 "돈이 너무 안 모인다": 원작 환생 금화(배수 1당 31웨이브 8.7만, 67웨이브 975만)에 맞추면 12배. 처음 20웨이브 동안 1배에서 12배로 서서히(초반 값은 원작 자료가 없어 그대로 둠)
+const waveGold = w => 18 * Math.pow(1.14, w - 1) * (1 + (GOLD_K - 1) * Math.min(1, (w - 1) / 20));   // 웨이브 전체 금화
 const isBoss = w => w % 20 === 0;
 
 function fmt(n) {
