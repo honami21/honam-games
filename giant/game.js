@@ -72,6 +72,9 @@ let saveT = 0;
 const save = () => { try { S.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
 delete S.relic;   // 유물은 없앰(사용자 결정 2026-12-23: 환생 보상은 원작처럼 금화 값만)
 const goldMul = () => S.mult;
+// 오른쪽 묶음: 다음 보스까지 남은 웨이브, 금화 값 배수. 바뀔 때만 글자를 고침
+let sideKey = '';
+function sideHud() { const w = S.wave, n = (20 - w % 20) % 20, k = w + '|' + S.mult; if (k === sideKey) return; sideKey = k; const B = $('bossIn'); B.textContent = n ? `보스까지 ${n} 웨이브` : '보스 웨이브'; B.classList.toggle('now', !n); $('waveBar').classList.toggle('boss', !n); $('hMul').textContent = 'x' + fmt2(S.mult); }
 
 // 자리(사용자 그림대로): 1~10번은 정면 성벽 왼쪽부터, 11번부터는 길 양옆 성벽에 왼쪽 홀수·오른쪽 짝수로 정면 쪽에서 입구 쪽으로
 const SLOT = i => {
@@ -961,7 +964,7 @@ function step(dt) {
 
   // 웨이브
   if (waveState === 'break') stepBreak(dt);
-  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.textContent = cr ? `환생 +${fmt2(rebirthGain())}` + (TOUCH ? '' : ' (R)') : `환생 (웨이브 ${S.gate})`; rb.classList.toggle('warn', cr && stuck >= 1);
+  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.title = cr ? `환생하면 금화 값 +${fmt2(rebirthGain())}` : `웨이브 ${S.gate}을 넘으면 환생할 수 있어요`;   /* 단추 글자는 원작처럼 '환생'만(사용자 요청 2026-12-25). 얻는 양은 환생 창에서 보여 줌 */ rb.classList.toggle('warn', cr && stuck >= 1);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
   if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) { say(e.msg); horn(); sfx('roar', 0.5, rnd(0.9, 1.15), 1.5); } spawnGiant(e); } }
   if (waveState === 'breach') stepBreach(dt);
@@ -1054,7 +1057,8 @@ function step(dt) {
     e.m.position.x += e.vx * dt; e.m.position.y += e.vy * dt; e.m.position.z += e.vz * dt; e.m.material.opacity = e.o * (1 - f);
   }
   for (let k = bolts.length - 1; k >= 0; k--) { bolts[k].t -= dt; if (bolts[k].t <= 0) { scene.remove(bolts[k].l); bolts[k].l.geometry.dispose(); bolts.splice(k, 1); } }
-  $('waveFill').style.width = clamp(waveLeft / waveHpAll, 0, 1) * 100 + '%';
+  $('waveFill').style.width = clamp(1 - waveLeft / waveHpAll, 0, 1) * 100 + '%';   // 거인을 잡을수록 차오름(원작처럼)
+  sideHud();
 
   // 금화가 더미로 날아옴
   for (let k = coins.length - 1; k >= 0; k--) {
