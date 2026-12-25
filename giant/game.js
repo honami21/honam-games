@@ -530,6 +530,7 @@ function endWave(win) {
   if (win) { if (S.wave > S.best) addGems(2, '신기록'); S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
   else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; }
   $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 1.6 : 1.4; save();
+  if ($('rebirth').classList.contains('on')) fillRebirth();
 }
 
 // ───────── 피해와 특성 ─────────
@@ -1126,8 +1127,8 @@ const rbF = w => 5.57e-4 * Math.pow(Math.max(0, w), 2.24);
 function rebirthGain() { return Math.max(0, rbF(S.runMax) - rbF(S.from || 0)); }
 const rebirthGold = () => 8 * waveGold(Math.max(1, S.runMax)) * goldMul();
 const canRebirth = () => S.runMax >= S.gate;
-function showRebirth() {
-  if (!canRebirth()) return;
+function showRebirth() { if (!canRebirth()) return; fillRebirth(); openModal('rebirth'); }
+function fillRebirth() {   // 창이 열린 동안 웨이브가 넘어가면 endWave가 다시 불러 수치를 맞춤(사용자 2026-12-25)
   const g = rebirthGain(), rec = S.runMax > S.rbBest, to = Math.max(1, Math.floor(Math.max(S.best, S.runMax) / 2));
   // 원작 구성(사용자 2026-12-25): 제목에 이번 판 웨이브, 받는 보상(금화, 금화 값 A » B, 증가율). 스킵은 없음
   $('rbTitle').textContent = `환생: 웨이브 ${S.runMax}`;
@@ -1136,7 +1137,6 @@ function showRebirth() {
   $('rbMul').innerHTML = `<i></i>x${fmt2(S.mult)} <em>»</em> x${fmt2(S.mult + g)}`;
   $('rbPct').textContent = `(모든 금화 값 +${Math.round(g * 100)}% 증가)`;
   $('rbNote').textContent = '더 높은 웨이브 = 더 많은 보상';
-  openModal('rebirth');
 }
 const fmt2 = n => n < 100 ? n.toFixed(2) : fmt(n);
 function openModal(id) { modal = true; $(id).classList.add('on'); if (locked()) document.exitPointerLock(); }
