@@ -486,7 +486,7 @@ function dressHero(on) { const p = hero.g.position.clone(), r = hero.g.rotation.
 function addGems(n, why) { S.gems += n; $('hGem').textContent = S.gems; floatText(innerWidth / 2, innerHeight * 0.3, `보석 +${n}` + (why ? ' · ' + why : ''), '#8fe8ff'); }
 
 // ───────── 웨이브 ─────────
-let waveHpAll = 1, waveLeft = 1, waveState = 'rest', restT = 1.2, stuck = 0;
+let waveHpAll = 1, waveLeft = 1, waveState = 'rest', restT = 1.2, stuck = 0, waveEasy = false;
 const spawnQ = []; let waveT = 0;
 const MAXG = TOUCH ? 12 : 20;                       // 한 웨이브에 나오는 (큰) 거인 수 한도
 const MAXS = QS.has('swarm') ? +QS.get('swarm') : TOUCH ? 40 : 120;  // 작은 거인 떼 한도
@@ -494,7 +494,7 @@ const SWARM_HP = 0.5;                               // 떼가 나눠 갖는 웨�
 function spawnGiant(e) {
   const t = e.lite ? makeLite(e.h, e.hp, e.gold, e.kind) : makeGiant(e.h, e.hp, e.gold, e.boss || 0, e.kind);
   t.g.position.set(e.x, 0, e.z || SPAWN_Z - (e.back || 0)); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * e.sp; giants.push(t);
-  if (e.z) { t.rise = 0.8; t.g.position.y = -t.h; if (dusts.length < 70) dust(e.x, e.z, t.h * 0.35); }   // 땅에서 솟아오름
+  if (e.z) { t.rise = waveEasy ? 0.25 : 0.8; t.g.position.y = -t.h; if (dusts.length < 70) dust(e.x, e.z, t.h * 0.35); }   // 땅에서 솟아오름
 }
 // 웨이브 구성: 앞서 오는 무리가 띄엄띄엄 나오고, 조금 뒤에 작은 거인들이 한꺼번에 몰려와요. 5웨이브마다 대습격(세 번 몰아침), 보스는 호위를 데리고 옴.
 // 전체 체력과 금화는 그대로이고 나누는 방법만 달라요.
@@ -521,6 +521,7 @@ function startWave() {
   for (const e of list) { e.hp = all * share * e.wt / wsum; e.gold = gold * share * e.wt / wsum; }
   for (const e of sw) { e.hp = all * sShare / ns; e.gold = gold * sShare / ns; list.push(e); }
   if (boss) list.unshift({ at: 0, x: 0, kind: 'walk', h: bossH(bossNo(w)), boss: bossNo(w), sp: 0.8, hp: all * 0.8, gold: gold * 0.8 });
+  waveEasy = totalDps() >= all; if (waveEasy) for (const e of list) { e.at = 0; if (e.msg && !boss) e.msg = ''; }   /* 1초 안에 다 잡을 힘이면 띄엄띄엄 없이 한꺼번에 */
   list.sort((a, b) => a.at - b.at); for (const e of list) spawnQ.push(e);
   while (spawnQ.length && spawnQ[0].at <= 0) spawnGiant(spawnQ.shift());
   waveState = 'fight';
@@ -555,7 +556,7 @@ function stepDanger(dt, d) {
 function endWave(win) {
   if (win) { if (S.wave > S.best) addGems(2, '신기록'); S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
   else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; }
-  $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? 0.5 : 1.4; save();
+  $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? (waveEasy ? 0.12 : 0.5) : 1.4; save();
   if ($('rebirth').classList.contains('on')) fillRebirth();
 }
 
@@ -567,7 +568,8 @@ function hurt(t, d, sp) {
   d = Math.min(t.hp, d); t.hp -= d; waveLeft -= d; t.fg.scale.x = Math.max(0.001, t.bw * t.hp / t.max); t.fg.position.x = -(t.bw - t.fg.scale.x) / 2;
   if (t.hp <= 0) { if (FINISH_ON && t.boss && !t.finDone) { t.finDone = 1; t.fin = 5; t.bar.visible = false; addWeak(t, true); boom(40, 0.9); say('보스가 무릎을 꿇었습니다. 빛나는 약점을 누르세요' + (TOUCH ? '' : ' (F)'), 'b'); } else kill(t); }
   // 작은 거인을 쓰러뜨리고 남은 피해는 바로 옆 거인에게 넘어가요(떼가 많아도 피해가 버려지지 않게)
-  if (t.dead && t.lite && over > 0.001 && (sp | 0) < 10) { let n = null, bd = 196; for (const q of giants) if (!q.dead && !(q.fin > 0)) { const dd = (q.g.position.x - t.g.position.x) ** 2 + (q.g.position.z - t.g.position.z) ** 2; if (dd < bd) { bd = dd; n = q; } } if (n) hurt(n, over, (sp | 0) + 1); }
+  /* 남은 피해는 옆 거인에게 넘어감. 사용자 2026-12-26("아무리 세져도 깨는 시간에 한계가 있다"): 작은 거인만·14m·10번이던 한도를 풀어 아주 센 한 발이 웨이브를 통째로 쓸게 함 */
+  if (t.dead && over > 0.001 && (sp | 0) < 80) { let n = null, bd = 1e9; for (const q of giants) if (!q.dead && !(q.fin > 0)) { const dd = (q.g.position.x - t.g.position.x) ** 2 + (q.g.position.z - t.g.position.z) ** 2; if (dd < bd) { bd = dd; n = q; } } if (n) hurt(n, over, (sp | 0) + 1); }
 }
 const FINISH_ON = false;   // 사용자 결정(2026-12-23): 보스 마무리 일격은 넣지 않음
 let pingAt = 0, comboAt = 0;
@@ -1026,7 +1028,7 @@ function step(dt) {
   let nearest = null, alive = 0, minD = 999, liteNear = 0; nearL = null; if (killT > 0) killT -= dt;
   for (const t of giants) {
     if (t.dead) {                                                                             // 쓰러진 뒤 김을 내며 사라져요
-      t.dead += dt * (t.lite ? 1.7 : 1); t.body.rotation.x = -Math.min(1.5, t.dead * t.dead * 1.9);
+      t.dead += dt * (t.lite ? 1.7 : 1) * (waveEasy ? (giants.length > 150 ? 30 : 5) : 1); t.body.rotation.x = -Math.min(1.5, t.dead * t.dead * 1.9);
       if (t.lite) { if (!t.thud && t.dead > 0.88) { t.thud = 1; if (Math.random() < 0.35) dust(t.g.position.x, t.g.position.z + t.h * 0.5, t.h * 0.3); } if (t.dead > 1) t.body.scale.setScalar(t.h / 10 * Math.max(0.02, 1 - (t.dead - 1) / 2)); continue; }
       if (!t.thud && t.dead > 0.88 && t.g.visible) { t.thud = 1; const px = t.g.position.x, pz = t.g.position.z, k = clamp(1 - (WALL_Z - pz) / 240, 0.2, 1) * Math.min(1.6, t.h / 17);   // 쓰러지며 땅이 울림
         shake = Math.max(shake, 0.55 * k); if (!sfx('fall', Math.min(1, 0.7 * k), rnd(0.9, 1.15), 0.22)) boom(48, 0.75 * k); for (let q = 0; q < 4; q++) dust(px + rnd(-1, 1) * t.h * 0.35, pz + t.h * rnd(0.2, 0.9), t.h * 0.3); tRing(px, 0.4, pz + t.h * 0.5, 0xe8d8b8, t.h * 0.85, 0.55); }
