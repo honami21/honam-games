@@ -2,7 +2,7 @@
 // 사람 모형은 figure.js(재난에서 살아남기 모형)를 그대로 쓰고, 이 게임에 맞는 투구·갑옷·등에 메는 것을 여기서 덧붙여요.
 // 꾸미기 문자열 칸 순서는 figure.js 와 같아요: 모자, 옷, 등, 발자국, 얼굴, 머리, 머리 색, 펫, 오라
 import * as THREE from './three.module.min.js';
-import { makeFigure, femFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=7';
+import { makeFigure, femFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=10';
 
 // [이름, 보석 값]. 순서가 상점에 보이는 순서예요. figure.js 에 같은 id 가 있는 것(왕관, 망토, 날개 등)은 그쪽 모형을 써요.
 export const WSHOP = {
@@ -14,7 +14,7 @@ export const WSHOP = {
     drag: ['용 날개', 700], phx: ['불사조 날개', 1000] },
   fx: { dust: ['흙먼지', 40], leaf: ['나뭇잎', 50], snow: ['눈송이', 60], spark: ['반짝이', 90], star: ['별빛', 110], ember: ['불꽃', 140], steam: ['거인의 김', 180], coin: ['금화', 300], lava: ['용암', 400], bolt: ['번개', 500] },
   face: {}, hair: {}, dance: {},
-  pet: { chick: ['병아리', 150], dog: ['강아지', 250], cat: ['고양이', 250], sheep: ['구름 양', 400], uni: ['아기 유니콘', 800], dragon: ['아기 용', 1200] },
+  pet: { kit: ['아기 고양이', 150], tabby: ['줄무늬 고양이', 200], cat: ['검은 고양이', 250], pup: ['강아지', 150], shep: ['양치기 개', 250], dog: ['사냥개', 350], raven: ['까마귀', 300], owl: ['부엉이', 400], falcon: ['사냥매', 500], wolf: ['새끼 늑대', 600], pony: ['조랑말', 800], dragon: ['아기 용', 1200] },   // 사용자 2026-12-26: 펫도 중세 분위기로(병아리·구름 양·아기 유니콘은 없애고 값은 돌려줌)
   aura: { ring: ['빛 고리', 300], snow: ['눈꽃 바람', 400], bolt: ['번개 오라', 600], fire: ['불꽃 오라', 800], rainb: ['무지개 고리', 1000] },
 };
 // 얼굴과 머리는 figure.js 의 중세 목록, 값만 보석으로
@@ -24,7 +24,7 @@ for (const k in BASE.hair) WSHOP.hair[k] = [BASE.hair[k][0], Math.max(10, Math.r
 for (const k in BASE.dance) WSHOP.dance[k] = [BASE.dance[k][0], Math.max(60, Math.round(BASE.dance[k][1] / 100) * 5)];
 // 없앤 얼굴·머리(재난 게임 분위기였던 것)와 그때 값: 갖고 있던 사람에게 보석으로 돌려줘요
 export const GONE = { 'face:wink': 20, 'face:sleepy': 20, 'face:wow': 25, 'face:cry': 25, 'face:tongue': 30, 'face:cat': 35, 'face:cool': 40, 'face:heart': 60, 'face:blush': 20, 'face:lash': 25, 'face:shine': 40, 'face:grin': 15, 'face:bandage': 25, 'face:glasses': 30, 'face:star': 45, 'face:gem': 175,
-  'hair:spiky': 15, 'hair:twin': 30, 'hair:bun': 30, 'hair:pink': 50, 'hair:pixie': 20, 'hair:hime': 30, 'hair:side': 30, 'hair:rainb': 200, 'hair:galaxy': 400 };
+  'pet:chick': 150, 'pet:sheep': 400, 'pet:uni': 800, 'hair:spiky': 15, 'hair:twin': 30, 'hair:bun': 30, 'hair:pink': 50, 'hair:pixie': 20, 'hair:hime': 30, 'hair:side': 30, 'hair:rainb': 200, 'hair:galaxy': 400 };
 export const DANCES = Object.keys(BASE.dance);
 export const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair', 'pet', 'aura', 'dance'], CAT_NAME = { dance: '춤', hat: '투구', body: '옷', back: '등', fx: '발자국', face: '얼굴', hair: '머리', pet: '펫', aura: '오라' };
 export { HCOLS, HKEYS, HAIRFIX };
