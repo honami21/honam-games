@@ -68,8 +68,10 @@
 
   .screen,.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 16px 24px;z-index:20;overflow-y:auto;background:rgba(12,16,24,.5);touch-action:pan-y}
   .modal{z-index:70;background:rgba(12,16,24,.6)}
-  .card{border-style:solid;border-width:26px;border-image:url(panel-frame.png) 80 fill / 26px stretch;padding:12px 10px 10px;width:100%;max-width:420px;margin:auto}
+  .card{--bw:28px;position:relative;border-style:solid;border-width:var(--bw);border-image:url(panel-frame.png) 100 fill / var(--bw) round stretch;padding:12px 10px 10px;width:100%;max-width:420px;margin:auto}
   .modal .card{max-width:360px} .modal h2{font-weight:400;font-size:28px;margin:2px 0 14px;color:var(--acc)}
+  .card::before{content:'';position:absolute;left:calc(var(--bw) * -1.4);top:calc(var(--bw) * -1.2);width:calc(var(--bw) * 1.2);height:calc(var(--bw) * 1.6);background:url(panel-fuse.png) center/100% 100% no-repeat;pointer-events:none}
+  .logo img{display:block;width:86%;height:auto;margin:0 auto}
   .logo{font-size:64px;line-height:1.05;margin:4px auto 20px;color:var(--acc);text-shadow:0 4px 0 #7a1408,0 6px 0 var(--ink),0 10px 18px #0009;letter-spacing:2px}
   .logo i{font-style:normal;color:var(--red)}
   .field{display:flex;gap:8px;align-items:center}
@@ -111,15 +113,15 @@
   @media (max-width:620px){ html.kcode-on #hud{top:44px} html.kcode-on #feed{top:78px} }
   @media (max-height:500px){
     .screen,.modal{padding:42px 16px 6px}
-    .card{padding:2px 8px;border-width:20px;border-image-width:20px} #startScreen .card{max-width:400px}
-    .logo{font-size:34px;margin:0 auto 4px} .gap{height:5px}
+    .card{padding:2px 8px;--bw:18px} #startScreen .card{max-width:400px}
+    .logo{font-size:34px;margin:0 auto 4px} .logo img{width:auto;height:min(17vh,64px);max-width:90%} .gap{height:5px}
     .game-btn{height:36px;font-size:17px;border-width:0 18px;border-image-width:0 18px} .field input{padding:6px 12px;font-size:16px} #codeInput{font-size:18px}
     .modal h2{font-size:22px;margin-bottom:6px} .hpage{height:130px;font-size:15px}
   }
   /* 컴퓨터 첫 화면: 메뉴 창을 색칠 숨바꼭질과 같은 크기로 (--p = 원래 1px 크기) */
   @media (min-width:761px) and (pointer:fine){
     #startScreen { --w:max(440px, min(45vw, 72vh)); --p:calc(var(--w) / 440); }
-    #startScreen .card { width:max(var(--w), min(45vw, calc(var(--w) * 1.25))); max-width:none; border-width:calc(var(--p) * 26); border-image-width:calc(var(--p) * 26); padding:calc(var(--p) * 30) calc(var(--p) * 30) calc(var(--p) * 22); }
+    #startScreen .card { width:max(var(--w), min(45vw, calc(var(--w) * 1.25))); max-width:none; --bw:calc(var(--p) * 30); padding:calc(var(--p) * 30) calc(var(--p) * 30) calc(var(--p) * 22); }
     #startScreen .logo { font-size:calc(var(--p) * 70); margin:calc(var(--p) * 4) auto calc(var(--p) * 24); }
     #startScreen .field { gap:calc(var(--p) * 8); }
     #startScreen .field input { padding:calc(var(--p) * 10) calc(var(--p) * 14); border-radius:calc(var(--p) * 16); border-width:calc(var(--p) * 2); font-size:calc(var(--p) * 18); }
@@ -177,7 +179,7 @@
 
 <div id="startScreen" class="screen">
   <div class="card">
-    <h1 class="logo">폭탄<i>돌리기</i></h1>
+    <h1 class="logo"><img src="logo.png" alt="폭탄돌리기"></h1>
     <div class="field"><input id="nameInput" maxlength="8" placeholder="내 이름" autocomplete="off"></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="createBtn">방 만들기</button>
@@ -248,7 +250,7 @@
 
 <script src="../roomkick.js"></script>
 <script src="../roomcode.js"></script>
-<script type="module" src="game.js?v=12261705"></script>
+<script type="module" src="game.js?v=12261735"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>
