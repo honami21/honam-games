@@ -545,7 +545,7 @@ function drawSigns() {
   ARENAS.forEach((A, i) => {
     const a = st.ar[i], t = MAP_NAME[ARENA_MAPS[a.mi]], left = mmss(a.mapAt - now()), c0 = a.slots[0].filter(Boolean).length, c1 = a.slots[1].filter(Boolean).length;
     const names = k => a.slots[k].filter(Boolean).map(id => nameOf(id)).join(' ');
-    if (a.phase === 'wait') drawSign(signs[i], 'w' + c0 + c1 + t + left, [[t, 54, '#ff6b5e'], [c0 + c1 ? c0 + ' : ' + c1 + '  인원을 맞춰 주세요' : '1:1 또는 2:2로 서면 시작', 36], ['다음 맵까지 ' + left, 30]]);
+    if (a.phase === 'wait') drawSign(signs[i], 'w' + c0 + c1 + t + left, [[t, 54, '#ff6b5e'], [c0 + c1 ? c0 + ' : ' + c1 + '  인원을 맞춰 주세요' : '1:1, 2:2, 3:3으로 서면 시작', 36], ['다음 맵까지 ' + left, 30]]);
     else if (a.phase === 'count') { const c = Math.max(1, Math.ceil((a.at - now()) / 1000)); drawSign(signs[i], 'c' + c0 + c, [[c0 + ' : ' + c1 + ' 대결', 60, '#ff6b5e'], ['시작까지 ' + c, 44]]); }
     else drawSign(signs[i], 'p' + a.score.join('-') + a.phase + names(0) + names(1), [[a.score[0] + ' : ' + a.score[1], 76, '#ff6b5e'], [names(0) + '  vs  ' + names(1), 34]]);
   });
