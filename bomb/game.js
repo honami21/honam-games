@@ -380,7 +380,7 @@ function place(e, p, cam) {
 // 서버가 알려 준 내 자리(광장·개인전·경기장·탈락)가 바뀌면 그에 맞게 옮겨요. 연습 상대도 같은 함수를 써요.
 function syncEnt(e, st) {
   const info = S.P.get(e.id); if (!info) return;
-  const z = info.zone, was = e.zone; e.zone = z; e.team = info.team;
+  const z = info.zone, was = e.zone; e.zone = z; e.team = info.team; if (z === 'ffa') e.lastFfa = true; else if (z !== 'out') e.lastFfa = false;
   if (typeof z === 'number') {
     const a = st.ar[z]; e.frozen = a.phase === 'ready';
     if (a.phase === 'ready' && e.rd !== a.rd) { e.rd = a.rd; place(e, spawnOf(ARENAS[z], info.team, Math.max(0, a.slots[info.team].indexOf(e.id))), true); }
@@ -795,7 +795,7 @@ function drawCamera(dt) {
   camera.lookAt(camT.x, camT.y + 0.5, camT.z);
   sun.position.set(camT.x + 22, camT.y + 46, camT.z - 16); sun.target.position.copy(camT);
 }
-let last = performance.now(), sendT = 0, signT = 0, lastDt = 0.016;
+let last = performance.now(), sendT = 0, signT = 0, musicT = 0, lastDt = 0.016;
 function frame(tms) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (tms - last) / 1000); last = tms; lastDt = dt;
@@ -818,12 +818,30 @@ function frame(tms) {
     for (const p of padMeshes) { const on = !!S.st.ar[p.a].slots[p.t][p.k]; p.m.emissiveIntensity = on ? 0.55 + Math.sin(tms * 0.01) * 0.2 : 0.15; p.bm.opacity = on ? 0.42 + Math.sin(tms * 0.01) * 0.1 : 0.14 + Math.sin(tms * 0.003 + p.a) * 0.04; }
     if (tms - signT > 500) { signT = tms; drawSigns(); }
   }
+  if (tms - musicT > 400) { musicT = tms; music();
+  }
   drawPlates(NOW_S);
   if (gateM) gateM.opacity = 0.34 + Math.sin(tms * 0.004) * 0.1;
   for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 160) c.position.x = -160; }
   for (let i = blasts.length - 1; i >= 0; i--) { const o = blasts[i]; o.t += dt; const s = 0.5 + o.t * 14; o.o.scale.setScalar(s); o.o.material.opacity = Math.max(0, 0.9 - o.t * 2.6); if (o.t > 0.4) { scene.remove(o.o); o.o.material.dispose(); blasts.splice(i, 1); } }
   drawCamera(dt); tickParts(dt);
   renderer.render(scene, camera);
+}
+// 배경음악: 광장 plaza, 개인전 ffa, 단체전 duel (이 게임 전용 곡. 깨비샘 공용 음악은 쓰지 않음)
+const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+let musicOk = false, musicKey = '';
+try {
+  KBGM.init({ key: 'bomb', tracks: { plaza: 'audio/bgm-plaza.mp3', ffa: 'audio/bgm-ffa.mp3', duel: 'audio/bgm-duel.mp3' }, start: 'plaza' });
+  const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); $('topRight').insertBefore(b, $('fs-btn'));
+  KBGM.calm(); musicOk = true;
+} catch (e) {}
+function music() {
+  if (!musicOk) return;
+  const my = S.mode === 'play' ? S.P.get(S.you) : null, z = my ? my.zone : 'menu';
+  const tr = typeof z === 'number' ? 'duel' : z === 'ffa' || (z === 'out' && me.lastFfa) ? 'ffa' : 'plaza';
+  const k = tr + (z === 'menu' || paused() ? '-calm' : '');
+  if (k === musicKey) return; musicKey = k;
+  KBGM.track(tr); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
 }
 drawZone('ffa', FFA, FFA_MAPS[0], 1);
 requestAnimationFrame(frame);
