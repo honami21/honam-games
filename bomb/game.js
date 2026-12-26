@@ -49,14 +49,15 @@ function checker(a, b, lines) {
   else { x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64); }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-const TEX = { plaza: checker('#fff1cf', '#ffe3ad'), wood: checker('#f2c084', '#dba566', true), teal: checker('#a5ecd2', '#8fe0c4'), safe: checker('#cdeeff', '#b7e3fb') };
-const COL = { plank: 0xe8a868, plank2: 0xd48f52, step: 0xf6cf9a, crate: 0xff9db0, wall: 0xffffff, pillar: 0xffd45e, wood: 0xf2c084, teal: 0xa5ecd2, safe: 0xcdeeff };
-const WALLC = { lava: 0xffc2b0, deck: 0xffe0a6, pillar: 0xbdf0dc, plaza: 0xcfeaff };
+const TEX = { plaza: checker('#fff1cf', '#ffe3ad'), wood: checker('#f2c084', '#dba566', true), teal: checker('#a5ecd2', '#8fe0c4'), safe: checker('#cdeeff', '#b7e3fb'), frost: checker('#8cc8f5', '#7fbdee') };
+const COL = { plank: 0xe8a868, plank2: 0xd48f52, step: 0xf6cf9a, crate: 0xff9db0, wall: 0xffffff, pillar: 0xffd45e, wood: 0xf2c084, teal: 0xa5ecd2, safe: 0xcdeeff, frost: 0x8cc8f5, grip: 0x6aa9e6, icewall: 0xe8f6ff };
+const WALLC = { lava: 0xffc2b0, deck: 0xffe0a6, pillar: 0xbdf0dc, plaza: 0xcfeaff, ice: 0xd6efff };
 function mesh(geo, m, par, x, y, z, sx, sy, sz) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); par.add(o); return o; }
 function floorMat(key, w, d) { const t = TEX[key].clone(); t.needsUpdate = true; t.repeat.set(w / 8, d / 8); return new THREE.MeshLambertMaterial({ map: t }); }
+const ICE_M = new THREE.MeshPhongMaterial({ color: 0x5fe3ff, emissive: 0x0a6f9a, emissiveIntensity: 0.35, shininess: 120, specular: 0xffffff });
 function addBox(par, b, big) {
   const w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0;
-  const m = big && TEX[b.c] ? floorMat(b.c, w, d) : lam(COL[b.c] || 0x888888);
+  const m = b.c === 'ice' ? ICE_M : big && TEX[b.c] ? floorMat(b.c, w, d) : lam(COL[b.c] || 0x888888);
   const o = mesh(boxGeo, m, par, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2, w, h, d);
   if (!LOW) { o.receiveShadow = true; if (!big) o.castShadow = true; }
   return o;
@@ -222,7 +223,8 @@ function pushOut(b, box) {
   else { const l = b.x - box.x0, r = box.x1 - b.x, n = b.z - box.z0, s = box.z1 - b.z, m = Math.min(l, r, n, s); if (m === l) b.x = box.x0 - RAD; else if (m === r) b.x = box.x1 + RAD; else if (m === n) b.z = box.z0 - RAD; else b.z = box.z1 + RAD; }
 }
 function stepBody(b, dt, wx, wz, speed, jump) {
-  const acc = (b.on ? 70 : 22) * dt, tx = wx * speed, tz = wz * speed;
+  const M0 = mapAt(b.x, b.z), I = M0.ice, slip = I && b.on && b.x > I.x0 && b.x < I.x1 && b.z > I.z0 && b.z < I.z1 && !M0.grip.some(g => b.x > g.x0 && b.x < g.x1 && b.z > g.z0 && b.z < g.z1);
+  const acc = (slip ? 7.5 : b.on ? 70 : 22) * dt, tx = wx * speed, tz = wz * speed;   // 얼음 위에서는 미끄러져 방향을 바로 못 바꿔요
   b.vx += clamp(tx - b.vx, -acc, acc); b.vz += clamp(tz - b.vz, -acc, acc);
   b.x += b.vx * dt; b.z += b.vz * dt;
   let M = mapAt(b.x, b.z);

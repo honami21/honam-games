@@ -16,9 +16,9 @@ export const bombsFor = n => n < 2 ? 0 : n <= 5 ? 1 : n <= 11 ? 2 : n <= 17 ? 3 
 
 export const PLAZA = { x0: -13, x1: 13, z0: -36, z1: 36 };
 export const FFA = { x0: -20, x1: 20, z0: -76, z1: -36, door: 7 };
-export const FFA_MAPS = ['lava', 'deck', 'pillar'];
-export const ARENA_MAPS = ['pillar', 'lava', 'deck'];
-export const MAP_NAME = { lava: '용암 바닥', deck: '이층 나무 마당', pillar: '기둥 마당' };
+export const FFA_MAPS = ['lava', 'deck', 'pillar', 'ice'];
+export const ARENA_MAPS = ['pillar', 'lava', 'deck', 'ice'];
+export const MAP_NAME = { lava: '용암 바닥', deck: '이층 나무 마당', pillar: '기둥 마당', ice: '얼음판' };
 // 팀 대결 경기장 여섯 곳(양옆 세 곳씩). n = 한 팀 발판 수(최대 인원). 1:1 이나 2:2 처럼 양쪽 인원이 같으면 시작해요
 export const ARENAS = [
   { id: 0, n: 2, x0: -33, x1: -13, z0: -34, z1: -14, map: 'pillar' },
@@ -103,6 +103,20 @@ export function buildMap(type, R) {
       // 뛰어오르는 상자
       box(xc + s * w * 0.27 - 0.9, xc + s * w * 0.27 + 0.9, 0, 1.0, zc + s * d * 0.3 - 0.9, zc + s * d * 0.3 + 0.9, 'crate');
       box(xc - s * w * 0.27 - 0.9, xc - s * w * 0.27 + 0.9, 0, 1.0, zc + s * d * 0.33 - 0.9, zc + s * d * 0.33 + 0.9, 'crate');
+    }
+  } else if (type === 'ice') {   // 가운데가 미끄러운 얼음판. 모서리에 ㄱ자 낮은 벽, 얼음 위에 안 미끄러운 섬
+    M.jump = false;
+    box(R.x0, R.x1, -0.5, 0, R.z0, R.z1, 'frost');
+    const hw = w * 0.31, hd = d * 0.31, I = { x0: xc - hw, x1: xc + hw, z0: zc - hd, z1: zc + hd };
+    box(I.x0, I.x1, 0, 0.02, I.z0, I.z1, 'ice');
+    M.ice = I; M.grip = [];
+    const isl = (x, z, a, b) => { box(x - a, x + a, 0, 0.05, z - b, z + b, 'grip'); M.grip.push({ x0: x - a, x1: x + a, z0: z - b, z1: z + b }); };
+    isl(xc, zc + hd * 0.55, hw * 0.22, hd * 0.13); isl(xc - hw * 0.55, zc - hd * 0.25, hw * 0.17, hd * 0.12); isl(xc + hw * 0.55, zc - hd * 0.3, hw * 0.17, hd * 0.12); isl(xc - hw * 0.1, zc - hd * 0.6, hw * 0.14, hd * 0.1);
+    const L = Math.min(hw, hd) * 0.42, T = 0.8;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const cx = xc + sx * (hw + T / 2), cz = zc + sz * (hd + T / 2);
+      box(Math.min(cx, cx - sx * L) - T / 2, Math.max(cx, cx - sx * L) + T / 2, 0, 1.0, cz - T / 2, cz + T / 2, 'icewall');
+      box(cx - T / 2, cx + T / 2, 0, 1.0, Math.min(cz, cz - sz * L) - T / 2, Math.max(cz, cz - sz * L) + T / 2, 'icewall');
     }
   } else {   // pillar: 평평한 바닥에 기둥과 낮은 벽
     M.jump = false;   // 1층짜리 맵은 점프 불가
