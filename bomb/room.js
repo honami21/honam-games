@@ -90,7 +90,7 @@ export class BombCore {
   // 단체전 맵도 3분마다 바뀌어요. 경기 중이면 다음 라운드가 시작될 때 바꿔요
   rollMap(a) { a.mi = (a.mi + 1 + rnd(ARENA_MAPS.length - 1)) % ARENA_MAPS.length; a.seed = 1 + rnd(1e9); a.mapAt = this.now() + this.mapMs; this.dirty = true; }
   startRound(a) {
-    if (this.now() >= a.mapAt) this.rollMap(a);
+    if (a.rd > 0 || this.now() >= a.mapAt) this.rollMap(a);   // 라운드마다 다른 맵 (첫 라운드는 안내판에 보이던 맵)
     a.rd++; a.phase = 'ready'; a.at = this.now() + READY_MS; this.dirty = true;
     this.bombs = this.bombs.filter(b => b.zone !== a.id);
   }
