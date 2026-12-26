@@ -44,6 +44,11 @@ export function exitOf(a, team, i) {
   const side = a.x0 < 0 ? -1 : 1, zc = (a.z0 + a.z1) / 2;
   return { x: side * 5.5, z: zc + (team ? 1 : -1) * (2 + i * 2.4), r: side < 0 ? -Math.PI / 2 : Math.PI / 2 };
 }
+// 개인전: 문은 닫혀 있고, 문 앞에서 입장 버튼을 누르면 안쪽 자리로 옮겨 가요. 탈락하면 문 앞에서 다시 시작해요
+export const ffaFront = k => ({ x: ((k * 3) % 7 - 3) * 1.6, z: PLAZA.z0 + 3.2 + ((k * 5) % 3) * 1.3, r: Math.PI });
+export const ffaEntry = k => ({ x: ((k * 5) % 9 - 4) * 1.5, z: FFA.z1 - 1.7, r: Math.PI });
+export const nearGate = (x, z) => Math.abs(x) < FFA.door + 1 && z > PLAZA.z0 && z < PLAZA.z0 + 6;
+export const nearExit = (x, z) => Math.abs(x) < FFA.door + 1 && z < FFA.z1 && z > FFA.z1 - 3.4;
 export const plazaSpawn = k => ({ x: ((k * 7) % 9 - 4) * 2.1, z: 20 + ((k * 5) % 4) * 2.6, r: Math.PI });
 
 // ---------------------------------------------------------------------
@@ -116,7 +121,7 @@ export function buildWalls() {
     if (!skip.includes('n')) box(R.x0 - T, R.x1 + T, R.z0 - T, R.z0); if (!skip.includes('s')) box(R.x0 - T, R.x1 + T, R.z1, R.z1 + T);
   };
   ring(PLAZA, ['n']); ring(FFA, ['s']);
-  box(FFA.x0 - T, -FFA.door, FFA.z1 - T / 2, FFA.z1 + T / 2); box(FFA.door, FFA.x1 + T, FFA.z1 - T / 2, FFA.z1 + T / 2);
+  box(FFA.x0 - T, FFA.x1 + T, FFA.z1 - T / 2, FFA.z1 + T / 2);   // 문도 막혀 있어요 (입장 버튼으로만 들어감)
   for (const a of ARENAS) ring(a, [a.x0 < 0 ? 'e' : 'w']);
   return B;
 }

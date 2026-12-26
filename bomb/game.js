@@ -3,7 +3,7 @@
 // 이 파일은 움직임·그림·소리·화면 글자를 맡아요.
 import * as THREE from './three.module.min.js';
 import { BombCore } from './room.js';
-import { MAX_PLAYERS, BOMB_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
+import { MAX_PLAYERS, BOMB_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -124,7 +124,7 @@ function drawSign(s, key, lines) {
   lines.forEach((l, i) => { x.font = (l[1] || 44) + 'px "Do Hyeon", sans-serif'; x.fillStyle = l[2] || '#6b4a35'; x.fillText(l[0], W / 2, H * (i + 0.5) / lines.length + (i ? 4 : -2)); });
   s.tex.needsUpdate = true;
 }
-const clouds = [];
+const clouds = []; let gateM = null;
 {
   const g = new THREE.Group(); scene.add(g);
   let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
@@ -150,6 +150,13 @@ const clouds = [];
   const triGeo = new THREE.ConeGeometry(0.34, 0.6, 3);
   const bunting = (x0, y0, z0, x1, y1, z1, n) => { for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, sag = Math.sin(k * Math.PI) * 0.7; const o = put(triGeo, [pink, yellow, mint, sky][i % 4], lerp(x0, x1, k), lerp(y0, y1, k) - sag, lerp(z0, z1, k), 1, 1, 0.25); o.rotation.x = Math.PI; o.rotation.y = Math.atan2(x1 - x0, z1 - z0) + Math.PI / 2; } };
   bunting(-FFA.door, 4.4, PLAZA.z0, FFA.door, 4.4, PLAZA.z0, 12);
+  // 닫힌 문(빛나는 막)과 문 앞 입장 자리
+  gateM = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide });
+  put(planeGeo, gateM, 0, 2.0, PLAZA.z0, FFA.door * 2 - 0.7, 4.0, 1);
+  for (let k = -3; k <= 3; k++) put(boxGeo, white, k * 2, 2.0, PLAZA.z0, 0.14, 4.0, 0.14);
+  put(boxGeo, white, 0, 4.05, PLAZA.z0, FFA.door * 2, 0.22, 0.3); put(boxGeo, white, 0, 0.1, PLAZA.z0, FFA.door * 2, 0.2, 0.3);
+  put(boxGeo, white, 0, 0.03, PLAZA.z0 + 3, FFA.door * 2 + 0.4, 0.06, 5.6);
+  put(boxGeo, new THREE.MeshLambertMaterial({ color: 0xffe27a, emissive: 0xffc93c, emissiveIntensity: 0.25 }), 0, 0.06, PLAZA.z0 + 3, FFA.door * 2, 0.08, 5.2);
   // 가로등 (동그란 등)
   const glow = new THREE.MeshBasicMaterial({ color: 0xfff6c9 });
   for (const sx of [-1, 1]) for (const z of [-24, 0, 24]) { put(cylGeo, white, sx * (PLAZA.x1 - 0.5), 1.5, z, 0.09, 3, 0.09); put(sphGeo, glow, sx * (PLAZA.x1 - 0.5), 3.2, z, 0.38, 0.38, 0.38); }
@@ -378,8 +385,8 @@ function syncEnt(e, st) {
   } else {
     e.frozen = false; e.rd = -1;
     if (typeof was === 'number') place(e, exitOf(ARENAS[was], e.team0 || 0, e.slot0 || 0), true);
-    else if (was === 'out' && z === 'plaza') place(e, plazaSpawn(Math.floor(Math.random() * 36)), true);
-    else if (was === 'ffa' && z === 'plaza' && zoneKeyAt(e.b.x, e.b.z) === 'ffa' && e.b.z < FFA.z1 - 1) { place(e, plazaSpawn(Math.floor(Math.random() * 36)), true); if (e === me) toast('개인전 맵이 바뀌었습니다'); }
+    else if (was === 'out' && z === 'plaza') place(e, ffaFront(Math.floor(Math.random() * 21)), true);
+    else if (was === 'ffa' && z === 'plaza' && zoneKeyAt(e.b.x, e.b.z) === 'ffa' && e.b.z < FFA.z1 - 0.3) { place(e, ffaFront(Math.floor(Math.random() * 21)), true); if (e === me) toast('개인전 맵이 바뀌었습니다'); }
   }
   if (typeof z === 'number') { e.team0 = info.team; e.slot0 = Math.max(0, st.ar[z].slots[info.team].indexOf(e.id)); }
 }
@@ -518,7 +525,7 @@ function setMode(m) {
   S.mode = m; const play = m === 'play';
   $('startScreen').classList.toggle('hidden', play); $('hud').classList.toggle('hidden', !play); $('setBtn').classList.toggle('hidden', !play); $('rankBtn').classList.toggle('hidden', !play);
   $('joy').classList.toggle('hidden', !play || !TOUCH); $('jumpBtn').classList.toggle('hidden', !play || !TOUCH); $('keys').classList.toggle('hidden', !play || TOUCH);
-  if (!play) { $('board').classList.add('hidden'); $('mine').classList.add('hidden'); $('padTip').classList.add('hidden'); $('vig').style.opacity = 0; modal('setModal', false); }
+  if (!play) { $('actBtn').classList.add('hidden'); actKind = ''; $('board').classList.add('hidden'); $('mine').classList.add('hidden'); $('padTip').classList.add('hidden'); $('vig').style.opacity = 0; modal('setModal', false); }
   else { S.board = !TOUCH && innerWidth > 1100 ? S.board : false; $('board').classList.toggle('hidden', !S.board); setTimeout(() => $('keys').classList.add('hidden'), 9000); }
 }
 window.KCODE?.(() => S.mode === 'play' && !solo ? S.code : '');   // 화면 위 방 번호 (/roomcode.js)
@@ -633,7 +640,7 @@ function stepMe(dt) {
   if (me.down && me.hide) { b.vx = b.vz = 0; b.y = Math.max(b.y, -1.2); if (b.y <= -1.2) b.vy = 0; }
   if (me.lavaAt && performance.now() - me.lavaAt > DOWN_MS + 1500) {         // 서버 답이 없으면 스스로 돌아옴
     const z = me.zone; me.lavaAt = 0;
-    if (typeof z === 'number') place(me, spawnOf(ARENAS[z], me.team0 || 0, me.slot0 || 0), false); else place(me, plazaSpawn(Math.floor(Math.random() * 36)), true);
+    if (typeof z === 'number') place(me, spawnOf(ARENAS[z], me.team0 || 0, me.slot0 || 0), false); else place(me, ffaFront(Math.floor(Math.random() * 21)), true);
   }
   if (bm) tryTag(me, bm, dt);
 }
@@ -648,6 +655,16 @@ function tryTag(e, bm, dt) {
     if (Math.hypot(q.x - e.b.x, q.z - e.b.z) < TOUCH_R && Math.abs(q.y - e.b.y) < 1.5) { e.tagT = 0.15; const m = { t: 'tag', b: bm.id, id: p.id }; if (e === me) sendNet(m); else solo.core.msg(e.id, m); return; }
   }
 }
+// 개인전 문 앞: 입장 / 안쪽 문 앞: 나가기
+let actKind = '';
+function actNow() {
+  const b = me.b, my = S.P.get(S.you); if (!my || me.down || paused()) return '';
+  if (my.zone === 'plaza' && nearGate(b.x, b.z) && arenaOf(S.you) < 0) return 'in';
+  if (my.zone === 'ffa' && nearExit(b.x, b.z) && !myBomb()) return 'out';
+  return '';
+}
+function drawAct() { const k = S.mode === 'play' ? actNow() : ''; if (k === actKind) return; actKind = k; const el = $('actBtn'); el.classList.toggle('hidden', !k); if (k) el.innerHTML = (k === 'in' ? '개인전 입장' : '광장으로 나가기') + (TOUCH ? '' : ' <b>E</b>'); }
+function doAct() { const k = actNow(); if (!k) return; place(me, k === 'in' ? ffaEntry(Math.floor(Math.random() * 9)) : ffaFront(Math.floor(Math.random() * 21)), true); if (k === 'out') camYaw = 0; SFX.pad(); drawAct(); }
 // 닿음 판정에 쓰는 자리: 나와 연습 상대는 실제 몸, 다른 사람은 화면에 보이는 자리
 function bodyOf(id) { if (id === S.you) return Object.assign(me.b, { down: me.down }); if (solo) { const b = solo.bots.find(x => x.id === id); if (b) return Object.assign(b.b, { down: b.down }); } return others.get(id); }
 
@@ -678,7 +695,7 @@ function botStep(e, dt) {
     if (best < 15) { gx = b.x + (b.x - hx) / (best || 1) * 6; gz = b.z + (b.z - hz) / (best || 1) * 6; e.goal = null; }
     else { e.goalT -= dt; const R = z === 'ffa' ? FFA : ARENAS[z]; if (!e.goal || e.goalT <= 0 || Math.hypot(e.goal.x - b.x, e.goal.z - b.z) < 1.5) { e.goal = { x: lerp(R.x0 + 2, R.x1 - 2, Math.random()), z: lerp(R.z0 + 2, R.z1 - 3, Math.random()) }; e.goalT = 2 + Math.random() * 3; } gx = e.goal.x; gz = e.goal.z; }
   } else if (e.role === 'duel') { const p = padOf(ARENAS[0], 1, 0); gx = p.x; gz = p.z; if (Math.hypot(gx - b.x, gz - b.z) < 0.5) run = false; }
-  else { if (b.z > PLAZA.z0 + 3 && Math.abs(b.x) > 5) { gx = 0; gz = PLAZA.z0 + 4; } else { gx = (e.id.charCodeAt(3) % 7 - 3) * 1.5; gz = FFA.z1 - 6; } }
+  else { gx = (e.id.charCodeAt(3) % 7 - 3) * 1.5; gz = PLAZA.z0 + 2.5; if (nearGate(b.x, b.z) && b.z < PLAZA.z0 + 4) { e.gateT = (e.gateT || 0) + dt; if (e.gateT > 1.2) { e.gateT = 0; place(e, ffaEntry(Math.floor(Math.random() * 9))); } run = false; } }
   let wx = 0, wz = 0, jump = false;
   if (run && gx !== null) {
     const dx = gx - b.x, dz = gz - b.z, d = Math.hypot(dx, dz) || 1, base = Math.atan2(dx, dz) + e.da;
@@ -691,7 +708,7 @@ function botStep(e, dt) {
   if (e.down) { b.vx = b.vz = 0; }
   if (b.lava && !e.down) { e.down = true; e.hide = true; e.lavaAt = performance.now(); solo.core.msg(e.id, { t: 'lava' }); }
   if (e.down && e.hide) { b.y = Math.max(b.y, -1.2); if (b.y <= -1.2) b.vy = 0; }
-  if (e.lavaAt && performance.now() - e.lavaAt > DOWN_MS + 1500) { e.lavaAt = 0; if (typeof e.zone === 'number') place(e, spawnOf(ARENAS[e.zone], e.team0 || 0, 0)); else place(e, plazaSpawn(Math.floor(Math.random() * 36))); }
+  if (e.lavaAt && performance.now() - e.lavaAt > DOWN_MS + 1500) { e.lavaAt = 0; if (typeof e.zone === 'number') place(e, spawnOf(ARENAS[e.zone], e.team0 || 0, 0)); else place(e, ffaFront(Math.floor(Math.random() * 21))); }
   if (bm) tryTag(e, bm, dt);
   e.sendT -= dt; if (e.sendT <= 0) { e.sendT = 0.09; solo.core.msg(e.id, { t: 'p', x: b.x, y: b.y, z: b.z, r: b.yaw, a: (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (e.down ? 8 : 0) | (e.hide ? 16 : 0) }); }
 }
@@ -706,6 +723,7 @@ addEventListener('keydown', e => {
   if (isOpen('helpModal')) { if (e.code === 'Escape') modal('helpModal', false); return; }
   if (e.code === 'Escape' && S.mode !== 'menu') { modal('setModal', !isOpen('setModal')); return; }
   if (typing() || S.mode === 'menu') return;
+  if (e.code === 'KeyE' || e.code === 'Enter') { if (!e.repeat) doAct(); return; }
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleBoard(); return; }
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpQ = true; }
@@ -746,6 +764,7 @@ $('helpBtn').onclick = () => modal('helpModal', true); $('helpClose').onclick = 
 $('setBtn').onclick = () => modal('setModal', true); $('setResume').onclick = () => modal('setModal', false);
 $('setHelp').onclick = () => { modal('setModal', false); modal('helpModal', true); };
 $('setLeave').onclick = () => leave(); $('setHome').onclick = () => { location.href = '../'; };
+$('actBtn').addEventListener('pointerdown', e => { e.preventDefault(); doAct(); });
 $('rankBtn').onclick = () => { toggleBoard(); $('rankBtn').blur(); };
 { const tabs = [...$('helpTabs').children], show = i => { tabs.forEach((b, k) => b.classList.toggle('on', k === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); }; tabs.forEach((b, i) => b.onclick = () => show(i)); show(0); }
 
@@ -781,11 +800,12 @@ function frame(tms) {
       poseFigure(o.fig, (o.a & 3) | (down ? 8 : 0), dt, S.st.bombs.some(x => x.holder === id));
     }
     if (tms - sendT > 90) { sendT = tms; sendNet({ t: 'p', x: +b.x.toFixed(2), y: +b.y.toFixed(2), z: +b.z.toFixed(2), r: +b.yaw.toFixed(2), a: me.a }); }
-    drawBombs(dt, t); drawHud();
+    drawBombs(dt, t); drawHud(); drawAct();
     for (const p of padMeshes) { const on = !!S.st.ar[p.a].slots[p.t][p.k]; p.m.emissiveIntensity = on ? 0.55 + Math.sin(tms * 0.01) * 0.2 : 0.15; p.bm.opacity = on ? 0.42 + Math.sin(tms * 0.01) * 0.1 : 0.14 + Math.sin(tms * 0.003 + p.a) * 0.04; }
     if (tms - signT > 500) { signT = tms; drawSigns(); }
   }
   drawPlates(NOW_S);
+  if (gateM) gateM.opacity = 0.34 + Math.sin(tms * 0.004) * 0.1;
   for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 160) c.position.x = -160; }
   for (let i = blasts.length - 1; i >= 0; i--) { const o = blasts[i]; o.t += dt; const s = 0.5 + o.t * 14; o.o.scale.setScalar(s); o.o.material.opacity = Math.max(0, 0.9 - o.t * 2.6); if (o.t > 0.4) { scene.remove(o.o); o.o.material.dispose(); blasts.splice(i, 1); } }
   drawCamera(dt); tickParts(dt);

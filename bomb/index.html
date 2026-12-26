@@ -54,6 +54,7 @@
   @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
   #toast{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:60;background:var(--panel);border:2px solid #8fa3c4;border-radius:18px;padding:8px 20px;font-size:20px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
   #toast.on{opacity:1}
+  #actBtn{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:37;min-width:190px;font-size:21px;height:52px;white-space:nowrap} #actBtn b{font-family:Fredoka,sans-serif;font-weight:700;margin-left:8px;padding:1px 8px;border-radius:6px;background:#1b223033}
   #padTip{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:36;pointer-events:none}
 
   #board{position:fixed;right:12px;top:58px;z-index:38;width:250px;max-height:calc(100vh - 130px);overflow-y:auto;background:rgba(14,18,27,.72);border:2px solid var(--line);border-radius:16px;padding:8px 10px;font-size:15px;touch-action:pan-y}
@@ -168,6 +169,7 @@
 <div id="count"></div>
 <div id="toast"></div>
 <div id="padTip" class="pill hidden"></div>
+<button id="actBtn" class="game-btn btn-primary hidden" type="button"></button>
 <div id="board" class="hidden"></div>
 
 <div id="startScreen" class="screen">
@@ -211,9 +213,9 @@
       <p>폭탄이 터지면, 그 폭탄을 넘겼던 사람이 <b>모두 킬 1</b>을 받습니다.</p>
     </div>
     <div class="hpage hidden" data-p="1">
-      <p>광장 북쪽의 큰 경기장입니다. <b>걸어 들어가면</b> 바로 참여합니다.</p>
+      <p>광장 북쪽의 큰 경기장입니다. 문 앞에서 <b>입장</b> 버튼(E)을 누르면 들어갑니다.</p>
       <p>둘 이상 모이면 폭탄이 나옵니다. 사람이 많으면 폭탄도 늘어납니다.</p>
-      <p>탈락하면 잠시 뒤 광장에서 다시 시작합니다.</p>
+      <p>탈락하면 잠시 뒤 개인전 문 앞에서 다시 시작합니다.</p>
       <p>맵은 <b>5분</b>마다 바뀝니다. 용암 바닥 맵은 칸이 남색으로 변한 뒤 사라지고, 점프할 수 없습니다.</p>
     </div>
     <div class="hpage hidden" data-p="2">
@@ -241,7 +243,7 @@
 
 <script src="../roomkick.js"></script>
 <script src="../roomcode.js"></script>
-<script type="module" src="game.js?v=12261455"></script>
+<script type="module" src="game.js?v=12261530"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>
