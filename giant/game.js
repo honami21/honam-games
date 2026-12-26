@@ -850,7 +850,8 @@ addEventListener('mouseup', () => { ward.drag = false; dragOn = false; canvas.st
 addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
 addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; if (ward.open) { e.preventDefault(); closeWard(); return; } const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo', codex: 'cxClose' }[m.id]; if (b) $(b).click(); });
-canvas.addEventListener('wheel', e => { if (!ward.open) return; e.preventDefault(); ward.zoom = clamp(ward.zoom + Math.sign(e.deltaY) * 0.1, 0.55, 1.3); }, { passive: false });
+let camZoom = clamp(+localStorage.getItem('giant-zoom') || 1, 0.45, 1.6), camZ = camZoom;   // 휠로 멀리·가까이(사용자 2026-12-26), 1 = 예전 거리
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (ward.open) { ward.zoom = clamp(ward.zoom + Math.sign(e.deltaY) * 0.1, 0.55, 1.3); return; } if (!started || modal) return; camZoom = clamp(camZoom * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 0.45, 1.6); try { localStorage.setItem('giant-zoom', camZoom.toFixed(2)); } catch (er) {} }, { passive: false });
 document.addEventListener('mousemove', e => { if (ward.open && ward.drag) { ward.spin += e.movementX * 0.012; return; } if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
 const joy = { id: -1, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: -1, x: 0, y: 0 };
 if (TOUCH) {
@@ -1155,8 +1156,9 @@ function frame(now) {
   if (started) step(dt);
   shake *= Math.pow(0.02, dt); if (plazaG && inPlaza(me.x, me.z, 0)) shake = 0;   // 광장에서는 땅이 안 흔들림
   // 3인칭: 주인공 바로 뒤에서 보는 방향으로 물러남
-  const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), D = TOUCH ? 8.5 : 7;
-  cam.position.set(me.x + sy * D + rnd(-1, 1) * shake * 0.3, clamp(WALL_H + 3.3 - me.pitch * 2.2, WALL_H + 1.5, WALL_H + 6) + rnd(-1, 1) * shake * 0.3, me.z + cy * D);   // 주인공이 화면 정가운데(사용자 2026-12-25, 전에는 옆으로 1.4m 비켜 있었음)
+  camZ += (camZoom - camZ) * Math.min(1, dt * 10);
+  const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), D = (TOUCH ? 8.5 : 7) * camZ;
+  cam.position.set(me.x + sy * D + rnd(-1, 1) * shake * 0.3, WALL_H + 1.5 + (clamp(3.3 - me.pitch * 2.2, 1.5, 6) - 1.5) * camZ + rnd(-1, 1) * shake * 0.3, me.z + cy * D);   // 주인공이 화면 정가운데(사용자 2026-12-25, 전에는 옆으로 1.4m 비켜 있었음)
   cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
   wardLight.intensity = ward.open ? 22 : 0;
   /* 휴대폰: 꾸미기 창이 화면 아래(세로)·오른쪽(가로)을 덮으므로, 남은 자리의 한가운데에 주인공 온몸이 보이게 화면 중심을 옮김 */
