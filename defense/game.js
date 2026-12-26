@@ -436,7 +436,7 @@ const E_TOP = KIT ? { N: 1.5, S: 1.1, R: 1.3, P: 2.0, F: 4.3, B: 4.6, D: 1.8, Q:
 const rangeRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
 const rangeDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, depthWrite: false }));
 rangeRing.rotation.x = rangeDisc.rotation.x = -Math.PI / 2; rangeRing.position.y = 0.16; rangeDisc.position.y = 0.14; rangeRing.visible = rangeDisc.visible = false; scene.add(rangeRing, rangeDisc);
-let ghost = null, ghostSig = '';
+let ghost = null, ghostSig = '', mouseAt = null, hovKind = '';
 
 // ── 카메라 ── 비스듬히 내려다봄. 세로 화면이면 맵을 세로로 돌려요.
 const cam = { tx: 16, tz: 10, zoom: 1, dist: 60, yaw: 0, pitch: 0.96 };
@@ -545,6 +545,17 @@ function syncTowers() {
       towerG.add(g); towers[id] = { g, sig, k: tw.k, yaw: cam.yaw ? -Math.PI / 2 : 0 };
     }
   }
+}
+// 설치할 자리를 고르는 동안에는 세워진 포탑을 비치게 해서 뒤에 가려진 칸이 보이게 해요
+const seeMats = new Map();
+function seeThrough(g, on) {
+  if (!!g.userData.see === on) return; g.userData.see = on;
+  g.traverse(m => {
+    if (!m.isMesh) return;
+    if (!on) { if (m.userData.mat) { m.material = m.userData.mat; m.userData.mat = null; } return; }
+    let c = seeMats.get(m.material); if (!c) { c = m.material.clone(); c.transparent = true; c.opacity = 0.2; c.depthWrite = false; seeMats.set(m.material, c); }
+    m.userData.mat = m.material; m.material = c;
+  });
 }
 const _v = [0, 0, 0], _q = new THREE.Quaternion();
 function syncEnemies(alpha, dt, time) {
@@ -802,7 +813,7 @@ function place(id) {
   if (!PHONE || true) { GS.sel = null; }
 }
 // 받침대 표시: 고른 곳·설치할 수 있는 곳, 사거리 원, 미리 보기 모형
-const selRing = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.09, 5, 24), new THREE.MeshBasicMaterial({ color: 0xffc93c })); selRing.rotation.x = Math.PI / 2; selRing.position.y = 0.5; selRing.visible = false; scene.add(selRing);
+const selRing = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.09, 5, 24), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, depthTest: false })); selRing.rotation.x = Math.PI / 2; selRing.position.y = 0.5; selRing.renderOrder = 4; selRing.visible = false; scene.add(selRing);
 const cellMark = new THREE.Mesh(new THREE.PlaneGeometry(CS * 0.94, CS * 0.94), new THREE.MeshBasicMaterial({ color: 0x7dff9a, transparent: true, opacity: 0.55, depthWrite: false })); cellMark.rotation.x = -Math.PI / 2; cellMark.position.y = 0.23; cellMark.visible = false; scene.add(cellMark);
 // 설치할 수 있는 칸에 옅은 점 (포탑을 골랐을 때만)
 let FREE = [], dotSig = null;
@@ -836,9 +847,12 @@ function updateMarks(time) {
     if (sig !== dotSig) { dotSig = sig; FREE.forEach((c, i) => { const s = st.pads[c[0]] ? 0 : 1; _m.compose(new THREE.Vector3(c[1], 0.215, c[2]), _q, new THREE.Vector3(s, s, s)); dots.setMatrixAt(i, _m); }); dots.instanceMatrix.needsUpdate = true; }
     dots.material.opacity = (TH.snow ? 0.2 : 0.26) + 0.06 * Math.sin(time * 4);
   }
+  // 설치 모드가 바뀌면 마우스가 가리키는 칸을 다시 계산
+  if (st && !!GS.kind !== !!hovKind) { hovKind = GS.kind; if (mouseAt && GS.hover) GS.hover = padAt(mouseAt[0], mouseAt[1]); }
   let r = 0, at = null, col = 0xffffff, gsig = '';
   const selTw = st && GS.sel ? st.pads[GS.sel] : null, hovTw = st && !PHONE && GS.hover ? st.pads[GS.hover] : null;
-  selRing.visible = !!selTw; if (selTw) selRing.position.set(selTw.x, 0.5, selTw.z);
+  const ringTw = selTw || (GS.kind ? null : hovTw);
+  selRing.visible = !!ringTw; if (ringTw) { selRing.position.set(ringTw.x, 0.5, ringTw.z); selRing.material.opacity = selTw ? 1 : 0.6; }
   cellMark.visible = false;
   if (selTw || (hovTw && !GS.kind)) { const tw = selTw || hovTw, bf = S.TOWERS[tw.k].aura ? null : S.buffOf(st, tw); r = S.statOf(tw).rng + (bf ? bf.add : 0); col = TCOL[tw.k]; at = tw; }
   else if (st && GS.kind) {
@@ -861,12 +875,33 @@ function updateMarks(time) {
 // =====================================================================
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
 function groundAt(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(groundPl, hit) ? hit : null; }
-// 누른 곳의 칸 이름. 포탑이 가까이 있으면 그 포탑의 칸
+// 누른 곳에 보이는 포탑들(앞에 있는 것부터). 바닥이 아니라 모형 자체로 찾아서, 키 큰 포탑의 몸통을 눌러도 그 포탑이 잡혀요
+function towersAt(x, y) {
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const out = [];
+  for (const id in towers) { if (!GS.st.pads[id]) continue; const h = ray.intersectObject(towers[id].g, true)[0]; if (h) out.push([id, h.distance]); }
+  return out.sort((a, b) => a[1] - b[1]).map(o => o[0]);
+}
+// 살짝 빗나갔을 때: 화면에서 포탑 몸통(밑동~꼭대기 선)에 가장 가까운 것. 거리가 비슷하면 내 포탑 먼저
+const _s = new THREE.Vector3();
+function scrAt(x, y, z) { _s.set(x, y, z).project(camera); return [(_s.x + 1) / 2 * innerWidth, (1 - _s.y) / 2 * innerHeight]; }
+function towerNear(x, y) {
+  let best = null, bd = 1;
+  for (const id in towers) {
+    const p = GS.st.pads[id]; if (!p) continue;
+    const a = scrAt(p.x, 0.2, p.z), b = scrAt(p.x, towers[id].g.userData.my || 2, p.z), c = cam.yaw ? scrAt(p.x, 0.2, p.z - 1) : scrAt(p.x + 1, 0.2, p.z);
+    const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    const unit = Math.hypot(c[0] - a[0], c[1] - a[1]), lim = PHONE ? Math.max(20, unit * 1.5) : unit * 1.15;
+    const d = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) / lim; if (d >= 1) continue;
+    const sc = d - (p.o === GS.me ? 0.15 : 0); if (sc < bd) { bd = sc; best = id; }
+  }
+  return best;
+}
+// 누른 곳의 칸 이름. 설치할 때는 바닥 칸 그대로, 아니면 눈에 보이는 포탑의 칸
 function padAt(x, y) {
-  const g = groundAt(x, y); if (!g || !GS.st) return null;
-  let best = null, bd = PHONE ? 1.7 : 1.3;
-  for (const id in GS.st.pads) { const p = GS.st.pads[id], d = Math.hypot(g.x - p.x, g.z - p.z); if (d < bd) { bd = d; best = id; } }
-  if (best) return best;
+  if (!GS.st) return null;
+  if (!GS.kind) { const id = towersAt(x, y)[0] || towerNear(x, y); if (id) return id; }
+  const g = groundAt(x, y); if (!g) return null;
   const cx = Math.round(g.x / CS) * CS, cz = Math.round(g.z / CS) * CS;
   if (cx < S.FIELD.x0 || cx > S.FIELD.x1 || cz < S.FIELD.z0 || cz > S.FIELD.z1) return null;
   return S.cellId(cx, cz);
@@ -879,7 +914,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId);
-  if (!p) { if (GS.st && e.pointerType === 'mouse') GS.hover = padAt(e.clientX, e.clientY); canvas.style.cursor = GS.hover && GS.st && (GS.st.pads[GS.hover] || GS.kind) ? 'pointer' : ''; return; }
+  if (!p) { if (GS.st && e.pointerType === 'mouse') { GS.hover = padAt(e.clientX, e.clientY); mouseAt = [e.clientX, e.clientY]; } canvas.style.cursor = GS.hover && GS.st && (GS.st.pads[GS.hover] || GS.kind) ? 'pointer' : ''; return; }
   if (ptrs.size === 1) {
     if (!dragging && Math.hypot(e.clientX - downX, e.clientY - downY) > 9) dragging = true;
     if (dragging && GS.st) {
@@ -902,7 +937,11 @@ canvas.addEventListener('pointerup', pointerEnd); canvas.addEventListener('point
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.45, 1.15); }, { passive: false });
 function tap(x, y) {
   const id = padAt(x, y), st = GS.st;
-  if (id && st.pads[id]) { GS.sel = GS.sel === id ? null : id; GS.kind = ''; return; }
+  if (id && st.pads[id]) {
+    // 겹친 자리를 다시 누르면 그 뒤에 가려진 포탑으로 넘어가고, 더 없으면 닫아요
+    const all = GS.kind ? [] : towersAt(x, y), i = all.indexOf(GS.sel);
+    GS.sel = i >= 0 ? all[i + 1] || null : GS.sel === id ? null : id; GS.kind = ''; return;
+  }
   if (!GS.kind) { GS.sel = null; return; }
   if (!id || !S.cellXY(st.map, id)) { GS.sel = null; toast('여기는 세울 수 없어요'); SND.no(); return; }
   if (!PHONE || GS.sel === id) { place(id); return; }      // 컴퓨터는 한 번에, 휴대폰은 같은 칸을 한 번 더
@@ -1191,7 +1230,7 @@ function frame(now) {
   }
   updateMarks(time);
   for (const id in towers) {
-    const t = towers[id], g = t.g, h = g.userData.head;
+    const t = towers[id], g = t.g, h = g.userData.head; seeThrough(g, !!(GS.st && GS.kind));
     if (g.userData.pop < 1) { g.userData.pop = Math.min(1, g.userData.pop + dt * 6); const s = g.userData.pop; g.scale.setScalar(s * (2 - s) * (KIT ? 1 : 1.2)); }
     if (SPIN[t.k]) h.rotation.y += dt * SPIN[t.k];
     else { let d = (t.yaw || 0) - h.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; h.rotation.y += d * Math.min(1, dt * 18); }
