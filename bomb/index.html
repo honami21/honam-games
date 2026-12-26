@@ -39,11 +39,14 @@
   .pill b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-left:6px}
   #hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
   #scoreTag{font-size:24px;padding:4px 18px;border-color:var(--acc)} #scoreTag b{font-size:28px;margin:0 4px} #scoreTag .a{color:#bfe3ff} #scoreTag .b{color:#ffc9d6} #scoreTag i{font-style:normal;font-size:15px;opacity:.8;margin:0 6px}
-  #feed{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:39;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none}
-  #feed div{background:rgba(12,16,24,.78);border-radius:12px;padding:3px 12px;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:8px;animation:feedIn .2s ease-out}
-  #feed div.me{outline:2px solid var(--acc)} #feed div.lose{outline:2px solid var(--red)}
-  #feed .bm{display:inline-block;width:13px;height:13px;border-radius:50%;background:#0b0d12;border:2px solid #56617a;flex:none} #feed .lv{display:inline-block;width:13px;height:13px;border-radius:3px;background:#ff5a1f;flex:none}
-  @keyframes feedIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  #feed{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:39;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+  #feed div{background:linear-gradient(#161b27,#0c1018);border:2px solid #c8323c;border-radius:10px;padding:3px 14px 3px 14px;font-size:19px;white-space:nowrap;display:flex;align-items:center;gap:10px;box-shadow:0 3px 10px #0007;animation:feedIn .32s cubic-bezier(.2,1.6,.4,1)}
+  #feed .kn{color:#fff} #feed .vn{color:#ff8f8f;text-decoration:line-through;text-decoration-color:#ff5a5a99;text-decoration-thickness:2px}
+  #feed .kw{color:#9aa6bd;font-size:15px}
+  #feed svg{width:34px;height:34px;flex:none;margin:-4px 0;filter:drop-shadow(0 0 5px #ff7a1faa)}
+  #feed div.me{border-color:var(--acc);box-shadow:0 0 0 2px #ffc93c55,0 3px 12px #0008} #feed div.me .kn{color:var(--acc)}
+  #feed div.lose{border-color:#ff5a5a;background:linear-gradient(#3a1216,#1c0a0d)}
+  @keyframes feedIn{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:none}}
   #mine{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:41;pointer-events:none;text-align:center}
   #mineNum{font-family:Fredoka,sans-serif;font-weight:700;font-size:92px;line-height:1;color:#fff;text-shadow:0 5px 0 #7a1408,0 8px 20px #000a}
   #mineNum.hot{color:#ffd0c8;animation:beat .3s infinite alternate} @keyframes beat{to{transform:scale(1.12)}}
@@ -99,7 +102,7 @@
     .topbar a,.topbar button{font-size:13px;padding:5px 9px;gap:4px}
     .topbar .t{display:none}
     #hud{top:6px;gap:4px} .pill{font-size:13px;padding:4px 9px} #scoreTag{font-size:18px;padding:2px 12px} #scoreTag b{font-size:21px} #scoreTag i{font-size:12px}
-    #feed{top:40px} #feed div{font-size:12px;padding:2px 9px}
+    #feed{top:40px;gap:4px} #feed div{font-size:14px;padding:1px 9px;gap:6px} #feed svg{width:24px;height:24px} #feed .kw{font-size:12px}
     #count{font-size:100px} #count.go{font-size:60px} #mineNum{font-size:60px} #mineTxt{font-size:16px} #mine{top:27%}
     #toast{font-size:16px} #padTip{bottom:14px}
     #board{top:42px;right:6px;width:210px;font-size:13px;padding:6px 8px;max-height:calc(100vh - 56px)}
@@ -165,7 +168,7 @@
 
 <div id="hud" class="hidden"><span class="pill" id="zoneTag"></span><span class="pill hidden" id="scoreTag"></span></div>
 <div id="feed"></div>
-<div id="mine" class="hidden"><div id="mineNum"></div><div id="mineTxt">닿아서 넘기세요</div></div>
+<div id="mine" class="hidden"><div id="mineNum" style="display:none"></div><div id="mineTxt">닿아서 넘기세요</div></div>
 <div id="count"></div>
 <div id="toast"></div>
 <div id="padTip" class="pill hidden"></div>
@@ -245,7 +248,7 @@
 
 <script src="../roomkick.js"></script>
 <script src="../roomcode.js"></script>
-<script type="module" src="game.js?v=12261650"></script>
+<script type="module" src="game.js?v=12261705"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>

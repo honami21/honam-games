@@ -497,6 +497,9 @@ function onState(m) {
 }
 
 const feedQ = [];
+// 킬 줄 가운데 아이콘: 터지는 폭탄 / 용암
+const ICON_BOOM = '<svg viewBox="0 0 40 40"><path d="M20 1l4.2 7.6L32 4.5l-.8 8.6 8.3 1.6-6 6 5.200 6.800-8.500.9.2 8.800-7.300-4.700L18 39l-3.100-8.100-8.200 3.200 2.300-8.400L.800 22.800l7-5.100L3.500 10.200l8.600.5L13.500 2.200z" fill="#ff7a1f"/><path d="M20 7l2.900 5.300 5.400-2.500-.7 5.900 5.800 1.200-4.200 4.200 3.500 4.800-5.900.5.300 6-5-3.300-3.500 4.900-2.100-5.600-5.600 2.200 1.700-5.800-5.600-2.200 5-3.400-2.900-5.200 5.900.5.900-5.800z" fill="#ffd23f"/><circle cx="20" cy="21" r="7.200" fill="#14161b"/><circle cx="17.600" cy="18.600" r="1.900" fill="#5b6475"/><path d="M23 15.500l2.600-3.200" stroke="#14161b" stroke-width="2.400" stroke-linecap="round"/></svg>';
+const ICON_LAVA = '<svg viewBox="0 0 40 40"><path d="M3 26c4-5 7 3 11-2s7 4 11-1 8 3 12-2v16H3z" fill="#ff5a1f"/><path d="M3 31c4-4 7 2 11-1s7 3 11-1 8 2 12-1v10H3z" fill="#ffb347"/><circle cx="12" cy="15" r="3" fill="#ff7a1f"/><circle cx="24" cy="9" r="2.200" fill="#ffb347"/><circle cx="29" cy="17" r="2.600" fill="#ff7a1f"/></svg>';
 function onBoom(m) {
   const p = posOf(m.id), mine = m.id === S.you, v = volAt(p);
   if (p) { if (m.lava) { puff(p.x, -0.4, p.z, 30, STEAM, 2.5, 5, 1.1); puff(p.x, -0.2, p.z, 20, FIRE, 2, 4, 0.7); SFX.sizzle(Math.max(v, mine ? 1 : 0)); }
@@ -507,7 +510,7 @@ function onBoom(m) {
   // 알림: 넘긴 사람들(마지막 세 명) → 터진 사람
   const ks = m.kills || [], shown = ks.slice(-3).map(nameOf).map(esc), more = ks.length - shown.length;
   const el = document.createElement('div');
-  el.innerHTML = (shown.length ? '<span>' + shown.join(' + ') + (more > 0 ? ' 외 ' + more + '명' : '') + '</span>' : '') + '<i class="' + (m.lava && !ks.length ? 'lv' : 'bm') + '"></i><span>' + esc(nameOf(m.id)) + '</span>';
+  el.innerHTML = (shown.length ? '<span class="kn">' + shown.join(' + ') + (more > 0 ? ' 외 ' + more + '명' : '') + '</span>' : '') + (m.lava && !ks.length ? ICON_LAVA : ICON_BOOM) + '<span class="vn">' + esc(nameOf(m.id)) + '</span>' + (ks.length ? '' : '<span class="kw">' + (m.lava ? '용암에 빠짐' : '터짐') + '</span>');
   if (ks.includes(S.you)) el.className = 'me'; else if (mine) el.className = 'lose';
   const near = mine || ks.includes(S.you) || (S.P.get(S.you) && m.zone === S.P.get(S.you).zone) || (m.zone === 'ffa');
   if (!near) return;
