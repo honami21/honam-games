@@ -469,7 +469,7 @@ function steam(x, y, z, s) { if (dusts.length > 90) return; const m = new THREE.
 setGround(WALL_H + 0.2);
 // 꾸미기: S.wear = { own: ['hat:helm', ...], on: { hat: 'helm', ... }, hc: 머리 색 글자 }. 보석으로 사요.
 S.gems = Math.max(0, S.gems | 0); S.wear = Object.assign({ own: [], on: {}, hc: '' }, S.wear || {});
-{ let back = 0; S.wear.own = S.wear.own.filter(k => { if (GONE[k] == null) return true; back += GONE[k]; return false; }); for (const c of ['face', 'hair']) if (S.wear.on[c] && !WSHOP[c][S.wear.on[c]]) S.wear.on[c] = ''; if (back) { S.gems += back; setTimeout(() => say('없어진 꾸미기 값으로 보석 ' + back + '개를 돌려받았어요'), 3000); } }   // 중세 분위기에 안 맞아 없앤 얼굴·머리는 보석으로 환불
+{ let back = 0; S.wear.own = S.wear.own.filter(k => { if (GONE[k] == null) return true; back += GONE[k]; return false; }); for (const c of ['face', 'hair']) if (S.wear.on[c] && !WSHOP[c][S.wear.on[c]]) S.wear.on[c] = ''; if (back) { S.gems += back; setTimeout(() => say('없어진 꾸미기 값으로 보석 ' + back + '개를 돌려받았어요', 'g'), 3000); } }   // 중세 분위기에 안 맞아 없앤 얼굴·머리는 보석으로 환불
 if (/\.honam-games\.pages\.dev$/.test(location.hostname) || QS.has('gems')) S.gems = Math.max(S.gems, 5000);   // 미리보기 주소에서는 바로 입어 볼 수 있게
 const skinStr = on => wSkin(on || S.wear.on, S.wear.hc, S.wear.gen);
 const HERO_COL = new THREE.Color(0x4a7ac8);
@@ -517,11 +517,11 @@ function startWave() {
   while (spawnQ.length && spawnQ[0].at <= 0) spawnGiant(spawnQ.shift());
   waveState = 'fight';
   $('hWave').textContent = w;
-  say(boss ? '보스 등장 · ' + (bossNo(w) > 5 ? '깨어난 ' : '') + BOSSES[(bossNo(w) - 1) % 5].name : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, Math.max(0.5, 0.76 - bossNo(w) * 0.04), 1), 700);
+  say(boss ? '보스 등장 · ' + (bossNo(w) > 5 ? '깨어난 ' : '') + BOSSES[(bossNo(w) - 1) % 5].name : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w, boss || raid ? 'r' : ''); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, Math.max(0.5, 0.76 - bossNo(w) * 0.04), 1), 700);
   // 황금 거인: 가끔 작은 금빛 거인이 달려와요. 잡으면 금화를 많이 주고, 놓쳐도 성벽은 안 뚫려요.
   if (QS.has('golden') || (!boss && w >= 3 && Math.random() < 0.15)) {
     const t = makeGiant(8, all * 0.2, gold * 2, false, 'run', true); t.gold2 = 1;
-    t.g.position.set(rnd(-18, 18), 0, SPAWN_Z); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * 2.1; giants.push(t); waveHpAll += t.hp; waveLeft += t.hp; say('황금 거인 등장'); sfx('golden', 0.8);
+    t.g.position.set(rnd(-18, 18), 0, SPAWN_Z); t.spd = (WALL_Z - SPAWN_Z) / WALK_SEC * 2.1; giants.push(t); waveHpAll += t.hp; waveLeft += t.hp; say('황금 거인 등장', 'g'); sfx('golden', 0.8);
   }
 }
 function freeGiant(t) { scene.remove(t.g); if (!t.lite) freeModel(t.g); }   /* 큰 거인은 한 명마다 모형을 새로 굽기 때문에 지울 때 그래픽 메모리도 돌려줘야 함(작은 거인은 같은 모형을 나눠 씀) */
@@ -557,7 +557,7 @@ function hurt(t, d, sp) {
   const over = d - t.hp;
   t.fl = 0.14; t.acc = (t.acc || 0) + Math.min(t.hp, d);
   d = Math.min(t.hp, d); t.hp -= d; waveLeft -= d; t.fg.scale.x = Math.max(0.001, t.bw * t.hp / t.max); t.fg.position.x = -(t.bw - t.fg.scale.x) / 2;
-  if (t.hp <= 0) { if (FINISH_ON && t.boss && !t.finDone) { t.finDone = 1; t.fin = 5; t.bar.visible = false; addWeak(t, true); boom(40, 0.9); say('보스가 무릎을 꿇었습니다. 빛나는 약점을 누르세요' + (TOUCH ? '' : ' (F)')); } else kill(t); }
+  if (t.hp <= 0) { if (FINISH_ON && t.boss && !t.finDone) { t.finDone = 1; t.fin = 5; t.bar.visible = false; addWeak(t, true); boom(40, 0.9); say('보스가 무릎을 꿇었습니다. 빛나는 약점을 누르세요' + (TOUCH ? '' : ' (F)'), 'b'); } else kill(t); }
   // 작은 거인을 쓰러뜨리고 남은 피해는 바로 옆 거인에게 넘어가요(떼가 많아도 피해가 버려지지 않게)
   if (t.dead && t.lite && over > 0.001 && (sp | 0) < 10) { let n = null, bd = 196; for (const q of giants) if (!q.dead && !(q.fin > 0)) { const dd = (q.g.position.x - t.g.position.x) ** 2 + (q.g.position.z - t.g.position.z) ** 2; if (dd < bd) { bd = dd; n = q; } } if (n) hurt(n, over, (sp | 0) + 1); }
 }
@@ -668,7 +668,7 @@ function popWeak(w, cx, cy) {
   if (w.fin) {                                                                               // 보스 마무리 일격: 금화 두 배
     v3.set(me.x, WALL_H + 2, me.z); zapLine(v3, p, 0xffffff, 4); zapLine(v3, p, 0xffe060, 6); beamLine(tgtV.set(p.x, p.y + 120, p.z), p, 0xfff0a0, t.h * 0.06);
     hitFx('blast', p.x, p.y, p.z, t.h * 0.16); hitFx('star', p.x, p.y, p.z, t.h * 0.2, 0xffe060); shake = 1.4; boom(55, 1); ping(1320);
-    t.gold *= 2; S.gems += 10; kill(t); say('마무리 일격! 금화 2배'); floatText(cx, cy, '금화 2배', '#ffe060'); return;
+    t.gold *= 2; S.gems += 10; kill(t); say('마무리 일격! 금화 2배', 'g'); floatText(cx, cy, '금화 2배', '#ffe060'); return;
   }
   combo++; comboT = 5; const m = Math.min(5, combo); if (combo % 5 === 0) addGems(1, '연속 ' + combo);
   const dmg = Math.max(totalDps() * 4, t.max * (t.boss ? 0.02 : t.gold2 ? 0.34 : 0.12)), gold = waveGold(S.wave) * 0.02 * m * goldMul();
@@ -685,7 +685,7 @@ const SKILLS_ON = false;   // 사용자 결정(2026-12-23): 스킬은 일단 뺌
 function useSkill(i) {
   if (!SKILLS_ON || !started || modal || skT[i] > 0) return;
   const liv = giants.filter(t => !t.dead && !t.fin);
-  if (i !== 1 && !liv.length) { say('거인이 올 때 쓰세요'); return; }
+  if (i !== 1 && !liv.length) { say('거인이 올 때 쓰세요', 'o'); return; }
   skT[i] = SKILLS[i].cd;
   if (i === 0) { for (const t of liv) { const m = new THREE.Mesh(ROCK_G, ROCK_M), s = clamp(t.h * 0.2, 2.2, 7); m.scale.set(s, s * 0.8, s); m.position.set(t.g.position.x, t.h + 90, t.g.position.z); m.castShadow = true; scene.add(m); rocks.push({ m, t, k: -Math.random() * 0.35, y0: t.h + 90 }); } say('낙석'); boom(80, 0.5); }
   if (i === 1) { drumT = 10; boom(95, 0.9); setTimeout(() => boom(95, 0.9), 220); setTimeout(() => boom(70, 1), 440); for (const sl of slots) hitFx('ring', sl.g.position.x, WALL_H + 1.6, sl.g.position.z, 0.6, 0xffd85a); say('북소리! 공격 속도 2배'); }
@@ -702,7 +702,7 @@ function stepFun(dt) {
     wkT = rnd(1.5, 2.6);
     const c = giants.filter(t => !t.dead && !t.fin && t.g.visible && t.g.position.z > SPAWN_Z + 6 && !weaks.some(w => w.t === t)), gd = c.find(t => t.gold2);
     if (gd) addWeak(gd); else if (c.length && weaks.length < 2) addWeak(c[Math.random() * c.length | 0]);
-    if (weaks.length && !S.tipWeak) { S.tipWeak = 1; say(TOUCH ? '빛나는 약점을 누르세요' : '빛나는 약점을 클릭하세요'); }
+    if (weaks.length && !S.tipWeak) { S.tipWeak = 1; say(TOUCH ? '빛나는 약점을 누르세요' : '빛나는 약점을 클릭하세요', 'b'); }
   }
   const now = performance.now();
   for (let k = weaks.length - 1; k >= 0; k--) {
@@ -909,7 +909,7 @@ function showOffer() {
 // 자동 구매(사용자 2026-12-26): 켜 두면 살 수 있는 무기는 사고 상자를 다시 열기를 되풀이해요. 못 사는 값의 무기가 나오면 거기서 멈춰요(나중에 금화가 모여도 저절로 사지 않음).
 let autoBuyAt = 0, autoOn = false;   /* autoOn: 자동 구매가 이어지는 중. 상자에서 멀어져도 이어지고(창 없이 한 줄 안내만), 못 사는 무기가 나오면 꺼짐 */
 function autoPaint() { $('oAuto').classList.toggle('on', !!S.auto); $('oAuto').setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
-function autoStop() { autoOn = false; autoBuyAt = 0; if (!$('offer').classList.contains('on')) { say('자동 구매 멈춤 · 금화가 모자랍니다'); ping(330); setTimeout(() => ping(262), 140); } }
+function autoStop() { autoOn = false; autoBuyAt = 0; if (!$('offer').classList.contains('on')) { say('자동 구매 멈춤 · 금화가 모자랍니다', 'o'); ping(330); setTimeout(() => ping(262), 140); } }
 $('oAuto').addEventListener('click', () => { S.auto = S.auto ? 0 : 1; save(); autoPaint(); autoOn = !!S.auto; const f = S.offer; autoBuyAt = S.auto && f && S.gold >= WEAPONS[f.i].price * TIERS[f.t].price ? performance.now() + 300 : 0; });
 function stepAuto() {
   if (!S.auto || !autoOn || draw || pendingId() >= 0) return;                                 // 새 무기는 설치한 뒤에 이어 감
@@ -923,9 +923,9 @@ function closeOffer() { autoBuyAt = 0; modal = false; $('offer').classList.remov
 function buyOffer() {
   const f = S.offer; if (!f) return false; const price = WEAPONS[f.i].price * TIERS[f.t].price; if (S.gold < price) return false;
   S.gold -= price; let o = S.own[f.i], fxUp = 0;
-  if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요'); }
-  else if (f.t > o.t) { const m0 = TIERS[o.t].mul; o.t = f.t; const up = addMat(o, TIERS[f.t].mat); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ` 승급 · 공격력 ${+(TIERS[f.t].mul / m0).toFixed(1)}배` + (up ? ' · 레벨 ' + o.lv : '')); fxUp = 2; }
-  else { const l0 = o.lv; addMat(o, TIERS[f.t].mat); if (o.lv > l0) fxUp = 1; say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`); }
+  if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요', 'b'); }
+  else if (f.t > o.t) { const m0 = TIERS[o.t].mul; o.t = f.t; const up = addMat(o, TIERS[f.t].mat); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ` 승급 · 공격력 ${+(TIERS[f.t].mul / m0).toFixed(1)}배` + (up ? ' · 레벨 ' + o.lv : ''), TIERC[f.t]); fxUp = 2; }
+  else { const l0 = o.lv; addMat(o, TIERS[f.t].mat); if (o.lv > l0) fxUp = 1; say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`, 'g'); }
   S.offer = null; ping(880); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); autoOn = !!S.auto; return true;
 }
 $('oBuy').addEventListener('click', () => { if (buyOffer()) closeOffer(); });
@@ -958,7 +958,7 @@ function stepChest(dt) {
       draw.pop = 1; draw.t2 = 0; floatKey = ''; if (!draw.auto || near === 'box') shake = Math.max(shake, 0.15 + draw.b * 0.12); boom(90 - draw.b * 8, 0.45 + draw.b * 0.12); if (!sfx(draw.b >= 2 || f.t >= 1 ? 'reveal-rare' : 'reveal-common', 0.85)) { ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180); }
       const x = BOX_POS.x, y = BOX_POS.y + 2.6, z = BOX_POS.z; hitFx('star', x, y, z, 0.5 + draw.b * 0.2, col); hitFx('ring', x, y, z, 0.5, col);
       for (let q = 0; q < 10 + draw.b * 5; q++) puf(x, y, z, q % 3 ? col : 0xffffff, 0.16, 0.03, rnd(0.5, 1.1), rnd(-4, 4), rnd(1, 7), rnd(-4, 4), 1);
-      if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!');
+      if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!', 'g');
       if (!S.own[f.i]) { floatText(innerWidth / 2, innerHeight * 0.5, '새 무기!', '#ffe14a', 'tu'); for (let k = 0; k < 10; k++) glint(BOX_POS.x + rnd(-1.6, 1.6), WALL_H + rnd(1.2, 4.2), BOX_POS.z + rnd(-1.2, 1.2), k % 2 ? 0xffe27a : 0xffffff, rnd(1.2, 2.4), rnd(0.5, 1)); }
     }
     if (draw.pop) { draw.t2 += dt; if (draw.t2 > 0.55) { const quiet = draw.auto && (near !== 'box' || modal); draw = null; if (!quiet) showOffer(); } }
@@ -973,13 +973,15 @@ function stepChest(dt) {
 }
 function startDraw(auto) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: (1.0 + 0.3 * b + 0.15 * S.offer.t) * (auto ? 0.5 : 1), b, tk: 0, pop: 0, last: -1, auto }; if (!sfx('chest-open', 0.85)) ping(520); }
 function interact() {
-  if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치'); save(); } return; }
-  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요'); return; } if (!S.offer) startDraw(false); else showOffer(); }
+  if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치', 'b'); save(); } return; }
+  if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요', 'o'); return; } if (!S.offer) startDraw(false); else showOffer(); }
 }
 $('hintBtn').addEventListener('click', interact);
 
 let msgT = 0;
-function say(s) { const m = $('msg'); m.textContent = s; m.classList.add('on'); msgT = 1.8; }
+/* 알림 글자 색(사용자 2026-12-26): 없음 = 흰색(웨이브 진행), r 위험, g 얻은 것, b 할 일 안내, o 안 됨, 그 밖에는 색 값 그대로(승급 단계 색) */
+const SAYC = { r: '#ff6a55', g: '#ffd24a', b: '#8fd4ff', o: '#b9b6b0' }, TIERC = ['#fff', '#dfe8f2', '#ff8a3c', '#ffd84a'];
+function say(s, c) { const m = $('msg'); m.textContent = s; m.style.color = SAYC[c] || c || '#fff'; m.classList.add('on'); msgT = 1.8; }
 
 // ───────── 한 프레임 ─────────
 let last = performance.now();
@@ -1010,7 +1012,7 @@ function step(dt) {
   if (waveState === 'break') stepBreak(dt);
   const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.title = cr ? `환생하면 금화 값 +${fmt2(rebirthGain())}` : `웨이브 ${S.gate}을 넘으면 환생할 수 있어요`;   /* 단추 글자는 원작처럼 '환생'만(사용자 요청 2026-12-25). 얻는 양은 환생 창에서 보여 줌 */ rb.classList.toggle('warn', cr && stuck >= 1);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
-  if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) say(e.msg);   /* 사용자 2026-12-26: 웨이브가 빨라져 나팔·울부짖음이 계속 울려 산만함 → 대습격·보스 시작에만 남김 */
+  if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) say(e.msg, 'r');   /* 사용자 2026-12-26: 웨이브가 빨라져 나팔·울부짖음이 계속 울려 산만함 → 대습격·보스 시작에만 남김 */
     spawnGiant(e); } }
   if (waveState === 'breach') stepBreach(dt);
   let nearest = null, alive = 0, minD = 999, liteNear = 0; nearL = null; if (killT > 0) killT -= dt;
@@ -1057,7 +1059,7 @@ function step(dt) {
     if (t.fl > 0) { t.fl -= dt; t.body.rotation.x += t.fl * 1.5; }                             // 맞으면 움찔
     t.dT = (t.dT || 0) - dt; if (t.acc > 0 && t.dT <= 0 && ftN < 14) { const p = scrOf(t, 1.08); if (p) floatText(p[0] + rnd(-14, 14), p[1], fmt(t.acc), '', 'dm'); t.dT = 0.45; t.acc = 0; }
     t.bar.quaternion.copy(cam.quaternion).premultiply(Q_PI);                      // 몸이 180도 돌아 있어 되돌림
-    if (d <= 0) { if (t.gold2) { waveLeft -= t.hp; t.dead = 3.2; t.g.visible = false; say('황금 거인이 달아났습니다'); continue; }
+    if (d <= 0) { if (t.gold2) { waveLeft -= t.hp; t.dead = 3.2; t.g.visible = false; say('황금 거인이 달아났습니다', 'o'); continue; }
       if (waveState === 'fight') startBreach(t);
       t.g.position.z = WALL_Z; t.aL.rotation.x = 2.5 + Math.sin(t.ph * 3) * 0.7; t.aR.rotation.x = 2.5 - Math.sin(t.ph * 3) * 0.7; t.ph += dt * 4; }     // 성벽을 두드림
   }
@@ -1118,7 +1120,7 @@ function step(dt) {
 
   // 가까이 가면 줍기, 상자 열기
   const dp = Math.hypot(me.x - PILE_POS.x, me.z - PILE_POS.z), db = Math.hypot(me.x - BOX_POS.x, me.z - BOX_POS.z);
-  if (dp < 1.7 && S.pile > 0) { say('쌓인 금화 ' + fmt(S.pile) + ' 받음'); S.gold += S.pile; S.pile = 0; if (!sfx('coin', 1)) ping(1040); save(); }
+  if (dp < 1.7 && S.pile > 0) { say('쌓인 금화 ' + fmt(S.pile) + ' 받음', 'g'); S.gold += S.pile; S.pile = 0; if (!sfx('coin', 1)) ping(1040); save(); }
   pileTag.visible = S.pile > 0; if (S.pile > 0 && pileTag.userData.v !== S.pile) { pileTag.userData.v = S.pile; const x = pileTag.userData.x; x.clearRect(0, 0, 384, 96); x.fillStyle = 'rgba(30,22,16,.82)'; x.beginPath(); x.roundRect(4, 4, 376, 88, 20); x.fill(); x.strokeStyle = '#c9b08a'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#ffd85a'; x.fillText('쌓인 금화 ' + fmt(S.pile), 192, 50, 350); pileTag.material.map.needsUpdate = true;
     if (!pileTag.userData.f && document.fonts) { pileTag.userData.f = 1; document.fonts.load('46px "Do Hyeon"', '쌓인 금화').then(() => { pileTag.userData.v = -1; }); } }   // 글꼴 조각이 늦게 와서 '쌓'만 다른 글꼴로 그려지던 것: 받은 뒤 다시 그림
   near = db < 3.4 ? 'box' : '';
@@ -1219,7 +1221,7 @@ $('rbNo').addEventListener('click', () => closeModal('rebirth'));
 // 사용자 2026-12-26: 너무 적다 → 기준은 가장 높이 깬 웨이브(최고 기록), 10초에 한 웨이브를 깬 것의 절반(전에는 지금 웨이브·32초·4분의 1)
 function awayGold(sec) {
   const w = Math.max(1, S.best), g = sec / 10 * waveGold(w) * goldMul() * 0.5;
-  S.pile += g; save(); setTimeout(() => say('자리 비운 동안 쌓인 금화 ' + fmt(g)), 1200);
+  S.pile += g; save(); setTimeout(() => say('자리 비운 동안 쌓인 금화 ' + fmt(g), 'g'), 1200);
 }
 function checkAway() {
   if (!S.last || S.best < 1) return;
@@ -1332,7 +1334,7 @@ function addOther(p) {
   const at = p.x === 0 && p.z === 6 ? rotC(0, 6, th) : rotC(p.x, p.z, -net.seat * SEAT_A); fig.g.position.set(at[0], WALL_H + 0.2, at[1]);
   const o = { p, g, th, sign, fig, weapons: new THREE.Group(), giants: [], tx: at[0], tz: at[1], tf: Math.PI + th, mv: 0, key: '' }; g.add(o.weapons);
   for (let k = 0; k < 3; k++) { const t = makeGiant([13, 17, 21][k], 1, 0, false, 'walk'); scene.remove(t.g); g.add(t.g); t.bar.visible = false; t.g.position.set(-16 + k * 16, 0, SPAWN_Z + k * 50); t.spd = 5.5; o.giants.push(t); }
-  o.board = makeBoard(g, BOARD_X, FRONT_W - 0.42, -1); net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장'); gateSign(p.seat, p.name);
+  o.board = makeBoard(g, BOARD_X, FRONT_W - 0.42, -1); net.others.set(p.id, o); setOther(o, p.st); say(p.name + ' 입장', 'b'); gateSign(p.seat, p.name);
 }
 function setOther(o, st) {
   o.p.st = st || {}; const key = (o.p.st.o || '').split(',').map(e => e.split('.').slice(0, 2).join('.')).join(','); boardSign(o.p.seat, o.p.name, o.p.st); if (o.board) drawBoard(o.board, o.p.name, o.p.st);
@@ -1342,7 +1344,7 @@ function setOther(o, st) {
   o.weapons.clear();
   for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
-function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g.parent); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장'); }
+function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g.parent); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장', 'b'); }
 // 행운: 상자 왼쪽 바닥에 두 줄로 적음(아랫줄은 작게)(사용자 지정 2026-12-24: 위에 뜬 판은 거슬림, 바닥에 좌우로 길게)
 const luckCv = document.createElement('canvas'); luckCv.width = 1024; luckCv.height = 400;
 const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(luckCv), transparent: true, depthWrite: false })); luckSign.material.map.colorSpace = THREE.SRGBColorSpace; luckSign.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -1374,14 +1376,14 @@ function joinRoom(code, onFail) {
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
     if (m.t === 'full') onFail('방이 가득 찼습니다 (8명)');
-    else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; buildPlaza(); begin(); say('성벽 뒤로 가면 광장입니다'); for (const p of m.players) addOther(p); }
+    else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; buildPlaza(); begin(); say('성벽 뒤로 가면 광장입니다', 'b'); for (const p of m.players) addOther(p); }
     else if (m.t === 'join') addOther(m.p);
     else if (m.t === 'leave') dropOther(m.id);
     else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { const lp = rotC(m.x, m.z, -net.seat * SEAT_A); o.tx = lp[0]; o.tz = lp[1]; o.tf = m.f - net.seat * SEAT_A; o.mv = m.m; const dy = m.y || 0; o.dance = dy >= 10 ? DANCES[Math.round(dy) - 11] || '' : ''; o.ty = dy >= 10 ? 0 : dy; } }
     else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
     else if (m.t === 'k') { const o = net.others.get(m.id); if (o) { const p = o.fig.g.position.clone(); scene.remove(o.fig.g); if (o.fig.pet) scene.remove(o.fig.pet.g); o.p.skin = m.skin; o.fig = makeFig(new THREE.Color().setHSL((o.p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), o.p.name, m.skin, scene); o.fig.g.position.copy(p); } }
   };
-  ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; net.code = ''; net.seat = 0; buildPlaza(); if (!walkable0(me.x, me.z) && !plazaOk(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').style.display = 'none'; } };
+  ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다', 'o'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; net.code = ''; net.seat = 0; buildPlaza(); if (!walkable0(me.x, me.z) && !plazaOk(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').style.display = 'none'; } };
 }
 
 placeWeapons();
@@ -1402,7 +1404,7 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, say, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
