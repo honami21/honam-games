@@ -1,6 +1,6 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
-import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=7';
+import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=2';
 import { poseFigure, figAnim, setGround } from './figure.js?v=7';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin } from './wardrobe.js?v=8';
@@ -18,7 +18,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const WALL_H = 10, RAMP_W = 9, FRONT_W = 22;        // 성벽 높이, 옆 성벽 통로 너비, 정면 성벽 통로 깊이(사용자 2026-12-24: 상자 뒤가 좁다 → 9에서 14, 다시 "더 더 넓게" → 22)
 const SIDE_X = 30, SIDE_LEN = 90, HALF = SIDE_X + RAMP_W;   // 옆 성벽 안쪽 면, 옆 성벽 길이, 정면 성벽 절반 길이
 const SPAWN_Z = -170, WALL_Z = -4;                 // 거인이 나타나는 곳, 닿으면 지는 곳
-const WALK_SEC = 30;                                // 거인이 성벽까지 걸어오는 시간
+const WALK_SEC = +QS.get('walk') || 20;   /* 사용자 2026-12-26: 거인이 너무 느려 쉽다 → 30초에서 20초로(1.5배 빠르게) */                                // 거인이 성벽까지 걸어오는 시간
 const TIERS = [   // mat = 중복으로 뽑았을 때 레벨 재료 수. 원작에서 첫 승급 단계가 +4(기본 +1)인 것을 사용자가 확인(2026-12-24). 둘째 단계 +10도 확인. 천둥(공격력 10배·재료 30)은 추정값
   { name: '나무', col: 0x9a6b3c, css: '#d9a066', mul: 1, price: 1, mat: 1 },
   { name: '강철', col: 0x9fb2c4, css: '#c5d6e6', mul: 2, price: 8, mat: 4 },   // 공격력 2배·재료 4는 원작 화면에서 확인(2026-12-24)
@@ -435,17 +435,23 @@ const BOSSES = [
   { name: '뿔 거인', skin: 0x6a3442, eye: 0xff3a2a, faces: ['under', 'angry'], hair: 0, fx: 0, arm: 1.22, muscle: 1.45, head: 1.0 },
   { name: '용암 거인', skin: 0x2c2020, eye: 0xff8a20, faces: ['angry', 'crazy'], hair: 0, fx: 1, muscle: 1.4 },
   { name: '해골 대왕', skin: 0x4a5548, eye: 0x7dffb0, faces: ['grin', 'sneer', 'angry'], hair: 0, fx: 2, muscle: 1.3, arm: 1.12 },
+  /* 둘째 묶음(120~200웨이브, 사용자 2026-12-26) */
+  { name: '철갑 거인', skin: 0x6a5a52, eye: 0xff5a28, faces: ['angry', 'under'], hair: 0, fx: 3, fat: 1.2, muscle: 1.5 },
+  { name: '서리 여왕', skin: 0x8fa6b8, eye: 0x9fe4ff, faces: ['sneer', 'angry', 'under'], hair: 1, hs: 'long', hc: 0xeaf3fa, fx: 4, fat: 0.82, muscle: 0.8, head: 1.0, arm: 1.08 },
+  { name: '네 팔 거인', skin: 0x5c4a6c, eye: 0xff2038, faces: ['crazy', 'angry', 'grin'], hair: 0, fx: 0, muscle: 1.45, arm: 1.1 },
+  { name: '벼락 거인', skin: 0x283048, eye: 0xffe46a, faces: ['angry', 'crazy'], hair: 0, fx: 5, muscle: 1.4 },
+  { name: '거인의 왕', skin: 0x1c141c, eye: 0xff2038, faces: ['under', 'angry', 'sneer'], hair: 0, fx: 6, muscle: 1.5, arm: 1.15 },
 ];
 const bossNo = w => Math.max(1, +QS.get('bossn') || Math.floor(w / 20));              // 몇 번째 보스인지(시험 주소 ?bossn=)
-const bossH = n => Math.min(110, 46 + (n - 1) * 8);                                   // 46m에서 시작해 보스마다 8m씩 커져요
+const bossH = n => Math.min(126, 46 + (n - 1) * 8);                                   // 46m에서 시작해 보스마다 8m씩 커져요
 const BOSS_EYE = new Map(), bossEye = c => BOSS_EYE.get(c) || (BOSS_EYE.set(c, new THREE.MeshBasicMaterial({ color: c })), BOSS_EYE.get(c));
 function makeGiant(h, hp, gold, boss, kind, golden) {
-  const g = new THREE.Group(), u = h / 10, bn = +boss || 0, B = bn ? BOSSES[(bn - 1) % 5] : null, awake = bn ? Math.floor((bn - 1) / 5) : 0;
+  const g = new THREE.Group(), u = h / 10, bn = +boss || 0, NB = BOSSES.length, B = bn ? BOSSES[(bn - 1) % NB] : null, awake = bn ? Math.floor((bn - 1) / NB) : 0;
   const skc = B ? new THREE.Color(B.skin).lerp(new THREE.Color(0x140a1c), Math.min(0.5, awake * 0.25)).getHex() : 0;
-  const sk = golden ? GOLD_SK : MS(B ? skc : SKIN[Math.random() * 4 | 0]), hr = (B ? !B.hair : Math.random() < 0.15) ? null : MS(HAIR[Math.random() * 5 | 0]);
+  const sk = golden ? GOLD_SK : MS(B ? skc : SKIN[Math.random() * 4 | 0]), hr = (B ? !B.hair : Math.random() < 0.15) ? null : MS(B && B.hc ? B.hc : HAIR[Math.random() * 5 | 0]);
   // 몸 비율이 제각각: 배 나온 몸, 마른 몸, 큰 머리, 긴 팔
   const pick = L => L[Math.random() * L.length | 0];
-  const H = humanoid(sk, hr, { boss: B ? (bn - 1) % 5 + 1 : 0, awake, fat: B ? B.fat || 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: B ? B.head || 1.1 : rnd(0.95, 1.5), face: QS.get('face') || (B ? pick(B.faces) : pick(FACE_KEYS)), hair: B && !B.hair ? 'bald' : pick(HAIRS), beard: !B && Math.random() < 0.2, eyeMat: B ? bossEye(awake ? 0xd070ff : B.eye) : null, arm: B ? B.arm || 1 : rnd(0.85, 1.3), eye: rnd(0.85, 1.35), nose: rnd(0.75, 1.5), ear: rnd(0.8, 1.6), jaw: rnd(0.9, 1.2), muscle: B ? B.muscle || 1.25 : rnd(0.75, 1.25) });
+  const H = humanoid(sk, hr, { boss: B ? (bn - 1) % NB + 1 : 0, awake, fat: B ? B.fat || 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: B ? B.head || 1.1 : rnd(0.95, 1.5), face: QS.get('face') || (B ? pick(B.faces) : pick(FACE_KEYS)), hair: B && !B.hair ? 'bald' : B && B.hs ? B.hs : pick(HAIRS), beard: !B && Math.random() < 0.2, eyeMat: B ? bossEye(awake ? 0xd070ff : B.eye) : null, arm: B ? B.arm || 1 : rnd(0.85, 1.3), eye: rnd(0.85, 1.35), nose: rnd(0.75, 1.5), ear: rnd(0.8, 1.6), jaw: rnd(0.9, 1.2), muscle: B ? B.muscle || 1.25 : rnd(0.75, 1.25) });
   H.body.scale.setScalar(u); g.add(H.body);
   const bar = new THREE.Group(); bar.position.y = h * (kind === 'crawl' ? 0.75 : 1.2); g.add(bar);
   const bw = Math.max(5, h * 0.42); const bg = new THREE.Mesh(HPB_G, HPB_BG); bg.scale.set(bw + 0.4, 1.0, 1); bar.add(bg);
@@ -519,7 +525,7 @@ function startWave() {
   while (spawnQ.length && spawnQ[0].at <= 0) spawnGiant(spawnQ.shift());
   waveState = 'fight';
   $('hWave').textContent = w;
-  say(boss ? '보스 등장 · ' + (bossNo(w) > 5 ? '깨어난 ' : '') + BOSSES[(bossNo(w) - 1) % 5].name : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w, boss || raid ? 'r' : ''); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, Math.max(0.5, 0.76 - bossNo(w) * 0.04), 1), 700);
+  say(boss ? '보스 등장 · ' + (bossNo(w) > BOSSES.length ? '깨어난 ' : '') + BOSSES[(bossNo(w) - 1) % BOSSES.length].name : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w, boss || raid ? 'r' : ''); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, Math.max(0.5, 0.76 - bossNo(w) * 0.04), 1), 700);
   // 황금 거인: 가끔 작은 금빛 거인이 달려와요. 잡으면 금화를 많이 주고, 놓쳐도 성벽은 안 뚫려요.
   if (QS.has('golden') || (!boss && w >= 3 && Math.random() < 0.15)) {
     const t = makeGiant(8, all * 0.2, gold * 2, false, 'run', true); t.gold2 = 1;
@@ -1052,7 +1058,7 @@ function step(dt) {
       t.aL.rotation.x = -sw * 0.6 + 0.15; t.aR.rotation.x = sw * 0.6 + 0.15; t.aL.rotation.z = -0.12; t.aR.rotation.z = 0.12; t.eL.rotation.x = t.eR.rotation.x = 0.35; t.head.rotation.z = Math.sin(t.ph * 0.5) * 0.08;
       t.body.position.y = Math.abs(Math.cos(t.ph)) * t.h * 0.012; t.body.rotation.z = Math.sin(t.ph) * 0.04; t.body.rotation.x = -0.06;
     }
-    if (t.boss && (t.bfx || t.awake) && Math.random() < dt * 14) { const c = t.awake && Math.random() < 0.5 ? 0xb060ff : t.bfx === 1 ? (Math.random() < 0.5 ? 0xffb030 : 0xff5a1a) : t.bfx === 2 ? 0x7dffb0 : 0xb060ff; puf(t.g.position.x + rnd(-1, 1) * t.h * 0.22, t.h * rnd(0.25, 1.0), t.g.position.z + rnd(-1, 1) * t.h * 0.12, c, t.h * 0.012, t.h * 0.004, rnd(0.8, 1.6), rnd(-1, 1), t.h * rnd(0.08, 0.2), rnd(-1, 1), 0.95); }
+    if (t.boss && (t.bfx || t.awake) && Math.random() < dt * 14) { const c = t.awake && Math.random() < 0.5 ? 0xb060ff : t.bfx === 1 ? (Math.random() < 0.5 ? 0xffb030 : 0xff5a1a) : t.bfx === 2 ? 0x7dffb0 : t.bfx === 3 ? 0xff7a3a : t.bfx === 4 ? 0xcfefff : t.bfx === 5 ? 0xffe46a : t.bfx === 6 ? 0xff2038 : 0xb060ff; puf(t.g.position.x + rnd(-1, 1) * t.h * 0.22, t.h * rnd(0.25, 1.0), t.g.position.z + rnd(-1, 1) * t.h * 0.12, c, t.h * 0.012, t.h * 0.004, rnd(0.8, 1.6), rnd(-1, 1), t.h * rnd(0.08, 0.2), rnd(-1, 1), 0.95); }
     t.st -= dt; if (t.st <= 0) { t.st = t.boss ? 0.12 : 0.5; steam(t.g.position.x + rnd(-1, 1) * t.h * 0.2, t.h * (crawl ? 0.45 : rnd(0.7, 1.0)), t.g.position.z + rnd(-1, 1) * t.h * 0.1, t.h * (t.boss ? 0.07 : 0.05)); }
     const d = WALL_Z - t.g.position.z; if (d < minD) { minD = d; nearest = t; }
     const stp = Math.floor(t.ph / Math.PI);

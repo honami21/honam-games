@@ -14,6 +14,11 @@ const DOD = new THREE.DodecahedronGeometry(1).toNonIndexed();
 const GL = (c, k = 1) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k });
 const ROCK = MS(0x6b655c), ROCK2 = MS(0x8f887c), ROCK3 = MS(0x45413c), MOSS = MS(0x5c7a3a), HORN = MS(0x2a2226), HORN2 = MS(0x4a3a36), FUR = MS(0x2e2026);
 const LAVA = GL(0xff6a18, 1), LAVA2 = GL(0xffc040, 1), CHAR = MS(0x1c1614), SOUL = GL(0x7dffb0, 1), DARKB = MS(0x2a2e2a), AURA = GL(0xb060ff, 0.9);
+// 둘째 묶음 보스(6~10: 철갑 거인, 서리 여왕, 네 팔 거인, 벼락 거인, 거인의 왕) 재질
+const IRON = MS(0x343a44), IRON2 = MS(0x58616e), RIVET = MS(0x9aa2ae), EMBER = GL(0xff5a28, 1);
+const ICE = GL(0x8fd4ff, 0.45), ICE2 = MS(0xe4f5ff), ICE3 = GL(0xcfefff, 0.7);
+const BOLT = GL(0xffd84a, 1), BOLT2 = GL(0xfff6c0, 1), CLOUD = MS(0x596178), CLOUD2 = MS(0x3c4258);
+const KGOLD = MS(0xc89a2c), KGOLD2 = MS(0x8a6418), BLOOD = GL(0xff2038, 1), CAPE = MS(0x4a0c16), CAPE2 = MS(0x2c070e), VOID = MS(0x0e0a10);
 // 휘어진 뿔: 점점 가늘어지는 마디를 호를 따라 늘어놓음(sx: 좌우, up/fw: 위·앞으로 휘는 정도)
 function hornArc(par, mat, x, y, z, sx, len, r, up, fw, tip) {
   const n = 11, st = len / n; let px = x, py = y, pz = z;
@@ -216,6 +221,84 @@ export function humanoid(sk, hr, o) {
       for (let v = 0; v < 3; v++) { P(e, cap(0.08, 1.1), BONE, 1, 1, 1, sx * (v - 1) * 0.26, -1.0, -0.36); P(k, cap(0.08, 1.2), BONE, 1, 1, 1, sx * (v - 1) * 0.26, -1.0, -0.44); }
       P(e, CONE, BONE, 0.15, 0.75, 0.15, sx * 0.4, -0.4, 0.1, 0, 0, sx * -1.3); P(k, S2, BONE, 0.5, 0.5, 0.4, 0, 0.05, -0.36); P(k, S3, DARKB, 0.12, 0.14, 0.1, -0.16, 0.1, -0.7); P(k, S3, DARKB, 0.12, 0.14, 0.1, 0.16, 0.1, -0.7);
       for (let f = 0; f < 4; f++) P(e, CONE, BONE, 0.075, 0.46, 0.075, sx * (-0.27 + f * 0.18), -3.55, -0.47, 3.88, 0, 0);
+    }
+  }
+  else if (bt === 6) {                                                                          // 철갑 거인: 온몸에 못 박은 검은 쇠 갑옷, 투구, 틈새로 새는 불빛
+    P(head, HAIRCAP, IRON, 1.14, 1.25, 1.14, 0, 0.06, 0.05, 0.12, 0, 0); P(head, BOX, IRON2, 0.16, 1.0, 0.12, 0, 0.45, -1.04, -0.1, 0, 0); P(head, BOX, IRON2, 2.3, 0.14, 0.14, 0, 0.74, -0.05, 0, 0, 0);
+    for (let v = 0; v < 5; v++) P(head, CONE, IRON2, 0.13, 0.75 - Math.abs(v - 2) * 0.12, 0.3, 0, 1.3 - Math.abs(v - 2) * 0.1, -0.5 + v * 0.3, (v - 2) * 0.3, 0, 0);
+    for (const sx of [-1, 1]) { P(head, BOX, IRON, 0.14, 0.95, 0.9, sx * 1.02, -0.2, -0.25, 0, 0, sx * 0.08); P(head, BOX, IRON, 0.5, 0.5, 0.12, sx * 0.72, -0.55, -0.86, 0, sx * -0.5, 0); P(head, CONE, IRON2, 0.16, 0.8, 0.16, sx * 1.1, 0.7, 0, 0, 0, sx * -1.1); }
+    P(body, S1, IRON, 1.8, 1.35, 0.55, 0, 7.0, -0.72); P(body, S1, IRON, 1.8, 1.4, 0.55, 0, 7.0, 0.72); P(body, BOX, IRON2, 0.2, 2.2, 0.16, 0, 7.0, -1.26); P(body, S2, EMBER, 0.2, 0.34, 0.1, 0, 7.15, -1.3);
+    for (let r = 0; r < 4; r++) { P(body, BOX, r % 2 ? IRON : IRON2, 2.5 * fat - r * 0.16, 0.4, 0.16, 0, 6.05 - r * 0.38, -1.06 * fat, 0.12, 0, 0); P(body, BOX, EMBER, 2.0 * fat - r * 0.16, 0.05, 0.06, 0, 5.86 - r * 0.38, -1.02 * fat); }
+    for (let r = 0; r < 3; r++) for (const sx of [-1, 1]) { P(body, S3, RIVET, 0.09, 0.09, 0.06, sx * (0.5 + r * 0.4), 7.75 - r * 0.1, -1.24 + r * 0.06); P(body, S3, RIVET, 0.09, 0.09, 0.06, sx * (0.5 + r * 0.4), 6.35, -1.22 + r * 0.07); }
+    for (let v = 0; v < 6; v++) P(body, BOX, IRON2, 0.5, 0.42, 0.3, 0, 5.3 + v * 0.5, 1.22, 0.3, 0, 0);
+    for (const [sx, a, e, l, k] of LR) {
+      P(a, S2, IRON, 1.12, 0.82, 1.08, sx * 0.14, 0.42, 0); P(a, S2, IRON2, 1.2, 0.2, 1.16, sx * 0.14, 0.1, 0); P(a, S2, IRON, 0.86, 0.6, 0.84, sx * 0.3, 0.98, 0);
+      for (let v = 0; v < 3; v++) P(a, CONE, IRON2, 0.2, 0.9 - v * 0.15, 0.2, sx * (0.35 + v * 0.3), 1.35 - v * 0.32, 0, 0, 0, sx * -(0.4 + v * 0.4));
+      P(a, S2, IRON2, 0.56, 0.8, 0.54, 0, -1.15, 0); P(e, S2, IRON, 0.56, 1.0, 0.56, 0, -1.0, 0); P(e, S2, IRON2, 0.6, 0.14, 0.6, 0, -0.35, 0); P(e, S2, IRON2, 0.56, 0.14, 0.56, 0, -1.7, 0); P(e, BOX, EMBER, 0.06, 1.3, 0.05, 0, -1.0, -0.55);
+      P(e, S2, IRON, 0.5, 0.42, 0.34, 0, -2.3, -0.04); for (let f = 0; f < 4; f++) P(e, CONE, IRON2, 0.09, 0.4, 0.09, sx * (-0.27 + f * 0.18), -2.25, -0.4, -1.57, 0, 0);
+      P(l, S2, IRON, 0.74, 1.0, 0.5, sx * 0.05, -1.15, -0.32); P(l, S2, IRON2, 0.5, 0.9, 0.34, sx * 0.5, -1.1, 0.0); P(k, DOD, IRON2, 0.6, 0.56, 0.5, 0, 0.04, -0.36, 0.4, 0, 0); P(k, CONE, IRON2, 0.16, 0.6, 0.16, 0, 0.3, -0.7, -0.9, 0, 0);
+      P(k, S2, IRON, 0.6, 1.05, 0.58, 0, -1.05, 0); P(k, S2, IRON2, 0.64, 0.14, 0.62, 0, -1.9, 0); P(k, S2, IRON, 0.6, 0.34, 0.9, 0, -2.2, -0.5); P(k, BOX, EMBER, 0.06, 1.3, 0.05, 0, -1.05, -0.57);
+    }
+  } else if (bt === 7) {                                                                          // 서리 여왕: 긴 흰 머리, 얼음 왕관, 등 뒤 얼음 날개, 얼어붙은 치맛자락
+    for (let v = 0; v < 9; v++) { const a = (v - 4) / 4 * 1.9; P(head, CONE, v % 2 ? ICE : ICE3, 0.15, 1.7 - Math.abs(v - 4) * 0.28, 0.15, Math.sin(a) * 0.98, 1.3 - Math.abs(v - 4) * 0.1, -Math.cos(a) * 0.98 + 0.1, -Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.28); }
+    P(head, BOX, ICE2, 2.1, 0.16, 0.14, 0, 0.72, -0.2); P(head, DOD, ICE3, 0.18, 0.24, 0.12, 0, 0.74, -1.04); for (const sx of [-1, 1]) { P(head, CONE, ICE, 0.09, 0.7, 0.09, sx * 0.98, -0.75, -0.2, Math.PI, 0, 0); P(head, BOX, ICE2, 0.05, 0.5, 0.05, sx * 0.5, -0.3, -0.97, 0, 0, sx * 0.2); }
+    for (let v = 0; v < 7; v++) { const w = (v - 3) / 3; for (const sx of [-1, 1]) P(body, CONE, v % 2 ? ICE : ICE3, 0.34 - Math.abs(w) * 0.08, 5.2 - v * 0.55, 0.16, sx * (1.1 + v * 0.62), 8.6 - v * 0.2, 1.5 + v * 0.1, 0.35, 0, sx * -(0.25 + v * 0.2)); }
+    for (let v = 0; v < 6; v++) P(body, CONE, ICE2, 0.26, 1.0 - Math.abs(v - 2.5) * 0.12, 0.26, 0, 5.3 + v * 0.55, 1.3, 1.2, 0, 0);
+    for (let v = 0; v < 16; v++) { const a = v / 16 * Math.PI * 2, L = 2.2 + (v % 3) * 0.7; P(body, CONE, v % 2 ? ICE2 : ICE, 0.36, L, 0.2, Math.sin(a) * 1.5, 4.5 - L / 2, Math.cos(a) * 1.15, Math.PI + Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16); }
+    P(body, S1, ICE2, 1.5, 1.0, 0.5, 0, 6.05, -0.72 * fat); for (let r = 0; r < 3; r++) P(body, BOX, ICE, 1.7 - r * 0.2, 0.06, 0.06, 0, 6.5 - r * 0.4, -1.16 * fat + r * 0.02); for (const sx of [-1, 1]) P(body, S2, ICE2, 0.8, 0.5, 0.2, sx * 0.6, 7.3, -1.0, 0.1, sx * 0.12, 0);
+    P(body, S1, ICE2, 1.56, 0.3, 1.24, 0, 4.72, 0); P(body, DOD, ICE3, 0.3, 0.36, 0.16, 0, 4.72, -1.24); P(body, S2, ICE3, 0.3, 0.42, 0.14, 0, 7.5, -1.1); P(body, BOX, ICE2, 1.9, 0.1, 0.1, 0, 8.05, -0.7, 0, 0, 0);
+    for (const [sx, a, e, l, k] of LR) {
+      for (let v = 0; v < 4; v++) P(a, CONE, v % 2 ? ICE3 : ICE, 0.2, 1.5 - v * 0.25, 0.2, sx * (0.1 + v * 0.26), 1.0 - v * 0.2, 0.05, 0, 0, sx * -(0.25 + v * 0.38));
+      P(a, S2, ICE2, 0.74, 0.5, 0.72, sx * 0.05, 0.2, 0); P(e, S2, ICE2, 0.44, 0.2, 0.44, 0, -1.7, 0); P(e, S2, ICE2, 0.48, 0.16, 0.48, 0, -0.5, 0); for (let v = 0; v < 2; v++) P(e, CONE, ICE, 0.13, 0.8, 0.13, sx * 0.4, -0.7 - v * 0.6, 0.05, 0, 0, sx * -1.3);
+      for (let f = 0; f < 4; f++) P(e, CONE, ICE3, 0.075, 0.7, 0.075, sx * (-0.27 + f * 0.18), -3.66, -0.56, 3.88, 0, 0);
+      P(k, S2, ICE2, 0.5, 0.18, 0.48, 0, -1.9, 0); P(k, CONE, ICE, 0.14, 0.6, 0.14, 0, 0.25, -0.5, -0.7, 0, 0);
+    }
+  } else if (bt === 8) {                                                                          // 네 팔 거인: 등에서 돋은 팔 한 쌍, 이마의 셋째 눈, 엄니, 뼈 팔찌
+    for (const sx of [-1, 1]) {
+      const a2 = new THREE.Group(); a2.position.set(sx * 1.75, 6.7, 0.75); a2.rotation.set(-0.5, 0, sx * 1.0); body.add(a2);
+      P(a2, S2, sk, 0.72 * mu, 0.66, 0.7, 0, 0.05, 0); P(a2, cap(0.44, 1.5), sk, 1, 1, 1, 0, -1.15, 0); P(a2, S2, sk, 0.42 * mu, 0.7, 0.4, 0, -1.0, -0.26); P(a2, CONE, BONE, 0.2, 0.8, 0.2, sx * 0.3, 0.7, 0, 0, 0, sx * -0.5);
+      const e2 = new THREE.Group(); e2.position.y = -2.25; e2.rotation.set(-1.15, 0, sx * -0.35); a2.add(e2);
+      P(e2, S3, sk, 0.42, 0.42, 0.42, 0, 0, 0.04); P(e2, cap(0.36, 1.4), sk, 1, 1, 1, 0, -1.0, 0); P(e2, S2, sk, 0.42 * mu, 0.62, 0.4, 0, -0.62, -0.04); P(e2, S2, sk, 0.52, 0.5, 0.5, 0, -2.25, 0);
+      for (let f = 0; f < 4; f++) P(e2, CONE, BONE, 0.09, 0.6, 0.09, sx * (-0.27 + f * 0.18), -2.9, -0.2, Math.PI - 0.3, 0, 0);
+      for (let v = 0; v < 2; v++) P(e2, S2, BONE, 0.46, 0.12, 0.46, 0, -1.3 - v * 0.34, 0);
+      P(head, CONE, BONE, 0.17, 1.1, 0.17, sx * 0.5, -0.3, -1.0, 0.25, 0, sx * -0.18); P(head, CONE, HORN, 0.2, 1.0, 0.2, sx * 0.8, 0.9, 0, 0, 0, sx * -0.7); P(head, CONE, HORN, 0.16, 0.7, 0.16, sx * 0.45, 1.2, -0.3, -0.3, 0, sx * -0.3);
+    }
+    P(head, S3, BLACK, 0.26, 0.3, 0.1, 0, 0.62, -0.98); P(head, S3, BLOOD, 0.15, 0.2, 0.08, 0, 0.62, -1.04);
+    for (let v = 0; v < 12; v++) { const a = v / 12 * Math.PI * 2; P(body, CONE, BONE, 0.12, 0.6, 0.12, Math.sin(a) * 1.0, 8.3, Math.cos(a) * 0.72 - 0.05, Math.PI + Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5); }
+    for (let v = 0; v < 7; v++) P(body, CONE, HORN, 0.28, 1.3 - Math.abs(v - 3) * 0.18, 0.28, 0, 5.2 + v * 0.52, 1.45, 1.15, 0, 0);
+    P(body, BOX, SCAR, 0.09, 1.9, 0.06, 0.4, 6.7, -1.15, 0, 0, 0.5); P(body, BOX, SCAR, 0.08, 1.2, 0.06, -0.6, 6.2, -1.12 * fat, 0, 0, -0.3);
+    for (const [sx, a, e, l, k] of LR) {
+      for (let v = 0; v < 2; v++) P(e, S2, BONE, 0.46, 0.12, 0.46, 0, -1.3 - v * 0.34, 0); P(a, CONE, BONE, 0.22, 0.9, 0.22, sx * 0.4, 0.8, 0, 0, 0, sx * -0.5);
+      for (let f = 0; f < 4; f++) P(e, CONE, BONE, 0.08, 0.52, 0.08, sx * (-0.27 + f * 0.18), -3.57, -0.49, 3.88, 0, 0);
+      P(k, S2, BONE, 0.5, 0.12, 0.48, 0, -1.8, 0); for (let f = 0; f < 3; f++) P(k, CONE, BONE, 0.09, 0.42, 0.09, sx * (-0.24 + f * 0.24), -2.3, -1.55, -1.45, 0, 0);
+    }
+  } else if (bt === 9) {                                                                          // 벼락 거인: 먹구름 갈기, 온몸을 달리는 금빛 번개, 등에 솟은 벼락 기둥
+    const zig = (par, x, y, z, len, rz, w = 0.08) => { for (let j = 0; j < 3; j++) P(par, BOX, j === 1 ? BOLT2 : BOLT, w, len / 3 + 0.08, 0.06, x + Math.sin(rz) * (j - 1) * -len / 3 + (j === 1 ? 0.1 : -0.05), y + Math.cos(rz) * (j - 1) * len / 3, z, 0, 0, rz + (j === 1 ? -0.7 : 0.25)); };
+    for (let v = 0; v < 8; v++) zig(body, Math.sin(v * 2.1) * 1.05, 5.5 + v * 0.38, -1.03 - (v > 3 ? 0.14 : 0.06) * fat, rnd(0.8, 1.3), Math.sin(v * 1.7) * 0.9);
+    P(body, S2, BOLT2, 0.5, 0.5, 0.26, 0, 6.95, -1.0); P(body, S2, BOLT, 0.74, 0.74, 0.22, 0, 6.95, -0.95);
+    for (let v = 0; v < 14; v++) { const a = v / 14 * Math.PI * 2; P(body, S3, v % 2 ? CLOUD : CLOUD2, 0.72, 0.62, 0.66, Math.sin(a) * 1.7, 8.25 + Math.cos(a * 3) * 0.14, Math.cos(a) * 1.05 + 0.2); }
+    for (let v = 0; v < 5; v++) { P(body, CONE, BOLT, 0.2, 3.2 - Math.abs(v - 2) * 0.6, 0.2, (v - 2) * 0.62, 7.6 + (2 - Math.abs(v - 2)) * 0.6, 1.9, 0.75, 0, (v - 2) * -0.2); P(body, S3, CLOUD2, 0.5, 0.42, 0.46, (v - 2) * 0.6, 6.6, 1.3); }
+    for (let v = 0; v < 11; v++) { const a = v / 11 * Math.PI * 2; P(head, CONE, v % 2 ? BOLT : BOLT2, 0.2, 1.1 + (v % 3) * 0.5, 0.2, Math.sin(a) * 0.6, 1.15 + (v % 3) * 0.12, Math.cos(a) * 0.6 + 0.1, Math.cos(a) * 0.4, 0, -Math.sin(a) * 0.4); }
+    for (const sx of [-1, 1]) { zig(head, sx * 0.62, -0.05, -0.9, 0.7, sx * 0.5, 0.05); P(head, CONE, BOLT, 0.14, 1.4, 0.14, sx * 1.0, 0.75, 0, 0, 0, sx * -1.0); }
+    for (const [sx, a, e, l, k] of LR) {
+      for (let v = 0; v < 4; v++) P(a, S3, v % 2 ? CLOUD : CLOUD2, 0.62, 0.52, 0.6, sx * (0.1 + v * 0.16), 0.55 + (v % 2) * 0.3, (v - 1.5) * 0.3); P(a, CONE, BOLT, 0.16, 1.5, 0.16, sx * 0.55, 1.3, 0, 0, 0, sx * -0.55);
+      zig(a, sx * 0.05, -1.1, -0.48, 1.3, 0.2 * sx); zig(e, 0, -0.9, -0.41, 1.4, -0.15 * sx); P(e, S2, BOLT, 0.46, 0.5, 0.28, 0, -2.3, 0); for (let v = 0; v < 3; v++) P(e, S3, CLOUD2, 0.48, 0.3, 0.46, 0, -0.3 - v * 0.1, (v - 1) * 0.2);
+      for (let f = 0; f < 4; f++) P(e, CONE, BOLT2, 0.07, 0.6, 0.07, sx * (-0.27 + f * 0.18), -3.6, -0.5, 3.88, 0, 0);
+      zig(l, sx * 0.1, -1.2, -0.67, 1.5, 0.2 * sx); zig(k, 0, -1.0, -0.48, 1.3, -0.2 * sx); for (let v = 0; v < 3; v++) P(k, S3, CLOUD, 0.56, 0.36, 0.54, (v - 1) * 0.2, -2.05, (v - 1) * 0.25);
+    }
+  } else if (bt === 10) {                                                                         // 거인의 왕: 금관, 핏빛 망토, 검은 몸에 금 갑주, 가슴의 붉은 핵
+    for (let v = 0; v < 12; v++) { const a = v / 12 * Math.PI * 2; P(head, BOX, KGOLD, 0.56, 0.46, 0.12, Math.sin(a) * 1.02, 0.86, -Math.cos(a) * 1.02 + 0.05, 0, -a, 0); P(head, CONE, v % 2 ? KGOLD : KGOLD2, 0.16, v % 3 ? 0.9 : 1.7, 0.16, Math.sin(a) * 1.02, v % 3 ? 1.5 : 1.9, -Math.cos(a) * 1.02 + 0.05); if (v % 3 === 0) P(head, DOD, BLOOD, 0.13, 0.16, 0.08, Math.sin(a) * 1.1, 0.88, -Math.cos(a) * 1.1 + 0.05); }
+    for (const sx of [-1, 1]) { hornArc(head, VOID, sx * 0.85, 0.3, 0.1, sx, 4.2, 0.4, 1.15, 0.6, BLOOD); P(head, CONE, BONE, 0.14, 0.8, 0.14, sx * 0.5, -0.42, -0.98, 0.18, 0, sx * -0.12); P(head, BOX, BLOOD, 0.05, 0.6, 0.05, sx * 0.6, -0.2, -0.88, 0, 0, sx * 0.4); }
+    P(body, BOX, CAPE, 4.6, 6.4, 0.14, 0, 5.1, 1.75, 0.16, 0, 0); P(body, BOX, CAPE2, 4.2, 6.0, 0.1, 0, 5.1, 1.64, 0.16, 0, 0); for (let v = 0; v < 7; v++) P(body, CONE, CAPE, 0.36, 1.2 + (v % 2) * 0.6, 0.1, (v - 3) * 0.68, 1.6 - (v % 2) * 0.3, 2.28, Math.PI + 0.16, 0, 0);
+    P(body, S1, CAPE, 2.3, 0.6, 1.5, 0, 8.25, 0.35); for (let v = 0; v < 9; v++) { const a = (v - 4) / 4 * 1.5; P(body, CONE, CAPE2, 0.34, 1.5, 0.2, Math.sin(a) * 1.7, 8.9, Math.cos(a) * 1.1 + 0.4, Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); }
+    P(body, S2, BLOOD, 0.5, 0.56, 0.26, 0, 6.95, -1.0); P(body, DOD, KGOLD, 0.86, 0.9, 0.2, 0, 6.95, -0.98, 0, 0, 0.5); for (let r = 0; r < 4; r++) for (const sx of [-1, 1]) P(body, cap(0.09, 1.3), KGOLD, 1, 1, 1, sx * 0.95, 7.6 - r * 0.42, -1.07 - (r > 1 ? 0.05 * fat : 0), 0, sx * -0.5, Math.PI / 2 + sx * (0.25 + r * 0.07));
+    P(body, S1, KGOLD2, 1.58 * Math.max(1, fat * 0.92), 0.3, 1.24, 0, 4.9, 0); P(body, DOD, BLOOD, 0.24, 0.28, 0.12, 0, 4.9, -1.26);
+    for (const [sx, a, e, l, k] of LR) {
+      P(a, S2, KGOLD, 1.1, 0.74, 1.06, sx * 0.14, 0.42, 0); P(a, S2, KGOLD2, 1.18, 0.16, 1.14, sx * 0.14, 0.12, 0); for (let v = 0; v < 3; v++) P(a, CONE, KGOLD, 0.22, 1.5 - v * 0.3, 0.22, sx * (0.3 + v * 0.32), 1.4 - v * 0.36, 0, 0, 0, sx * -(0.35 + v * 0.42));
+      P(a, DOD, BLOOD, 0.2, 0.24, 0.12, sx * 0.14, 0.5, -1.02); P(e, S2, KGOLD, 0.54, 0.7, 0.54, 0, -1.2, 0); P(e, S2, KGOLD2, 0.58, 0.12, 0.58, 0, -0.6, 0); P(e, S2, KGOLD2, 0.56, 0.12, 0.56, 0, -1.8, 0); P(e, CONE, KGOLD, 0.15, 0.9, 0.15, sx * 0.45, -1.0, 0.1, 0, 0, sx * -1.3);
+      for (let f = 0; f < 4; f++) P(e, CONE, VOID, 0.085, 0.75, 0.085, sx * (-0.27 + f * 0.18), -3.68, -0.58, 3.88, 0, 0);
+      P(k, DOD, KGOLD, 0.58, 0.54, 0.48, 0, 0.04, -0.36, 0.4, 0, 0); P(k, S2, KGOLD, 0.58, 0.8, 0.56, 0, -1.2, 0); P(k, S2, KGOLD2, 0.62, 0.12, 0.6, 0, -0.5, 0); P(k, S2, KGOLD2, 0.62, 0.12, 0.6, 0, -1.9, 0); for (let f = 0; f < 3; f++) P(k, CONE, VOID, 0.09, 0.46, 0.09, sx * (-0.24 + f * 0.24), -2.3, -1.58, -1.45, 0, 0);
+      P(body, BOX, BLOOD, 0.06, 1.0, 0.05, sx * 0.6, 5.9, -1.1 * fat, 0, 0, sx * 0.5);
     }
   }
   if (bt && o.awake) {                                                                            // 둘째 바퀴부터: 보랏빛 기운의 가시 고리
