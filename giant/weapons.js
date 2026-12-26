@@ -25,10 +25,10 @@ const PAL = [
   { F: mat(0xa8713c), F2: mat(0x6e4a28), Mt: mat(0x55514f), Tr: mat(0x2f2c2b), Rp: mat(0xdccb9f), Gl: mat(0xc9a24a), Dk: mat(0x2f2c2b), aura: null, col: 0xfff0c0 },
   // 강철: 밝은 은빛 판금
   { F: shiny(0xb9c9da, 0xffffff, 70, 0x5f7fa0, 0.18), F2: shiny(0x6c7d90, 0xdfe8f0, 50), Mt: shiny(0xeef4fb, 0xffffff, 110, 0x8fb0d0, 0.2), Tr: mat(0x3d4752), Rp: mat(0xf4f7fa), Gl: shiny(0xffffff, 0xffffff, 120, 0xbfd6ea, 0.35), Dk: mat(0x39444f), aura: null, col: 0xdfeaf4 },
-  // 용암: 검붉은 바위에 이글거리는 금
-  { F: mat(0x6a2c1e, { emissive: 0xff3a08, emissiveIntensity: 0.16 }), F2: mat(0x38170f), Mt: mat(0x8a3a22, { emissive: 0xff4a10, emissiveIntensity: 0.25 }), Tr: glow(0xff6a20, 0.9), Rp: glow(0xff8a3a, 0.8), Gl: glow(0xffb040, 1), Dk: mat(0x1a0d0a), aura: 0xff6a20, col: 0xff7a30 },
-  // 천둥: 반짝이는 황금
-  { F: shiny(0xf0b422, 0xfff6c8, 90, 0xa86a00, 0.3), F2: shiny(0xb9801a, 0xffe9a0, 60, 0x6a4000, 0.25), Mt: shiny(0xffe07a, 0xffffff, 120, 0xc89010, 0.35), Tr: glow(0xfff0a0, 0.9), Rp: glow(0xfffbe0, 0.85), Gl: glow(0xfff6c0, 1), Dk: mat(0x4a2f0a), aura: 0xffd84a, col: 0xffd84a },
+  // 용암: 검은 바위에 붉게 이글거리는 금(사용자 2026-12-26: 천둥과 헷갈림 → 노란 기를 빼고 검정+진한 붉은빛으로)
+  { F: mat(0x3a1a16, { emissive: 0xff2006, emissiveIntensity: 0.14 }), F2: mat(0x1e0e0c), Mt: mat(0x5a211a, { emissive: 0xff2a08, emissiveIntensity: 0.3 }), Tr: glow(0xff2a0a, 0.95), Rp: glow(0xff4a1c, 0.85), Gl: glow(0xff3c12, 1), Dk: mat(0x120908), aura: 0xff3a10, col: 0xff4a20 },
+  // 천둥: 반짝이는 황금에 흰빛 번개
+  { F: shiny(0xf6c02a, 0xfff6c8, 90, 0xb87a00, 0.36), F2: shiny(0xc48a1c, 0xffe9a0, 60, 0x6a4000, 0.25), Mt: shiny(0xffe88a, 0xffffff, 120, 0xd09a10, 0.4), Tr: glow(0xfffbe6, 1), Rp: glow(0xffffff, 0.95), Gl: glow(0xfffbe0, 1), Dk: mat(0x4a2f0a), aura: 0xffe46a, col: 0xffd84a },
 ];
 const C = {
   gold: mat(0xe2b93b), brass: mat(0xb8893a), red: mat(0xb5362c), blue: mat(0x2f62a8), green: mat(0x4f9a3c), leaf: mat(0x7cc24a), bark: mat(0x6b4a2c),
@@ -258,13 +258,15 @@ export function buildWeapon(i, tier) {
     k.cyl(P.F, 1.9, 0.14, 0, 0.07, 0, 0, 0, 0, 16).cyl(P.F2, 1.78, 0.18, 0, 0.21, 0, 0, 0, 0, 16).tor(P.Mt, 1.78, 0.05, 0, 0.3, 0, Math.PI / 2, 0, 0, 24);
     for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + 0.39; k.ball(P.Mt, 0.11, Math.cos(a) * 1.84, 0.16, Math.sin(a) * 1.84, 1, 1, 1, 6); }
   } else if (tier === 2) {
-    k.cyl(P.Dk, 1.95, 0.2, 0, 0.1, 0, 0, 0, 0, 9).cyl(P.F2, 1.8, 0.22, 0, 0.31, 0, 0, 0, 0, 9).tor(P.Tr, 1.86, 0.06, 0, 0.21, 0, Math.PI / 2, 0, 0, 20).tor(P.Gl, 1.76, 0.04, 0, 0.43, 0, Math.PI / 2, 0, 0, 20);
-    for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3 + 0.3; k.gem(P.Tr, 0.15, Math.cos(a) * 1.88, 0.5, Math.sin(a) * 1.88, 2.6); k.rock(P.Dk, 0.24, Math.cos(a + 0.5) * 1.9, 0.16, Math.sin(a + 0.5) * 1.9, 0.8); }
+    /* 용암 받침: 낮고 거친 검은 바위 더미, 틈새와 웅덩이만 붉게 빛남(뾰족 기둥·밝은 고리 없음) */
+    k.cyl(P.Dk, 2.05, 0.2, 0, 0.1, 0, 0, 0, 0, 7).cyl(P.Tr, 1.9, 0.06, 0, 0.21, 0, 0, 0, 0, 9).cyl(P.F2, 1.82, 0.2, 0, 0.32, 0, 0, 0, 0, 9);
+    for (let j = 0; j < 9; j++) { const a = j * Math.PI * 2 / 9 + 0.3, r = 1.95 + (j % 3) * 0.08; k.rock(j % 2 ? P.Dk : P.F2, 0.3 + (j % 3) * 0.08, Math.cos(a) * r, 0.2 + (j % 2) * 0.08, Math.sin(a) * r, 0.75); if (j % 3 === 0) k.cyl(P.Gl, 0.2, 0.03, Math.cos(a + 0.35) * 1.5, 0.43, Math.sin(a + 0.35) * 1.5, 0, 0, 0, 6); }
   } else if (tier === 3) {
     k.cyl(P.F2, 2.0, 0.2, 0, 0.1, 0, 0, 0, 0, 8).cyl(P.F, 1.86, 0.2, 0, 0.3, 0, 0, 0, 0, 16).cyl(P.F2, 1.72, 0.22, 0, 0.51, 0, 0, 0, 0, 16);
     k.tor(P.Gl, 1.86, 0.05, 0, 0.41, 0, Math.PI / 2, 0, 0, 24).tor(P.Tr, 1.72, 0.045, 0, 0.63, 0, Math.PI / 2, 0, 0, 24);
     for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 1.82, z = Math.sin(a) * 1.82; k.cyl(P.F, 0.12, 0.7, x, 0.75, z, 0, 0, 0, 6).ball(P.Mt, 0.17, x, 1.14, z, 1, 1, 1, 6).cone(P.Gl, 0.09, [x, 1.2, z], [x, 1.7, z], 5); }
     for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4; k.gem(P.Gl, 0.08, Math.cos(a) * 1.94, 0.3, Math.sin(a) * 1.94, 1.8); }
+    k.tor(P.Gl, 1.82, 0.035, 0, 1.72, 0, Math.PI / 2, 0, 0, 28);   /* 기둥 끝을 잇는 흰빛 고리(천둥만) */
   }
   for (const m of merge(k.parts.base)) g.add(m);
   const head = new THREE.Group(); head.position.y = k.pivot + lift; g.add(head); for (const m of merge(k.parts.head)) head.add(m);
