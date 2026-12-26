@@ -980,7 +980,7 @@ $('hintBtn').addEventListener('click', interact);
 
 let msgT = 0;
 /* 알림 글자 색(사용자 2026-12-26): 없음 = 흰색(웨이브 진행), r 위험, g 얻은 것, b 할 일 안내, o 안 됨, 그 밖에는 색 값 그대로(승급 단계 색) */
-const SAYC = { r: '#ff6a55', g: '#ffd24a', b: '#8fd4ff', o: '#ffa64a' }, TIERC = ['#fff', '#dfe8f2', '#ff8a3c', '#ffd84a'];
+const SAYC = { r: '#ff6a55', g: '#ffd24a', b: '#8fd4ff', o: '#b9b6b0' }, TIERC = ['#fff', '#dfe8f2', '#ff8a3c', '#ffd84a'];
 function say(s, c) { const m = $('msg'); m.textContent = s; m.style.color = SAYC[c] || c || '#fff'; m.classList.add('on'); msgT = 1.8; }
 
 // ───────── 한 프레임 ─────────
