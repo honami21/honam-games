@@ -642,14 +642,8 @@ function fire(slot, t, dmg) {
   if (/ball|bomb|meteor|fireball|iceball|orb/.test(d.k) && !d.sky) { puf(muzV.x, muzV.y, muzV.z, 0xfff0c0, 0.6, 1.8, 0.12, 0, 0, 0, 0.9); for (let k = 0; k < 3; k++) puf(muzV.x, muzV.y, muzV.z, 0x9a948a, 0.6, 1.6, rnd(0.4, 0.7), rnd(-2, 2), rnd(1, 3), rnd(-5, -1), 0.5); }
 }
 const coins = [];
-function dropGold(t) {
-  const n = t.lite ? (coins.length < 50 ? 2 : 1) : t.boss ? 24 : t.gold2 ? 12 : clamp(Math.round(2 + t.h / 4), 4, 7);
-  for (let k = 0; k < n; k++) {
-    const m = new THREE.Mesh(COIN_G, COIN_M); m.scale.setScalar(t.boss ? 3 : 2);
-    m.position.set(t.g.position.x + rnd(-3, 3), t.h * 0.5, t.g.position.z + rnd(-3, 3)); scene.add(m);
-    coins.push({ m, a: m.position.clone(), k: -k * 0.06, v: t.gold / n });
-  }
-}
+/* 사용자 2026-12-26: 날아오는 동전이 환생 직후(웨이브가 쓸려 넘어갈 때) 큰 렉을 일으켜 삭제. 금화는 잡는 순간 바로 들어오고, 금화 자리에는 자리 비운 동안의 금화만 쌓임 */
+function dropGold(t) { S.gold += t.gold * goldMul(); if (!t.lite || Math.random() < 0.15) sfx('coin', 0.2, rnd(1.1, 1.4), 0.12); }
 
 // ───────── 재미 요소: 약점 터뜨리기, 스킬 세 가지, 황금 거인, 보스 마무리 일격 ─────────
 // 거인 몸에 빛나는 약점이 떠오르면 눌러서 터뜨려요(큰 피해 + 금화, 이어서 터뜨리면 금화가 늘어요).
