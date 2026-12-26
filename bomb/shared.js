@@ -18,11 +18,11 @@ export const PLAZA = { x0: -13, x1: 13, z0: -36, z1: 36 };
 export const FFA = { x0: -20, x1: 20, z0: -76, z1: -36, door: 7 };
 export const FFA_MAPS = ['lava', 'deck'];
 export const MAP_NAME = { lava: '용암 바닥', deck: '이층 나무 마당', pillar: '기둥 마당' };
-// 팀 대결 경기장: 서쪽 1:1 세 곳, 동쪽 2:2 두 곳
+// 팀 대결 경기장 다섯 곳. n = 한 팀 발판 수(최대 인원). 1:1 이나 2:2 처럼 양쪽 인원이 같으면 시작해요
 export const ARENAS = [
-  { id: 0, n: 1, x0: -33, x1: -13, z0: -34, z1: -14, map: 'pillar' },
-  { id: 1, n: 1, x0: -33, x1: -13, z0: -10, z1: 10, map: 'lava' },
-  { id: 2, n: 1, x0: -33, x1: -13, z0: 14, z1: 34, map: 'deck' },
+  { id: 0, n: 2, x0: -33, x1: -13, z0: -34, z1: -14, map: 'pillar' },
+  { id: 1, n: 2, x0: -33, x1: -13, z0: -10, z1: 10, map: 'lava' },
+  { id: 2, n: 2, x0: -33, x1: -13, z0: 14, z1: 34, map: 'deck' },
   { id: 3, n: 2, x0: 13, x1: 39, z0: -34, z1: -3, map: 'lava' },
   { id: 4, n: 2, x0: 13, x1: 39, z0: 3, z1: 34, map: 'deck' }
 ];

@@ -5,7 +5,7 @@ import { BOMB_MS, LOCK_MS, SAFE_MS, DOWN_MS, MAP_MS, WIN_SCORE, TOUCH_SRV, FFA, 
 
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
-const READY_MS = 3000, PAUSE_MS = 2600, END_MS = 4500, COUNT_MS = 3000;
+const READY_MS = 3000, PAUSE_MS = 2600, END_MS = 4500, COUNT_MS = 5000;
 
 export class BombCore {
   constructor(io, opt) {
@@ -99,18 +99,20 @@ export class BombCore {
   tickArena(a, A, now) {
     if (a.phase === 'wait' || a.phase === 'count') {
       const taken = new Set(); for (const x of this.ar) if (x.phase === 'wait' || x.phase === 'count') for (const s of x.slots) for (const id of s) if (id) taken.add(id);
-      let full = true;
+      const cnt = [0, 0];
       for (let t = 0; t < 2; t++) for (let i = 0; i < a.n; i++) {
         const pad = padOf(A, t, i), id = a.slots[t][i], p = id && this.P.get(id);
         if (id && !(p && p.zone === 'plaza' && Math.hypot(p.x - pad.x, p.z - pad.z) < 1.9)) { a.slots[t][i] = ''; this.dirty = true; }
         if (!a.slots[t][i]) for (const q of this.P.values()) if (q.zone === 'plaza' && !taken.has(q.id) && Math.hypot(q.x - pad.x, q.z - pad.z) < 1.15 && Math.abs(q.y) < 1) { a.slots[t][i] = q.id; taken.add(q.id); this.dirty = true; break; }
-        if (!a.slots[t][i]) full = false;
+        if (a.slots[t][i]) cnt[t]++;
       }
-      if (full && a.phase === 'wait') { a.phase = 'count'; a.at = now + COUNT_MS; this.dirty = true; }
+      // 양쪽 인원이 같으면(1:1, 2:2) 5초를 세요. 그 사이에 누가 올라오거나 내려가면 처음부터 다시 따져요
+      const full = cnt[0] > 0 && cnt[0] === cnt[1], sig = a.slots[0].join(',') + '|' + a.slots[1].join(',');
+      if (full && (a.phase === 'wait' || a.sig !== sig)) { a.phase = 'count'; a.at = now + COUNT_MS; a.sig = sig; this.dirty = true; }
       else if (!full && a.phase === 'count') { a.phase = 'wait'; this.dirty = true; }
       else if (full && now >= a.at) {
         a.score = [0, 0]; a.rd = 0; a.win = -1; a.first = rnd(2);
-        for (let t = 0; t < 2; t++) for (const id of a.slots[t]) { const p = this.P.get(id); p.zone = a.id; p.team = t; }
+        for (let t = 0; t < 2; t++) for (const id of a.slots[t]) { const p = id && this.P.get(id); if (p) { p.zone = a.id; p.team = t; } }
         this.startRound(a);
       }
     } else if (now >= a.at) {

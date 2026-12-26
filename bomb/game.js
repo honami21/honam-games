@@ -530,10 +530,10 @@ const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.fl
 function drawSigns() {
   const st = S.st; if (!st) return;
   ARENAS.forEach((A, i) => {
-    const a = st.ar[i], t = A.n + ':' + A.n + ' 대결', n = a.slots[0].filter(Boolean).length + a.slots[1].filter(Boolean).length;
-    const names = k => a.slots[k].map(id => nameOf(id)).join(' ');
-    if (a.phase === 'wait') drawSign(signs[i], 'w' + n, [[t, 60, '#ff6b5e'], ['발판에 서면 시작 ' + n + '/' + A.n * 2, 40]]);
-    else if (a.phase === 'count') drawSign(signs[i], 'c', [[t, 60, '#ff6b5e'], ['곧 시작합니다', 40]]);
+    const a = st.ar[i], t = '팀 대결', c0 = a.slots[0].filter(Boolean).length, c1 = a.slots[1].filter(Boolean).length;
+    const names = k => a.slots[k].filter(Boolean).map(id => nameOf(id)).join(' ');
+    if (a.phase === 'wait') drawSign(signs[i], 'w' + c0 + c1, [[t, 60, '#ff6b5e'], [c0 + c1 ? c0 + ' : ' + c1 + '  인원을 맞춰 주세요' : '1:1 또는 2:2로 서면 시작', 38]]);
+    else if (a.phase === 'count') { const c = Math.max(1, Math.ceil((a.at - now()) / 1000)); drawSign(signs[i], 'c' + c0 + c, [[c0 + ' : ' + c1 + ' 대결', 60, '#ff6b5e'], ['시작까지 ' + c, 44]]); }
     else drawSign(signs[i], 'p' + a.score.join('-') + a.phase + names(0) + names(1), [[a.score[0] + ' : ' + a.score[1], 76, '#ff6b5e'], [names(0) + '  vs  ' + names(1), 34]]);
   });
   const nf = st.players.filter(p => p.zone === 'ffa').length, type = FFA_MAPS[st.ffa.mi], left = st.ffa.mapAt - now();
@@ -551,13 +551,13 @@ function drawBoard() {
   if (window.KROOM && my && !solo) KROOM.deco(el, { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
 }
 function toggleBoard(on) { S.board = on === undefined ? !S.board : on; $('board').classList.toggle('hidden', !S.board); drawBoard(); }
-let hudKey = '', cntSeen = 9, mineSeen = -1;
+let hudKey = '', cntSeen = 9, mineSeen = -1, padSeen = 0;
 function drawHud() {
   const st = S.st, my = S.P.get(S.you); if (!st || !my) return;
   const z = my.zone, t = now();
   let zt, sc = '';
   if (typeof z === 'number') {
-    const a = st.ar[z], A = ARENAS[z]; zt = A.n + ':' + A.n + ' 대결 <b>먼저 ' + WIN_SCORE + '점</b>';
+    const a = st.ar[z], nn = a.slots[0].filter(Boolean).length; zt = nn + ':' + nn + ' 대결 <b>먼저 ' + WIN_SCORE + '점</b>';
     sc = '<i>우리</i><b class="' + (my.team ? 'b' : 'a') + '">' + a.score[my.team] + '</b>:<b class="' + (my.team ? 'a' : 'b') + '">' + a.score[1 - my.team] + '</b><i>상대</i>';
     if (a.phase === 'ready') { const c = Math.ceil((a.at - t) / 1000); if (c !== cntSeen && c >= 1 && c <= 3) { cntSeen = c; popCount(String(c)); SFX.beep(); } }
     else if (cntSeen !== 0 && a.phase === 'play') { cntSeen = 0; popCount('시작', true); SFX.go(); }
@@ -577,8 +577,10 @@ function drawHud() {
   else if (mineSeen !== -1) { mineSeen = -1; el.classList.add('hidden'); $('vig').style.opacity = 0; }
   // 발판 안내
   const ai = z === 'plaza' ? arenaOf(S.you) : -1, tip = $('padTip');
-  if (ai >= 0) { const a = st.ar[ai]; tip.classList.remove('hidden'); tip.innerHTML = a.phase === 'count' ? '곧 시작합니다 <b>' + Math.max(1, Math.ceil((a.at - t) / 1000)) + '</b>' : '상대를 기다리는 중'; }
-  else tip.classList.add('hidden');
+  if (ai >= 0) { const a = st.ar[ai], c0 = a.slots[0].filter(Boolean).length, c1 = a.slots[1].filter(Boolean).length; tip.classList.remove('hidden');
+    if (a.phase === 'count') { const c = Math.max(1, Math.ceil((a.at - t) / 1000)); tip.innerHTML = c0 + ':' + c1 + ' 대결 시작까지 <b>' + c + '</b>'; if (c !== padSeen) { padSeen = c; popCount(String(c)); SFX.beep(); } }
+    else { padSeen = 0; tip.innerHTML = c0 && c1 ? '<b>' + c0 + ' : ' + c1 + '</b> 양쪽 인원이 같아야 시작합니다' : '상대를 기다리는 중'; } }
+  else { padSeen = 0; tip.classList.add('hidden'); }
 }
 
 // =====================================================================
