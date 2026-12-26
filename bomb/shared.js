@@ -18,13 +18,14 @@ export const PLAZA = { x0: -13, x1: 13, z0: -36, z1: 36 };
 export const FFA = { x0: -20, x1: 20, z0: -76, z1: -36, door: 7 };
 export const FFA_MAPS = ['lava', 'deck'];
 export const MAP_NAME = { lava: '용암 바닥', deck: '이층 나무 마당', pillar: '기둥 마당' };
-// 팀 대결 경기장 다섯 곳. n = 한 팀 발판 수(최대 인원). 1:1 이나 2:2 처럼 양쪽 인원이 같으면 시작해요
+// 팀 대결 경기장 여섯 곳(양옆 세 곳씩). n = 한 팀 발판 수(최대 인원). 1:1 이나 2:2 처럼 양쪽 인원이 같으면 시작해요
 export const ARENAS = [
   { id: 0, n: 2, x0: -33, x1: -13, z0: -34, z1: -14, map: 'pillar' },
   { id: 1, n: 2, x0: -33, x1: -13, z0: -10, z1: 10, map: 'lava' },
   { id: 2, n: 2, x0: -33, x1: -13, z0: 14, z1: 34, map: 'deck' },
-  { id: 3, n: 2, x0: 13, x1: 39, z0: -34, z1: -3, map: 'lava' },
-  { id: 4, n: 2, x0: 13, x1: 39, z0: 3, z1: 34, map: 'deck' }
+  { id: 3, n: 2, x0: 13, x1: 33, z0: -34, z1: -14, map: 'lava' },
+  { id: 4, n: 2, x0: 13, x1: 33, z0: -10, z1: 10, map: 'deck' },
+  { id: 5, n: 2, x0: 13, x1: 33, z0: 14, z1: 34, map: 'pillar' }
 ];
 export const inRect = (r, x, z, pad) => { pad = pad || 0; return x > r.x0 + pad && x < r.x1 - pad && z > r.z0 + pad && z < r.z1 - pad; };
 
