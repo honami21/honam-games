@@ -105,6 +105,7 @@ export function buildMap(type, R) {
       box(xc - s * w * 0.27 - 0.9, xc - s * w * 0.27 + 0.9, 0, 1.0, zc + s * d * 0.33 - 0.9, zc + s * d * 0.33 + 0.9, 'crate');
     }
   } else {   // pillar: 평평한 바닥에 기둥과 낮은 벽
+    M.jump = false;   // 1층짜리 맵은 점프 불가
     box(R.x0, R.x1, -0.5, 0, R.z0, R.z1, 'teal');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(xc + sx * w * 0.24 - 1.1, xc + sx * w * 0.24 + 1.1, 0, 4, zc + sz * d * 0.22 - 1.1, zc + sz * d * 0.22 + 1.1, 'pillar');
     box(xc - 2.2, xc + 2.2, 0, 1.1, zc - 0.35, zc + 0.35, 'wall');
