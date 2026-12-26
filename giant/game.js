@@ -2,8 +2,8 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=3';
-import { poseFigure, figAnim, setGround } from './figure.js?v=9';
-import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin } from './wardrobe.js?v=10';
+import { poseFigure, figAnim, setGround } from './figure.js?v=10';
+import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin } from './wardrobe.js?v=11';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
