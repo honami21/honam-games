@@ -3,7 +3,8 @@
 
 export const MAX_PLAYERS = 25;
 export const BOMB_MS = 10000;        // 폭탄 시간
-export const LOCK_MS = 1000;         // 넘겨받은 직후 다시 못 넘기는 시간
+export const LOCK_MS = 300;          // 넘겨받은 직후 아무에게도 못 넘기는 짧은 시간
+export const BACK_MS = 1500;         // 방금 나에게 준 사람에게 되돌려 주지 못하는 시간
 export const SAFE_MS = 2000;         // 개인전에 막 들어온 사람이 폭탄을 안 받는 시간
 export const DOWN_MS = 3000;         // 터진 뒤 쓰러져 있는 시간
 export const MAP_MS = 180000;        // 맵이 바뀌는 간격 (개인전, 단체전 모두 3분)

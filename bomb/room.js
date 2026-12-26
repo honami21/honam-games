@@ -1,7 +1,7 @@
 // 폭탄 돌리기 · 방 규칙 (서버와 "혼자 연습"이 같은 코드를 써요)
 // 맡는 일: 누가 어디(광장·개인전·팀 대결)에 있는지, 폭탄 시간과 넘기기 판정, 킬, 발판 매칭, 팀 대결 점수.
 // io = { send(id, o), all(o), now() }
-import { BOMB_MS, LOCK_MS, SAFE_MS, DOWN_MS, MAP_MS, WIN_SCORE, TOUCH_SRV, FFA, FFA_MAPS, ARENA_MAPS, ARENAS, inRect, padOf, bombsFor } from './shared.js';
+import { BOMB_MS, LOCK_MS, BACK_MS, SAFE_MS, DOWN_MS, MAP_MS, WIN_SCORE, TOUCH_SRV, FFA, FFA_MAPS, ARENA_MAPS, ARENAS, inRect, padOf, bombsFor } from './shared.js';
 
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
@@ -51,10 +51,11 @@ export class BombCore {
       const b = this.bombs.find(x => x.id === m.b), tg = this.P.get(String(m.id));
       if (!b || !tg || tg === p || b.holder !== id || now < b.lock || b.zone !== p.zone || tg.zone !== b.zone) return;
       if (now < tg.safe || this.bombOf(tg.id)) return;
+      if (tg.id === b.from && now < b.back) return;       // 방금 준 사람에게는 1.5초 동안 못 돌려줘요
       if (typeof b.zone === 'number' && (tg.team === p.team || this.ar[b.zone].phase !== 'play')) return;
       if (Math.hypot(p.x - tg.x, p.z - tg.z) > TOUCH_SRV || Math.abs(p.y - tg.y) > 2.8) return;
       if (!b.chain.includes(id)) b.chain.push(id);
-      b.holder = tg.id; b.lock = now + LOCK_MS; this.dirty = true;
+      b.holder = tg.id; b.lock = now + LOCK_MS; b.from = id; b.back = now + BACK_MS; this.dirty = true;
       this.io.all({ t: 'pass', b: b.id, from: id, to: tg.id });
     }
     else if (m.t === 'lava') {                       // 용암에 빠짐
@@ -178,6 +179,6 @@ export class BombCore {
       players: [...this.P.values()].map(p => ({ id: p.id, name: p.name, col: p.col, skin: p.skin, host: p.host, k: p.k, rk: p.rk, w: p.w, zone: p.zone, team: p.team, safe: p.safe })),
       ffa: { mi: this.ffa.mi, mapAt: this.ffa.mapAt, seed: this.ffa.seed },
       ar: this.ar.map(a => ({ mi: a.mi, seed: a.seed, mapAt: a.mapAt, phase: a.phase, slots: a.slots, score: a.score, at: a.at, rd: a.rd, win: a.win })),
-      bombs: this.bombs.map(b => ({ id: b.id, zone: b.zone, holder: b.holder, endsAt: b.endsAt, lock: b.lock })) };
+      bombs: this.bombs.map(b => ({ id: b.id, zone: b.zone, holder: b.holder, endsAt: b.endsAt, lock: b.lock, from: b.from || '', back: b.back || 0 })) };
   }
 }

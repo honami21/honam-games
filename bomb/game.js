@@ -583,7 +583,7 @@ function drawHud() {
   // 내 폭탄
   const b = myBomb(), el = $('mine');
   if (b) { const left = Math.max(0, b.endsAt - t), n = Math.ceil(left / 1000); if (mineSeen === -1) { SFX.got(); flash(0.18); } el.classList.remove('hidden'); if (n !== mineSeen) { mineSeen = n; $('mineNum').textContent = n; $('mineNum').classList.toggle('hot', n <= 3); }
-    $('mineTxt').textContent = t < b.lock ? '잠깐 기다리세요' : '닿아서 넘기세요'; $('vig').style.opacity = 0.35 + 0.65 * (1 - left / BOMB_MS); }
+    $('mineTxt').textContent = t < b.back && b.from ? '준 사람에게는 잠시 뒤에' : '닿아서 넘기세요'; $('vig').style.opacity = 0.35 + 0.65 * (1 - left / BOMB_MS); }
   else if (mineSeen !== -1) { mineSeen = -1; el.classList.add('hidden'); $('vig').style.opacity = 0; }
   // 발판 안내
   const ai = z === 'plaza' ? arenaOf(S.you) : -1, tip = $('padTip');
@@ -653,7 +653,7 @@ function tryTag(e, bm, dt) {
   const duel = typeof bm.zone === 'number', myInfo = S.P.get(e.id);
   for (const p of S.st.players) {
     if (p.id === e.id || p.zone !== bm.zone || t < p.safe || (duel && p.team === myInfo.team)) continue;
-    if (S.st.bombs.some(x => x.holder === p.id)) continue;
+    if (S.st.bombs.some(x => x.holder === p.id) || (p.id === bm.from && t < bm.back)) continue;
     const q = bodyOf(p.id); if (!q || q.down) continue;
     if (Math.hypot(q.x - e.b.x, q.z - e.b.z) < TOUCH_R && Math.abs(q.y - e.b.y) < 1.5) { e.tagT = 0.15; const m = { t: 'tag', b: bm.id, id: p.id }; if (e === me) sendNet(m); else solo.core.msg(e.id, m); return; }
   }
@@ -696,9 +696,10 @@ function botStep(e, dt) {
   const bm = st.bombs.find(x => x.holder === e.id), z = info.zone;
   let gx = null, gz = null, run = true;
   if (e.down || e.frozen || z === 'out') run = false;
-  else if (bm) {                                   // 폭탄을 들었으면 가장 가까운 사람을 쫓아가요
+  else if (bm && now() < bm.lock + 400) run = false;   // 받은 직후엔 잠깐 머뭇거려요
+  else if (bm) {                                   // 폭탄을 들었으면 가장 가까운 사람을 쫓아가요 (방금 준 사람은 1.5초 뒤부터)
     let best = 1e9; const t = now();
-    for (const p of st.players) { if (p.id === e.id || p.zone !== z || t < p.safe || (typeof z === 'number' && p.team === info.team) || st.bombs.some(x => x.holder === p.id)) continue; const q = bodyOf(p.id); if (!q || q.down) continue; const d = Math.hypot(q.x - b.x, q.z - b.z) + Math.abs(q.y - b.y) * 2; if (d < best) { best = d; gx = q.x; gz = q.z; } }
+    for (const p of st.players) { if (p.id === e.id || p.zone !== z || t < p.safe || (typeof z === 'number' && p.team === info.team) || st.bombs.some(x => x.holder === p.id)) continue; const q = bodyOf(p.id); if (!q || q.down) continue; const d = Math.hypot(q.x - b.x, q.z - b.z) + Math.abs(q.y - b.y) * 2 + (p.id === bm.from && t < bm.back ? 30 : 0); if (d < best) { best = d; gx = q.x; gz = q.z; } }
   } else if (z === 'ffa' || typeof z === 'number') {  // 폭탄 든 사람에게서 달아나요
     let best = 15, hx = 0, hz = 0;
     for (const x of st.bombs) { if (x.zone !== z) continue; const q = bodyOf(x.holder); if (!q) continue; const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < best) { best = d; hx = q.x; hz = q.z; } }
