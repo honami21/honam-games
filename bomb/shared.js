@@ -6,7 +6,7 @@ export const BOMB_MS = 10000;        // 폭탄 시간
 export const LOCK_MS = 1000;         // 넘겨받은 직후 다시 못 넘기는 시간
 export const SAFE_MS = 2000;         // 개인전에 막 들어온 사람이 폭탄을 안 받는 시간
 export const DOWN_MS = 3000;         // 터진 뒤 쓰러져 있는 시간
-export const MAP_MS = 300000;        // 개인전 맵이 바뀌는 간격
+export const MAP_MS = 180000;        // 맵이 바뀌는 간격 (개인전, 단체전 모두 3분)
 export const WIN_SCORE = 5;          // 팀 대결: 먼저 5점
 export const TOUCH_R = 1.3;          // 닿았다고 보는 거리 (화면)
 export const TOUCH_SRV = 3.2;        // 서버가 받아 주는 거리 (지연 여유)
@@ -16,7 +16,8 @@ export const bombsFor = n => n < 2 ? 0 : n <= 5 ? 1 : n <= 11 ? 2 : n <= 17 ? 3 
 
 export const PLAZA = { x0: -13, x1: 13, z0: -36, z1: 36 };
 export const FFA = { x0: -20, x1: 20, z0: -76, z1: -36, door: 7 };
-export const FFA_MAPS = ['lava', 'deck'];
+export const FFA_MAPS = ['lava', 'deck', 'pillar'];
+export const ARENA_MAPS = ['pillar', 'lava', 'deck'];
 export const MAP_NAME = { lava: '용암 바닥', deck: '이층 나무 마당', pillar: '기둥 마당' };
 // 팀 대결 경기장 여섯 곳(양옆 세 곳씩). n = 한 팀 발판 수(최대 인원). 1:1 이나 2:2 처럼 양쪽 인원이 같으면 시작해요
 export const ARENAS = [

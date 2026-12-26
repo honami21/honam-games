@@ -1,7 +1,7 @@
 // 폭탄 돌리기 · 방 규칙 (서버와 "혼자 연습"이 같은 코드를 써요)
 // 맡는 일: 누가 어디(광장·개인전·팀 대결)에 있는지, 폭탄 시간과 넘기기 판정, 킬, 발판 매칭, 팀 대결 점수.
 // io = { send(id, o), all(o), now() }
-import { BOMB_MS, LOCK_MS, SAFE_MS, DOWN_MS, MAP_MS, WIN_SCORE, TOUCH_SRV, FFA, FFA_MAPS, ARENAS, inRect, padOf, bombsFor } from './shared.js';
+import { BOMB_MS, LOCK_MS, SAFE_MS, DOWN_MS, MAP_MS, WIN_SCORE, TOUCH_SRV, FFA, FFA_MAPS, ARENA_MAPS, ARENAS, inRect, padOf, bombsFor } from './shared.js';
 
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
@@ -11,8 +11,8 @@ export class BombCore {
   constructor(io, opt) {
     this.io = io; this.P = new Map(); this.bombs = []; this.bid = 1; this.dirty = false;
     this.mapMs = (opt && opt.mapMs) || MAP_MS;
-    this.ffa = { mi: 0, mapAt: 0, seed: 1 + rnd(1e9), armAt: 0, refill: false };
-    this.ar = ARENAS.map(a => ({ id: a.id, n: a.n, phase: 'wait', slots: [Array(a.n).fill(''), Array(a.n).fill('')], score: [0, 0], at: 0, rd: 0, first: 0, win: -1 }));
+    this.ffa = { mi: rnd(FFA_MAPS.length), mapAt: 0, seed: 1 + rnd(1e9), armAt: 0, refill: false };
+    this.ar = ARENAS.map(a => ({ id: a.id, n: a.n, mi: rnd(ARENA_MAPS.length), seed: 1 + rnd(1e9), mapAt: 0, phase: 'wait', slots: [Array(a.n).fill(''), Array(a.n).fill('')], score: [0, 0], at: 0, rd: 0, first: 0, win: -1 }));
   }
   now() { return this.io.now(); }
 
@@ -87,7 +87,10 @@ export class BombCore {
     a.score[t]++; a.phase = 'pause'; a.at = this.now() + PAUSE_MS; this.dirty = true;
     if (a.score[t] >= WIN_SCORE) a.win = t;
   }
+  // 단체전 맵도 3분마다 바뀌어요. 경기 중이면 다음 라운드가 시작될 때 바꿔요
+  rollMap(a) { a.mi = (a.mi + 1 + rnd(ARENA_MAPS.length - 1)) % ARENA_MAPS.length; a.seed = 1 + rnd(1e9); a.mapAt = this.now() + this.mapMs; this.dirty = true; }
   startRound(a) {
+    if (this.now() >= a.mapAt) this.rollMap(a);
     a.rd++; a.phase = 'ready'; a.at = this.now() + READY_MS; this.dirty = true;
     this.bombs = this.bombs.filter(b => b.zone !== a.id);
   }
@@ -97,7 +100,9 @@ export class BombCore {
     for (const p of this.team(a, win)) p.w++;
   }
   tickArena(a, A, now) {
+    if (!a.mapAt) a.mapAt = now + this.mapMs;
     if (a.phase === 'wait' || a.phase === 'count') {
+      if (now >= a.mapAt) this.rollMap(a);
       const taken = new Set(); for (const x of this.ar) if (x.phase === 'wait' || x.phase === 'count') for (const s of x.slots) for (const id of s) if (id) taken.add(id);
       const cnt = [0, 0];
       for (let t = 0; t < 2; t++) for (let i = 0; i < a.n; i++) {
@@ -133,7 +138,7 @@ export class BombCore {
     const now = this.now(), F = this.ffa;
     if (!F.mapAt) F.mapAt = now + this.mapMs;
     if (now >= F.mapAt) {                           // 개인전 맵 바꾸기: 안에 있던 사람은 광장으로
-      F.mi = (F.mi + 1) % FFA_MAPS.length; F.seed = 1 + rnd(1e9); F.mapAt = now + this.mapMs; F.armAt = 0; F.refill = false;
+      F.mi = (F.mi + 1 + rnd(FFA_MAPS.length - 1)) % FFA_MAPS.length; F.seed = 1 + rnd(1e9); F.mapAt = now + this.mapMs; F.armAt = 0; F.refill = false;
       this.bombs = this.bombs.filter(b => b.zone !== 'ffa');
       for (const p of this.P.values()) if (p.zone === 'ffa') { p.zone = 'plaza'; p.mustExit = true; }
       this.dirty = true;
@@ -172,7 +177,7 @@ export class BombCore {
     return { t: 'st', now: this.now(),
       players: [...this.P.values()].map(p => ({ id: p.id, name: p.name, col: p.col, skin: p.skin, host: p.host, k: p.k, rk: p.rk, w: p.w, zone: p.zone, team: p.team, safe: p.safe })),
       ffa: { mi: this.ffa.mi, mapAt: this.ffa.mapAt, seed: this.ffa.seed },
-      ar: this.ar.map(a => ({ phase: a.phase, slots: a.slots, score: a.score, at: a.at, rd: a.rd, win: a.win })),
+      ar: this.ar.map(a => ({ mi: a.mi, seed: a.seed, mapAt: a.mapAt, phase: a.phase, slots: a.slots, score: a.score, at: a.at, rd: a.rd, win: a.win })),
       bombs: this.bombs.map(b => ({ id: b.id, zone: b.zone, holder: b.holder, endsAt: b.endsAt, lock: b.lock })) };
   }
 }

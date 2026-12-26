@@ -3,7 +3,7 @@
 // 이 파일은 움직임·그림·소리·화면 글자를 맡아요.
 import * as THREE from './three.module.min.js';
 import { BombCore } from './room.js';
-import { MAX_PLAYERS, BOMB_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
+import { MAX_PLAYERS, BOMB_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, ARENA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -181,7 +181,7 @@ const clouds = []; let gateM = null;
   // 경기장, 네모 발판, 안내판
   const padGeo = new THREE.BoxGeometry(1, 1, 1);
   ARENAS.forEach((A, i) => {
-    drawZone(i, A, A.map, 1000 + i * 977);
+    drawZone(i, A, A.map, 0);
     const side = A.x0 < 0 ? -1 : 1, zc = (A.z0 + A.z1) / 2;
     signs[i] = makeSign(6.4, 2.0, side * 13, 3.3, zc, side < 0 ? Math.PI / 2 : -Math.PI / 2);
     for (const dz of [-3.4, 3.4]) put(cylGeo, white, side * 13.1, 1.6, zc + dz, 0.12, 3.2, 0.12);
@@ -471,6 +471,7 @@ function onState(m) {
   }
   // 개인전 맵
   if (!ZMAP.ffa || ZMAP.ffa.seed !== m.ffa.seed) drawZone('ffa', FFA, FFA_MAPS[m.ffa.mi], m.ffa.seed);
+  m.ar.forEach((a, i) => { if (ZMAP[i].seed !== a.seed) drawZone(i, ARENAS[i], ARENA_MAPS[a.mi], a.seed); });
   syncEnt(me, m);
   if (solo) for (const b of solo.bots) syncEnt(b, m);
   // 내 기록 저장, 킬 알림
@@ -537,9 +538,9 @@ const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.fl
 function drawSigns() {
   const st = S.st; if (!st) return;
   ARENAS.forEach((A, i) => {
-    const a = st.ar[i], t = '팀 대결', c0 = a.slots[0].filter(Boolean).length, c1 = a.slots[1].filter(Boolean).length;
+    const a = st.ar[i], t = MAP_NAME[ARENA_MAPS[a.mi]], left = mmss(a.mapAt - now()), c0 = a.slots[0].filter(Boolean).length, c1 = a.slots[1].filter(Boolean).length;
     const names = k => a.slots[k].filter(Boolean).map(id => nameOf(id)).join(' ');
-    if (a.phase === 'wait') drawSign(signs[i], 'w' + c0 + c1, [[t, 60, '#ff6b5e'], [c0 + c1 ? c0 + ' : ' + c1 + '  인원을 맞춰 주세요' : '1:1 또는 2:2로 서면 시작', 38]]);
+    if (a.phase === 'wait') drawSign(signs[i], 'w' + c0 + c1 + t + left, [[t, 54, '#ff6b5e'], [c0 + c1 ? c0 + ' : ' + c1 + '  인원을 맞춰 주세요' : '1:1 또는 2:2로 서면 시작', 36], ['다음 맵까지 ' + left, 30]]);
     else if (a.phase === 'count') { const c = Math.max(1, Math.ceil((a.at - now()) / 1000)); drawSign(signs[i], 'c' + c0 + c, [[c0 + ' : ' + c1 + ' 대결', 60, '#ff6b5e'], ['시작까지 ' + c, 44]]); }
     else drawSign(signs[i], 'p' + a.score.join('-') + a.phase + names(0) + names(1), [[a.score[0] + ' : ' + a.score[1], 76, '#ff6b5e'], [names(0) + '  vs  ' + names(1), 34]]);
   });
@@ -663,8 +664,15 @@ function actNow() {
   if (my.zone === 'ffa' && nearExit(b.x, b.z) && !myBomb()) return 'out';
   return '';
 }
-function drawAct() { const k = S.mode === 'play' ? actNow() : ''; if (k === actKind) return; actKind = k; const el = $('actBtn'); el.classList.toggle('hidden', !k); if (k) el.innerHTML = (k === 'in' ? '개인전 입장' : '광장으로 나가기') + (TOUCH ? '' : ' <b>E</b>'); }
-function doAct() { const k = actNow(); if (!k) return; place(me, k === 'in' ? ffaEntry(Math.floor(Math.random() * 9)) : ffaFront(Math.floor(Math.random() * 21)), true); if (k === 'out') camYaw = 0; SFX.pad(); drawAct(); }
+// 나가기는 3초 동안 가만히 서 있어야 해요 (쫓기다가 문으로 달아나지 못하게). 움직이거나 폭탄을 받으면 취소
+let exitT = 0;
+function drawAct() {
+  let k = S.mode === 'play' ? actNow() : '';
+  if (exitT > 0) { if (k !== 'out' || me.b.moving) { exitT = 0; if (k === 'out') toast('움직여서 나가기가 취소됐습니다', 1200); } else { exitT -= lastDt; if (exitT <= 0) { exitT = 0; place(me, ffaFront(Math.floor(Math.random() * 21)), true); camYaw = 0; SFX.pad(); k = actNow(); } } }
+  const key = k + (exitT > 0 ? Math.ceil(exitT) : ''); if (key === actKind) return; actKind = key; const el = $('actBtn'); el.classList.toggle('hidden', !k);
+  if (k) el.innerHTML = exitT > 0 ? '나가는 중 <b>' + Math.ceil(exitT) + '</b>' : (k === 'in' ? '개인전 입장' : '광장으로 나가기') + (TOUCH ? '' : ' <b>E</b>');
+}
+function doAct() { const k = actNow(); if (!k) return; if (k === 'in') { place(me, ffaEntry(Math.floor(Math.random() * 9)), true); SFX.pad(); } else if (exitT <= 0) { exitT = 3; SFX.beep(); } drawAct(); }
 // 닿음 판정에 쓰는 자리: 나와 연습 상대는 실제 몸, 다른 사람은 화면에 보이는 자리
 function bodyOf(id) { if (id === S.you) return Object.assign(me.b, { down: me.down }); if (solo) { const b = solo.bots.find(x => x.id === id); if (b) return Object.assign(b.b, { down: b.down }); } return others.get(id); }
 
@@ -781,10 +789,10 @@ function drawCamera(dt) {
   camera.lookAt(camT.x, camT.y + 0.5, camT.z);
   sun.position.set(camT.x + 22, camT.y + 46, camT.z - 16); sun.target.position.copy(camT);
 }
-let last = performance.now(), sendT = 0, signT = 0;
+let last = performance.now(), sendT = 0, signT = 0, lastDt = 0.016;
 function frame(tms) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (tms - last) / 1000); last = tms;
+  const dt = Math.min(0.1, (tms - last) / 1000); last = tms; lastDt = dt;
   const t = now(); NOW_S = (t / 1000) % 100000;
   if (S.mode === 'play' && S.st) {
     const n = Math.max(1, Math.ceil(dt / 0.02)); for (let i = 0; i < n; i++) stepMe(dt / n);
