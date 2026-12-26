@@ -740,16 +740,16 @@ addEventListener('keydown', e => {
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-// 컴퓨터: 화면을 한 번 누르면 마우스가 묶여 마우스만 움직여도 시점이 돌아요. Esc 를 누르면 마우스가 다시 나와요 (한 번 더 누르면 설정)
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; dragging = false; });
+// 컴퓨터: 왼쪽이나 오른쪽 버튼을 누른 채 끌면 시점이 돌아요. 누르는 동안 커서는 제자리에 고정되고(포인터 잠금), 떼면 풀려요
 const locked = () => document.pointerLockElement === canvas;
-const lockOK = () => !TOUCH && S.mode !== 'menu' && !document.querySelector('.modal:not(.hidden)');
-let unlockAt = 0, lockSeen = 0, lookId = null, lx = 0, ly = 0;
-function lockNow() { if (!lockOK() || locked() || !canvas.requestPointerLock) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
-document.addEventListener('pointerlockchange', () => { if (!locked()) unlockAt = performance.now(); });
-setInterval(() => { if (locked()) lockSeen = performance.now(); if (locked() && !lockOK()) document.exitPointerLock(); $('lookTip').classList.toggle('hidden', !lockOK() || locked()); }, 200);
-document.addEventListener('mousemove', e => { if (!locked()) return; lockSeen = performance.now(); camYaw -= e.movementX * 0.003; camPitch = clamp(camPitch + e.movementY * 0.0022, 0.08, 1.3); });
-canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') { lockNow(); return; } if (lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+let unlockAt = 0, lockSeen = 0, lookId = null, lx = 0, ly = 0, dragging = false;
+document.addEventListener('pointerlockchange', () => { if (!locked()) { unlockAt = performance.now(); dragging = false; } });
+setInterval(() => { if (locked()) lockSeen = performance.now(); }, 200);
+canvas.addEventListener('mousedown', e => { if (TOUCH || S.mode === 'menu' || (e.button !== 0 && e.button !== 2)) return; dragging = true; if (canvas.requestPointerLock && !locked()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} } });
+addEventListener('mouseup', () => { if (!dragging) return; dragging = false; if (locked()) document.exitPointerLock(); });
+document.addEventListener('mousemove', e => { if (!dragging) return; camYaw -= e.movementX * 0.0034; camPitch = clamp(camPitch + e.movementY * 0.0026, 0.08, 1.3); });
+canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') return; if (lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if (e.pointerId !== lookId) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; if (S.mode === 'menu') return; camYaw -= dx * 0.0055; camPitch = clamp(camPitch + dy * 0.004, 0.08, 1.3); });
 const lookEnd = e => { if (e.pointerId === lookId) lookId = null; };
 canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
@@ -826,4 +826,4 @@ requestAnimationFrame(frame);
 setMode('menu');
 setTimeout(() => $('fade').classList.add('off'), 120);
 if (QS.has('solo')) { S.name = SAVE.name || '나'; setTimeout(startSolo, 200); }
-if (LOCAL || QS.has('debug')) window.__bomb = { S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, set jump(v) { jumpQ = v; } };
+if (LOCAL || QS.has('debug')) window.__bomb = { S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, camInfo() { return [camYaw, camPitch]; }, set jump(v) { jumpQ = v; } };
