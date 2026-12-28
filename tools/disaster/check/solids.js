@@ -19,7 +19,7 @@ const { stage } = require('./stage.js');
             }
             out[seed + ' ' + kind] = L;
           }
-          return { model: !!(map === 'city' ? D.NM.city : map === 'island' ? D.NM.api : false), out };
+          return { model: !!D.NM[map === 'island' ? 'api' : map], out };
         }, map, n);
       } finally { await S.browser.close(); }
     };

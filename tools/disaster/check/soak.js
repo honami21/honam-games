@@ -1,7 +1,7 @@
 // 한 판을 처음부터 끝까지 돌려 본다: 재해마다 잘못(오류)이 나는지, 조각 수가 정해 둔 한도를 넘어 빠지는 것이 있는지.  node soak.js [island|city|mars] [hi|low] [판 수=20]
 const { stage } = require('./stage.js');
 (async () => {
-  const [, , map = 'city', q = 'low', n = '20'] = process.argv, KIND = { island: ['quake', 'flood', 'rock', 'wind', 'hole', 'lava', 'wave', 'twist', 'bolt'], city: ['cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout+gust', 'sign', 'kaiju', 'kaiju+fire', 'crane+cquake'], mars: ['mquake', 'devil', 'geyser', 'flare', 'blowout', 'meteor'] }[map];
+  const [, , map = 'city', q = 'low', n = '20'] = process.argv, KIND = { island: ['quake', 'flood', 'rock', 'wind', 'hole', 'lava', 'wave', 'twist', 'bolt'], city: ['cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout+gust', 'sign', 'kaiju', 'kaiju+fire', 'crane+cquake'], mars: ['mquake', 'storm', 'mud', 'devil', 'geyser', 'flare', 'blowout', 'meteor'] }[map];
   const jobs = KIND.slice(), run = async () => {
     const S = await stage({ query: 'newbody&' + q + '&map=' + map + '&seed=7', width: 480, height: 270 }), { page } = S, bad = [];
     page.on('pageerror', e => bad.push(e.message.slice(0, 200))); page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) bad.push(m.text().slice(0, 200)); });

@@ -32,6 +32,30 @@ export function bake(node, size, city) {
   const g = list.length > 1 ? mergeGeometries(list) : list[0]; if (!g) throw new Error('빈 모형: ' + node.name);
   g.computeBoundingSphere(); return g;
 }
+// ---- 건물 벽과 계단의 자리 재기 ---- (화성도 써요) 벽면 번호 n: 0 은 -x, 1 은 +x, 2 는 -z, 3 은 +z
+export const YAW = [-HP, HP, Math.PI, 0];
+// 벽 n 의 u 자리(너비 ±half)를 계단이 가리는 높이. 가리지 않으면 아주 작은 값
+export function cover(b, n, u, half) {
+  let t = -99;
+  for (const s of b.steps) { const on = n === 0 ? s.x1 <= b.x0 + 0.01 : n === 1 ? s.x0 >= b.x1 - 0.01 : n === 2 ? s.z1 <= b.z0 + 0.01 : s.z0 >= b.z1 - 0.01; if (!on) continue; const a = n < 2 ? s.z0 : s.x0, c = n < 2 ? s.z1 : s.x1; if (c > u - half && a < u + half && s.y1 > t) t = s.y1; }
+  return t - b.y0;
+}
+// 문을 낼 자리 [벽면, qx, qz]: 계단이 끝나는 쪽 벽(마지막 팔)의 끝, 곧 계단이 시작하는 모퉁이 바로 옆이에요. 그 앞은 언제나 비어 있어요
+export const doorAt = b => [[2, 1, 0], [1, 1, 1], [3, 0, 1], [0, 0, 0]][(b.arm + 3) % 4];
+// 계단 옆의 넓은 벽에 작은 창을 낼 자리: 층마다 높이를 맞춰, 디딤판에 닿지 않는 데까지만. put(벽면, x, y, z, 그 자리의 계단 조각)
+export function stairWindows(b, FLOOR, put) {
+  const y0 = b.y0;
+  for (let n = 0; n < 4; n++) {
+    const L = b.steps.filter(s => n === 0 ? s.x1 <= b.x0 + 0.01 && s.z0 > b.z0 - 0.01 && s.z1 < b.z1 + 0.01 : n === 1 ? s.x0 >= b.x1 - 0.01 && s.z0 > b.z0 - 0.01 && s.z1 < b.z1 + 0.01 : n === 2 ? s.z1 <= b.z0 + 0.01 && s.x0 > b.x0 - 0.01 && s.x1 < b.x1 + 0.01 : s.z0 >= b.z1 - 0.01 && s.x0 > b.x0 - 0.01 && s.x1 < b.x1 + 0.01);
+    if (!L.length) continue; const lo = s => n < 2 ? s.z0 : s.x0, hi = s => n < 2 ? s.z1 : s.x1, at = u => L.find(s => u >= lo(s) - 0.001 && u <= hi(s) + 0.001);
+    const under = u => { let t = 99; for (let e = u - 0.72; e < u + 0.73; e += 0.36) { const s = at(e); if (!s) return -1; t = Math.min(t, s.y1 - y0); } return t; };
+    for (let f = 0; f < b.floors; f++) {
+      const y = f * FLOOR + 1.65; let a = null, c = null; for (let u = Math.min(...L.map(lo)); u <= Math.max(...L.map(hi)); u += 0.12) if (under(u) > y + 0.85) { if (a === null) a = u; c = u; }
+      if (a === null) continue; const m = Math.floor((c - a) / 2.3) + 1;
+      for (let i = 0; i < m; i++) { const u = m > 1 ? lerp(a, c, i / (m - 1)) : (a + c) / 2, s = at(u), e = n === 0 ? s.x0 : n === 1 ? s.x1 : n === 2 ? s.z0 : s.z1; put(n, n < 2 ? e : u, y0 + y, n < 2 ? u : e, s.p); }
+    }
+  }
+}
 // 조각마다 정한 색은 tint 로 표시한 점에만 곱해요
 function tintMat(o = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -72,33 +96,19 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, b
   }
   // 창문과 문: 계단이 앞을 가리는 자리는 비우거나 작은 창으로 바꿔요
   function finish(b) {
-    const y0 = b.y0;
-    const cover = (n, u, half) => { let t = -99; for (const s of b.steps) { const on = n === 0 ? s.x1 <= b.x0 + 0.01 : n === 1 ? s.x0 >= b.x1 - 0.01 : n === 2 ? s.z1 <= b.z0 + 0.01 : s.z0 >= b.z1 - 0.01; if (!on) continue; const a = n < 2 ? s.z0 : s.x0, c = n < 2 ? s.z1 : s.x1; if (c > u - half && a < u + half && s.y1 > t) t = s.y1; } return t - y0; };
-    const YAW = [-HP, HP, Math.PI, 0];                                      // 벽면 방향: -x, +x, -z, +z
+    const y0 = b.y0, D = doorAt(b);
     const put = (kind, p, n, u, y, sx, sy, col) => addPiece(b, n === 0 ? b.x0 : n === 1 ? b.x1 : u, y, n === 2 ? b.z0 : n === 3 ? b.z1 : u, sx, sy, 1, col, p, K[kind], [0, YAW[n], 0]);
-    // 문: 계단이 끝나는 쪽 벽(마지막 팔)의 끝, 곧 계단이 시작하는 모퉁이 바로 옆이에요. 그 앞은 언제나 비어 있어요
-    const D = [[2, 1, 0], [1, 1, 1], [3, 0, 1], [0, 0, 0]][(b.arm + 3) % 4];
     for (let f = 0; f < b.floors; f++) for (let qx = 0; qx < 2; qx++) for (let qz = 0; qz < 2; qz++) for (const n of [qx, 2 + qz]) {
       const p = b.q[f][qx * 2 + qz], u = n < 2 ? p.z : p.x, wide = (n < 2 ? b.z1 - b.z0 : b.x1 - b.x0) / 2, fl = f * FLOOR;
-      if (!f && n === D[0] && qx === D[1] && qz === D[2] && cover(n, u, 0.95) < 0.05 && room('door')) { put('door', p, n, u, y0, 1, 1, DOORS[(b.i * 2 + b.col) % DOORS.length]); continue; }
+      if (!f && n === D[0] && qx === D[1] && qz === D[2] && cover(b, n, u, 0.95) < 0.05 && room('door')) { put('door', p, n, u, y0, 1, 1, DOORS[(b.i * 2 + b.col) % DOORS.length]); continue; }
       if (!room('window')) continue;
-      const w = clamp(wide * 0.46, 1.4, 1.9), t = cover(n, u, w / 2 + 0.12) - fl;
+      const w = clamp(wide * 0.46, 1.4, 1.9), t = cover(b, n, u, w / 2 + 0.12) - fl;
       if (t < 0.86) {
         put('window', p, n, u, y0 + fl + 1.65, w, 1.42, WHITE);
         if (f && !LOW && t < 0.3 && hash(b.i * 31 + f * 7 + qx * 3 + qz, n) < 0.34 && room('planter')) put('planter', p, n, u, y0 + fl + 0.70, 1, 1, PETAL[(b.i + f + n) % PETAL.length]);
-      } else if (cover(n, u, 0.62) - fl < 1.62) put('window', p, n, u, y0 + fl + 2.16, 0.98, 0.86, WHITE);
+      } else if (cover(b, n, u, 0.62) - fl < 1.62) put('window', p, n, u, y0 + fl + 2.16, 0.98, 0.86, WHITE);
     }
-    // 계단 옆의 넓은 벽에는 작은 창: 층마다 높이를 맞춰, 디딤판에 닿지 않는 데까지만
-    for (let n = 0; n < 4; n++) {
-      const L = b.steps.filter(s => n === 0 ? s.x1 <= b.x0 + 0.01 && s.z0 > b.z0 - 0.01 && s.z1 < b.z1 + 0.01 : n === 1 ? s.x0 >= b.x1 - 0.01 && s.z0 > b.z0 - 0.01 && s.z1 < b.z1 + 0.01 : n === 2 ? s.z1 <= b.z0 + 0.01 && s.x0 > b.x0 - 0.01 && s.x1 < b.x1 + 0.01 : s.z0 >= b.z1 - 0.01 && s.x0 > b.x0 - 0.01 && s.x1 < b.x1 + 0.01);
-      if (!L.length) continue; const lo = s => n < 2 ? s.z0 : s.x0, hi = s => n < 2 ? s.z1 : s.x1, at = u => L.find(s => u >= lo(s) - 0.001 && u <= hi(s) + 0.001);
-      const under = u => { let t = 99; for (let e = u - 0.72; e < u + 0.73; e += 0.36) { const s = at(e); if (!s) return -1; t = Math.min(t, s.y1 - y0); } return t; };
-      for (let f = 0; f < b.floors; f++) {
-        const y = f * FLOOR + 1.65; let a = null, c = null; for (let u = Math.min(...L.map(lo)); u <= Math.max(...L.map(hi)); u += 0.12) if (under(u) > y + 0.85) { if (a === null) a = u; c = u; }
-        if (a === null) continue; const m = Math.floor((c - a) / 2.3) + 1;
-        for (let i = 0; i < m && room('window'); i++) { const u = m > 1 ? lerp(a, c, i / (m - 1)) : (a + c) / 2, s = at(u), e = n === 0 ? s.x0 : n === 1 ? s.x1 : n === 2 ? s.z0 : s.z1; addPiece(b, n < 2 ? e : u, y0 + y, n < 2 ? u : e, 0.98, 0.86, 1, WHITE, s.p, K.window, [0, YAW[n], 0]); }
-      }
-    }
+    stairWindows(b, FLOOR, (n, x, y, z, p) => { if (room('window')) addPiece(b, x, y, z, 0.98, 0.86, 1, WHITE, p, K.window, [0, YAW[n], 0]); });
   }
 
   // ---- 나무, 꽃과 풀 ----
