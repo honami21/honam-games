@@ -1351,19 +1351,25 @@ function femFigure(f) {
   const limb = (pv, x, geo, w) => { pv.position.x = x; pv.children.forEach((m, k) => { if (!k) m.geometry = geo; else if (m.isMesh) { const q = w(-m.position.y); m.scale.x *= q; m.scale.z *= q; } }); };
   for (const [a, l, s] of [[f.aL, f.lL, -1], [f.aR, f.lR, 1]]) { limb(a, s * 0.318, FEM_ARM, y => y < 0.12 ? 0.88 : 0.66); limb(l, s * 0.118, FEM_LEG, y => 0.9 - clamp(y / 0.74, 0, 1) * 0.22); }
 }
+// 머리 위 이름표
+function figLabel(g, name) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  x.font = '40px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(15,20,30,.85)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(2.6, 0.65, 1); sp.position.y = 2.15; sp.renderOrder = 5; g.add(sp); return sp;
+}
 function makeFigure(col, name, skin, parent) {
+  // 새 몸을 불러왔으면 새 몸으로, 못 불러왔거나 만들다 잘못되면 아래의 각진 모형으로
+  if (NB.sets) { try { const f = NB.api.figure(col, name, skin, parent); f.mk = [col, name, skin, parent]; return f; } catch (e) { nbFail(e); } }
+  // 새 몸을 받는 동안(보통 1초 안)에는 각진 모형이 잠깐 비치지 않게 이름표만 보여 줘요
+  if (NB.wait) { NB.wait = false; const f = makeFigure(col, name, '', parent); NB.wait = true; f.mk = [col, name, skin, parent]; for (const c of f.g.children) if (c !== f.label) c.visible = false; return f; }
   const g = new THREE.Group(), body = new THREE.Group(), look = bodyLook(String(skin || '').split(',')[1], col), mat = look.t, arm = look.a, PANTS = look.p;
   const part = (m, sx, sy, sz, x, y, z, py) => { const pv = new THREE.Group(); pv.position.set(x, y, z); const b = new THREE.Mesh(figGeo, m); b.scale.set(sx, sy, sz); b.position.y = py; b.castShadow = true; pv.add(b); body.add(pv); return pv; };
   const f = { g, b: body, torso: part(mat, 0.52, 0.62, 0.3, 0, 0.74, 0, 0.31), head: part(SKIN, 0.34, 0.34, 0.34, 0, 1.38, 0, 0.17),
     lL: part(PANTS, 0.22, 0.74, 0.24, -0.14, 0.74, 0, -0.37), lR: part(PANTS, 0.22, 0.74, 0.24, 0.14, 0.74, 0, -0.37),
     aL: part(arm, 0.16, 0.56, 0.18, -0.35, 1.32, 0, -0.28), aR: part(arm, 0.16, 0.56, 0.18, 0.35, 1.32, 0, -0.28), ph: 0, fall: 0 };
   g.add(body); dressFigure(f, skin); if (isFem(skin)) femFigure(f);   // 옷을 다 입힌 뒤에 체형을 맞춰요
-  if (name) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-    x.font = '40px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(15,20,30,.85)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(2.6, 0.65, 1); sp.position.y = 2.15; sp.renderOrder = 5; g.add(sp); f.label = sp;
-  }
-  (parent || scene).add(g); return f;
+  if (name) f.label = figLabel(g, name);
+  f.mk = [col, name, skin, parent]; (parent || scene).add(g); return f;
 }
 function poseFigure(f, moving, air, dead, dt, push, dance) {
   if (f.danced) { f.danced = false; f.b.position.set(0, 0, 0); f.b.rotation.set(0, 0, 0); for (const p of [f.head, f.torso, f.aL, f.aR, f.lL, f.lR]) p.rotation.set(0, 0, 0); f.aL.position.z = 0; f.aL.scale.y = 1; }
@@ -1374,8 +1380,35 @@ function poseFigure(f, moving, air, dead, dt, push, dance) {
   if (push > 0) { f.aL.rotation.x = f.aR.rotation.x = -1.6; }
   f.g.rotation.x = -f.fall * 1.45; if (f.label) f.label.visible = !dead; if (f.pet) f.pet.g.visible = !dead; if (f.aura) f.aura.visible = !dead;
   if (dance && !dead && !moving && !air) { if (f.dance !== dance) { f.dance = dance; f.danceT = 0; } f.danced = true; f.danceT = (f.danceT || 0) + dt; poseDance(f, dance, f.danceT); } else f.danceT = 0;   // dance: 춤 id
+  if (f.nb) NB.api.pose(f, dt, moving, air);
 }
 function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { f.label.material.map.dispose(); f.label.material.dispose(); } }
+
+// =====================================================================
+//  새 몸 (블렌더로 만든 models/player.glb). 몸과 그 몸에 맞춘 꾸미기는 newbody.js 에 있어요.
+//  불러오지 못하거나 만들다 잘못되면 위의 각진 모형이 그대로 나와요. 주소에 ?oldbody 를 붙이면 처음부터 각진 모형만 써요.
+// =====================================================================
+const NB = { want: !QS.has('oldbody'), wait: !QS.has('oldbody'), api: null, sets: null };   // wait: 새 몸을 받는 중
+const nbFail = e => { console.warn('새 몸을 만들지 못해 기본 모형을 씁니다', e); NB.sets = null; setTimeout(refigure, 0); };
+async function nbLoad() {
+  const show = () => { NB.wait = false; refigure(); }, late = setTimeout(show, 4000);   // 4초가 넘게 걸리면 우선 각진 모형을 보여 주고, 다 받으면 그때 바꿔요
+  try {
+    const M = await import('./newbody.js');
+    // 상점 목록, 색, 재질처럼 이 파일에 있는 것을 넘겨줘요(새 몸 꾸미기가 같은 재질을 함께 써요)
+    NB.api = await M.load({ SHOP, isFem, colorOf, hairColor, matOf, MATS, figGeo, softGeo, coneGeo, ballGeo, torusGeo, haloGeo, cylGeo, octGeo, starGeo, GOLD, GOLDB, GOLDL, STEEL, CRYS, ICE, GALM, HELMG, FAIRY, TWK,
+      VCOL, VCOLP, VGLOW, VGLOW2, wingGeo, wingMat, glowMat, addWings, addAnim, addTwinks, flameAt, orbitGeo, makePet, makeAura, figLabel, SUITM, CHG, CHM, CHLM, CHR, CHY, scene, fail: nbFail });
+    NB.sets = NB.api.sets; show();
+    if (!me.fig) setTimeout(() => { if (NB.sets && !me.fig) dropFigure(makeFigure(0, '', skinStr())); }, 300);   // 첫 화면에 있는 동안 내 모습을 한 번 만들어 둬요(들어갈 때 멈칫하지 않게)
+  } catch (e) { console.warn('새 몸을 불러오지 못해 기본 모형을 씁니다', e); NB.api = NB.sets = null; show(); }
+  clearTimeout(late);
+}
+// 만들어 둔 모형을 다시 만들어요: 새 몸을 다 불러왔을 때, 그리고 새 몸을 쓰다가 잘못돼 각진 모형으로 돌아갈 때
+function refigure() {
+  const again = f => { const [c, n, k, p] = f.mk, q = makeFigure(c, n, k, p); q.g.position.copy(f.g.position); q.g.rotation.y = f.g.rotation.y; q.g.visible = f.g.visible; if (f.gear) for (const key in f.gear) gearOn(q, key); dropFigure(f); return q; };
+  if (me.fig) me.fig = again(me.fig);
+  for (const o of others.values()) o.fig = again(o.fig);
+  if (shop.fig) { shop.scene.remove(shop.fig.g); shop.fig = null; shop.look = ''; if (shop.open) shopFigure(); }
+}
 
 // =====================================================================
 //  코인과 꾸미기 (이 기기에 저장). 꾸미기는 모양만 바꾸고 게임에는 영향이 없어요.
@@ -1863,13 +1896,13 @@ function makePet(f, k) {
   }
   g.scale.setScalar(1.15); f.g.add(g); return { g, J, D, x: null, ph: Math.random() * 6, go: 0, ft: 2 };
 }
-const PETX = 0.8, PETZ = -0.25;
+const PETX = 0.8, PETZ = -0.25;   // f.petX·f.petS: 새 몸에서 펫이 서는 자리(춤출 때는 한 걸음 비켜요)
 function movePet(f, dt, still) {
-  const p = f.pet, g = p.g, J = p.J, mv = p.D.mv, t = performance.now() / 1000 + p.ph, F = f.g.position;
-  if (still) { g.position.set(PETX, 0, 0.1); g.rotation.y = 0; p.go = 0; }
+  const p = f.pet, g = p.g, J = p.J, mv = p.D.mv, t = performance.now() / 1000 + p.ph, F = f.g.position, px = f.petX || PETX;
+  if (still) { g.position.set(px, 0, f.petS || 0.1); g.rotation.y = 0; p.go = 0; }
   else {
     // 주인 옆자리를 조금 늦게 따라가요. 사람 모형의 자식이라 화면 자리를 모형 기준으로 되돌려 놓아요.
-    const yaw = f.g.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw), tx = F.x + PETX * c + PETZ * s, tz = F.z - PETX * s + PETZ * c;
+    const yaw = f.g.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw), tx = F.x + px * c + PETZ * s, tz = F.z - px * s + PETZ * c;
     if (p.x === null || Math.hypot(tx - p.x, tz - p.z) > 5) { p.x = tx; p.z = tz; p.y = F.y; p.r = yaw; }
     const k = Math.min(1, dt * 6), ox = p.x, oz = p.z; p.x = lerp(p.x, tx, k); p.z = lerp(p.z, tz, k);
     let gy = F.y; const hg = terr(p.x, p.z); if (F.y - terr(F.x, F.z) < 0.25 || hg > gy) gy = hg;   // 땅 위에서는 비탈을 따라가요
@@ -2033,11 +2066,11 @@ function shopAct() {
 }
 function tickShop(dt) {
   if (!shop.open || !shop.fig) return;
-  const fxk = shop.fig.fx;
+  const fxk = shop.fig.fx, pd = (shop.fig.petX || PETX) - PETX;   // pd: 새 몸에서는 펫이 조금 더 떨어져 서니 그만큼 넓게 보여 줘요
   // 표정 탭에서는 얼굴이 잘 보이게 가까이에서 앞모습을 보여 줘요
-  if (shop.cat === 'face') { shop.swT = (shop.swT || 0) + dt; shop.fig.g.rotation.y = Math.sin(shop.swT * 1.2) * 0.6; shop.cam.position.set(0, 0.72, 2.3); shop.cam.lookAt(0, 0.5, 0); }
-  else if (shop.cat === 'pet') { shop.fig.g.rotation.y = 0.15 + Math.sin(performance.now() / 1400) * 0.7; shop.cam.position.set(0.42, 0.05, 4.1); shop.cam.lookAt(0.42, -0.08, 0); }
-  else if (shop.cat === 'dance' || shop.cat === 'aura') { shop.fig.g.rotation.y = Math.sin(performance.now() / 1600) * 0.5; shop.cam.position.set(0, 0.6, 5.4); shop.cam.lookAt(0, 0.25, 0); }
+  if (shop.cat === 'face') { shop.swT = (shop.swT || 0) + dt; shop.fig.g.rotation.y = Math.sin(shop.swT * 1.2) * 0.6; const n = shop.fig.nb; shop.cam.position.set(0, n ? 0.64 : 0.72, n ? 2.1 : 2.3); shop.cam.lookAt(0, n ? 0.47 : 0.5, 0); }
+  else if (shop.cat === 'pet') { shop.fig.g.rotation.y = 0.15 + Math.sin(performance.now() / 1400) * 0.7; shop.cam.position.set(0.42 + pd * 0.5, 0.05, 4.1 + pd * 4); shop.cam.lookAt(0.42 + pd * 0.5, -0.08, 0); }
+  else if (shop.cat === 'dance' || shop.cat === 'aura') { shop.fig.g.rotation.y = Math.sin(performance.now() / 1600) * 0.5; const q = shop.cat === 'dance' ? pd : 0; shop.cam.position.set(q * 0.6, 0.6, 5.4 + q * 1.5); shop.cam.lookAt(q * 0.6, 0.25, 0); }
   else { shop.fig.g.rotation.y += dt * 0.9; shop.cam.position.set(0, 0.4, 4.4); shop.cam.lookAt(0, 0.2, 0); }
   poseFigure(shop.fig, !!fxk && shop.cat !== 'dance', false, false, dt, 0, shop.cat === 'dance' ? shop.sel || SAVE.on.dance : ''); figAnim(shop.fig, false, false, dt, true);
   // 걸음 효과 미리 보기: 발밑에서 조각이 피어올라요
@@ -2255,9 +2288,10 @@ const CHG = (() => { const g = new THREE.SphereGeometry(CHR, 12, 4, 0, Math.PI *
   for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, q = Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 12) % 2 ? A : B; for (let k = 0; k < 3; k++) q.toArray(c, (i + k) * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.scale(1, 0.72, 1); g.translate(0, CHY, 0); g.computeVertexNormals(); return g; })();
 const CHL = (() => { const v = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; v.push(Math.cos(a) * CHR * 0.99, CHY + 0.16, Math.sin(a) * CHR * 0.99, Math.cos(a) < 0 ? -0.22 : 0.22, 1.42, -0.05); } return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); })();
-function canopy(f, on, dt) { if (!f || !f.canopy) return; f.canK = clamp(f.canK + (on ? dt * 5 : -dt * 6), 0, 1); f.canopy.visible = f.canK > 0; const k = sm(f.canK); if (f.canUsed && !f.canK) { f.canUsed = false; for (const G of f.gear.chute) G.parent.remove(G); delete f.gear.chute; f.canopy = null; return; } f.canopy.scale.set(0.15 + 0.85 * k, 0.6 + 0.4 * k, 0.15 + 0.85 * k); }
+function canopy(f, on, dt) { if (!f || !f.canopy) return; f.canK = clamp(f.canK + (on ? dt * 5 : -dt * 6), 0, 1); f.canopy.visible = f.canK > 0; const k = sm(f.canK); if (f.canUsed && !f.canK) { f.canUsed = false; for (const G of f.gear.chute) G.parent.remove(G); delete f.gear.chute; f.canopy = null; if (f.nb) NB.api.gear(f); return; } f.canopy.scale.set(0.15 + 0.85 * k, 0.6 + 0.4 * k, 0.15 + 0.85 * k); }
 function gearOn(f, k) {
   if (!f || !GEARS.has(k) || (f.gear && f.gear[k])) return; f.gear = f.gear || {}; const L = f.gear[k] = [];
+  if (f.nb) { NB.api.gear(f); return; }   // 새 몸에는 새 몸에 맞춘 장비를 입혀요(newbody.js)
   const at = pv => { const G = new THREE.Group(); pv.add(G); L.push(G); return G; };
   if (k === 'suit') {
     const T = at(f.torso); bx(T, SUITM, 0.57, 0.66, 0.35, 0, 0.31, 0); bx(T, 0x2b2f3a, 0.585, 0.07, 0.365, 0, 0.1, 0); bx(T, 0xc9ced8, 0.585, 0.06, 0.365, 0, 0.44, 0); bx(T, 0x2b2f3a, 0.05, 0.66, 0.36, 0, 0.31, 0.003);
@@ -2273,7 +2307,7 @@ function gearOn(f, k) {
     const H = at(f.head); bx(H, 0x3a4250, 0.2, 0.15, 0.1, 0, 0.08, 0.2, 0, 0, 0, softGeo(0.35)); for (const s of [-1, 1]) bx(H, 0x5fcfb8, 0.1, 0.1, 0.1, s * 0.12, 0.05, 0.22, HP, 0, s * 0.4, cylGeo); bx(H, 0x3a4250, 0.37, 0.04, 0.37, 0, 0.11, 0);
   }
 }
-function clearGear() { for (const f of [me.fig, ...[...others.values()].map(o => o.fig)]) if (f && f.gear) { for (const k in f.gear) for (const G of f.gear[k]) if (G.parent) G.parent.remove(G); f.gear = null; f.canopy = null; f.canUsed = false; } }
+function clearGear() { for (const f of [me.fig, ...[...others.values()].map(o => o.fig)]) if (f && f.gear) { for (const k in f.gear) for (const G of f.gear[k]) if (G.parent) G.parent.remove(G); f.gear = null; f.canopy = null; f.canUsed = false; if (f.nb) NB.api.gear(f); } }
 // 보호막: 상자를 연 자리에 펼쳐져요. 안에 있으면 누구나 방사선·모래폭풍·운석을 피해요.
 const DOME_R = 3.4, DOME_SEC = 18, DOMED = new Set(['flare', 'storm', 'meteor']);
 const domeLeft = (D, td) => D.t0 + DOME_SEC - td;
@@ -3482,4 +3516,5 @@ function frame(tms) {
 }
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('fade').classList.add('off'));
-if (LOCAL || QS.has('debug')) window.__dz = { set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
+if (NB.want) nbLoad();
+if (LOCAL || QS.has('debug')) window.__dz = { NB, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
