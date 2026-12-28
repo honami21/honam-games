@@ -30,8 +30,8 @@ function installT() {
   return true;
 }
 
-async function stage({ query = 'newbody&hi&map=island&seed=7', width = 1280, height = 720, save = null, hud = false } = {}) {
-  const o = await open({ query, width, height, save });
+async function stage({ query = 'newbody&hi&map=island&seed=7', width = 1280, height = 720, save = null, hud = false, base = null } = {}) {
+  const o = await open({ query, width, height, save, base });
   await lobby(o.page);
   await sleep(400);
   await o.page.evaluate(installT);

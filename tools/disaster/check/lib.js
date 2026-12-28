@@ -15,7 +15,7 @@ const DANCES = ['yay', 'duck', 'robot', 'horse', 'spin', 'floss', 'disco', 'ldan
 
 // 이 도구들은 주소에 'newbody' 를 적으면 새 몸, 안 적으면 예전 각진 모형으로 연다(게임에서는 새 몸이 기본이고 ?oldbody 가 예전 모형)
 const flag = q => /(^|&)newbody(&|$)/.test(q) ? q.replace(/(^|&)newbody(&|$)/, (m, a, b) => a && b ? '&' : '') : 'oldbody&' + q;
-async function open({ query = 'newbody&hi', width = 1280, height = 720, save = null, gpu = true } = {}) {
+async function open({ query = 'newbody&hi', width = 1280, height = 720, save = null, gpu = true, base = null } = {}) {
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, defaultViewport: { width, height, deviceScaleFactor: 1 },
     args: ['--mute-audio', '--window-size=' + width + ',' + height, ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] : [])] });
   const page = await browser.newPage(); const logs = [];
@@ -44,7 +44,7 @@ async function open({ query = 'newbody&hi', width = 1280, height = 720, save = n
     performance.now = () => window.__vt.on ? now : pn();
     Date.now = () => window.__vt.on ? (window.__vt.hold != null ? window.__vt.hold : Math.round(d0 + now)) : dn();
   }, save);
-  await page.goto(BASE + '?' + flag(query), { waitUntil: 'load' });
+  await page.goto((base || BASE) + '?' + flag(query), { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__dz, { timeout: 20000 });
   return { browser, page, logs };
 }

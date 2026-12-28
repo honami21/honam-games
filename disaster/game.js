@@ -595,7 +595,7 @@ const tPos = new Float32Array(GN * GN * 18), tCol = new Float32Array(GN * GN * 1
 terrGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); terrGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
 const terrMesh = new THREE.Mesh(terrGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 terrMesh.receiveShadow = true; terrMesh.frustumCulled = false; scene.add(terrMesh);
-const TERR0 = terrMesh.material; let tNor = null;
+const TERR0 = terrMesh.material; let tNor = null, tCut = null;
 const C_SAND = [0.89, 0.83, 0.62], C_GRASS = [0.50, 0.71, 0.38], C_GRASS2 = [0.57, 0.76, 0.42], C_STONE = [0.78, 0.76, 0.69], C_ROCK = [0.58, 0.55, 0.52], C_ROCK2 = [0.70, 0.68, 0.65], C_DARK = [0.20, 0.15, 0.13], C_DIRT = [0.50, 0.40, 0.29];
 const C_LAVA = [1, 0.42, 0.13], C_LAVA2 = [0.92, 0.27, 0.1];
 const C_M1 = [0.78, 0.43, 0.27], C_M2 = [0.73, 0.39, 0.25], C_M3 = [0.83, 0.5, 0.31], C_MROCK = [0.55, 0.31, 0.22], C_MROCK2 = [0.63, 0.37, 0.26], C_MDEEP = [0.40, 0.22, 0.17], C_ICE = [0.93, 0.93, 0.95], C_ICE2 = [0.84, 0.9, 0.95], C_PAD = [0.56, 0.57, 0.6], C_PADL = [0.95, 0.72, 0.2], C_MDIRT = [0.48, 0.27, 0.19], C_MDARK = [0.2, 0.11, 0.09];
@@ -610,6 +610,13 @@ function rebuildTerrain() {
       nm.ground(tPos, tCol, tNor, HG, baseG, curLava > 0 ? (x, z) => lavaCov(RD, x, z, curLava) : null);
       for (const k of ['position', 'color', 'normal']) terrGeo.attributes[k].needsUpdate = true;
       return;
+    }
+    const nc = CITY() && NM.city;                                                            // 도시: 길과 보도를 자리로 계산해 칠하고, 갈라진 자리만 흙색 (newcity.js)
+    if (nc) {
+      if (!tCut) { tCut = new Float32Array(GN * GN * 6); terrGeo.setAttribute('cut', new THREE.BufferAttribute(tCut, 1)); }
+      terrMesh.material = nc.soft; nc.ground(tPos, tCol, tCut, HG, baseG, { GN, GS, GV, G0, triIdx }, RD && RD.builds.find(b => !b.floors));
+      for (const k of ['position', 'color', 'cut']) terrGeo.attributes[k].needsUpdate = true;
+      if (cityReady) nc.lamps((x, z) => gridAt(fisG, x, z) > 0.4); return;
     } }
   let p = 0; const mars = MARS(), city = CITY();
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) for (let t = 0; t < 2; t++) {
@@ -661,7 +668,7 @@ const bed = new THREE.Mesh((() => {
   const H = GN * GS / 2, F = 260, v = [];
   for (const [x0, x1, z0, z1] of [[-F, F, -F, -H], [-F, F, H, F], [-F, -H, -H, H], [H, F, -H, H]]) v.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.computeVertexNormals(); return g;
-})(), new THREE.MeshLambertMaterial({ color: new THREE.Color(C_SAND[0], C_SAND[1], C_SAND[2]) })); bed.position.y = -3.52; scene.add(bed);
+})(), new THREE.MeshLambertMaterial({ color: new THREE.Color(C_SAND[0], C_SAND[1], C_SAND[2]) })); bed.position.y = -3.52; scene.add(bed); const BED0 = bed.material;
 // ---- 물 ----
 const WN = 64, WS = 3.8;
 const waterGeo = new THREE.PlaneGeometry(WN * WS, WN * WS, WN, WN); waterGeo.rotateX(-Math.PI / 2);
@@ -682,7 +689,7 @@ domeMesh.frustumCulled = false; domeMesh.count = 0; domeMesh.renderOrder = 2; sc
 const glowMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 2400);
 glowMesh.frustumCulled = false; glowMesh.count = 0; scene.add(glowMesh);
 const PMESH = [boxMesh, cylMesh, domeMesh, glowMesh], pcount = [0, 0, 0, 0], BQ = new THREE.Quaternion();
-const NM = { want: !QS.has('oldmap'), api: null, heliLook: null };          // 블렌더로 만든 섬 맵 모형 (newmap.js)
+const NM = { want: !QS.has('oldmap'), api: null, city: null, heliLook: null };          // 블렌더로 만든 맵 모형: 섬(newmap.js)과 도시(newcity.js)
 const WALLS = ['#e9dcc0', '#d98a6a', '#7fb7b0', '#e2b85a', '#9aa6bd', '#c9c2d6'].map(c => new THREE.Color(c));
 const C_WIN0 = new THREE.Color('#33475c'), C_STEP0 = new THREE.Color('#b9b6ad'), C_ROOF = new THREE.Color('#6d6f7a'), C_HUT = new THREE.Color('#8c5b46');
 // 화성 기지: 흰 모듈, 주황 띠, 금속 계단, 태양판
@@ -734,7 +741,7 @@ const C_ROCKN = new THREE.Color(1, 1, 1), C_ROCKF = new THREE.Color(2.3, 0.75, 0
 
 const MAXP = LOW ? 160 : 360;
 const partMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), MAXP);
-partMesh.frustumCulled = false; scene.add(partMesh);
+partMesh.frustumCulled = false; scene.add(partMesh); const PART0 = [partMesh.geometry, partMesh.material];
 const parts = Array.from({ length: MAXP }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, g: 0 }));
 let partI = 0;
 const PC = { snow: new THREE.Color('#ffffff'), bubble: new THREE.Color('#d9ccff'), star: new THREE.Color('#ffe14d'), r0: new THREE.Color('#ff5a5a'), r1: new THREE.Color('#ff9f43'), r2: new THREE.Color('#ffd23c'), r3: new THREE.Color('#6fdc7a'), r4: new THREE.Color('#4fb3ff'), r5: new THREE.Color('#9b6bd6'), petal: new THREE.Color('#ffc2d9'), heart: new THREE.Color('#ff5d8f'), ember: new THREE.Color('#ff7a2a'), smoke: new THREE.Color('#23232b'), leaf: new THREE.Color('#7fae5a'), spark: new THREE.Color('#fff3b0'), dust: new THREE.Color('#bfb29a'), dirt: new THREE.Color('#7b6650'), water: new THREE.Color('#bfe6f5'), rock: new THREE.Color('#77706b') };
@@ -944,10 +951,11 @@ function buildLink(K) {
   const rails = [];
   for (const q of K.sol) {
     const lx = q.x1 - q.x0, lz = q.z1 - q.z0, long = Math.max(lx, lz) > 1.2;
-    const d = addPiece(K, (q.x0 + q.x1) / 2, q.y1 - 0.1, (q.z0 + q.z1) / 2, lx, 0.2, lz, long ? C_DECK : C_STEP_C, null);
+    const nc = CITY() && NM.city, d = nc ? nc.deck(K, q, long, ax, C_DECK, C_RAIL) : addPiece(K, (q.x0 + q.x1) / 2, q.y1 - 0.1, (q.z0 + q.z1) / 2, lx, 0.2, lz, long ? C_DECK : C_STEP_C, null);
     if (!long) continue;                                         // 난간은 평평한 판에만
     for (const sd of [-1, 1]) {
-      if (ax) { addPiece(K, K.vc + sd * W, q.y1 + 0.9, d.z, 0.08, 0.08, lz, C_RAIL, d); for (let u = q.z0 + 0.3; u < q.z1; u += 1.4) addPiece(K, K.vc + sd * W, q.y1 + 0.45, u, 0.07, 0.9, 0.07, C_RAIL, d); }
+      if (nc) { /* 난간은 newcity.js 가 놓아요 */ }
+      else if (ax) { addPiece(K, K.vc + sd * W, q.y1 + 0.9, d.z, 0.08, 0.08, lz, C_RAIL, d); for (let u = q.z0 + 0.3; u < q.z1; u += 1.4) addPiece(K, K.vc + sd * W, q.y1 + 0.45, u, 0.07, 0.9, 0.07, C_RAIL, d); }
       else { addPiece(K, d.x, q.y1 + 0.9, K.vc + sd * W, lx, 0.08, 0.08, C_RAIL, d); for (let u = q.x0 + 0.3; u < q.x1; u += 1.4) addPiece(K, u, q.y1 + 0.45, K.vc + sd * W, 0.07, 0.9, 0.07, C_RAIL, d); }
       // 난간도 부딪혀요: 다리 옆으로는 못 지나가고, 뛰어 넘어야 해요. (카메라는 난간에 걸리지 않게 rail 표시)
       const c = K.vc + sd * W;
@@ -1005,7 +1013,9 @@ function buildRound(R) {
       b.lab = { sp, tex, ctx: c.getContext('2d'), key: '' }; }
     const wall = (city ? WALLS_C : mars ? WALLS_M : WALLS)[b.col], hw = (b.x1 - b.x0) / 2, hd = (b.z1 - b.z0) / 2, C_WIN = mars ? C_WIN_M : C_WIN0, C_STEP = city ? C_STEP_C : mars ? C_STEP_M : C_STEP0;
     const nm = !city && !mars && NM.api;                 // 섬은 블렌더로 만든 조각(newmap.js). 못 불러오면 아래의 상자로 지어요
-    if (city) cityBlock(b, wall, hw, hd);
+    const nc = city && NM.city;                          // 도시도 블렌더로 만든 조각(newcity.js)
+    if (nc) nc.block(b, wall, hw, hd);
+    else if (city) cityBlock(b, wall, hw, hd);
     else if (mars) marsModule(b, wall, hw, hd);
     else if (nm) { if (b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; } nm.block(b, wall, hw, hd); }
     else {
@@ -1039,10 +1049,10 @@ function buildRound(R) {
           : { x0: Math.min(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), x1: Math.max(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), z0: Math.min(A[1], A[3]), z1: Math.max(A[1], A[3]) };
         s.y0 = b.y0 - 1.5; s.y1 = top; s.b = b; b.steps.push(s);
         if (city && top > b.y0 + 2.3) { s.y0 = top - 0.3; s.roof = 1; }          // 도시는 벽에 붙은 비상계단: 얇은 철판이라 밑으로 지나다녀요
-        if (nm) nm.step(b, s, wall); else addPiece(b, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, k % 2 ? C_STEP : C_STEP.clone().multiplyScalar(0.93), null);
+        if (nm) nm.step(b, s, wall); else if (nc) nc.step(b, s); else addPiece(b, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, k % 2 ? C_STEP : C_STEP.clone().multiplyScalar(0.93), null);
       }
     }
-    if (nm) nm.finish(b);
+    if (nm) nm.finish(b); else if (nc) nc.finish(b, R._pr);
   }
   for (const K of R.links) { K.pieces = []; K.fallen = false; K.st = -1; buildLink(K); }
   if (R.crane) R.crane.down = false; R.lit = 1; R.fireKey = '';
@@ -1079,6 +1089,7 @@ function rebuildSolids() {
 }
 // ---- 도시의 고정 구조물: 바깥 빌딩 숲, 달, 가로등, 자동차·버스, 분수, 차선, 공사장과 크레인 (부딪히는 상자는 MAPS.city.SOL) ----
 const cityProps = new THREE.Group(); cityProps.visible = false; scene.add(cityProps);
+const cityOld = new THREE.Group(); cityProps.add(cityOld);        // 블렌더 모형(newcity.js)이 있으면 숨기는 것: 먼 빌딩, 달, 가로등, 자동차와 버스, 분수, 공사장 자재, 차선
 // 길바닥에 그린 차선·가로등 불빛·가로등: 땅이 갈라진 자리에서는 공중에 뜨지 않게 치워요
 const CITYFLAT = { dm: null, pts: [], lamps: [], key: '' };
 function cityFlat() {
@@ -1094,7 +1105,7 @@ let craneCable = null, craneBeacon = null;
   const lit = (c, o) => { const m = new THREE.MeshBasicMaterial(o ? { color: c, transparent: true, opacity: o, depthWrite: false } : { color: c }); CITYLIT.push([m, new THREE.Color(c)]); return m; };
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, par = cityProps) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = !mat.transparent && !mat.map; par.add(m); return m; };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 10) => new THREE.CylinderGeometry(r0, r1, h, n);
-  const G = GROUND, rr = mulberry(4242), C = MAPS.city;
+  const G = GROUND, rr = mulberry(4242), C = MAPS.city; C.SKY = [];
   // 바깥 빌딩 숲: 창문 무늬를 입힌 어두운 상자들
   const tex = k => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const x = cv.getContext('2d'), q = mulberry(77 + k); x.fillStyle = ['#0e1428', '#111a30', '#0c1122'][k]; x.fillRect(0, 0, 64, 128);
     const cols = 5 + k * 2, rows = 12 + k * 5, cw = 64 / cols, rh = 128 / rows;
@@ -1103,38 +1114,38 @@ let craneCable = null, craneBeacon = null;
   const top = new THREE.MeshBasicMaterial({ color: 0x0b1020 });
   const skyM = [0, 1, 2].map(k => { const m = new THREE.MeshBasicMaterial({ map: tex(k) }); CITYLIT.push([m, new THREE.Color(1, 1, 1)]); return m; });
   for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283 + rr() * 0.1, d = 70 + rr() * 28, w = 10 + rr() * 9, dp = 10 + rr() * 8, h = 16 + rr() * 40 + (d - 70) * 0.7, sm0 = skyM[i % 3];
-    const m = new THREE.Mesh(box(w, h, dp), [sm0, sm0, top, top, sm0, sm0]); m.position.set(Math.cos(a) * d, G + h / 2 - 0.5, Math.sin(a) * d); m.rotation.y = Math.floor(rr() * 2) * Math.PI / 2; cityProps.add(m);
-    if (i % 4 === 0) add(box(0.6, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0xff3a30 }), m.position.x, G + h, m.position.z); }
+    const m = new THREE.Mesh(box(w, h, dp), [sm0, sm0, top, top, sm0, sm0]); m.position.set(Math.cos(a) * d, G + h / 2 - 0.5, Math.sin(a) * d); m.rotation.y = Math.floor(rr() * 2) * Math.PI / 2; cityOld.add(m); C.SKY.push([m.position.x, m.position.z, w, h, dp, m.rotation.y, i % 4 === 0]);
+    if (i % 4 === 0) add(box(0.6, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0xff3a30 }), m.position.x, G + h, m.position.z, 0, 0, 0, cityOld); }
   // 가까운 둘레의 낮은 건물들 (맵 바깥, 들어갈 수 없는 곳)
   for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283 + rr() * 0.08, d = 62 + rr() * 7, w = 6 + rr() * 3, dp = 6 + rr() * 3, h = 4 + rr() * 9, sm0 = skyM[(i + 1) % 3];
-    const m = new THREE.Mesh(box(w, h, dp), [sm0, sm0, top, top, sm0, sm0]); m.position.set(Math.cos(a) * d, G + h / 2 - 0.5, Math.sin(a) * d); m.rotation.y = -a; cityProps.add(m); }
-  { const moon = add(new THREE.SphereGeometry(8, 14, 10), new THREE.MeshBasicMaterial({ color: 0xf4f1d6, fog: false }), 70, 105, -170); moon.castShadow = false; }
+    const m = new THREE.Mesh(box(w, h, dp), [sm0, sm0, top, top, sm0, sm0]); m.position.set(Math.cos(a) * d, G + h / 2 - 0.5, Math.sin(a) * d); m.rotation.y = -a; cityOld.add(m); C.SKY.push([m.position.x, m.position.z, w, h, dp, -a, false]); }
+  { const moon = add(new THREE.SphereGeometry(8, 14, 10), new THREE.MeshBasicMaterial({ color: 0xf4f1d6, fog: false }), 70, 105, -170, 0, 0, 0, cityOld); moon.castShadow = false; }
   // 가로등 (바깥 길과 광장 모서리)
   const pole = L(0x4a5266), bulb = lit(0xffe6a8), glow = lit(0xffd98a, 0.13);
-  for (const [x, z, ry] of [[30.6, -17.6, 0], [30.6, 0, 0], [30.6, 15, 0], [-30.6, -17.6, Math.PI], [-30.6, 0, Math.PI], [-30.6, 15, Math.PI], [-17.6, 30.6, -HP], [0, 30.6, -HP], [15, 30.6, -HP], [-17.6, -30.6, HP], [0, -30.6, HP], [15, -30.6, HP], [0.6, 0.6, 0.8], [14.4, 0.6, 2.3], [0.6, 14.4, -0.8], [14.4, 14.4, -2.3]]) {
-    const g = new THREE.Group(); g.position.set(x, G, z); g.rotation.y = ry; cityProps.add(g);
+  for (const [x, z, ry] of C.LAMPS = [[30.6, -17.6, 0], [30.6, 0, 0], [30.6, 15, 0], [-30.6, -17.6, Math.PI], [-30.6, 0, Math.PI], [-30.6, 15, Math.PI], [-17.6, 30.6, -HP], [0, 30.6, -HP], [15, 30.6, -HP], [-17.6, -30.6, HP], [0, -30.6, HP], [15, -30.6, HP], [0.6, 0.6, 0.8], [14.4, 0.6, 2.3], [0.6, 14.4, -0.8], [14.4, 14.4, -2.3]]) {
+    const g = new THREE.Group(); g.position.set(x, G, z); g.rotation.y = ry; cityOld.add(g);
     add(cyl(0.08, 0.11, 4.6, 6), pole, 0, 2.3, 0, 0, 0, 0, g); add(box(1.1, 0.08, 0.08), pole, -0.5, 4.55, 0, 0, 0, 0, g); add(box(0.45, 0.12, 0.24), bulb, -0.95, 4.47, 0, 0, 0, 0, g);
     const gl = add(new THREE.CircleGeometry(3.2, 16).rotateX(-Math.PI / 2), glow, -0.95, 0.06, 0, 0, 0, 0, g); gl.renderOrder = 1; CITYFLAT.lamps.push([g, gl, x, z, x - 0.95 * Math.cos(ry), z + 0.95 * Math.sin(ry)]);
     C.SOL.push({ x0: x - 0.16, x1: x + 0.16, z0: z - 0.16, z1: z + 0.16, y0: 0, y1: G + 4.6 }); }
   // 자동차 다섯 대와 버스
   const tire = L(0x1c1f27), headl = lit(0xfff3c4), tail = lit(0xff4a3a), glassC = L(0x1a2438);
-  [[33, -8, 0, 0xd9483a], [33, 12, 0, 0x3f7fd0], [-33, 3, 0, 0xe8c23a], [-4, 33, 1, 0x5fae6a], [12, -33, 1, 0xc9ced8]].forEach(([x, z, ax, col]) => {
-    const g = new THREE.Group(); g.position.set(x, G, z); g.rotation.y = ax ? HP : 0; cityProps.add(g);
+  (C.CARS = [[33, -8, 0, 0xd9483a], [33, 12, 0, 0x3f7fd0], [-33, 3, 0, 0xe8c23a], [-4, 33, 1, 0x5fae6a], [12, -33, 1, 0xc9ced8]]).forEach(([x, z, ax, col]) => {
+    const g = new THREE.Group(); g.position.set(x, G, z); g.rotation.y = ax ? HP : 0; cityOld.add(g);
     add(box(1.8, 0.7, 4), L(col), 0, 0.7, 0, 0, 0, 0, g); add(box(1.4, 0.55, 2), glassC, 0, 1.32, 0, 0, 0, 0, g); add(box(1.44, 0.08, 2.04), L(col), 0, 1.6, 0, 0, 0, 0, g);
     for (const sx of [-0.9, 0.9]) for (const sz of [-1.25, 1.25]) add(cyl(0.34, 0.34, 0.22, 10), tire, sx, 0.34, sz, 0, 0, HP, g);
     for (const sx of [-0.6, 0.6]) { add(box(0.36, 0.16, 0.06), headl, sx, 0.78, 2.01, 0, 0, 0, g); add(box(0.36, 0.14, 0.06), tail, sx, 0.78, -2.01, 0, 0, 0, g); } });
-  { const g = new THREE.Group(); g.position.set(-6, G, -33.5); cityProps.add(g);
+  { const g = new THREE.Group(); g.position.set(-6, G, -33.5); cityOld.add(g);
     add(box(7.6, 2.5, 2.4), L(0x3fa0a8), 0, 1.65, 0, 0, 0, 0, g); add(box(7.64, 0.3, 2.44), L(0xf2f2ea), 0, 0.95, 0, 0, 0, 0, g);
     for (const sz of [-1.21, 1.21]) add(box(6.6, 0.8, 0.05), lit(0xffe9b0), 0, 2.1, sz, 0, 0, 0, g);
     for (const sx of [-2.6, 2.6]) for (const sz of [-1.15, 1.15]) add(cyl(0.42, 0.42, 0.24, 10), tire, sx, 0.42, sz, HP, 0, 0, g); }
   // 광장 분수
-  add(cyl(1.45, 1.55, 0.7, 14), L(0x8e97a8), 7.5, G + 0.35, 7.5); add(cyl(1.2, 1.2, 0.06, 14), lit(0x6fd0ff), 7.5, G + 0.71, 7.5); add(box(0.8, 1.9, 0.8), L(0x9aa3b3), 7.5, G + 0.95, 7.5); add(box(1.1, 0.14, 1.1), L(0x8e97a8), 7.5, G + 1.95, 7.5);
+  add(cyl(1.45, 1.55, 0.7, 14), L(0x8e97a8), 7.5, G + 0.35, 7.5, 0, 0, 0, cityOld); add(cyl(1.2, 1.2, 0.06, 14), lit(0x6fd0ff), 7.5, G + 0.71, 7.5, 0, 0, 0, cityOld); add(box(0.8, 1.9, 0.8), L(0x9aa3b3), 7.5, G + 0.95, 7.5, 0, 0, 0, cityOld); add(box(1.1, 0.14, 1.1), L(0x8e97a8), 7.5, G + 1.95, 7.5, 0, 0, 0, cityOld);
   // 공사장 자재
-  for (let i = 0; i < 3; i++) add(box(2.4, 0.38, 1.6 - i * 0.3), L(i % 2 ? 0x8e3b2e : 0xa3493a), -10.2, G + 0.2 + i * 0.4, -4.4);
-  add(box(1.6, 1.4, 2), L(0x9a9c9f), -4.8, G + 0.7, -10.2); add(box(1.66, 0.1, 2.06), L(0x7c7e83), -4.8, G + 0.72, -10.2);
+  for (let i = 0; i < 3; i++) add(box(2.4, 0.38, 1.6 - i * 0.3), L(i % 2 ? 0x8e3b2e : 0xa3493a), -10.2, G + 0.2 + i * 0.4, -4.4, 0, 0, 0, cityOld);
+  add(box(1.6, 1.4, 2), L(0x9a9c9f), -4.8, G + 0.7, -10.2, 0, 0, 0, cityOld); add(box(1.66, 0.1, 2.06), L(0x7c7e83), -4.8, G + 0.72, -10.2, 0, 0, 0, cityOld);
   // 차선
   { const pts = []; for (const c of [-15, 0, 15]) for (let u = -29; u <= 29; u += 3) { if (Math.abs(u - C.PLAZA[0]) < 7.6 && Math.abs(c - 7.5) < 7.6) continue; pts.push([c, u, 0], [u, c, 1]); }
-    const dm = new THREE.InstancedMesh(box(0.16, 0.03, 1.3), new THREE.MeshBasicMaterial({ color: 0x9fa6b8 }), pts.length); pts.forEach(([x, z, ax], i) => { E.set(0, ax ? HP : 0, 0); dm.setMatrixAt(i, M.compose(V.set(x, G + 0.03, z), Q.setFromEuler(E), S1)); }); dm.frustumCulled = false; cityProps.add(dm); CITYFLAT.dm = dm; CITYFLAT.pts = pts; }
+    const dm = new THREE.InstancedMesh(box(0.16, 0.03, 1.3), new THREE.MeshBasicMaterial({ color: 0x9fa6b8 }), pts.length); pts.forEach(([x, z, ax], i) => { E.set(0, ax ? HP : 0, 0); dm.setMatrixAt(i, M.compose(V.set(x, G + 0.03, z), Q.setFromEuler(E), S1)); }); dm.frustumCulled = false; cityOld.add(dm); CITYFLAT.dm = dm; CITYFLAT.pts = pts; }
   // 크레인: 뼈대 기둥(craneG), 도는 윗부분(craneTop: 긴 팔, 짧은 팔과 추, 운전실), 매달린 짐(craneLoadM)
   const yel = L(0xf2b21e), dk = L(0x3a4252), H = CRANE_H;
   craneG.position.set(C.CRANE[0], G, C.CRANE[1]); cityProps.add(craneG);
@@ -1202,7 +1213,7 @@ const marsProps = new THREE.Group(); marsProps.visible = false; scene.add(marsPr
 }
 function placeTrees() {
   const mars = MARS(), city = CITY(), m = mars ? boulderMesh : treeMesh, nm = !mars && !city && NM.api;
-  marsProps.visible = mars; cityProps.visible = city;
+  marsProps.visible = mars; cityProps.visible = city; cityOld.visible = !NM.city; if (NM.city) NM.city.props.visible = city;
   treeMesh.visible = !mars && !city && !nm; boulderMesh.visible = mars; m.count = TREES.length;
   if (NM.api) NM.api.placeTrees(TREES, !!nm); if (nm) return;
   TREES.forEach((t, i) => {
@@ -1211,14 +1222,15 @@ function placeTrees() {
   });
   m.instanceMatrix.needsUpdate = true;
 }
-function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM.heliLook(); sun.shadow.normalBias = nm ? 0.08 : 0.04; rockMesh.geometry = nm ? nm.rock : ROCK0[0]; rockMesh.material = nm ? nm.rockMat : ROCK0[1]; rockMesh.material.color.set(MARS() ? 0x8a4f38 : nm ? 0xaaa196 : 0x77706b); }
+function bedLook() { const nc = CITY() && NM.city; bed.material = nc ? nc.soft : BED0; [partMesh.geometry, partMesh.material] = nc ? [nc.puffG, nc.puffM] : PART0; BED0.color.setRGB(...(CITY() ? C_ASPH2 : MARS() ? C_M2 : C_SAND)); }
+function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM.heliLook(); if (CITY() && NM.city && !NM.warm) { NM.warm = true; for (const o of [kaijuG, kFist, flameMesh, stripMesh, smashPlane, ...NM.city.drops]) renderer.compile(o, camera, scene); } sun.shadow.normalBias = nm || (CITY() && NM.city) ? 0.08 : 0.04; rockMesh.geometry = nm ? nm.rock : ROCK0[0]; rockMesh.material = nm ? nm.rockMat : ROCK0[1]; rockMesh.material.color.set(MARS() ? 0x8a4f38 : nm ? 0xaaa196 : 0x77706b); }
 // 맵 갈아끼우기: 지형·꾸밈·하늘·바닥 색을 바꿔요. 판을 세우기(buildRound) 전에 불러요.
 let SUNI = 1.9, HEMI0 = 1.15, SUNCOL = 0xfff2d6;
 function setMap(id) {
   if (!setMapData(id)) return;
-  const mars = MARS(), city = CITY();
+  const mars = MARS(), city = CITY(); if (NM.rest && !mars && !(city ? NM.city : NM.api)) NM.rest();      // 고른 맵의 모형이 아직이면 바로 준비해요
   TREES = city ? [] : decoFor(MAP);
-  bed.position.y = city ? GROUND - 0.03 : mars ? 1.2 : -3.52; bed.material.color.setRGB(...(city ? C_ASPH2 : mars ? C_M2 : C_SAND));
+  bed.position.y = city ? GROUND - 0.03 : mars ? 1.2 : -3.52; bedLook();
   SKY.calm.copy(SKY_CALM[MAP]); scene.background.copy(SKY.calm); scene.fog.color.copy(SKY.calm);
   hemi.groundColor.set(city ? 0x4a4f6a : mars ? 0x9a5a3c : 0x8a7f70); hemi.color.set(city ? 0xa9bcff : mars ? 0xffe6d2 : 0xffffff);
   markMesh.material.color.set(city ? 0xff5a3c : 0x5a1410); markMesh.material.opacity = city ? 0.6 : 0.5;
@@ -1403,13 +1415,25 @@ function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { 
 //  섬 맵 모형 (블렌더로 만든 models/island.glb). 건물 조각, 나무, 바위, 꽃과 풀의 겉모습은 newmap.js 에 있어요.
 //  불러오지 못하면 위의 각진 맵이 그대로 나와요. 주소에 ?oldmap 을 붙이면 처음부터 각진 맵만 써요.
 // =====================================================================
+async function ncLoad() {                                    // 도시 (models/city.json, newcity.js)
+  try {
+    const M = await import('./newcity.js'), C = MAPS.city;
+    NM.city = await M.load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, win: w => WINS.push(w), LITW: C_LITW, LITC: C_LITC, WOFF: C_WOFF, STEP: C_STEP_C, NEON,
+      P: { lamps: C.LAMPS, cars: C.CARS, bus: [-6, -33.5, 0x3fa0a8], fountain: C.PLAZA, sky: C.SKY }, CC: { ASPH: C_ASPH, PAVE: C_PAVE, TILE: C_TILE, TILE2: C_TILE2, SITE: C_SITE, COURT: C_COURT, DARK: C_DARK, DIRT: C_DIRT } });
+    for (const c of carPool) NM.city.dress(c);
+    NM.city.movers({ craneG, craneTop, craneLoadM, craneBeacon, kaijuG, kJaw, kFist, kArm, flameMesh });
+    if (!CITY()) return;
+    bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); }
+  } catch (e) { console.warn('도시 맵 모형을 불러오지 못해 기본 도시를 씁니다', e); NM.city = null; if (RD && CITY()) { bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else placeTrees(); } }
+}
 async function nmLoad() {
   const bare = (x, z) => gridAt(dentG, x, z) + gridAt(fisG, x, z) > 0.12 || (curLava > 0 && lavaCov(RD, x, z, curLava));      // 땅이 패이거나 갈라지거나 용암에 덮인 자리
   try {
     const M = await import('./newmap.js');
     NM.api = await M.load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, bare, treeSize, mulberry, RING, LOTS: MAPS.island.LOTS, PLAZA: MAPS.island.PLAZA, baseH, vnoise, hash2, grid: { GN, GS, GV, G0, triIdx }, CG: { SAND: C_SAND, GRASS: C_GRASS, GRASS2: C_GRASS2, STONE: C_STONE, ROCK: C_ROCK, ROCK2: C_ROCK2, DARK: C_DARK, DIRT: C_DIRT, LAVA: C_LAVA, LAVA2: C_LAVA2 } });
-    if (MAP !== 'island') return;                                  // 다른 맵이면 섬으로 바뀔 때부터 써요
-    rockLook(); renderer.compile(heli, camera, scene);          // 헬기가 처음 보일 때 멈칫하지 않게 미리 준비
+    renderer.compile(heli, camera, scene);                       // 헬기가 처음 보일 때 멈칫하지 않게 미리 준비
+    if (MAP !== 'island') { heliLook(); return; }                // 다른 맵이면 섬으로 바뀔 때부터 써요
+    rockLook();
     if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); }       // 재해가 진행되는 동안이면 건물은 다음 판부터 새 모습이에요
   } catch (e) { console.warn('섬 맵 모형을 불러오지 못해 기본 맵을 씁니다', e); NM.api = null; if (RD && MAP === 'island') { rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); } }
 }
@@ -2142,8 +2166,8 @@ const ropeMesh = new THREE.Mesh(figGeo, new THREE.MeshLambertMaterial({ color: 0
 const liftMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.7, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));   // 우주선이 끌어 올리는 빛
 for (const o of [ringMesh, beamMesh, ropeMesh, liftMesh]) { o.visible = false; o.renderOrder = 3; scene.add(o); }
 const heliOld = heliM.children.filter(o => o !== rotor), rotorOld = rotor.children.slice();
-function heliLook() {                                          // 섬: 블렌더로 만든 헬기(newmap.js). 도시와 모형을 못 받았을 때는 상자로 만든 헬기
-  const H = NM.api && NM.api.heli, nm = !!H && MAP === 'island'; if (H && !H.body.parent) { heliM.add(H.body, H.tail); rotor.add(H.rotor); }
+function heliLook() {                                          // 섬과 도시: 블렌더로 만든 헬기(newmap.js). 모형을 못 받았을 때는 상자로 만든 헬기
+  const H = NM.api && NM.api.heli, nm = !!H && (MAP === 'island' || (CITY() && !!NM.city)); if (H && !H.body.parent) { heliM.add(H.body, H.tail); rotor.add(H.rotor); }
   for (const o of heliOld.concat(rotorOld)) o.visible = !nm; if (H) H.body.visible = H.tail.visible = H.rotor.visible = nm;
 }
 NM.heliLook = heliLook;
@@ -2714,6 +2738,7 @@ function drawWind(td, dt) {
 }
 function drawRocks(td) {
   let n = 0, m = 0, q = 0, sg = 0; const FLY = RD.level >= 4 ? 1.8 : 2.3;
+  const nc = CITY() && NM.city; if (NM.city) NM.city.dropStart();
   for (const k of RD.rocks) {
     const u = td - k.t; if (u < -FLY) break; if (u > 7 || n >= MAXROCK) continue;
     if (k.ty === null) { if (u < 0) k.ty0 = topAt(k.x, k.z); }
@@ -2724,6 +2749,7 @@ function drawRocks(td) {
       if (u < 0) { const f = -u / FLY; yy = ty + k.r * 0.5 + 34 * f * (0.6 + 0.4 * f); E.set(k.sp + td * 3, k.sp * 2, td * 2.2);
         if (m < 40) { const s = (k.r + 0.7) * (0.35 + 0.65 * (1 - f)); markMesh.setMatrixAt(m++, M.compose(V.set(k.x, ty + 0.09, k.z), Q.identity(), V2.set(s, 1, s))); } }
       else { yy = (k.big ? lerp(ty, Math.min(ty, GROUND + 0.9), Math.min(1, u * 1.1) ** 2) : k.ground ? terr(k.x, k.z) : Math.min(ty, topAt(k.x, k.z))) + 0.14 * s2; E.set(HP, k.sp, 0); }
+      if (nc) { if (u >= 0) { yy -= 0.12 * s2; E.set(-HP, 0, k.sp); } nc.drop(k.col % 5, u < 0.2 ? NEON[k.col % 5] : NEOND[k.col % 5], M.compose(V.set(k.x, yy, k.z), Q.setFromEuler(E), V2.set(s2 * 1.6, s2 * 1.6, s2 * 1.6))); continue; }
       signMesh.setColorAt(sg, u < 0.2 ? NEON[k.col % 5] : NEOND[k.col % 5]);
       signMesh.setMatrixAt(sg++, M.compose(V.set(k.x, yy, k.z), Q.setFromEuler(E), V2.set(s2 * 1.9, s2 * 0.95, s2 * 0.28)));
       continue;
@@ -2862,9 +2888,8 @@ function paintWins(td) {
   for (const W of WINS) {
     const F = W.b.fire; let c = W.on, k = W.on === C_WOFF ? 1 : lit;
     if (F && W.f >= 0) { const fi = (td - F.t0) / F.rate; if (fi > W.f + 1.7) { c = C_BURNT; k = 1; } else if (fi > W.f) { c = C_FIREW; k = 0.5 + Math.random() * 0.5; } }
-    PMESH[3].setColorAt(W.p.idx, CT.copy(c).multiplyScalar(k));
+    const m = PMESH[W.p.kind]; m.setColorAt(W.p.idx, CT.copy(c).multiplyScalar(k)); m.instanceColor.needsUpdate = true;
   }
-  if (PMESH[3].instanceColor) PMESH[3].instanceColor.needsUpdate = true;
 }
 const flameMesh = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 1, 5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), 90);
 const C_FL = [new THREE.Color(1, 0.55, 0.1), new THREE.Color(1, 0.3, 0.05), new THREE.Color(1, 0.85, 0.3)];
@@ -3045,7 +3070,7 @@ function drawCity(td, dt, t) {
   flameMesh.count = q; if (q) { flameMesh.instanceMatrix.needsUpdate = true; flameMesh.instanceColor.needsUpdate = true; }
   // 창문: 불이 났거나 정전 밝기가 달라질 때만 다시 칠해요
   cityT -= dt; const lk = Math.round(blackK * 10);
-  if (lk !== RD.litK || (burn && cityT <= 0)) { RD.litK = lk; cityT = 0.1; paintWins(td); for (const [m, c] of CITYLIT) m.color.copy(c).multiplyScalar(1 - 0.93 * blackK); }
+  if (lk !== RD.litK || (burn && cityT <= 0)) { RD.litK = lk; cityT = 0.1; paintWins(td); for (const [m, c] of CITYLIT) m.color.copy(c).multiplyScalar(1 - 0.93 * blackK); if (NM.city) NM.city.lit(1 - 0.93 * blackK); }
   // 거리 침수: 길 네거리의 맨홀에서 물기둥이 솟아요
   const fl = RD.flood;
   if (play && fl && fl.city && td > fl.s - 1.5 && td < fl.s + 9 && Math.random() < dt * (LOW ? 5 : 11)) { const x = [-15, 0, 15][Math.floor(Math.random() * 3)], z = [-15, 0, 15][Math.floor(Math.random() * 3)]; puff(x, Math.max(GROUND, waterBase(RD, td)), z, 3, 'water', 1.2, 11, 0.3, 10); }
@@ -3558,6 +3583,6 @@ function frame(tms) {
   renderer.render(scene, camera); tickShop(dt);
 }
 requestAnimationFrame(frame);
-{ let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { nmLoad().then(show); setTimeout(show, 2500); } else show(); }      // 섬 모형을 받을 때까지 가려 두었다가 걷어요(길어도 2.5초)
+{ let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const [a, b] = CITY() ? [ncLoad, nmLoad] : [nmLoad, ncLoad]; NM.rest = () => { NM.rest = null; b(); }; const rest = () => { if (NM.rest) NM.rest(); }; a().then(() => { show(); setTimeout(rest, 1000); }); setTimeout(() => { show(); rest(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
 if (NB.want) nbLoad();
 if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
