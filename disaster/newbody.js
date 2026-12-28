@@ -1849,6 +1849,13 @@ BACK.$chute = c => {
   c.add(c.block(hx, y0, y1, zb, 0.06), 0xff8a3d); for (const y of [0.2, 0.385]) c.add(c.block(hx + 0.006, y - 0.021, y + 0.021, zb - 0.006, 0.062, { rb: 0.006, rt: 0.006 }), DRK);
   c.add(mv(rbox(0.05, 0.05, 0.012, 0.01, { s: 1 }), 0, 0.2925, zb), 0xf2f2ea); straps(c);
 };
+// 해바라기씨: 세로로 멘 큰 씨앗. 까만 껍질에 흰 줄
+BACK.$seed = c => {
+  const y0 = 0.045, zb = c.depth(0.1, 0.46, 0.15, 0.165), zc = (c.zs(0.28) + zb) / 2 - 0.004, d = Math.max(0.5, (zc - zb) / 0.155 + 0.12);
+  const m = mv(X(rev([[0, 0], [0.07, 0.015], [0.135, 0.09], [0.155, 0.19], [0.13, 0.32], [0.075, 0.43], [0, 0.5]], 18), 1, 1, d), 0, y0, zc);
+  for (const q of paintMesh(m, [], (x, y, z) => Math.floor((Math.atan2((z - zc) / d, x) + Math.PI) / TAU * 18 + 0.5) % 3 === 0 ? 0xf4efe2 : null, 0x3d3b45)) c.v.push(q);
+  straps(c);
+};
 // 펼친 낙하산: 천은 game.js 의 것을 그대로 쓰고, 줄은 머리와 모자를 지나지 않게 양옆 머리 바깥으로 모은 다음 어깨끈으로 이어요
 let CLINE = null; const RISE = [0.44, 1.9, -0.13];
 function canopyOf(f) {
@@ -1861,7 +1868,7 @@ function canopyOf(f) {
 function gear(f) {
   try {
     if (f.todo) dress(f);
-    const S = f.nb, W = f.gear || {}, { body: O, hair: HR, hat: HT, back: BK } = f.kit, sk = f.skin, suit = !!W.suit, pack = W.jet ? '$jet' : W.chute ? '$chute' : '';
+    const S = f.nb, W = f.gear || {}, { body: O, hair: HR, hat: HT, back: BK } = f.kit, sk = f.skin, suit = !!W.suit, pack = W.jet ? '$jet' : W.chute ? '$chute' : W.seed ? '$seed' : '';
     for (const m of f.gearM || []) if (m.parent) m.parent.remove(m); f.gearM = [];
     const put = (pv, R) => { const n = pv.children.length; attach(f, pv, R, f.tint); f.gearM.push(...pv.children.slice(n)); }, show = (L, on) => { for (const m of L || []) m.visible = on; };
     const O1 = suit ? outfit(S, '$suit') : pack && sk.body === 'hoodie' ? outfit(S, 'hoodie', true) : null;   // 갈아입는 옷(후드티는 등 뒤 모자를 뺀 것)
