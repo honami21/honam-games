@@ -23,60 +23,7 @@ COL.update(tint_light='FFFFFF', tint_glow='FFFFFF', glow_warm='FFE9B4', glow_hea
            kskin='5C4F8E', kdark='41376B', kbelly='9686BE', kbelly2='8474AE', ktooth='F4EFDF', glow_eye='FFD84A', glow_spine='7FF6FF', mouth='7A2846', tongue='D9607A')
 
 
-# ---------- 도시용 도구 ----------
-def up(g, i0, light, dark):
-    """i0 번째 면부터: 위를 보는 면은 light, 나머지는 dark 로 칠한다"""
-    for k in range(i0, len(g.f)):
-        a, b, c = (Vector(g.v[i]) for i in g.f[k][:3]); g.m[k] = light if (b - a).cross(c - a).normalized().y > .4 else dark
-def hring(hx, z0, z1, r, y, k=2):
-    """위에서 본 둥근 네모(위에서 볼 때 반시계 방향)"""
-    P = []
-    for cx, cz, a0 in ((hx - r, z0 + r, 0), (-hx + r, z0 + r, HP), (-hx + r, z1 - r, PI), (hx - r, z1 - r, 3 * HP)): P += [(cx + r * math.cos(a0 + HP * i / k), y, cz - r * math.sin(a0 + HP * i / k)) for i in range(k + 1)]
-    return P
-def stack(g, rings, mats, cap=None):
-    """아래에서 위로 쌓은 고리들. mats: 층마다 재질 이름 또는 함수(고리의 몇 번째 면인지)"""
-    n = len(rings[0])
-    for A, B, m in zip(rings, rings[1:], mats): g.add(list(A) + list(B), [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)], [m(i) for i in range(n)] if callable(m) else m)
-    if cap: g.poly(rings[-1], cap)
-def zring(hw, y0, y1, r, z, k=2):
-    """앞에서 본 둥근 네모(반시계 방향)"""
-    return rrect(2 * hw, y1 - y0, r, k, z, (y0 + y1) / 2)
-def wheel(g, x, z, r, w, n=12):
-    """바퀴. x 의 부호가 바깥쪽"""
-    s = 1 if x > 0 else -1; c = lambda q, dx: [(x + s * dx, r + q * math.sin(2 * PI * i / n), z - s * q * math.cos(2 * PI * i / n)) for i in range(n)]
-    a, b, d, e, f = c(r, -w), c(r, -.03), c(r * .88, 0), c(r * .56, 0), c(r * .5, -.03)
-    g.strip(a, b, 'tyre'); g.strip(b, d, 'tyre'); g.strip(d, e, 'tyre'); g.strip(e, f, 'hub'); g.poly(f, 'hub')
-def disc(g, c, r, m, n=12, ring=None, ringm=None, out=.03):
-    """+z 를 보는 둥근 판. ring 이 있으면 테두리를 두른다"""
-    P = lambda q, z: [(c[0] + q * math.cos(2 * PI * i / n), c[1] + q * math.sin(2 * PI * i / n), z) for i in range(n)]
-    if ring: g.strip(P(r + ring, c[2]), P(r + ring * .5, c[2] + out), ringm); g.strip(P(r + ring * .5, c[2] + out), P(r, c[2] + out * .6), ringm); g.poly(P(r, c[2] + out * .6), m)
-    else: g.poly(P(r, c[2]), m)
-def flip(g, i0=0):
-    """i0 번째 점부터 y 축으로 반 바퀴 돌린다"""
-    for i in range(i0, len(g.v)): x, y, z = g.v[i]; g.v[i] = (-x, y, -z)
-def outward(O, d, lim=1.7):
-    """반시계 방향 윤곽을 d 만큼 바깥으로 키운다"""
-    n = len(O); R = []
-    for i in range(n):
-        p, a, b = Vector(O[i]), Vector(O[i - 1]), Vector(O[(i + 1) % n]); e, f = (p - a).normalized(), (b - p).normalized(); u, v = Vector((e.y, -e.x)), Vector((f.y, -f.x)); w = (u + v).normalized(); R.append(tuple(p + w * d * min(lim, 1 / max(.2, w.dot(u)))))
-    return R
-def ball(g, c, rx, ry, rz, m, n=12, k=7):
-    """둥근 덩어리. m 이 함수면 아래에서부터 몇 번째 띠인지로 재질을 정한다"""
-    R = [[(c[0] + rx * math.cos(b) * math.sin(2 * PI * i / n), c[1] + ry * math.sin(b), c[2] + rz * math.cos(b) * math.cos(2 * PI * i / n)) for i in range(n)] for b in (-HP + PI * j / k for j in range(1, k))]; o = [p for r in R for p in r] + [(c[0], c[1] - ry, c[2]), (c[0], c[1] + ry, c[2])]; e = n * (k - 1); mm = m if callable(m) else (lambda j: m)
-    F = [[e, (i + 1) % n, i] for i in range(n)] + [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k - 2) for i in range(n)] + [[(k - 2) * n + i, (k - 2) * n + (i + 1) % n, e + 1] for i in range(n)]
-    g.add(o, F, [mm(0)] * n + [mm(j + 1) for j in range(k - 2) for i in range(n)] + [mm(k - 1)] * n)
-def quad(g, x0, y0, x1, y1, z, m, col=None): g.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [[0, 1, 2, 3]], m, col)
-
-
 # ---------- 건물 조각 ----------
-W, FL, RAD, SEG = 3.75, 3.0, .46, 4
-H = W / 2
-PATH = [((-H, H), (0, 1))] + [((H - RAD + RAD * math.sin(a), H - RAD + RAD * math.cos(a)), (math.sin(a), math.cos(a))) for a in (HP * i / SEG for i in range(SEG + 1))] + [((H, -H), (1, 0))]
-def prism(g, y0, y1, side, top):
-    O = [p for p, _ in PATH] + [(-H, -H)]; g.strip([(x, y0, z) for x, z in O], [(x, y1, z) for x, z in O], side); g.poly([(x, y1, z) for x, z in O], top); g.poly([(x, y0, z) for x, z in O][::-1], side)
-def trim(g, sec, m):
-    L = [[(p[0] + n[0] * d, y, p[1] + n[1] * d) for p, n in PATH] for d, y in sec]; k = len(PATH)
-    g.add([v for l in L for v in l], [[j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i] for j in range(len(L) - 1) for i in range(k - 1)], m)
 def wall():
     g = Geo(); prism(g, -FL / 2, FL / 2, 'tint', 'tint_dark'); y = -FL / 2; trim(g, [(0, y - .13), (.08, y - .07), (.08, y + .08), (0, y + .14)], 'tint_light'); return g, (W, FL, W)
 def base():
@@ -276,10 +223,6 @@ def post():
 def bar():
     """다리 난간 손잡이(길이 1 m, x 방향). 게임이 기둥과 기둥 사이에 맞춰 늘리고 기울인다"""
     g = Geo(); tube(g, [(-.5, 0, 0), (.5, 0, 0)], .05, 6, 'tint_light'); return g, (1, 1, 1)
-def bars(g, a, b, w, m, h=None):
-    """a 에서 b 로 가는 네모난 뼈대(끝은 막지 않는다)"""
-    a, b = Vector(a), Vector(b); t = (b - a).normalized(); u = (Vector((0, 1, 0)) if abs(t.y) < .9 else Vector((1, 0, 0))).cross(t).normalized(); v = t.cross(u); R = [(u * i * w / 2 + v * j * (h or w) / 2) for i, j in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
-    g.strip([tuple(a + r) for r in R], [tuple(b + r) for r in R], m)
 CH = 26.0
 def crane_mast():
     g = Geo(); cbox(g, (0, .25, 0), (2.6, .5, 2.6), .10, 'paving', 'y'); top = CH - .5; q = [(.7, .7), (-.7, .7), (-.7, -.7), (.7, -.7)]
@@ -364,17 +307,6 @@ def moon():
 
 
 # ---------- 거대 괴수 ---------- +z 가 앞. 치는 팔은 +x 쪽(어깨 8.2, 26, 1)이고, 팔과 주먹은 게임이 움직인다
-def limb(g, path, radii, n, m, sz=1.):
-    """굵기가 바뀌는 둥근 팔다리. 양 끝을 둥글게 막는다"""
-    P = [Vector(p) for p in path]; a, b = (P[0] - P[1]).normalized(), (P[-1] - P[-2]).normalized(); r0, r1 = radii[0], radii[-1]
-    P = [P[0] + a * r0 * .8, P[0] + a * r0 * .5] + P + [P[-1] + b * r1 * .5, P[-1] + b * r1 * .8]; Rr = [r0 * .35, r0 * .8] + list(radii) + [r1 * .8, r1 * .35]; V = []; ref = None
-    for i, p in enumerate(P):
-        t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); u = (ref if ref else (Vector((0, 0, 1)) if abs(t.z) < .8 else Vector((0, 1, 0)))); u = (u - t * u.dot(t)).normalized(); ref = u; w = t.cross(u); V += [tuple(p + (u * math.cos(2 * PI * k / n) * sz + w * math.sin(2 * PI * k / n)) * Rr[i]) for k in range(n)]
-    e = (len(P) - 1) * n; mm = m if callable(m) else (lambda j: m); F = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(P) - 1) for i in range(n)]
-    g.add(V, F + [[e + i for i in range(n)], list(range(n))[::-1]], [mm(j) for j in range(len(P) - 1) for i in range(n)] + [mm(len(P) - 2), mm(0)])
-def spike(g, base, tip, r, m, n=7, bend=(0, 0, 0)):
-    """뿔, 발톱, 이빨"""
-    b, t, c = Vector(base), Vector(tip), Vector(bend); limb(g, [b, b.lerp(t, .5) + c, b.lerp(t, .9) + c * .4, t], [r, r * .72, r * .28, r * .10], n, m)
 def kaiju():
     g = Geo(); band = lambda j: 'kbelly' if j % 2 else 'kbelly2'
     lathe(g, [(2.6, 6.4), (5.4, 7.6), (6.9, 10), (7.4, 13), (7.2, 16.5), (6.5, 20.5), (5.7, 24.5), (5.0, 28), (4.5, 31), (3.6, 33)], 20, 'kskin', sx=1.0, sz=.90)

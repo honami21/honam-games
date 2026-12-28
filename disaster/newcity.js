@@ -14,7 +14,7 @@ const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
 const col = c => new THREE.Color(c);
 
 // 재질 하나로 모두 그려요. tint: 조각마다 정한 색을 곱하는 점, glow: 빛을 받지 않고 스스로 빛나는 점. uLit 은 정전 때 어두워지는 정도(색을 따로 정하는 창문과 간판은 빼고)
-function cityMat(uLit, self = 0) {
+export function cityMat(uLit, self = 0) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     s.uniforms.uLit = uLit;
@@ -22,6 +22,12 @@ function cityMat(uLit, self = 0) {
     s.fragmentShader = 'varying float vGlow;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight + diffuseColor.rgb * ' + self.toFixed(2) + ', diffuseColor.rgb, vGlow);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'ncCity' + self; return m;
+}
+
+// 먼지와 연기 덩어리: 각진 조각 대신 둥글게 보이는 공. emissive 는 그늘진 쪽의 밝기
+export function puffs(emissive) {
+  const puffG = new THREE.IcosahedronGeometry(0.8, 0), P = puffG.attributes.position, n = []; for (let i = 0; i < P.count; i++) n.push(P.getX(i) / 0.8, P.getY(i) / 0.8, P.getZ(i) / 0.8);
+  puffG.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return { puffG, puffM: new THREE.MeshLambertMaterial({ emissive }) };
 }
 
 // 땅: 찻길, 보도, 골목, 횡단보도, 광장을 자리(x, z)로 계산해 칠해요. 갈라지거나 꺼진 자리(cut)만 점 색(흙색)을 써요
@@ -61,10 +67,10 @@ vec3 ncGround(vec2 p) {
 }
 `;
 const FAR = 'mix(1.0, 0.12, smoothstep(40.0, 78.0, length(vXZ)))', names = U => 'uniform vec4 uCourt; uniform vec3 ' + Object.keys(U).filter(k => k !== 'uCourt').join(', ') + ';\n';      // FAR: 먼 빌딩 사이는 어둡게
-// 휴대폰과 느린 컴퓨터: 무늬를 점마다 계산하지 않고, 판마다 한 번 그림(가로세로 80 m)으로 구워 두었다가 붙여요
-function bakeGround(renderer, U) {
+// 휴대폰과 느린 컴퓨터: 무늬를 점마다 계산하지 않고, 한 번 그림(가로세로 80 m)으로 구워 두었다가 붙여요. head 는 셰이더 앞부분, out 은 자리 vXZ 의 색 (화성도 써요)
+export function bakeGround(renderer, U, head, out) {
   const rt = new THREE.WebGLRenderTarget(2048, 2048, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), cam = new THREE.Camera(), sc = new THREE.Scene();
-  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vXZ;\nvoid main() { vXZ = position.xy * 40.0; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vXZ;\n' + names(U) + GLSL + 'void main() { gl_FragColor = vec4(sqrt(ncGround(vXZ)), 1.0); }' }));
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vXZ;\nvoid main() { vXZ = position.xy * 40.0; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vXZ;\n' + head + 'void main() { gl_FragColor = ' + out + '; }' }));
   q.frustumCulled = false; sc.add(q);
   return { map: { value: rt.texture }, run() { const t = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(t); } };
 }
@@ -221,15 +227,14 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
   // 불길(아래는 밝은 노랑, 위는 붉은 물방울 모양)과 둥근 연기, 먼지
   const flameG = new THREE.LatheGeometry([[0, -0.5], [0.3, -0.46], [0.46, -0.3], [0.5, -0.12], [0.41, 0.09], [0.25, 0.28], [0.1, 0.42], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 9);
   { const P = flameG.attributes.position, c = []; for (let i = 0; i < P.count; i++) { const k = sm((P.getY(i) + 0.42) / 0.8); c.push(1, 1.5 - 0.75 * k, 2.2 - 1.7 * k); } flameG.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
-  const puffG = new THREE.IcosahedronGeometry(0.8, 0); { const P = puffG.attributes.position, n = []; for (let i = 0; i < P.count; i++) n.push(P.getX(i) / 0.8, P.getY(i) / 0.8, P.getZ(i) / 0.8); puffG.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); }
-  const puffM = new THREE.MeshLambertMaterial({ emissive: 0x1c1e2c });
+  const { puffG, puffM } = puffs(0x1c1e2c);
   // 떨어지는 간판
   const drops = SIGN.map(n => { const m = inst(G[n], matOn, 24, 0); m.receiveShadow = false; return m; });
   function dropStart() { for (const m of drops) m.count = 0; }
   function drop(i, c, mx) { const m = drops[i]; if (m.count >= 24) return; m.setMatrixAt(m.count, mx); m.setColorAt(m.count++, c); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
 
   // ---- 땅 ----
-  const rgb = a => ({ value: new THREE.Color(a[0], a[1], a[2]) }), U = { uCourt: { value: new THREE.Vector4(0, 0, 0, 0) }, uAsph: rgb(CC.ASPH), uPave: rgb(CC.PAVE), uTile: rgb(CC.TILE), uTile2: rgb(CC.TILE2), uSite: rgb(CC.SITE), uCourtC: rgb(CC.COURT), uKerb: rgb([0.72, 0.74, 0.8]), uLine: rgb([0.78, 0.8, 0.86]), uHaz: rgb([0.95, 0.7, 0.14]) }, baked = LOW ? bakeGround(renderer, U) : null, soft = groundMat(U, baked); let plan = '';
+  const rgb = a => ({ value: new THREE.Color(a[0], a[1], a[2]) }), U = { uCourt: { value: new THREE.Vector4(0, 0, 0, 0) }, uAsph: rgb(CC.ASPH), uPave: rgb(CC.PAVE), uTile: rgb(CC.TILE), uTile2: rgb(CC.TILE2), uSite: rgb(CC.SITE), uCourtC: rgb(CC.COURT), uKerb: rgb([0.72, 0.74, 0.8]), uLine: rgb([0.78, 0.8, 0.86]), uHaz: rgb([0.95, 0.7, 0.14]) }, baked = LOW ? bakeGround(renderer, U, names(U) + GLSL, 'vec4(sqrt(ncGround(vXZ)), 1.0)') : null, soft = groundMat(U, baked); let plan = '';
   function ground(tPos, tCol, cut, HG, baseG, grid, court) {
     const { GN, GS, GV, G0, triIdx } = grid; const o = court ? [court.x0 - 1, court.z0 - 1, court.x1 + 1, court.z1 + 1] : [0, 0, 0, 0];      // 빈터(운동장) 자리는 판마다 달라요
     if (plan !== o.join()) { plan = o.join(); U.uCourt.value.fromArray(o); if (baked) baked.run(); }

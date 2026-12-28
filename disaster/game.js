@@ -595,7 +595,7 @@ const tPos = new Float32Array(GN * GN * 18), tCol = new Float32Array(GN * GN * 1
 terrGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); terrGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
 const terrMesh = new THREE.Mesh(terrGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 terrMesh.receiveShadow = true; terrMesh.frustumCulled = false; scene.add(terrMesh);
-const TERR0 = terrMesh.material; let tNor = null, tCut = null;
+const TERR0 = terrMesh.material; let tNor = null, tCut = null, tUp = false;
 const C_SAND = [0.89, 0.83, 0.62], C_GRASS = [0.50, 0.71, 0.38], C_GRASS2 = [0.57, 0.76, 0.42], C_STONE = [0.78, 0.76, 0.69], C_ROCK = [0.58, 0.55, 0.52], C_ROCK2 = [0.70, 0.68, 0.65], C_DARK = [0.20, 0.15, 0.13], C_DIRT = [0.50, 0.40, 0.29];
 const C_LAVA = [1, 0.42, 0.13], C_LAVA2 = [0.92, 0.27, 0.1];
 const C_M1 = [0.78, 0.43, 0.27], C_M2 = [0.73, 0.39, 0.25], C_M3 = [0.83, 0.5, 0.31], C_MROCK = [0.55, 0.31, 0.22], C_MROCK2 = [0.63, 0.37, 0.26], C_MDEEP = [0.40, 0.22, 0.17], C_ICE = [0.93, 0.93, 0.95], C_ICE2 = [0.84, 0.9, 0.95], C_PAD = [0.56, 0.57, 0.6], C_PADL = [0.95, 0.72, 0.2], C_MDIRT = [0.48, 0.27, 0.19], C_MDARK = [0.2, 0.11, 0.09];
@@ -605,16 +605,20 @@ let cityReady = false;
 function rebuildTerrain() {
   for (let k = 0; k < GV * GV; k++) HG[k] = baseG[k] - dentG[k] - fisG[k];
   { const nm = MAP === 'island' && NM.api; terrMesh.material = nm ? nm.soft : TERR0;          // 섬: 색과 빛을 부드럽게 (newmap.js)
+    const nr = MARS() && NM.mars;                                                            // 화성: 부드러운 모래땅 위에 착륙장과 바닥판만 또렷하게 (newmars.js)
+    const nc = CITY() && NM.city;                                                            // 도시: 길과 보도를 자리로 계산해 칠하고, 갈라진 자리만 흙색 (newcity.js)
+    if ((nm || nr || nc) && !tNor) { tNor = new Float32Array(GN * GN * 18); terrGeo.setAttribute('normal', new THREE.BufferAttribute(tNor, 3)); }
+    if (!nc) tUp = false;
     if (nm) {
-      if (!tNor) { tNor = new Float32Array(GN * GN * 18); terrGeo.setAttribute('normal', new THREE.BufferAttribute(tNor, 3)); }
       nm.ground(tPos, tCol, tNor, HG, baseG, curLava > 0 ? (x, z) => lavaCov(RD, x, z, curLava) : null);
       for (const k of ['position', 'color', 'normal']) terrGeo.attributes[k].needsUpdate = true;
       return;
     }
-    const nc = CITY() && NM.city;                                                            // 도시: 길과 보도를 자리로 계산해 칠하고, 갈라진 자리만 흙색 (newcity.js)
+    if ((nc || nr) && !tCut) { tCut = new Float32Array(GN * GN * 6); terrGeo.setAttribute('cut', new THREE.BufferAttribute(tCut, 1)); }
+    if (nr) { terrMesh.material = nr.soft; nr.ground(tPos, tCol, tNor, tCut, HG, baseG); for (const k of ['position', 'color', 'normal', 'cut']) terrGeo.attributes[k].needsUpdate = true; return; }
     if (nc) {
-      if (!tCut) { tCut = new Float32Array(GN * GN * 6); terrGeo.setAttribute('cut', new THREE.BufferAttribute(tCut, 1)); }
       terrMesh.material = nc.soft; nc.ground(tPos, tCol, tCut, HG, baseG, { GN, GS, GV, G0, triIdx }, RD && RD.builds.find(b => !b.floors));
+      if (!tUp) { for (let i = 0; i < tNor.length; i++) tNor[i] = i % 3 === 1 ? 1 : 0; terrGeo.attributes.normal.needsUpdate = tUp = true; }      // 그림자를 받는 데 쓰여요. 없으면 길에 건물 그림자가 안 생겨요
       for (const k of ['position', 'color', 'cut']) terrGeo.attributes[k].needsUpdate = true;
       if (cityReady) nc.lamps((x, z) => gridAt(fisG, x, z) > 0.4); return;
     } }
@@ -689,7 +693,7 @@ domeMesh.frustumCulled = false; domeMesh.count = 0; domeMesh.renderOrder = 2; sc
 const glowMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 2400);
 glowMesh.frustumCulled = false; glowMesh.count = 0; scene.add(glowMesh);
 const PMESH = [boxMesh, cylMesh, domeMesh, glowMesh], pcount = [0, 0, 0, 0], BQ = new THREE.Quaternion();
-const NM = { want: !QS.has('oldmap'), api: null, city: null, heliLook: null };          // 블렌더로 만든 맵 모형: 섬(newmap.js)과 도시(newcity.js)
+const NM = { want: !QS.has('oldmap'), api: null, city: null, mars: null, heliLook: null };          // 블렌더로 만든 맵 모형: 섬(newmap.js), 도시(newcity.js), 화성(newmars.js)
 const WALLS = ['#e9dcc0', '#d98a6a', '#7fb7b0', '#e2b85a', '#9aa6bd', '#c9c2d6'].map(c => new THREE.Color(c));
 const C_WIN0 = new THREE.Color('#33475c'), C_STEP0 = new THREE.Color('#b9b6ad'), C_ROOF = new THREE.Color('#6d6f7a'), C_HUT = new THREE.Color('#8c5b46');
 // 화성 기지: 흰 모듈, 주황 띠, 금속 계단, 태양판
@@ -709,13 +713,15 @@ const treeGeo = (() => {
   return g;
 })();
 // 꾸밈: 섬은 나무, 화성은 바윗돌. 맵마다 자리를 한 번만 정해요.
-const NDECO = 46, DECO = {};
+const NDECO = 46, DECO = {}, rockK = t => t.s * (0.5 + (t.a % 1) * 0.9);          // rockK: 바위 크기
 function decoFor(map) {
   if (DECO[map]) return DECO[map];
   const L = [], r = mulberry(map === 'mars' ? 91 : 77);
   for (let t = 0; L.length < NDECO && t < 1500; t++) {
     const x = (r() - 0.5) * 84, z = (r() - 0.5) * 84, h = baseH(x, z), s = 0.8 + r() * 0.7, a = r() * 6;
-    if (map === 'mars') { if (h < 0.7 || h > 9 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10 || canyonAt(x, z).d < 7 || nearProp(x, z, 2)) continue; }
+    if (map === 'mars') { if (h < 0.7 || h > 9 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10 || canyonAt(x, z).d < 7 || nearProp(x, z, 2)) continue;
+      if (Math.abs(x - KNOLL[0]) < 5 && z < KNOLL[1] && z > KNOLL[1] - 20) continue;                                      // 바위에 막히니까 바위산 비탈길은 비우고, 바위끼리는 사람이 지나갈 만큼 떼어 놓아요
+      const k = rockK({ s, a }), d = Math.hypot(x, z); if (L.some(o => Math.hypot(x - o.x, z - o.z) < k + rockK(o) + 1.1) || (d + k > 45.7 && d - k < 47)) continue; }          // 걸어갈 수 있는 끝(46.5 m)에 걸친 바위도 빼요
     else if (h < 0.8 || h > 7.5 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10) continue;
     if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 1.6 && Math.abs(z - L[1]) < L[3] / 2 + RING + 1.6)) continue;
     L.push({ x, z, s, a });
@@ -993,7 +999,7 @@ function roofTick(dt, td) {
 function buildRound(R) {
   for (const sp of roofLabs) { scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); } roofLabs.length = 0;
   RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995); R.shades = [];
-  const mars = MARS(), city = CITY(); WINS = [];
+  const mars = MARS(), city = CITY(), nr = mars && NM.mars; WINS = [];          // nr: 화성도 블렌더로 만든 조각(newmars.js)
   pieces = []; pcount.fill(0); evPtr = 0; fisKey = ''; lastTd = -999; lastLava = -1; curLava = 0;
   dentG.fill(0); fisG.fill(0);
   for (const b of R.builds) {
@@ -1002,8 +1008,8 @@ function buildRound(R) {
     if (!b.floors) {
       if (mars) {                                    // 빈 터에는 태양판 지붕: 밑으로 지나다닐 수 있고, 방사선 폭풍 때 그늘이 돼요
         const y = b.roofY = b.y0 + 2.1, w = b.x1 - b.x0, d = b.z1 - b.z0;
-        for (const [px, pz] of [[b.x0 + 0.4, b.z0 + 0.4], [b.x1 - 0.4, b.z0 + 0.4], [b.x0 + 0.4, b.z1 - 0.4], [b.x1 - 0.4, b.z1 - 0.4]]) addPiece(b, px, b.y0 + 1.05, pz, 0.22, 2.1, 0.22, C_POST, null);
-        for (let i = 0; i < 3; i++) addPiece(b, b.cx, y + 0.08, b.z0 + d * (i + 0.5) / 3, w + 0.5, 0.16, d / 3 - 0.3, i % 2 ? C_PANEL.clone().multiplyScalar(1.15) : C_PANEL, null);
+        if (nr) nr.solar(b, y); else for (const [px, pz] of [[b.x0 + 0.4, b.z0 + 0.4], [b.x1 - 0.4, b.z0 + 0.4], [b.x0 + 0.4, b.z1 - 0.4], [b.x1 - 0.4, b.z1 - 0.4]]) addPiece(b, px, b.y0 + 1.05, pz, 0.22, 2.1, 0.22, C_POST, null);
+        for (let i = 0; i < 3 && !nr; i++) addPiece(b, b.cx, y + 0.08, b.z0 + d * (i + 0.5) / 3, w + 0.5, 0.16, d / 3 - 0.3, i % 2 ? C_PANEL.clone().multiplyScalar(1.15) : C_PANEL, null);
         R.shades.push({ x0: b.x0 - 0.25, x1: b.x1 + 0.25, z0: b.z0, z1: b.z1, y0: y, y1: y + 0.2 });
       }
       continue;
@@ -1016,6 +1022,7 @@ function buildRound(R) {
     const nc = city && NM.city;                          // 도시도 블렌더로 만든 조각(newcity.js)
     if (nc) nc.block(b, wall, hw, hd);
     else if (city) cityBlock(b, wall, hw, hd);
+    else if (nr) nr.block(b, wall, hw, hd);
     else if (mars) marsModule(b, wall, hw, hd);
     else if (nm) { if (b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; } nm.block(b, wall, hw, hd); }
     else {
@@ -1049,10 +1056,10 @@ function buildRound(R) {
           : { x0: Math.min(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), x1: Math.max(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), z0: Math.min(A[1], A[3]), z1: Math.max(A[1], A[3]) };
         s.y0 = b.y0 - 1.5; s.y1 = top; s.b = b; b.steps.push(s);
         if (city && top > b.y0 + 2.3) { s.y0 = top - 0.3; s.roof = 1; }          // 도시는 벽에 붙은 비상계단: 얇은 철판이라 밑으로 지나다녀요
-        if (nm) nm.step(b, s, wall); else if (nc) nc.step(b, s); else addPiece(b, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, k % 2 ? C_STEP : C_STEP.clone().multiplyScalar(0.93), null);
+        if (nm || nr) (nm || nr).step(b, s, wall); else if (nc) nc.step(b, s); else addPiece(b, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, k % 2 ? C_STEP : C_STEP.clone().multiplyScalar(0.93), null);
       }
     }
-    if (nm) nm.finish(b); else if (nc) nc.finish(b, R._pr);
+    if (nm || nr) (nm || nr).finish(b); else if (nc) nc.finish(b, R._pr);
   }
   for (const K of R.links) { K.pieces = []; K.fallen = false; K.st = -1; buildLink(K); }
   if (R.crane) R.crane.down = false; R.lit = 1; R.fireKey = '';
@@ -1212,23 +1219,26 @@ const marsProps = new THREE.Group(); marsProps.visible = false; scene.add(marsPr
     for (const dx of [-0.9, 0, 0.9]) for (const dz of [-0.78, 0.78]) add(cyl(0.38, 0.38, 0.28, 10), dark, x + dx, G + 0.38, z + dz, HP, 0, 0); }
 }
 function placeTrees() {
-  const mars = MARS(), city = CITY(), m = mars ? boulderMesh : treeMesh, nm = !mars && !city && NM.api;
-  marsProps.visible = mars; cityProps.visible = city; cityOld.visible = !NM.city; if (NM.city) NM.city.props.visible = city;
-  treeMesh.visible = !mars && !city && !nm; boulderMesh.visible = mars; m.count = TREES.length;
-  if (NM.api) NM.api.placeTrees(TREES, !!nm); if (nm) return;
+  const mars = MARS(), city = CITY(), m = mars ? boulderMesh : treeMesh, nm = !mars && !city && NM.api, nr = mars && NM.mars;
+  marsProps.visible = mars && !nr; if (NM.mars) { NM.mars.props.visible = mars; NM.mars.placeTrees(TREES, mars); } cityProps.visible = city; cityOld.visible = !NM.city; if (NM.city) NM.city.props.visible = city;
+  treeMesh.visible = !mars && !city && !nm; boulderMesh.visible = mars && !nr; m.count = TREES.length;
+  if (NM.api) NM.api.placeTrees(TREES, !!nm); if (nm || nr) return;
   TREES.forEach((t, i) => {
-    if (mars) { const k = t.s * (0.5 + (t.a % 1) * 0.9); E.set(t.a, t.a * 2, t.a * 0.7); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) + k * 0.25, t.z), Q.setFromEuler(E), V2.set(k * 1.15, k * 0.75, k))); }
+    if (mars) { const k = rockK(t); E.set(t.a, t.a * 2, t.a * 0.7); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) + k * 0.25, t.z), Q.setFromEuler(E), V2.set(k * 1.15, k * 0.75, k))); }
     else { E.set(0, t.a, 0); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) - 0.1, t.z), Q.setFromEuler(E), V2.set(t.s, t.s, t.s))); }
   });
   m.instanceMatrix.needsUpdate = true;
 }
-function bedLook() { const nc = CITY() && NM.city; bed.material = nc ? nc.soft : BED0; [partMesh.geometry, partMesh.material] = nc ? [nc.puffG, nc.puffM] : PART0; BED0.color.setRGB(...(CITY() ? C_ASPH2 : MARS() ? C_M2 : C_SAND)); }
-function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM.heliLook(); if (CITY() && NM.city && !NM.warm) { NM.warm = true; for (const o of [kaijuG, kFist, flameMesh, stripMesh, smashPlane, ...NM.city.drops]) renderer.compile(o, camera, scene); } sun.shadow.normalBias = nm || (CITY() && NM.city) ? 0.08 : 0.04; rockMesh.geometry = nm ? nm.rock : ROCK0[0]; rockMesh.material = nm ? nm.rockMat : ROCK0[1]; rockMesh.material.color.set(MARS() ? 0x8a4f38 : nm ? 0xaaa196 : 0x77706b); }
+function bedLook() { const nc = CITY() && NM.city, np = nc || (MARS() && NM.mars); bed.material = nc ? nc.soft : BED0; [partMesh.geometry, partMesh.material] = np ? [np.puffG, np.puffM] : PART0; BED0.color.setRGB(...(CITY() ? C_ASPH2 : MARS() ? C_M2 : C_SAND)); }
+function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM.heliLook(); if (CITY() && NM.city && !NM.warm) { NM.warm = true; for (const o of [kaijuG, kFist, flameMesh, stripMesh, smashPlane, ...NM.city.drops]) renderer.compile(o, camera, scene); } sun.shadow.normalBias = nm || (CITY() && NM.city) || (MARS() && NM.mars) ? 0.08 : 0.04; const nr = MARS() && NM.mars, ns = nm || nr; if (NM.mars) NM.mars.dress(!!nr);
+  rockMesh.geometry = ns ? ns.rock : ROCK0[0]; rockMesh.material = ns ? ns.rockMat : ROCK0[1]; rockMesh.material.color.set(MARS() ? 0x8a4f38 : nm ? 0xaaa196 : 0x77706b);
+  if (nr && !NM.warmM) { NM.warmM = true; for (const o of [waterMesh, stormWall, twistG[0].g, geyCol, geyFrost, aurora, shipM, rockMesh, partMesh]) renderer.compile(o, camera, scene); }      // 재난이 처음 나올 때 멈칫하지 않게 미리 준비
+}
 // 맵 갈아끼우기: 지형·꾸밈·하늘·바닥 색을 바꿔요. 판을 세우기(buildRound) 전에 불러요.
 let SUNI = 1.9, HEMI0 = 1.15, SUNCOL = 0xfff2d6;
 function setMap(id) {
   if (!setMapData(id)) return;
-  const mars = MARS(), city = CITY(); if (NM.rest && !mars && !(city ? NM.city : NM.api)) NM.rest();      // 고른 맵의 모형이 아직이면 바로 준비해요
+  const mars = MARS(), city = CITY(); if (NM.rest && !(city ? NM.city : mars ? NM.mars : NM.api)) NM.rest();      // 고른 맵의 모형이 아직이면 바로 준비해요
   TREES = city ? [] : decoFor(MAP);
   bed.position.y = city ? GROUND - 0.03 : mars ? 1.2 : -3.52; bedLook();
   SKY.calm.copy(SKY_CALM[MAP]); scene.background.copy(SKY.calm); scene.fog.color.copy(SKY.calm);
@@ -1426,8 +1436,16 @@ async function ncLoad() {                                    // 도시 (models/c
     bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); }
   } catch (e) { console.warn('도시 맵 모형을 불러오지 못해 기본 도시를 씁니다', e); NM.city = null; if (RD && CITY()) { bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else placeTrees(); } }
 }
+const bare = (x, z) => gridAt(dentG, x, z) + gridAt(fisG, x, z) > 0.12 || (curLava > 0 && lavaCov(RD, x, z, curLava));      // 땅이 패이거나 갈라지거나 용암에 덮인 자리
+async function nrLoad() {                                    // 화성 (models/mars.json, newmars.js)
+  try {
+    const M = await import('./newmars.js'), P = MAPS.mars;
+    NM.mars = await M.load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH, mulberry, vnoise, hash2, P, rockK, grid: { GN, GS, GV, G0, triIdx }, CM: { M1: C_M1, M2: C_M2, M3: C_M3, ROCK: C_MROCK, ROCK2: C_MROCK2, DEEP: C_MDEEP, ICE: C_ICE, ICE2: C_ICE2, PAD: C_PAD, PADL: C_PADL, DIRT: C_MDIRT, DARK: C_MDARK }, D: { shipM, shipFire, twistG, stormWall, geyCol, geyFrost, aurora, waterMesh } });
+    if (!MARS()) { NM.mars.dress(false); return; }
+    bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); }
+  } catch (e) { console.warn('화성 맵 모형을 불러오지 못해 기본 화성을 씁니다', e); NM.mars = null; if (RD && MARS()) { bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else placeTrees(); } }
+}
 async function nmLoad() {
-  const bare = (x, z) => gridAt(dentG, x, z) + gridAt(fisG, x, z) > 0.12 || (curLava > 0 && lavaCov(RD, x, z, curLava));      // 땅이 패이거나 갈라지거나 용암에 덮인 자리
   try {
     const M = await import('./newmap.js');
     NM.api = await M.load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, bare, treeSize, mulberry, RING, LOTS: MAPS.island.LOTS, PLAZA: MAPS.island.PLAZA, baseH, vnoise, hash2, grid: { GN, GS, GV, G0, triIdx }, CG: { SAND: C_SAND, GRASS: C_GRASS, GRASS2: C_GRASS2, STONE: C_STONE, ROCK: C_ROCK, ROCK2: C_ROCK2, DARK: C_DARK, DIRT: C_DIRT, LAVA: C_LAVA, LAVA2: C_LAVA2 } });
@@ -2160,8 +2178,8 @@ const heli = new THREE.Group(), heliM = new THREE.Group(), shipM = new THREE.Gro
     for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; const w = add(new THREE.SphereGeometry(0.2, 6, 4), glass, Math.cos(a) * 1.88, 0.05, Math.sin(a) * 1.88); w.castShadow = false; } }
   heli.add(heliM, shipM);
   heli.visible = false; scene.add(heli); }
-const ringMesh = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.45, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
-const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 44, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+const ringMesh = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.45, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));      // 한 가지 색이라 앞뒷면을 나눠 두 번 그릴 필요가 없어요(forceSinglePass)
+const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 44, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
 const ropeMesh = new THREE.Mesh(figGeo, new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }));
 const liftMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.7, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));   // 우주선이 끌어 올리는 빛
 for (const o of [ringMesh, beamMesh, ropeMesh, liftMesh]) { o.visible = false; o.renderOrder = 3; scene.add(o); }
@@ -2216,8 +2234,11 @@ function drawHeliMark(td) {
 //  상태
 // =====================================================================
 const PREVIEW = /[a-z0-9]\.honam-games\.pages\.dev$/.test(location.hostname);        // 작업 미리보기 주소
-const MAPSEL = ['island', 'mars', 'city', 'mix'], RMAPS = ['island', 'mars', 'city'], MAPNAME = { island: '섬', mars: '화성', city: '도시' };
-const pickR = prev => { const o = RMAPS.filter(x => x !== prev); return prev && Math.random() >= 0.65 ? prev : o[Math.floor(Math.random() * o.length)]; };
+const RMAPS = ['island', 'city', 'mars'], MAPNAME = { island: '섬', mars: '화성', city: '도시' };
+// 고른 맵: 하나('city'), 둘('island,city'), 전체('mix'). 판마다 고른 맵 안에서 무작위로 나와요. 모르는 값은 '' (disaster-server 의 mapOf 와 같아야 해요)
+const mapOf = v => { const a = String(v || '').split(','), o = RMAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === RMAPS.length ? 'mix' : o.join(','); };
+const poolOf = v => v === 'mix' ? RMAPS : v.split(',');
+const pickR = (pool, prev) => { const o = pool.filter(x => x !== prev); return !o.length || (pool.includes(prev) && Math.random() >= 0.65) ? prev : o[Math.floor(Math.random() * o.length)]; };
 const S = { map: 'island', heli: { seats: 0, left: 0 }, mode: 'menu', solo: false, code: '', you: '', pid: '', name: '', room: null, round: -1, phase: 'lobby', off: 0, rtt: 1e9, retry: 0, t0: 0 };
 const me = { x: 0, y: 1, z: 0, vy: 0, yaw: 0, on: true, hp: 100, air: 1, alive: false, play: false, peak: 1, ex: 0, ez: 0, ry: 1, moving: false, fig: null, col: 0, safe: false, pushT: 0, card: '', items: {} };
 const others = new Map();
@@ -2383,7 +2404,7 @@ function drawDomes(td, t) {
 // ---- 행운 상자 ----
 const crates = [];
 { const wood = new THREE.MeshLambertMaterial({ color: 0xc98f4a, flatShading: true }), band = new THREE.MeshLambertMaterial({ color: 0xffc93c }), silk = new THREE.MeshLambertMaterial({ color: 0xf2f2ea, flatShading: true, side: THREE.DoubleSide });
-  const lightMat = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   for (let i = 0; i < 20; i++) {
     const g = new THREE.Group(), box = new THREE.Group(), pack = new THREE.Group(), b = new THREE.Mesh(figGeo, wood); b.castShadow = true; g.add(box, pack); box.add(b); chutePack(pack, 0, 0.1, 0, 1.9);
     const s1 = new THREE.Mesh(figGeo, band); s1.scale.set(1.04, 0.2, 1.04); box.add(s1);
@@ -2392,7 +2413,7 @@ const crates = [];
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 26, 8, 1, true), lightMat); beam.position.y = 13; beam.renderOrder = 3; g.add(beam);
     g.visible = false; scene.add(g); crates.push({ g, ch, beam, box, pack });
   } }
-const crateY = (c, td) => Math.max(topAt(c.x, c.z, 1), waterAt(RD, c.x, c.z, td) - 0.15) + 0.5;
+const crateY = (c, td) => Math.max(topAt(c.x, c.z, 1), waterAt(RD, c.x, c.z, td) - 0.15, ...(MARS() ? TREES.map(t => rockTop(t, c.x, c.z)) : [])) + 0.5;          // 화성에서 바위 자리에 떨어진 상자는 바위 위에 놓여요
 function drawCrates(td, t, tms) {
   const L = RD.crates;
   for (let i = 0; i < crates.length; i++) {
@@ -2454,6 +2475,18 @@ const PR = 0.4, PH = 1.7, STEP_UP = 0.5, treeSize = s => 0.85 + (s - 0.8) * 0.5;
 function blockedByTerrain(nx, nz) {
   const dist = Math.hypot(nx - me.x, nz - me.z); if (dist < 1e-6) return false;
   return terr(nx, nz) - me.y > dist * 1.45 + 0.04;
+}
+// 화성의 바위: 땅에 반쯤 묻힌 둥근 덩어리예요(반지름 0.95k, 높이 0.86k). (x, z) 에서 겉면의 높이를 돌려줘요. pad 는 몸 두께만큼 부풀리는 값, 바위 밖이면 -99
+const rockR = t => 0.95 * rockK(t), rockH = t => 0.86 * rockK(t);
+function rockTop(t, x, z, pad = 0) { const R = rockR(t) + pad, q = ((x - t.x) ** 2 + (z - t.z) ** 2) / (R * R); return q < 1 ? terr(t.x, t.z) + rockH(t) * Math.sqrt(1 - q) : -99; }
+// 바위 위에 떨어지면 올라서지 못하고 겉면을 따라 바깥으로 미끄러져 내려와요 (진흙 홍수와 모래폭풍 때 새 안전한 자리가 생기지 않게)
+function slideRock(dt) {
+  if (me.vy > 0) return;
+  for (const t of TREES) {
+    if (rockH(t) < STEP_UP || me.y >= rockTop(t, me.x, me.z, PR)) continue;
+    const dx = me.x - t.x, dz = me.z - t.z, d = Math.hypot(dx, dz), u = Math.min(rockR(t) + PR + 0.02, d + 5 * dt), ux = d > 1e-3 ? dx / d : Math.sin(me.yaw), uz = d > 1e-3 ? dz / d : Math.cos(me.yaw);
+    me.x = t.x + ux * u; me.z = t.z + uz * u; me.y = Math.max(me.y, terr(me.x, me.z), rockTop(t, me.x, me.z, PR)); me.vy = -1; me.on = false; return;
+  }
 }
 let dancing = '';   // 지금 추는 춤 id
 function doDance(id) {
@@ -2524,6 +2557,13 @@ function stepMe(dt, td) {
     const y = terr(t.x, t.z); if (me.y > y + 4.4 * k || me.y + PH < y) continue;
     if (d > 1e-4) { nx = t.x + dx / d * rr; nz = t.z + dz / d * rr; } else { nx = t.x - Math.sin(me.yaw) * rr; nz = t.z - Math.cos(me.yaw) * rr; }
   }
+  // 바위에 부딪힘: 옆에서는 발 높이의 둘레만큼 막아요. 무릎보다 낮은 돌은 그냥 지나가요
+  if (mars) for (const t of TREES) {
+    const H = rockH(t), R = rockR(t) + PR, dx = nx - t.x, dz = nz - t.z; if (H < STEP_UP || Math.abs(dx) >= R || Math.abs(dz) >= R) continue;
+    const h = Math.max(0, me.y - terr(t.x, t.z)) / H, d = Math.hypot(dx, dz); if (h >= 1) continue;
+    const r = Math.min(R * Math.sqrt(1 - h * h), d + Math.hypot(nx - me.x, nz - me.z) + 5 * dt); if (d < r && d > 1e-3) {          // 한 번에 확 밀려나지 않게
+      nx = t.x + dx / d * r; nz = t.z + dz / d * r; }
+  }
   // 사람끼리 부딪힘: 겹치지 않게 서로 밀어냄 (각자 자기 화면에서)
   if (S.mode !== 'menu') for (const o of others.values()) {
     if (!o.alive || o.safe || Math.abs(o.y - me.y) > 1.5) continue;
@@ -2560,8 +2600,9 @@ function stepMe(dt, td) {
       if (g - tg < 0.05) { const gx = (terr(me.x + 0.75, me.z) - terr(me.x - 0.75, me.z)) / 1.5, gz = (terr(me.x, me.z + 0.75) - terr(me.x, me.z - 0.75)) / 1.5; drop -= Math.hypot(me.x - me.ax, me.z - me.az) * Math.hypot(gx, gz) * 1.2 + 0.5; }
       if (mars ? drop > 7.5 && wl - g < 1 && !flo : drop > 4.5 && wl - g < 1 && !flo) hurt(mars ? (drop - 7.5) * 6 : (drop - 4.5) * 11, 'fall'); if (drop > 1.2) puff(me.x, g, me.z, 4, 'dust', 2, 1.5, 0.16, 4); }
     me.y = g; me.vy = 0; me.on = true;
-  } else if (was && me.on && me.vy <= 0 && me.y - g < STEP_UP + 0.15) { me.y = g; me.vy = 0; }
+  } else if (was && me.on && me.vy <= 0 && me.y - g < STEP_UP + 0.15 && !(mars && TREES.some(t => rockH(t) >= STEP_UP && rockTop(t, nx, nz, PR) > g + 0.15))) { me.y = g; me.vy = 0; }          // 비탈 위쪽에서 바위로 걸어가면 바위를 타고 미끄러져요
   else me.on = false;
+  if (mars && !me.on) slideRock(dt);
   if (me.on) { me.peak = me.y; me.ax = me.x; me.az = me.z; } else if (me.y > me.peak) me.peak = me.y;
   // 물, 갈라진 땅, 구르는 돌
   const wl2 = waterAt(RD, me.x, me.z, td);
@@ -3206,7 +3247,7 @@ function makeSolo() {
   const start = () => {
     p.play = p.alive = true; p.why = ''; p.safe = false; R.seats = R.left = 0; R.taken = [];
     p.card = QS.get('card') || (Math.random() < (p.streak <= 0 ? 0.7 : p.streak === 1 ? 0.5 : p.streak === 2 ? 0.35 : 0.2) ? ['fast', 'jump', 'tough', 'lungs'] : ['slow', 'weak', 'light', 'short'])[Math.floor(Math.random() * 4)]; p.spawn = Math.floor(Math.random() * 25);
-    R.rmap = R.map !== 'mix' ? R.map : pickR(R.round < 1 ? '' : R.rmap);
+    R.rmap = pickR(poolOf(R.map), R.round < 1 ? '' : R.rmap);
     R.level = Math.min(8, p.streak); R.seed = QS.has('seed') ? +QS.get('seed') : 1 + Math.floor(Math.random() * 2147483000); R.warn = warnSec(R.level); R.dur = disSec(R.level);
     R.ev = { k: QS.get('ev') || (Math.random() < 0.5 ? 'dark' : 'float'), t: QS.has('ev') ? 4 : Math.round(R.dur * (0.3 + Math.random() * 0.15)) };
     R.round++; R.result = null; const look = QS.has('fast') ? 2 : 15; R.t0 = Date.now() + (look + R.warn) * 1000; R.phase = 'look'; R.endsAt = Date.now() + look * 1000; full();
@@ -3311,7 +3352,7 @@ function onRoom(m) {
   const prevPhase = S.phase;
   if (m.phase === 'lobby') {
     S.ev = null; S.cloud = null; me.card = ''; me.items = {}; me.chuteOn = false; me.crackT = 0; clearGear();
-    const lm = MAPS[m.map] ? m.map : 'island';          // 대기실 배경: 고른 맵 (섞기는 섬)
+    const lm = poolOf(mapOf(m.map) || 'island')[0];          // 대기실 배경: 고른 맵 가운데 첫째 (전체는 섬)
     if (S.mode !== 'lobby' || lm !== MAP) { S.phase = 'lobby'; S.round = -1; setMap(lm); buildRound(CALM()); me.play = false; me.alive = true; spawnMe(my.col); setMode('lobby'); }
     syncOthers(m); drawLobby(); return;
   }
@@ -3360,7 +3401,7 @@ function leave() {
   if (solo) { solo.stop(); solo = null; }
   for (const o of others.values()) dropFigure(o.fig); others.clear();
   S.room = null; S.round = -1; S.phase = 'lobby'; S.pid = ''; S.rtt = 1e9; S.off = 0; S.lastMap = '';
-  setMap(MAPS[S.map] ? S.map : 'island'); buildRound(CALM()); setMode('menu');
+  setMap(poolOf(S.map)[0]); buildRound(CALM()); setMode('menu');
 }
 
 // =====================================================================
@@ -3407,7 +3448,7 @@ function drawLobby() {
   $('codeTxt').textContent = m.code; $('chips').innerHTML = chipsHtml(m, null);
   KROOM.count($('kCount'), m.players.length, 25); KROOM.deco($('chips'), { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
   $('startBtn').classList.toggle('hidden', !my.host);
-  document.querySelectorAll('#lobbyMap button').forEach(b => { b.classList.toggle('on', b.dataset.m === (m.map || 'island')); b.disabled = !my.host; });
+  document.querySelectorAll('#lobbyMap button').forEach(b => { b.classList.toggle('on', (m.map || 'island').split(',').includes(b.dataset.m)); b.disabled = !my.host; });
   const rn = m.mrN || 5; document.querySelectorAll('#lobbyRounds button').forEach(b => { b.classList.toggle('on', +b.dataset.n === rn); b.disabled = !my.host; });
   $('lobbyHint').textContent = my.host ? '시작하면 ' + rn + '판을 겨룹니다' + (rn >= 10 ? ' · 순위 코인 2배' : '') : '방장이 시작하기를 기다립니다';
 }
@@ -3443,12 +3484,16 @@ $('soloBtn').addEventListener('click', () => { S.name = $('nameInput').value.tri
 $('startBtn').addEventListener('click', () => sendNet({ t: 'start' }));
 // 맵 고르기: 대기실에서 방장만. 고른 맵은 기억해서 새 방의 처음 맵과 혼자 하기에 써요
 function pickMap(m) {
-  if (!MAPSEL.includes(m)) m = 'mix';
-  S.map = m; store('disaster-map', m);
-  if (S.mode === 'menu') { setMap(MAPS[m] ? m : 'island'); buildRound(CALM()); }
+  S.map = mapOf(m) || 'mix'; store('disaster-map', S.map);
+  if (S.mode === 'menu') { setMap(poolOf(S.map)[0]); buildRound(CALM()); }
 }
 document.querySelectorAll('#lobbyRounds button').forEach(b => b.addEventListener('click', () => { S.rounds = +b.dataset.n; store('disaster-rounds', b.dataset.n); sendNet({ t: 'rounds', n: +b.dataset.n }); }));
-document.querySelectorAll('#lobbyMap button').forEach(b => b.addEventListener('click', () => { S.map = b.dataset.m; store('disaster-map', S.map); sendNet({ t: 'map', m: b.dataset.m, n: 3 }); }));
+// 맵 단추: 누를 때마다 그 맵을 넣거나 빼요. 셋 다 고르거나 마지막 하나까지 빼면 전체가 돼요
+document.querySelectorAll('#lobbyMap button').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.m, a = k === 'mix' || S.room.map === 'mix' ? [] : S.room.map.split(','), i = a.indexOf(k);
+  if (i < 0) a.push(k); else a.splice(i, 1);
+  S.map = S.room.map = mapOf(a.join(',')) || 'mix'; store('disaster-map', S.map); sendNet({ t: 'map', m: S.map, n: 3 }); drawLobby();
+}));
 const openSet = on => { $('setModal').classList.toggle('hidden', !on); };
 const helpTab = i => { document.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); };
 const openHelp = on => { $('helpModal').classList.toggle('hidden', !on); if (on) helpTab(0); };
@@ -3517,7 +3562,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 // =====================================================================
 //  돌리기
 // =====================================================================
-pickMap(QS.get('map') || (PREVIEW ? 'city' : store('disaster-map')) || 'mix');      // 미리보기 주소에서는 새 맵(도시)이 바로 보이게      // 맵은 대기실에서 방장이 골라요. 혼자 하기는 마지막으로 고른 맵(처음엔 섞기)
+pickMap(QS.get('map') || (PREVIEW ? 'city' : store('disaster-map')) || 'mix');      // 미리보기 주소에서는 새 맵(도시)이 바로 보이게      // 맵은 대기실에서 방장이 골라요. 혼자 하기는 마지막으로 고른 맵(처음엔 전체)
 if (!RD) buildRound(CALM());
 let last = performance.now(), sendT = 0, dustT = 0;
 function frame(tms) {
@@ -3580,9 +3625,10 @@ function frame(tms) {
   roofTick(dt, td); drawHeli(td, t); drawCrates(td, t, tms); drawDomes(td, t); drawCloud(t);
   $('dark').style.opacity = S.mode === 'play' && evOn('dark', td) ? 1 : 0;
   drawWater(td, t); drawRocks(td); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); drawCity(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); camera.updateMatrixWorld(); drawHeliMark(td); drawSky(td, dt); tickSound(td);
+  for (const o of scene.children) if (o.isInstancedMesh) o.layers.mask = o.count > 0 ? 1 : 0;      // 지금 하나도 없는 묶음(다른 맵의 조각, 안 온 비 따위)은 그릴 준비도 하지 않게
   renderer.render(scene, camera); tickShop(dt);
 }
 requestAnimationFrame(frame);
-{ let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const [a, b] = CITY() ? [ncLoad, nmLoad] : [nmLoad, ncLoad]; NM.rest = () => { NM.rest = null; b(); }; const rest = () => { if (NM.rest) NM.rest(); }; a().then(() => { show(); setTimeout(rest, 1000); }); setTimeout(() => { show(); rest(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
+{ let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const L = { island: nmLoad, city: ncLoad, mars: nrLoad }, a = L[MAP]; delete L[MAP]; NM.rest = () => { NM.rest = null; for (const k in L) L[k](); }; const rest = () => { if (NM.rest) NM.rest(); }; a().then(() => { show(); setTimeout(rest, 1000); }); setTimeout(() => { show(); rest(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
 if (NB.want) nbLoad();
 if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
