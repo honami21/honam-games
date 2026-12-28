@@ -1,6 +1,6 @@
 // 방 검사: 진짜 서버 코드(disaster-server)를 내 컴퓨터에서 돌리고, 방장과 친구 화면을 이어 맵 고르기와 판 넘기기를 본다.
 // 쓰는 법: node rooms.js draw [경기 수]              고른 맵마다 5판·10판 경기를 많이 뽑아 고른 맵만, 고르게 나오는지 (화면 없이 빠르게)
-//          node rooms.js buttons                    맵 단추를 차례로 눌러 방장과 친구 화면의 불빛이 맞는지. 대기실 사진도 찍는다
+//          node rooms.js buttons                    맵 스위치를 차례로 눌러 방장과 친구 화면이 맞는지. 대기실 사진도 찍는다
 //          node rooms.js play <맵> <판 수>           예) play island,city 5   한 경기를 끝까지 (시간은 짧게 줄인다)
 //          node rooms.js solo <맵>                   혼자 하기에서 나오는 맵
 //   SERVER_JS=<파일> 다른 서버 코드, OLD=<주소> 친구를 예전 화면(그 주소)으로 연다
@@ -24,7 +24,7 @@ async function serve(fast) {
 }
 let bad = 0; const check = (ok, msg) => { if (!ok) { bad++; console.log('  틀림:', msg); } return ok; };
 const tap = (page, sel) => page.evaluate(sel => document.querySelector(sel).click(), sel);
-const lit = page => page.evaluate(() => [...document.querySelectorAll('#lobbyMap button.on')].map(b => b.dataset.m).join(','));
+const lit = page => page.evaluate(() => { const L = [...document.querySelectorAll('#lobbyMap button.on')].map(b => b.dataset.m), all = L.includes('mix'); return all && L.length === 4 ? 'mix' : all || L.length === 3 ? '짝이 안 맞음 ' + L : L.join(','); });     // 전체는 셋과 함께 켜져야 한다
 const state = page => page.evaluate(() => { const { S, MAP } = window.__dz; return { mode: S.mode, map: S.room && S.room.map, rmap: S.room && S.room.rmap, phase: S.room && S.room.phase, mr: S.room && S.room.mr, shown: MAP }; });
 async function pair(srv, map) {                   // 방장과 친구를 한 방에
   const q = 'newbody&lo&server=' + encodeURIComponent(srv.url) + (map ? '&map=' + map : ''), W = { width: +(process.env.W || 1280), height: +(process.env.H || 720) };
@@ -66,11 +66,14 @@ const RUN = {
     const P = await pair(await serve(false), 'mix'), { h, g } = P;
     const same = async (want, face, why) => { await sleep(350); const a = await lit(h.page), b = await lit(g.page), s = await state(h.page), t = await state(g.page); console.log(why.padEnd(18), '방장', ko(a).padEnd(6), '친구', ko(b).padEnd(6), '서버', ko(P.room.map).padEnd(6), '배경', KO[s.shown], KO[t.shown]); check(a === want && b === want && P.room.map === want, why + ': ' + want + ' 이어야 함'); check(s.shown === face && t.shown === face, why + ': 배경이 ' + s.shown + '/' + t.shown); };
     const press = async m => tap(h.page, '#lobbyMap [data-m=' + m + ']'), shot = async (n) => { await sleep(700); await h.page.screenshot({ path: path.join(OUT, 'room_' + n + '.png') }); };
+    const start = () => h.page.evaluate(() => [document.getElementById('startBtn').disabled, document.getElementById('lobbyHint').textContent].join(' '));
     await same('mix', 'island', '처음(전체)'); await shot('all');
-    await press('island'); await same('island', 'island', '섬 누름'); await press('city'); await same('island,city', 'island', '도시 누름'); await shot('two'); await g.page.screenshot({ path: path.join(OUT, 'room_guest.png') });
-    await press('island'); await same('city', 'city', '섬 뺌'); await press('mars'); await same('city,mars', 'city', '화성 누름'); await press('island'); await same('mix', 'island', '셋 다 고름');
-    await press('mars'); await same('mars', 'mars', '화성 누름'); await press('mars'); await same('mix', 'island', '마지막 하나 뺌'); await press('mix'); await same('mix', 'island', '전체를 또 누름');
-    await h.page.evaluate(() => { for (const m of ['island', 'mars']) document.querySelector('#lobbyMap [data-m=' + m + ']').click(); }); await same('island,mars', 'island', '빠르게 섬, 화성');
+    await press('mars'); await same('island,city', 'island', '화성 끔'); await shot('two'); await g.page.screenshot({ path: path.join(OUT, 'room_guest.png') });
+    await press('island'); await same('city', 'city', '섬 끔'); await press('mars'); await same('city,mars', 'city', '화성 켬'); await press('island'); await same('mix', 'island', '섬도 켬(셋 다)');
+    await press('mix'); await sleep(350); console.log('전체를 끔          방장', (await lit(h.page)) || '모두 꺼짐', '친구', ko(await lit(g.page)), '시작 막힘', await start()); check(await lit(h.page) === '' && /^true 맵을/.test(await start()), '모두 껐는데 시작할 수 있음'); check(P.room.map === 'mix' && await lit(g.page) === 'mix', '모두 껐을 때 서버가 바뀜'); await shot('none');
+    await tap(h.page, '#startBtn'); await sleep(300); check(P.room.phase === 'lobby', '맵 없이 시작됨');
+    await press('mars'); await same('mars', 'mars', '화성만 켬'); check(/^false 시작하면/.test(await start()), '맵을 켰는데 시작이 막힘'); await press('mars'); await press('mars'); await same('mars', 'mars', '화성을 껐다 켬'); await press('mix'); await same('mix', 'island', '전체를 켬');
+    await h.page.evaluate(() => { for (const m of ['city', 'mars', 'city', 'mars', 'city']) document.querySelector('#lobbyMap [data-m=' + m + ']').click(); }); await same('island,mars', 'island', '빠르게 다섯 번');
     await tap(g.page, '#lobbyMap [data-m=city]'); await same('island,mars', 'island', '친구가 누름');
     check(await h.page.evaluate(() => localStorage.getItem('disaster-map')) === 'island,mars', '고른 맵이 저장되지 않음');
     await h.page.evaluate(() => { document.getElementById('setLeave').click(); }); await sleep(600); check((await state(h.page)).mode === 'menu', '나가지 못함');
@@ -82,7 +85,7 @@ const RUN = {
   },
   async play() {
     const srv = await serve(true), P = await pair(srv, 'mix'), { h, g } = P, want = a1 || 'island,city', N = +(a2 || 5), pool = want === 'mix' ? ['island', 'city', 'mars'] : want.split(',');
-    if (want !== 'mix') for (const m of pool) { await tap(h.page, '#lobbyMap [data-m=' + m + ']'); await sleep(60); } await tap(h.page, '#lobbyRounds [data-n="' + N + '"]'); await sleep(500);
+    for (const m of ['island', 'city', 'mars']) if (!pool.includes(m)) { await tap(h.page, '#lobbyMap [data-m=' + m + ']'); await sleep(60); } await tap(h.page, '#lobbyRounds [data-n="' + N + '"]'); await sleep(500);
     check(P.room.map === want && P.room.rounds === N, '서버 ' + P.room.map + ' ' + P.room.rounds); const seen = [], t0 = Date.now(); await tap(h.page, '#startBtn');
     while (Date.now() - t0 < 100000) {
       await sleep(250); if (P.room.phase === 'final') break; if (P.room.phase !== 'warn' && P.room.phase !== 'dis' || seen[P.room.mr - 1]) continue;

@@ -3400,7 +3400,7 @@ function leave() {
   if (ws) { const w = ws; ws = null; try { w.close(); } catch (e) {} }
   if (solo) { solo.stop(); solo = null; }
   for (const o of others.values()) dropFigure(o.fig); others.clear();
-  S.room = null; S.round = -1; S.phase = 'lobby'; S.pid = ''; S.rtt = 1e9; S.off = 0; S.lastMap = '';
+  S.room = null; S.noMap = false; S.round = -1; S.phase = 'lobby'; S.pid = ''; S.rtt = 1e9; S.off = 0; S.lastMap = '';
   setMap(poolOf(S.map)[0]); buildRound(CALM()); setMode('menu');
 }
 
@@ -3448,9 +3448,11 @@ function drawLobby() {
   $('codeTxt').textContent = m.code; $('chips').innerHTML = chipsHtml(m, null);
   KROOM.count($('kCount'), m.players.length, 25); KROOM.deco($('chips'), { host: my.host, me: S.you, kick: id => sendNet({ t: 'kick', id }) });
   $('startBtn').classList.toggle('hidden', !my.host);
-  document.querySelectorAll('#lobbyMap button').forEach(b => { b.classList.toggle('on', (m.map || 'island').split(',').includes(b.dataset.m)); b.disabled = !my.host; });
+  const maps = my.host && S.noMap ? [] : poolOf(mapOf(m.map) || 'island');
+  document.querySelectorAll('#lobbyMap button').forEach(b => { const on = b.dataset.m === 'mix' ? maps.length === RMAPS.length : maps.includes(b.dataset.m); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.disabled = !my.host; });
+  $('startBtn').disabled = !maps.length;
   const rn = m.mrN || 5; document.querySelectorAll('#lobbyRounds button').forEach(b => { b.classList.toggle('on', +b.dataset.n === rn); b.disabled = !my.host; });
-  $('lobbyHint').textContent = my.host ? '시작하면 ' + rn + '판을 겨룹니다' + (rn >= 10 ? ' · 순위 코인 2배' : '') : '방장이 시작하기를 기다립니다';
+  $('lobbyHint').textContent = !maps.length ? '맵을 하나 이상 켜 주세요' : my.host ? '시작하면 ' + rn + '판을 겨룹니다' + (rn >= 10 ? ' · 순위 코인 2배' : '') : '방장이 시작하기를 기다립니다';
 }
 function showResult(m, my) {
   const win = new Set(m.result.win), ok = win.has(S.you), t = $('resTitle');
@@ -3488,11 +3490,12 @@ function pickMap(m) {
   if (S.mode === 'menu') { setMap(poolOf(S.map)[0]); buildRound(CALM()); }
 }
 document.querySelectorAll('#lobbyRounds button').forEach(b => b.addEventListener('click', () => { S.rounds = +b.dataset.n; store('disaster-rounds', b.dataset.n); sendNet({ t: 'rounds', n: +b.dataset.n }); }));
-// 맵 단추: 누를 때마다 그 맵을 넣거나 빼요. 셋 다 고르거나 마지막 하나까지 빼면 전체가 돼요
+// 맵 스위치: 켠 맵들만 나와요. 전체는 셋을 한꺼번에 켜고 꺼요. 모두 끄면(noMap) 하나를 켤 때까지 시작할 수 없어요
 document.querySelectorAll('#lobbyMap button').forEach(b => b.addEventListener('click', () => {
-  const k = b.dataset.m, a = k === 'mix' || S.room.map === 'mix' ? [] : S.room.map.split(','), i = a.indexOf(k);
-  if (i < 0) a.push(k); else a.splice(i, 1);
-  S.map = S.room.map = mapOf(a.join(',')) || 'mix'; store('disaster-map', S.map); sendNet({ t: 'map', m: S.map, n: 3 }); drawLobby();
+  const k = b.dataset.m, on = S.noMap ? [] : poolOf(S.room.map), a = k === 'mix' ? (on.length < RMAPS.length ? RMAPS : []) : on.includes(k) ? on.filter(x => x !== k) : [...on, k];
+  S.noMap = !a.length;
+  if (a.length) { S.map = S.room.map = mapOf(a.join(',')); store('disaster-map', S.map); sendNet({ t: 'map', m: S.map, n: 3 }); }
+  drawLobby();
 }));
 const openSet = on => { $('setModal').classList.toggle('hidden', !on); };
 const helpTab = i => { document.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); };
