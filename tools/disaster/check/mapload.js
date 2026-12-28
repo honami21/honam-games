@@ -1,6 +1,6 @@
-// 맵 모형 불러오기: 잘 될 때, 모형이나 코드를 못 받을 때, 망가졌을 때, 늦을 때 무엇이 보이는지.  node mapload.js [island|city|mars]
+// 맵 모형 불러오기: 잘 될 때, 모형이나 코드를 못 받을 때, 망가졌을 때, 늦을 때 무엇이 보이는지.  node mapload.js [island|city|mars|school]
 const { puppeteer, CHROME, BASE, sleep, OUT, path, fs } = require('./lib.js');
-const MAP = process.argv[2] || 'island', [FILE, CODE, SLOT] = { island: [/island\.glb/, /newmap\.js/, 'api'], city: [/city\.json/, /newcity\.js/, 'city'], mars: [/mars\.json/, /newmars\.js/, 'mars'] }[MAP];
+const MAP = process.argv[2] || 'island', [FILE, CODE, SLOT] = { island: [/island\.glb/, /newmap\.js/, 'api'], city: [/city\.json/, /newcity\.js/, 'city'], mars: [/mars\.json/, /newmars\.js/, 'mars'], school: [/school\.json/, /newschool\.js/, 'school'] }[MAP];
 (async () => {
   fs.mkdirSync(path.join(OUT, 'load'), { recursive: true });
   const b = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });

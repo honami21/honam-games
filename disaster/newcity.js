@@ -67,10 +67,10 @@ vec3 ncGround(vec2 p) {
 }
 `;
 const FAR = 'mix(1.0, 0.12, smoothstep(40.0, 78.0, length(vXZ)))', names = U => 'uniform vec4 uCourt; uniform vec3 ' + Object.keys(U).filter(k => k !== 'uCourt').join(', ') + ';\n';      // FAR: 먼 빌딩 사이는 어둡게
-// 휴대폰과 느린 컴퓨터: 무늬를 점마다 계산하지 않고, 한 번 그림(가로세로 80 m)으로 구워 두었다가 붙여요. head 는 셰이더 앞부분, out 은 자리 vXZ 의 색 (화성도 써요)
-export function bakeGround(renderer, U, head, out) {
+// 휴대폰과 느린 컴퓨터: 무늬를 점마다 계산하지 않고, 한 번 그림(가로세로 half 의 두 배, 80 m)으로 구워 두었다가 붙여요. head 는 셰이더 앞부분, out 은 자리 vXZ 의 색 (화성과 교실도 써요)
+export function bakeGround(renderer, U, head, out, half = 40) {
   const rt = new THREE.WebGLRenderTarget(2048, 2048, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), cam = new THREE.Camera(), sc = new THREE.Scene();
-  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vXZ;\nvoid main() { vXZ = position.xy * 40.0; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vXZ;\n' + head + 'void main() { gl_FragColor = ' + out + '; }' }));
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vXZ;\nvoid main() { vXZ = position.xy * ' + half.toFixed(1) + '; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vXZ;\n' + head + 'void main() { gl_FragColor = ' + out + '; }' }));
   q.frustumCulled = false; sc.add(q);
   return { map: { value: rt.texture }, run() { const t = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(t); } };
 }

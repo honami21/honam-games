@@ -19,6 +19,8 @@ async function open({ query = 'newbody&hi', width = 1280, height = 720, save = n
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, defaultViewport: { width, height, deviceScaleFactor: 1 },
     args: ['--mute-audio', '--window-size=' + width + ',' + height, ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] : [])] });
   const page = await browser.newPage(); const logs = [];
+  // PHONE=wide|tall 이면 휴대폰(손가락 조작)으로 연다
+  if (process.env.PHONE) { const t = process.env.PHONE === 'tall'; await page.emulate({ viewport: { width: t ? 390 : 844, height: t ? 800 : 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: !t }, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' }); }
   page.on('console', m => { const t = m.text(); if (!/Download the React|favicon/.test(t)) logs.push('[' + m.type() + '] ' + t); });
   page.on('pageerror', e => logs.push('[pageerror] ' + e.message));
   page.on('requestfailed', r => logs.push('[requestfailed] ' + r.url() + ' ' + (r.failure() && r.failure().errorText)));
