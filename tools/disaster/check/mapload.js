@@ -1,0 +1,19 @@
+// 섬 맵 모형 불러오기: 잘 될 때, 모형이나 코드를 못 받을 때, 망가졌을 때, 늦을 때 무엇이 보이는지.  node mapload.js
+const { puppeteer, CHROME, BASE, sleep, OUT, path, fs } = require('./lib.js');
+(async () => {
+  fs.mkdirSync(path.join(OUT, 'load'), { recursive: true });
+  const b = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });
+  try {
+    await Promise.all(['ok', 'noglb', 'nojs', 'corrupt', 'slow', 'never', 'oldmap'].map(async way => {
+      const c = await b.createBrowserContext(), p = await c.newPage(), errs = [], warn = []; await p.setViewport({ width: 960, height: 540 }); p.on('pageerror', e => errs.push(e.message.slice(0, 160))); p.on('console', m => { if (/섬 맵/.test(m.text())) warn.push(1); });
+      await p.setRequestInterception(true);
+      p.on('request', async r => { const u = r.url(); if (/island\.glb/.test(u)) { if (way === 'noglb') return r.abort(); if (way === 'corrupt') return r.respond({ status: 200, contentType: 'model/gltf-binary', body: Buffer.from('glTF 망가진 파일') }); if (way === 'slow') await sleep(1200); if (way === 'never') return; } if (/newmap\.js/.test(u) && way === 'nojs') return r.abort(); r.continue(); });
+      await p.evaluateOnNewDocument(() => { Element.prototype.requestPointerLock = function () { return Promise.resolve(); }; const t0 = performance.now(); window.__fade = null; document.addEventListener('DOMContentLoaded', () => { const f = document.getElementById('fade'); if (f) new MutationObserver(() => { if (f.classList.contains('off') && window.__fade === null) window.__fade = Math.round(performance.now() - t0); }).observe(f, { attributes: true, attributeFilter: ['class'] }); }); });
+      await p.goto(BASE + '?newbody&map=island' + (way === 'oldmap' ? '&oldmap' : ''), { waitUntil: 'domcontentloaded' }); await sleep(way === 'never' ? 3200 : 2200);
+      const look = () => p.evaluate(() => { const D = window.__dz; return { model: !!D.NM.api, mode: D.S.mode, pieces: D.RD.builds.reduce((n, b) => n + b.pieces.length, 0), kinds: Math.max(0, ...D.RD.builds.flatMap(b => b.pieces.map(q => q.kind))), solids: D.solids.length, fade: window.__fade }; });
+      const s1 = await look(); await p.screenshot({ path: path.join(OUT, 'load', way + '.png') });
+      await p.evaluate(() => document.getElementById('soloBtn').click()); await sleep(900); const s2 = await look();
+      console.log(way.padEnd(8), JSON.stringify(s1), '-> 혼자 하기', JSON.stringify({ model: s2.model, mode: s2.mode, kinds: s2.kinds, solids: s2.solids }), warn.length ? '알림 ' + warn.length : '', errs.length ? '오류 ' + errs[0] : '오류 없음'); await c.close();
+    }));
+  } finally { await b.close(); }
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

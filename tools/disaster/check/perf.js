@@ -7,7 +7,7 @@ const { open, lobby, sleep, DANCES, OUT, fs, path } = require('./lib');
 const [body = 'newbody', nS = '24', look = 'plain', q = 'hi', framesS = '360', slowS = '1'] = process.argv.slice(2);
 const N = +nS, FRAMES = +framesS, SLOW = +slowS;
 (async () => {
-  const { browser, page, logs } = await open({ query: (body === 'newbody' ? 'newbody&' : '') + q + '&map=island&seed=7&card=tough' });
+  const { browser, page, logs } = await open({ query: (body === 'newbody' ? 'newbody&' : '') + q + '&map=island&seed=7&card=tough' + (process.env.EXTRA || '') });      // EXTRA='&oldmap' 처럼 주소에 덧붙일 것
   try {
     await lobby(page); await sleep(300);
     if (SLOW > 1) await page.emulateCPUThrottling(SLOW);
