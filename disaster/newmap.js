@@ -14,18 +14,19 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // 모형 하나(재질마다 나뉜 조각들)를 한 덩어리로 합쳐요. 재질 색은 점 색으로, 이름이 tint 로 시작하는 재질은 조각마다 정한 색을 곱하도록 표시해요.
-function bake(node, size) {
+// city: 도시(newcity.js)의 모형. 이름에 glow 가 있으면 스스로 빛나는 점, light 가 있으면 조금 더 밝은 색이에요.
+export function bake(node, size, city) {
   const list = [];
   node.traverse(o => {
     if (!o.isMesh) return;
-    const s = o.geometry, n = s.attributes.position.count, g = new THREE.BufferGeometry(), c = o.material.color, vc = s.attributes.color, col = new Float32Array(n * 3), tint = new Float32Array(n).fill(/^tint/.test(o.material.name) ? 1 : 0), up = /^cream/.test(o.material.name) ? 1.14 : 1;      // 테두리는 볕을 받으면 하얗게 보이도록 조금 더 밝게
+    const s = o.geometry, n = s.attributes.position.count, g = new THREE.BufferGeometry(), c = o.material.color, vc = s.attributes.color, col = new Float32Array(n * 3), tint = new Float32Array(n).fill(/^tint/.test(o.material.name) ? 1 : 0), up = /^cream/.test(o.material.name) ? 1.14 : /light/.test(o.material.name) ? 1.45 : 1;      // 테두리는 볕을 받으면 하얗게 보이도록 조금 더 밝게
     for (let i = 0; i < n; i++) { col[i * 3] = c.r * up * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * up * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * up * (vc ? vc.getZ(i) : 1); }
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       pos[i * 3] = s.attributes.position.getX(i) / size[0]; pos[i * 3 + 1] = s.attributes.position.getY(i) / size[1]; pos[i * 3 + 2] = s.attributes.position.getZ(i) / size[2];
       V.set(s.attributes.normal.getX(i) * size[0], s.attributes.normal.getY(i) * size[1], s.attributes.normal.getZ(i) * size[2]).normalize().toArray(nor, i * 3);   // 늘려 쓸 때 빛이 어긋나지 않게
     }
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 1)); if (city) g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(/glow/.test(o.material.name) ? 1 : 0), 1));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(s.index ? s.index.array : Array.from({ length: n }, (_, i) => i)), 1)); list.push(g);
   });
   const g = list.length > 1 ? mergeGeometries(list) : list[0]; if (!g) throw new Error('빈 모형: ' + node.name);

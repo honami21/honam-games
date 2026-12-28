@@ -1,11 +1,12 @@
-// 도시와 화성은 바뀌지 않았는지: 같은 판, 같은 시각, 같은 자리에서 찍은 두 사진(?oldmap 과 지금)을 점마다 비교한다.  node othermaps.js [city|mars]
+// 다른 맵은 바뀌지 않았는지: 같은 판, 같은 시각, 같은 자리에서 찍은 두 사진을 점마다 비교한다.  node othermaps.js [island|city|mars] [견줄 주소]
+// 견줄 주소가 없으면 ?oldmap 과 지금을, 있으면(예: 예전 판을 띄워 둔 http://localhost:8378/disaster/) 그 주소의 같은 맵과 지금을 견준다. OLDMAP=1 이면 둘 다 ?oldmap 으로 연다.
 const { stage, fs, path, OUT } = require('./stage.js');
 (async () => {
-  const dir = path.join(OUT, 'other'); fs.mkdirSync(dir, { recursive: true });
-  await Promise.all((process.argv[2] ? [process.argv[2]] : ['city', 'mars']).map(async map => {
+  const other = process.argv[3], oldmap = process.env.OLDMAP ? '&oldmap' : '', dir = path.join(OUT, 'other'); fs.mkdirSync(dir, { recursive: true });
+  await Promise.all((process.argv[2] ? [process.argv[2]] : ['mars']).map(async map => {
     const shots = {};
     await Promise.all(['new', 'old'].map(async tag => {
-      const S = await stage({ query: 'newbody&hi&map=' + map + '&seed=7' + (tag === 'old' ? '&oldmap' : ''), width: 960, height: 540 }), { page } = S;
+      const S = await stage({ query: 'newbody&hi&map=' + map + '&seed=7' + (other ? oldmap : tag === 'old' ? '&oldmap' : ''), width: 960, height: 540, base: other && tag === 'old' ? other : null }), { page } = S;
       try {
         await S.step(0); await new Promise(r => setTimeout(r, 1200));
         const H = await page.evaluate(() => { const D = window.__dz; let a = 9; Math.random = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; window.__vt.hold = Date.now(); window.T.hideMe(); const R = D.makeRound(7, 2); D.buildRound(R); return { api: !!D.NM.api, s: R.heli.s, x: R.heli.x, z: R.heli.z, top: D.topAt(R.heli.x, R.heli.z) }; });

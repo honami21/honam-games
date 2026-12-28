@@ -7,9 +7,10 @@ const { open, lobby, sleep, DANCES, OUT, fs, path } = require('./lib');
 const [body = 'newbody', nS = '24', look = 'plain', q = 'hi', framesS = '360', slowS = '1'] = process.argv.slice(2);
 const N = +nS, FRAMES = +framesS, SLOW = +slowS;
 (async () => {
-  const { browser, page, logs } = await open({ query: (body === 'newbody' ? 'newbody&' : '') + q + '&map=island&seed=7&card=tough' + (process.env.EXTRA || '') });      // EXTRA='&oldmap' 처럼 주소에 덧붙일 것
+  const [W, H] = (process.env.SIZE || '1280x720').split('x').map(Number);      // SIZE=320x180 처럼 화면 크기
+  const { browser, page, logs } = await open({ width: W, height: H, query: (body === 'newbody' ? 'newbody&' : '') + q + '&map=' + (process.env.MAP || 'island') + '&seed=7&card=tough' + (process.env.EXTRA || '') });      // EXTRA='&oldmap' 처럼 주소에 덧붙일 것, MAP=city 처럼 맵 고르기
   try {
-    await lobby(page); await sleep(300);
+    await lobby(page); await sleep(300); if (process.env.EVAL) await page.evaluate(process.env.EVAL);      // EVAL: 재기 전에 화면 안에서 실행할 것(무엇이 오래 걸리는지 하나씩 꺼 볼 때)
     if (SLOW > 1) await page.emulateCPUThrottling(SLOW);
     const cdp = process.env.PROF ? await page.createCDPSession() : null, begin = async () => { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); };
     const report = async F => {
