@@ -789,11 +789,12 @@ function makeRound(seed, level, force) {
   {
     const ITEMS = ['vest', 'vest', 'helmet', 'helmet', 'spring', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', 'dud'], n = 5 + (level >= 3 ? 1 : 0);
     // 화성은 상자가 더 많고 화성 장비가 나와요. 방사선·진흙이 오는 판에는 막을 장비가 처음 떨어지는 상자에 꼭 하나씩 있어요.
-    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), sc = SCHOOL(), am = AMAZON(), n0 = ms ? 4 : sc || am ? 2 : 1, N = ms ? n + 5 : sc || am ? n + 3 : n;
+    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), sc = SCHOOL(), am = AMAZON(), sewer = city && kinds.includes('sewer'), n0 = city ? 6 : ms ? 4 : sc || am ? 2 : 1, N = city ? n + 7 : ms ? n + 5 : sc || am ? n + 3 : n;          // 도시: 물이 오든 안 오든 상자 수는 같게(수를 세어 재난을 맞히지 못하게)
     // 교실도 이번 판의 재난에 맞는 장비(우유 = 빨대, 햄스터 = 해바라기씨, 선생님 = 칭찬 스티커)가 처음 떨어지는 상자에 하나씩 있어요
     const own = sc ? [['milk', 'straw'], ['hamster', 'seed'], ['teacher', 'sticker']].filter(([k]) => kinds.includes(k)).map(([, i]) => i) : am ? [...new Set([['frogs', 'berry'], ['plant', 'berry'], ['boulder', 'shield'], ['snake', 'shield'], ['strike', 'shield'], ['piranha', 'vine'], ['blaze', 'vine']].filter(([k]) => kinds.includes(k)).map(([, i]) => i))] : [];          // 아마존도 이번 판의 재난에 맞는 장비부터
-    const pool = ms ? ['jet', 'jet', 'jet', 'mask', 'mask', 'dome', 'dome', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...(rad ? ['suit', 'suit', 'suit', 'suit', 'dome'] : []), ...(wet ? ['vest', 'vest', 'jet'] : [])] : sc ? ['balloon', 'balloon', 'balloon', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('milk') ? ['vest'] : [])] : am ? ['vine', 'vine', 'banana', 'banana', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('piranha') ? ['vest'] : [])] : ITEMS;
-    const sure = ms ? shuffle([...(rad ? ['suit', 'dome'] : []), ...(wet ? ['jet', 'mask'] : [])], q) : shuffle(own, q);
+    const pool = city ? ['heavy', 'heavy', 'heavy', 'helmet', 'spring', 'spring', 'heal', 'heal', 'dud', 'dud', ...(sewer ? ['vest', 'vest', 'vest', 'vest', 'vest'] : ['vest', 'vest', 'helmet'])] : ms ? ['jet', 'jet', 'jet', 'mask', 'mask', 'dome', 'dome', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...(rad ? ['suit', 'suit', 'suit', 'suit', 'dome'] : []), ...(wet ? ['vest', 'vest', 'jet'] : [])] : sc ? ['balloon', 'balloon', 'balloon', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('milk') ? ['vest'] : [])] : am ? ['vine', 'vine', 'banana', 'banana', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('piranha') ? ['vest'] : [])] : ITEMS;
+    // 도시: 거리 침수가 오는 판에는 구명조끼 넷과 무거운 신발 둘이 처음부터 놓여 있어요
+    const sure = city ? shuffle(sewer ? ['vest', 'vest', 'vest', 'vest', 'heavy', 'heavy'] : ['heavy', 'heavy', 'vest'], q) : ms ? shuffle([...(rad ? ['suit', 'dome'] : []), ...(wet ? ['jet', 'mask'] : [])], q) : shuffle(own, q);
     for (let i = 0; i < N; i++) {
       let x = 0, z = 0;
       for (let k = 0; k < 20; k++) { const a = q() * 6.283, d = Math.sqrt(q()) * 33; x = Math.cos(a) * d; z = Math.sin(a) * d; if (baseH(x, z) > 0.6 && !nearProp(x, z, 0.8) && !(MARS() && Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 2.5)) break; }
@@ -3204,7 +3205,7 @@ function drawDomes(td, t) {
 const crates = [];
 { const wood = new THREE.MeshLambertMaterial({ color: 0xc98f4a, flatShading: true }), band = new THREE.MeshLambertMaterial({ color: 0xffc93c }), silk = new THREE.MeshLambertMaterial({ color: 0xf2f2ea, flatShading: true, side: THREE.DoubleSide });
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 32; i++) {          // 서버가 받는 상자 번호는 31 까지
     const g = new THREE.Group(), box = new THREE.Group(), pack = new THREE.Group(), b = new THREE.Mesh(figGeo, wood); b.castShadow = true; g.add(box, pack); box.add(b); chutePack(pack, 0, 0.1, 0, 1.9);
     const s1 = new THREE.Mesh(figGeo, band); s1.scale.set(1.04, 0.2, 1.04); box.add(s1);
     const s2 = new THREE.Mesh(figGeo, band); s2.scale.set(0.2, 1.04, 1.04); box.add(s2);
