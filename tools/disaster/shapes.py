@@ -4,7 +4,7 @@
 - 좌표는 게임과 같게 쓴다: x 오른쪽, y 위, z 앞(미터). 블렌더로 넘길 때만 (x, -z, y)로 바꾼다.
 - 면은 바깥에서 볼 때 반시계 방향이다.
 """
-import base64, bpy, bmesh, json, math, os, random, sys
+import array, base64, bpy, bmesh, json, math, os, random, sys
 from mathutils import Vector
 
 ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -211,6 +211,14 @@ def make(name, g, size=None, sharp=50):
     if size: ob['size'] = json.dumps(size)
     ob.location = (len(ALL) * 5, 0, 0); ALL.append(ob); res['tris'][name] = g.tris(); return ob
 
+def rounded(b):
+    """자리는 1/1024, 법선은 1/256 단위로 맞춰 압축이 잘 되게 한다 (눈에는 안 보이고, 받는 크기가 5분의 1쯤 준다)"""
+    n = int.from_bytes(b[12:16], 'little'); j = json.loads(b[20:20 + n]); o = 20 + n + 8; b = bytearray(b); use = {i: k for m in j['meshes'] for p in m['primitives'] for k, i in p['attributes'].items()}
+    for i, k in use.items():
+        q = {'POSITION': 1024, 'NORMAL': 256}.get(k); a = j['accessors'][i]
+        if q and a['componentType'] == 5126:
+            v = array.array('f'); s = o + j['bufferViews'][a['bufferView']].get('byteOffset', 0) + a.get('byteOffset', 0); e = s + a['count'] * 12; v.frombytes(bytes(b[s:e])); b[s:e] = array.array('f', [round(x * q) / q for x in v]).tobytes()
+    return bytes(b)
 def export():
     """--out 에 GLB 로 내보낸다. --pack 은 그 GLB 를 글자로 담은 JSON, --save 는 블렌더 파일"""
     if arg('--save'): bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(arg('--save')))
@@ -221,5 +229,5 @@ def export():
     have = bpy.ops.export_scene.gltf.get_rna_type().properties.keys(); res['skipped'] = [k for k in want if k not in have]
     bpy.ops.export_scene.gltf(**{k: v for k, v in want.items() if k in have}); res['bytes'] = os.path.getsize(out); res['total'] = sum(res['tris'].values())
     if arg('--pack'):                                                        # 글자로 담은 GLB
-        with open(os.path.abspath(arg('--pack')), 'w', encoding='ascii', newline='\n') as f: f.write('{"glb":"' + base64.b64encode(open(out, 'rb').read()).decode('ascii') + '"}\n')
+        with open(os.path.abspath(arg('--pack')), 'w', encoding='ascii', newline='\n') as f: f.write('{"glb":"' + base64.b64encode(rounded(open(out, 'rb').read())).decode('ascii') + '"}\n')
     print('@@JSON@@' + json.dumps(res))

@@ -36,7 +36,7 @@ export function bake(node, size, city) {
       pos[i * 3] = s.attributes.position.getX(i) / size[0]; pos[i * 3 + 1] = s.attributes.position.getY(i) / size[1]; pos[i * 3 + 2] = s.attributes.position.getZ(i) / size[2];
       V.set(s.attributes.normal.getX(i) * size[0], s.attributes.normal.getY(i) * size[1], s.attributes.normal.getZ(i) * size[2]).normalize().toArray(nor, i * 3);   // 늘려 쓸 때 빛이 어긋나지 않게
     }
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 1)); if (city) g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(/glow/.test(o.material.name) ? 1 : 0), 1));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 1)); if (city) g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(/glow/.test(o.material.name) ? 1 : /fill/.test(o.material.name) ? 0.4 : 0), 1));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(s.index ? s.index.array : Array.from({ length: n }, (_, i) => i)), 1)); list.push(g);
   });
   const g = list.length > 1 ? mergeGeometries(list) : list[0]; if (!g) throw new Error('빈 모형: ' + node.name);
