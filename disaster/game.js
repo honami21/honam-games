@@ -53,7 +53,21 @@ const MAPS = {
   school: { HILL: [0, 0, 14, 6.2], KNOLL: [0, 0, 1, 0], PLAZA: [0, 0], W0: -12, FAN: [-64, -4],       // FAN: 선풍기 자리 (놀이터 밖 창가)
     // 나머지는 판마다 setLay 가 새로 채워요. BAG: 책가방(가운데 x, z 와 손잡이 쪽 방향), MILK: 우유갑, DESK: 책상(가운데 x, z 와 가로 방향), DECK: 책상 위의 빈자리(구조가 올 수 있는 곳), AT: 묶음마다의 자리와 방향
     lay: -1, BAG: [0, 0, 1, 0], MILK: [0, 0], DESK: [], DECK: [], AT: [], SOL: [], LOTS: [] },
+  // 아마존: 건물 대신 거대 나무 열 그루. 꼭대기의 마루끼리 출렁다리로 이어지고, 북쪽에 돌 신전, 동북쪽 폭포에서 남서쪽으로 강이 흘러요.
+  amazon: { HILL: [-32, 29, 9, 3.6], KNOLL: [0, 0, 1, 0], PLAZA: [0, 11], W0: 0.35, TEMPLE: [0, -14.5],
+    RIVER: [[96, -78], [66, -52], [50, -38], [36, -25], [26, -14], [20.5, -4], [17.5, 7], [14.5, 17], [8, 25], [-3, 30], [-16, 33], [-27, 40], [-40, 56], [-60, 84]], FALL: [57, -44.5, -0.93],       // FALL: 폭포 자리와 물이 떨어지는 쪽
+    FLAT: [[0, -14.5, 20, 23.6]], LOGS: [[19.1, 1, 1], [-3, 30, 0]], LOGY: 1.3, STONEY: 0.95, STONES: [[29.9, -21.6], [31.5, -19.6], [33.2, -17.8], [28.4, -23.4]], IDOL: [[-11.5, 3.5, 0.7], [11.8, -1.2, -0.6], [36, 5, -1.4]],
+    PATHS: [[0, 11, 0, -3], [0, 11, 14, 1.5], [24, 1, 30, 2], [30, 2, 28, 7], [0, 11, -3, 23], [0, 11, -14, 6], [-14, 6, -14, -14], [-14, -14, -11, -28], [-11, -28, 12, -28.5], [-14, 6, -28, 1]],       // 흙길 (그림만)
+    LOTS: [[-19, -32, 6.5, 6.5], [-19, -10, 7, 7], [-35, -10, 6.5, 6.5], [-20, 11, 7, 7], [-36, 11, 6.5, 6.5], [18, -32, 6.5, 6.5], [0, -35.5, 7, 6.5], [31, -6, 6.5, 6.5], [28, 13, 7, 7], [24, 31, 6.5, 6.5]],
+    LINK: [[0, 1], [1, 2], [1, 3], [3, 4], [2, 4], [0, 6], [6, 5], [7, 8], [8, 9]], SOL: [] },
 };
+// 신전과 징검돌, 강에 걸친 거목의 부딪히는 상자. 모양은 tools/disaster/build_amazon.py 와 같은 치수예요
+{ const A = MAPS.amazon, [tx, tz] = A.TEMPLE, add = (x0, x1, z0, z1, y0, y1, roof) => A.SOL.push({ x0: tx + x0, x1: tx + x1, z0: tz + z0, z1: tz + z1, y0: y0 ? GROUND + y0 : 0, y1: GROUND + y1, ...(roof ? { roof: 1 } : {}) });
+  [10, 8, 6, 4].forEach((h, k) => add(-h, h, -h, h, 0, (k + 1) * 1.5));
+  for (const s of [1, -1]) { for (let j = 0; j < 16; j++) { const a = 11.5 - 0.5 * j, b = a - 0.5; add(-2.85, 2.85, Math.min(s * a, s * b), Math.max(s * a, s * b), 0, 0.375 * (j + 1)); } for (const x of [-2.52, 2.52]) add(x - 0.5, x + 0.5, s > 0 ? 11.6 : -12.8, s > 0 ? 12.8 : -11.6, 0, 1.2); }
+  for (const x of [-2, 2]) for (const z of [-2, 2]) add(x - 0.4, x + 0.4, z - 0.4, z + 0.4, 6, 8.6, 1); add(-3, 3, -3, 3, 8.6, 9.2, 1); add(-2.4, 2.4, -2.4, 2.4, 9.2, 9.8, 1); add(-1.6, 1.6, -1.6, 1.6, 9.8, 10.3, 1); add(-0.5, 0.5, -0.5, 0.5, 6, 7.3, 1);
+  for (const [x, z, ax] of A.LOGS) A.SOL.push(ax ? { x0: x - 6.6, x1: x + 6.6, z0: z - 0.85, z1: z + 0.85, y0: -1, y1: A.LOGY } : { x0: x - 0.85, x1: x + 0.85, z0: z - 6.6, z1: z + 6.6, y0: -1, y1: A.LOGY });
+  for (const [x, z] of A.STONES) A.SOL.push({ x0: x - 0.85, x1: x + 0.85, z0: z - 0.85, z1: z + 0.85, y0: -2, y1: A.STONEY }); for (const [x, z] of A.IDOL) A.SOL.push({ x0: x - 0.75, x1: x + 0.75, z0: z - 0.75, z1: z + 0.75, y0: 0, y1: GROUND + 2.25 }); }
 // 교실의 물건 묶음: 함께 자리를 옮기는 것끼리예요. 자리는 모두 묶음 가운데가 (0, 0). 앞의 것부터 차례로 자리를 잡아요
 //   foot: 차지하는 네모 [x0, x1, z0, z1]   put: [모형, x, 바닥에서 높이, z, 90도씩 돌린 수, 가로, 세로, 폭 배율, 색]. 부딪히는 크기는 PUTSIZE   box: 부딪히는 상자(아래에서 채워요)
 const PUTSIZE = { milk: [5.6, 7, 5.6], cup: [2.9, 4.2, 2.9], glue: [2.2, 5.5, 2.2], tape: [4, 1.6, 4], pcase: [15.8, 3.9, 5.7], book0: [8, 1.5, 7], book1: [8, 1.5, 7], book2: [8, 1.5, 7], wblock: [1, 1, 1], pencil: [7.6, 0.85, 0.85], marker: [7, 1.12, 1.12], eraser: [1.7, 1.2, 1.5], dice: [1.5, 1.5, 1.5] };
@@ -83,7 +97,7 @@ for (const S0 of SETS) {
   for (let k = 0; k < 12; k++) { const y = (k + 1) * 0.375, x = 11 - k * 2 / 3; add(x - 2 / 3, x, 10.4, 12.8, y > 2 ? y - 0.3 : 0, y, y > 2); add(-5.6, 2.4 - k * 0.6, 7.1, 9.3, 4.5 + y - 0.375, 4.5 + y); }          // 바닥에서 의자로 걸친 자, 의자 위에 쌓은 공책
 }
 let MAP = '', MP = null, HILL, KNOLL, PLAZA, LOTS, W0 = -0.6;
-const MARS = () => MAP === 'mars', CITY = () => MAP === 'city', SCHOOL = () => MAP === 'school';
+const MARS = () => MAP === 'mars', CITY = () => MAP === 'city', SCHOOL = () => MAP === 'school', AMAZON = () => MAP === 'amazon';
 const CRANE_H = 26;                                             // 크레인 높이 = 쓰러졌을 때 닿는 거리
 // 선분(a→b)이 네모(x0~x1, z0~z1)를 지나는지
 function segBox(ax, az, bx, bz, x0, x1, z0, z1) {
@@ -129,6 +143,17 @@ function marsH(x, z) {
   const dp = Math.hypot(x - PLAZA[0], z - PLAZA[1]); if (dp < 11) h = lerp(GROUND, h, sm((dp - 8) / 3));
   return lerp(h, 1.2, sm((Math.max(Math.abs(x), Math.abs(z)) - 43.5) / 4.5));        // 맵 끝은 바깥 평원 높이로
 }
+// 아마존: 강 가운데 줄까지의 거리와 땅 높이
+function riverAt(x, z) {
+  const L = MAPS.amazon.RIVER; let m = 1e9;
+  for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], ex = L[i][0] - ax, ez = L[i][1] - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez), 0, 1), dx = x - ax - ex * t, dz = z - az - ez * t; m = Math.min(m, dx * dx + dz * dz); }
+  return Math.sqrt(m);
+}
+function amazonH(x, z) {
+  const d = Math.hypot(x, z); let h = GROUND + (vnoise(x * 0.2 + 4, z * 0.2 + 1) - 0.5) * 0.35 * sm((Math.hypot(x - PLAZA[0], z - PLAZA[1]) - 8) / 8) + 2.6 * sm((d - 52) / 30) * vnoise(x * 0.05, z * 0.05);
+  const k = clamp(1 - Math.hypot(x - HILL[0], z - HILL[1]) / HILL[2], 0, 1); h += HILL[3] * k * k * (3 - 2 * k);
+  return lerp(h, -1.15, sm((4.6 - riverAt(x, z) + (vnoise(x * 0.25, z * 0.25) - 0.5) * 1.1) / 2.6));
+}
 // 눕혀 둔 책가방의 높이 (u: 길이 쪽, v: 너비 쪽). 모양은 build_school.py 의 bagh 와 같은 식이에요
 function bagH(x, z) {
   const B = MAPS.school.BAG, dx = x - B[0], dz = z - B[1], u = dx * B[2] + dz * B[3], v = dz * B[2] - dx * B[3];
@@ -140,7 +165,7 @@ function bagH(x, z) {
 function baseH(x, z) {
   if (CITY()) return GROUND;                                    // 도시는 어디나 평평한 길바닥
   if (SCHOOL()) return GROUND + bagH(x, z);
-  let h = MARS() ? marsH(x, z) : islandH(x, z);
+  let h = MARS() ? marsH(x, z) : AMAZON() ? amazonH(x, z) : islandH(x, z);
   for (const L of LOTS) {                                       // 건물 터는 평평하게
     const ex = Math.abs(x - L[0]) - L[2] / 2 - RING, ez = Math.abs(z - L[1]) - L[3] / 2 - RING, e = Math.max(ex, ez);
     if (e < 2.5) h = lerp(GROUND, h, sm(e / 2.5));
@@ -224,7 +249,8 @@ const NAME = { flood: '홍수', quake: '지진', rock: '낙석', bolt: '번개',
   cquake: '도시 지진', sewer: '거리 침수', gust: '빌딩풍', crane: '크레인 붕괴', fire: '빌딩 화재', blackout: '정전', sign: '간판 추락', kaiju: '거대 괴수',
   milk: '우유 홍수', pencils: '색연필 와르르', eraser: '지우개 비', fan: '선풍기', broom: '대청소', hamster: '햄스터 탈출', recess: '쉬는 시간', teacher: '선생님이 돌아본다' };
 const KINDS = { island: ['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave'], mars: ['storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud'],
-  city: ['cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout', 'sign', 'kaiju'], school: ['milk', 'pencils', 'broom', 'hamster', 'eraser', 'fan', 'recess', 'teacher'] };
+  city: ['cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout', 'sign', 'kaiju'], school: ['milk', 'pencils', 'broom', 'hamster', 'eraser', 'fan', 'recess', 'teacher'],
+  amazon: ['twist', 'wind', 'bolt'] };          // 아마존 재난은 아직이라 섬 것으로 채워 두었어요
 const S_FLOOR = new Set(['milk', 'pencils', 'broom', 'hamster']);                    // 교실에서 바닥이 위험한 재난. 나머지는 위(높은 곳)가 위험해요. 늘 하나씩 섞여 와요
 const CLUE_C = { cquake: '도로의 맨홀 뚜껑이 덜컹거립니다', sewer: '하수구에서 물이 솟구칩니다', gust: '빌딩 사이로 바람이 울부짖습니다', crane: '공사장 크레인이 삐걱거립니다', fire: '어디선가 타는 냄새가 납니다', blackout: '가로등이 하나둘 깜빡입니다', sign: '간판들이 덜컹덜컹 흔들립니다', kaiju: '멀리서 쿵, 쿵 발소리가 울립니다' };
 const CLUE_M = { storm: '지평선이 붉게 흐려집니다', meteor: '하늘에 별똥별이 부쩍 늘어납니다', mquake: '땅속에서 낮게 우르릉거립니다', devil: '모래가 빙글빙글 솟아오릅니다', geyser: '얼음 땅에서 쉭쉭 소리가 납니다', flare: '하늘에 오로라가 번집니다', blowout: '기지 경보등이 깜빡입니다', mud: '땅속 얼음이 녹는 소리가 납니다' };
@@ -237,7 +263,7 @@ function makeRound(seed, level, force) {
   const R = { seed, level, map: MAP, dur: disSec(level), warn: warnSec(level), crates: [], foreK: [], fake: false, flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twists: [], wind: null, waves: [],
     storm: null, meteor: null, geysers: [], flare: null, blows: [], shades: [], links: [], crane: null, craneA: 0, fires: [], black: null, smash: [], kaiju: null, domes: [], pens: [], fan: null, sweep: [], hams: [], feet: [], kids: [], watch: null };
   const city = CITY(), CR = MP.CRANE; if (SCHOOL()) setLay(R.lay = layPin || LAYS[Math.abs(seed | 0) % LAYS.length]);          // 교실은 책탑 터부터 판마다 달라요
-  const fl = shuffle(city ? [6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 0] : SCHOOL() ? [5, 4, 4, 3, 3, 3, 2, 2, 2, 1] : [4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
+  const fl = shuffle(city ? [6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 0] : SCHOOL() ? [5, 4, 4, 3, 3, 3, 2, 2, 2, 1] : AMAZON() ? [5, 4, 4, 4, 3, 3, 3, 3, 2, 2] : [4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
     floors: fl[i], y0: GROUND, top: GROUND + fl[i] * FLOOR, tc: Infinity, arm: Math.floor(r() * 4), col: Math.floor(r() * 6), hut: r() < 0.6, hr: r(), fallen: false, st: 0, pieces: [] }));
   // 도시: 옆 빌딩과 층수가 같거나 한 층 차이면 옥상 다리가 놓여요 (판마다 다름). 다리 모양은 buildRound 가 만들어요.
@@ -251,6 +277,8 @@ function makeRound(seed, level, force) {
       R.links.push({ link: true, a: A, b: B, ax: dx > dz ? 0 : 1, off, tc: Infinity, cx: (A.cx + B.cx) / 2, cz: (A.cz + B.cz) / 2, y0: GROUND, top: Math.max(A.top, B.top), pieces: [], st: -1, fallen: false, sol: [], ok: false });
     }
   }
+  // 아마존: 이웃한 나무끼리 두 층 차이까지는 출렁다리가 걸려요
+  if (AMAZON()) for (const [i, j] of MP.LINK) { const A = R.builds[i], B = R.builds[j], off = r(); A.hut = B.hut = true; if (Math.abs(A.floors - B.floors) < 3) R.links.push({ link: true, a: A, b: B, ax: Math.abs(A.cx - B.cx) > Math.abs(A.cz - B.cz) ? 0 : 1, off, tc: Infinity, cx: (A.cx + B.cx) / 2, cz: (A.cz + B.cz) / 2, y0: GROUND, top: Math.max(A.top, B.top), pieces: [], st: -1, fallen: false, sol: [], ok: false }); }
   let kinds = shuffle(KINDS[MAP].slice(), r);
   // 화성·도시는 처음부터 재난 둘이 겹쳐 오고, 판이 쌓이면 셋까지 와요. (섬은 그대로)
   const nm = MAP !== 'island', nr = r(), n = nm ? (level <= 0 ? 2 : level < 3 ? (nr < 0.45 ? 3 : 2) : 3) : level <= 0 ? 1 : level < 3 ? 2 : (nr < 0.5 ? 2 : 3);
@@ -887,7 +915,7 @@ const SKY = { calm: new THREE.Color('#9fd3f0'), flood: new THREE.Color('#62788c'
   storm: new THREE.Color('#8f5433'), meteor: new THREE.Color('#3a2a3c'), mquake: new THREE.Color('#b98a66'), devil: new THREE.Color('#b47a52'), geyser: new THREE.Color('#c7b4ae'), flare: new THREE.Color('#4a3170'), blowout: new THREE.Color('#9c5a44'), mud: new THREE.Color('#84664f'),
   cquake: new THREE.Color('#2c2636'), sewer: new THREE.Color('#15222e'), gust: new THREE.Color('#252d42'), crane: new THREE.Color('#2d2733'), fire: new THREE.Color('#3d211d'), blackout: new THREE.Color('#080a12'), sign: new THREE.Color('#1f2440'), kaiju: new THREE.Color('#2c1738'),
   milk: new THREE.Color('#e4e9ea'), pencils: new THREE.Color('#f3dfbd'), eraser: new THREE.Color('#e8d8c6'), fan: new THREE.Color('#dbe9ea'), broom: new THREE.Color('#efe2c8'), hamster: new THREE.Color('#f5e4c4'), recess: new THREE.Color('#f6dcba'), teacher: new THREE.Color('#d9cfe2') };
-const SKY_CALM = { island: new THREE.Color('#9fd3f0'), mars: new THREE.Color('#dba57c'), city: new THREE.Color('#18203f'), school: new THREE.Color('#fbeed2') };
+const SKY_CALM = { island: new THREE.Color('#9fd3f0'), mars: new THREE.Color('#dba57c'), city: new THREE.Color('#18203f'), school: new THREE.Color('#fbeed2'), amazon: new THREE.Color('#bfe5d3') };
 scene.background = SKY.calm.clone(); scene.fog = new THREE.Fog(scene.background.getHex(), 70, 210);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, 1.15); scene.add(hemi);
@@ -912,6 +940,10 @@ let cityReady = false;
 function rebuildTerrain() {
   for (let k = 0; k < GV * GV; k++) HG[k] = baseG[k] - dentG[k] - fisG[k];
   if (SCHOOL() && NM.school) return;                                                        // 교실: 마룻바닥은 newschool.js 의 넓은 판 하나
+  if (AMAZON() && NM.amazon) {                                                              // 아마존 (newamazon.js)
+    if (!tNor) { tNor = new Float32Array(GN * GN * 18); terrGeo.setAttribute('normal', new THREE.BufferAttribute(tNor, 3)); } tUp = false;
+    terrMesh.material = NM.amazon.soft; NM.amazon.ground(tPos, tCol, tNor, HG, baseG); for (const k of ['position', 'color', 'normal']) terrGeo.attributes[k].needsUpdate = true; return;
+  }
   { const nm = MAP === 'island' && NM.api; terrMesh.material = nm ? nm.soft : TERR0;          // 섬: 색과 빛을 부드럽게 (newmap.js)
     const nr = MARS() && NM.mars;                                                            // 화성: 부드러운 모래땅 위에 착륙장과 바닥판만 또렷하게 (newmars.js)
     const nc = CITY() && NM.city;                                                            // 도시: 길과 보도를 자리로 계산해 칠하고, 갈라진 자리만 흙색 (newcity.js)
@@ -987,7 +1019,7 @@ const WN = 64, WS = 3.8;
 const waterGeo = new THREE.PlaneGeometry(WN * WS, WN * WS, WN, WN); waterGeo.rotateX(-Math.PI / 2);
 const waterMat = new THREE.MeshPhongMaterial({ color: 0x3f9fd0, flatShading: true, transparent: true, opacity: 0.8, shininess: 70, specular: 0x9fd8ff });
 const waterMesh = new THREE.Mesh(waterGeo, waterMat); waterMesh.frustumCulled = false; scene.add(waterMesh);
-const W_CALM = new THREE.Color(0x3f9fd0), W_FLOOD = new THREE.Color(0x4c7f8e), W_MUD = new THREE.Color(0x7d5033), W_SEW = new THREE.Color(0x2c6470), W_MILK = new THREE.Color(0xf3ecdf), E_MILK = new THREE.Color(0x3a3834), E_NONE = new THREE.Color(0);
+const W_AMZ = new THREE.Color(0x3f9f92), W_CALM = new THREE.Color(0x3f9fd0), W_FLOOD = new THREE.Color(0x4c7f8e), W_MUD = new THREE.Color(0x7d5033), W_SEW = new THREE.Color(0x2c6470), W_MILK = new THREE.Color(0xf3ecdf), E_MILK = new THREE.Color(0x3a3834), E_NONE = new THREE.Color(0);
 
 // ---- 상자 조각(건물·계단), 나무, 돌, 표시, 먼지 ----
 const MAXBOX = 3600;
@@ -1002,8 +1034,8 @@ domeMesh.frustumCulled = false; domeMesh.count = 0; domeMesh.renderOrder = 2; sc
 const glowMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 2400);
 glowMesh.frustumCulled = false; glowMesh.count = 0; scene.add(glowMesh);
 const PMESH = [boxMesh, cylMesh, domeMesh, glowMesh], pcount = [0, 0, 0, 0], BQ = new THREE.Quaternion();
-const NM = { want: !QS.has('oldmap'), api: null, city: null, mars: null, school: null, heliLook: null };          // 블렌더로 만든 맵 모형: 섬(newmap.js), 도시(newcity.js), 화성(newmars.js), 교실(newschool.js)
-const modelOf = k => ({ island: NM.api, city: NM.city, mars: NM.mars, school: NM.school })[k];
+const NM = { want: !QS.has('oldmap'), api: null, city: null, mars: null, school: null, amazon: null, heliLook: null };          // 블렌더로 만든 맵 모형: 섬(newmap.js), 도시(newcity.js), 화성(newmars.js), 교실(newschool.js)
+const modelOf = k => ({ island: NM.api, city: NM.city, mars: NM.mars, school: NM.school, amazon: NM.amazon })[k];
 const MQ = { run: new Set(), bad: {}, at: {}, since: 0, go: 0, on: false };          // 모형 받기: run 받는 중, bad 못 받은 횟수, at 다시 받을 시각, since 지금 맵으로 바뀐 시각, on 가려 두었나
 const again = k => MQ.bad[k] ? '?r=' + MQ.bad[k] : '';                               // 한 번 못 받은 파일은 주소를 바꿔 물어야 브라우저가 다시 받아요
 const WALLS = ['#e9dcc0', '#d98a6a', '#7fb7b0', '#e2b85a', '#9aa6bd', '#c9c2d6'].map(c => new THREE.Color(c));
@@ -1034,6 +1066,7 @@ function decoFor(map) {
     if (map === 'mars') { if (h < 0.7 || h > 9 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10 || canyonAt(x, z).d < 7 || nearProp(x, z, 2)) continue;
       if (Math.abs(x - KNOLL[0]) < 5 && z < KNOLL[1] && z > KNOLL[1] - 20) continue;                                      // 바위에 막히니까 바위산 비탈길은 비우고, 바위끼리는 사람이 지나갈 만큼 떼어 놓아요
       const k = rockK({ s, a }), d = Math.hypot(x, z); if (L.some(o => Math.hypot(x - o.x, z - o.z) < k + rockK(o) + 1.1) || (d + k > 45.7 && d - k < 47)) continue; }          // 걸어갈 수 있는 끝(46.5 m)에 걸친 바위도 빼요
+    else if (map === 'amazon' && (nearProp(x, z, 1.6) || riverAt(x, z) < 5.2 || Math.hypot(x, z) > 45 || MP.PATHS.some(p => segBox(p[0], p[1], p[2], p[3], x - 2, x + 2, z - 2, z + 2)) || MP.SOL.some(q => x > q.x0 - 2 && x < q.x1 + 2 && z > q.z0 - 2 && z < q.z1 + 2))) continue;
     else if (h < 0.8 || h > 7.5 || Math.hypot(x - PLAZA[0], z - PLAZA[1]) < 10) continue;
     if (LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 1.6 && Math.abs(z - L[1]) < L[3] / 2 + RING + 1.6)) continue;
     L.push({ x, z, s, a });
@@ -1245,6 +1278,7 @@ function cityBlock(b, wall, hw, hd) {
 }
 // 옥상 다리: 높이가 같으면 평평한 철판, 한 층 다르면 높은 쪽에 계단. 건물 계단(비상계단)과 겹치거나 머리가 닿지 않는 자리를 찾아 놓아요.
 function buildLink(K) {
+  if (AMAZON()) return ropeBridge(K);
   const A = K.a, B = K.b, ax = K.ax, lo = A.top <= B.top ? A : B, hi = lo === A ? B : A, yl = lo.top, dy = hi.top - lo.top;
   const U0 = b => ax ? b.z0 : b.x0, U1 = b => ax ? b.z1 : b.x1, V0 = b => ax ? b.x0 : b.z0, V1 = b => ax ? b.x1 : b.z1;
   const first = U0(A) < U0(B) ? A : B, second = first === A ? B : A, ua = U1(first), ub = U0(second);
@@ -1282,6 +1316,19 @@ function buildLink(K) {
   }
   K.sol.push(...rails);
 }
+// 출렁다리: 두 마루를 잇고 가운데가 처져요. 짧은 널을 이어 놓아서 그대로 걸어 오르내려요. 나무를 감는 계단과 부딪히지 않는 자리를 찾아요
+function ropeBridge(K) {
+  const A = K.a, B = K.b, ax = K.ax, U0 = b => ax ? b.z0 : b.x0, U1 = b => ax ? b.z1 : b.x1, V0 = b => ax ? b.x0 : b.z0, V1 = b => ax ? b.x1 : b.z1, W = 0.85, SD = Math.abs(A.top - B.top) > 4 ? 0.5 : 0.7;          // 가파르면 널을 촘촘히(한 칸에 0.5 m 넘게는 못 올라요)
+  const F = U0(A) < U0(B) ? A : B, G2 = F === A ? B : A, ua = U1(F) - 0.05, ub = U0(G2) + 0.05, n = Math.round((ub - ua) / SD), sd = (ub - ua) / n, sag = 0.045 * (ub - ua);
+  const v0 = Math.max(V0(A), V0(B)) + 0.9, v1 = Math.min(V1(A), V1(B)) - 0.9; K.ok = false; K.sol = []; if (v1 < v0) return;
+  const yAt = t => lerp(F.top, G2.top, t) - sag * 4 * t * (1 - t), seg = Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n; return [ua + sd * (i + 0.5), yAt(t), Math.atan2(yAt((i + 1) / n) - yAt(i / n), sd)]; });
+  const mk = vc => seg.map(([u, y]) => ax ? { x0: vc - W, x1: vc + W, z0: u - sd / 2, z1: u + sd / 2, y0: y - 0.15, y1: y, roof: 1 } : { x0: u - sd / 2, x1: u + sd / 2, z0: vc - W, z1: vc + W, y0: y - 0.15, y1: y, roof: 1 });
+  const mid = lerp(v0, v1, 0.3 + K.off * 0.4), cands = [mid]; for (let d = 0.2; d < v1 - v0; d += 0.2) cands.push(mid + d, mid - d);
+  for (const vc of cands) { if (vc < v0 - 0.01 || vc > v1 + 0.01) continue; const P = mk(vc); if (P.some(q => [A, B].some(b => b.steps.some(s => s.x1 > q.x0 - 0.3 && s.x0 < q.x1 + 0.3 && s.z1 > q.z0 - 0.3 && s.z0 < q.z1 + 0.3 && s.y1 > q.y0 - 1.95)))) continue; K.sol = P; K.ok = true; K.vc = vc; break; }
+  if (!K.ok) return; K.seg = seg;
+  if (NM.amazon) NM.amazon.bridge(K, W, sd); else for (const q of K.sol) addPiece(K, (q.x0 + q.x1) / 2, q.y1 - 0.08, (q.z0 + q.z1) / 2, q.x1 - q.x0, 0.16, q.z1 - q.z0, C_DECK, null);
+  for (const q of K.sol.slice()) for (const s of [-1, 1]) { const c = K.vc + s * W; K.sol.push(ax ? { x0: c - 0.06, x1: c + 0.06, z0: q.z0, z1: q.z1, y0: q.y1, y1: q.y1 + 0.95, roof: 1, rail: 1 } : { x0: q.x0, x1: q.x1, z0: c - 0.06, z1: c + 0.06, y0: q.y1, y1: q.y1 + 0.95, roof: 1, rail: 1 }); }
+}
 const roofLabs = [];
 function drawLabel(b, n, over) {
   const L = b.lab, x = L.ctx; x.clearRect(0, 0, 160, 80);
@@ -1303,6 +1350,7 @@ function roofTick(dt, td) {
     b.over = over && hot ? b.over + dt : Math.max(0, b.over - dt * 2);
     if (n + '/' + b.cap + (over ? '!' : '') !== b.lab.key) drawLabel(b, n, over);
     const k = over ? 1 + 0.12 * Math.sin(td * 14) : 1; b.lab.sp.scale.set(2 * k, 1 * k, 1); b.lab.sp.visible = true;
+    if (AMAZON()) { const ux = camera.position.x - b.cx, uz = camera.position.z - b.cz, l = Math.hypot(ux, uz) || 1; b.lab.sp.position.set(b.cx + ux / l * 1.4, b.top + 4.9, b.cz + uz / l * 1.4); }          // 거대 나무는 지붕 위 줄기 앞에 보이게
     if (over && hot && mine && !b.warned) { b.warned = true; toast(SCHOOL() ? '책탑 정원 초과' : '옥상 정원 초과', 1800); blip(880, 660, 0.2, 0.07, 'square'); }
     if (!over) b.warned = false;
     if (b.over > 2.5 && !b.sentOver && b.tc - td > 3.5) { b.sentOver = true; sendNet({ t: 'over', b: b.i }); }
@@ -1311,7 +1359,7 @@ function roofTick(dt, td) {
 function buildRound(R) {
   for (const sp of roofLabs) { scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); } roofLabs.length = 0;
   RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995); R.shades = [];
-  const mars = MARS(), city = CITY(), school = SCHOOL(), nr = mars && NM.mars, ns = school && NM.school; WINS = [];          // nr: 화성도 블렌더로 만든 조각(newmars.js)
+  const mars = MARS(), city = CITY(), school = SCHOOL(), nr = mars && NM.mars, ns = school && NM.school, na = AMAZON() && NM.amazon; WINS = [];          // nr: 화성도 블렌더로 만든 조각(newmars.js)
   pieces = []; pcount.fill(0); evPtr = 0; fisKey = ''; lastTd = -999; lastLava = -1; curLava = 0;
   dentG.fill(0); fisG.fill(0); if (school) { setLay(R.lay); if (ns) ns.arrange(); else oldSchool(); }
   for (const b of R.builds) {
@@ -1330,10 +1378,12 @@ function buildRound(R) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.position.set(b.cx, b.top + 2.7, b.cz); sp.renderOrder = 4; sp.visible = false; scene.add(sp); roofLabs.push(sp);
       b.lab = { sp, tex, ctx: c.getContext('2d'), key: '' }; }
     const wall = (city ? WALLS_C : mars ? WALLS_M : WALLS)[b.col], hw = (b.x1 - b.x0) / 2, hd = (b.z1 - b.z0) / 2, C_WIN = mars ? C_WIN_M : C_WIN0, C_STEP = city ? C_STEP_C : mars ? C_STEP_M : C_STEP0;
-    const nm = !city && !mars && !school && NM.api;      // 섬은 블렌더로 만든 조각(newmap.js). 못 불러오면 아래의 상자로 지어요
+    const nm = MAP === 'island' && NM.api;      // 섬은 블렌더로 만든 조각(newmap.js). 못 불러오면 아래의 상자로 지어요
     const nc = city && NM.city;                          // 도시도 블렌더로 만든 조각(newcity.js)
     if (school && b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; }
+    if (AMAZON()) { b.hx = b.cx; b.hz = b.cz; }
     if (nc) nc.block(b, wall, hw, hd);
+    else if (na) na.block(b);                            // 아마존은 거대 나무 (newamazon.js)
     else if (ns) ns.block(b);                            // 교실은 책을 쌓은 탑 (newschool.js)
     else if (school) { for (let i = 0; i < b.floors * 2; i++) addPiece(b, b.cx, b.y0 + 0.75 + i * 1.5, b.cz, hw * 2, 1.46, hd * 2, WALLS[(b.col + i) % 6], null); if (b.hut) addPiece(b, b.hx, b.top + 0.6, b.hz, 1.7, 1.2, 1.5, C_STEP0, null); }
     else if (city) cityBlock(b, wall, hw, hd);
@@ -1370,11 +1420,12 @@ function buildRound(R) {
         const s = A[4] ? { x0: Math.min(A[0], A[2]), x1: Math.max(A[0], A[2]), z0: Math.min(lerp(A[1], A[3], u0), lerp(A[1], A[3], u1)), z1: Math.max(lerp(A[1], A[3], u0), lerp(A[1], A[3], u1)) }
           : { x0: Math.min(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), x1: Math.max(lerp(A[0], A[2], u0), lerp(A[0], A[2], u1)), z0: Math.min(A[1], A[3]), z1: Math.max(A[1], A[3]) };
         s.y0 = b.y0 - 1.5; s.y1 = top; s.b = b; b.steps.push(s);
-        if ((city || school) && top > b.y0 + 2.3) { s.y0 = top - 0.3; s.roof = 1; }          // 도시는 벽에 붙은 비상계단, 교실은 책갈피: 얇은 판이라 밑으로 지나다녀요
-        if (nm || nr) (nm || nr).step(b, s, wall); else if (nc) nc.step(b, s); else if (ns) ns.step(b, s, A[4] ? (A[0] < b.cx ? 0 : 1) : A[1] < b.cz ? 2 : 3); else addPiece(b, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, k % 2 ? C_STEP : C_STEP.clone().multiplyScalar(0.93), null);
+        if ((city || school || AMAZON()) && top > b.y0 + 2.3) { s.y0 = top - 0.3; s.roof = 1; }          // 도시는 벽에 붙은 비상계단, 교실은 책갈피: 얇은 판이라 밑으로 지나다녀요
+        if (nm || nr) (nm || nr).step(b, s, wall); else if (nc) nc.step(b, s); else if (ns || na) (ns || na).step(b, s, A[4] ? (A[0] < b.cx ? 0 : 1) : A[1] < b.cz ? 2 : 3); else addPiece(b, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, k % 2 ? C_STEP : C_STEP.clone().multiplyScalar(0.93), null);
       }
     }
-    if (nm || nr) (nm || nr).finish(b); else if (nc) nc.finish(b, R._pr);
+    if (AMAZON()) b.roots = [[b.x1, b.z1, 0], [b.x1, b.z0, 1], [b.x0, b.z0, 2], [b.x0, b.z1, 3]].filter(([x, z]) => !b.steps.some(s => s.y0 < b.y0 && Math.abs((s.x0 + s.x1) / 2 - x) < 2.4 && Math.abs((s.z0 + s.z1) / 2 - z) < 2.4));          // 판뿌리: 낮은 계단이 없는 모서리에만
+    if (nm || nr || na) (nm || nr || na).finish(b); else if (nc) nc.finish(b, R._pr);
   }
   for (const K of R.links) { K.pieces = []; K.fallen = false; K.st = -1; buildLink(K); }
   if (R.crane) R.crane.down = false; R.lit = 1; R.fireKey = '';
@@ -1398,8 +1449,9 @@ function rebuildSolids() {
     }
     if (b.fallen) { solids.push({ x0: b.x0 - RING, x1: b.x1 + RING, z0: b.z0 - RING, z1: b.z1 + RING, y0: b.y0 - 1, y1: b.y0 + 0.9, b }); continue; }
     solids.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: b.y0 - 1.5, y1: b.top, b });
-    if (b.hut) solids.push({ x0: b.hx - 0.85, x1: b.hx + 0.85, z0: b.hz - 0.75, z1: b.hz + 0.75, y0: b.top, y1: b.top + 1.2, b });
+    if (b.hut) solids.push({ x0: b.hx - 0.85, x1: b.hx + 0.85, z0: b.hz - 0.75, z1: b.hz + 0.75, y0: b.top, y1: b.top + (AMAZON() ? 6 : 1.2), b });
     for (const s of b.steps) solids.push(s);
+    if (b.roots) for (const [x, z] of b.roots) solids.push({ x0: Math.min(x, x + Math.sign(x - b.cx) * 0.6), x1: Math.max(x, x + Math.sign(x - b.cx) * 0.6), z0: Math.min(z, z + Math.sign(z - b.cz) * 0.6), z1: Math.max(z, z + Math.sign(z - b.cz) * 0.6), y0: b.y0 - 1, y1: b.y0 + 0.75, b });
   }
   if (MP.SOL) for (const s of MP.SOL) solids.push(s);
   for (const K of RD.links) if (K.ok && !K.fallen) for (const q of K.sol) solids.push(q);
@@ -1534,11 +1586,12 @@ const marsProps = new THREE.Group(); marsProps.visible = false; scene.add(marsPr
     for (const dx of [-0.9, 0, 0.9]) for (const dz of [-0.78, 0.78]) add(cyl(0.38, 0.38, 0.28, 10), dark, x + dx, G + 0.38, z + dz, HP, 0, 0); }
 }
 function placeTrees() {
-  const mars = MARS(), city = CITY(), school = SCHOOL(), m = mars ? boulderMesh : treeMesh, nm = !mars && !city && !school && NM.api, nr = mars && NM.mars;
-  if (NM.school) NM.school.props.visible = school; schoolOld.visible = roomOld.visible = school && !NM.school; terrMesh.visible = bed.visible = !(school && NM.school);
+  const mars = MARS(), city = CITY(), school = SCHOOL(), m = mars ? boulderMesh : treeMesh, nm = MAP === 'island' && NM.api, nr = mars && NM.mars, na = AMAZON() && NM.amazon;
+  if (NM.amazon) { NM.amazon.props.visible = !!na; NM.amazon.placeTrees(TREES, !!na); }
+  if (NM.school) NM.school.props.visible = school; schoolOld.visible = roomOld.visible = school && !NM.school; terrMesh.visible = !(school && NM.school); bed.visible = terrMesh.visible && !na;
   marsProps.visible = mars && !nr; if (NM.mars) { NM.mars.props.visible = mars; NM.mars.placeTrees(TREES, mars); } cityProps.visible = city; cityOld.visible = !NM.city; if (NM.city) NM.city.props.visible = city;
-  treeMesh.visible = !mars && !city && !school && !nm; boulderMesh.visible = mars && !nr; m.count = TREES.length;
-  if (NM.api) NM.api.placeTrees(TREES, !!nm); if (nm || nr) return;
+  treeMesh.visible = !mars && !city && !school && !nm && !na; boulderMesh.visible = mars && !nr; m.count = TREES.length;
+  if (NM.api) NM.api.placeTrees(TREES, !!nm); if (nm || nr || na) return;
   TREES.forEach((t, i) => {
     if (mars) { const k = rockK(t); E.set(t.a, t.a * 2, t.a * 0.7); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) + k * 0.25, t.z), Q.setFromEuler(E), V2.set(k * 1.15, k * 0.75, k))); }
     else { E.set(0, t.a, 0); m.setMatrixAt(i, M.compose(V.set(t.x, terr(t.x, t.z) - 0.1, t.z), Q.setFromEuler(E), V2.set(t.s, t.s, t.s))); }
@@ -1553,8 +1606,8 @@ const roomOld = new THREE.InstancedMesh(schoolOld.geometry, new THREE.MeshLamber
   for (const [x, z, w, d] of [[0, -96.5, 210, 1], [0, 100.5, 210, 1], [-104.5, 2, 1, 198], [104.5, 2, 1, 198]]) { b(x, 44, z, w, 60, d, '#fff3db'); b(x, 7, z, w + (w < 2 ? 0.4 : 0), 14, d + (d < 2 ? 0.4 : 0), '#aedac6'); }
   b(0, 32.5, -95.8, 108, 31, 1.2, '#bd8450'); b(0, 32.5, -95.5, 104, 27, 1.4, '#2c6b54'); b(0, 12.5, -78, 28, 25, 12, '#c98c4e'); for (const z of [-62, 2, 66]) { b(-103.8, 39, z, 1, 46, 56, '#ffffff'); b(-103.6, 39, z, 1.2, 42, 52, '#bfe3f7'); } for (let i = 0; i < 6; i++) b(-70 + i * 30, 21, 93, 29, 40, 13, ['#e07a5f', '#f2b23a', '#6fb7d6', '#7fc08a'][i % 4]);
   L.forEach(([x, y, z, w, h, d, c], i) => { roomOld.setMatrixAt(i, M.compose(V.set(x, GROUND + y, z), Q.identity(), V2.set(w, h, d))); roomOld.setColorAt(i, new THREE.Color(c)); }); roomOld.count = roomOld.userData.n = L.length; }
-function bedLook() { const nc = CITY() && NM.city, np = nc || (MARS() && NM.mars) || (SCHOOL() && NM.school); bed.material = nc ? nc.soft : BED0; [partMesh.geometry, partMesh.material] = np ? [np.puffG, np.puffM] : PART0; BED0.color.setRGB(...(CITY() ? C_ASPH2 : MARS() ? C_M2 : SCHOOL() ? C_WOOD : C_SAND)); }
-function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM.heliLook(); if (CITY() && NM.city && !NM.warm) { NM.warm = true; for (const o of [kaijuG, kFist, flameMesh, stripMesh, smashPlane, ...NM.city.drops]) renderer.compile(o, camera, scene); } sun.shadow.normalBias = nm || (CITY() && NM.city) || (MARS() && NM.mars) || (SCHOOL() && NM.school) ? 0.08 : 0.04; const nr = MARS() && NM.mars, ns = nm || nr; if (NM.mars) NM.mars.dress(!!nr);
+function bedLook() { const nc = CITY() && NM.city, np = nc || (MARS() && NM.mars) || (SCHOOL() && NM.school) || (AMAZON() && NM.amazon); bed.material = nc ? nc.soft : BED0; [partMesh.geometry, partMesh.material] = np ? [np.puffG, np.puffM] : PART0; BED0.color.setRGB(...(CITY() ? C_ASPH2 : MARS() ? C_M2 : SCHOOL() ? C_WOOD : C_SAND)); }
+function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM.heliLook(); if (CITY() && NM.city && !NM.warm) { NM.warm = true; for (const o of [kaijuG, kFist, flameMesh, stripMesh, smashPlane, ...NM.city.drops]) renderer.compile(o, camera, scene); } sun.shadow.normalBias = nm || (CITY() && NM.city) || (MARS() && NM.mars) || (SCHOOL() && NM.school) || (AMAZON() && NM.amazon) ? 0.08 : 0.04; const nr = MARS() && NM.mars, ns = nm || nr; if (NM.mars) NM.mars.dress(!!nr);
   rockMesh.geometry = ns ? ns.rock : ROCK0[0]; rockMesh.material = ns ? ns.rockMat : ROCK0[1]; rockMesh.material.color.set(MARS() ? 0x8a4f38 : nm ? 0xaaa196 : 0x77706b);
   if (nr && !NM.warmM) { NM.warmM = true; for (const o of [waterMesh, stormWall, twistG[0].g, geyCol, geyFrost, aurora, shipM, rockMesh, partMesh]) renderer.compile(o, camera, scene); }      // 재난이 처음 나올 때 멈칫하지 않게 미리 준비
 }
@@ -1567,8 +1620,8 @@ function setMap(id) {
   bed.position.y = city || school ? GROUND - 0.03 : mars ? 1.2 : -3.52; bedLook();
   SKY.calm.copy(SKY_CALM[MAP]); scene.background.copy(SKY.calm); scene.fog.color.copy(SKY.calm);
   $('under').style.background = school ? 'radial-gradient(circle at 50% 50%, rgba(255,250,238,.12) 25%, rgba(255,250,238,.5) 100%)' : '';          // 우유 속은 가장자리만 뿌옇게(가운데는 잘 보여요)
-  hemi.groundColor.set(city ? 0x4a4f6a : mars ? 0x9a5a3c : school ? 0xd2ab7c : 0x8a7f70); hemi.color.set(city ? 0xa9bcff : mars ? 0xffe6d2 : school ? 0xfffaf0 : 0xffffff);
-  sun.position.set(...(school ? [-44, 52, 14] : [40, 60, 25])); [FOG0, FOG1] = school ? [130, 420] : [70, 210];          // 교실은 서쪽 창에서 볕이 들고, 방 안이라 멀리까지 또렷해요
+  hemi.groundColor.set(city ? 0x4a4f6a : mars ? 0x9a5a3c : school ? 0xd2ab7c : AMAZON() ? 0x7d8a55 : 0x8a7f70); hemi.color.set(city ? 0xa9bcff : mars ? 0xffe6d2 : school ? 0xfffaf0 : 0xffffff);
+  sun.position.set(...(school ? [-44, 52, 14] : [40, 60, 25])); [FOG0, FOG1] = school ? [130, 420] : AMAZON() ? [58, 190] : [70, 210];          // 교실은 서쪽 창에서 볕이 들고, 방 안이라 멀리까지 또렷해요
   markMesh.material.color.set(city ? 0xff5a3c : 0x5a1410); markMesh.material.opacity = city ? 0.6 : 0.5;
   SUNCOL = city ? 0xbccaff : mars ? 0xffe2c4 : school ? 0xffeecb : 0xfff2d6; sun.color.set(SUNCOL); SUNI = city ? 1.25 : school ? 2.3 : 1.9; HEMI0 = city ? 1.0 : school ? 1.3 : 1.15;        // 도시는 달빛
   rockLook();
@@ -1754,7 +1807,7 @@ function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { 
 // =====================================================================
 // 받을 차례: 지금 맵은 바로, 나머지는 방에서 고른 맵부터 한 번에 하나씩(느린 인터넷에서 서로 늦추지 않게). 못 받으면 조금씩 더 쉬었다가 다시 받아요
 function takeMap(k) {
-  MQ.run.add(k); return { island: nmLoad, city: ncLoad, mars: nrLoad, school: nsLoad }[k]().then(() => { MQ.run.delete(k); if (!modelOf(k)) { MQ.bad[k] = (MQ.bad[k] || 0) + 1; MQ.at[k] = performance.now() + Math.min(60, 2 ** MQ.bad[k]) * 1000; } });
+  MQ.run.add(k); return { island: nmLoad, city: ncLoad, mars: nrLoad, school: nsLoad, amazon: naLoad }[k]().then(() => { MQ.run.delete(k); if (!modelOf(k)) { MQ.bad[k] = (MQ.bad[k] || 0) + 1; MQ.at[k] = performance.now() + Math.min(60, 2 ** MQ.bad[k]) * 1000; } });
 }
 function nextMap() {
   const now = performance.now(), ok = k => !modelOf(k) && !MQ.run.has(k) && !(MQ.bad[k] > 7) && now >= (MQ.at[k] || 0); if (ok(MAP)) { takeMap(MAP); return; }
@@ -1786,6 +1839,13 @@ async function nsLoad() {                                    // 교실 (models/s
     NM.school = await M.load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near: schoolNear, waterGeo, P: MAPS.school, SETS }); renderer.compile(NM.school.milk, camera, scene);          // 우유가 처음 나올 때 멈칫하지 않게 미리 준비
     if (SCHOOL()) relook();
   } catch (e) { console.warn('교실 맵 모형을 불러오지 못해 기본 교실을 씁니다', e); NM.school = null; if (RD && SCHOOL() && !MQ.bad.school) relook(); }
+}
+async function naLoad() {                                    // 아마존 (models/amazon.json, newamazon.js)
+  try {
+    const M = await import('./newamazon.js' + again('amazon')), P = MAPS.amazon;
+    NM.amazon = await M.load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH: (x, z) => { const h = [HILL, PLAZA]; HILL = P.HILL; PLAZA = P.PLAZA; const y = amazonH(x, z); [HILL, PLAZA] = h; return y; }, riverAt, treeSize, mulberry, vnoise, hash2, near: (x, z, p) => P.SOL.some(s => x > s.x0 - p && x < s.x1 + p && z > s.z0 - p && z < s.z1 + p), P, grid: { GN, GS, GV, G0, triIdx } });
+    if (AMAZON()) relook();
+  } catch (e) { console.warn('아마존 맵 모형을 불러오지 못해 기본 모습을 씁니다', e); NM.amazon = null; if (RD && AMAZON() && !MQ.bad.amazon) relook(); }
 }
 async function nmLoad() {
   try {
@@ -2600,7 +2660,7 @@ function drawHeliMark(td) {
 //  상태
 // =====================================================================
 const PREVIEW = /[a-z0-9]\.honam-games\.pages\.dev$/.test(location.hostname);        // 작업 미리보기 주소
-const RMAPS = ['island', 'city', 'mars', 'school'], MAPNAME = { island: '섬', mars: '화성', city: '도시', school: '교실' };
+const RMAPS = ['island', 'city', 'mars', 'school', 'amazon'], MAPNAME = { amazon: '아마존', island: '섬', mars: '화성', city: '도시', school: '교실' };
 // 고른 맵: 하나('city'), 둘('island,city'), 전체('mix'). 판마다 고른 맵 안에서 무작위로 나와요. 모르는 값은 '' (disaster-server 의 mapOf 와 같아야 해요)
 const VER = 4;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
 const mapOf = v => { const a = String(v || '').split(','), o = RMAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === RMAPS.length ? 'mix' : o.join(','); };
@@ -2983,7 +3043,7 @@ function stepMe(dt, td) {
     else { const a = nx - s.x0, b = s.x1 - nx, c = nz - s.z0, e = s.z1 - nz, m = Math.min(a, b, c, e); if (m === a) nx = s.x0 - PR; else if (m === b) nx = s.x1 + PR; else if (m === c) nz = s.z0 - PR; else nz = s.z1 + PR; }
   }
   // 나무 기둥에 부딪힘: 잎은 지나가고 기둥만 막아요. 꼭대기에 올라설 수는 없고 옆으로 미끄러져 내려와요. (바람을 피하는 자리, 카메라, 돌이 떨어지는 자리는 나무와 상관없이 예전 그대로예요)
-  if (MAP === 'island') for (const t of TREES) {
+  if (MAP === 'island' || AMAZON()) for (const t of TREES) {
     const k = treeSize(t.s), rr = 0.28 * k + PR, dx = nx - t.x, dz = nz - t.z; if (Math.abs(dx) >= rr || Math.abs(dz) >= rr) continue;
     const d = Math.hypot(dx, dz); if (d >= rr) continue;
     const y = terr(t.x, t.z); if (me.y > y + 4.4 * k || me.y + PH < y) continue;
@@ -3154,6 +3214,7 @@ function drawWater(td, t) {
   if (MARS()) { waterMesh.visible = !!fl && td > fl.s - 0.5; waterMat.color.copy(W_MUD); waterMat.opacity = 0.96; }
   else if (CITY()) { waterMesh.visible = !!fl && td > fl.s - 0.5; waterMat.color.copy(W_SEW); waterMat.opacity = 0.86; }
   else if (SCHOOL()) { const on = !!fl && td > fl.s - 0.5, m = NM.school && NM.school.milk; waterMesh.visible = on && !m; waterMat.color.copy(W_MILK); waterMat.opacity = lerp(0.96, 0.38, sunkK); if (m) { m.visible = on; m.material.opacity = waterMat.opacity; m.material.userData.t.value = t; } }
+  else if (AMAZON()) { waterMesh.visible = true; waterMat.color.copy(W_AMZ); waterMat.opacity = 0.84; if (NM.amazon) NM.amazon.float(base, t); }
   else { waterMesh.visible = true; waterMat.opacity = 0.8; waterMat.color.lerpColors(W_CALM, W_FLOOD, fl ? sm((td - fl.s) / 6) : 0); }
 }
 // ---- 번개 ----
