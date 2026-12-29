@@ -26,8 +26,9 @@ function fadeMat(near, far) {
 
 // 조각 종류: [이름, 가장 많이 쓰는 수, 그림자를 드리우나]
 const KINDS = [['trunk0', 12, 1], ['trunk', 60, 1], ['deck', 12, 1], ['upper', 12, 1], ['canopy0', 8, 1], ['canopy1', 8, 1], ['plank', 420, 1], ['stump', 90, 1], ['root', 40, 1], ['door', 12, 0], ['window', 90, 0], ['vine', 110, 0], ['bseg', 330, 1], ['brope', 900, 0], ['bpost', 50, 1]];
-const BEASTS = ['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant', 'boulder', 'trap_half', 'trap_base', 'monkey'];          // 재난의 동물: game.js 의 sfPut 이 그려요
-const PARTS = ['temple', 'idol', 'fallen', 'stepstone', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'tree', 'giant0', 'giant1', 'bush', 'cliff', 'fall', ...BEASTS], THIN = new Set(['door', 'window', 'vine', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'upper']);
+const BEASTS = ['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant', 'boulder', 'trap_half', 'trap_base', 'monkey'];
+const BIRD = ['macaw', 'macaw_wing'];          // 구조 앵무새          // 재난의 동물: game.js 의 sfPut 이 그려요
+const PARTS = ['temple', 'idol', 'fallen', 'stepstone', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'tree', 'giant0', 'giant1', 'bush', 'cliff', 'fall', ...BEASTS, ...BIRD], THIN = new Set(['door', 'window', 'vine', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'upper']);
 
 export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH, riverAt, treeSize, mulberry, vnoise, hash2, near, P, grid }) {
   const text = atob(JSON.parse(new TextDecoder().decode(await grab('amazon.json'))).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
@@ -39,6 +40,7 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
   const K = {}; for (const [n, max, sh] of KINDS) { const m = new THREE.InstancedMesh(G[n], /^canopy/.test(n) ? leafM : matOf(n), max); m.castShadow = !!sh; m.receiveShadow = !/^canopy/.test(n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); m.userData.max = max; scene.add(m); K[n] = PMESH.length; PMESH.push(m); pcount.push(0); }
   const room = n => pcount[K[n]] < PMESH[K[n]].userData.max;
 
+  const birdM = both(cityMat({ value: 1 }));
   // ---- 거대 나무 한 그루 ----
   function block(b) {
     const w = b.x1 - b.x0, d = b.z1 - b.z0, tone = BARK[(b.i * 3 + b.col) % 4]; b.q = [];
@@ -133,5 +135,6 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
   { const S = 3, N = 88, O = -N * S / 2, pos = [], cl = [], ix = [], c = [0, 0, 0]; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = O + i * S, z = O + j * S, h = baseH(x, z); pos.push(x, h, z); paint(x, z, h, c); cl.push(...c); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = O + i * S, z = O + j * S; if (x >= -48 && x < 48 && z >= -48 && z < 48) continue; const a = j * (N + 1) + i, b = a + 1, d = a + N + 1, e = d + 1; ix.push(a, d, b, b, d, e); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, soft); m.receiveShadow = true; m.frustumCulled = false; props.add(m); }
-  return { block, step, finish, bridge, placeTrees, ground, soft, float, props, K, G, mat, ...puffs(0x5a6a48) };
+  const bird = new THREE.Group(), wings = [0, 1].map(i => { const h = new THREE.Group(), w = new THREE.Mesh(G.macaw_wing, birdM); h.position.set(i ? -0.62 : 0.62, 0.32, 0.35); if (i) h.rotation.z = Math.PI; const k = new THREE.Group(); k.add(w); h.add(k); w.castShadow = true; bird.add(h); return k; }), bm = new THREE.Mesh(G.macaw, birdM); bm.castShadow = true; bird.add(bm);
+  return { bird, wings, block, step, finish, bridge, placeTrees, ground, soft, float, props, K, G, mat, ...puffs(0x5a6a48) };
 }

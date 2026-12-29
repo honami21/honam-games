@@ -2782,27 +2782,33 @@ function foldFly(H, near, p, q, t) {
   const go = B.length() > 1e-3, a = Math.atan2(2 - H.z, -170 - H.x), out = Math.atan2(-(2 - H.z), -170 - H.x), inn = Math.atan2(2 - H.z, 170 + H.x), yaw = go && k >= 1 ? Math.atan2(-B.z, B.x) : q > 0 ? turn(inn, out, sm(q * 12)) : inn, pitch = go ? Math.atan2(B.y, Math.hypot(B.x, B.z)) * k * 0.8 : 0;
   heli.rotation.set(Math.sin(t * 1.3) * 0.09 + (q > 0 ? Math.sin(Math.PI * clamp(q * 5, 0, 1)) * 0.7 : 0), yaw, pitch + 0.03, 'YXZ'); heli.scale.setScalar(1.2 + 0.8 * Math.min(1, w));
 }
-const RESC = () => MAP === 'mars' ? '우주선' : SCHOOL() ? '종이비행기' : '헬기';
+const RESC = () => MAP === 'mars' ? '우주선' : SCHOOL() ? '종이비행기' : AMAZON() ? '앵무새' : '헬기';
 function drawHeli(td, t) {
   const H = RD.heli, on = S.mode === 'play' && H && td >= H.s - HELI_IN && td < RD.dur + 8;
   heli.visible = !!on; const lit = on && td >= H.s && td < RD.dur && S.heli.left > 0;
   const mars = MAP === 'mars', sc = SCHOOL(), hang = on && td >= H.s && td < RD.dur;
   ringMesh.visible = beamMesh.visible = !!lit; ropeMesh.visible = hang && !mars && !sc; liftMesh.visible = hang && mars; clipMesh.visible = hang && sc;
   heliNow = on ? 1 : 0; if (!on) return;
-  heliM.visible = !mars && !sc; shipM.visible = mars; foldM.visible = sc;
+  const am = AMAZON() && NM.amazon && NM.amazon.bird; if (am && !am.parent) { am.rotation.y = HP; am.traverse(o => { if (o.material) o.material.fog = false; }); heli.add(am); } if (NM.amazon) NM.amazon.bird.visible = !!am;
+  heliM.visible = !mars && !sc && !am; shipM.visible = mars; foldM.visible = sc;
   heliY = topAt(H.x, H.z);
   // 오는 길: 맵 바깥 먼 곳에서 낮게 날아와 점점 느려지며 H.s 에 딱 도착(도시는 둘레 고층 빌딩 위로 넘어와요). 떠날 때는 돌아서 온 쪽으로 가요
   const hl = Math.hypot(H.x, H.z), dx = hl > 1 ? H.x / hl : 1, dz = hl > 1 ? H.z / hl : 0, p = clamp((td - H.s) / HELI_IN + 1, 0, 1), q = clamp((td - RD.dur) / 7, 0, 1);
   const go = 165 * Math.pow(1 - p, 1.6) + 190 * q * q, near = heliY + 7.5, lean = (1 - p) * 1.2 + q, up = Math.min(1, 1 - p + q);
   heli.position.set(H.x + dx * go, near + go * (CITY() ? 0.5 : mars ? 0.08 : 0) + 3 * Math.sin(Math.min(1, go / 60) * Math.PI) + Math.sin(t * 1.7) * 0.25, H.z + dz * go); heli.scale.setScalar(1 + 0.9 * Math.min(1, go / 120));   // 멀리서도 알아보게 조금 크게
-  if (sc) foldFly(H, near, p, q, t);
+  if (am) {                                                  // 구조 앵무새: 멀리서는 크게 날갯짓하고, 멈춰 있을 때는 빠르게 퍼덕여요
+    const w = clamp(up * 1.6, 0, 1), f = 0.62 * Math.sin(t * lerp(11, 6.5, w)) + 0.08; NM.amazon.wings.forEach((g, i) => { g.rotation.z = i ? -f : f; g.rotation.x = 0.12 * Math.cos(t * lerp(11, 6.5, w)); });
+    heli.rotation.set(0, Math.atan2(dz, -dx) + Math.PI * sm(q * 3), 0.32 * (1 - w), 'YXZ'); heli.position.y += -0.22 * Math.cos(t * lerp(11, 6.5, w)) - 1.7;
+    const b = RD.builds.find(b => H.x > b.x0 && H.x < b.x1 && H.z > b.z0 && H.z < b.z1); if (b) { const l = Math.hypot(H.x - b.cx, H.z - b.cz) || 1; heli.position.x += (H.x - b.cx) / l * 4.4; heli.position.z += (H.z - b.cz) / l * 4.4; }          // 가지와 잎에 걸리지 않게 마루 바깥에 떠요
+  } else if (sc) foldFly(H, near, p, q, t);
   else if (mars) { heli.rotation.set(-dz * (1 - p) * 0.35 + dz * q * 0.35 + Math.sin(t * 1.3) * 0.04, 0, dx * (1 - p) * 0.35 - dx * q * 0.35); shipM.rotation.y = t * 0.5; for (let i = 0; i < 3; i++) shipFire[i].scale.set(1, 0.75 + up * 0.5 + 0.3 * Math.sin(t * 31 + i * 2.1), 1); }
   else { heli.rotation.set(0, Math.atan2(dz, -dx) + Math.PI * sm(q * 3), -Math.min(0.3, lean * 0.3), 'YXZ'); rotor.rotation.y = t * 24; if (NM.api) NM.api.heli.tail.rotation.z = t * 31; }
   for (const m of heliLamp) m.visible = t % 0.8 < 0.45;
   ringMesh.position.set(H.x, heliY + 0.08, H.z); const k = 1 + 0.06 * Math.sin(t * 6); ringMesh.scale.set(k, 1, k);
   beamMesh.position.set(H.x, heliY + 22, H.z);
   if (sc) { clipMesh.position.set(H.x, heli.position.y - 1.1, H.z); clipMesh.scale.set(1.35, 1, 1.35); clipMesh.rotation.set(Math.sin(t * 1.4) * 0.05, 0, Math.sin(t * 1.1 + 1) * 0.05); }
-  const top = heli.position.y - 1.2, len = Math.max(0.1, top - heliY - 1.2); ropeMesh.position.set(H.x, heliY + 1.2 + len / 2, H.z); ropeMesh.scale.set(0.07, len, 0.07);
+  const top = heli.position.y - 1.2, len = Math.max(0.1, top - heliY - 1.2); ropeMesh.position.set(H.x, heliY + 1.2 + len / 2, H.z); ropeMesh.scale.set(0.07, len, 0.07); ropeMesh.quaternion.identity();
+  if (am) { PA.set(H.x, heliY + 1.2, H.z); PB.set(heli.position.x, top, heli.position.z); V.subVectors(PB, PA); const l = V.length(); ropeMesh.quaternion.setFromUnitVectors(UPV, V.normalize()); ropeMesh.position.addVectors(PA, PB).multiplyScalar(0.5); ropeMesh.scale.y = l; }
   if (mars) { const l2 = Math.max(0.1, heli.position.y - 1.4 - heliY); liftMesh.position.set(H.x, heliY + l2 / 2, H.z); liftMesh.scale.set(1, l2, 1); liftMesh.material.opacity = 0.24 + 0.08 * Math.sin(t * 5); }
 }
 
@@ -2827,7 +2833,7 @@ function drawHeliMark(td) {
 const PREVIEW = /[a-z0-9]\.honam-games\.pages\.dev$/.test(location.hostname);        // 작업 미리보기 주소
 const RMAPS = ['island', 'city', 'mars', 'school', 'amazon'], MAPNAME = { amazon: '아마존', island: '섬', mars: '화성', city: '도시', school: '교실' };
 // 고른 맵: 하나('city'), 둘('island,city'), 전체('mix'). 판마다 고른 맵 안에서 무작위로 나와요. 모르는 값은 '' (disaster-server 의 mapOf 와 같아야 해요)
-const VER = 4;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
+const VER = 5;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
 const mapOf = v => { const a = String(v || '').split(','), o = RMAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === RMAPS.length ? 'mix' : o.join(','); };
 const poolOf = v => v === 'mix' ? RMAPS : v.split(',');
 const pickR = (pool, prev) => { const o = pool.filter(x => x !== prev); return !o.length || (pool.includes(prev) && Math.random() >= 0.65) ? prev : o[Math.floor(Math.random() * o.length)]; };
@@ -4235,7 +4241,7 @@ function tickSound(td) {
   if (RD.storm) { const fr = stormFront(RD.storm, td), d = Math.abs(fr - (camT.x * RD.storm.dx + camT.z * RD.storm.dz)); if (td > RD.storm.s && td < RD.storm.e + 4) { wv += stormIn(RD, camT.x, camT.z, td) * 0.22 + clamp(0.2 - d / 300, 0, 0.2); rq += clamp(0.5 - d / 80, 0, 0.5); } }
   for (const g of RD.waves) { const u = td - g.t; if (u > 0 && u < 240 / g.sp) { const d = Math.abs(camT.x * g.dx + camT.z * g.dz - (-110 + u * g.sp)); w += clamp(0.25 - d / 200, 0, 0.25); } }
   // 헬기·우주선 소리: 가까이 올수록 커져요 (종이비행기는 작게 사락거려요)
-  { const v = heliNow && sndOn ? (SCHOOL() ? 0.06 : 0.16) * clamp(1.15 - Math.hypot(heli.position.x - camT.x, heli.position.y - camT.y, heli.position.z - camT.z) / 170, 0, 1) : 0; heliG.gain.setTargetAtTime(v, t, 0.15); chopG.gain.setTargetAtTime(MAP === 'mars' || SCHOOL() ? 0 : v * 0.9, t, 0.15); }
+  { const v = heliNow && sndOn ? (SCHOOL() || AMAZON() ? 0.06 : 0.16) * clamp(1.15 - Math.hypot(heli.position.x - camT.x, heli.position.y - camT.y, heli.position.z - camT.z) / 170, 0, 1) : 0; heliG.gain.setTargetAtTime(v, t, 0.15); chopG.gain.setTargetAtTime(MAP === 'mars' || SCHOOL() ? 0 : v * 0.9, t, 0.15); }
   if (!sndOn) wv = 0;
   rumbleG.gain.setTargetAtTime(rq, t, 0.08); waterG.gain.setTargetAtTime(w, t, 0.3); windG.gain.setTargetAtTime(wv, t, 0.2);
 }
