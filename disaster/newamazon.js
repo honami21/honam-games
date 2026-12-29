@@ -26,7 +26,7 @@ function fadeMat(near, far) {
 
 // 조각 종류: [이름, 가장 많이 쓰는 수, 그림자를 드리우나]
 const KINDS = [['trunk0', 12, 1], ['trunk', 60, 1], ['deck', 12, 1], ['upper', 12, 1], ['canopy0', 8, 1], ['canopy1', 8, 1], ['plank', 420, 1], ['stump', 90, 1], ['root', 40, 1], ['door', 12, 0], ['window', 90, 0], ['vine', 110, 0], ['bseg', 330, 1], ['brope', 900, 0], ['bpost', 50, 1]];
-const BEASTS = ['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant', 'boulder', 'trap_half', 'trap_base'];          // 재난의 동물: game.js 의 sfPut 이 그려요
+const BEASTS = ['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant', 'boulder', 'trap_half', 'trap_base', 'monkey'];          // 재난의 동물: game.js 의 sfPut 이 그려요
 const PARTS = ['temple', 'idol', 'fallen', 'stepstone', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'tree', 'giant0', 'giant1', 'bush', 'cliff', 'fall', ...BEASTS], THIN = new Set(['door', 'window', 'vine', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'upper']);
 
 export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH, riverAt, treeSize, mulberry, vnoise, hash2, near, P, grid }) {

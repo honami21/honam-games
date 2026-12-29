@@ -655,10 +655,10 @@ function makeRound(seed, level, force) {
   {
     const ITEMS = ['vest', 'vest', 'helmet', 'helmet', 'spring', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', 'dud'], n = 5 + (level >= 3 ? 1 : 0);
     // 화성은 상자가 더 많고 화성 장비가 나와요. 방사선·진흙이 오는 판에는 막을 장비가 처음 떨어지는 상자에 꼭 하나씩 있어요.
-    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), sc = SCHOOL(), n0 = ms ? 4 : sc ? 2 : 1, N = ms ? n + 5 : sc ? n + 3 : n;
+    const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), sc = SCHOOL(), am = AMAZON(), n0 = ms ? 4 : sc || am ? 2 : 1, N = ms ? n + 5 : sc || am ? n + 3 : n;
     // 교실도 이번 판의 재난에 맞는 장비(우유 = 빨대, 햄스터 = 해바라기씨, 선생님 = 칭찬 스티커)가 처음 떨어지는 상자에 하나씩 있어요
-    const own = sc ? [['milk', 'straw'], ['hamster', 'seed'], ['teacher', 'sticker']].filter(([k]) => kinds.includes(k)).map(([, i]) => i) : [];
-    const pool = ms ? ['jet', 'jet', 'jet', 'mask', 'mask', 'dome', 'dome', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...(rad ? ['suit', 'suit', 'suit', 'suit', 'dome'] : []), ...(wet ? ['vest', 'vest', 'jet'] : [])] : sc ? ['balloon', 'balloon', 'balloon', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('milk') ? ['vest'] : [])] : ITEMS;
+    const own = sc ? [['milk', 'straw'], ['hamster', 'seed'], ['teacher', 'sticker']].filter(([k]) => kinds.includes(k)).map(([, i]) => i) : am ? [...new Set([['frogs', 'berry'], ['plant', 'berry'], ['boulder', 'shield'], ['snake', 'shield'], ['strike', 'shield'], ['piranha', 'vine'], ['blaze', 'vine']].filter(([k]) => kinds.includes(k)).map(([, i]) => i))] : [];          // 아마존도 이번 판의 재난에 맞는 장비부터
+    const pool = ms ? ['jet', 'jet', 'jet', 'mask', 'mask', 'dome', 'dome', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...(rad ? ['suit', 'suit', 'suit', 'suit', 'dome'] : []), ...(wet ? ['vest', 'vest', 'jet'] : [])] : sc ? ['balloon', 'balloon', 'balloon', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('milk') ? ['vest'] : [])] : am ? ['vine', 'vine', 'banana', 'banana', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('piranha') ? ['vest'] : [])] : ITEMS;
     const sure = ms ? shuffle([...(rad ? ['suit', 'dome'] : []), ...(wet ? ['jet', 'mask'] : [])], q) : shuffle(own, q);
     for (let i = 0; i < N; i++) {
       let x = 0, z = 0;
@@ -1597,7 +1597,7 @@ function buildRound(R) {
   for (const k of R.rocks) { k.ty = null; k.hit = false; }
   for (const g of R.geysers) g.hit = false;
   for (const w of R.blows) w.done = false;
-  me.ate = null; for (const b of R.builds) b.tpHit = false; snakeWays(R); for (const F of R.frogs) { F.H = []; F.hit = false; } me.poisT = 0;
+  me.ate = me.swing = null; for (const b of R.builds) b.tpHit = false; snakeWays(R); for (const F of R.frogs) { F.H = []; F.hit = false; } me.poisT = 0;
   rebuildSolids(); rebuildTerrain(); placeTrees();
 }
 function rebuildSolids() {
@@ -2847,10 +2847,27 @@ const WHY = { ball: '신전 돌공', plant: '식충식물', blaze: '산불', log
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
   if (DOMED.has(why) && inDome(me.x, me.y, me.z, tdNow())) return;
+  if (me.swing || (me.items.berry && (why === 'frog' || why === 'plant'))) return;
+  if (me.items.shield && d > 8 && LOGW.has(why)) { me.items.shield = false; gearOff(me.fig, 'shield'); toast('통나무 방패가 막았습니다', 2200); thud(0.8, 220); puff(me.x, me.y + 1, me.z, LOW ? 6 : 12, 'dirt', 4, 3, 0.2, 7); drawPerks(); return; }
   if (me.items.helmet && d > 8 && HELMET.has(why)) { me.items.helmet = false; toast('헬멧이 막았습니다', 2200); thud(0.4, 500); drawPerks(); return; }
   d *= me.card === 'tough' ? 0.7 : me.card === 'weak' ? 1.3 : 1;
   me.hp -= d; hurtT = why === 'flare' || why === 'storm' ? Math.max(hurtT, 0.28) : 1; if (d > 8) thud(0.4, 300);
+  if (me.hp <= 0 && me.items.banana) { const b = nearDeck(tdNow()); if (b) { me.items.banana = false; gearOff(me.fig, 'banana'); me.hp = 40; toast('원숭이가 구해 줍니다', 2400); blip(900, 1500, 0.09, 0.08); setTimeout(() => blip(1000, 1700, 0.09, 0.08), 120); setTimeout(() => blip(1100, 1500, 0.14, 0.08), 250); startSwing(b, true); return; } }
   if (me.hp <= 0) { me.hp = 0; me.alive = false; toast(whyOf(why) || '탈락', 3000); sendNet({ t: 'dead', why }); showControls(); }
+}
+// ---- 덩굴 밧줄과 원숭이: 가까운 튼튼한 나무 위로 옮겨 줘요 ----
+const LOGW = new Set(['ball', 'log', 'snake', 'crush']);
+function nearDeck(td) {
+  if (!AMAZON() || S.mode !== 'play') return null; let best = null; const H = RD.flood ? Math.max(waterBase(RD, td + 12), waterBase(RD, td)) + 0.8 : 0;
+  for (const b of RD.builds) {
+    if (b.fallen || b.tc < td + 7 || b.top < H || RD.blaze.some(F => F.b === b && td > F.t - 3 && td < F.t + BZW + BZD)) continue; let d = Math.hypot(b.cx - me.x, b.cz - me.z); if (d > 48) continue;
+    if (RD.snakes.some(q => q.b === b && td > q.t)) d += 20; for (const o of RD.builds) if (o !== b && !o.fallen && o.top > Math.min(me.y, b.top) && segBox(me.x, me.z, b.cx, b.cz, o.x0, o.x1, o.z0, o.z1)) d += 14; if (!best || d < best.d) best = { d, b };
+  } return best && best.b;
+}
+function startSwing(b, mon) { const a = Math.atan2(me.z - b.cz, me.x - b.cx), d = Math.hypot(me.x - b.cx, me.z - b.cz); me.swing = { b, mon, u: 0, T: 1.1 + d / 20, x: me.x, y: me.y, z: me.z, X: b.cx + Math.cos(a) * 2.3, Z: b.cz + Math.sin(a) * 2.3 }; me.ate = null; me.poisT = 0; me.air = 1; me.ride = null; dancing = ''; burst(0.4, 1100, 0.4); drawPerks(); }
+function stepSwing(dt) {
+  const q = me.swing, b = q.b; q.u += dt / q.T; const u = Math.min(1, q.u), h = sm((u - 0.25) / 0.7), v = sm(u / 0.72); me.x = lerp(q.x, q.X, h); me.z = lerp(q.z, q.Z, h); me.y = me.peak = lerp(q.y, b.top + 1.6, v) - 1.5 * sm((u - 0.8) / 0.2);
+  me.yaw = Math.atan2(q.X - q.x, q.Z - q.z); me.vy = me.ex = me.ez = 0; me.on = false; me.moving = false; jumpQ = false; if (u >= 1) { me.swing = null; me.soft = true; }
 }
 function onCollapse(b) {
   for (let i = 0; i < 5; i++) puff(lerp(b.x0, b.x1, Math.random()), b.y0 + Math.random() * (b.top - b.y0) * 0.6, lerp(b.z0, b.z1, Math.random()), LOW ? 5 : 10, 'dust', 7, 4, 0.55, 3);
@@ -2932,8 +2949,8 @@ function leeOf(x, y, z, dx, dz) {
 //  운에 맡기는 것들: 뽑기 카드, 행운 상자, 먹구름 떠넘기기, 돌발 사건
 // =====================================================================
 const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 20초 버티고 빨리 움직입니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
-const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝', suit: '방호복', dome: '보호막', jet: '제트팩', mask: '산소마스크', chute: '낙하산', straw: '빨대', sticker: '칭찬 스티커', seed: '해바라기씨', balloon: '풍선' };
-const ITEM_TIP = { chute: '떨어질 때 저절로 한 번 펴집니다', vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다', straw: '우유 속에서도 숨 쉽니다', sticker: '선생님이 한 번 봐줍니다', seed: '햄스터가 등에 태워 줍니다', balloon: '높이 뛰고 천천히 내려옵니다' };
+const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝', suit: '방호복', dome: '보호막', jet: '제트팩', mask: '산소마스크', chute: '낙하산', straw: '빨대', sticker: '칭찬 스티커', seed: '해바라기씨', balloon: '풍선', vine: '덩굴 밧줄', berry: '해독 열매', shield: '통나무 방패', banana: '바나나' };
+const ITEM_TIP = { vine: '떨어지거나 물에 빠지면 나무 위로 한 번 올려 줍니다', berry: '독과 식충식물에 다치지 않습니다', shield: '큰 충격을 한 번 막아 줍니다', banana: '쓰러질 때 원숭이가 한 번 구해 줍니다', chute: '떨어질 때 저절로 한 번 펴집니다', vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다', straw: '우유 속에서도 숨 쉽니다', sticker: '선생님이 한 번 봐줍니다', seed: '햄스터가 등에 태워 줍니다', balloon: '높이 뛰고 천천히 내려옵니다' };
 const HELMET = new Set(['eraser', 'pencil', 'sign', 'crane', 'rock', 'bolt', 'crush', 'zap', 'meteor', 'blow']);
 const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다', float: '몸이 가벼워집니다' };
 const EV_LEN = { dark: 10, float: 12 };
@@ -2954,7 +2971,7 @@ function giveItem(k) {
   drawPerks();
 }
 // ---- 화성 장비: 입은 모습(모두에게 보임)과 보호막 ----
-const SUITM = new THREE.MeshLambertMaterial({ color: 0xffd02e }), GEARS = new Set(['suit', 'jet', 'mask', 'chute', 'straw', 'sticker', 'seed', 'balloon']);
+const SUITM = new THREE.MeshLambertMaterial({ color: 0xffd02e }), GEARS = new Set(['suit', 'jet', 'mask', 'chute', 'straw', 'sticker', 'seed', 'balloon', 'vine', 'berry', 'shield', 'banana']);
 // 낙하산: 등에 멘 가방(상자 대신 옥상에도 놓임)과, 떨어질 때 펴지는 줄무늬 천
 function chutePack(pv, x, y, z, k) { bx(pv, 0xff8a3d, 0.4 * k, 0.46 * k, 0.2 * k, x, y, z); bx(pv, 0x2b2f3a, 0.42 * k, 0.06 * k, 0.215 * k, x, y + 0.1 * k, z); bx(pv, 0x2b2f3a, 0.42 * k, 0.06 * k, 0.215 * k, x, y - 0.1 * k, z); bx(pv, 0xf2f2ea, 0.12 * k, 0.12 * k, 0.23 * k, x, y, z); }
 const CHM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true }), CHLM = new THREE.LineBasicMaterial({ color: 0xe9e4d4 }), CHR = 1.75, CHY = 3.1;
@@ -2981,11 +2998,18 @@ const WEARS = {
     for (const w of [0, 1]) { const P = [], N = []; for (let i = 0; i < p.count; i += 3) { const a = Math.atan2(p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2), p.getX(i) + p.getX(i + 1) + p.getX(i + 2)); if ((Math.floor((a + Math.PI) / (Math.PI * 2) * 18 + 1e-3) % 3 === 0) !== !!w) continue; for (let j = i; j < i + 3; j++) { P.push(p.getX(j), p.getY(j), p.getZ(j)); N.push(nn.getX(j), nn.getY(j), nn.getZ(j)); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.push([q, w ? 0xf4efe2 : 0x3d3b45]); } return out; },
   balloon: () => [[new THREE.SphereGeometry(0.44, 18, 12).scale(1, 1.16, 1).translate(0, 1.96, 0), 0xff5a5f], [new THREE.ConeGeometry(0.07, 0.1, 8).translate(0, 1.42, 0), 0xe0444c], [new THREE.SphereGeometry(0.1, 8, 6).scale(0.8, 1.3, 0.3).rotateX(-0.35).rotateY(0.7).translate(0.24, 2.18, 0.3), 0xffb3b5], [rodGeo([0, 0, 0], [0, 1.4, 0], 0.012, 5), 0xf6f1e4]],
 };
+Object.assign(WEARS, {          // 아마존 장비
+  vine: () => { const out = []; for (let i = 0; i < 3; i++) out.push([new THREE.TorusGeometry(0.1 + i * 0.008, 0.021, 6, 16).rotateY(0.12 * (i - 1)).translate(0, 0, 0.012 + i * 0.026), i % 2 ? 0x6fa83e : 0x4f8a35]); for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.4; out.push([new THREE.SphereGeometry(0.045, 7, 5).scale(1.25, 0.65, 0.3).rotateZ(a).translate(Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.075), 0x9ccb5b]); } return out; },
+  berry: () => { const out = []; for (const [x, y] of [[-0.045, 0], [0.045, 0.01], [0, -0.07]]) out.push([new THREE.SphereGeometry(0.052, 10, 8).translate(x, y, 0.035), 0x6d4fd0], [new THREE.SphereGeometry(0.014, 6, 4).translate(x - 0.018, y + 0.022, 0.08), 0xe6dcff]); for (const q of [-1, 1]) out.push([new THREE.SphereGeometry(0.06, 7, 5).scale(1, 0.5, 0.3).rotateZ(q * 0.5).translate(q * 0.055, 0.075, 0.03), 0x74b64a]); return out; },
+  shield: () => [[new THREE.CylinderGeometry(0.25, 0.25, 0.09, 14).rotateX(HP).translate(0, 0.28, -0.03), 0x7a5133], [new THREE.CylinderGeometry(0.215, 0.215, 0.1, 14).rotateX(HP).translate(0, 0.28, -0.033), 0xe2b57c], [new THREE.CylinderGeometry(0.15, 0.15, 0.106, 14).rotateX(HP).translate(0, 0.28, -0.035), 0xc9955c], [new THREE.CylinderGeometry(0.1, 0.1, 0.112, 12).rotateX(HP).translate(0, 0.28, -0.037), 0xe2b57c], [new THREE.CylinderGeometry(0.04, 0.04, 0.118, 10).rotateX(HP).translate(0, 0.28, -0.039), 0xb07c48]],
+  banana: () => { const out = []; for (const q of [-1, 0, 1]) { const P = []; for (let i = 0; i <= 6; i++) { const a = -0.25 + i * 0.27; P.push([Math.sin(a) * 0.03 * 0 + q * 0.045 * (i / 3), 0.09 - i * 0.034, 0.03 + Math.sin(i / 6 * Math.PI) * 0.05]); } for (let i = 0; i < 6; i++) out.push([rodGeo(P[i], P[i + 1], 0.017 + 0.013 * Math.sin((i + 0.7) / 6.4 * Math.PI), 7), 0xffd23f]); out.push([new THREE.SphereGeometry(0.016, 6, 4).translate(...P[6]), 0x5b4426]); } out.push([rodGeo([0, 0.08, 0.03], [0, 0.125, 0.025], 0.02, 6), 0x7d6a2c]); return out; },
+});
 const toyMesh = k => { const m = new THREE.Mesh(toyGeo(k, WEARS[k]), TOYM); m.castShadow = true; return m; };
 function toyOn(f, k, L) {
   const G = new THREE.Group(), S = f.nb; L.push(G);
   if (k === 'straw') { G.position.set(0, S ? S.H.HC - 0.137 : 0.08, S ? S.H.C : 0.21); f.head.add(G); }
   else if (k === 'sticker') { const y = 0.37, x = 0.1; G.position.set(x, y, (S ? S.T.zf(0)(x, y, false) * S.T.kz(y) : 0.16) + 0.012); f.torso.add(G); }
+  else if (k === 'vine' || k === 'banana' || k === 'berry') { const x = k === 'banana' ? -0.13 : k === 'vine' ? 0.13 : -0.12, y = k === 'berry' ? 0.4 : 0.12; G.position.set(x, y, S ? S.T.zf(0)(x, y, false) * S.T.kz(y) : 0.16); f.torso.add(G); }
   else if (k === 'balloon') { G.position.set(0, 1.0, -0.26); f.g.add(G); f.bal = G; }
   else { G.position.set(0, 0.06, -0.27); f.torso.add(G); }
   G.add(toyMesh(k));
@@ -3183,10 +3207,11 @@ function amazonHits(dt, td) {
     q.hit = td; const l = Math.hypot(o.dx, o.dz) || 1; me.ex += (o.dx / l * 8 + dx / (d || 1) * 6) * heavy; me.ez += (o.dz / l * 8 + dz / (d || 1) * 6) * heavy; me.vy = Math.max(me.vy, 7); me.on = false; hurt(38, 'ball'); thud(0.9, 110);
   }
   for (const q of RD.plants) {
-    if (td < q.t) break; if (td > q.e) continue; plantAt(q, td, SO); const g = terr(q.x, q.z); if (SO.shut && SO.v < PLS + 0.25 && q.bit !== SO.k && Math.hypot(me.x - q.x, me.z - q.z) < PLR && me.y < g + 1.5) { q.bit = SO.k; me.ate = { q, t: td + PLS + 1.25 - SO.v }; me.moving = false; thud(0.7, 260); hurt(14, 'plant'); if (me.alive) toast('꿀꺽', 1100); return; }
+    if (td < q.t) break; if (td > q.e) continue; plantAt(q, td, SO); const g = terr(q.x, q.z); if (SO.shut && SO.v < PLS + 0.25 && q.bit !== SO.k && Math.hypot(me.x - q.x, me.z - q.z) < PLR && me.y < g + 1.5) { q.bit = SO.k; me.ate = { q, t: td + (me.items.berry ? 0.35 : PLS + 1.25 - SO.v) }; me.moving = false; thud(0.7, 260); hurt(14, 'plant'); if (me.alive && me.ate) toast('꿀꺽', 1100); return; }
   }
   for (const F of RD.blaze) { const b = F.b, u = td - F.t; if (u < 0 || u > BZW + BZD || td > b.tc) continue; const on = me.x > b.x0 - 0.3 && me.x < b.x1 + 0.3 && me.z > b.z0 - 0.3 && me.z < b.z1 + 0.3 && me.y > b.top - 0.4 && me.y < b.top + 3; if (on && !F.told) { F.told = true; toast('나무 꼭대기에 불이 붙었습니다', 2000); } if (on && u > BZW) hurt(26 * dt, 'blaze'); }
   for (const b of RD.builds) if (b.tp && !b.tpHit && td > b.tc + TPT - 0.12 && td < b.tc + TPT + 0.4) { b.tpHit = true; const [x, z] = tipAt(b), c = Math.cos(b.tp.a), n = Math.sin(b.tp.a), dx = me.x - x, dz = me.z - z, l = dx * c + dz * n, w = -dx * n + dz * c; if (l > 0 && l < tipLen(b) && Math.abs(w) < 3.9 && me.y < b.y0 + 4.5) { me.ex += -n * Math.sign(w || 1) * 9; me.ez += c * Math.sign(w || 1) * 9; me.vy = 6; me.on = false; hurt(70, 'log'); } }
+  if (me.items.berry) me.poisT = 0;
   if (me.poisT > 0) { me.poisT -= dt; hurt(4.5 * dt, 'frog'); if (Math.random() < dt * 7) puff(me.x, me.y + 1.5, me.z, 1, 'r5', 0.8, 1.2, 0.16, -1); }
   if (RD.flood && RD.flood.fish) { const dp = waterAt(RD, me.x, me.z, td) - me.y; if (dp > 0.35 && !(me.y > waterAt(RD, me.x, me.z, td))) for (const F of RD.fish) { if (td - F.hit < 0.55 && td >= F.hit) continue; const o = fishAt(RD, F, td, SO), d = Math.hypot(me.x - o.x, me.z - o.z); if (o.k < 0.4 || d > 2.1) continue; F.hit = td; hurt(9, 'fish'); me.vy = Math.max(me.vy, 2.5); puff(me.x, o.y, me.z, 6, 'water', 3, 4, 0.2, 9); blip(900, 300, 0.07, 0.09, 'square'); } }
   if (me.y < GROUND + 1.6) for (const A of RD.ants) {
@@ -3200,6 +3225,7 @@ function stepAte(dt, td) {
   if (td < t && td > t - 3 && me.alive) return; me.ate = null; me.vy = 13.5; me.ex = Math.cos(q.a) * 15; me.ez = Math.sin(q.a) * 15; me.soft = true; if (td < t + 1) { toast('퉤', 900); burst(0.5, 700, 0.25); blip(260, 720, 0.2, 0.1); puff(q.x, g + 1.6, q.z, LOW ? 6 : 12, 'r3', 4, 5, 0.22, 9); }
 }
 function stepMe(dt, td) {
+  if (me.swing) { stepSwing(dt); return; }
   if (me.ate) { stepAte(dt, td); return; }
   if (me.crackT > 0) { stepCrack(dt); return; }
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
@@ -3284,6 +3310,7 @@ function stepMe(dt, td) {
     else if (me.vy > 1) me.chuteOn = false;
     else if (!me.chuteOn && me.vy < -5 && me.peak - me.y > 1.6 && me.y - g > 1.2) { me.chuteOn = true; burst(0.35, 900, 0.35); }
   } else me.chuteOn = false;
+  if (me.items.vine && ((!me.on && me.vy < -6 && me.peak - me.y > 3.6 && me.y - g > 0.5) || (RD.flood && waterBase(RD, td) > GROUND + 0.4 && wl > me.y + 1.3))) { const b = nearDeck(td); if (b) { me.items.vine = false; gearOff(me.fig, 'vine'); toast('덩굴 밧줄', 1600); startSwing(b, false); return; } }
   const flo = evOn('float', td); me.vy -= (mars ? (flo ? 5 : 12) : flo ? 8 : 22) * dt; if ((me.chuteOn || me.items.balloon) && me.vy < -3.4) me.vy = Math.min(-3.4, me.vy + 60 * dt); { const y0 = me.y; me.y += me.vy * dt;      // 화성은 중력이 약해 높이, 천천히 떠요
     if (me.vy > 0) for (const s of solids) if (s.roof && s.y0 > y0 && nx > s.x0 - 0.2 && nx < s.x1 + 0.2 && nz > s.z0 - 0.2 && nz < s.z1 + 0.2 && y0 + PH <= s.y0 + 0.02 && me.y + PH > s.y0) { me.y = s.y0 - PH; me.vy = 0; } }   // 태양판 지붕 밑에서 뛰면 머리가 닿아요
   if (me.y <= g) {
@@ -3489,11 +3516,11 @@ function drawWind(td, dt) {
   tag.classList.remove('hidden'); tag.style.opacity = me.lee ? 0.4 : 1; $('windArrow').style.transform = 'rotate(' + Math.atan2(wd.dx * rx + wd.dz * rz, wd.dx * fx + wd.dz * fz) + 'rad)';
 }
 // ---- 교실 재난의 움직이는 모형 ---- 블렌더 모형이 있으면 그 모양, 못 불러왔으면 같은 크기의 상자. [가로, 높이, 세로, 가장 많이 쓰는 수]
-const SFN = { eraser: [1.7, 1.2, 1.5, 40], dice: [1.5, 1.5, 1.5, 40], wblock: [1, 1, 1, 40], sharp: [1.7, 1.2, 1.5, 40], pencil: [8, 0.9, 0.9, 48], fan_head: [1, 1, 1, 1], fan_blade: [1, 1, 1, 1], broom: [1, 1, 1, 4], ham_body: [1, 1, 1, 3], ham_foot: [1, 1, 1, 12], kid_body: [1, 1, 1, 3], kid_hips: [1, 1, 1, 3], kid_head: [1, 1, 1, 3], kid_hair_a: [1, 1, 1, 3], kid_hair_b: [1, 1, 1, 3], kid_hair_c: [1, 1, 1, 3], kid_arm: [1, 1, 1, 6], kid_fore: [1, 1, 1, 6], kid_thigh: [1, 1, 1, 6], kid_shin: [1, 1, 1, 6], kid_shoe: [1, 1, 1, 6], tc_legs: [1, 1, 1, 1], tc_body: [1, 1, 1, 1], tc_arm: [1, 1, 1, 1], tc_fore: [1, 1, 1, 1], tc_head: [1, 1, 1, 1], tc_stare: [1, 1, 1, 1], snake0: [1, 1, 1, 60], snake1: [1, 1, 1, 30], snake2: [1, 1, 1, 30], snake_head: [1, 1, 1, 2], snake_jaw: [1, 1, 1, 2], frog: [1, 1, 1, 60], piranha: [1, 1, 1, 70], ant: [1, 1, 1, LOW ? 230 : 300], boulder: [1, 1, 1, 24], trap_half: [1, 1, 1, 40], trap_base: [1, 1, 1, 20] }, SF = {}, TOYS = ['eraser', 'dice', 'wblock', 'sharp'];
+const SFN = { eraser: [1.7, 1.2, 1.5, 40], dice: [1.5, 1.5, 1.5, 40], wblock: [1, 1, 1, 40], sharp: [1.7, 1.2, 1.5, 40], pencil: [8, 0.9, 0.9, 48], fan_head: [1, 1, 1, 1], fan_blade: [1, 1, 1, 1], broom: [1, 1, 1, 4], ham_body: [1, 1, 1, 3], ham_foot: [1, 1, 1, 12], kid_body: [1, 1, 1, 3], kid_hips: [1, 1, 1, 3], kid_head: [1, 1, 1, 3], kid_hair_a: [1, 1, 1, 3], kid_hair_b: [1, 1, 1, 3], kid_hair_c: [1, 1, 1, 3], kid_arm: [1, 1, 1, 6], kid_fore: [1, 1, 1, 6], kid_thigh: [1, 1, 1, 6], kid_shin: [1, 1, 1, 6], kid_shoe: [1, 1, 1, 6], tc_legs: [1, 1, 1, 1], tc_body: [1, 1, 1, 1], tc_arm: [1, 1, 1, 1], tc_fore: [1, 1, 1, 1], tc_head: [1, 1, 1, 1], tc_stare: [1, 1, 1, 1], snake0: [1, 1, 1, 60], snake1: [1, 1, 1, 30], snake2: [1, 1, 1, 30], snake_head: [1, 1, 1, 2], snake_jaw: [1, 1, 1, 2], frog: [1, 1, 1, 60], piranha: [1, 1, 1, 70], ant: [1, 1, 1, LOW ? 230 : 300], boulder: [1, 1, 1, 24], trap_half: [1, 1, 1, 40], trap_base: [1, 1, 1, 20], monkey: [1, 1, 1, 6] }, SF = {}, TOYS = ['eraser', 'dice', 'wblock', 'sharp'];
 const TOYC = ['#e4584f', '#3f86d6', '#f2b23a', '#4fae6d', '#8f6fd4', '#ef8a45', '#3fb3ad'].map(c => new THREE.Color(c)), WHITEC = new THREE.Color(1, 1, 1), SFM = new THREE.MeshLambertMaterial();
 // 모형이 없을 때 쓰는 상자: [가로, 높이, 세로, 가운데 높이, 색]
-const SFB = { broom: [13, 9, 3, 4.5, 0xffc65a], ham_body: [4.6, 4.4, 7, 2.6, 0xf0b064], ham_foot: [1, 1.2, 1.6, -0.7, 0xffb3a6], kid_body: [11.6, 13.4, 7.2, 6.8, 0xffffff], kid_hips: [11.4, 4.2, 7, -0.6, 0xffffff], kid_head: [12, 11.6, 11, 6.2, 0xffdcbe], kid_hair_a: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_b: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_c: [12.8, 4, 12, 11.4, 0xffffff], kid_arm: [4, 7, 4.2, -2.2, 0xffffff], kid_fore: [3.3, 7.2, 3.6, -3.6, 0xffdcbe], kid_thigh: [5.2, 8, 5.4, -3.4, 0xffffff], kid_shin: [3.8, 7.6, 4, -3.6, 0xffdcbe], kid_shoe: [5.6, 3.6, 9, 0, 0xffffff], tc_legs: [12, 26, 7, 13, 0x46557a], tc_body: [13, 18.4, 7.8, 8.4, 0xf0ae3c], tc_arm: [4.4, 9, 4.8, -4.3, 0xf7faff], tc_fore: [4, 13, 4.2, -6.5, 0xffdcbe], tc_head: [12.6, 12.2, 11.6, 6.6, 0xffdcbe], tc_stare: [8.4, 2.4, 12, 6.2, 0xffe14a], fan_head: [19, 19, 3, 0, 0x8fdcc8], fan_blade: [15, 2, 0.4, 0, 0x9fd6f5], snake0: [1.9, 1.9, 1.1, 0, 0x7d9a3f], snake1: [1.9, 1.9, 1.1, 0, 0x3d4a26], snake2: [1.9, 1.9, 1.1, 0, 0xa9be58], snake_head: [1.9, 1.1, 2.4, 0.4, 0x7d9a3f], snake_jaw: [1.6, 0.4, 1.9, 0, 0xf0e3b4], frog: [0.8, 0.7, 1, 0.35, 0xffffff], piranha: [0.3, 0.7, 1.2, 0, 0xe5533d], ant: [0.5, 0.5, 1.2, 0.3, 0x8a3324], boulder: [1.5, 1.5, 1.5, 0, 0xcdbe9c], trap_half: [0.5, 2.4, 2.6, 1.3, 0xe2506a], trap_base: [3.4, 0.2, 3.4, 0.1, 0x6fae4a] }, SFG = {};
-const WILD = new Set(['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant', 'boulder', 'trap_half', 'trap_base']);          // 아마존 모형(newamazon.js)에 든 것
+const SFB = { broom: [13, 9, 3, 4.5, 0xffc65a], ham_body: [4.6, 4.4, 7, 2.6, 0xf0b064], ham_foot: [1, 1.2, 1.6, -0.7, 0xffb3a6], kid_body: [11.6, 13.4, 7.2, 6.8, 0xffffff], kid_hips: [11.4, 4.2, 7, -0.6, 0xffffff], kid_head: [12, 11.6, 11, 6.2, 0xffdcbe], kid_hair_a: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_b: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_c: [12.8, 4, 12, 11.4, 0xffffff], kid_arm: [4, 7, 4.2, -2.2, 0xffffff], kid_fore: [3.3, 7.2, 3.6, -3.6, 0xffdcbe], kid_thigh: [5.2, 8, 5.4, -3.4, 0xffffff], kid_shin: [3.8, 7.6, 4, -3.6, 0xffdcbe], kid_shoe: [5.6, 3.6, 9, 0, 0xffffff], tc_legs: [12, 26, 7, 13, 0x46557a], tc_body: [13, 18.4, 7.8, 8.4, 0xf0ae3c], tc_arm: [4.4, 9, 4.8, -4.3, 0xf7faff], tc_fore: [4, 13, 4.2, -6.5, 0xffdcbe], tc_head: [12.6, 12.2, 11.6, 6.6, 0xffdcbe], tc_stare: [8.4, 2.4, 12, 6.2, 0xffe14a], fan_head: [19, 19, 3, 0, 0x8fdcc8], fan_blade: [15, 2, 0.4, 0, 0x9fd6f5], snake0: [1.9, 1.9, 1.1, 0, 0x7d9a3f], snake1: [1.9, 1.9, 1.1, 0, 0x3d4a26], snake2: [1.9, 1.9, 1.1, 0, 0xa9be58], snake_head: [1.9, 1.1, 2.4, 0.4, 0x7d9a3f], snake_jaw: [1.6, 0.4, 1.9, 0, 0xf0e3b4], frog: [0.8, 0.7, 1, 0.35, 0xffffff], piranha: [0.3, 0.7, 1.2, 0, 0xe5533d], ant: [0.5, 0.5, 1.2, 0.3, 0x8a3324], boulder: [1.5, 1.5, 1.5, 0, 0xcdbe9c], trap_half: [0.5, 2.4, 2.6, 1.3, 0xe2506a], trap_base: [3.4, 0.2, 3.4, 0.1, 0x6fae4a], monkey: [0.6, 1.2, 0.5, 0.6, 0x8a5a36] }, SFG = {};
+const WILD = new Set(['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant', 'boulder', 'trap_half', 'trap_base', 'monkey']);          // 아마존 모형(newamazon.js)에 든 것
 const NOSH = new Set(['fan_head', 'fan_blade', 'tc_legs', 'tc_body', 'tc_arm', 'tc_fore', 'tc_head', 'tc_stare']);
 function sfPut(n, mx, c) {
   const src = WILD.has(n) ? NM.amazon : NM.school; let G = src && src.G[n], m = SF[n], B = SFB[n]; if (!G && B && !SFG[n]) SFG[n] = [new THREE.BoxGeometry(B[0], B[1], B[2]).translate(0, B[3], 0), new THREE.MeshLambertMaterial({ color: B[4] })];
@@ -3588,11 +3615,19 @@ function drawWild(td, dt, t) {
     if (u > TPT && !b.tpOn) { b.tpOn = true; if (u < TPT + 0.4) { const d = Math.hypot(camT.x - x - c * L / 2, camT.z - z - n2 * L / 2), v = clamp(1.3 - d / 45, 0.15, 1); crash(v); fx.shake = Math.max(fx.shake, v); for (let i = 0; i < (LOW ? 10 : 26); i++) puff(x + c * L * Math.random() - n2 * (Math.random() - 0.5) * 7, Math.max(GROUND, waterBase(RD, td)) + 0.4, z + n2 * L * Math.random() + c * (Math.random() - 0.5) * 7, 1, i % 3 ? 'dust' : 'leaf', 5, 4, 0.6, 3); } }
   }
 }
+// 밧줄을 타는 사람들: 덩굴이 가까운 나무 꼭대기에서 내려와요
+const vineMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), new THREE.MeshLambertMaterial({ color: 0x5c9440 }), 12); vineMesh.frustumCulled = false; vineMesh.count = 0; scene.add(vineMesh);
+function swingAt(x, y, z, yaw, mon, b) {
+  if (!b) for (const o of RD.builds) if (!o.fallen && (!b || Math.hypot(o.cx - x, o.cz - z) < Math.hypot(b.cx - x, b.cz - z))) b = o; if (!b || vineMesh.count >= 12) return; const c = Math.cos(yaw), s = Math.sin(yaw);
+  if (mon) { Q.setFromAxisAngle(UPV, yaw); sfPut('monkey', M.compose(V.set(x - s * 0.1, y + 1.62, z - c * 0.1), Q, V2.set(1, 1, 1)), WHITEC); }
+  PA.set(x + (mon ? c * 0.16 : 0), y + (mon ? 3.3 : 1.35), z - (mon ? s * 0.16 : 0)); PB.set(b.cx + (x - b.cx) * 0.25, b.top + 9, b.cz + (z - b.cz) * 0.25); V.subVectors(PB, PA); const l = V.length(); Q.setFromUnitVectors(UPV, V.normalize()); vineMesh.setMatrixAt(vineMesh.count++, M.compose(V2.addVectors(PA, PB).multiplyScalar(0.5), Q, PA.set(1, l, 1))); vineMesh.instanceMatrix.needsUpdate = true;
+}
+function drawSwings() { vineMesh.count = 0; if (!AMAZON() || S.mode !== 'play') return; if (me.swing && me.alive) swingAt(me.x, me.ry, me.z, me.yaw, me.swing.mon, me.swing.b); for (const o of others.values()) if (o.alive && (o.a === 16 || o.a === 17)) { gearOff(o.fig, o.a === 16 ? 'vine' : 'banana'); swingAt(o.x, o.y, o.z, o.r, o.a === 17, null); } }
 const C_TMP = new THREE.Color();
 const FROGC = ['#2f7df0', '#ffd21f', '#f0452e', '#25c46a'].map(c => new THREE.Color(c)), DO = {}, DE = {};
 function aim(o, roll = 0) { return Q.setFromEuler(E.set(-Math.atan2(o.dy || 0, Math.hypot(o.dx, o.dz)), Math.atan2(o.dx, o.dz), roll, 'YXZ')); }
 function drawAmazon(td, dt, t) {
-  blazeMesh.count = 0; if (!AMAZON() || S.mode !== 'play') return; drawWild(td, dt, t); if (blazeMesh.count) blazeMesh.instanceMatrix.needsUpdate = blazeMesh.instanceColor.needsUpdate = true;
+  blazeMesh.count = 0; drawSwings(); if (!AMAZON() || S.mode !== 'play') return; drawWild(td, dt, t); if (blazeMesh.count) blazeMesh.instanceMatrix.needsUpdate = blazeMesh.instanceColor.needsUpdate = true;
   for (const q of RD.snakes) {
     const F = td - q.b.tc, u = td - q.t; if (u < -1.6 || F > 2.8) continue; if (u < q.tg * 0.7) laneSeg(q.edge[0], q.edge[1], q.foot[0], q.foot[2], 1.7, sm((u + 1.6) / 0.4) * sm((q.tg * 0.7 - u) / 0.5), t, 5); if (u < 0) continue;
     if (!q.on) { q.on = true; burst(0.35, 5200, 1.1); setTimeout(() => burst(0.25, 6000, 0.7), 1500); }
@@ -4584,7 +4619,7 @@ function frame(tms) {
     me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; me.fig.sit = !!me.ride && me.alive; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT, dancing); canopy(me.fig, me.chuteOn && me.alive, dt); if (show && (S.mode === 'lobby' || me.alive)) figFx(me.fig, me.x, me.ry, me.z, me.moving, !me.on, dt);
   }
   for (const o of others.values()) {
-    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
+    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || o.a > 15 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
     // 햄스터를 탄 사람: 받은 자리는 조금 늦어서, 가장 가까운 햄스터의 등에 바로 앉혀요
     o.fig.sit = false; if (o.a === 15 && o.alive && S.mode === 'play') { const td = tdNow(); let b = null, bd = 1e9; for (const H of RD.hams) { if (td < H.d[0].t || td > H.e) continue; const h = hamAt(H, td), q = Math.hypot(h.x - o.tx, h.z - o.tz); if (q < bd) { bd = q; b = H; } } if (b && bd < 14) { const q = seatOf(b, o.col, td); o.x = q.x; o.y = q.y; o.z = q.z; o.r = q.yaw; o.fig.sit = true; } o.rode = true; } else if (o.rode) { o.rode = false; gearOff(o.fig, 'seed'); }
@@ -4592,7 +4627,7 @@ function frame(tms) {
     o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
     o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); if (o.a === 14) o.chuted = true; else if (o.chuted && !oAir) { o.chuted = false; if (o.fig.canopy) o.fig.canUsed = true; } canopy(o.fig, o.a === 14 && o.alive, dt); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
   }
-  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: me.ride ? 15 : me.chuteOn ? 14 : dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중, 15 는 햄스터를 탄 중
+  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: me.swing ? (me.swing.mon ? 17 : 16) : me.ride ? 15 : me.chuteOn ? 14 : dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중, 15 는 햄스터를 탄 중
   // 판 안의 알림과 먼지
   if (S.mode === 'play' && S.phase === 'dis') {
     if (RD.fake && td >= 0.3 && !S.told.fake) { S.told.fake = true; toast('예보가 빗나갔습니다' + (RD.level < 2 ? ' · ' + NAME[RD.dis[0].k] : ''), 3200); blip(330, 220, 0.3, 0.09, 'square'); }
@@ -4636,4 +4671,4 @@ function frame(tms) {
 requestAnimationFrame(frame);
 { let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const go = () => { if (!MQ.go) MQ.go = setInterval(nextMap, 1000); }; takeMap(MAP).then(() => { show(); go(); }); setTimeout(() => { show(); go(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
 if (NB.want) nbLoad();
-if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, TC, TCP, kidBody, drawKid, kidMap, kA, kFeet, KD, KSEE, MAPS, LAYS, layOut, setLay, set lay(k) { layPin = k; }, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, ballAt, plantAt, tipAt, tipLen, snakeSeg, snakeD, frogAt, fishAt, onPath, antLen, antY, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, TC, TCP, kidBody, drawKid, kidMap, kA, kFeet, KD, KSEE, MAPS, LAYS, layOut, setLay, set lay(k) { layPin = k; }, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, giveItem, gearOn, nearDeck, startSwing, hurt, ballAt, plantAt, tipAt, tipLen, snakeSeg, snakeD, frogAt, fishAt, onPath, antLen, antY, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };

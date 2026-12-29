@@ -92,7 +92,7 @@ export class DisasterRoom {
     switch (m.t) {
       case 'p':
         if (![m.x, m.y, m.z].every(Number.isFinite)) break;      // 숫자가 깨진 자리는 버리고 마지막 자리에 그대로 둠 (모두 한가운데로 모이지 않게)
-        me.x = num(m.x, 80); me.y = num(m.y, 80); me.z = num(m.z, 80); me.r = num(m.r, 10); me.a = Math.max(0, Math.min(15, m.a | 0));
+        me.x = num(m.x, 80); me.y = num(m.y, 80); me.z = num(m.z, 80); me.r = num(m.r, 10); me.a = Math.max(0, Math.min(17, m.a | 0));
         break;
       case 'dead':
         if (!this.playing() || !me.play || !me.alive || me.safe) return;
