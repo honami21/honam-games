@@ -12,7 +12,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
 import shapes
-COL.update(tint_leaf='FFFFFF', tint_leaf_d='D3DCC8', tint_leaf_l='FFFFFF', bark='8B6243', bark_d='6B4730', bark_l='A67B55', ring='D9B07C', plank='C08E58', plank_d='9A6C40', rope='E3CB98', thatch='E0B65C', thatch_d='B98A3C',
+COL.update(sn='7D9A3F', sn_l='A9BE58', sn_d='3D4A26', sn_y='E9C85A', sn_b='F0E3B4', mouth='E98A86', tongue='D8435A', eye_y='FFD84A', fish='54788C', fish_d='38566A', fish_r='E5533D', ant='8A3324', ant_d='5C2018', ant_l='B0492F', tint_leaf='FFFFFF', tint_leaf_d='D3DCC8', tint_leaf_l='FFFFFF', bark='8B6243', bark_d='6B4730', bark_l='A67B55', ring='D9B07C', plank='C08E58', plank_d='9A6C40', rope='E3CB98', thatch='E0B65C', thatch_d='B98A3C',
            door='4F8F7B', frame='F1DDB0', glow_lamp='FFD27A', glow_win='FFDF95', vine='5FA04A', vine_l='8CC75C', st='CDBE9C', st_d='A89A7B', st_l='E2D6B8', moss='86AE54', moss_d='6A9445', clay='C8704C', teal='3E9C92', gold='F0C04A',
            palm='6DB356', palm_l='96CF66', pbark='A98660', red='E4574B', pink='F28CB0', yellow='FFD04F', lily='6CB565', lily_d='4C9455', rock='9C9A8C', rock_d='7E7D72', rock_l='B9B6A5', fall_glow='DDF4F2', fall='A9DDE2', foam_glow='F6FFFD', cap='D9573F', log='96704C', dark='3A2C22')
 RND = random.Random(515)
@@ -45,7 +45,7 @@ def root():
     """밑동의 판뿌리: +x +z 모서리에서 바깥으로 뻗는다 (모서리가 원점, 바닥이 y = 0)"""
     g = Geo()
     for a, l, h in ((PI / 4, 1.25, 1.9), (PI / 4 - .75, 1.0, 1.25), (PI / 4 + .75, 1.0, 1.25)):
-        s, c = math.sin(a), math.cos(a); limb(g, [(-.75 * s - .3, h, -.75 * c - .3), (-.1 * s - .2, h * .62, -.1 * c - .2), (l * .55 * s, h * .2, l * .55 * c), (l * s, -.12, l * c)], [.5, .46, .32, .2], 8, lambda j: 'bark' if j % 2 else 'bark_l')
+        s, c = math.sin(a), math.cos(a); limb(g, [(-.75 * s - .3, h, -.75 * c - .3), (-.1 * s - .2, h * .62, -.1 * c - .2), (l * .55 * s, h * .2, l * .55 * c), (l * s, -.12, l * c)], [.5, .46, .32, .2], 6, lambda j: 'bark' if j % 2 else 'bark_l')
     return g
 def deck():
     """줄기 꼭대기의 마루 (위가 y = 0). 널빤지를 깔고 가장자리에 통나무를 두른다"""
@@ -59,13 +59,13 @@ def upper():
     """마루 위로 이어지는 줄기와 가지, 그 둘레의 풀 지붕과 등불 (바닥이 y = 0)"""
     g = Geo(); n = 12; pr = [(1.0, -.05), (.86, .35), (.74, 1.2), (.68, 2.6), (.66, 4.2), (.78, 5.4), (.5, 6.6)]
     lathe(g, [(r * .98, y) for r, y in pr], n, 'bark')
-    for a, l, u in ((.4, 3.2, 7.2), (2.3, 3.4, 7.0), (4.4, 3.1, 7.4), (5.5, 2.3, 7.9)): s, c = math.sin(a), math.cos(a); limb(g, [(s * .3, 4.7, c * .3), (s * l * .45, 5.7, c * l * .45), (s * l, u, c * l)], [.42, .32, .2], 8, 'bark')
+    for a, l, u in ((.4, 3.2, 7.2), (2.3, 3.4, 7.0), (4.4, 3.1, 7.4), (5.5, 2.3, 7.9)): s, c = math.sin(a), math.cos(a); limb(g, [(s * .3, 4.7, c * .3), (s * l * .45, 5.7, c * l * .45), (s * l, u, c * l)], [.42, .32, .2], 6, 'bark')
     k = 16                                                                      # 풀 지붕: 두 겹, 끝이 들쭉날쭉
     for r0, y0, r1, y1 in ((2.75, 2.35, 1.1, 3.35), (1.95, 3.05, .62, 4.05)):
         A = [((r0 + (.12 if i % 2 else -.1)) * math.sin(2 * PI * i / k), y0 - (.16 if i % 2 else 0), (r0 + (.12 if i % 2 else -.1)) * math.cos(2 * PI * i / k)) for i in range(k)]; B = [(r1 * math.sin(2 * PI * i / k), y1, r1 * math.cos(2 * PI * i / k)) for i in range(k)]
         g.add(A + B, [[i, (i + 1) % k, k + (i + 1) % k, k + i] for i in range(k)], ['thatch' if (i // 1) % 2 else 'thatch_d' for i in range(k)]); I = [(x * .9, y + .12, z * .9) for x, y, z in A]; g.strip(I, A, 'thatch_d'); g.strip([(x * .24, y1 - .05, z * .24) for x, y, z in A], I, 'thatch_d')
     for a in (PI / 4, 3 * PI / 4, 5 * PI / 4, 7 * PI / 4): s, c = math.sin(a), math.cos(a); tube(g, [(s * .72, 1.5, c * .72), (s * 2.3, 2.5, c * 2.3)], .07, 6, 'bark_l')
-    for a in (PI / 4, 5 * PI / 4): s, c = math.sin(a), math.cos(a); x, z = s * 1.9, c * 1.9; tube(g, [(x, 2.4, z), (x, 2.12, z)], .02, 4, 'rope'); ball(g, (x, 1.95, z), .17, .21, .17, 'glow_lamp', 8, 5); lathe(g, [(.12, 2.1), (.05, 2.2)], 8, 'plank_d', off=(x, z))
+    for a in (PI / 4, 5 * PI / 4): s, c = math.sin(a), math.cos(a); x, z = s * 1.9, c * 1.9; tube(g, [(x, 2.4, z), (x, 2.12, z)], .02, 4, 'rope'); ball(g, (x, 1.95, z), .17, .21, .17, 'glow_lamp', 6, 4); lathe(g, [(.12, 2.1), (.05, 2.2)], 6, 'plank_d', off=(x, z))
     return g
 def lumpy(g, blobs, n, k, seed):
     """잎 덩어리: 겹친 둥근 덩어리들. 아래쪽은 어둡고 위쪽은 밝다"""
@@ -98,24 +98,24 @@ def door():
     for i, a in enumerate((-.9, -.45, 0, .45, .9)): leafblade(g, [(a * .5, 2.35, -.05), (a * .85, 2.62, .35), (a * 1.05, 2.45, .8), (a * 1.15, 2.1, 1.1)], .34, 'vine_l' if i % 2 else 'vine', 'vine')
     return g
 def window():
-    g = Geo(); n = 16; R = lambda r, z: [(r * math.cos(2 * PI * i / n), r * math.sin(2 * PI * i / n), z) for i in range(n)]
+    g = Geo(); n = 12; R = lambda r, z: [(r * math.cos(2 * PI * i / n), r * math.sin(2 * PI * i / n), z) for i in range(n)]
     g.strip(R(.72, -.35), R(.7, .12), 'frame'); g.strip(R(.7, .12), R(.52, .14), 'frame'); g.strip(R(.52, .14), R(.52, .04), 'plank_d'); g.poly(R(.52, .04), 'glow_win'); cbox(g, (0, 0, .08), (.07, 1.04, .06), 0, 'plank_d'); cbox(g, (0, 0, .08), (1.04, .07, .06), 0, 'plank_d')
     for i, a in enumerate((-.6, 0, .6)): leafblade(g, [(a * .6, .72, -.05), (a * .95, .92, .25), (a * 1.15, .74, .62)], .26, 'vine_l' if i % 2 else 'vine', 'vine')
     return g
 def vine():
     """늘어진 덩굴 (꼭대기가 y = 0, 길이 3)"""
-    g = Geo(); P = [(.10 * math.sin(i * 1.3), -i * .5, .08 * math.cos(i * 1.7)) for i in range(7)]; tube(g, P, .035, 5, 'vine')
+    g = Geo(); P = [(.10 * math.sin(i * 1.3), -i * .5, .08 * math.cos(i * 1.7)) for i in range(7)]; tube(g, P, .035, 3, 'vine')
     for i in range(12):
         t = .25 + i * .23; a = i * 2.4; x, z = .1 * math.sin(t * 2.6), .08 * math.cos(t * 3.4); s, c = math.sin(a), math.cos(a); leafblade(g, [(x, -t, z), (x + s * .17, -t + .03, z + c * .17), (x + s * .34, -t - .14, z + c * .34)], .12, 'vine_l' if i % 3 else 'vine')
     return g
 # 출렁다리: x 를 따라 놓인다. 한 칸(0.7 m)에 널 두 장
 def bseg():
     g = Geo()
-    for x, m in ((-.175, 'plank'), (.175, 'plank_d')): cbox(g, (x, -.06, 0), (.29, .12, 1.7), .035, m)
+    for x, m in ((-.175, 'plank'), (.175, 'plank_d')): cbox(g, (x, -.06, 0), (.29, .12, 1.7), 0, m)
     for z in (-.74, .74): cbox(g, (0, -.15, z), (.72, .07, .07), 0, 'rope')
     return g, (.7, 1, 1.7)
-def brope(): g = Geo(); limb(g, [(-.5, 0, 0), (.5, 0, 0)], [.5, .5], 6, 'rope'); return g, (1, 1, 1)
-def bpost(): g = Geo(); limb(g, [(0, -.35, 0), (0, 1.0, 0)], [.13, .11], 8, 'bark_l'); lathe(g, [(.16, .74), (.17, .8), (.16, .92)], 8, 'rope'); return g
+def brope(): g = Geo(); g.strip(*[[(x, .5 * math.cos(a), -.5 * math.sin(a)) for a in (PI / 4, 3 * PI / 4, 5 * PI / 4, 7 * PI / 4)] for x in (.5, -.5)], 'rope'); return g, (1, 1, 1)
+def bpost(): g = Geo(); limb(g, [(0, -.35, 0), (0, 1.0, 0)], [.13, .11], 6, 'bark_l'); lathe(g, [(.16, .74), (.17, .8), (.16, .92)], 6, 'rope'); return g
 
 # ---------- 신전 ---------- 네 단(한 단 1.5 m), 남북으로 계단, 꼭대기에 돌집
 TIER = [10, 8, 6, 4]
@@ -215,26 +215,26 @@ def flower():
     return g
 def palm(k):
     """야자나무 (키 5 쯤, 줄기 반지름 0.25)"""
-    g = Geo(); H = 4.4 + .5 * k; n = 9; b = .5 - .9 * k; pt = lambda t: (b * t * t, H * t, .25 * t * t); R = []
-    for i in range(8): t = i / 7; p = pt(t); R.append((p, lerp(.27, .17, t)))
+    g = Geo(); H = 4.4 + .5 * k; n = 6; b = .5 - .9 * k; pt = lambda t: (b * t * t, H * t, .25 * t * t); R = []
+    for i in range(6): t = i / 5; p = pt(t); R.append((p, lerp(.27, .17, t)))
     limb(g, [p for p, _ in R], [r for _, r in R], n, lambda j: 'pbark' if j % 2 else 'bark_l'); x, y, z = pt(1)
     for i in range(9):
-        a = 2 * PI * i / 9 + .15 * (i % 2); q = arc(a, 2.3 + .25 * (i % 2), 1.05 if i % 2 else .7, 1.0 if i % 2 else 1.35, 6); leafblade(g, [(x + p[0], y + p[1], z + p[2]) for p in q], .42, 'palm_l' if i % 2 else 'palm', 'palm', .35)
-    for i in range(3): a = 2 * PI * i / 3 + .5; ball(g, (x + .24 * math.sin(a), y - .16, z + .24 * math.cos(a)), .17, .19, .17, 'bark_d' if not k else 'yellow', 7, 5)
+        a = 2 * PI * i / 9 + .15 * (i % 2); q = arc(a, 2.3 + .25 * (i % 2), 1.05 if i % 2 else .7, 1.0 if i % 2 else 1.35, 5); leafblade(g, [(x + p[0], y + p[1], z + p[2]) for p in q], .42, 'palm_l' if i % 2 else 'palm', 'palm', .35)
+    for i in range(3): a = 2 * PI * i / 3 + .5; ball(g, (x + .24 * math.sin(a), y - .16, z + .24 * math.cos(a)), .17, .19, .17, 'bark_d' if not k else 'yellow', 6, 4)
     return g
 def tree():
     """작은 넓은잎나무 (키 5 쯤, 줄기 반지름 0.28)"""
     g = Geo(); limb(g, [(0, -.3, 0), (.05, 1.2, 0), (-.05, 2.6, .05), (0, 3.4, 0)], [.34, .26, .22, .18], 8, 'bark'); lumpy(g, [((0, 4.1, 0), 1.75, 1.0, 1.7), ((1.0, 3.5, .3), 1.05, .7, 1.0), ((-.9, 3.45, .5), 1.1, .72, 1.0), ((.1, 3.4, -1.0), 1.1, .7, 1.0)], 10, 6, 8); g.m = [{'tint_leaf': 'palm', 'tint_leaf_d': 'vine'}.get(m, m) for m in g.m]; return g
 def giant(k):
     """놀이터 둘레의 먼 거목 (키 20 쯤). 가까이 가지 못하므로 면이 적다"""
-    g = Geo(); H = 14 + 3 * k; limb(g, [(0, -1, 0), (0, 1.2, 0), (.2, H * .5, .1), (0, H, 0)], [2.1, 1.35, 1.0, .8], 9, lambda j: 'bark' if j % 2 else 'bark_d')
-    for a in (.3, 2.4, 4.4): limb(g, [(0, H * .72, 0), (2.4 * math.sin(a), H * .9, 2.4 * math.cos(a)), (4 * math.sin(a), H * 1.02, 4 * math.cos(a))], [.5, .35, .2], 6, 'bark')
+    g = Geo(); H = 14 + 3 * k; limb(g, [(0, -1, 0), (0, 1.2, 0), (.2, H * .5, .1), (0, H, 0)], [2.1, 1.35, 1.0, .8], 7, lambda j: 'bark' if j % 2 else 'bark_d')
+    for a in (.3, 2.4, 4.4): limb(g, [(0, H * .72, 0), (2.4 * math.sin(a), H * .9, 2.4 * math.cos(a)), (4 * math.sin(a), H * 1.02, 4 * math.cos(a))], [.5, .35, .2], 4, 'bark')
     B = [((0, H + 1.5, 0), 5.4, 2.5, 5.2), ((4.2, H + .1, 1), 3.6, 1.8, 3.3), ((-3.9, H + .3, 2), 3.7, 1.8, 3.4), ((.5, H, -4.2), 3.8, 1.8, 3.2)]
     if k: B += [((-3, H - 3.4, -1.5), 2.4, 1.2, 2.2), ((2.4, H - 4.6, 1.6), 2.1, 1.1, 2.0)]
-    lumpy(g, B, 10, 6, 5 + k); return g
+    lumpy(g, B, 8, 5, 5 + k); return g
 def bush():
     """둘레를 가리는 수풀 덩어리 (너비 5, 높이 3)"""
-    g = Geo(); lumpy(g, [((0, 1.2, 0), 2.1, 1.7, 1.7), ((1.7, .8, .3), 1.4, 1.2, 1.3), ((-1.7, .9, .2), 1.5, 1.3, 1.3)], 9, 6, 2); return g
+    g = Geo(); lumpy(g, [((0, 1.2, 0), 2.1, 1.7, 1.7), ((1.7, .8, .3), 1.4, 1.2, 1.3), ((-1.7, .9, .2), 1.5, 1.3, 1.3)], 7, 5, 2); return g
 def cliff():
     """폭포가 떨어지는 바위벽. 앞이 +z, 가운데로 물이 떨어진다 (너비 44, 높이 17)"""
     g = Geo(); q = random.Random(21)
@@ -252,7 +252,68 @@ def fall():
     for i in range(11): a = -W - .6 + (2 * W + 1.2) * i / 10; ball(g, (a, .25, 1.3 + .5 * math.sin(i * 2.1)), .75, .5 + .15 * (i % 2), .75, 'foam_glow', 8, 5)
     return g
 
+# ---------- 재난의 동물 ---------- 앞이 +z
+def cone(g, a, b, r, m):
+    """세모뿔 이빨: 밑동 a, 끝 b"""
+    a, b = Vector(a), Vector(b); t = (b - a).normalized(); u = t.cross(Vector((0, 0, 1))); u = (u if u.length > .1 else t.cross(Vector((1, 0, 0)))).normalized(); w = t.cross(u); P = [tuple(a + (u * math.cos(2 * PI * i / 3) + w * math.sin(2 * PI * i / 3)) * r) for i in range(3)]; g.add(P + [tuple(b)], [[0, 1, 3], [1, 2, 3], [2, 0, 3]], m)
+def snake_seg(k):
+    """아나콘다 몸통 한 토막 (z 를 따라 길이 1, 반지름 1, 가운데가 원점). 0 은 민무늬, 1 은 등의 검은 얼룩, 2 는 옆구리의 노란 점"""
+    g = Geo(); n = 12; S = [(-.62, .93), (-.3, 1.0), (.3, 1.0), (.62, .93)]; R = [[(r * math.sin(2 * PI * (i + .5) / n), r * .96 * math.cos(2 * PI * (i + .5) / n), z) for i in range(n)] for z, r in S]
+    for j, (a, b) in enumerate(zip(R, R[1:])):
+        g.strip(b, a, 'sn'); c = []
+        for i in range(n):
+            u = min((i + 1) % n, (n - 1 - i) % n); u = min(i + 1, n - 1 - i) if i != n - 1 else 0; m = 'sn_b' if u >= 5 else 'sn_l' if u == 4 else 'sn'
+            if k == 1 and u <= 1: m = 'sn_d'
+            if k == 1 and u == 2 and j == 1: m = 'sn_d'
+            if k == 2 and u == 3 and j == 1: m = 'sn_y'
+            c.append(m)
+        g.m[-n:] = c
+    return g
+def snake_head():
+    """머리 위쪽: 목이 원점, 코끝이 z = 2.1"""
+    g = Geo(); loop = lambda w, h, y, z, n=12: [(w * math.sin(2 * PI * i / n), y + h * max(-.12, math.cos(2 * PI * i / n)), z) for i in range(n)]
+    S = [loop(.55, .55, .1, -.35), loop(.78, .62, .12, .2), loop(1.0, .66, .12, .75), loop(.92, .6, .1, 1.25), loop(.7, .46, .08, 1.75), loop(.4, .28, .06, 2.05)]
+    for j, (a, b) in enumerate(zip(S, S[1:])): g.strip(b, a, 'sn'); g.m[-12:] = ['sn_d' if i in (0, 11) and j < 3 else 'mouth' if i in (4, 5, 6, 7) else 'sn_l' if i in (3, 8) else 'sn' for i in range(12)]
+    g.poly(S[-1][::-1], 'sn_l')
+    for s in (-1, 1):
+        ball(g, (s * .62, .62, 1.02), .27, .27, .27, 'eye_y', 10, 6); ball(g, (s * .76, .66, 1.17), .1, .2, .12, 'dark', 6, 5); limb(g, [(s * .4, .84, .72), (s * .7, .9, 1.02), (s * .82, .74, 1.34)], [.1, .12, .07], 5, 'sn_d')
+        ball(g, (s * .2, .26, 2.02), .06, .05, .05, 'dark', 5, 4); spike(g, (s * .42, .08, 1.62), (s * .4, -.42, 1.7), .09, 'st_l', 5); limb(g, [(s * .8, .3, .2), (s * .98, .26, .75)], [.09, .09], 4, 'sn_y')
+    return g
+def snake_jaw():
+    """아래턱과 혀: 턱이 꺾이는 곳이 원점"""
+    g = Geo(); loop = lambda w, h, z, n=12: [(w * math.sin(2 * PI * i / n), h * min(.12, math.cos(2 * PI * i / n)), z) for i in range(n)]
+    S = [loop(.6, .4, -.3), loop(.86, .4, .3), loop(.8, .34, .9), loop(.55, .26, 1.4), loop(.28, .16, 1.65)]
+    for a, b in zip(S, S[1:]): g.strip(b, a, 'sn_b'); g.m[-12:] = ['mouth' if i in (0, 1, 10, 11) else 'sn_l' if i in (2, 9) else 'sn_b' for i in range(12)]
+    g.poly(S[-1][::-1], 'sn_b'); tube(g, [(0, .1, .5), (0, .16, 1.5), (0, .1, 2.2)], .06, 5, 'tongue')
+    for s in (-1, 1): tube(g, [(0, .1, 2.15), (s * .16, .16, 2.6)], .04, 4, 'tongue')
+    return g
+def frog():
+    """독개구리 (바닥이 y = 0, 길이 1). 몸 색은 게임이 정한다"""
+    g = Geo(); ball(g, (0, .34, -.05), .34, .27, .44, 'tint_leaf', 9, 6); ball(g, (0, .46, .3), .3, .21, .27, 'tint_leaf', 9, 6); ball(g, (0, .2, .08), .27, .16, .4, 'sn_b', 8, 4)
+    for s in (-1, 1):
+        ball(g, (s * .19, .64, .36), .12, .13, .12, 'st_l', 7, 5); ball(g, (s * .22, .66, .44), .07, .085, .06, 'dark', 6, 4)
+        limb(g, [(s * .24, .3, -.28), (s * .5, .4, -.1), (s * .42, .1, -.36), (s * .56, .04, -.08)], [.13, .13, .08, .07], 5, 'tint_leaf'); limb(g, [(s * .24, .3, .2), (s * .38, .16, .3), (s * .4, .04, .46)], [.08, .07, .07], 5, 'tint_leaf')
+        ball(g, (s * .17, .55, -.12), .1, .06, .12, 'dark', 6, 4); ball(g, (s * .2, .42, -.36), .08, .08, .06, 'dark', 6, 4)
+    ball(g, (0, .6, .12), .07, .06, .08, 'dark', 6, 4); return g
+def piranha():
+    """피라냐 (가운데가 원점, 길이 1.2)"""
+    g = Geo(); n = 8; S = [(-.42, .06, .1), (-.2, .13, .27), (.08, .17, .36), (.32, .16, .3), (.5, .11, .2)]; R = [[(w * math.sin(2 * PI * i / n), h * math.cos(2 * PI * i / n), z) for i in range(n)] for z, w, h in S]
+    for a, b in zip(R, R[1:]): g.strip(b, a, 'fish'); g.m[-n:] = ['fish_d' if i in (0, 7) else 'fish' if i in (1, 6) else 'fish_r' for i in range(n)]
+    g.poly(R[-1][::-1], 'mouth'); limb(g, [(0, -.2, .3), (0, -.17, .62)], [.13, .1], 6, 'fish_r')
+    for s in (-1, 1):
+        ball(g, (s * .13, .1, .36), .06, .075, .075, 'eye_y', 6, 5); ball(g, (s * .17, .1, .38), .03, .04, .04, 'dark', 5, 4)
+        for k in range(2): cone(g, (s * (.03 + k * .06), -.1, .6 - k * .05), (s * (.03 + k * .06), .04, .63 - k * .05), .035, 'st_l'); cone(g, (s * (.03 + k * .06), .12, .52 - k * .03), (s * (.03 + k * .06), -.02, .57 - k * .03), .035, 'st_l')
+    fin = lambda P, m: (g.poly([(.015, y, z) for y, z in P], m), g.poly([(-.015, y, z) for y, z in P][::-1], m)); fin([(0, -.4), (.3, -.72), (.06, -.6), (-.06, -.6), (-.3, -.72)][::-1], 'fish_d'); fin([(.33, .12), (.55, -.12), (.26, -.16)][::-1], 'fish_d'); fin([(-.3, 0), (-.26, -.18), (-.46, -.22)][::-1], 'fish_r'); return g
+def ant():
+    """군대개미 (바닥이 y = 0, 길이 1.3). 머리와 눈이 크고 다리는 짧고 도톰하다"""
+    g = Geo(); ball(g, (0, .38, -.4), .27, .25, .32, lambda j: 'ant_d' if j == 2 else 'ant', 7, 5); ball(g, (0, .33, .0), .15, .14, .18, 'ant_l', 6, 4); ball(g, (0, .44, .36), .27, .24, .25, 'ant', 7, 5)
+    for s in (-1, 1):
+        ball(g, (s * .17, .52, .54), .08, .1, .07, 'st_l', 5, 4); ball(g, (s * .175, .51, .6), .042, .06, .035, 'dark', 4, 3); cone(g, (s * .13, .28, .52), (s * .04, .24, .74), .06, 'ant_d')
+        for a in (-.55, 0, .55): cone(g, (s * .06, .3, a * .22), (s * .4, -.02, a * .75), .075, 'ant_d')
+        cone(g, (s * .1, .62, .42), (s * .24, .92, .56), .035, 'ant_d')
+    return g
+
 for n, f in (('trunk0', lambda: trunk(True)), ('trunk', trunk), ('deck', deck), ('plank', plank), ('stump', stump), ('bseg', bseg), ('brope', brope)): make(n, *f(), 38)
 for n, f in (('upper', upper), ('root', root), ('canopy0', lambda: canopy(0)), ('canopy1', lambda: canopy(1)), ('door', door), ('window', window), ('vine', vine), ('bpost', bpost), ('temple', temple), ('idol', idol), ('fallen', fallen), ('stepstone', stepstone), ('lily', lily), ('fern', fern), ('bigleaf', bigleaf),
-             ('flower', flower), ('palm0', lambda: palm(0)), ('palm1', lambda: palm(1)), ('tree', tree), ('giant0', lambda: giant(0)), ('giant1', lambda: giant(1)), ('bush', bush), ('cliff', cliff), ('fall', fall)): make(n, f(), None, 45)
+             ('flower', flower), ('palm0', lambda: palm(0)), ('palm1', lambda: palm(1)), ('tree', tree), ('giant0', lambda: giant(0)), ('giant1', lambda: giant(1)), ('bush', bush), ('cliff', cliff), ('fall', fall), ('snake0', lambda: snake_seg(0)), ('snake1', lambda: snake_seg(1)), ('snake2', lambda: snake_seg(2)), ('snake_head', snake_head), ('snake_jaw', snake_jaw), ('frog', frog), ('piranha', piranha), ('ant', ant)): make(n, f(), None, 45)
 export()

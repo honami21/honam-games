@@ -26,15 +26,17 @@ function fadeMat(near, far) {
 
 // 조각 종류: [이름, 가장 많이 쓰는 수, 그림자를 드리우나]
 const KINDS = [['trunk0', 12, 1], ['trunk', 60, 1], ['deck', 12, 1], ['upper', 12, 1], ['canopy0', 8, 1], ['canopy1', 8, 1], ['plank', 420, 1], ['stump', 90, 1], ['root', 40, 1], ['door', 12, 0], ['window', 90, 0], ['vine', 110, 0], ['bseg', 330, 1], ['brope', 900, 0], ['bpost', 50, 1]];
-const PARTS = ['temple', 'idol', 'fallen', 'stepstone', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'tree', 'giant0', 'giant1', 'bush', 'cliff', 'fall'], THIN = new Set(['door', 'window', 'vine', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'upper']);
+const BEASTS = ['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant'];          // 재난의 동물: game.js 의 sfPut 이 그려요
+const PARTS = ['temple', 'idol', 'fallen', 'stepstone', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'tree', 'giant0', 'giant1', 'bush', 'cliff', 'fall', ...BEASTS], THIN = new Set(['door', 'window', 'vine', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'upper']);
 
 export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH, riverAt, treeSize, mulberry, vnoise, hash2, near, P, grid }) {
   const text = atob(JSON.parse(new TextDecoder().decode(await grab('amazon.json'))).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
   const gltf = await new GLTFLoader().parseAsync(glb.buffer, ''), G = {};
   for (const n of KINDS.map(k => k[0]).concat(PARTS)) { const o = gltf.scene.getObjectByName(n); if (!o) throw new Error('모형에 ' + n + ' 이 없어요'); G[n] = bake(o, o.userData.size ? JSON.parse(o.userData.size) : [1, 1, 1], true); }
-  for (const n of THIN) { const a = G[n].index.array, b = new (a.length * 2 > 65535 ? Uint32Array : Uint16Array)(a.length * 2); b.set(a); for (let i = 0; i < a.length; i += 3) b.set([a[i], a[i + 2], a[i + 1]], a.length + i); G[n].setIndex(new THREE.BufferAttribute(b, 1)); }          // 얇은 잎은 앞뒤에서 모두 보이게
-  const mat = cityMat({ value: 1 }), mat1 = cityMat({ value: 1 }), leafM = fadeMat(9, 15), treeM = fadeMat(3, 6);
-  const K = {}; for (const [n, max, sh] of KINDS) { const m = new THREE.InstancedMesh(G[n], /^canopy/.test(n) ? leafM : mat, max); m.castShadow = !!sh; m.receiveShadow = !/^canopy/.test(n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); m.userData.max = max; scene.add(m); K[n] = PMESH.length; PMESH.push(m); pcount.push(0); }
+  const mat = cityMat({ value: 1 }), mat1 = cityMat({ value: 1 }), leafM = fadeMat(9, 15), treeM = fadeMat(3, 6), treeB0 = fadeMat(3, 6);
+  const both = m => { const before = m.onBeforeCompile, key = m.customProgramCacheKey(); m.side = THREE.DoubleSide; m.onBeforeCompile = s => { before(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; m.customProgramCacheKey = () => key + 'both'; return m; };          // 얇은 잎은 앞뒤에서 모두, 같은 밝기로 보이게
+  const thinM = both(cityMat({ value: 1 })), treeB = both(treeB0), matOf = n => THIN.has(n) ? thinM : mat;
+  const K = {}; for (const [n, max, sh] of KINDS) { const m = new THREE.InstancedMesh(G[n], /^canopy/.test(n) ? leafM : matOf(n), max); m.castShadow = !!sh; m.receiveShadow = !/^canopy/.test(n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); m.userData.max = max; scene.add(m); K[n] = PMESH.length; PMESH.push(m); pcount.push(0); }
   const room = n => pcount[K[n]] < PMESH[K[n]].userData.max;
 
   // ---- 거대 나무 한 그루 ----
@@ -75,7 +77,7 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
 
   // ---- 늘 그 자리에 있는 것 ---- 신전, 쓰러진 거목, 돌 얼굴, 징검돌, 폭포와 둘레의 숲
   const props = new THREE.Group(); props.visible = false; scene.add(props);
-  const inst = (n, L, m = mat, shadow = false, recv = true) => { const q = new THREE.InstancedMesh(G[n], m, L.length); L.forEach(([x, y, z, a = 0, s = 1, c = WHITE, sy = s], i) => { E.set(0, a, 0); q.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s, sy, s))); q.setColorAt(i, c); }); q.castShadow = shadow; q.receiveShadow = recv; q.frustumCulled = false; props.add(q); return q; };
+  const inst = (n, L, m = matOf(n), shadow = false, recv = true) => { const q = new THREE.InstancedMesh(G[n], m, L.length); L.forEach(([x, y, z, a = 0, s = 1, c = WHITE, sy = s], i) => { E.set(0, a, 0); q.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s, sy, s))); q.setColorAt(i, c); }); q.castShadow = shadow; q.receiveShadow = recv; q.frustumCulled = false; props.add(q); return q; };
   const lump = (L, shadow) => { const m = new THREE.Mesh(mergeGeometries(L.map(([n, x, y, z, a = 0, s = 1]) => { const g = G[n].clone(); E.set(0, a, 0); g.applyMatrix4(M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s, s, s))); g.attributes.tint.array.fill(0); return g; })), mat1); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; props.add(m); return m; };
   lump([['temple', P.TEMPLE[0], GROUND, P.TEMPLE[1]], ...P.LOGS.map(([x, z, ax]) => ['fallen', x, P.LOGY, z, ax ? HP : 0]), ...P.IDOL.map(([x, z, a]) => ['idol', x, GROUND, z, a]), ...P.STONES.map(([x, z], i) => ['stepstone', x, P.STONEY, z, i * 1.3])], true);
   { const [cx, cz, a] = P.FALL, L = [['cliff', cx, 0, cz, a], ['fall', cx, 0.1, cz, a]]; lump(L, false); }
@@ -89,8 +91,8 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
   const float = (y, t) => { LIL.forEach(([x, , z, a, s], i) => { E.set(0, a, 0); lily.setMatrixAt(i, M.compose(V.set(x, y + 0.05 + Math.sin(x * 0.21 + t * 1.3) * 0.16 + Math.cos(z * 0.17 + t * 1.1 + x * 0.05) * 0.16, z), Q.setFromEuler(E), V2.set(s, s, s))); }); lily.instanceMatrix.needsUpdate = true; };
 
   // ---- 작은 나무와 풀 ---- 나무 자리(TREES)는 game.js 의 decoFor
-  const trees = ['palm0', 'palm1', 'tree'].map(n => { const m = new THREE.InstancedMesh(G[n], treeM, 46); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.count = 0; props.add(m); return m; });
-  const herbs = ['fern', 'bigleaf', 'flower'].map((n, k) => { const m = new THREE.InstancedMesh(G[n], mat, LOW ? [70, 34, 24][k] : [150, 80, 52][k]); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); props.add(m); return m; });
+  const trees = ['palm0', 'palm1', 'tree'].map(n => { const m = new THREE.InstancedMesh(G[n], n === 'tree' ? treeM : treeB, 46); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.count = 0; props.add(m); return m; });
+  const herbs = ['fern', 'bigleaf', 'flower'].map((n, k) => { const m = new THREE.InstancedMesh(G[n], thinM, LOW ? [56, 28, 18][k] : [150, 80, 52][k]); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); props.add(m); return m; });
   let SPOTS = null;
   function plantAt(T) {
     const q = mulberry(616), out = [], ok = (x, z) => Math.hypot(x, z) < 47.5 && riverAt(x, z) > 4.4 && pathAt(x, z) > 0.9 && Math.hypot(x - P.PLAZA[0], z - P.PLAZA[1]) > 8.6 && !near(x, z, 0.9) && !P.LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 0.7 && Math.abs(z - L[1]) < L[3] / 2 + RING + 0.7) && !T.some(t => Math.hypot(x - t.x, z - t.z) < 0.6);

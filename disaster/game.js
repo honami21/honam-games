@@ -152,7 +152,8 @@ function riverAt(x, z) {
 function amazonH(x, z) {
   const d = Math.hypot(x, z); let h = GROUND + (vnoise(x * 0.2 + 4, z * 0.2 + 1) - 0.5) * 0.35 * sm((Math.hypot(x - PLAZA[0], z - PLAZA[1]) - 8) / 8) + 2.6 * sm((d - 52) / 30) * vnoise(x * 0.05, z * 0.05);
   const k = clamp(1 - Math.hypot(x - HILL[0], z - HILL[1]) / HILL[2], 0, 1); h += HILL[3] * k * k * (3 - 2 * k);
-  return lerp(h, -1.15, sm((4.6 - riverAt(x, z) + (vnoise(x * 0.25, z * 0.25) - 0.5) * 1.1) / 2.6));
+  let e = 9; for (const L of MAPS.amazon.LOTS) e = Math.min(e, Math.max(Math.abs(x - L[0]) - L[2] / 2, Math.abs(z - L[1]) - L[3] / 2) - RING - 1.1);          // 강가의 나무도 계단 둘레는 마른 땅이라 걸어 오를 수 있게
+  return lerp(h, -0.9, sm((4.6 - riverAt(x, z) + (vnoise(x * 0.25, z * 0.25) - 0.5) * 1.1) / 2.6) * sm(e / 1.6));
 }
 // 눕혀 둔 책가방의 높이 (u: 길이 쪽, v: 너비 쪽). 모양은 build_school.py 의 bagh 와 같은 식이에요
 function bagH(x, z) {
@@ -247,21 +248,24 @@ const HELI_SEC = 15;                                            // 끝나기 이
 const NAME = { flood: '홍수', quake: '지진', rock: '낙석', bolt: '번개', hole: '싱크홀', lava: '화산', twist: '회오리', wind: '강풍', wave: '해일',
   storm: '모래폭풍', meteor: '운석 비', mquake: '화성 지진', devil: '먼지 회오리', geyser: '얼음 분출', flare: '방사선 폭풍', blowout: '기지 폭발', mud: '진흙 홍수',
   cquake: '도시 지진', sewer: '거리 침수', gust: '빌딩풍', crane: '크레인 붕괴', fire: '빌딩 화재', blackout: '정전', sign: '간판 추락', kaiju: '거대 괴수',
-  milk: '우유 홍수', pencils: '색연필 와르르', eraser: '지우개 비', fan: '선풍기', broom: '대청소', hamster: '햄스터 탈출', recess: '쉬는 시간', teacher: '선생님이 돌아본다' };
+  milk: '우유 홍수', pencils: '색연필 와르르', eraser: '지우개 비', fan: '선풍기', broom: '대청소', hamster: '햄스터 탈출', recess: '쉬는 시간', teacher: '선생님이 돌아본다',
+  snake: '아나콘다', frogs: '독개구리 비', piranha: '피라냐 강 범람', ants: '군대개미' };
 const KINDS = { island: ['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave'], mars: ['storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud'],
   city: ['cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout', 'sign', 'kaiju'], school: ['milk', 'pencils', 'broom', 'hamster', 'eraser', 'fan', 'recess', 'teacher'],
-  amazon: ['twist', 'wind', 'bolt'] };          // 아마존 재난은 아직이라 섬 것으로 채워 두었어요
+  amazon: ['piranha', 'ants', 'snake', 'frogs'] };
 const S_FLOOR = new Set(['milk', 'pencils', 'broom', 'hamster']);                    // 교실에서 바닥이 위험한 재난. 나머지는 위(높은 곳)가 위험해요. 늘 하나씩 섞여 와요
+const A_FLOOR = new Set(['piranha', 'ants']);                                        // 아마존도 같은 규칙: 땅이 위험한 재난 하나 + 나무 위가 위험한 재난 하나
+const CLUE_A = { snake: '나뭇가지가 스르륵 휘어집니다', frogs: '나무 꼭대기에서 개굴 소리가 납니다', piranha: '강물이 부글부글 끓어오릅니다', ants: '풀숲이 사각사각 움직입니다' };
 const CLUE_C = { cquake: '도로의 맨홀 뚜껑이 덜컹거립니다', sewer: '하수구에서 물이 솟구칩니다', gust: '빌딩 사이로 바람이 울부짖습니다', crane: '공사장 크레인이 삐걱거립니다', fire: '어디선가 타는 냄새가 납니다', blackout: '가로등이 하나둘 깜빡입니다', sign: '간판들이 덜컹덜컹 흔들립니다', kaiju: '멀리서 쿵, 쿵 발소리가 울립니다' };
 const CLUE_M = { storm: '지평선이 붉게 흐려집니다', meteor: '하늘에 별똥별이 부쩍 늘어납니다', mquake: '땅속에서 낮게 우르릉거립니다', devil: '모래가 빙글빙글 솟아오릅니다', geyser: '얼음 땅에서 쉭쉭 소리가 납니다', flare: '하늘에 오로라가 번집니다', blowout: '기지 경보등이 깜빡입니다', mud: '땅속 얼음이 녹는 소리가 납니다' };
 const CLUE_S = { milk: '우유갑이 꿀렁꿀렁 흔들립니다', pencils: '멀리서 드르륵 구르는 소리가 납니다', eraser: '책상 위 물건들이 달그락거립니다', fan: '선풍기가 딸깍 켜집니다', broom: '청소 시간 방송이 나옵니다', hamster: '햄스터 집 문이 열려 있습니다', recess: '쉬는 시간 종이 곧 울립니다', teacher: '선생님이 칠판에 글씨를 씁니다' };
-const CLUE = { ...CLUE_M, ...CLUE_C, ...CLUE_S, lava: '산꼭대기에서 연기가 피어오릅니다', twist: '바람이 빙글빙글 돌기 시작합니다', wind: '나무들이 한쪽으로 크게 휩니다', wave: '바닷물이 멀리 빠져나갑니다', flood: '먹구름이 몰려오고 물이 불어납니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다', bolt: '머리카락이 쭈뼛 곤두섭니다', hole: '땅속에서 물 빠지는 소리가 납니다' };
+const CLUE = { ...CLUE_A, ...CLUE_M, ...CLUE_C, ...CLUE_S, lava: '산꼭대기에서 연기가 피어오릅니다', twist: '바람이 빙글빙글 돌기 시작합니다', wind: '나무들이 한쪽으로 크게 휩니다', wave: '바닷물이 멀리 빠져나갑니다', flood: '먹구름이 몰려오고 물이 불어납니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다', bolt: '머리카락이 쭈뼛 곤두섭니다', hole: '땅속에서 물 빠지는 소리가 납니다' };
 const ICONS = new Set(['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave', 'storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud', 'cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout', 'sign', 'kaiju', 'milk', 'pencils', 'broom', 'hamster', 'eraser', 'fan', 'recess', 'teacher']);          // 그림 아이콘이 있는 재해
 
 function makeRound(seed, level, force) {
   const r = mulberry(seed);
   const R = { seed, level, map: MAP, dur: disSec(level), warn: warnSec(level), crates: [], foreK: [], fake: false, flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twists: [], wind: null, waves: [],
-    storm: null, meteor: null, geysers: [], flare: null, blows: [], shades: [], links: [], crane: null, craneA: 0, fires: [], black: null, smash: [], kaiju: null, domes: [], pens: [], fan: null, sweep: [], hams: [], feet: [], kids: [], watch: null };
+    storm: null, meteor: null, geysers: [], flare: null, blows: [], shades: [], links: [], crane: null, craneA: 0, fires: [], black: null, smash: [], kaiju: null, domes: [], pens: [], fan: null, sweep: [], hams: [], feet: [], kids: [], watch: null, snakes: [], frogs: [], fish: [], ants: [] };
   const city = CITY(), CR = MP.CRANE; if (SCHOOL()) setLay(R.lay = layPin || LAYS[Math.abs(seed | 0) % LAYS.length]);          // 교실은 책탑 터부터 판마다 달라요
   const fl = shuffle(city ? [6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 0] : SCHOOL() ? [5, 4, 4, 3, 3, 3, 2, 2, 2, 1] : AMAZON() ? [5, 4, 4, 4, 3, 3, 3, 3, 2, 2] : [4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
@@ -282,14 +286,14 @@ function makeRound(seed, level, force) {
   let kinds = shuffle(KINDS[MAP].slice(), r);
   // 화성·도시는 처음부터 재난 둘이 겹쳐 오고, 판이 쌓이면 셋까지 와요. (섬은 그대로)
   const nm = MAP !== 'island', nr = r(), n = nm ? (level <= 0 ? 2 : level < 3 ? (nr < 0.45 ? 3 : 2) : 3) : level <= 0 ? 1 : level < 3 ? 2 : (nr < 0.5 ? 2 : 3);
-  if (SCHOOL()) {                                               // 교실: 바닥 재난 하나 + 위 재난 하나. 셋째는 아무거나(우유 밑으로 구르는 것은 빼고)
-    const a = kinds.filter(k => S_FLOOR.has(k)), b = kinds.filter(k => !S_FLOOR.has(k)), c = [...(a[0] === 'milk' ? [] : a.slice(1).filter(k => k !== 'milk')), ...b.slice(1)];
+  if (SCHOOL() || AMAZON()) {                                   // 교실, 아마존: 바닥 재난 하나 + 위 재난 하나. 셋째는 아무거나(물 밑으로 다니는 것은 빼고)
+    const FL = SCHOOL() ? S_FLOOR : A_FLOOR, wet = SCHOOL() ? 'milk' : 'piranha', a = kinds.filter(k => FL.has(k)), b = kinds.filter(k => !FL.has(k)), c = [...(a[0] === wet ? [] : a.slice(1).filter(k => k !== wet)), ...b.slice(1)];
     kinds = [...(r() < 0.5 ? [a[0], b[0]] : [b[0], a[0]]), c[Math.floor(r() * c.length)]];
   }
   kinds = kinds.slice(0, n === 1 && kinds[0] === 'blackout' ? 2 : n);      // 정전은 혼자 오지 않아요
   const chainRoll = r();
   if (force) kinds = force;
-  const chain = kinds.length > 1 && chainRoll < (SCHOOL() ? 0 : nm ? 0.3 : 0.5);
+  const chain = kinds.length > 1 && chainRoll < (SCHOOL() || AMAZON() ? 0 : nm ? 0.3 : 0.5);
   R.chain = chain;
   // 화성: 진흙(낮은 곳이 위험)은 방사선·모래폭풍(탁 트인 높은 곳이 위험)과 한꺼번에 오면 숨을 곳이 없어요. 앞 재난이 끝날 무렵에 진흙이 오게 해요.
   const split = kinds.includes('mud') && (kinds.includes('flare') || kinds.includes('storm'));
@@ -306,8 +310,10 @@ function makeRound(seed, level, force) {
 
   for (const D of R.dis) {
     const { s, e } = D;
-    if (D.k === 'flood' || D.k === 'mud' || D.k === 'sewer' || D.k === 'milk') {
+    if (D.k === 'ants') planAnts(R, D, r);
+    else if (D.k === 'flood' || D.k === 'mud' || D.k === 'sewer' || D.k === 'milk' || D.k === 'piranha') {
       const opts = D.k === 'sewer' ? (level < 1 ? [7.5, 10.5] : level < 3 ? [10.5, 12, 13.5] : [13.5, 15, 16.5])                         // 도시: 한 층이 3m, 가장 높은 옥상이 19m
+        : D.k === 'piranha' ? (level < 1 ? [4.6, 6.2] : level < 3 ? [6.2, 7.8, 8.8] : [8.8, 10.2, 11.6])                       // 아마존: 신전 꼭대기 7, 나무 마루 7~16
         : D.k === 'milk' ? (level < 1 ? [5.8, 7.8] : level < 3 ? [7.8, 9.4, 10.6] : [10.6, 10.6, 12.2, 13.4])                       // 교실: 의자 5.5, 가방 7.2, 책상 10, 책탑 4~16
         : D.k === 'mud' ? (level < 1 ? [3.6, 5.2] : level < 3 ? [5.2, 6.8, 8.2] : [8.2, 9.6, 11, 12.8])     // 화성: 바위산 5.5, 테두리 6~9, 봉우리 13.6
         : level < 1 ? [6.2, 6.2, 9.2, 9.2] : level < 3 ? [6.2, 9.2, 9.8, 10.2] : [9.2, 9.8, 10.2, 11.8, 11.8];   // 9 넘으면 산꼭대기가 좁게만 남고, 11.8 은 산도 잠김
@@ -320,6 +326,7 @@ function makeRound(seed, level, force) {
       R.flood = { s, H, dx: Math.cos(ang), dz: Math.sin(ang), rise: rise + (pause ? 5 : 0),
         keys: pause ? [[s, -0.6], [s + rise * 0.45, mid], [s + rise * 0.45 + 5, mid], [s + rise + 5, H]] : [[s, -0.6], [s + rise, H]] };
       if (D.k === 'mud') { R.flood.mud = true; R.flood.keys[0][1] = -3.8; }
+      if (D.k === 'piranha') { const [a, b] = MP.FALL, l = Math.hypot(a, b), F = R.flood; F.fish = true; F.dx = a / l; F.dz = b / l; F.keys[0][1] = W0; for (let i = 0; i < 5 + Math.min(4, level); i++) R.fish.push({ i, a: r() * 6.283, b: r() * 6.283, c: r() * 6.283, w: 0.11 + r() * 0.05, v: 0.1 + r() * 0.05, hit: -9 }); }          // 강물은 폭포 쪽에서 밀려오고, 피라냐 떼가 물을 따라 퍼져요
       if (city) R.flood.city = true;
       if (D.k === 'milk') { const a = Math.atan2(MP.MILK[1], MP.MILK[0]); R.flood.milk = true; R.flood.dx = Math.cos(a); R.flood.dz = Math.sin(a); }          // 우유는 우유갑에서 솟아 번져요
     } else if (D.k === 'quake' || D.k === 'mquake' || D.k === 'cquake') {
@@ -575,10 +582,12 @@ function makeRound(seed, level, force) {
       while (t < R.dur + 2) { const bus = r() < 0.18; R.cars.push({ ax: ln, c: -15, dir, t, sp: bus ? 11 + r() * 2 : 14 + r() * 4 + Math.min(4, level * 0.6), len: bus ? 7.4 : 4, bus, col: Math.floor(r() * 6) }); t += Math.max(1.4, 3.4 - level * 0.2) + r() * 2.2; }
     }
   }
+  for (const D of R.dis) if (D.k === 'snake') planSnakes(R, D, r, live, collapse);          // 물이 얼마나 차는지 정해진 뒤에 나무를 골라요
+  for (const D of R.dis) if (D.k === 'frogs') planFrogs(R, D, r, live);
   // 물이 산꼭대기까지 차는 판에는 무너지지 않는 높은 건물을 하나는 남겨요.
-  if (R.flood && (city || R.flood.H > (MARS() ? 9.5 : 9.8)) && !live.some(b => b.top > R.flood.H + 0.8 && b.tc === Infinity)) {
+  if (R.flood && (city || AMAZON() || R.flood.H > (MARS() ? 9.5 : 9.8)) && !live.some(b => b.top > R.flood.H + 0.8 && b.tc === Infinity)) {
     const b = live.slice().sort((a, c) => c.top - a.top)[0];
-    b.tc = Infinity; R.rocks = R.rocks.filter(k => k.b !== b);
+    b.tc = Infinity; R.rocks = R.rocks.filter(k => k.b !== b); R.snakes = R.snakes.filter(q => q.b !== b);
     if (city) { R.fires = R.fires.filter(F => F.b !== b); b.fire = null; R.smash = R.smash.filter(w => w.b !== b); }
   }
   // 옥상 다리는 이어진 건물이 무너지거나 불타면 같이 떨어져요.
@@ -613,10 +622,11 @@ function makeRound(seed, level, force) {
       const t = R.heli.s + 2 + (HELI_SEC - 3) * (i + r()) / n, a = r() * Math.PI * 2, q = Math.sqrt(r()) * 36, ra = r() * Math.PI * 2, rr = 0.7 + r() * 0.7, roll = 2 + r() * 5, sp = r() * 6;
       const x = Math.cos(a) * q, z = Math.sin(a) * q;
       if (Math.hypot(x - c.x, z - c.z) < 5.5) continue;
-      R.rocks.push(SCHOOL() ? { t, x, z, r: rr * 0.85, rx: 0, rz: 0, roll: 0, sp, big: false, toy: i % 4, col: i % 7 } : city ? { t, x, z, r: rr * 0.85, rx: 0, rz: 0, roll: 0, sp, big: false, box: true, col: i % 5 } : MARS() ? { t, x, z, r: rr * 0.8, rx: 0, rz: 0, roll: 0, sp, big: false, met: true, fire: i % 3 === 0 } : { t, x, z, r: rr, rx: Math.cos(ra), rz: Math.sin(ra), roll, sp, big: false });
+      R.rocks.push(SCHOOL() ? { t, x, z, r: rr * 0.85, rx: 0, rz: 0, roll: 0, sp, big: false, toy: i % 4, col: i % 7 } : city ? { t, x, z, r: rr * 0.85, rx: 0, rz: 0, roll: 0, sp, big: false, box: true, col: i % 5 } : MARS() ? { t, x, z, r: rr * 0.8, rx: 0, rz: 0, roll: 0, sp, big: false, met: true, fire: i % 3 === 0 } : AMAZON() ? { t, x, z, r: rr * 0.75, rx: Math.cos(ra), rz: Math.sin(ra), roll: roll * 0.6, sp, big: false, pod: true } : { t, x, z, r: rr, rx: Math.cos(ra), rz: Math.sin(ra), roll, sp, big: false });
     }
   }
   if (SCHOOL()) for (const D of R.dis) if (D.k === 'pencils') planPens(R, D, r); else if (D.k === 'broom') planSweep(R, D, r); else if (D.k === 'hamster') planHams(R, D, r);          // 책탑이 언제 무너지는지 정해진 뒤에 길을 골라요
+  R.frogs = R.frogs.filter(F => !R.builds.some(b => b.tc > F.t - 2.5 && b.tc < F.t + 5.5 && F.x > b.x0 - 3 && F.x < b.x1 + 3 && F.z > b.z0 - 3 && F.z < b.z1 + 3));          // 막 쓰러지는 나무 위에는 안 떨어져요 (느린 화면에서도 앉은 높이가 같게)
   R.rocks.sort((a, b) => a.t - b.t);
   for (const k of R.rocks) R.events.push({ t: k.t, y: 'rock', k });
   R.bolts.sort((a, b) => a.t - b.t);
@@ -844,6 +854,103 @@ function fanAt(R, x, z, td) {
   const F = R.fan, dx = x - FANP[0], dz = z - FANP[1], d = Math.hypot(dx, dz), o = { dx: dx / d, dz: dz / d, p: 0 }; if (td < F.s + 2 || td > F.e) return o;
   o.p = F.p * sm((FAN_W - Math.abs(Math.atan2(dz, dx) - fanDir(F, td))) / 0.09) * sm((td - F.s - 2) / 1.5) * sm((F.e - td) / 1) * (1 - 0.8 * watchAt(R, td).k); return o;          // 선생님이 돌아보면 바람도 잦아들어요
 }
+// =====================================================================
+//  아마존 재난: 자리와 때 (모두 판의 씨앗에서 나와서 누구에게나 같아요)
+// =====================================================================
+const SNR = 0.56, SNL = 0.62, SNN = 46;                          // 아나콘다 몸통의 반지름, 토막 사이, 토막 수
+// 아나콘다: 숲에서 기어 나와 한 나무의 계단을 감고 올라, 마루를 한 바퀴 돌고 조여서 쓰러뜨려요
+function planSnakes(R, D, r, live, collapse) {
+  const lv = R.level, end = Math.min(D.e, R.dur) - 2, keep = R.flood ? shuffle(live.filter(b => b.top > R.flood.H + 0.8), r).slice(0, 3) : [], L = shuffle(live.filter(b => b.tc === Infinity && !keep.includes(b)), r).sort((a, b) => (b.floors > 2) - (a.floors > 2)), most = Math.min(L.length, live.length - 5, lv < 1 ? 3 : lv < 3 ? 4 : 5), line = Array.from({ length: lv >= 3 ? 2 : 1 }, (_, i) => D.s + 2 + i * 7);
+  while (R.snakes.length < most) {
+    const p = line.length > 1 && line[1] < line[0] ? 1 : 0, t = line[p], b = L[R.snakes.length], up = b.floors * (1.7 - Math.min(0.4, lv * 0.07)), q = { b, t, tg: 4.6, up, top: 4.2, hold: 2.6, hit: -9 }, T = t + q.tg + q.up + q.top + q.hold;
+    if (T > end) break; R.snakes.push(q); collapse(b, T); line[p] = T + 1.5 + r() * 1.5;
+  }
+}
+// 길을 고른 간격(0.3 m)의 점으로: [x, y, z, x, y, z, …]
+function evenPath(P, soft = 0) {
+  const O = []; let left = 0;
+  for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); let d = left; for (; d < l; d += 0.3) O.push([lerp(a[0], b[0], d / l), lerp(a[1], b[1], d / l), lerp(a[2], b[2], d / l)]); left = d - l; }
+  for (let k = 0; k < soft; k++) { const Q0 = O.map(p => p.slice()); for (let i = 2; i < O.length - 2; i++) for (let c = 0; c < 3; c++) O[i][c] = (Q0[i - 2][c] + Q0[i - 1][c] + Q0[i][c] + Q0[i + 1][c] + Q0[i + 2][c]) / 5; }
+  return new Float32Array(O.flat());
+}
+function onPath(P, d, o) {                                       // 길을 따라 d m 간 자리와 가는 쪽
+  const n = P.length / 3, q = clamp(d / 0.3, 0, n - 1.001), i = Math.floor(q), f = q - i, j = i * 3, k = Math.max(0, i - 1) * 3, m = Math.min(n - 1, i + 2) * 3;
+  o.x = lerp(P[j], P[j + 3], f); o.y = lerp(P[j + 1], P[j + 4], f); o.z = lerp(P[j + 2], P[j + 5], f); o.dx = P[m] - P[k]; o.dy = P[m + 1] - P[k + 1]; o.dz = P[m + 2] - P[k + 2]; return o;
+}
+// 아나콘다가 지나갈 길: 계단이 놓인 뒤(buildRound)에 만들어요. 땅에서는 다른 나무와 신전을 피하는 가장 짧은 곧은길
+function snakeWays(R) {
+  for (const q of R.snakes) {
+    const b = q.b, st = b.steps.map(s => [(s.x0 + s.x1) / 2, s.y1, (s.z0 + s.z1) / 2]), a = st[0], n = st[1], l = Math.hypot(n[0] - a[0], n[2] - a[2]) || 1, foot = [a[0] - (n[0] - a[0]) / l * 1.6, GROUND, a[2] - (n[2] - a[2]) / l * 1.6]; let best = null;
+    for (let i = 0; i < 48; i++) {
+      const A = i / 48 * 6.2832, x = Math.cos(A) * 58, z = Math.sin(A) * 58; let v = Math.hypot(x - foot[0], z - foot[2]);
+      for (const o of R.builds) if (segBox(x, z, foot[0], foot[2], o.x0 - RING - 0.6 * (o !== b), o.x1 + RING + 0.6 * (o !== b), o.z0 - RING - 0.6 * (o !== b), o.z1 + RING + 0.6 * (o !== b))) v += 200;
+      if (MP.FLAT.some(F => segBox(x, z, foot[0], foot[2], F[0] - F[2] / 2 - 0.6, F[0] + F[2] / 2 + 0.6, F[1] - F[3] / 2 - 0.6, F[1] + F[3] / 2 + 0.6))) v += 200; if (!best || v < best.v) best = { v, x, z };
+    }
+    const G = evenPath([[best.x, GROUND, best.z], foot]), last = st[st.length - 1], a0 = Math.atan2(last[2] - b.cz, last[0] - b.cx), rr = Math.min(b.x1 - b.x0, b.z1 - b.z0) / 2 - 0.95, loop = []; for (let i = 0; i <= 22; i++) { const A = a0 + (q.b.arm % 2 ? 1 : 1) * i / 22 * 6.1; loop.push([b.cx + Math.cos(A) * rr, b.top, b.cz + Math.sin(A) * rr]); }
+    const up = evenPath([foot, ...st]), all = evenPath([[best.x, GROUND, best.z], foot, ...st, ...loop], 2); q.P = all; q.edge = [best.x, best.z]; q.foot = foot; q.d0 = G.length / 3 * 0.3; q.d1 = q.d0 + up.length / 3 * 0.3; q.d2 = all.length / 3 * 0.3 - 0.4;
+  }
+}
+// 머리가 간 거리
+function snakeD(q, td) { let u = td - q.t; if (u < q.tg) return q.d0 * Math.max(0, u) / q.tg; u -= q.tg; if (u < q.up) return lerp(q.d0, q.d1, u / q.up); u -= q.up; return lerp(q.d1, q.d2, clamp(u / q.top, 0, 1)); }
+// 몸통 토막 i (0 이 머리)의 지금 자리. 나무가 쓰러지면 함께 떨어져요. 아직 숲에 있으면 null
+function snakeSeg(R, q, i, td, o) {
+  const d = snakeD(q, td) - i * SNL; if (d < 0) return null; onPath(q.P, d, o); const h = td - q.t - q.tg - q.up - q.top * 0.75, lift = i < 8 ? (1 - i / 8) ** 1.4 * sm(h / 1.2) : 0, F = td - q.b.tc;
+  if (o.y < GROUND + 0.1) o.y = Math.max(terr(o.x, o.z), waterBase(R, td) - 0.35); o.y += SNR * 0.9 + lift * 1.7; if (lift) { o.dy += lift * (i ? 1.1 : 0.1); const w = Math.sin(td * 3.1) * lift * 0.5; o.x += w * o.dz; o.z -= w * o.dx; }
+  if (F > 0) o.y = Math.max(Math.min(o.y, terr(o.x, o.z) + 0.6), o.y - 10 * F * F); return o;
+}
+// 독개구리 비: 나무 마루에 더 많이 떨어져요. 풀 지붕에는 막히니 마루 가장자리에 내려앉아 안쪽으로 폴짝폴짝
+const FROG_FALL = 1.7, FROG_HOP = 1.05;
+function planFrogs(R, D, r, live) {
+  const lv = R.level, end = Math.min(D.e, R.dur) - 1.5, T = MP.TEMPLE, drop = (t, x, z, hx, hz) => R.frogs.push({ t, x, z, hx: hx / 3, hz: hz / 3, c: Math.floor(r() * 4), H: [], hit: false, n: 3 }); let bag = [];
+  // 소나기: 나무 한 그루(가끔은 신전)에 우르르 쏟아져요. 차례로 돌아가며, 난이도가 오르면 두 곳에 한꺼번에
+  for (let t = D.s + 3; t < end - 2; t += 3.6 - Math.min(1, lv * 0.2) + r() * 0.8) for (let k = 0; k < (lv >= 2 ? 2 : 1); k++) {
+    if (!bag.length) bag = shuffle([...live, null], r); const b = bag.pop(); if (b && b.tc < t + 3) continue; const e = b ? (b.x1 - b.x0) / 2 - 0.35 : 4.2, cx = b ? b.cx : T[0], cz = b ? b.cz : T[1];
+    for (let i = 0; i < 7 + Math.min(4, lv); i++) { const u = (r() * 2 - 1) * e, s = r() < 0.5 ? 1 : -1, q = r() < 0.5, x = cx + (q ? s * e : u), z = cz + (q ? u : s * e); drop(t + r() * 1.8, x, z, cx + (r() * 2 - 1) * e - x, cz + (r() * 2 - 1) * e - z); }
+  }
+  // 땅에도 띄엄띄엄
+  for (let t = D.s + 3; t < end; t += (1.5 - Math.min(0.7, lv * 0.14)) * (0.7 + r() * 0.6)) { const a = r() * 6.283, q = Math.sqrt(r()) * 40, g = r() * 6.283; drop(t, Math.cos(a) * q, Math.sin(a) * q, Math.cos(g) * 4.5, Math.sin(g) * 4.5); }
+  R.frogs.sort((a, b) => a.t - b.t);
+}
+// 개구리의 j 번째 자리의 높이: 처음 물어볼 때 한 번만 재요. 높은 벽에 막히면 제자리에서 뛰어요
+function frogSpot(F, j) {
+  while (F.H.length <= j) { const p = F.H[F.H.length - 1]; if (!p) { F.H.push([F.x, topAt(F.x, F.z), F.z]); continue; } const x = p[0] + F.hx, z = p[2] + F.hz, y = topAt(x, z); F.H.push(y > p[1] + 1.4 ? p : [x, y, z]); } return F.H[j];
+}
+function frogAt(F, td, o) {
+  const u = td - F.t; if (u < 0) { const p = frogSpot(F, 0), f = -u / FROG_FALL; o.x = p[0]; o.z = p[2]; o.y = p[1] + 26 * f * (0.5 + 0.5 * f); o.air = 1; o.k = -1; return o; }
+  const k = Math.min(F.n, Math.floor(u / FROG_HOP)), v = k < F.n ? clamp((u - k * FROG_HOP - (FROG_HOP - 0.5)) / 0.5, 0, 1) : 0, a = frogSpot(F, k), b = v > 0 ? frogSpot(F, k + 1) : a; o.x = lerp(a[0], b[0], v); o.z = lerp(a[2], b[2], v); o.y = lerp(a[1], b[1], v) + Math.sin(v * Math.PI) * (1.1 + Math.max(0, b[1] - a[1]) * 0.5); o.air = v > 0 && v < 1 ? 1 : 0; o.k = k; return o;
+}
+// 군대개미: 나무와 강을 피해(강은 통나무로만 건너요) 쉬지 않고 행진하고, 행렬이 점점 길어져요
+function antGrid(R) {
+  const N = 57, C = 1.65, at = i => (i - 28) * C, bad = new Uint8Array(N * N), log = (x, z) => MP.LOGS.some(([a, b, ax]) => Math.abs(ax ? z - b : x - a) < 0.9 && Math.abs(ax ? x - a : z - b) < 7.5);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = at(i), z = at(j), on = log(x, z); if (x * x + z * z > 45 * 45 || (!on && riverAt(x, z) < 4.9) || MP.SOL.some(o => o.y0 < GROUND + 2 && o.y1 > GROUND + 0.5 && x > o.x0 - 1.7 && x < o.x1 + 1.7 && z > o.z0 - 1.7 && z < o.z1 + 1.7) || R.builds.some(b => b.floors && x > b.x0 - RING - 1.4 && x < b.x1 + RING + 1.4 && z > b.z0 - RING - 1.4 && z < b.z1 + RING + 1.4)) bad[j * N + i] = 1; }
+  const NB8 = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]], near = (c, f) => { const i = c % N, j = (c - i) / N; for (const [a, b, w] of NB8) { const I = i + a, J = j + b, k = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N || bad[k] || (a && b && (bad[j * N + I] || bad[J * N + i]))) continue; f(k, w); } };
+  const far = from => { const d = new Int32Array(N * N).fill(1e9), Q0 = [from]; d[from] = 0; for (let h = 0; h < Q0.length; h++) near(Q0[h], (k, w) => { if (d[Q0[h]] + w < d[k]) { d[k] = d[Q0[h]] + w; Q0.push(k); } }); return d; };
+  const done = new Uint8Array(N * N); let main = []; for (let c = 0; c < N * N; c++) if (!bad[c] && !done[c]) { const d = far(c), A = []; for (let k = 0; k < N * N; k++) if (d[k] < 1e9) { done[k] = 1; A.push(k); } if (A.length > main.length) main = A; }
+  return { main, far, near, xz: c => [at(c % N), at(Math.floor(c / N))] };
+}
+const antLen = (A, td) => clamp((td - A.t) * A.sp * 0.55, 0, A.most);
+function planAnts(R, D, r) {
+  const lv = R.level, G = antGrid(R), end = Math.min(D.e, R.dur + 2); if (G.main.length < 40) return;
+  const edge = G.main.filter(c => Math.hypot(...G.xz(c)) > 39), used = [];
+  for (let h = 0; h < 2 + (lv >= 1 ? 1 : 0) + (lv >= 3 ? 1 : 0); h++) {
+    const A = { t: D.s + 2 + h * 2.5, sp: 4.4 + Math.min(1.4, lv * 0.25), most: 26 + Math.min(16, lv * 3), e: end, hit: -9 }, from = edge.length ? edge : G.main; let cur = from[Math.floor(r() * from.length)]; for (let i = 0; i < 8 && used.some(c => { const a = G.xz(c), b = G.xz(cur); return Math.hypot(a[0] - b[0], a[1] - b[1]) < 26; }); i++) cur = from[Math.floor(r() * from.length)]; used.push(cur);
+    const [x, z] = G.xz(cur), q = Math.hypot(x, z) || 1; let P = [[x / q * 60, GROUND, z / q * 60], [x, GROUND, z]], len = 60 - q; const need = (end - A.t) * A.sp + 14;
+    while (len < need) {
+      const d = G.far(cur), L = G.main.filter(k => d[k] > 160 && d[k] < 480), pool = L.length ? L : G.main, to = pool[Math.floor(r() * pool.length)], back = G.far(to), W = [];
+      for (let c = cur, guard = 0; c !== to && guard < 400; guard++) { let n = c; G.near(c, k => { if (back[k] < back[n]) n = k; }); if (n === c) break; W.push(n); c = n; } if (!W.length) break;
+      for (let i = 0; i < W.length; i++) { const p = G.xz(W[i]), a = P[P.length - 1]; len += Math.hypot(p[0] - a[0], p[1] - a[2]); P.push([p[0], GROUND, p[1]]); } cur = to;
+    }
+    A.P = evenPath(P, 4); R.ants.push(A);
+  }
+}
+const antY = (x, z) => { let y = terr(x, z); for (const [a, b, ax] of MP.LOGS) if (Math.abs(ax ? z - b : x - a) < 0.95 && Math.abs(ax ? x - a : z - b) < 6.6) y = Math.max(y, MP.LOGY); return y; };
+// 피라냐 떼의 지금 자리: 처음에는 강을 오르내리다가, 물이 넘치면 온 숲으로 퍼져요. o.k 는 물이 깊은 정도(얕으면 0)
+let RIVP = null;
+function fishAt(R, F, td, o) {
+  if (!RIVP) RIVP = evenPath(MAPS.amazon.RIVER.filter(p => Math.hypot(...p) < 47).map(p => [p[0], 0, p[1]]), 3);
+  const f = R.flood, u = td - f.s, k = sm((u - f.rise * 0.3) / (f.rise * 0.45)); onPath(RIVP, RIVP.length / 3 * 0.3 * (0.5 + 0.5 * Math.sin(td * 0.09 + F.a)), o);
+  o.x = lerp(o.x, 37 * Math.sin(td * F.w + F.b), k); o.z = lerp(o.z, 37 * Math.sin(td * F.v + F.c), k); o.y = waterAt(R, o.x, o.z, td); o.k = sm((o.y - terr(o.x, o.z) - 0.35) / 0.5) * sm((u + 2) / 1.5); return o;
+}
 function waterBase(R, td) {
   const f = R.flood; if (!f) return W0;
   const K = f.keys; if (td <= K[0][0]) return W0;
@@ -914,7 +1021,8 @@ const scene = new THREE.Scene();
 const SKY = { calm: new THREE.Color('#9fd3f0'), flood: new THREE.Color('#62788c'), quake: new THREE.Color('#c7b08a'), rock: new THREE.Color('#a89a98'), bolt: new THREE.Color('#454c63'), hole: new THREE.Color('#b9a98c'), lava: new THREE.Color('#7a3b2e'), twist: new THREE.Color('#6f7368'), wind: new THREE.Color('#a7b4bd'), wave: new THREE.Color('#5b7f95'),
   storm: new THREE.Color('#8f5433'), meteor: new THREE.Color('#3a2a3c'), mquake: new THREE.Color('#b98a66'), devil: new THREE.Color('#b47a52'), geyser: new THREE.Color('#c7b4ae'), flare: new THREE.Color('#4a3170'), blowout: new THREE.Color('#9c5a44'), mud: new THREE.Color('#84664f'),
   cquake: new THREE.Color('#2c2636'), sewer: new THREE.Color('#15222e'), gust: new THREE.Color('#252d42'), crane: new THREE.Color('#2d2733'), fire: new THREE.Color('#3d211d'), blackout: new THREE.Color('#080a12'), sign: new THREE.Color('#1f2440'), kaiju: new THREE.Color('#2c1738'),
-  milk: new THREE.Color('#e4e9ea'), pencils: new THREE.Color('#f3dfbd'), eraser: new THREE.Color('#e8d8c6'), fan: new THREE.Color('#dbe9ea'), broom: new THREE.Color('#efe2c8'), hamster: new THREE.Color('#f5e4c4'), recess: new THREE.Color('#f6dcba'), teacher: new THREE.Color('#d9cfe2') };
+  milk: new THREE.Color('#e4e9ea'), pencils: new THREE.Color('#f3dfbd'), eraser: new THREE.Color('#e8d8c6'), fan: new THREE.Color('#dbe9ea'), broom: new THREE.Color('#efe2c8'), hamster: new THREE.Color('#f5e4c4'), recess: new THREE.Color('#f6dcba'), teacher: new THREE.Color('#d9cfe2'),
+  snake: new THREE.Color('#8fae86'), frogs: new THREE.Color('#8c86b8'), piranha: new THREE.Color('#5f8f8c'), ants: new THREE.Color('#c9a878') };
 const SKY_CALM = { island: new THREE.Color('#9fd3f0'), mars: new THREE.Color('#dba57c'), city: new THREE.Color('#18203f'), school: new THREE.Color('#fbeed2'), amazon: new THREE.Color('#bfe5d3') };
 scene.background = SKY.calm.clone(); scene.fog = new THREE.Fog(scene.background.getHex(), 70, 210);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 400);
@@ -1088,7 +1196,7 @@ markMesh.frustumCulled = false; markMesh.count = 0; markMesh.renderOrder = 2; sc
 // 화산탄이 떨어진 자리에 남는 불
 const fireMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.8, depthWrite: false }), 40);
 fireMesh.frustumCulled = false; fireMesh.count = 0; fireMesh.renderOrder = 2; scene.add(fireMesh);
-const C_ROCKN = new THREE.Color(1, 1, 1), C_ROCKF = new THREE.Color(2.3, 0.75, 0.25);
+const C_POD = new THREE.Color(0.75, 0.42, 0.2), C_ROCKN = new THREE.Color(1, 1, 1), C_ROCKF = new THREE.Color(2.3, 0.75, 0.25);
 
 const MAXP = LOW ? 160 : 360;
 const partMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), MAXP);
@@ -1351,7 +1459,7 @@ function roofTick(dt, td) {
     if (n + '/' + b.cap + (over ? '!' : '') !== b.lab.key) drawLabel(b, n, over);
     const k = over ? 1 + 0.12 * Math.sin(td * 14) : 1; b.lab.sp.scale.set(2 * k, 1 * k, 1); b.lab.sp.visible = true;
     if (AMAZON()) { const ux = camera.position.x - b.cx, uz = camera.position.z - b.cz, l = Math.hypot(ux, uz) || 1; b.lab.sp.position.set(b.cx + ux / l * 1.4, b.top + 4.9, b.cz + uz / l * 1.4); }          // 거대 나무는 지붕 위 줄기 앞에 보이게
-    if (over && hot && mine && !b.warned) { b.warned = true; toast(SCHOOL() ? '책탑 정원 초과' : '옥상 정원 초과', 1800); blip(880, 660, 0.2, 0.07, 'square'); }
+    if (over && hot && mine && !b.warned) { b.warned = true; toast(SCHOOL() ? '책탑 정원 초과' : AMAZON() ? '마루 정원 초과' : '옥상 정원 초과', 1800); blip(880, 660, 0.2, 0.07, 'square'); }
     if (!over) b.warned = false;
     if (b.over > 2.5 && !b.sentOver && b.tc - td > 3.5) { b.sentOver = true; sendNet({ t: 'over', b: b.i }); }
   }
@@ -1402,7 +1510,7 @@ function buildRound(R) {
     const dark = wall.clone().multiplyScalar(0.72);
     addPiece(b, b.cx, b.top + 0.17, b.z0 + 0.12, hw * 2, 0.34, 0.24, dark, null); addPiece(b, b.cx, b.top + 0.17, b.z1 - 0.12, hw * 2, 0.34, 0.24, dark, null);
     addPiece(b, b.x0 + 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, dark, null); addPiece(b, b.x1 - 0.12, b.top + 0.17, b.cz, 0.24, 0.34, hd * 2 - 0.48, dark, null);
-    if (b.hut) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; addPiece(b, b.hx, b.top + 0.6, b.hz, 1.7, 1.2, 1.5, b.hr > 0.5 ? C_HUT : C_ROOF, null); }
+    if (b.hut) { if (!AMAZON()) { b.hx = b.cx + (b.hr - 0.5) * hw * 0.8; b.hz = b.cz + (0.5 - b.hr) * hd * 0.8; } addPiece(b, b.hx, b.top + 0.6, b.hz, 1.7, 1.2, 1.5, b.hr > 0.5 ? C_HUT : C_ROOF, null); }
     }
     // 계단: 건물을 한 바퀴 감아 올라가요. 바람개비처럼 네 팔로 나뉘어요.
     const arms = [[b.x0 - RING, b.z0 - RING, b.x1, b.z0, 0], [b.x1, b.z0 - RING, b.x1 + RING, b.z1, 1], [b.x1 + RING, b.z1, b.x0, b.z1 + RING, 0], [b.x0 - RING, b.z1 + RING, b.x0, b.z0, 1]];
@@ -1435,6 +1543,7 @@ function buildRound(R) {
   for (const k of R.rocks) { k.ty = null; k.hit = false; }
   for (const g of R.geysers) g.hit = false;
   for (const w of R.blows) w.done = false;
+  snakeWays(R); for (const F of R.frogs) { F.H = []; F.hit = false; } me.poisT = 0;
   rebuildSolids(); rebuildTerrain(); placeTrees();
 }
 function rebuildSolids() {
@@ -2677,7 +2786,7 @@ const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || 
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
-const WHY = { milk: '우유에 잠김', pencil: '색연필', eraser: '지우개', broom: '빗자루', hammy: '햄스터', shoe: '실내화', stare: '선생님의 눈빛', car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', kbody: '거대 괴수', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' }, whyOf = w => (w === 'crush' && SCHOOL() ? '무너진 책탑' : WHY[w]) || '';
+const WHY = { snake: '아나콘다', frog: '독개구리의 독', fish: '피라냐', ant: '군대개미', milk: '우유에 잠김', pencil: '색연필', eraser: '지우개', broom: '빗자루', hammy: '햄스터', shoe: '실내화', stare: '선생님의 눈빛', car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', kbody: '거대 괴수', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' }, whyOf = w => (w === 'crush' && SCHOOL() ? '무너진 책탑' : w === 'crush' && AMAZON() ? '쓰러진 거목' : w === 'rock' && AMAZON() ? '떨어진 열매' : WHY[w]) || '';
 
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
@@ -2998,6 +3107,28 @@ function schoolHits(dt, td, moving) {
   const w = watchAt(RD, td); if (w.on && w.t > 0.35 && moving && td - zapT > 1.3 && seenBy(me.x, me.y, me.z)) if (me.items.sticker) { zapT = td + 0.7; me.items.sticker = false; gearOff(me.fig, 'sticker'); puff(me.x, me.y + 1.3, me.z, 8, 'spark', 3, 2, 0.16, 1); toast('칭찬 스티커 · 한 번 봐줍니다', 2400); blip(784, 1175, 0.3, 0.09); drawPerks(); } else { zapT = td; beams.push({ x: me.x, y: me.y + 1, z: me.z, t: td }); me.vy = Math.max(me.vy, 4); me.on = false; hurt(20, 'stare'); blip(1500, 240, 0.3, 0.12, 'square'); }
   if (td < zapT - 1) zapT = -9;
 }
+const SO = {};
+function amazonHits(dt, td) {
+  const heavy = me.items.heavy ? 0.4 : 1;
+  for (const q of RD.snakes) {
+    if (td < q.t || td > q.b.tc + 1.2) continue; if (!q.told && td > q.t + q.tg - 0.5) { q.told = true; if (onRoof(q.b, me.x, me.y, me.z) && me.alive) toast('아나콘다가 이 나무로 올라옵니다', 2400); }
+    if (td - q.hit < 1.1 && td >= q.hit) continue;
+    for (let i = 0; i < SNN; i++) {
+      const o = snakeSeg(RD, q, i, td, SO); if (!o) break; const dx = me.x - o.x, dz = me.z - o.z, d = Math.hypot(dx, dz), w = i ? SNR + 0.3 : 1.15; if (d > w || me.y > o.y + SNR * 0.75 || me.y + PH < o.y - SNR) continue;
+      q.hit = td; const l = d || 1; me.ex += dx / l * 9 * heavy; me.ez += dz / l * 9 * heavy; me.vy = Math.max(me.vy, 6); me.on = false; hurt(i ? 22 : 36, 'snake'); thud(0.7, 160); break;
+    }
+  }
+  for (const F of RD.frogs) {
+    const u = td - F.t; if (u < 0) break; if (F.hit || u > FROG_HOP * F.n + 1.2) continue; const o = frogAt(F, td, SO); if (Math.hypot(me.x - o.x, me.z - o.z) > (u < 0.15 ? 1.05 : 0.8) || me.y > o.y + 0.75 || me.y + PH < o.y) continue;
+    F.hit = true; if (!(me.poisT > 0)) toast('독이 퍼집니다', 1600); me.poisT = 4; hurt(u < 0.15 ? 20 : 8, 'frog'); blip(380, 190, 0.18, 0.1); puff(o.x, o.y + 0.4, o.z, 8, 'r5', 3, 2, 0.2, 4);
+  }
+  if (me.poisT > 0) { me.poisT -= dt; hurt(4.5 * dt, 'frog'); if (Math.random() < dt * 7) puff(me.x, me.y + 1.5, me.z, 1, 'r5', 0.8, 1.2, 0.16, -1); }
+  if (RD.flood && RD.flood.fish) { const dp = waterAt(RD, me.x, me.z, td) - me.y; if (dp > 0.35 && !(me.y > waterAt(RD, me.x, me.z, td))) for (const F of RD.fish) { if (td - F.hit < 0.55 && td >= F.hit) continue; const o = fishAt(RD, F, td, SO), d = Math.hypot(me.x - o.x, me.z - o.z); if (o.k < 0.4 || d > 2.1) continue; F.hit = td; hurt(9, 'fish'); me.vy = Math.max(me.vy, 2.5); puff(me.x, o.y, me.z, 6, 'water', 3, 4, 0.2, 9); blip(900, 300, 0.07, 0.09, 'square'); } }
+  if (me.y < GROUND + 1.6) for (const A of RD.ants) {
+    if (td < A.t || td > A.e) continue; const d = (td - A.t) * A.sp, L = antLen(A, td); let on = false; for (let k = 0; k <= L && !on; k += 0.7) { onPath(A.P, d - k, SO); on = Math.abs(me.x - SO.x) < 1.35 && Math.abs(me.z - SO.z) < 1.35 && Math.hypot(me.x - SO.x, me.z - SO.z) < 1.35; }
+    if (on && me.y < antY(me.x, me.z) + 0.55 && waterAt(RD, me.x, me.z, td) < GROUND + 0.4) { hurt(30 * dt, 'ant'); if (td - A.hit > 0.3 || td < A.hit) { A.hit = td; blip(1400, 900, 0.05, 0.05, 'square'); puff(me.x, me.y + 0.3, me.z, 3, 'dirt', 2, 2, 0.12, 6); } }
+  }
+}
 function stepMe(dt, td) {
   if (me.crackT > 0) { stepCrack(dt); return; }
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
@@ -3117,7 +3248,7 @@ function stepMe(dt, td) {
     const u = td - p.t; if (u < 0) break; if (u * p.sp > p.len * p.n) continue; const [at, d, k] = penAt(p, u); if (p.hit === k) continue;
     if (Math.abs((p.ax ? me.z : me.x) - at) < PEN_R + 0.35 && Math.abs((p.ax ? me.x : me.z) - p.c) < p.h + 0.3 && me.y < GROUND + PEN_R * 2 - 0.15) { p.hit = k; const f = d * (me.items.heavy ? 4 : 10); if (p.ax) me.ez += f; else me.ex += f; me.vy = Math.max(me.vy, 5.5); me.on = false; hurt(26, 'pencil'); thud(0.7, 170); }
   }
-  if (SCHOOL()) schoolHits(dt, td, il > 0.1 || (jumpQ && me.on));
+  if (SCHOOL()) schoolHits(dt, td, il > 0.1 || (jumpQ && me.on)); else if (AMAZON()) amazonHits(dt, td);
   // 크레인 짐: 옥상을 스치며 도는 철골 묶음에 맞으면 날아가요
   craneCd = Math.max(0, craneCd - dt);
   if (RD.crane && td > RD.crane.s + 3 && td < RD.crane.tf && craneCd <= 0) {
@@ -3287,14 +3418,15 @@ function drawWind(td, dt) {
   tag.classList.remove('hidden'); tag.style.opacity = me.lee ? 0.4 : 1; $('windArrow').style.transform = 'rotate(' + Math.atan2(wd.dx * rx + wd.dz * rz, wd.dx * fx + wd.dz * fz) + 'rad)';
 }
 // ---- 교실 재난의 움직이는 모형 ---- 블렌더 모형이 있으면 그 모양, 못 불러왔으면 같은 크기의 상자. [가로, 높이, 세로, 가장 많이 쓰는 수]
-const SFN = { eraser: [1.7, 1.2, 1.5, 40], dice: [1.5, 1.5, 1.5, 40], wblock: [1, 1, 1, 40], sharp: [1.7, 1.2, 1.5, 40], pencil: [8, 0.9, 0.9, 48], fan_head: [1, 1, 1, 1], fan_blade: [1, 1, 1, 1], broom: [1, 1, 1, 4], ham_body: [1, 1, 1, 3], ham_foot: [1, 1, 1, 12], kid_body: [1, 1, 1, 3], kid_hips: [1, 1, 1, 3], kid_head: [1, 1, 1, 3], kid_hair_a: [1, 1, 1, 3], kid_hair_b: [1, 1, 1, 3], kid_hair_c: [1, 1, 1, 3], kid_arm: [1, 1, 1, 6], kid_fore: [1, 1, 1, 6], kid_thigh: [1, 1, 1, 6], kid_shin: [1, 1, 1, 6], kid_shoe: [1, 1, 1, 6], tc_legs: [1, 1, 1, 1], tc_body: [1, 1, 1, 1], tc_arm: [1, 1, 1, 1], tc_fore: [1, 1, 1, 1], tc_head: [1, 1, 1, 1], tc_stare: [1, 1, 1, 1] }, SF = {}, TOYS = ['eraser', 'dice', 'wblock', 'sharp'];
+const SFN = { eraser: [1.7, 1.2, 1.5, 40], dice: [1.5, 1.5, 1.5, 40], wblock: [1, 1, 1, 40], sharp: [1.7, 1.2, 1.5, 40], pencil: [8, 0.9, 0.9, 48], fan_head: [1, 1, 1, 1], fan_blade: [1, 1, 1, 1], broom: [1, 1, 1, 4], ham_body: [1, 1, 1, 3], ham_foot: [1, 1, 1, 12], kid_body: [1, 1, 1, 3], kid_hips: [1, 1, 1, 3], kid_head: [1, 1, 1, 3], kid_hair_a: [1, 1, 1, 3], kid_hair_b: [1, 1, 1, 3], kid_hair_c: [1, 1, 1, 3], kid_arm: [1, 1, 1, 6], kid_fore: [1, 1, 1, 6], kid_thigh: [1, 1, 1, 6], kid_shin: [1, 1, 1, 6], kid_shoe: [1, 1, 1, 6], tc_legs: [1, 1, 1, 1], tc_body: [1, 1, 1, 1], tc_arm: [1, 1, 1, 1], tc_fore: [1, 1, 1, 1], tc_head: [1, 1, 1, 1], tc_stare: [1, 1, 1, 1], snake0: [1, 1, 1, 60], snake1: [1, 1, 1, 30], snake2: [1, 1, 1, 30], snake_head: [1, 1, 1, 2], snake_jaw: [1, 1, 1, 2], frog: [1, 1, 1, 60], piranha: [1, 1, 1, 70], ant: [1, 1, 1, LOW ? 230 : 300] }, SF = {}, TOYS = ['eraser', 'dice', 'wblock', 'sharp'];
 const TOYC = ['#e4584f', '#3f86d6', '#f2b23a', '#4fae6d', '#8f6fd4', '#ef8a45', '#3fb3ad'].map(c => new THREE.Color(c)), WHITEC = new THREE.Color(1, 1, 1), SFM = new THREE.MeshLambertMaterial();
 // 모형이 없을 때 쓰는 상자: [가로, 높이, 세로, 가운데 높이, 색]
-const SFB = { broom: [13, 9, 3, 4.5, 0xffc65a], ham_body: [4.6, 4.4, 7, 2.6, 0xf0b064], ham_foot: [1, 1.2, 1.6, -0.7, 0xffb3a6], kid_body: [11.6, 13.4, 7.2, 6.8, 0xffffff], kid_hips: [11.4, 4.2, 7, -0.6, 0xffffff], kid_head: [12, 11.6, 11, 6.2, 0xffdcbe], kid_hair_a: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_b: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_c: [12.8, 4, 12, 11.4, 0xffffff], kid_arm: [4, 7, 4.2, -2.2, 0xffffff], kid_fore: [3.3, 7.2, 3.6, -3.6, 0xffdcbe], kid_thigh: [5.2, 8, 5.4, -3.4, 0xffffff], kid_shin: [3.8, 7.6, 4, -3.6, 0xffdcbe], kid_shoe: [5.6, 3.6, 9, 0, 0xffffff], tc_legs: [12, 26, 7, 13, 0x46557a], tc_body: [13, 18.4, 7.8, 8.4, 0xf0ae3c], tc_arm: [4.4, 9, 4.8, -4.3, 0xf7faff], tc_fore: [4, 13, 4.2, -6.5, 0xffdcbe], tc_head: [12.6, 12.2, 11.6, 6.6, 0xffdcbe], tc_stare: [8.4, 2.4, 12, 6.2, 0xffe14a], fan_head: [19, 19, 3, 0, 0x8fdcc8], fan_blade: [15, 2, 0.4, 0, 0x9fd6f5] }, SFG = {};
+const SFB = { broom: [13, 9, 3, 4.5, 0xffc65a], ham_body: [4.6, 4.4, 7, 2.6, 0xf0b064], ham_foot: [1, 1.2, 1.6, -0.7, 0xffb3a6], kid_body: [11.6, 13.4, 7.2, 6.8, 0xffffff], kid_hips: [11.4, 4.2, 7, -0.6, 0xffffff], kid_head: [12, 11.6, 11, 6.2, 0xffdcbe], kid_hair_a: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_b: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_c: [12.8, 4, 12, 11.4, 0xffffff], kid_arm: [4, 7, 4.2, -2.2, 0xffffff], kid_fore: [3.3, 7.2, 3.6, -3.6, 0xffdcbe], kid_thigh: [5.2, 8, 5.4, -3.4, 0xffffff], kid_shin: [3.8, 7.6, 4, -3.6, 0xffdcbe], kid_shoe: [5.6, 3.6, 9, 0, 0xffffff], tc_legs: [12, 26, 7, 13, 0x46557a], tc_body: [13, 18.4, 7.8, 8.4, 0xf0ae3c], tc_arm: [4.4, 9, 4.8, -4.3, 0xf7faff], tc_fore: [4, 13, 4.2, -6.5, 0xffdcbe], tc_head: [12.6, 12.2, 11.6, 6.6, 0xffdcbe], tc_stare: [8.4, 2.4, 12, 6.2, 0xffe14a], fan_head: [19, 19, 3, 0, 0x8fdcc8], fan_blade: [15, 2, 0.4, 0, 0x9fd6f5], snake0: [1.9, 1.9, 1.1, 0, 0x7d9a3f], snake1: [1.9, 1.9, 1.1, 0, 0x3d4a26], snake2: [1.9, 1.9, 1.1, 0, 0xa9be58], snake_head: [1.9, 1.1, 2.4, 0.4, 0x7d9a3f], snake_jaw: [1.6, 0.4, 1.9, 0, 0xf0e3b4], frog: [0.8, 0.7, 1, 0.35, 0xffffff], piranha: [0.3, 0.7, 1.2, 0, 0xe5533d], ant: [0.5, 0.5, 1.2, 0.3, 0x8a3324] }, SFG = {};
+const WILD = new Set(['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant']);          // 아마존 모형(newamazon.js)에 든 것
 const NOSH = new Set(['fan_head', 'fan_blade', 'tc_legs', 'tc_body', 'tc_arm', 'tc_fore', 'tc_head', 'tc_stare']);
 function sfPut(n, mx, c) {
-  let G = NM.school && NM.school.G[n], m = SF[n], B = SFB[n]; if (!G && B && !SFG[n]) SFG[n] = [new THREE.BoxGeometry(B[0], B[1], B[2]).translate(0, B[3], 0), new THREE.MeshLambertMaterial({ color: B[4] })];
-  if (!m || m.userData.real !== !!G) { if (m) scene.remove(m); m = SF[n] = new THREE.InstancedMesh(G || (B ? SFG[n][0] : BOX1), G ? NM.school.mat : B ? SFG[n][1] : SFM, SFN[n][3]); m.userData.real = !!G; m.castShadow = !NOSH.has(n); m.receiveShadow = m.castShadow; m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITEC); scene.add(m); }
+  const src = WILD.has(n) ? NM.amazon : NM.school; let G = src && src.G[n], m = SF[n], B = SFB[n]; if (!G && B && !SFG[n]) SFG[n] = [new THREE.BoxGeometry(B[0], B[1], B[2]).translate(0, B[3], 0), new THREE.MeshLambertMaterial({ color: B[4] })];
+  if (!m || m.userData.real !== !!G) { if (m) scene.remove(m); m = SF[n] = new THREE.InstancedMesh(G || (B ? SFG[n][0] : BOX1), G ? src.mat : B ? SFG[n][1] : SFM, SFN[n][3]); m.userData.real = !!G; m.castShadow = !NOSH.has(n); m.receiveShadow = m.castShadow; m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITEC); scene.add(m); }
   if (m.count >= SFN[n][3]) return; m.setMatrixAt(m.count, mx); m.setColorAt(m.count++, c); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
 }
 const BOX1 = new THREE.BoxGeometry(1, 1, 1);
@@ -3307,7 +3439,8 @@ const wedgeMesh = (() => { const g = new THREE.BufferGeometry(), P = [], C = [],
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.visible = false; m.renderOrder = 1; scene.add(m); return m; })();
 const footMark = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 22).rotateX(-HP), new THREE.MeshBasicMaterial({ color: 0xc8322a, transparent: true, opacity: 0.42, depthWrite: false }), 10);
 const stareMesh = new THREE.InstancedMesh(BOX1, new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.85, depthWrite: false }), 24);
-for (const o of [laneMesh, arrowMesh, gustMesh, footMark, stareMesh]) { o.frustumCulled = false; o.count = 0; o.renderOrder = 2; scene.add(o); }
+const poisMark = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 18).rotateX(-HP), new THREE.MeshBasicMaterial({ color: 0x7a2fc0, transparent: true, opacity: 0.5, depthWrite: false }), 40);
+for (const o of [laneMesh, arrowMesh, gustMesh, footMark, stareMesh, poisMark]) { o.frustumCulled = false; o.count = 0; o.renderOrder = 2; scene.add(o); }
 // 길 하나: (x0, z0) 에서 (x1, z1) 까지. w 는 너비, k 는 나타나는 정도(0~1), gap 은 화살표 사이
 function laneSeg(x0, z0, x1, z1, w, k, t, gap = 9) {
   const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); if (laneMesh.count >= 40 || L < 0.5) return;
@@ -3318,7 +3451,7 @@ function laneSeg(x0, z0, x1, z1, w, k, t, gap = 9) {
 const laneOn = (ax, c, a, b, w, k, t) => ax ? laneSeg(c, a, c, b, w, k, t) : laneSeg(a, c, b, c, w, k, t);
 let penNote = 0;
 function drawSchool(td, dt, t) {
-  laneMesh.count = arrowMesh.count = gustMesh.count = footMark.count = stareMesh.count = 0; wedgeMesh.visible = false; if (!SCHOOL()) { if (lookOn) lookTag(0); return; }
+  laneMesh.count = arrowMesh.count = gustMesh.count = footMark.count = stareMesh.count = poisMark.count = 0; wedgeMesh.visible = false; if (!SCHOOL()) { if (lookOn) lookTag(0); return; }
   const play = S.mode === 'play';
   // 색연필: 1.6초 전부터 구를 길이 보이고, 위에서 떨어져 굴러요. 막히면 통 튀어 돌아와요
   if (play) for (const p of RD.pens) {
@@ -3346,6 +3479,43 @@ function drawSchool(td, dt, t) {
   if (play) { drawSweep(td, dt, t); drawHams(td, dt, t); drawFeet(td, dt, t); } drawTeacher(td, t, play);
   // 우유갑에서 솟는 우유
   const W = play && RD.flood; if (W && W.milk && td > W.s - 2 && td < W.s + W.rise) { const C = MP.MILK, k = sm((td - W.s + 2) / 2); milkT += dt * (LOW ? 26 : 60) * k; for (; milkT > 1; milkT--) puff(C[0] + (Math.random() - 0.5) * 2, Math.max(GROUND + 9.6, waterBase(RD, td)), C[1] + (Math.random() - 0.5) * 2, 1, 'milk', 7, 9 + Math.random() * 8 * k, 0.5 + Math.random() * 0.5, 16); }
+}
+// ---- 아마존 재난의 동물 ----
+const FROGC = ['#2f7df0', '#ffd21f', '#f0452e', '#25c46a'].map(c => new THREE.Color(c)), DO = {}, DE = {};
+function aim(o, roll = 0) { return Q.setFromEuler(E.set(-Math.atan2(o.dy || 0, Math.hypot(o.dx, o.dz)), Math.atan2(o.dx, o.dz), roll, 'YXZ')); }
+function drawAmazon(td, dt, t) {
+  if (!AMAZON() || S.mode !== 'play') return;
+  for (const q of RD.snakes) {
+    const F = td - q.b.tc, u = td - q.t; if (u < -1.6 || F > 2.8) continue; if (u < q.tg * 0.7) laneSeg(q.edge[0], q.edge[1], q.foot[0], q.foot[2], 1.7, sm((u + 1.6) / 0.4) * sm((q.tg * 0.7 - u) / 0.5), t, 5); if (u < 0) continue;
+    if (!q.on) { q.on = true; burst(0.35, 5200, 1.1); setTimeout(() => burst(0.25, 6000, 0.7), 1500); }
+    const sz = F > 1.6 ? Math.max(0.01, 1 - (F - 1.6) / 1.2) : 1, h = u - q.tg - q.up - q.top, tight = F < 0 ? sm(h / 0.6) : 0;
+    for (let i = 0; i < SNN; i++) {
+      const o = snakeSeg(RD, q, i, td, DO); if (!o) break; const w = Math.sin(td * 5 - i * 0.55) * 0.1 * (u < q.tg + q.up ? 1 : 0.4), rr = SNR * sz * (i < 3 ? 0.8 + i * 0.07 : i > SNN - 15 ? Math.max(0.12, (SNN - i) / 15) : 1) * (1 + tight * 0.09 * Math.sin(td * 11 - i * 0.8)), l = Math.hypot(o.dx, o.dz) || 1; o.x += w * o.dz / l; o.z -= w * o.dx / l; aim(o);
+      if (i) sfPut('snake' + [1, 0, 2, 0][i % 4], M.compose(V.set(o.x, o.y, o.z), Q, V2.set(rr, rr, SNL * sz)), WHITEC);
+      else { const s2 = 0.82 * sz, open = 0.12 + 0.6 * tight * (0.6 + 0.4 * Math.sin(td * 6)) + (u < q.tg ? 0 : 0.12 * Math.max(0, Math.sin(td * 3))); if (tight) { Q.setFromEuler(E.set(-0.15 + 0.1 * Math.sin(td * 6), Math.atan2(o.dx, o.dz), 0, 'YXZ')); } sfPut('snake_head', M.compose(V.set(o.x, o.y, o.z), Q, V2.set(s2, s2, s2)), WHITEC); QP.setFromEuler(E.set(open, 0, 0, 'XYZ')); V.set(0, -0.05 * s2, 0.1 * s2).applyQuaternion(Q); V.x += o.x; V.y += o.y; V.z += o.z; Q.multiply(QP); sfPut('snake_jaw', M.compose(V, Q, V2.set(s2, s2, s2)), WHITEC); }
+      if (u < q.tg && Math.random() < dt * 0.35) puff(o.x, o.y - 0.4, o.z, 1, 'dirt', 1.5, 1.5, 0.18, 4);
+    }
+    E.order = 'XYZ'; if (tight > 0.5 && Math.random() < dt * 12) puff(q.b.cx + (Math.random() - 0.5) * 7, q.b.y0 + Math.random() * (q.b.top - q.b.y0), q.b.cz + (Math.random() < 0.5 ? -3.8 : 3.8), 1, 'dirt', 2, 1, 0.22, 6);
+  }
+  for (const F of RD.frogs) {
+    const u = td - F.t, end = FROG_HOP * F.n + 1.2; if (u < -FROG_FALL) break; if (u > end) continue; const o = frogAt(F, td, DO), k = o.air ? 1 : 0, s2 = 0.95 * sm((end - u) / 0.3);
+    if (u < 0 && poisMark.count < 40) { const w = 1.0 * (0.35 + 0.65 * (1 + u / FROG_FALL)), p = F.H[0]; poisMark.setMatrixAt(poisMark.count++, M.compose(V.set(p[0], Math.max(p[1], waterAt(RD, p[0], p[2], td)) + 0.1, p[2]), Q.identity(), V2.set(w, 1, w))); poisMark.instanceMatrix.needsUpdate = true; }
+    if (u >= 0 && !F.on) { F.on = true; if (Math.hypot(camT.x - o.x, camT.z - o.z) < 26) { puff(o.x, o.y + 0.2, o.z, 5, 'r5', 2.5, 2, 0.16, 5); blip(260 + F.c * 40, 420 + F.c * 40, 0.09, 0.05, 'square'); } }
+    const y = Math.max(o.y, waterAt(RD, o.x, o.z, td) - 0.15), sq = k ? 1.12 : 1 + 0.05 * Math.sin(td * 9 + F.t * 7); Q.setFromEuler(E.set(u < 0 ? 0.3 * Math.sin(td * 7 + F.t) : k * -0.3, Math.atan2(F.hx, F.hz) + (u < 0 ? td * 2 : 0), 0, 'YXZ')); E.order = 'XYZ'; sfPut('frog', M.compose(V.set(o.x, y, o.z), Q, V2.set(s2 / sq, s2 * sq, s2 * (k ? 1.1 : 1))), FROGC[F.c]);
+  }
+  if (RD.flood && RD.flood.fish) for (const F of RD.fish) {
+    const o = fishAt(RD, F, td, DO), n = LOW ? 5 : 7; if (o.k < 0.05) continue; fishAt(RD, F, td + 0.25, DE); const yaw = Math.atan2(DE.x - o.x, DE.z - o.z);
+    for (let j = 0; j < n; j++) { const a = hash2(F.i, j) * 6.283 + Math.sin(td * 0.9 + j) * 0.7, d = 0.3 + hash2(j, F.i + 5) * 1.35, p = (td * 0.55 + hash2(j + 3, F.i)) % 1, up = p < 0.3 ? p / 0.3 : 0, x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d, ph = td * 13 + j * 2;
+      Q.setFromEuler(E.set(up ? -Math.cos(up * Math.PI) * 0.95 : 0, yaw + Math.sin(ph) * 0.22, 0, 'YXZ')); sfPut('piranha', M.compose(V.set(x, o.y - 0.26 + Math.sin(x * 0.21 + t * 1.3) * 0.16 + Math.cos(z * 0.17 + t * 1.1 + x * 0.05) * 0.16 + Math.sin(up * Math.PI) * 1.3, z), Q, V2.set(o.k, o.k, o.k)), WHITEC); if (up && up < 0.12 && Math.random() < 0.3) puff(x, o.y, z, 2, 'water', 1.4, 2.6, 0.14, 9); }
+    E.order = 'XYZ';
+  }
+  for (const A of RD.ants) {
+    const u = td - A.t; if (u < -1.6 || td > A.e) continue; const wet = waterBase(RD, td) > GROUND + 0.4; if (wet) continue; const d = Math.max(0, u) * A.sp, L = antLen(A, td), k0 = sm((u + 1.6) / 0.4); let px = null, pz = 0; for (let i = 0; i < 5; i++) { onPath(A.P, d + i * 3 + 0.5, DE); if (px !== null) laneSeg(px, pz, DE.x, DE.z, 2.5, k0 * (1 - i * 0.12), t, 3); px = DE.x; pz = DE.z; } if (u < 0) continue;
+    if (!(A.snd < td) || td - A.snd > 0.9) { A.snd = td; onPath(A.P, d, DE); if (Math.hypot(camT.x - DE.x, camT.z - DE.z) < 22) burst(0.1, 5000, 0.25); }
+    const row = LOW ? 1.45 : 1.2, cols = 2; for (let j = 0; j * row < L; j++) for (let c = 0; c < cols; c++) { const e = d - j * row - c * 0.3; if (e < 0) continue; const id = j * 3 + c, o = onPath(A.P, e, DO), l = Math.hypot(o.dx, o.dz) || 1, off = (c - (cols - 1) / 2) * 1.1 + (hash2(id, 3) - 0.5) * 0.35 + Math.sin(td * 2 + id) * 0.1, x = o.x + off * o.dz / l, z = o.z - off * o.dx / l, s2 = 0.88 + hash2(id, 9) * 0.3;
+      Q.setFromEuler(E.set(Math.sin(td * 21 + id * 1.7) * 0.05, Math.atan2(o.dx, o.dz) + Math.sin(td * 17 + id * 2.1) * 0.13, 0, 'YXZ')); sfPut('ant', M.compose(V.set(x, antY(x, z) + Math.abs(Math.sin(td * 19 + id)) * 0.05, z), Q, V2.set(s2, s2, s2)), WHITEC); }
+    E.order = 'XYZ';
+  }
 }
 // 빗자루: 위에서 내려와 쓱 쓸고 다시 올라가요
 const bigAt = (x, z, w, d, y, h) => bigs.push({ x0: x - w, x1: x + w, z0: z - d, z1: z + d, y0: y, y1: y + h });          // 카메라를 가릴 만큼 큰, 움직이는 것의 자리
@@ -3508,7 +3678,7 @@ function drawRocks(td) {
       y = (k.big ? lerp(ty, Math.min(ty, GROUND + 0.9), Math.min(1, u * 1.1) ** 2) : k.ground ? terr(x, z) : Math.min(ty, topAt(k.x, k.z))) + k.r * 0.55; if (u > 5) sc *= Math.max(0, 1 - (u - 5) / 2);
     }
     if (k.fire && u >= 0 && u < FIRE_SEC && q < 40) { const s = (k.r + 1.0) * Math.min(1, u * 4) * Math.min(1, (FIRE_SEC - u) / 1.2) * (0.92 + 0.08 * Math.sin(td * 9 + k.sp)); fireMesh.setMatrixAt(q++, M.compose(V.set(k.x, (k.ground ? terr(k.x, k.z) : ty) + 0.12, k.z), Q.identity(), V2.set(s, 1, s))); if (Math.random() < 0.12) puff(k.x + (Math.random() - 0.5) * k.r * 2, (k.ground ? terr(k.x, k.z) : ty) + 0.2, k.z + (Math.random() - 0.5) * k.r * 2, 1, 'ember', 1, 3, 0.2, -0.5); }
-    rockMesh.setColorAt(n, k.fire || (k.met && u < 1.5) ? C_ROCKF : C_ROCKN);
+    rockMesh.setColorAt(n, k.pod ? C_POD : k.fire || (k.met && u < 1.5) ? C_ROCKF : C_ROCKN);
     E.set(k.sp + td * (u < 0 ? 5 : Math.max(0, 1.4 - u) * 3), k.sp * 2, td * 2 * (u < 0 ? 1 : 0)); rockMesh.setMatrixAt(n++, M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(sc, sc * 0.85, sc)));
   }
   signMesh.count = sg; signMesh.instanceMatrix.needsUpdate = true; signMesh.instanceColor.needsUpdate = true;
@@ -4023,7 +4193,7 @@ function onMsg(m) {
       const b = RD.builds[m.b]; if (!b || b.fallen || !S.t0) break;
       const tc = (m.at - S.t0) / 1000 + 3;
       if (tc < b.tc) { b.tc = tc; b.st = -1; let i = evPtr; while (i < RD.events.length && RD.events[i].t <= tc) i++; RD.events.splice(i, 0, { t: tc, y: 'fall', b }); }
-      if (onRoof(b, me.x, me.y, me.z) && me.alive) toast(SCHOOL() ? '책탑이 무너집니다' : '옥상이 무너집니다', 2400);
+      if (onRoof(b, me.x, me.y, me.z) && me.alive) toast(SCHOOL() ? '책탑이 무너집니다' : AMAZON() ? '나무가 쓰러집니다' : '옥상이 무너집니다', 2400);
       burst(0.5, 300, 1.2);
       break;
     }
@@ -4322,7 +4492,7 @@ function frame(tms) {
     if (RD.heli && td >= RD.heli.s - HELI_IN + 0.5 && td < RD.heli.s && !S.told.heli) { S.told.heli = true; toast('구조 ' + RESC() + (MARS() ? '이' : '가') + ' 날아옵니다', 2800); blip(392, 523, 0.35, 0.07, 'square'); }
     // 마지막 고비: 사이렌이 울리고, 하늘이 붉어져요. 끝나기 5초 전부터는 초읽기 소리.
     if (RD.climax != null && td >= RD.climax + 3.2 && td < RD.dur) {
-      if (!S.told.climax) { S.told.climax = true; toast(CITY() ? '빌딩이 무너지기 시작합니다' : SCHOOL() ? '책탑이 무너지기 시작합니다' : '큰 운석이 기지를 덮칩니다', 2600); }
+      if (!S.told.climax) { S.told.climax = true; toast(CITY() ? '빌딩이 무너지기 시작합니다' : SCHOOL() ? '책탑이 무너지기 시작합니다' : AMAZON() ? '거대 나무가 쓰러지기 시작합니다' : '큰 운석이 기지를 덮칩니다', 2600); }
       sirenT -= dt; if (sirenT <= 0) { sirenT = 1.3; blip(560, 880, 0.6, 0.05, 'sawtooth'); setTimeout(() => blip(880, 560, 0.6, 0.05, 'sawtooth'), 620); }
     }
     { const left = Math.ceil(RD.dur - td); if (left >= 1 && left <= 5 && left !== S.told.cd) { S.told.cd = left; blip(left === 1 ? 1046 : 784, left === 1 ? 1046 : 784, 0.12, 0.08, 'square'); } }
@@ -4351,11 +4521,11 @@ function frame(tms) {
   roofTick(dt, td); drawHeli(td, t); drawCrates(td, t, tms); drawDomes(td, t); drawCloud(t);
   $('dark').style.opacity = S.mode === 'play' && evOn('dark', td) ? 1 : 0;
   { const w = NM.want && !modelOf(MAP) && tms - MQ.since < 12000 && (S.mode !== 'play' || S.phase === 'look' || !me.play); if (w !== MQ.on) { MQ.on = w; $('mapWait').classList.toggle('on', w); if (w) $('mapWaitTxt').textContent = MAPNAME[MAP] + ' 불러오는 중'; } }          // 모형을 받는 동안은 잠깐 가려 둬요(길어도 12초, 경기 중에는 둘러보는 시간에만)
-  bigs.length = 0; drawWater(td, t); for (const k in SF) SF[k].count = 0; drawRocks(td); drawSchool(td, dt, t); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); drawCity(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); camera.updateMatrixWorld(); drawHeliMark(td); drawSky(td, dt); tickSound(td);
+  bigs.length = 0; drawWater(td, t); for (const k in SF) SF[k].count = 0; drawRocks(td); drawSchool(td, dt, t); drawAmazon(td, dt, t); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); drawCity(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); camera.updateMatrixWorld(); drawHeliMark(td); drawSky(td, dt); tickSound(td);
   for (const o of scene.children) if (o.isInstancedMesh) o.layers.mask = o.count > 0 ? 1 : 0;      // 지금 하나도 없는 묶음(다른 맵의 조각, 안 온 비 따위)은 그릴 준비도 하지 않게
   renderer.render(scene, camera); tickShop(dt);
 }
 requestAnimationFrame(frame);
 { let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const go = () => { if (!MQ.go) MQ.go = setInterval(nextMap, 1000); }; takeMap(MAP).then(() => { show(); go(); }); setTimeout(() => { show(); go(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
 if (NB.want) nbLoad();
-if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, TC, TCP, kidBody, drawKid, kidMap, kA, kFeet, KD, KSEE, MAPS, LAYS, layOut, setLay, set lay(k) { layPin = k; }, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, TC, TCP, kidBody, drawKid, kidMap, kA, kFeet, KD, KSEE, MAPS, LAYS, layOut, setLay, set lay(k) { layPin = k; }, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, snakeSeg, snakeD, frogAt, fishAt, onPath, antLen, antY, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
