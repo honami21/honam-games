@@ -3,10 +3,12 @@
 //          node rooms.js buttons                    맵 스위치를 차례로 눌러 방장과 친구 화면이 맞는지. 대기실 사진도 찍는다
 //          node rooms.js play <맵> <판 수>           예) play island,city 5   한 경기를 끝까지 (시간은 짧게 줄인다)
 //          node rooms.js solo <맵>                   혼자 하기에서 나오는 맵
-//   SERVER_JS=<파일> 다른 서버 코드, OLD=<주소> 친구를 예전 화면(그 주소)으로 연다
+//          node rooms.js old                        새로고침하지 않은 예전 화면: 방에 못 들어오고 안내가 나오는지, 새 화면은 저절로 새로고침하고 이어서 들어가는지
+//   SERVER_JS=<파일> 다른 서버 코드, OLD=<주소> old 에서 예전 화면으로 열 주소
 const { open, sleep, OUT, fs, path } = require('./lib'), os = require('os'), { pathToFileURL } = require('url');
 let WS; try { WS = require('ws'); } catch (e) { WS = require(path.join(process.env.CHECK_HOME || path.join(os.homedir(), '.cache', 'disaster-check'), 'node_modules', 'ws')); }
 const SRC = process.env.SERVER_JS || path.join(__dirname, '../../../disaster-server/src/index.js'), [what = 'draw', a1, a2] = process.argv.slice(2);
+const VER = +(/const VER = (\d+)/.exec(fs.readFileSync(SRC, 'utf8')) || [0, 0])[1];
 const ALL = ['island', 'city', 'mars', 'school'], KO = { island: '섬', city: '도시', mars: '화성', school: '교실', mix: '전체' }, ko = v => v.split(',').map(k => KO[k] || k).join('+');
 async function room(fast) {                       // 서버 코드 불러오기. fast: 한 판을 몇 초로
   let s = fs.readFileSync(SRC, 'utf8'); const cut = (re, to) => { if (!re.test(s)) throw new Error('서버 코드에서 못 찾음: ' + re); s = s.replace(re, to); };
@@ -28,7 +30,7 @@ const lit = page => page.evaluate(() => { const L = [...document.querySelectorAl
 const state = page => page.evaluate(() => { const { S, MAP } = window.__dz; return { mode: S.mode, map: S.room && S.room.map, rmap: S.room && S.room.rmap, phase: S.room && S.room.phase, mr: S.room && S.room.mr, shown: MAP }; });
 async function pair(srv, map) {                   // 방장과 친구를 한 방에
   const q = 'newbody&lo&server=' + encodeURIComponent(srv.url) + (map ? '&map=' + map : ''), W = { width: +(process.env.W || 1280), height: +(process.env.H || 720) };
-  const [h, g] = await Promise.all([open({ query: q, ...W }), open({ query: q.replace(/&map=.*/, ''), ...W, base: process.env.OLD || null })]);
+  const [h, g] = await Promise.all([open({ query: q, ...W }), open({ query: q.replace(/&map=.*/, ''), ...W })]);
   await h.page.evaluate(() => { document.getElementById('nameInput').value = '방장'; document.getElementById('createBtn').click(); }); await h.page.waitForFunction(() => window.__dz.S.mode === 'lobby', { timeout: 20000 });
   const code = await h.page.evaluate(() => window.__dz.S.code);
   await g.page.evaluate(c => { document.getElementById('nameInput').value = '친구'; document.getElementById('codeInput').value = c; document.getElementById('joinBtn').click(); }, code); await g.page.waitForFunction(() => window.__dz.S.mode === 'lobby', { timeout: 20000 });
@@ -46,7 +48,7 @@ const RUN = {
   async draw() {
     const Room = await room(false), N = +(a1 || 4000);
     for (const [ask, want] of [['island', 'island'], ['city', 'city'], ['school', 'school'], ['island,city', 'island,city'], ['school,city', 'city,school'], ['mars,island', 'island,mars'], ['city,mars,island', 'island,city,mars'], ['mix', 'mix'], ['school,city,mars,island', 'mix'], ['island,island', 'island'], ['island,<b>', 'island'], ['바다', 'island'], ['', 'island']]) {
-      const r = new Room(), ws = { send() {}, close() {} }; r.loop = () => {}; r.onMsg(ws, JSON.stringify({ t: 'hello', create: true, name: '가', map: ask, maps: 4, rounds: 5 }));
+      const r = new Room(), ws = { send() {}, close() {} }; r.loop = () => {}; r.onMsg(ws, JSON.stringify({ t: 'hello', create: true, name: '가', map: ask, v: VER, rounds: 5 }));
       check(r.map === want, '만들 때 ' + ask + ' → ' + r.map); const pool = want === 'mix' ? ALL : want.split(','), out = [];
       for (const rounds of [5, 10]) {
         const n = {}, first = {}; let same = 0, all = 0, turns = 0;
@@ -56,14 +58,14 @@ const RUN = {
       }
       console.log(ko(ask || '(빈 값)').padEnd(10), '|', out.join(' | '));
     }
-    // 새로고침하지 않은 예전 화면이 섞이면 모두가 아는 맵만 (방장이 아는 맵 수, 친구가 아는 맵 수, 고른 맵 → 나와야 하는 맵)
-    for (const [a, b, ask, want] of [[4, 4, 'mix', ALL], [3, 0, 'mix', ['island', 'mars']], [3, 3, 'mix', ['island', 'city', 'mars']], [4, 3, 'mix', ['island', 'city', 'mars']], [3, 4, 'mix', ['island', 'city', 'mars']], [4, 3, 'city,school', ['city']], [4, 3, 'school', ['school']], [4, null, 'city,school', ['city', 'school']]]) {
-      const r = new Room(), ws = () => ({ send() {}, close() {} }), n = {}; r.loop = () => {}; r.onMsg(ws(), JSON.stringify({ t: 'hello', create: true, name: '가', map: ask, maps: a })); if (b != null) r.onMsg(ws(), JSON.stringify({ t: 'hello', name: '나', ...(b ? { maps: b } : {}) }));
-      for (let k = 0; k < 600; k++) { r.start(k % 5 === 0); n[r.rmap] = 1; } const got = ALL.filter(m => n[m]); check(String(got) === String(want), '아는 맵 ' + a + '/' + b + ' ' + ask + ' → ' + got); console.log('아는 맵 수', a, b == null ? '-' : b, ko(ask).padEnd(8), '→', got.map(m => KO[m]).join(' '));
+    // 판 번호가 예전인 화면은 방에 들이지 않는다: 번호를 보내는 화면에는 'old', 번호를 모르는 화면에는 새로고침하라는 빈 대기실
+    for (const [hello, want] of [[{ v: VER }, 'welcome,room'], [{ v: VER + 1 }, 'welcome,room'], [{ v: VER - 1 }, 'err:old,close4001'], [{ maps: 4 }, 'welcome,room:새로고침 해 주세요,close4001'], [{}, 'welcome,room:새로고침 해 주세요,close4001']]) {
+      const r = new Room(), got = [], n0 = r.players.size; r.loop = () => {}; r.onMsg({ send: s => { const m = JSON.parse(s); got.push(m.t + (m.why ? ':' + m.why : m.t === 'room' && m.code ? ':' + m.code : '')); }, close: c => got.push('close' + c) }, JSON.stringify({ t: 'hello', create: true, name: '가', map: 'mix', ...hello }));
+      const inRoom = r.players.size - n0; check(String(got) === want && inRoom === (/^welcome,room$/.test(want) ? 1 : 0), JSON.stringify(hello) + ' → ' + got + ' 방 안 ' + inRoom); console.log('판 번호', JSON.stringify(hello).padEnd(12), '→', String(got), '| 방 안', inRoom);
     }
     // 방장이 아닌 사람, 경기 중, 모르는 값은 못 바꾼다
     const r = new Room(), A = { send() {}, close() {} }, B = { send() {}, close() {} }; r.loop = () => {}; const say = (w, o) => r.onMsg(w, JSON.stringify(o));
-    say(A, { t: 'hello', create: true, name: '가', map: 'mix', maps: 4 }); say(B, { t: 'hello', name: '나', maps: 4 });
+    say(A, { t: 'hello', create: true, name: '가', map: 'mix', v: VER }); say(B, { t: 'hello', name: '나', v: VER });
     say(B, { t: 'map', m: 'island,city', n: 4 }); check(r.map === 'mix', '방장이 아닌데 바뀜'); say(A, { t: 'map', m: '바다', n: 4 }); check(r.map === 'mix', '모르는 맵으로 바뀜'); say(A, { t: 'map', m: 'city,island', n: 4 }); check(r.map === 'island,city', '방장이 바꿨는데 ' + r.map);
     say(A, { t: 'start' }); say(A, { t: 'map', m: 'mars', n: 4 }); check(r.map === 'island,city', '경기 중에 바뀜');
   },
@@ -99,6 +101,21 @@ const RUN = {
     }
     check(P.room.phase === 'final', '끝나지 않음'); check(seen.filter(Boolean).length === N, seen.length + '판만 봄'); await sleep(2800); const s = await state(h.page), l = await lit(h.page); check(s.mode === 'lobby' && l === want, '끝난 뒤 대기실 ' + s.mode + ' ' + l);
     console.log(ko(want), N + '판:', seen.map(m => KO[m]).join(' '), '| 끝난 뒤 대기실에 켜진 단추', ko(l)); await errs(['방장', h], ['친구', g]); await P.end();
+  },
+  async old() {
+    const srv = await serve(false), q = 'newbody&lo&server=' + encodeURIComponent(srv.url), W = { width: +(process.env.W || 1280), height: +(process.env.H || 720) }, h = await open({ query: q + '&map=school', ...W });
+    await h.page.evaluate(() => { document.getElementById('nameInput').value = '방장'; document.getElementById('createBtn').click(); }); await h.page.waitForFunction(() => window.__dz.S.mode === 'lobby', { timeout: 20000 }); const code = await h.page.evaluate(() => window.__dz.S.code), room = srv.rooms.get(code);
+    const join = (p, c, make) => p.evaluate(([c, make]) => { document.getElementById('nameInput').value = '친구'; if (!make) document.getElementById('codeInput').value = c; document.getElementById(make ? 'createBtn' : 'joinBtn').click(); }, [c, make]);
+    if (process.env.OLD) {                       // 번호를 모르는 예전 화면
+      const g = await open({ query: q, ...W, base: process.env.OLD }); await join(g.page, code); await sleep(1500); const s = await g.page.evaluate(() => ({ mode: window.__dz.S.mode, code: document.getElementById('codeTxt').textContent, hint: document.getElementById('lobbyHint').textContent }));
+      console.log('예전 화면', JSON.stringify(s), '| 방 안', room.players.size); check(s.mode === 'lobby' && s.code === '새로고침 해 주세요' && room.players.size === 1, '예전 화면에 안내가 안 보이거나 방에 들어옴'); await g.page.screenshot({ path: path.join(OUT, 'room_old' + (process.env.PHONE ? '_' + process.env.PHONE : '') + '.png') }); await g.browser.close();
+    }
+    // 번호를 보내는 화면이 예전 것일 때: 한 번 새로고침하고 이어서 들어간다. 그래도 예전 것이면 글로 알린다
+    const R = room.constructor.prototype, hello = R.hello; let no = 1, asked = 0; R.hello = function (ws, m) { asked++; if (no-- > 0) return this.reject(ws, 'old'); return hello.call(this, ws, m); };
+    const g = await open({ query: q, ...W }), st = () => g.page.evaluate(() => ({ mode: window.__dz.S.mode, code: window.__dz.S.code, msg: document.getElementById('startMsg').textContent, nav: performance.getEntriesByType('navigation')[0].type }));
+    await join(g.page, code); await g.page.waitForFunction(() => window.__dz && window.__dz.S.mode === 'lobby', { timeout: 15000 }).catch(() => {}); await sleep(300); let s = await st(); console.log('새로고침 뒤', JSON.stringify(s), '| 방 안', room.players.size, '| 물은 횟수', asked); check(s.mode === 'lobby' && s.code === code && s.nav === 'reload' && room.players.size === 2, '새로고침한 뒤 이어서 들어가지 못함');
+    await g.page.evaluate(() => document.getElementById('setLeave').click()); await sleep(300); no = 9; await join(g.page, code); await sleep(1500); s = await st(); console.log('또 예전이면', JSON.stringify(s)); check(s.mode === 'menu' && /새 버전/.test(s.msg), '두 번째에는 글로 알려야 함'); R.hello = hello;
+    await errs(['방장', h], ['친구', g]); await h.browser.close(); await g.browser.close();
   },
   async solo() {
     const o = await open({ query: 'newbody&lo&fast&map=' + (a1 || 'city,mars') }), want = (a1 || 'city,mars'), pool = want === 'mix' ? ALL : want.split(','), seen = [];

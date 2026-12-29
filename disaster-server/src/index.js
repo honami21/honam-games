@@ -39,8 +39,7 @@ const CARDS_GOOD = ['fast', 'jump', 'tough', 'lungs'], CARDS_BAD = ['slow', 'wea
 const cardFor = streak => { const L = Math.random() < (streak <= 0 ? 0.7 : streak === 1 ? 0.5 : streak === 2 ? 0.35 : 0.2) ? CARDS_GOOD : CARDS_BAD; return L[rnd(L.length)]; };
 const EVENTS = ['swap', 'dark', 'float'];            // 돌발 사건: 자리 뒤바뀜, 암전, 몸이 가벼워짐
 const MAPS = ['island', 'city', 'mars', 'school'];
-// 화면이 아는 맵: 새로고침하지 않은 예전 화면은 나중에 생긴 맵을 그릴 수 없어요 (n 은 그 화면이 아는 맵 수)
-const KNOWN = n => n >= 4 ? MAPS : n >= 3 ? ['island', 'city', 'mars'] : ['island', 'mars'];
+const VER = 2;                // 함께 할 수 있는 화면의 판 번호 (disaster/game.js 의 VER). 이보다 예전 화면은 다른 맵이나 다른 재난을 보게 되니 새로고침한 뒤에 들어와요
 // 방장이 고르는 맵: 하나('city'), 둘('island,city'), 전체('mix'). 모르는 값은 '' (disaster/game.js 의 mapOf 와 같아야 해요)
 const mapOf = v => { const a = String(v || '').split(','), o = MAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === MAPS.length ? 'mix' : o.join(','); };
 // 난이도에 따른 예고 시간과 재해 시간. disaster/index.html 의 혼자 하기와 같아야 해요.
@@ -92,6 +91,7 @@ export class DisasterRoom {
     if (!me) return;
     switch (m.t) {
       case 'p':
+        if (![m.x, m.y, m.z].every(Number.isFinite)) break;      // 숫자가 깨진 자리는 버리고 마지막 자리에 그대로 둠 (모두 한가운데로 모이지 않게)
         me.x = num(m.x, 80); me.y = num(m.y, 80); me.z = num(m.z, 80); me.r = num(m.r, 10); me.a = Math.max(0, Math.min(15, m.a | 0));
         break;
       case 'dead':
@@ -164,7 +164,16 @@ export class DisasterRoom {
     }
   }
 
+  // 판 번호를 모르는 예전 화면에는 안내 글자가 없어요. 방 번호 자리에 할 일을 적은 빈 대기실을 보여 주고 끊어요
+  stale(ws, m) {
+    const now = Date.now(), me = { id: 'old', name: clean(m.name) || '친구', host: false, away: false, play: false, alive: false, why: '', wins: 0, streak: 0, col: 0, spawn: 0, safe: false, card: '', skin: skinOf(m.skin), pts: 0 };
+    this.send(ws, { t: 'welcome', you: me.id });
+    this.send(ws, { t: 'room', code: '새로고침 해 주세요', phase: 'lobby', endsAt: 0, now, round: 0, result: null, map: 'island', rmap: 'island', seed: 1, level: 0, t0: 0, dur: 60, warn: 6, seats: 0, left: 0, mr: 0, mrN: MATCH_ROUNDS, ev: null, cloud: null, taken: [], players: [me] });
+    try { ws.close(4001, 'old'); } catch (e) {}
+  }
+
   hello(ws, m) {
+    if (!((m.v | 0) >= VER)) return m.v ? this.reject(ws, 'old') : this.stale(ws, m);
     const dev = String(m.dev || '').replace(/[^a-z0-9]/g, '').slice(0, 20);
     if (this.banned && this.banned.size && ((dev && this.banned.has(dev)) || (m.pid && this.banned.has(String(m.pid))))) return this.reject(ws, 'banned');   // 방장이 내보낸 사람
     let p = m.pid && this.players.get(String(m.pid));
@@ -185,7 +194,7 @@ export class DisasterRoom {
       p = { id: rid(), skin: skinOf(m.skin), name, ws, host: !live.length, play: false, alive: false, why: '', wins: 0, streak: 0, col, spawn: 0, x: 0, y: 0, z: 0, r: 0, a: 0 };
       this.players.set(p.id, p);
     }
-    p.awayAt = 0; p.maps = m.maps | 0;
+    p.awayAt = 0;
     if (dev) p.dev = dev;
     ws._pid = p.id;
     this.send(ws, { t: 'welcome', you: p.id });
@@ -222,8 +231,7 @@ export class DisasterRoom {
     this.level = Math.min(MAX_LEVEL, Math.max(0, ...list.map(p => p.streak)));
     this.seed = 1 + rnd(2147483000);
     // 고른 맵 안에서 첫 판은 무작위, 다음부터는 앞 판과 다른 맵이 더 잘 나와요
-    // 방에 예전 화면이 섞여 있으면 모두가 아는 맵만 나와요 (고른 맵을 아무도 다 알지 못하면 고른 대로)
-    const know = KNOWN(Math.min(...list.map(p => p.maps || 0))), sel = this.map === 'mix' ? MAPS : this.map.split(','), can = sel.filter(x => know.includes(x)), pool = can.length ? can : sel, prev = this.mr > 1 ? this.rmap : '', oth = pool.filter(x => x !== prev);
+    const pool = this.map === 'mix' ? MAPS : this.map.split(','), prev = this.mr > 1 ? this.rmap : '', oth = pool.filter(x => x !== prev);
     this.rmap = !oth.length || (pool.includes(prev) && rnd(100) >= 65) ? prev : oth[rnd(oth.length)];
     this.warn = warnSec(this.level); this.dur = disSec(this.level);
     this.round++; this.result = null; this.seats = 0; this.left = 0; this.cracked = new Set();

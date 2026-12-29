@@ -795,7 +795,7 @@ const TERR0 = terrMesh.material; let tNor = null, tCut = null, tUp = false;
 const C_SAND = [0.89, 0.83, 0.62], C_GRASS = [0.50, 0.71, 0.38], C_GRASS2 = [0.57, 0.76, 0.42], C_STONE = [0.78, 0.76, 0.69], C_ROCK = [0.58, 0.55, 0.52], C_ROCK2 = [0.70, 0.68, 0.65], C_DARK = [0.20, 0.15, 0.13], C_DIRT = [0.50, 0.40, 0.29];
 const C_LAVA = [1, 0.42, 0.13], C_LAVA2 = [0.92, 0.27, 0.1];
 const C_M1 = [0.78, 0.43, 0.27], C_M2 = [0.73, 0.39, 0.25], C_M3 = [0.83, 0.5, 0.31], C_MROCK = [0.55, 0.31, 0.22], C_MROCK2 = [0.63, 0.37, 0.26], C_MDEEP = [0.40, 0.22, 0.17], C_ICE = [0.93, 0.93, 0.95], C_ICE2 = [0.84, 0.9, 0.95], C_PAD = [0.56, 0.57, 0.6], C_PADL = [0.95, 0.72, 0.2], C_MDIRT = [0.48, 0.27, 0.19], C_MDARK = [0.2, 0.11, 0.09];
-const C_ASPH = [0.27, 0.29, 0.35], C_ASPH2 = [0.25, 0.27, 0.33], C_PAVE = [0.5, 0.52, 0.58], C_TILE = [0.62, 0.58, 0.54], C_TILE2 = [0.54, 0.51, 0.5], C_SITE = [0.5, 0.4, 0.3], C_COURT = [0.26, 0.5, 0.46], C_WOOD = [0.8, 0.52, 0.27], C_WOOD2 = [0.76, 0.48, 0.24], C_BAG = [0.12, 0.4, 0.75], C_RUG = [0.25, 0.55, 0.8];
+const C_ASPH = [0.27, 0.29, 0.35], C_ASPH2 = [0.25, 0.27, 0.33], C_PAVE = [0.5, 0.52, 0.58], C_TILE = [0.62, 0.58, 0.54], C_TILE2 = [0.54, 0.51, 0.5], C_SITE = [0.5, 0.4, 0.3], C_COURT = [0.26, 0.5, 0.46], C_WOOD = [0.8, 0.52, 0.27], C_WOOD2 = [0.76, 0.48, 0.24], C_BAG = [0.12, 0.4, 0.75], C_RUG0 = [0.85, 0.42, 0.34];
 const triIdx = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
 let cityReady = false;
 function rebuildTerrain() {
@@ -845,7 +845,7 @@ function rebuildTerrain() {
       const dp = Math.hypot(cx - PLAZA[0], cz - PLAZA[1]); if (dp < 7.6) c = dp > 6.3 ? C_PADL : C_PAD;
       if (bs > 0.9 && bs < 1.2) for (const L of LOTS) if (Math.abs(cx - L[0]) < L[2] / 2 + RING + 0.9 && Math.abs(cz - L[1]) < L[3] / 2 + RING + 0.9) c = C_PAD;
       if (bs > 0.9 && bs < 1.2 && nearProp(cx, cz, 0.4)) c = C_PAD;
-    } else if (SCHOOL()) c = bs > 1.05 ? C_BAG : Math.hypot(cx, cz) < 8.6 ? C_RUG : (Math.floor((cz + 60) / 4) + Math.floor((cx + 60) / 24)) & 1 ? C_WOOD : C_WOOD2;
+    } else if (SCHOOL()) c = bs > 1.05 ? C_BAG : Math.hypot(cx, cz) < 8.6 ? C_RUG0 : (Math.floor((cz + 60) / 4) + Math.floor((cx + 60) / 24)) & 1 ? C_WOOD : C_WOOD2;
     else {
       c = bs < 0.55 ? C_SAND : (n > 0.5 ? C_GRASS : C_GRASS2);
       if (Math.hypot(cx - PLAZA[0], cz - PLAZA[1]) < 8.5 && bs < 1.3) c = C_STONE;
@@ -876,7 +876,7 @@ const WN = 64, WS = 3.8;
 const waterGeo = new THREE.PlaneGeometry(WN * WS, WN * WS, WN, WN); waterGeo.rotateX(-Math.PI / 2);
 const waterMat = new THREE.MeshPhongMaterial({ color: 0x3f9fd0, flatShading: true, transparent: true, opacity: 0.8, shininess: 70, specular: 0x9fd8ff });
 const waterMesh = new THREE.Mesh(waterGeo, waterMat); waterMesh.frustumCulled = false; scene.add(waterMesh);
-const W_CALM = new THREE.Color(0x3f9fd0), W_FLOOD = new THREE.Color(0x4c7f8e), W_MUD = new THREE.Color(0x7d5033), W_SEW = new THREE.Color(0x2c6470), W_MILK = new THREE.Color(0xffffff), E_MILK = new THREE.Color(0x6d7178), E_NONE = new THREE.Color(0);
+const W_CALM = new THREE.Color(0x3f9fd0), W_FLOOD = new THREE.Color(0x4c7f8e), W_MUD = new THREE.Color(0x7d5033), W_SEW = new THREE.Color(0x2c6470), W_MILK = new THREE.Color(0xf3ecdf), E_MILK = new THREE.Color(0x3a3834), E_NONE = new THREE.Color(0);
 
 // ---- 상자 조각(건물·계단), 나무, 돌, 표시, 먼지 ----
 const MAXBOX = 3600;
@@ -892,6 +892,9 @@ const glowMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THR
 glowMesh.frustumCulled = false; glowMesh.count = 0; scene.add(glowMesh);
 const PMESH = [boxMesh, cylMesh, domeMesh, glowMesh], pcount = [0, 0, 0, 0], BQ = new THREE.Quaternion();
 const NM = { want: !QS.has('oldmap'), api: null, city: null, mars: null, school: null, heliLook: null };          // 블렌더로 만든 맵 모형: 섬(newmap.js), 도시(newcity.js), 화성(newmars.js), 교실(newschool.js)
+const modelOf = k => ({ island: NM.api, city: NM.city, mars: NM.mars, school: NM.school })[k];
+const MQ = { run: new Set(), bad: {}, at: {}, since: 0, go: 0, on: false };          // 모형 받기: run 받는 중, bad 못 받은 횟수, at 다시 받을 시각, since 지금 맵으로 바뀐 시각, on 가려 두었나
+const again = k => MQ.bad[k] ? '?r=' + MQ.bad[k] : '';                               // 한 번 못 받은 파일은 주소를 바꿔 물어야 브라우저가 다시 받아요
 const WALLS = ['#e9dcc0', '#d98a6a', '#7fb7b0', '#e2b85a', '#9aa6bd', '#c9c2d6'].map(c => new THREE.Color(c));
 const C_WIN0 = new THREE.Color('#33475c'), C_STEP0 = new THREE.Color('#b9b6ad'), C_ROOF = new THREE.Color('#6d6f7a'), C_HUT = new THREE.Color('#8c5b46');
 // 화성 기지: 흰 모듈, 주황 띠, 금속 계단, 태양판
@@ -1189,7 +1192,7 @@ function roofTick(dt, td) {
     b.over = over && hot ? b.over + dt : Math.max(0, b.over - dt * 2);
     if (n + '/' + b.cap + (over ? '!' : '') !== b.lab.key) drawLabel(b, n, over);
     const k = over ? 1 + 0.12 * Math.sin(td * 14) : 1; b.lab.sp.scale.set(2 * k, 1 * k, 1); b.lab.sp.visible = true;
-    if (over && hot && mine && !b.warned) { b.warned = true; toast('옥상 정원 초과', 1800); blip(880, 660, 0.2, 0.07, 'square'); }
+    if (over && hot && mine && !b.warned) { b.warned = true; toast(SCHOOL() ? '책탑 정원 초과' : '옥상 정원 초과', 1800); blip(880, 660, 0.2, 0.07, 'square'); }
     if (!over) b.warned = false;
     if (b.over > 2.5 && !b.sentOver && b.tc - td > 3.5) { b.sentOver = true; sendNet({ t: 'over', b: b.i }); }
   }
@@ -1421,7 +1424,7 @@ const marsProps = new THREE.Group(); marsProps.visible = false; scene.add(marsPr
 }
 function placeTrees() {
   const mars = MARS(), city = CITY(), school = SCHOOL(), m = mars ? boulderMesh : treeMesh, nm = !mars && !city && !school && NM.api, nr = mars && NM.mars;
-  if (NM.school) NM.school.props.visible = school; schoolOld.visible = school && !NM.school; terrMesh.visible = bed.visible = !(school && NM.school);
+  if (NM.school) NM.school.props.visible = school; schoolOld.visible = roomOld.visible = school && !NM.school; terrMesh.visible = bed.visible = !(school && NM.school);
   marsProps.visible = mars && !nr; if (NM.mars) { NM.mars.props.visible = mars; NM.mars.placeTrees(TREES, mars); } cityProps.visible = city; cityOld.visible = !NM.city; if (NM.city) NM.city.props.visible = city;
   treeMesh.visible = !mars && !city && !school && !nm; boulderMesh.visible = mars && !nr; m.count = TREES.length;
   if (NM.api) NM.api.placeTrees(TREES, !!nm); if (nm || nr) return;
@@ -1434,6 +1437,11 @@ function placeTrees() {
 // 교실 모형을 못 불러왔을 때: 부딪히는 상자를 그대로 보여 줘요
 const schoolOld = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), MAPS.school.SOL.length); schoolOld.castShadow = schoolOld.receiveShadow = true; schoolOld.frustumCulled = schoolOld.visible = false; scene.add(schoolOld);
 MAPS.school.SOL.forEach((s, i) => { schoolOld.setMatrixAt(i, M.compose(V.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2), Q.identity(), V2.set(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0))); schoolOld.setColorAt(i, s.roof ? C_DECK : WALLS[i % 6]); });
+const roomOld = new THREE.InstancedMesh(schoolOld.geometry, new THREE.MeshLambertMaterial(), 24); roomOld.frustumCulled = roomOld.visible = false; scene.add(roomOld);          // 벽, 칠판, 창문, 사물함
+{ const L = [], b = (x, y, z, w, h, d, c) => L.push([x, y, z, w, h, d, c]);
+  for (const [x, z, w, d] of [[0, -96.5, 210, 1], [0, 100.5, 210, 1], [-104.5, 2, 1, 198], [104.5, 2, 1, 198]]) { b(x, 44, z, w, 60, d, '#fff3db'); b(x, 7, z, w + (w < 2 ? 0.4 : 0), 14, d + (d < 2 ? 0.4 : 0), '#aedac6'); }
+  b(0, 32.5, -95.8, 108, 31, 1.2, '#bd8450'); b(0, 32.5, -95.5, 104, 27, 1.4, '#2c6b54'); b(0, 12.5, -78, 28, 25, 12, '#c98c4e'); for (const z of [-62, 2, 66]) { b(-103.8, 39, z, 1, 46, 56, '#ffffff'); b(-103.6, 39, z, 1.2, 42, 52, '#bfe3f7'); } for (let i = 0; i < 6; i++) b(-70 + i * 30, 21, 93, 29, 40, 13, ['#e07a5f', '#f2b23a', '#6fb7d6', '#7fc08a'][i % 4]);
+  L.forEach(([x, y, z, w, h, d, c], i) => { roomOld.setMatrixAt(i, M.compose(V.set(x, GROUND + y, z), Q.identity(), V2.set(w, h, d))); roomOld.setColorAt(i, new THREE.Color(c)); }); roomOld.count = roomOld.userData.n = L.length; }
 function bedLook() { const nc = CITY() && NM.city, np = nc || (MARS() && NM.mars) || (SCHOOL() && NM.school); bed.material = nc ? nc.soft : BED0; [partMesh.geometry, partMesh.material] = np ? [np.puffG, np.puffM] : PART0; BED0.color.setRGB(...(CITY() ? C_ASPH2 : MARS() ? C_M2 : SCHOOL() ? C_WOOD : C_SAND)); }
 function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM.heliLook(); if (CITY() && NM.city && !NM.warm) { NM.warm = true; for (const o of [kaijuG, kFist, flameMesh, stripMesh, smashPlane, ...NM.city.drops]) renderer.compile(o, camera, scene); } sun.shadow.normalBias = nm || (CITY() && NM.city) || (MARS() && NM.mars) || (SCHOOL() && NM.school) ? 0.08 : 0.04; const nr = MARS() && NM.mars, ns = nm || nr; if (NM.mars) NM.mars.dress(!!nr);
   rockMesh.geometry = ns ? ns.rock : ROCK0[0]; rockMesh.material = ns ? ns.rockMat : ROCK0[1]; rockMesh.material.color.set(MARS() ? 0x8a4f38 : nm ? 0xaaa196 : 0x77706b);
@@ -1443,11 +1451,11 @@ function rockLook() { const nm = MAP === 'island' && NM.api; if (NM.heliLook) NM
 let SUNI = 1.9, HEMI0 = 1.15, SUNCOL = 0xfff2d6, FOG0 = 70, FOG1 = 210;
 function setMap(id) {
   if (!setMapData(id)) return;
-  const mars = MARS(), city = CITY(), school = SCHOOL(); if (NM.rest && !(city ? NM.city : mars ? NM.mars : school ? NM.school : NM.api)) NM.rest();      // 고른 맵의 모형이 아직이면 바로 준비해요
+  const mars = MARS(), city = CITY(), school = SCHOOL(); MQ.since = performance.now(); if (MQ.go) nextMap();      // 고른 맵의 모형이 아직이면 바로 받아요
   TREES = city || school ? [] : decoFor(MAP);
   bed.position.y = city || school ? GROUND - 0.03 : mars ? 1.2 : -3.52; bedLook();
   SKY.calm.copy(SKY_CALM[MAP]); scene.background.copy(SKY.calm); scene.fog.color.copy(SKY.calm);
-  $('under').style.background = school ? 'rgba(255,250,238,.8)' : '';          // 우유 속은 뿌옇게
+  $('under').style.background = school ? 'radial-gradient(circle at 50% 50%, rgba(255,250,238,.12) 25%, rgba(255,250,238,.5) 100%)' : '';          // 우유 속은 가장자리만 뿌옇게(가운데는 잘 보여요)
   hemi.groundColor.set(city ? 0x4a4f6a : mars ? 0x9a5a3c : school ? 0xd2ab7c : 0x8a7f70); hemi.color.set(city ? 0xa9bcff : mars ? 0xffe6d2 : school ? 0xfffaf0 : 0xffffff);
   sun.position.set(...(school ? [-44, 52, 14] : [40, 60, 25])); [FOG0, FOG1] = school ? [130, 420] : [70, 210];          // 교실은 서쪽 창에서 볕이 들고, 방 안이라 멀리까지 또렷해요
   markMesh.material.color.set(city ? 0xff5a3c : 0x5a1410); markMesh.material.opacity = city ? 0.6 : 0.5;
@@ -1550,7 +1558,7 @@ function syncWorld(td) {
       RD.crane.down = true; sol = true;
       if (fresh) onCraneFall(RD.crane);
     } else if (ev.y === 'rock') {
-      const k = ev.k; if (k.ty === null) k.ty = topAt(k.x, k.z);
+      const k = ev.k; if (sol) { rebuildSolids(); sol = false; } if (k.ty === null) k.ty = topAt(k.x, k.z);
       k.ground = k.ty <= terr(k.x, k.z) + 0.05;
       if (k.ground && k.huge) { dent(k.x, k.z, 7.5, 3.2, 3.6); dirty = true; }                    // 아주 큰 운석: 큰 구덩이
       else if (k.ground && k.met && !k.big) { dent(k.x, k.z, k.r * 3.2, k.r * 0.9, 2.2); dirty = true; }
@@ -1633,43 +1641,49 @@ function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { 
 //  섬 맵 모형 (블렌더로 만든 models/island.glb). 건물 조각, 나무, 바위, 꽃과 풀의 겉모습은 newmap.js 에 있어요.
 //  불러오지 못하면 위의 각진 맵이 그대로 나와요. 주소에 ?oldmap 을 붙이면 처음부터 각진 맵만 써요.
 // =====================================================================
+// 받을 차례: 지금 맵은 바로, 나머지는 방에서 고른 맵부터 한 번에 하나씩(느린 인터넷에서 서로 늦추지 않게). 못 받으면 조금씩 더 쉬었다가 다시 받아요
+function takeMap(k) {
+  MQ.run.add(k); return { island: nmLoad, city: ncLoad, mars: nrLoad, school: nsLoad }[k]().then(() => { MQ.run.delete(k); if (!modelOf(k)) { MQ.bad[k] = (MQ.bad[k] || 0) + 1; MQ.at[k] = performance.now() + Math.min(60, 2 ** MQ.bad[k]) * 1000; } });
+}
+function nextMap() {
+  const now = performance.now(), ok = k => !modelOf(k) && !MQ.run.has(k) && !(MQ.bad[k] > 7) && now >= (MQ.at[k] || 0); if (ok(MAP)) { takeMap(MAP); return; }
+  const k = !MQ.run.size && [...poolOf(S.room && mapOf(S.room.map) || S.map), ...RMAPS].find(ok); if (k) takeMap(k);
+}
+// 모형이 뒤늦게 오면 지금 판을 새 모습으로 다시 세워요. 이미 무너진 탑이나 패인 땅은 다음 장면에서 소리 없이 되살아나요(syncWorld)
+function relook() { bedLook(); rockLook(); buildRound(RD); }
 async function ncLoad() {                                    // 도시 (models/city.json, newcity.js)
   try {
-    const M = await import('./newcity.js'), C = MAPS.city;
+    const M = await import('./newcity.js' + again('city')), C = MAPS.city;
     NM.city = await M.load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, win: w => WINS.push(w), LITW: C_LITW, LITC: C_LITC, WOFF: C_WOFF, STEP: C_STEP_C, NEON,
       P: { lamps: C.LAMPS, cars: C.CARS, bus: [-6, -33.5, 0x3fa0a8], fountain: C.PLAZA, sky: C.SKY }, CC: { ASPH: C_ASPH, PAVE: C_PAVE, TILE: C_TILE, TILE2: C_TILE2, SITE: C_SITE, COURT: C_COURT, DARK: C_DARK, DIRT: C_DIRT } });
     for (const c of carPool) NM.city.dress(c);
     NM.city.movers({ craneG, craneTop, craneLoadM, craneBeacon, kaijuG, kJaw, kFist, kArm, flameMesh });
-    if (!CITY()) return;
-    bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); }
-  } catch (e) { console.warn('도시 맵 모형을 불러오지 못해 기본 도시를 씁니다', e); NM.city = null; if (RD && CITY()) { bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else placeTrees(); } }
+    if (CITY()) relook();
+  } catch (e) { console.warn('도시 맵 모형을 불러오지 못해 기본 도시를 씁니다', e); NM.city = null; if (RD && CITY() && !MQ.bad.city) relook(); }
 }
 const bare = (x, z) => gridAt(dentG, x, z) + gridAt(fisG, x, z) > 0.12 || (curLava > 0 && lavaCov(RD, x, z, curLava));      // 땅이 패이거나 갈라지거나 용암에 덮인 자리
 async function nrLoad() {                                    // 화성 (models/mars.json, newmars.js)
   try {
-    const M = await import('./newmars.js'), P = MAPS.mars;
+    const M = await import('./newmars.js' + again('mars')), P = MAPS.mars;
     NM.mars = await M.load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH, mulberry, vnoise, hash2, P, rockK, grid: { GN, GS, GV, G0, triIdx }, CM: { M1: C_M1, M2: C_M2, M3: C_M3, ROCK: C_MROCK, ROCK2: C_MROCK2, DEEP: C_MDEEP, ICE: C_ICE, ICE2: C_ICE2, PAD: C_PAD, PADL: C_PADL, DIRT: C_MDIRT, DARK: C_MDARK }, D: { shipM, shipFire, twistG, stormWall, geyCol, geyFrost, aurora, waterMesh } });
-    if (!MARS()) { NM.mars.dress(false); return; }
-    bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); }
-  } catch (e) { console.warn('화성 맵 모형을 불러오지 못해 기본 화성을 씁니다', e); NM.mars = null; if (RD && MARS()) { bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else placeTrees(); } }
+    if (MARS()) relook(); else NM.mars.dress(false);
+  } catch (e) { console.warn('화성 맵 모형을 불러오지 못해 기본 화성을 씁니다', e); NM.mars = null; if (RD && MARS() && !MQ.bad.mars) relook(); }
 }
 async function nsLoad() {                                    // 교실 (models/school.json, newschool.js)
   try {
-    const M = await import('./newschool.js');
-    NM.school = await M.load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near: schoolNear, bagH, P: MAPS.school });
-    if (!SCHOOL()) return;
-    bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else placeTrees();
-  } catch (e) { console.warn('교실 맵 모형을 불러오지 못해 기본 교실을 씁니다', e); NM.school = null; if (RD && SCHOOL()) { bedLook(); rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); } } }
+    const M = await import('./newschool.js' + again('school'));
+    NM.school = await M.load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near: schoolNear, bagH, waterGeo, P: MAPS.school }); renderer.compile(NM.school.milk, camera, scene);          // 우유가 처음 나올 때 멈칫하지 않게 미리 준비
+    if (SCHOOL()) relook();
+  } catch (e) { console.warn('교실 맵 모형을 불러오지 못해 기본 교실을 씁니다', e); NM.school = null; if (RD && SCHOOL() && !MQ.bad.school) relook(); }
 }
 async function nmLoad() {
   try {
-    const M = await import('./newmap.js');
+    const M = await import('./newmap.js' + again('island'));
     NM.api = await M.load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, bare, treeSize, mulberry, RING, LOTS: MAPS.island.LOTS, PLAZA: MAPS.island.PLAZA, baseH, vnoise, hash2, grid: { GN, GS, GV, G0, triIdx }, CG: { SAND: C_SAND, GRASS: C_GRASS, GRASS2: C_GRASS2, STONE: C_STONE, ROCK: C_ROCK, ROCK2: C_ROCK2, DARK: C_DARK, DIRT: C_DIRT, LAVA: C_LAVA, LAVA2: C_LAVA2 } });
     renderer.compile(heli, camera, scene);                       // 헬기가 처음 보일 때 멈칫하지 않게 미리 준비
     if (MAP !== 'island') { heliLook(); return; }                // 다른 맵이면 섬으로 바뀔 때부터 써요
-    rockLook();
-    if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); else { rebuildTerrain(); placeTrees(); }       // 재해가 진행되는 동안이면 건물은 다음 판부터 새 모습이에요
-  } catch (e) { console.warn('섬 맵 모형을 불러오지 못해 기본 맵을 씁니다', e); NM.api = null; if (RD && MAP === 'island') { rockLook(); if (S.mode === 'menu' || S.phase === 'lobby') buildRound(RD); } }
+    relook();
+  } catch (e) { console.warn('섬 맵 모형을 불러오지 못해 기본 맵을 씁니다', e); NM.api = null; if (RD && MAP === 'island' && !MQ.bad.island) relook(); }
 }
 
 // =====================================================================
@@ -2477,6 +2491,7 @@ function drawHeliMark(td) {
 const PREVIEW = /[a-z0-9]\.honam-games\.pages\.dev$/.test(location.hostname);        // 작업 미리보기 주소
 const RMAPS = ['island', 'city', 'mars', 'school'], MAPNAME = { island: '섬', mars: '화성', city: '도시', school: '교실' };
 // 고른 맵: 하나('city'), 둘('island,city'), 전체('mix'). 판마다 고른 맵 안에서 무작위로 나와요. 모르는 값은 '' (disaster-server 의 mapOf 와 같아야 해요)
+const VER = 2;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
 const mapOf = v => { const a = String(v || '').split(','), o = RMAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === RMAPS.length ? 'mix' : o.join(','); };
 const poolOf = v => v === 'mix' ? RMAPS : v.split(',');
 const pickR = (pool, prev) => { const o = pool.filter(x => x !== prev); return !o.length || (pool.includes(prev) && Math.random() >= 0.65) ? prev : o[Math.floor(Math.random() * o.length)]; };
@@ -2491,7 +2506,7 @@ const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || 
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
-const WHY = { milk: '우유에 잠김', pencil: '색연필', eraser: '지우개', broom: '빗자루', hammy: '햄스터', shoe: '실내화', stare: '깨비샘의 눈빛', car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', kbody: '거대 괴수', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' };
+const WHY = { milk: '우유에 잠김', pencil: '색연필', eraser: '지우개', broom: '빗자루', hammy: '햄스터', shoe: '실내화', stare: '깨비샘의 눈빛', car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', kbody: '거대 괴수', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' }, whyOf = w => (w === 'crush' && SCHOOL() ? '무너진 책탑' : WHY[w]) || '';
 
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
@@ -2499,7 +2514,7 @@ function hurt(d, why) {
   if (me.items.helmet && d > 8 && HELMET.has(why)) { me.items.helmet = false; toast('헬멧이 막았습니다', 2200); thud(0.4, 500); drawPerks(); return; }
   d *= me.card === 'tough' ? 0.7 : me.card === 'weak' ? 1.3 : 1;
   me.hp -= d; hurtT = why === 'flare' || why === 'storm' ? Math.max(hurtT, 0.28) : 1; if (d > 8) thud(0.4, 300);
-  if (me.hp <= 0) { me.hp = 0; me.alive = false; toast(WHY[why] || '탈락', 3000); sendNet({ t: 'dead', why }); showControls(); }
+  if (me.hp <= 0) { me.hp = 0; me.alive = false; toast(whyOf(why) || '탈락', 3000); sendNet({ t: 'dead', why }); showControls(); }
 }
 function onCollapse(b) {
   for (let i = 0; i < 5; i++) puff(lerp(b.x0, b.x1, Math.random()), b.y0 + Math.random() * (b.top - b.y0) * 0.6, lerp(b.z0, b.z1, Math.random()), LOW ? 5 : 10, 'dust', 7, 4, 0.55, 3);
@@ -2786,7 +2801,7 @@ function stepCrack(dt) {
 const beams = []; let zapT = -9;
 // 해바라기씨를 가졌으면 햄스터가 등에 태워 줘요. 뛰기를 누르거나 RIDE 초가 지나면 내려요 (사람마다 앉는 자리가 달라요)
 const RIDE = 14;
-function seatOf(H, col, td) { const h = hamAt(H, td), o = [0.2, -0.95, -2.1][col % 3], by = h.run ? Math.abs(Math.sin((h.q || 0) * 1.15)) * 0.45 : 0; return { x: h.x + Math.sin(h.yaw) * o, y: GROUND + 4.48 + by, z: h.z + Math.cos(h.yaw) * o, yaw: h.yaw, h }; }
+function seatOf(H, col, td) { const h = hamAt(H, td), o = [0.2, -0.95, -2.1][(col | 0) % 3], by = h.run ? Math.abs(Math.sin((h.q || 0) * 1.15)) * 0.45 : 0; return { x: h.x + Math.sin(h.yaw) * o, y: GROUND + 4.48 + by, z: h.z + Math.cos(h.yaw) * o, yaw: h.yaw, h }; }
 function rideStep(td) {
   const r = me.ride; if (td > r.H.e - 0.2 || td - r.t > RIDE || td < r.t - 1) { hopOff(td); return; }
   const s = seatOf(r.H, me.col, td), k = clamp((td - r.t) / 0.35, 0, 1); me.x = lerp(r.x, s.x, k); me.z = lerp(r.z, s.z, k); me.y = lerp(r.y, s.y, k) + Math.sin(k * Math.PI) * 1.6; me.yaw = turn(me.yaw, s.yaw, k); me.vy = 0; me.ex = me.ez = 0; me.on = true; me.peak = me.y; me.ax = me.x; me.az = me.z; me.moving = false;
@@ -2874,7 +2889,7 @@ function stepMe(dt, td) {
   if (S.mode !== 'menu') for (const o of others.values()) {
     if (!o.alive || o.safe || Math.abs(o.y - me.y) > 1.5) continue;
     const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz);
-    if (d >= 0.78) continue;
+    if (!(d < 0.78)) continue;
     const ux = d > 1e-4 ? dx / d : Math.cos(me.yaw), uz = d > 1e-4 ? dz / d : Math.sin(me.yaw);
     nx = o.x + ux * 0.78; nz = o.z + uz * 0.78;
     if (blockedByTerrain(nx, nz)) { nx = me.x; nz = me.z; }
@@ -2976,9 +2991,17 @@ function shielded(x, y, z, td) {
   return false;
 }
 let pushCd = 0, boardT = 0;
+// 한 걸음 걷기. 자리나 속도의 숫자가 깨지면(NaN) 화면이 하얗게 비고 남들에게는 한가운데 서 있는 것으로 보여서, 바로 앞의 자리로 되돌려요
+function walk(dt, td) {
+  const x = me.x, y = me.y, z = me.z; stepMe(dt, td); if (!Number.isFinite(me.yaw)) me.yaw = 0;
+  if (Number.isFinite(me.x + me.y + me.z + me.vy + me.ex + me.ez)) return;
+  console.error('내 자리의 숫자가 깨져 되돌림', MAP, td.toFixed(1)); me.vy = me.ex = me.ez = 0;
+  if (Number.isFinite(x + y + z)) { me.x = x; me.y = y; me.z = z; } else { me.x = PLAZA[0] + 3; me.z = PLAZA[1]; me.y = topAt(me.x, me.z); }
+  me.ry = me.peak = me.y;
+}
 // 창이 가려져 화면이 멈춘 상태(다른 탭 등)에서 밀려도 바로 날아가게: 1초를 미리 계산하고 자리를 알림
 function pushedHidden() {
-  const td = tdNow(); for (let i = 0; i < 30; i++) stepMe(1 / 30, td);
+  const td = tdNow(); for (let i = 0; i < 30; i++) walk(1 / 30, td);
   sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: 2 });
 }
 function doPush() {
@@ -3019,7 +3042,7 @@ function drawWater(td, t) {
   P.needsUpdate = true; waterMat.emissive.copy(SCHOOL() ? E_MILK : E_NONE);
   if (MARS()) { waterMesh.visible = !!fl && td > fl.s - 0.5; waterMat.color.copy(W_MUD); waterMat.opacity = 0.96; }
   else if (CITY()) { waterMesh.visible = !!fl && td > fl.s - 0.5; waterMat.color.copy(W_SEW); waterMat.opacity = 0.86; }
-  else if (SCHOOL()) { waterMesh.visible = !!fl && td > fl.s - 0.5; waterMat.color.copy(W_MILK); waterMat.opacity = 0.96; }
+  else if (SCHOOL()) { const on = !!fl && td > fl.s - 0.5, m = NM.school && NM.school.milk; waterMesh.visible = on && !m; waterMat.color.copy(W_MILK); waterMat.opacity = lerp(0.96, 0.38, sunkK); if (m) { m.visible = on; m.material.opacity = waterMat.opacity; m.material.userData.t.value = t; } }
   else { waterMesh.visible = true; waterMat.opacity = 0.8; waterMat.color.lerpColors(W_CALM, W_FLOOD, fl ? sm((td - fl.s) / 6) : 0); }
 }
 // ---- 번개 ----
@@ -3153,13 +3176,14 @@ function drawSchool(td, dt, t) {
   const W = play && RD.flood; if (W && W.milk && td > W.s - 2 && td < W.s + W.rise) { const C = MP.PUT[0], k = sm((td - W.s + 2) / 2); milkT += dt * (LOW ? 26 : 60) * k; for (; milkT > 1; milkT--) puff(C[1] + (Math.random() - 0.5) * 2, Math.max(GROUND + 9.6, waterBase(RD, td)), C[3] + (Math.random() - 0.5) * 2, 1, 'milk', 7, 9 + Math.random() * 8 * k, 0.5 + Math.random() * 0.5, 16); }
 }
 // 빗자루: 위에서 내려와 쓱 쓸고 다시 올라가요
+const bigAt = (x, z, w, d, y, h) => bigs.push({ x0: x - w, x1: x + w, z0: z - d, z1: z + d, y0: y, y1: y + h });          // 카메라를 가릴 만큼 큰, 움직이는 것의 자리
 function drawSweep(td, dt, t) {
   for (const q of RD.sweep) {
     const u = td - q.t, T = q.len / q.sp; if (u < -1.7) break; if (u > T + 0.9) continue; const at = q.a + q.dir * (clamp(u, 0, T) * q.sp + Math.max(0, u - T) * q.sp * 0.6), y = u < 0 ? 34 * Math.min(1, -u / 1.3) ** 2 : u > T ? 40 * ((u - T) / 0.9) ** 2 : 0;
     if (u < T) laneOn(q.ax, q.c, u < 0 ? q.a : at, q.b, q.h * 2, sm((u + 1.7) / 0.35), t);
     if (u >= 0 && !q.on) { q.on = true; burst(0.5, 700, T + 0.3); }
     Q.setFromEuler(E.set(0, q.ax ? (q.dir > 0 ? 0 : Math.PI) : q.dir * HP, 0)); Q.multiply(QP.setFromEuler(E.set(0.3 + (u > 0 && u < T ? Math.sin(td * 26) * 0.02 : 0), 0, 0)));
-    sfPut('broom', M.compose(V.set(q.ax ? q.c : at, GROUND + y, q.ax ? at : q.c), Q, V2.set(q.h * 2 / 13, 1, 1)), WHITEC);
+    sfPut('broom', M.compose(V.set(q.ax ? q.c : at, GROUND + y, q.ax ? at : q.c), Q, V2.set(q.h * 2 / 13, 1, 1)), WHITEC); bigAt(q.ax ? q.c : at, q.ax ? at : q.c, q.ax ? q.h : 2, q.ax ? 2 : q.h, GROUND + y, 11);
     if (u > 0 && u < T) for (let i = 0; i < (LOW ? 1 : 3); i++) { const w = (Math.random() - 0.5) * q.h * 2, a = at + q.dir * 1.6; puff(q.ax ? q.c + w : a, GROUND + 0.3, q.ax ? a : q.c + w, 1, 'dust', 3, 2.5, 0.5, 2); }
   }
 }
@@ -3170,7 +3194,7 @@ function drawHams(td, dt, t) {
     if (u < 0) { const k = sm((u + 1.5) / 0.4); for (let i = 0; i < d.way.length - 1; i++) laneSeg(d.way[i][0], d.way[i][1], d.way[i + 1][0], d.way[i + 1][1], 4.6, k, t, 6); }
     if (h.run && !d.on) { d.on = true; blip(1500, 2100, 0.09, 0.07); setTimeout(() => blip(1700, 2300, 0.08, 0.06), 130); }
     const by = h.run ? Math.abs(Math.sin(ph)) * 0.45 : 0, Y = new THREE.Quaternion().setFromEuler(E.set(h.run ? Math.sin(ph * 2) * 0.07 : sn, h.yaw, 0, 'YXZ')); E.order = 'XYZ';
-    sfPut('ham_body', M.compose(V.set(h.x, GROUND + by * s, h.z), Y, V2.set(s, s * (1 + sn), s)), WHITEC);
+    sfPut('ham_body', M.compose(V.set(h.x, GROUND + by * s, h.z), Y, V2.set(s, s * (1 + sn), s)), WHITEC); { const c = Math.abs(Math.cos(h.yaw)), n = Math.abs(Math.sin(h.yaw)); if (!(me.ride && me.ride.H === H)) bigAt(h.x, h.z, c * 2.2 + n * 3.4, c * 3.4 + n * 2.2, GROUND, 4.6); }
     for (const [x, y, z, o] of [[-1.35, 1.25, 1.7, 0], [1.35, 1.25, 1.7, 2.2], [-1.7, 1.25, -2, 3.4], [1.7, 1.25, -2, 5.2]]) { V.set(x * s, (y + by) * s, z * s).applyAxisAngle(UPV, h.yaw); Q.setFromEuler(E.set(h.run ? Math.sin(ph * 2 + o) * 0.85 : 0, 0, 0)); Q.premultiply(QP.setFromAxisAngle(UPV, h.yaw)); sfPut('ham_foot', M.compose(V.add(PA.set(h.x, GROUND, h.z)), Q, V2.set(s, s, s)), WHITEC); }
     if (h.run && Math.random() < dt * 14) puff(h.x - Math.sin(h.yaw) * 3, GROUND + 0.3, h.z - Math.cos(h.yaw) * 3, 1, 'dust', 1.5, 1.5, 0.35, 1);
   }
@@ -3183,7 +3207,7 @@ function drawFeet(td, dt, t) {
     if (td < f.K[0].t - 1.6 || td > f.K[f.K.length - 1].t + 2) continue;
     const b = f.K.find(k => k.t > td); if (b && b.t - td < 1.45 && footMark.count < 10) { const k = 1 - (b.t - td) / 1.45, w = LK(0.45, 1, k); Q.setFromEuler(E.set(0, b.yaw, 0)); footMark.setMatrixAt(footMark.count++, M.compose(V.set(b.x, (b.top || Math.max(GROUND, waterBase(RD, td))) + 0.12, b.z), Q, V2.set(3 * w, 1, 5.6 * w))); footMark.instanceMatrix.needsUpdate = true; }
     const F = footAt(f, td); if (!F) continue; const lift = Math.min(1, F.y / 8);
-    Q.setFromEuler(E.set(F.y > 0.05 && F.y < 30 ? 0.16 * lift : 0, F.yaw, 0, 'YXZ')); E.order = 'XYZ'; sfPut('shoe', M.compose(V.set(F.x, GROUND + F.y, F.z), Q, S1), TOYC[f.col]);
+    Q.setFromEuler(E.set(F.y > 0.05 && F.y < 30 ? 0.16 * lift : 0, F.yaw, 0, 'YXZ')); E.order = 'XYZ'; sfPut('shoe', M.compose(V.set(F.x, GROUND + F.y, F.z), Q, S1), TOYC[f.col]); { const c = Math.abs(Math.cos(F.yaw)), n = Math.abs(Math.sin(F.yaw)); bigAt(F.x, F.z, c * 2.3 + n * 4.3, c * 4.3 + n * 2.3, GROUND + F.y, 4); bigAt(F.x - Math.sin(F.yaw) * 1.6, F.z - Math.cos(F.yaw) * 1.6, 1.9, 1.9, GROUND + F.y + 4, 70); }
     const k = F.k; if (k && !k.boom) { k.boom = true; if (td - k.t < 0.5) { const near = 1 - Math.min(1, Math.hypot(camT.x - k.x, camT.z - k.z) / 70); thud(0.3 + 0.7 * near, 90); fx.shake = Math.max(fx.shake, near * 0.7); for (let i = 0; i < (LOW ? 6 : 14); i++) { const a = i / (LOW ? 6 : 14) * 6.283; puff(k.x + Math.sin(a) * 3.4, Math.max(GROUND, waterBase(RD, td)) + 0.3, k.z + Math.cos(a) * 4.6, 1, RD.flood ? 'milk' : 'dust', 5, 3, 0.55, 3); } } }
   }
 }
@@ -3577,35 +3601,49 @@ function drawSky(td, dt) {
     rainGeo.attributes.position.needsUpdate = true;
   }
 }
-const camT = new THREE.Vector3(5, 3, 2); let camNear = 11, dbgView = null;
+const camT = new THREE.Vector3(5, 3, 2); const bigs = []; let camNear = 11, camHid = 0, sunkK = 0, dbgView = null;          // sunkK: 따라가는 사람이 우유에 잠긴 정도, camHid: 큰 것에 가려진 지 얼마나 됐나
 function drawCamera(dt, td, t) {
-  let tx = me.x, ty = me.ry + 1.5, tz = me.z;
+  let tx = me.x, ty = me.ry + 1.5, tz = me.z, lone = false;
   if (S.mode === 'menu') { camYaw += dt * 0.06; tx = 2; ty = 4; tz = 0; }
-  else if (me.safe && heli.visible) { tx = heli.position.x; ty = heli.position.y - 1; tz = heli.position.z; }
-  else if (!me.alive && S.phase !== 'lobby') { const o = others.get(watchId); if (o && o.alive) { tx = o.x; ty = o.y + 1.5; tz = o.z; } }
+  else if (me.safe && heli.visible) {
+    tx = heli.position.x; ty = heli.position.y - 1; tz = heli.position.z;
+    if (SCHOOL() && td > RD.dur) { tx = Math.max(tx, -78); camYaw = turn(camYaw, HP, Math.min(1, dt * 2)); }          // 종이비행기가 창밖으로 나가면 교실 안에 남아 배웅해요 (따라 나가면 밖은 텅 빈 하얀 화면이에요)
+  }
+  else if (!me.alive && S.phase !== 'lobby') { const o = others.get(watchId); if (o && o.alive) { tx = o.x; ty = o.y + 1.5; tz = o.z; } else lone = true; }
+  // 우유에 잠기면 겉면이 비쳐서 몸과 둘레가 보여요. 쓰러진 뒤 볼 사람이 없으면 우유 위로 올라가 내려다봐요
+  { const w = SCHOOL() && S.mode === 'play' && RD.flood ? waterAt(RD, tx, tz, td) : -99; if (lone) ty = Math.max(ty, w + 2.5); sunkK = lerp(sunkK, w > ty - 0.3 ? 1 : 0, Math.min(1, dt * 6)); }
+  if (!Number.isFinite(camYaw + camPitch + camDist)) { camYaw = 0.6; camPitch = 0.42; camDist = 11; }          // 숫자가 깨지면 새로고침할 때까지 빈 화면이 되므로 바로 되돌려요
+  if (!Number.isFinite(camT.x + camT.y + camT.z + camNear)) { camT.set(tx, ty, tz); camNear = camDist; }
   camT.x = lerp(camT.x, tx, Math.min(1, dt * 12)); camT.y = lerp(camT.y, ty, Math.min(1, dt * 12)); camT.z = lerp(camT.z, tz, Math.min(1, dt * 12));
-  const dz = isEnd() && !!dancing; let dist = S.mode === 'menu' ? 46 : dz ? Math.min(camDist, 6) : camDist; const pitch = S.mode === 'menu' ? 0.5 : dz ? 0.2 : Math.max(0.05, camPitch);
+  const dz = isEnd() && !!dancing; let dist = S.mode === 'menu' ? 46 : dz ? Math.min(camDist, 6) : camDist + (me.safe && heli.visible && SCHOOL() ? 6 : 0); const pitch = S.mode === 'menu' ? 0.5 : dz ? 0.2 : Math.max(0.05, camPitch);
   const rx = Math.sin(camYaw) * Math.cos(pitch), ry = Math.sin(pitch), rz = Math.cos(camYaw) * Math.cos(pitch);
+  let up = 0;
   if (S.mode !== 'menu') {                                     // 카메라가 건물 속으로 들어가지 않게 앞으로 당김
     let hit = dist;
-    for (const s of solids) {
-      if (s.rail) continue;
-      let t0 = 0, t1 = hit, ok = true;
+    const ray = (s, far) => {
+      let t0 = 0, t1 = far;
       for (const [o, d, lo, hi] of [[camT.x, rx, s.x0 - 0.3, s.x1 + 0.3], [camT.y, ry, s.y0, s.y1 + 0.3], [camT.z, rz, s.z0 - 0.3, s.z1 + 0.3]]) {
-        if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { ok = false; break; } continue; }
+        if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) return far; continue; }
         let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const w = a; a = b; b = w; }
-        if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) { ok = false; break; }
+        if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return far;
       }
-      if (ok && t0 < hit) hit = t0;
-    }
+      return t0;
+    };
+    for (const s of solids) if (!s.rail) hit = Math.min(hit, ray(s, hit));
+    if (SCHOOL()) for (let d = 0.6; d < hit; d += 0.6) if (camT.y + ry * d < terr(camT.x + rx * d, camT.z + rz * d) + 0.35) { hit = d - 0.4; break; }          // 교실 책가방 언덕에 가리지 않게
+    { let h = hit; for (const s of bigs) { const q = ray(s, h); if (q > 0) h = Math.min(h, q); } camHid = h < hit ? camHid + dt : 0; if (camHid > 0.12) hit = h; }          // 지나가는 큰 것이 앞을 가리면 그 앞으로. 휙 스쳐 갈 때는 그대로 둬요
     camNear = hit < camNear ? hit : lerp(camNear, hit, Math.min(1, dt * 5)); dist = Math.max(1.2, Math.min(dist, camNear));
+    if (SCHOOL() && !dz && dist < 3.4) {                        // 교실에서 책이나 벽을 등지면 내 머리가 화면을 가리지 않게 위로 넘겨다봐요(위가 막혔으면 그 아래까지만)
+      up = 1.2 * sm((3.4 - dist) / 2.2); const ax = camT.x, bx = ax + rx * dist, az = camT.z, bz = az + rz * dist;
+      for (const s of solids) if (!s.rail && s.y0 > camT.y && s.y0 < camT.y + ry * dist + up + 0.4 && s.x0 - 0.3 < Math.max(ax, bx) && s.x1 + 0.3 > Math.min(ax, bx) && s.z0 - 0.3 < Math.max(az, bz) && s.z1 + 0.3 > Math.min(az, bz)) up = Math.max(0, Math.min(up, s.y0 - camT.y - ry * dist - 0.4));
+    }
   }
-  let cx = camT.x + rx * dist, cy = camT.y + ry * dist, cz = camT.z + rz * dist;
+  let cx = camT.x + rx * dist, cy = camT.y + ry * dist + up, cz = camT.z + rz * dist;
   const floor = Math.max(terr(cx, cz), -0.6) + 0.6; if (cy < floor) cy = floor;
   const q = quakeAmp(RD, td); fx.shake = Math.max(0, fx.shake - dt * 1.6);
   const sh = (q * 0.55 + fx.shake * 0.5) * (S.mode === 'menu' ? 0.3 : 1);
   camera.position.set(cx + Math.sin(t * 47) * sh * 0.5, cy + Math.sin(t * 61 + 1) * sh * 0.5, cz + Math.cos(t * 53) * sh * 0.5);
-  camera.lookAt(camT.x + Math.sin(t * 39) * sh * 0.25, camT.y + Math.cos(t * 43) * sh * 0.25, camT.z);
+  camera.lookAt(camT.x + Math.sin(t * 39) * sh * 0.25, camT.y + up + Math.cos(t * 43) * sh * 0.25, camT.z);
   if (S.mode !== 'menu' && !dz && camPitch < 0.05) camera.rotateX(0.05 - camPitch);   // 더 올리면 카메라는 그대로 두고 하늘을 올려다봐요
   if (dbgView) { camera.position.set(dbgView[0], dbgView[1], dbgView[2]); camera.lookAt(dbgView[3], dbgView[4], dbgView[5]); }      // 시험용 고정 시점
   $('under').style.opacity = camera.position.y < waterAt(RD, camera.position.x, camera.position.z, td) ? 1 : 0;
@@ -3706,11 +3744,11 @@ function makeSolo() {
 }
 
 function connect(create) {
-  S.pid = S.pid || store('disaster-pid-' + S.code) || '';
+  S.made = create; S.pid = S.pid || store('disaster-pid-' + S.code) || '';
   $('startMsg').textContent = '';
   try { ws = new WebSocket(SERVER + '/disaster/' + S.code); } catch (e) { $('startMsg').textContent = '서버에 연결하지 못했어요'; return; }
   const sock = ws;
-  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, map: S.map, maps: RMAPS.length, rounds: +store('disaster-rounds') || 5, skin: skinStr(), dev: KROOM.dev() })); ping(); };
+  ws.onopen = () => { S.retry = 0; sock.send(JSON.stringify({ t: 'hello', name: S.name, pid: S.pid, create, map: S.map, v: VER, maps: RMAPS.length, rounds: +store('disaster-rounds') || 5, skin: skinStr(), dev: KROOM.dev() })); ping(); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
   ws.onclose = ev => {
     if (ws !== sock) return;
@@ -3721,10 +3759,15 @@ function connect(create) {
 }
 function ping() { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', k: Date.now() })); }
 setInterval(ping, 4000);
-const ERR = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (25명)' };
+const ERR = { kicked: '방장이 방에서 내보냈어요', banned: '이 방에는 다시 들어갈 수 없어요', taken: '이미 있는 방이에요. 다시 눌러 주세요', none: '그런 방이 없어요', full: '방이 가득 찼어요 (25명)', old: '새 버전을 준비하고 있어요. 잠시 뒤 다시 눌러 주세요' };
+// 서버가 더 새 화면을 찾으면 저절로 한 번 새로고침하고, 들어가려던 방에 이어서 들어가요
+function renew() {
+  try { if (Date.now() - (+sessionStorage.getItem('disaster-renew') || 0) < 90000) return false; sessionStorage.setItem('disaster-renew', Date.now()); sessionStorage.setItem('disaster-go', JSON.stringify([S.code, S.made])); } catch (e) { return false; }
+  ws = null; location.reload(); return true;
+}
 function onMsg(m) {
   switch (m.t) {
-    case 'err': if (m.why === 'kicked') leave(); else { ws = null; setMode('menu'); } $('startMsg').textContent = ERR[m.why] || '들어가지 못했어요'; break;
+    case 'err': if (m.why === 'old' && renew()) break; if (m.why === 'kicked') leave(); else { ws = null; setMode('menu'); } $('startMsg').textContent = ERR[m.why] || '들어가지 못했어요'; break;
     case 'welcome': S.you = m.you; S.pid = m.you; store('disaster-pid-' + S.code, m.you); break;
     case 'pong': { const rtt = Date.now() - m.k; if (rtt < S.rtt + 30) { S.rtt = Math.min(S.rtt, rtt); S.off = m.now + rtt / 2 - Date.now(); } break; }
     case 'room': onRoom(m); break;
@@ -3741,7 +3784,7 @@ function onMsg(m) {
       const b = RD.builds[m.b]; if (!b || b.fallen || !S.t0) break;
       const tc = (m.at - S.t0) / 1000 + 3;
       if (tc < b.tc) { b.tc = tc; b.st = -1; let i = evPtr; while (i < RD.events.length && RD.events[i].t <= tc) i++; RD.events.splice(i, 0, { t: tc, y: 'fall', b }); }
-      if (onRoof(b, me.x, me.y, me.z) && me.alive) toast('옥상이 무너집니다', 2400);
+      if (onRoof(b, me.x, me.y, me.z) && me.alive) toast(SCHOOL() ? '책탑이 무너집니다' : '옥상이 무너집니다', 2400);
       burst(0.5, 300, 1.2);
       break;
     }
@@ -3778,7 +3821,7 @@ function onMsg(m) {
       boltFlash = 0.8; toast(EVN.swap, 2600); blip(784, 392, 0.3, 0.09, 'square');
       break;
     }
-    case 'die': { if (m.id === S.you) break; const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' 탈락 · ' + (WHY[m.why] || ''), 2200); break; }
+    case 'die': { if (m.id === S.you) break; const p = S.room && S.room.players.find(q => q.id === m.id); if (p) toast(p.name + ' 탈락 · ' + whyOf(m.why), 2200); break; }
   }
 }
 const CALM = () => makeRound(20261210, 0, []);
@@ -3802,7 +3845,7 @@ function onRoom(m) {
     if (m.mr !== 1 && S.lastMap && S.lastMap !== MAP) toast('이번 판은 ' + MAPNAME[MAP], 2600);
     S.lastMap = MAP;
     const kept = me.play && me.alive && my.streak > 0;            // 연속 생존이면 체력이 40만 회복됨
-    me.play = my.play; me.alive = my.play && my.alive; if (me.play) spawnMe(my.spawn, kept);
+    me.play = my.play; me.alive = my.play && my.alive; if (me.play) { spawnMe(my.spawn, kept); sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: 0, a: 0 }); }          // 창이 가려져 화면이 멈춘 친구도 한가운데가 아니라 제 출발 자리에 서 있게 바로 알려요
     $('resultModal').classList.add('hidden'); S.told = {};
     if (S.mode !== 'play') setMode('play');
     me.items = {}; me.chuteOn = false; me.ride = null; me.soft = false; me.crackT = 0; clearGear(); me.card = my.play ? my.card || '' : '';
@@ -3828,8 +3871,8 @@ function syncOthers(m) {
     seen.add(p.id);
     let o = others.get(p.id);
     if (o && o.skin !== (p.skin || '')) { dropFigure(o.fig); o.fig = makeFigure(p.col, p.name, p.skin); o.skin = p.skin || ''; }
-    if (!o) { o = { skin: p.skin || '', fig: makeFigure(p.col, p.name, p.skin), x: PLAZA[0], y: 1, z: PLAZA[1], r: 0, tx: PLAZA[0], ty: 1, tz: PLAZA[1], tr: 0, a: 0, fresh: true, alive: true }; others.set(p.id, o); }
-    o.alive = m.phase === 'lobby' || p.alive; o.name = p.name; o.safe = !!p.safe && m.phase !== 'lobby';
+    if (!o) { o = { col: p.col, skin: p.skin || '', fig: makeFigure(p.col, p.name, p.skin), x: PLAZA[0], y: 1, z: PLAZA[1], r: 0, tx: PLAZA[0], ty: 1, tz: PLAZA[1], tr: 0, a: 0, fresh: true, alive: true }; others.set(p.id, o); }
+    o.alive = m.phase === 'lobby' || p.alive; o.name = p.name; o.col = p.col; o.safe = !!p.safe && m.phase !== 'lobby';
   }
   for (const [id, o] of others) if (!seen.has(id)) { dropFigure(o.fig); others.delete(id); }
 }
@@ -3919,6 +3962,7 @@ const nameOk = () => { S.name = $('nameInput').value.trim().slice(0, 8); if (!S.
 $('nameInput').value = store('disaster-name') || store('robot-name') || '';
 $('createBtn').addEventListener('click', () => { if (!nameOk()) return; S.code = String(1000 + Math.floor(Math.random() * 9000)); S.pid = ''; connect(true); });
 $('joinBtn').addEventListener('click', () => { if (!nameOk()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 네 자리를 적어 주세요'; return; } S.code = c; S.pid = ''; connect(false); });
+{ let go = null; try { go = JSON.parse(sessionStorage.getItem('disaster-go')); sessionStorage.removeItem('disaster-go'); } catch (e) {} if (go && /^\d{4}$/.test(go[0]) && nameOk()) { S.code = go[0]; setTimeout(() => connect(!!go[1]), 0); } }          // 새로고침하기 전에 들어가려던 방 (renew)
 $('soloBtn').addEventListener('click', () => { S.name = $('nameInput').value.trim().slice(0, 8) || '나'; solo = makeSolo(); S.you = 'me'; solo.start(); });
 $('startBtn').addEventListener('click', () => sendNet({ t: 'start' }));
 // 맵 고르기: 대기실에서 방장만. 고른 맵은 기억해서 새 방의 처음 맵과 혼자 하기에 써요
@@ -4012,7 +4056,7 @@ function frame(tms) {
   syncWorld(td);
   const act = S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe);
   pushCd = Math.max(0, pushCd - dt); me.pushT = Math.max(0, me.pushT - dt);
-  if (act && $('setModal').classList.contains('hidden') && $('helpModal').classList.contains('hidden') && !shop.open) stepMe(dt, td); else if (act) { jumpQ = false; }
+  if (act && $('setModal').classList.contains('hidden') && $('helpModal').classList.contains('hidden') && !shop.open) walk(dt, td); else if (act) { jumpQ = false; }
   if (S.mode === 'play' && !me.alive) { const o = others.get(watchId); if (!o || !o.alive || o.safe) nextWatch(); }
   if (dancing && (me.moving || !me.on || !act)) dancing = '';
   $('resultModal').classList.toggle('dz', !!dancing && isEnd());   // 판이 끝난 뒤 춤을 추는 동안은 결과 창을 비켜 줘요
@@ -4027,6 +4071,7 @@ function frame(tms) {
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
     // 햄스터를 탄 사람: 받은 자리는 조금 늦어서, 가장 가까운 햄스터의 등에 바로 앉혀요
     o.fig.sit = false; if (o.a === 15 && o.alive && S.mode === 'play') { const td = tdNow(); let b = null, bd = 1e9; for (const H of RD.hams) { if (td < H.d[0].t || td > H.e) continue; const h = hamAt(H, td), q = Math.hypot(h.x - o.tx, h.z - o.tz); if (q < bd) { bd = q; b = H; } } if (b && bd < 14) { const q = seatOf(b, o.col, td); o.x = q.x; o.y = q.y; o.z = q.z; o.r = q.yaw; o.fig.sit = true; } o.rode = true; } else if (o.rode) { o.rode = false; gearOff(o.fig, 'seed'); }
+    if (!Number.isFinite(o.x + o.y + o.z + o.r)) { console.error('친구 자리의 숫자가 깨져 되돌림', MAP, o.a); o.x = o.tx || 0; o.y = o.ty || 0; o.z = o.tz || 0; o.r = o.tr || 0; }
     o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
     o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); if (o.a === 14) o.chuted = true; else if (o.chuted && !oAir) { o.chuted = false; if (o.fig.canopy) o.fig.canUsed = true; } canopy(o.fig, o.a === 14 && o.alive, dt); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
   }
@@ -4038,7 +4083,7 @@ function frame(tms) {
     if (RD.heli && td >= RD.heli.s - HELI_IN + 0.5 && td < RD.heli.s && !S.told.heli) { S.told.heli = true; toast('구조 ' + RESC() + (MARS() ? '이' : '가') + ' 날아옵니다', 2800); blip(392, 523, 0.35, 0.07, 'square'); }
     // 마지막 고비: 사이렌이 울리고, 하늘이 붉어져요. 끝나기 5초 전부터는 초읽기 소리.
     if (RD.climax != null && td >= RD.climax + 3.2 && td < RD.dur) {
-      if (!S.told.climax) { S.told.climax = true; toast(CITY() ? '빌딩이 무너지기 시작합니다' : '큰 운석이 기지를 덮칩니다', 2600); }
+      if (!S.told.climax) { S.told.climax = true; toast(CITY() ? '빌딩이 무너지기 시작합니다' : SCHOOL() ? '책탑이 무너지기 시작합니다' : '큰 운석이 기지를 덮칩니다', 2600); }
       sirenT -= dt; if (sirenT <= 0) { sirenT = 1.3; blip(560, 880, 0.6, 0.05, 'sawtooth'); setTimeout(() => blip(880, 560, 0.6, 0.05, 'sawtooth'), 620); }
     }
     { const left = Math.ceil(RD.dur - td); if (left >= 1 && left <= 5 && left !== S.told.cd) { S.told.cd = left; blip(left === 1 ? 1046 : 784, left === 1 ? 1046 : 784, 0.12, 0.08, 'square'); } }
@@ -4066,11 +4111,12 @@ function frame(tms) {
     && Math.hypot(me.x - H.x, me.z - H.z) < 2.45 && Math.abs(me.y - heliY) < 1.6) { boardT = tms; sendNet({ t: 'board' }); }
   roofTick(dt, td); drawHeli(td, t); drawCrates(td, t, tms); drawDomes(td, t); drawCloud(t);
   $('dark').style.opacity = S.mode === 'play' && evOn('dark', td) ? 1 : 0;
-  drawWater(td, t); for (const k in SF) SF[k].count = 0; drawRocks(td); drawSchool(td, dt, t); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); drawCity(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); camera.updateMatrixWorld(); drawHeliMark(td); drawSky(td, dt); tickSound(td);
+  { const w = NM.want && !modelOf(MAP) && tms - MQ.since < 12000 && (S.mode !== 'play' || S.phase === 'look' || !me.play); if (w !== MQ.on) { MQ.on = w; $('mapWait').classList.toggle('on', w); if (w) $('mapWaitTxt').textContent = MAPNAME[MAP] + ' 불러오는 중'; } }          // 모형을 받는 동안은 잠깐 가려 둬요(길어도 12초, 경기 중에는 둘러보는 시간에만)
+  bigs.length = 0; drawWater(td, t); for (const k in SF) SF[k].count = 0; drawRocks(td); drawSchool(td, dt, t); drawBolts(td, t); drawTwist(td, dt); drawWind(td, dt); drawStorm(td, dt, t); drawGeysers(td, t); drawFlare(td, dt, t); drawBlows(td, dt, t); drawCity(td, dt, t); tickParts(dt); tickFx(dt, camera); drawCamera(dt, td, t); camera.updateMatrixWorld(); drawHeliMark(td); drawSky(td, dt); tickSound(td);
   for (const o of scene.children) if (o.isInstancedMesh) o.layers.mask = o.count > 0 ? 1 : 0;      // 지금 하나도 없는 묶음(다른 맵의 조각, 안 온 비 따위)은 그릴 준비도 하지 않게
   renderer.render(scene, camera); tickShop(dt);
 }
 requestAnimationFrame(frame);
-{ let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const L = { island: nmLoad, city: ncLoad, mars: nrLoad, ...(RMAPS.includes('school') ? { school: nsLoad } : {}) }, a = L[MAP]; delete L[MAP]; NM.rest = () => { NM.rest = null; for (const k in L) L[k](); }; const rest = () => { if (NM.rest) NM.rest(); }; a().then(() => { show(); setTimeout(rest, 1000); }); setTimeout(() => { show(); rest(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
+{ let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const go = () => { if (!MQ.go) MQ.go = setInterval(nextMap, 1000); }; takeMap(MAP).then(() => { show(); go(); }); setTimeout(() => { show(); go(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
 if (NB.want) nbLoad();
 if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, MAPS, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };

@@ -6,7 +6,7 @@
 // =====================================================================
 import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
-import { bake } from './newmap.js';
+import { grab, bake } from './newmap.js';
 
 const HP = Math.PI / 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), C = new THREE.Color();
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -118,8 +118,7 @@ const SIGN = ['s_heart', 's_cup', 's_star', 's_leaf', 's_fish'];
 const AWN = ['#e2574c', '#3f8fd6', '#3fa56c', '#e8a13a', '#8e6bd0', '#e06f9c'].map(col), WARM = new THREE.Color(1, 0.86, 0.56), WHITE = new THREE.Color(1, 1, 1);
 
 export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, P, win, LITW, LITC, WOFF, STEP, NEON, CC }) {
-  const res = await fetch(new URL('models/city.json', import.meta.url)); if (!res.ok) throw new Error('모형 받기 ' + res.status);
-  const text = atob((await res.json()).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
+  const text = atob(JSON.parse(new TextDecoder().decode(await grab('city.json'))).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
   const gltf = await new GLTFLoader().parseAsync(glb.buffer, ''), G = {};
   for (const n of KINDS.map(k => k[0]).concat(PARTS)) { const o = gltf.scene.getObjectByName(n); if (!o) throw new Error('모형에 ' + n + ' 이 없어요'); G[n] = bake(o, o.userData.size ? JSON.parse(o.userData.size) : [1, 1, 1], true); }
   const LIT = { value: 1 }, mat = cityMat(LIT), matOn = cityMat({ value: 1 }), glowM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });

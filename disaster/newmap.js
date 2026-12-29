@@ -9,6 +9,16 @@ import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
 
+// 모형 파일 받기: 느려도 조금씩 오고 있으면 끝까지 기다리고, 20초 동안 아무것도 오지 않으면 그만둬요(그러면 game.js 가 다시 받아요)
+export async function grab(name) {
+  const stop = new AbortController(); let k = 0; const wait = () => { clearTimeout(k); k = setTimeout(() => stop.abort(), 20000); }; wait();
+  try {
+    const res = await fetch(new URL('models/' + name, import.meta.url), { signal: stop.signal }); if (!res.ok) throw new Error('모형 받기 ' + res.status);
+    const R = res.body.getReader(), L = []; let n = 0; for (;;) { const { done, value } = await R.read(); if (done) break; L.push(value); n += value.length; wait(); }
+    const all = new Uint8Array(n); n = 0; for (const a of L) { all.set(a, n); n += a.length; } return all;
+  } finally { clearTimeout(k); }
+}
+
 const HP = Math.PI / 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), C = new THREE.Color();
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -69,7 +79,7 @@ const DOORS = ['#3f7f86', '#c9563f', '#4f6fa8', '#d99a35', '#6b8f4e'].map(c => n
 const WHITE = new THREE.Color(1, 1, 1);
 
 export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, bare, treeSize, mulberry, RING, LOTS, PLAZA, baseH, vnoise, hash2, grid, CG }) {
-  const gltf = await new GLTFLoader().loadAsync(new URL('models/island.glb', import.meta.url).href), G = {};
+  const gltf = await new GLTFLoader().parseAsync((await grab('island.glb')).buffer, ''), G = {};
   for (const n of ['wall', 'base', 'rim', 'tread', 'window', 'door', 'planter', 'tank', 'room', 'vent', 'tree0', 'tree1', 'tree2', 'rock', 'grass', 'flower', 'heli', 'heli_rotor', 'heli_tail']) {
     const o = gltf.scene.getObjectByName(n); if (!o) throw new Error('모형에 ' + n + ' 이 없어요'); G[n] = bake(o, o.userData.size ? JSON.parse(o.userData.size) : [1, 1, 1]);
   }

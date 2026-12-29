@@ -5,7 +5,7 @@
 // =====================================================================
 import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
-import { bake, YAW, cover, doorAt, stairWindows } from './newmap.js';
+import { grab, bake, YAW, cover, doorAt, stairWindows } from './newmap.js';
 import { cityMat, bakeGround, puffs } from './newcity.js';
 
 const HP = Math.PI / 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
@@ -141,8 +141,7 @@ const PARTS = ['rocket', 'greenhouse', 'tanks', 'tower', 'rover', 'boulder0', 'b
 const WHITE = new THREE.Color(1, 1, 1), ROCK = new THREE.Color('#9a563a'), SAND = new THREE.Color('#b9764f');
 
 export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH, mulberry, vnoise, hash2, P, rockK, grid, CM, D }) {
-  const res = await fetch(new URL('models/mars.json', import.meta.url)); if (!res.ok) throw new Error('모형 받기 ' + res.status);
-  const text = atob((await res.json()).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
+  const text = atob(JSON.parse(new TextDecoder().decode(await grab('mars.json'))).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
   const gltf = await new GLTFLoader().parseAsync(glb.buffer, ''), G = {};
   for (const n of KINDS.map(k => k[0]).concat(PARTS)) { const o = gltf.scene.getObjectByName(n); if (!o) throw new Error('모형에 ' + n + ' 이 없어요'); G[n] = bake(o, o.userData.size ? JSON.parse(o.userData.size) : [1, 1, 1], true); }
   const mat = cityMat({ value: 1 }), glass = glassMat(), mat1 = cityMat({ value: 1 }), glass1 = glassMat();      // 여러 개를 한 번에 그리는 것과 하나씩 그리는 것이 재질을 나눠 쓰면 한 장마다 셰이더를 다시 골라 느려져요
