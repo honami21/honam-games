@@ -4249,7 +4249,7 @@ function tickSound(td) {
 const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
 let musicOk = false;
 try {
-  KBGM.init({ key: 'disaster', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3', mlobby: 'audio/bgm-mars-lobby.mp3', mplay: 'audio/bgm-mars-play.mp3', clobby: 'audio/bgm-city-lobby.mp3', cplay: 'audio/bgm-city-play.mp3', slobby: 'audio/bgm-school-lobby.mp3', splay: 'audio/bgm-school-play.mp3' }, start: 'lobby' });
+  KBGM.init({ key: 'disaster', tracks: { lobby: 'audio/bgm-lobby.mp3', play: 'audio/bgm-play.mp3', mlobby: 'audio/bgm-mars-lobby.mp3', mplay: 'audio/bgm-mars-play.mp3', clobby: 'audio/bgm-city-lobby.mp3', cplay: 'audio/bgm-city-play.mp3', slobby: 'audio/bgm-school-lobby.mp3', splay: 'audio/bgm-school-play.mp3', alobby: 'audio/bgm-amazon-lobby.mp3', aplay: 'audio/bgm-amazon-play.mp3' }, start: 'lobby' });
   const b = KBGM.button({ parent: $('topRight'), icon: SVG_MUSIC }); $('topRight').insertBefore(b, $('fs-btn'));
   KBGM.calm(); musicOk = true;
 } catch (e) {}
@@ -4257,7 +4257,7 @@ let musicKey = '';
 function music() {
   if (!musicOk) return;
   const hot = S.mode === 'play' && (S.phase === 'warn' || S.phase === 'dis' || isEnd());
-  const tr = (MARS() ? 'm' : CITY() ? 'c' : SCHOOL() ? 's' : '') + (hot ? 'play' : 'lobby');          // 맵마다 그 맵의 곡
+  const tr = (MARS() ? 'm' : CITY() ? 'c' : SCHOOL() ? 's' : AMAZON() ? 'a' : '') + (hot ? 'play' : 'lobby');          // 맵마다 그 맵의 곡
   const k = tr + (S.mode === 'menu' || isEnd() ? '-calm' : '');
   if (k === musicKey) return; musicKey = k;
   KBGM.track(tr); if (k.endsWith('-calm')) KBGM.calm(); else KBGM.full();
