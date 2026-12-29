@@ -40,7 +40,7 @@ async function open({ query = 'newbody&hi', width = 1280, height = 720, save = n
     // 가짜 시계: __vt.on 을 켜면 화면 갱신이 __vt.step(ms) 를 부를 때만 한 장씩 넘어간다
     const realRAF = window.requestAnimationFrame.bind(window), pn = performance.now.bind(performance), dn = Date.now.bind(Date);
     let now = 0, d0 = 0; const q = [];
-    window.__vt = { on: false, hold: null, real: pn, start() { now = pn(); d0 = dn() - now; this.on = true; }, step(ms) { now += ms; const L = q.splice(0); for (const f of L) f(now); },
+    window.__vt = { on: false, hold: null, real: pn, get ready() { return q.length > 0; }, start() { now = pn(); d0 = dn() - now; this.on = true; }, step(ms) { now += ms; const L = q.splice(0); for (const f of L) f(now); },
       holdDate() { this.hold = Math.round(d0 + now); } };   // holdDate: 날짜 시계만 멈춘다(혼자 하기의 단계가 넘어가지 않게). 화면 시계는 계속 간다
     window.requestAnimationFrame = f => { if (window.__vt.on) { q.push(f); return 0; } return realRAF(f); };
     performance.now = () => window.__vt.on ? now : pn();

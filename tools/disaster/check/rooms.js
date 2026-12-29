@@ -5,7 +5,7 @@
 //          node rooms.js solo <맵>                   혼자 하기에서 나오는 맵
 //          node rooms.js old                        새로고침하지 않은 예전 화면: 방에 못 들어오고 안내가 나오는지, 새 화면은 저절로 새로고침하고 이어서 들어가는지
 //   SERVER_JS=<파일> 다른 서버 코드, OLD=<주소> old 에서 예전 화면으로 열 주소
-const { open, sleep, OUT, fs, path } = require('./lib'), os = require('os'), { pathToFileURL } = require('url');
+const { open, sleep, OUT, BASE, fs, path } = require('./lib'), os = require('os'), { pathToFileURL } = require('url');
 let WS; try { WS = require('ws'); } catch (e) { WS = require(path.join(process.env.CHECK_HOME || path.join(os.homedir(), '.cache', 'disaster-check'), 'node_modules', 'ws')); }
 const SRC = process.env.SERVER_JS || path.join(__dirname, '../../../disaster-server/src/index.js'), [what = 'draw', a1, a2] = process.argv.slice(2);
 const VER = +(/const VER = (\d+)/.exec(fs.readFileSync(SRC, 'utf8')) || [0, 0])[1];
@@ -104,16 +104,22 @@ const RUN = {
   },
   async old() {
     const srv = await serve(false), q = 'newbody&lo&server=' + encodeURIComponent(srv.url), W = { width: +(process.env.W || 1280), height: +(process.env.H || 720) }, h = await open({ query: q + '&map=school', ...W });
-    await h.page.evaluate(() => { document.getElementById('nameInput').value = '방장'; document.getElementById('createBtn').click(); }); await h.page.waitForFunction(() => window.__dz.S.mode === 'lobby', { timeout: 20000 }); const code = await h.page.evaluate(() => window.__dz.S.code), room = srv.rooms.get(code);
+    await h.page.evaluate(() => { document.getElementById('nameInput').value = '방장'; document.getElementById('createBtn').click(); }); await h.page.waitForFunction(() => window.__dz.S.mode === 'lobby', { timeout: 20000 }); const code = await h.page.evaluate(() => window.__dz.S.code), room = srv.rooms.get(code), inside = () => [...room.players.values()].filter(p => p.ws).length;
     const join = (p, c, make) => p.evaluate(([c, make]) => { document.getElementById('nameInput').value = '친구'; if (!make) document.getElementById('codeInput').value = c; document.getElementById(make ? 'createBtn' : 'joinBtn').click(); }, [c, make]);
-    if (process.env.OLD) {                       // 번호를 모르는 예전 화면
-      const g = await open({ query: q, ...W, base: process.env.OLD }); await join(g.page, code); await sleep(1500); const s = await g.page.evaluate(() => ({ mode: window.__dz.S.mode, code: document.getElementById('codeTxt').textContent, hint: document.getElementById('lobbyHint').textContent }));
-      console.log('예전 화면', JSON.stringify(s), '| 방 안', room.players.size); check(s.mode === 'lobby' && s.code === '새로고침 해 주세요' && room.players.size === 1, '예전 화면에 안내가 안 보이거나 방에 들어옴'); await g.page.screenshot({ path: path.join(OUT, 'room_old' + (process.env.PHONE ? '_' + process.env.PHONE : '') + '.png') }); await g.browser.close();
+    if (process.env.OLD) {                       // 진짜 예전 화면. 번호를 모르는 것(교실 맵 이전)은 방 번호 자리에 안내가 나오고, 번호를 아는 것은 저절로 새로고침한다
+      const g = await open({ query: q, ...W, base: process.env.OLD }), look = () => g.page.evaluate(() => ({ mode: window.__dz.S.mode, code: document.getElementById('codeTxt').textContent, msg: document.getElementById('startMsg').textContent, nav: performance.getEntriesByType('navigation')[0].type }));
+      await join(g.page, code); await sleep(4000); const s = await look(), plain = s.code === '새로고침 해 주세요'; console.log('예전 화면', JSON.stringify(s), '| 방 안', inside()); check(inside() === 1 && (plain ? s.mode === 'lobby' : s.mode === 'menu' && s.nav === 'reload' && /새 버전/.test(s.msg)), '예전 화면에 안내가 안 보이거나 방에 들어옴');
+      await g.page.screenshot({ path: path.join(OUT, 'room_old' + (process.env.PHONE ? '_' + process.env.PHONE : '') + '.png') }); await g.browser.close();
+      if (!plain) {                              // 새 파일이 올라간 뒤: 열어 둔 예전 화면이 새 화면으로 바뀌며 이어서 들어가야 한다
+        let at = process.env.OLD; const px = require('http').createServer(async (r, w) => { const a = await fetch(new URL(r.url, at)); w.writeHead(a.status, { 'Content-Type': a.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'no-store' }); w.end(Buffer.from(await a.arrayBuffer())); }); await new Promise(ok => px.listen(0, ok));
+        const f = await open({ query: q, ...W, base: `http://localhost:${px.address().port}/disaster/` }); at = BASE;
+        await join(f.page, code); await f.page.waitForFunction(() => window.__dz && window.__dz.S.mode === 'lobby', { timeout: 25000, polling: 200 }).catch(() => {}); await sleep(500); const s = await f.page.evaluate(() => ({ mode: window.__dz.S.mode, code: window.__dz.S.code, lays: (window.__dz.LAYS || []).length })); console.log('열어 둔 예전 화면이 새 파일을 만나면', JSON.stringify(s), '| 방 안', inside()); check(s.mode === 'lobby' && s.code === code && inside() === 2, '예전 화면이 새 화면으로 바뀌어 들어가지 못함'); await f.page.evaluate(() => document.getElementById('setLeave').click()); await sleep(500); await f.browser.close(); px.close();
+      }
     }
     // 번호를 보내는 화면이 예전 것일 때: 한 번 새로고침하고 이어서 들어간다. 그래도 예전 것이면 글로 알린다
     const R = room.constructor.prototype, hello = R.hello; let no = 1, asked = 0; R.hello = function (ws, m) { asked++; if (no-- > 0) return this.reject(ws, 'old'); return hello.call(this, ws, m); };
     const g = await open({ query: q, ...W }), st = () => g.page.evaluate(() => ({ mode: window.__dz.S.mode, code: window.__dz.S.code, msg: document.getElementById('startMsg').textContent, nav: performance.getEntriesByType('navigation')[0].type }));
-    await join(g.page, code); await g.page.waitForFunction(() => window.__dz && window.__dz.S.mode === 'lobby', { timeout: 15000 }).catch(() => {}); await sleep(300); let s = await st(); console.log('새로고침 뒤', JSON.stringify(s), '| 방 안', room.players.size, '| 물은 횟수', asked); check(s.mode === 'lobby' && s.code === code && s.nav === 'reload' && room.players.size === 2, '새로고침한 뒤 이어서 들어가지 못함');
+    await join(g.page, code); await g.page.waitForFunction(() => window.__dz && window.__dz.S.mode === 'lobby', { timeout: 15000 }).catch(() => {}); await sleep(300); let s = await st(); console.log('새로고침 뒤', JSON.stringify(s), '| 방 안', inside(), '| 물은 횟수', asked); check(s.mode === 'lobby' && s.code === code && s.nav === 'reload' && inside() === 2, '새로고침한 뒤 이어서 들어가지 못함');
     await g.page.evaluate(() => document.getElementById('setLeave').click()); await sleep(300); no = 9; await join(g.page, code); await sleep(1500); s = await st(); console.log('또 예전이면', JSON.stringify(s)); check(s.mode === 'menu' && /새 버전/.test(s.msg), '두 번째에는 글로 알려야 함'); R.hello = hello;
     await errs(['방장', h], ['친구', g]); await h.browser.close(); await g.browser.close();
   },

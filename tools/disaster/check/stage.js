@@ -36,6 +36,7 @@ async function stage({ query = 'newbody&hi&map=island&seed=7', width = 1280, hei
   await sleep(400);
   await o.page.evaluate(installT);
   await o.page.evaluate((hud) => { window.__vt.start(); window.T.hud(hud); }, hud);
+  await o.page.waitForFunction(() => window.__vt.ready, { polling: 30, timeout: 15000 });          // 진짜 시계로 잡혀 있던 마지막 화면 갱신이 가짜 시계로 넘어올 때까지. 안 기다리면 step 을 불러도 아무것도 안 움직일 때가 있다
   o.step = (ms = 0) => o.page.evaluate(ms => { window.__vt.step(ms); }, ms);
   o.shot = async (file) => { await o.step(0); await o.page.screenshot({ path: file }); };
   return o;

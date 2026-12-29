@@ -8,7 +8,7 @@ const { stage } = require('./stage.js');
   const run = async () => {
     const S = await stage({ query: 'newbody&low&map=' + map + '&seed=7', width: 200, height: 112 }), { page } = S; page.on('pageerror', e => console.log('오류', e.message.slice(0, 200)));
     try {
-      await S.step(0); await new Promise(r => setTimeout(r, 1200));
+      await S.step(0); await new Promise(r => setTimeout(r, 1200)); await page.evaluate(() => { window.__dz.scene.visible = false; });          // 그림은 그리지 않아요(빨라져요)
       for (let job; (job = jobs.shift());) {
         const r = await page.evaluate(([kind, lv, who], n) => {
           const D = window.__dz, vt = window.__vt, live = [], why = {}; vt.hold = Date.now(); let dur = 0;
