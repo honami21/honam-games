@@ -12,7 +12,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
 import shapes
-COL.update(sn='7D9A3F', sn_l='A9BE58', sn_d='3D4A26', sn_y='E9C85A', sn_b='F0E3B4', mouth='E98A86', tongue='D8435A', eye_y='FFD84A', fish='54788C', fish_d='38566A', fish_r='E5533D', ant='8A3324', ant_d='5C2018', ant_l='B0492F', tint_leaf='FFFFFF', tint_leaf_d='D3DCC8', tint_leaf_l='FFFFFF', bark='8B6243', bark_d='6B4730', bark_l='A67B55', ring='D9B07C', plank='C08E58', plank_d='9A6C40', rope='E3CB98', thatch='E0B65C', thatch_d='B98A3C',
+COL.update(trap='6FAE4A', trap_l='9CCB5B', trap_in='E2506A', trap_d='B8324E', sn='7D9A3F', sn_l='A9BE58', sn_d='3D4A26', sn_y='E9C85A', sn_b='F0E3B4', mouth='E98A86', tongue='D8435A', eye_y='FFD84A', fish='54788C', fish_d='38566A', fish_r='E5533D', ant='8A3324', ant_d='5C2018', ant_l='B0492F', tint_leaf='FFFFFF', tint_leaf_d='D3DCC8', tint_leaf_l='FFFFFF', bark='8B6243', bark_d='6B4730', bark_l='A67B55', ring='D9B07C', plank='C08E58', plank_d='9A6C40', rope='E3CB98', thatch='E0B65C', thatch_d='B98A3C',
            door='4F8F7B', frame='F1DDB0', glow_lamp='FFD27A', glow_win='FFDF95', vine='5FA04A', vine_l='8CC75C', st='CDBE9C', st_d='A89A7B', st_l='E2D6B8', moss='86AE54', moss_d='6A9445', clay='C8704C', teal='3E9C92', gold='F0C04A',
            palm='6DB356', palm_l='96CF66', pbark='A98660', red='E4574B', pink='F28CB0', yellow='FFD04F', lily='6CB565', lily_d='4C9455', rock='9C9A8C', rock_d='7E7D72', rock_l='B9B6A5', fall_glow='DDF4F2', fall='A9DDE2', foam_glow='F6FFFD', cap='D9573F', log='96704C', dark='3A2C22')
 RND = random.Random(515)
@@ -312,8 +312,36 @@ def ant():
         for a in (-.55, 0, .55): cone(g, (s * .06, .3, a * .22), (s * .4, -.02, a * .75), .075, 'ant_d')
         cone(g, (s * .1, .62, .42), (s * .24, .92, .56), .035, 'ant_d')
     return g
+def boulder():
+    """신전에서 구르는 돌공 (가운데가 원점, 반지름 1). 띠와 얼굴을 새겼다"""
+    g = Geo(); ball(g, (0, 0, 0), 1, 1, 1, lambda j: ('st_d', 'st', 'st_l', 'clay', 'st_l', 'st', 'st_d')[min(j, 6)], 14, 7)
+    for a in (0, PI):
+        t = Geo()
+        for s in (-1, 1): cbox(t, (s * .34, .36, .88), (.3, .2, .16), .03, 'dark')
+        cbox(t, (0, .1, .98), (.18, .34, .12), .04, 'st_l'); cbox(t, (0, -.36, .9), (.6, .16, .14), .03, 'dark'); put(g, t, a)
+    for x, y, z, r in ((.6, .55, -.5, .26), (-.7, .3, -.5, .22), (.2, -.8, .5, .28), (-.5, -.6, -.55, .24)): ball(g, (x * 1.02, y * 1.02, z * 1.02), r, r * .7, r, 'moss', 6, 4)
+    return g
+def trap_half():
+    """파리지옥 잎 한 쪽: 닫힌 모습의 +x 쪽 반. 경첩이 y = 0, x = 0 의 z 줄"""
+    g = Geo(); n, k = 10, 6; cy = 1.28
+    def sheet(q, m, flip):
+        P = []
+        for j in range(k + 1):
+            r = j / k
+            for i in range(n + 1):
+                a = -PI * .82 + 2 * PI * .82 * i / n; z, y = 1.55 * r * math.sin(a), cy + 1.42 * r * math.cos(a); P.append((q * .95 * math.sqrt(max(0, 1 - r * r)) + (.02 if flip else .07), max(0, y), z))
+        F = [[j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1] for j in range(k) for i in range(n)]
+        g.add(P, [f[::-1] for f in F] if flip else F, [m(j, i) for j in range(k) for i in range(n)])
+    sheet(1, lambda j, i: 'trap_l' if j == k - 1 else 'trap', False); sheet(.86, lambda j, i: 'trap_d' if (i + j) % 3 == 0 and j < 4 else 'trap_in', True)
+    for i in range(9): a = -1.9 + 3.8 * i / 8; z, y = 1.5 * math.sin(a), cy + 1.38 * math.cos(a); cone(g, (.05, y, z), (-.3, y + .42 * math.cos(a) + .1, z + .42 * math.sin(a)), .1, 'trap_l')
+    return g
+def trap_base():
+    """파리지옥 둘레의 잎 (바닥이 y = 0)"""
+    g = Geo()
+    for i in range(7): a = 2 * PI * i / 7 + .3; leafblade(g, arc(a, 2.3, .55, .45, 5, .05), .42, 'palm' if i % 2 else 'trap', 'trap_l')
+    return g
 
 for n, f in (('trunk0', lambda: trunk(True)), ('trunk', trunk), ('deck', deck), ('plank', plank), ('stump', stump), ('bseg', bseg), ('brope', brope)): make(n, *f(), 38)
 for n, f in (('upper', upper), ('root', root), ('canopy0', lambda: canopy(0)), ('canopy1', lambda: canopy(1)), ('door', door), ('window', window), ('vine', vine), ('bpost', bpost), ('temple', temple), ('idol', idol), ('fallen', fallen), ('stepstone', stepstone), ('lily', lily), ('fern', fern), ('bigleaf', bigleaf),
-             ('flower', flower), ('palm0', lambda: palm(0)), ('palm1', lambda: palm(1)), ('tree', tree), ('giant0', lambda: giant(0)), ('giant1', lambda: giant(1)), ('bush', bush), ('cliff', cliff), ('fall', fall), ('snake0', lambda: snake_seg(0)), ('snake1', lambda: snake_seg(1)), ('snake2', lambda: snake_seg(2)), ('snake_head', snake_head), ('snake_jaw', snake_jaw), ('frog', frog), ('piranha', piranha), ('ant', ant)): make(n, f(), None, 45)
+             ('flower', flower), ('palm0', lambda: palm(0)), ('palm1', lambda: palm(1)), ('tree', tree), ('giant0', lambda: giant(0)), ('giant1', lambda: giant(1)), ('bush', bush), ('cliff', cliff), ('fall', fall), ('snake0', lambda: snake_seg(0)), ('snake1', lambda: snake_seg(1)), ('snake2', lambda: snake_seg(2)), ('snake_head', snake_head), ('snake_jaw', snake_jaw), ('frog', frog), ('piranha', piranha), ('ant', ant), ('boulder', boulder), ('trap_half', trap_half), ('trap_base', trap_base)): make(n, f(), None, 45)
 export()

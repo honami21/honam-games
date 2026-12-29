@@ -3,7 +3,7 @@
 const { stage } = require('./stage.js');
 (async () => {
   const [, , map = 'school', n = '4', lvs = '0,2,5', only] = process.argv;
-  const KIND = only ? only.split(',') : { island: ['flood+rock', 'lava', 'wind+hole', 'bolt+wave'], city: ['sewer', 'cquake+gust', 'crane+fire', 'sign+kaiju'], mars: ['mud+meteor', 'geyser+devil', 'mquake+storm', 'blowout+flare'], school: ['milk+eraser', 'pencils+fan', 'broom+recess', 'hamster+teacher', 'milk+recess', 'pencils+teacher', 'hamster+eraser', 'broom+fan'], amazon: ['piranha+snake', 'ants+frogs', 'piranha+frogs', 'ants+snake'] }[map];
+  const KIND = only ? only.split(',') : { island: ['flood+rock', 'lava', 'wind+hole', 'bolt+wave'], city: ['sewer', 'cquake+gust', 'crane+fire', 'sign+kaiju'], mars: ['mud+meteor', 'geyser+devil', 'mquake+storm', 'blowout+flare'], school: ['milk+eraser', 'pencils+fan', 'broom+recess', 'hamster+teacher', 'milk+recess', 'pencils+teacher', 'hamster+eraser', 'broom+fan'], amazon: ['piranha+snake', 'ants+frogs', 'piranha+frogs', 'ants+snake', 'boulder+blaze', 'plant+strike', 'piranha+blaze', 'boulder+strike'] }[map];
   const jobs = []; for (const k of KIND) for (const lv of lvs.split(',')) for (const who of ['idle', 'wander']) jobs.push([k, +lv, who]); const rows = [];
   const run = async () => {
     const S = await stage({ query: 'newbody&low&map=' + map + '&seed=7', width: 200, height: 112 }), { page } = S; page.on('pageerror', e => console.log('오류', e.message.slice(0, 200)));

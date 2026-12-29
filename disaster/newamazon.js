@@ -26,7 +26,7 @@ function fadeMat(near, far) {
 
 // 조각 종류: [이름, 가장 많이 쓰는 수, 그림자를 드리우나]
 const KINDS = [['trunk0', 12, 1], ['trunk', 60, 1], ['deck', 12, 1], ['upper', 12, 1], ['canopy0', 8, 1], ['canopy1', 8, 1], ['plank', 420, 1], ['stump', 90, 1], ['root', 40, 1], ['door', 12, 0], ['window', 90, 0], ['vine', 110, 0], ['bseg', 330, 1], ['brope', 900, 0], ['bpost', 50, 1]];
-const BEASTS = ['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant'];          // 재난의 동물: game.js 의 sfPut 이 그려요
+const BEASTS = ['snake0', 'snake1', 'snake2', 'snake_head', 'snake_jaw', 'frog', 'piranha', 'ant', 'boulder', 'trap_half', 'trap_base'];          // 재난의 동물: game.js 의 sfPut 이 그려요
 const PARTS = ['temple', 'idol', 'fallen', 'stepstone', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'tree', 'giant0', 'giant1', 'bush', 'cliff', 'fall', ...BEASTS], THIN = new Set(['door', 'window', 'vine', 'lily', 'fern', 'bigleaf', 'flower', 'palm0', 'palm1', 'upper']);
 
 export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, GROUND, terr, bare, baseH, riverAt, treeSize, mulberry, vnoise, hash2, near, P, grid }) {
@@ -83,7 +83,7 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
   { const [cx, cz, a] = P.FALL, L = [['cliff', cx, 0, cz, a], ['fall', cx, 0.1, cz, a]]; lump(L, false); }
   const r = mulberry(909), ring = (n, r0, r1, f) => { const L = []; for (let i = 0; i < n; i++) { const a = (i + r() * 0.8) / n * 6.283, d = lerp(r0, r1, r()), x = Math.cos(a) * d, z = Math.sin(a) * d; const q = f(x, z, i); if (q) L.push(q); } return L; };
   const wet = (x, z, m) => riverAt(x, z) < m || Math.hypot(x - P.FALL[0], z - P.FALL[1]) < 15 + m;
-  inst('bush', [...ring(64, 48.6, 50.5, (x, z) => riverAt(x, z) > 5.5 && [x, baseH(x, z) - 0.2, z, r() * 6.28, 0.85 + r() * 0.4, FAR[Math.floor(r() * 4)]]), ...ring(LOW ? 40 : 70, 53, 62, (x, z) => !wet(x, z, 7) && [x, baseH(x, z) - 0.2, z, r() * 6.28, 1.2 + r() * 0.8, FAR[Math.floor(r() * 4)]])], mat, false);
+  inst('bush', [...ring(64, 48.6, 50.5, (x, z) => riverAt(x, z) > 5.5 && [x, baseH(x, z) - 0.2, z, r() * 6.28, 0.85 + r() * 0.4, FAR[Math.floor(r() * 4)]]), ...ring(LOW ? 40 : 70, 53, 62, (x, z) => !wet(x, z, 7) && [x, baseH(x, z) - 0.2, z, r() * 6.28, 1.2 + r() * 0.8, FAR[Math.floor(r() * 4)]])], fadeMat(4, 9), false);
   for (const k of [0, 1]) inst('giant' + k, [...ring(LOW ? 16 : 22, 54, 66, (x, z) => !wet(x, z, 9) && [x, baseH(x, z) - 0.4, z, r() * 6.28, 0.85 + r() * 0.35, FAR[Math.floor(r() * 4)]]), ...ring(LOW ? 18 : 32, 72, 112, (x, z) => !wet(x, z, 9) && [x, baseH(x, z) - 0.4, z, r() * 6.28, 1.1 + r() * 0.5, FAR[Math.floor(r() * 4)]])], mat, false, false);
   // 연잎: 물가 쪽에 모아서. 물 높이에 맞춰 함께 떠요(float)
   const LIL = []; for (let i = 0; i < 900 && LIL.length < 30; i++) { const x = (r() - 0.5) * 92, z = (r() - 0.5) * 92, d = riverAt(x, z), s = 0.55 + r() * 0.6; if (d < 1.2 || d > 2.7 || Math.hypot(x, z) > 46 || P.LOGS.some(([a, b, ax]) => Math.abs(ax ? z - b : x - a) < 2.4 && Math.abs(ax ? x - a : z - b) < 7) || P.STONES.some(q => Math.hypot(x - q[0], z - q[1]) < 2.6) || LIL.some(q => Math.hypot(x - q[0], z - q[2]) < q[4] + s)) continue; LIL.push([x, 0, z, r() * 6.28, s]); }
