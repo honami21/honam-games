@@ -78,7 +78,7 @@ const KINDS = [['wall', 220, 1], ['base', 60, 1], ['rim', 60, 1], ['tread', 420,
 const DOORS = ['#3f7f86', '#c9563f', '#4f6fa8', '#d99a35', '#6b8f4e'].map(c => new THREE.Color(c)), PETAL = ['#ff8f8a', '#ffd35c', '#ffffff', '#f7a6cf', '#b9a2ee'].map(c => new THREE.Color(c));
 const WHITE = new THREE.Color(1, 1, 1);
 
-export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, bare, treeSize, mulberry, RING, LOTS, PLAZA, baseH, vnoise, hash2, grid, CG }) {
+export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, bare, treeSize, mulberry, RING, P, baseH, vnoise, hash2, grid, CG }) {
   const gltf = await new GLTFLoader().parseAsync((await grab('island.glb')).buffer, ''), G = {};
   for (const n of ['wall', 'base', 'rim', 'tread', 'window', 'door', 'planter', 'tank', 'room', 'vent', 'tree0', 'tree1', 'tree2', 'rock', 'grass', 'flower', 'heli', 'heli_rotor', 'heli_tail']) {
     const o = gltf.scene.getObjectByName(n); if (!o) throw new Error('모형에 ' + n + ' 이 없어요'); G[n] = bake(o, o.userData.size ? JSON.parse(o.userData.size) : [1, 1, 1]);
@@ -124,7 +124,7 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, b
   // ---- 나무, 꽃과 풀 ----
   const plant = new THREE.MeshLambertMaterial({ vertexColors: true }), trees = [0, 1, 2].map(k => inst(G['tree' + k], plant, 46, 1)); for (const m of trees) m.receiveShadow = false;      // 잎에 제 그림자가 얼룩지지 않게
   const herb = tintMat(), NG = LOW ? 60 : 130, NF = LOW ? 24 : 52, grass = inst(G.grass, herb, NG), flower = inst(G.flower, herb, NF);
-  let SPOTS = null;
+  const { LOTS, PLAZA } = P; let SPOTS = null, spotOf = null;          // LOTS, PLAZA: 판마다 game.js 가 같은 목록을 새 자리로 채워요
   // 꽃과 풀 자리: 잔디 위에만. 나무 밑동 둘레와 몇 군데에 모아서 심어요 (걸어 다니는 데는 걸리지 않아요)
   function plantAt(L) {
     const r = mulberry(515), out = [], ok = (x, z) => {
@@ -141,7 +141,7 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, b
     for (const m of [...trees, grass, flower]) m.visible = on; if (!on) return;
     L.forEach((t, i) => { const k = Math.floor(hash(i, 3) * 3), s = treeSize(t.s); E.set(0, t.a, 0); trees[k].setMatrixAt(n[k]++, M.compose(V.set(t.x, terr(t.x, t.z), t.z), Q.setFromEuler(E), V2.set(s, s * (0.94 + 0.12 * hash(i, 5)), s))); });
     trees.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
-    let g = 0, f = 0; SPOTS = SPOTS || plantAt(L);
+    let g = 0, f = 0; if (spotOf !== L) { spotOf = L; SPOTS = plantAt(L); }
     SPOTS.forEach(([x, z], i) => {
       const m = i % 7 < 2 ? flower : grass, j = m === flower ? f : g; if (j >= (m === flower ? NF : NG)) return; if (m === flower) f++; else g++;
       E.set(0, hash(i, 1) * 6.28, 0); const s = bare(x, z) ? 0 : 0.9 + hash(i, 2) * 0.7; m.setMatrixAt(j, M.compose(V.set(x, terr(x, z) - 0.02, z), Q.setFromEuler(E), V2.set(s, s, s))); m.setColorAt(j, m === flower ? PETAL[Math.floor(hash(i, 4) * PETAL.length)] : WHITE);
@@ -171,7 +171,7 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, terr, b
     }
   }
   function ground(tPos, tCol, tNor, HG, baseG, lava) {
-    if (!baseKey) { baseColor(baseG); baseKey = true; }
+    if (baseKey !== P.lay) { baseColor(baseG); baseKey = P.lay; }
     for (let j = 0, o = 0; j < GV; j++) for (let i = 0; i < GV; i++, o++) {
       const at = (a, b) => HG[clamp(b, 0, GN) * GV + clamp(a, 0, GN)], sunk = baseG[o] - HG[o];
       V.set(at(i - 1, j) - at(i + 1, j), 2 * GS, at(i, j - 1) - at(i, j + 1)).normalize().toArray(vn, o * 3);

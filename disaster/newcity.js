@@ -31,12 +31,13 @@ export function puffs(emissive) {
 }
 
 // 땅: 찻길, 보도, 골목, 횡단보도, 광장을 자리(x, z)로 계산해 칠해요. 갈라지거나 꺼진 자리(cut)만 점 색(흙색)을 써요
-// 아스팔트는 차가 다니는 큰길(x = -15, z = -15)과 바깥 길(±34.1)뿐이에요. x, z = 0 과 15 는 사람만 다니는 골목이라 가로등이 가운데 서 있어요
+// 아스팔트는 차가 다니는 큰길과 바깥 길(±34.1)뿐이에요. 큰길은 늘 x = -15, z = -15 라고 여기고 칠하고, 반대쪽에 있는 판은 자리를 뒤집어(uRoad) 칠해요. 나머지 x, z = 0 과 15 는 사람만 다니는 골목이에요. uSpot: 광장과 공사장의 자리
 const GLSL = `
 float ncBox(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 float ncAA(float d, float w) { return clamp(0.5 - d / w, 0.0, 1.0); }
 vec2 ncCell(float u) { return u < -34.1 ? vec2(-187.0, 150.0) : u < -15.0 ? vec2(-23.875, 7.325) : u < 34.1 ? vec2(8.875, 22.325) : vec2(187.0, 150.0); }
-vec3 ncGround(vec2 p) {
+vec3 ncGround(vec2 P) {
+  vec2 p = P * uRoad.xy;
   float w = max(length(dFdx(p)), length(dFdy(p))) + 1e-4, fade = clamp(1.6 - w * 2.2, 0.0, 1.0);
   vec2 a = abs(p), cx = ncCell(p.x), cz = ncCell(p.y);
   float d = ncBox(p - vec2(cx.x, cz.x), vec2(cx.y, cz.y), 1.3);                      // 보도 끝까지 (안쪽이 -)
@@ -55,9 +56,9 @@ vec3 ncGround(vec2 p) {
     vec2 e = al - 1.45; float s = min(e.x, e.y); vec2 br = 0.5 - abs(mod(p, 1.0) - 0.5); float j = e.x < 0.0 && e.y < 0.0 ? min(br.x, br.y) : e.x < e.y ? br.y : br.x;
     pave = mix(pave, mix(uTile, uTile2, 0.6) * (1.0 - 0.12 * fade * ncAA(j - 0.03, w)), ncAA(s, w)); pave = mix(pave, uPave * 0.8, ncAA(abs(s) - 0.05, w));
   }
-  vec2 q = p - 7.5; float r = length(q);
+  p = P; vec2 q = p - uSpot.xy; float r = length(q);
   if (max(abs(q.x), abs(q.y)) < 6.0) { vec3 t = mix(uTile2, uTile, ncAA(abs(mod(r, 2.6) - 1.3) - 0.65, w)); pave = mix(pave, t, ncAA(r - 5.2, w)); pave = mix(pave, uKerb, ncAA(abs(r - 5.28) - 0.09, w)); }
-  q = p + 7.5;
+  q = p - uSpot.zw;
   if (max(abs(q.x), abs(q.y)) < 6.0) { float s = ncBox(q, vec2(5.5), 0.9); vec3 hz = mix(uAsph * 0.55, uHaz, ncAA(abs(mod(q.x + q.y, 1.1) - 0.55) - 0.275, w)); pave = mix(pave, hz, ncAA(s, w)); pave = mix(pave, uSite, ncAA(s + 0.26, w)); }
   { vec2 o = (uCourt.xy + uCourt.zw) * 0.5, h = (uCourt.zw - uCourt.xy) * 0.5; q = p - o; float s = ncBox(q, h, 0.6);
     pave = mix(pave, uCourtC, ncAA(s, w)); float l = min(abs(s + 0.55), min(max(abs(h.x > h.y ? q.x : q.y), s + 0.55), abs(length(q) - 1.35))); pave = mix(pave, uLine, ncAA(l - 0.055, w) * ncAA(s + 0.45, w) * 0.85); }
@@ -66,7 +67,7 @@ vec3 ncGround(vec2 p) {
   return c;
 }
 `;
-const FAR = 'mix(1.0, 0.12, smoothstep(40.0, 78.0, length(vXZ)))', names = U => 'uniform vec4 uCourt; uniform vec3 ' + Object.keys(U).filter(k => k !== 'uCourt').join(', ') + ';\n';      // FAR: 먼 빌딩 사이는 어둡게
+const FAR = 'mix(1.0, 0.12, smoothstep(40.0, 78.0, length(vXZ)))', names = U => 'uniform vec4 uCourt, uRoad, uSpot; uniform vec3 ' + Object.keys(U).filter(k => !U[k].value.isVector4).join(', ') + ';\n';      // FAR: 먼 빌딩 사이는 어둡게
 // 휴대폰과 느린 컴퓨터: 무늬를 점마다 계산하지 않고, 한 번 그림(가로세로 half 의 두 배, 80 m)으로 구워 두었다가 붙여요. head 는 셰이더 앞부분, out 은 자리 vXZ 의 색 (화성과 교실도 써요)
 export function bakeGround(renderer, U, head, out, half = 40) {
   const rt = new THREE.WebGLRenderTarget(2048, 2048, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), cam = new THREE.Camera(), sc = new THREE.Scene();
@@ -174,24 +175,30 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
   // ---- 거리에 놓인 것 ----
   const props = new THREE.Group(); props.visible = false; scene.add(props);
   const fix = (g, m, n, shadow) => { const q = inst(g, m, n, shadow); q.count = n; props.add(q); return q; };
-  const lampM = fix(G.lamp, mat, P.lamps.length, 1), glowL = fix(pool(14, 4, (u, v) => [Math.cos(u * 6.2832) * v * 3.5, -Math.sin(u * 6.2832) * v * 3.5, 0.5 * Math.pow(1 - v, 1.3)]), glowM, P.lamps.length, 0); glowL.renderOrder = 1;
-  const carM = fix(G.car, mat, P.cars.length, 1), busM = fix(G.bus, mat, 1, 1), founM = fix(G.fountain, mat, 1, 1);
+  const lampM = fix(G.lamp, mat, P.LAMPS.length, 1), glowL = fix(pool(14, 4, (u, v) => [Math.cos(u * 6.2832) * v * 3.5, -Math.sin(u * 6.2832) * v * 3.5, 0.5 * Math.pow(1 - v, 1.3)]), glowM, P.LAMPS.length, 0); glowL.renderOrder = 1;
+  const carM = fix(G.car, mat, P.CARS.length, 1), busM = fix(G.bus, mat, 1, 1), founM = fix(G.fountain, mat, 1, 1);
   const at = (m, i, x, z, ry, y = GROUND, s = 1) => { E.set(0, ry, 0); m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s, s, s))); m.instanceMatrix.needsUpdate = true; };
-  P.cars.forEach(([x, z, ax, c], i) => { at(carM, i, x, z, ax ? HP : 0); carM.setColorAt(i, C.setHex(c)); }); at(busM, 0, P.bus[0], P.bus[1], HP); busM.setColorAt(0, C.setHex(P.bus[2])); at(founM, 0, P.fountain[0], P.fountain[1], 0);
+  P.CARS.forEach((c, i) => carM.setColorAt(i, C.setHex(c[3]))); busM.setColorAt(0, C.setHex(P.BUS[3]));
   // 공사장 자재, 광장 전구 줄, 먼 빌딩과 달과 별
-  { const a = fix(G.lumber, mat, 1, 1), b = fix(G.crate, mat, 1, 1); at(a, 0, -10.2, -4.4, 0); at(b, 0, -4.8, -10.2, 0); }
+  const lumM = fix(G.lumber, mat, 1, 1), crateM = fix(G.crate, mat, 1, 1);
   const wire = fix(G.bulbs, mat, 4, 0), WIRE = [[12, 13, 0], [14, 15, 0], [12, 14, -HP], [13, 15, -HP]];
-  { const sky = skyMat(LIT), T = [0, 1].map(k => P.sky.filter((_, i) => i % 5 < 3 ? k === 0 : k === 1)), WALL = ['#121a33', '#172040', '#0f162c', '#1a2242'].map(col);
+  { const sky = skyMat(LIT), T = [0, 1].map(k => P.SKY.filter((_, i) => i % 5 < 3 ? k === 0 : k === 1)), WALL = ['#121a33', '#172040', '#0f162c', '#1a2242'].map(col);
     T.forEach((L, k) => { const m = fix(G['tower' + k], sky, L.length, 0); m.receiveShadow = false; L.forEach(([x, z, w, h, d, ry], i) => { E.set(0, ry, 0); m.setMatrixAt(i, M.compose(V.set(x, GROUND + h / 2 - 0.5, z), Q.setFromEuler(E), V2.set(w, h, d))); m.setColorAt(i, WALL[Math.floor(hash(i, k + 3) * 4)]); }); });
-    const R = P.sky.filter(q => q[6]), top = fix(G.mast, matOn, R.length, 0); R.forEach(([x, z, , h], i) => at(top, i, x, z, 0, GROUND + h - 0.6, 2.4));
+    const R = P.SKY.filter(q => q[6]), top = fix(G.mast, matOn, R.length, 0); R.forEach(([x, z, , h], i) => at(top, i, x, z, 0, GROUND + h - 0.6, 2.4));
     const moon = new THREE.Group(), face = new THREE.Mesh(G.moon, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })), halo = new THREE.Mesh(pool(28, 5, (u, v) => [Math.cos(u * 6.2832) * (7.6 + v * 13), -Math.sin(u * 6.2832) * (7.6 + v * 13), 0.3 * Math.pow(1 - v, 2)], [0.62, 0.7, 1]).rotateX(HP), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false }));
     moon.position.set(70, 105, -170); moon.lookAt(0, 6, 0); moon.add(face, halo); props.add(moon);
     const st = []; for (let i = 0; i < 90; i++) { const a = hash(i, 1) * 6.2832, e = 0.32 + hash(i, 2) * 1.1, r = 300; st.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(st, 3)); const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfdcff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false, fog: false })); stars.frustumCulled = false; props.add(stars); }
-  function lamps(cut) { const ok = P.lamps.map(([x, z]) => !cut(x, z)); WIRE.forEach(([a, b, ry], i) => at(wire, i, P.lamps[a][0], P.lamps[a][1], ry, GROUND, ok[a] && ok[b] ? 1 : 0)); P.lamps.forEach(([x, z, ry], i) => { const lx = x - 0.95 * Math.cos(ry), lz = z + 0.95 * Math.sin(ry), on = !cut(x, z); at(lampM, i, x, z, ry, GROUND, on ? 1 : 0); at(glowL, i, lx, lz, 0, GROUND + 0.04, on && ![[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]].some(([a, b]) => cut(lx + a, lz + b)) ? 1 : 0); }); }
+  function lamps(cut) { const ok = P.LAMPS.map(([x, z]) => !cut(x, z)); WIRE.forEach(([a, b, ry], i) => at(wire, i, P.LAMPS[a][0], P.LAMPS[a][1], ry, GROUND, ok[a] && ok[b] ? 1 : 0)); P.LAMPS.forEach(([x, z, ry], i) => { const lx = x - 0.95 * Math.cos(ry), lz = z + 0.95 * Math.sin(ry), on = !cut(x, z); at(lampM, i, x, z, ry, GROUND, on ? 1 : 0); at(glowL, i, lx, lz, 0, GROUND + 0.04, on && ![[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]].some(([a, b]) => cut(lx + a, lz + b)) ? 1 : 0); }); }
+  // 판마다 새 배치로: 세워 둔 차와 버스, 분수, 공사장 자재, 가로등을 옮기고 길바닥을 다시 칠해요
+  let placed = null;
+  function arrange() {
+    if (placed === P.lay) return; placed = P.lay; const [cx, cz] = P.CRANE; P.CARS.forEach(([x, z, ax], i) => at(carM, i, x, z, ax ? HP : 0)); at(busM, 0, P.BUS[0], P.BUS[1], P.BUS[2] ? HP : 0); at(founM, 0, ...P.PLAZA, 0); at(lumM, 0, cx - 2.7, cz + 3.1, 0); at(crateM, 0, cx + 2.7, cz - 2.7, 0); lamps(() => false);
+    U.uSpot.value.set(...P.PLAZA, cx, cz); U.uRoad.value.set(P.ROAD[0] < 0 ? 1 : -1, P.ROAD[1] < 0 ? 1 : -1, 0, 0); plan = '';
+  }
   // 정전: 1 이 평소, 0 에 가까울수록 어두움
   function lit(k) { LIT.value = k; glowM.opacity = k; }
-  lamps(() => false); lit(1);
+  lit(1);
   const beamG = pool(6, 5, (u, v) => { const x = u * 2 - 1; return [x * (0.3 + 0.3 * v), v, 0.5 * Math.pow(1 - v, 1.2) * sm((1 - Math.abs(x)) * 1.8)]; }, [1, 0.88, 0.6]), beamM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   // 달리는 차: 예전 상자들 대신 모형 하나 (색 바꾸기는 예전 방법 그대로 body.color.setHex)
   function dress(c) {
@@ -233,7 +240,7 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
   function drop(i, c, mx) { const m = drops[i]; if (m.count >= 24) return; m.setMatrixAt(m.count, mx); m.setColorAt(m.count++, c); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
 
   // ---- 땅 ----
-  const rgb = a => ({ value: new THREE.Color(a[0], a[1], a[2]) }), U = { uCourt: { value: new THREE.Vector4(0, 0, 0, 0) }, uAsph: rgb(CC.ASPH), uPave: rgb(CC.PAVE), uTile: rgb(CC.TILE), uTile2: rgb(CC.TILE2), uSite: rgb(CC.SITE), uCourtC: rgb(CC.COURT), uKerb: rgb([0.72, 0.74, 0.8]), uLine: rgb([0.78, 0.8, 0.86]), uHaz: rgb([0.95, 0.7, 0.14]) }, baked = LOW ? bakeGround(renderer, U, names(U) + GLSL, 'vec4(sqrt(ncGround(vXZ)), 1.0)') : null, soft = groundMat(U, baked); let plan = '';
+  const rgb = a => ({ value: new THREE.Color(a[0], a[1], a[2]) }), U = { uCourt: { value: new THREE.Vector4(0, 0, 0, 0) }, uRoad: { value: new THREE.Vector4(1, 1, 0, 0) }, uSpot: { value: new THREE.Vector4() }, uAsph: rgb(CC.ASPH), uPave: rgb(CC.PAVE), uTile: rgb(CC.TILE), uTile2: rgb(CC.TILE2), uSite: rgb(CC.SITE), uCourtC: rgb(CC.COURT), uKerb: rgb([0.72, 0.74, 0.8]), uLine: rgb([0.78, 0.8, 0.86]), uHaz: rgb([0.95, 0.7, 0.14]) }, baked = LOW ? bakeGround(renderer, U, names(U) + GLSL, 'vec4(sqrt(ncGround(vXZ)), 1.0)') : null, soft = groundMat(U, baked); let plan = '';
   function ground(tPos, tCol, cut, HG, baseG, grid, court) {
     const { GN, GS, GV, G0, triIdx } = grid; const o = court ? [court.x0 - 1, court.z0 - 1, court.x1 + 1, court.z1 + 1] : [0, 0, 0, 0];      // 빈터(운동장) 자리는 판마다 달라요
     if (plan !== o.join()) { plan = o.join(); U.uCourt.value.fromArray(o); if (baked) baked.run(); }
@@ -243,5 +250,6 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
       const d = s > 1.2 ? CC.DARK : CC.DIRT, k = 1 - 0.96 * sm((s - 1.5) / 6), u = s > 0.08 ? clamp(s / 0.5, 0, 1) : 0; for (let v = 0; v < 3; v++) { cut[p / 3 + v] = u; for (let c = 0; c < 3; c++) tCol[p + v * 3 + c] = d[c] * k; }
     }
   }
-  return { block, step, finish, deck, ground, soft, props, lamps, lit, dress, movers, dropStart, drop, drops, puffG, puffM };
+  arrange();
+  return { arrange, block, step, finish, deck, ground, soft, props, lamps, lit, dress, movers, dropStart, drop, drops, puffG, puffM };
 }

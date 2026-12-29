@@ -77,25 +77,30 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
     for (const [e, k] of [[0, -1], [N - 1, 1]]) for (const s of [-1, 1]) if (room('bpost')) at(S[e][0] + k * (SD / 2 + 0.14), S[e][1] + 0.02, s * W, 1, 1, 1, 'bpost', 0, null);
   }
 
-  // ---- 늘 그 자리에 있는 것 ---- 신전, 쓰러진 거목, 돌 얼굴, 징검돌, 폭포와 둘레의 숲
+  // ---- 조형물 ---- 판마다 자리가 바뀌어요: 신전, 쓰러진 거목, 돌 얼굴, 징검돌, 폭포와 둘레의 숲
   const props = new THREE.Group(); props.visible = false; scene.add(props);
   const inst = (n, L, m = matOf(n), shadow = false, recv = true) => { const q = new THREE.InstancedMesh(G[n], m, L.length); L.forEach(([x, y, z, a = 0, s = 1, c = WHITE, sy = s], i) => { E.set(0, a, 0); q.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s, sy, s))); q.setColorAt(i, c); }); q.castShadow = shadow; q.receiveShadow = recv; q.frustumCulled = false; props.add(q); return q; };
   const lump = (L, shadow) => { const m = new THREE.Mesh(mergeGeometries(L.map(([n, x, y, z, a = 0, s = 1]) => { const g = G[n].clone(); E.set(0, a, 0); g.applyMatrix4(M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s, s, s))); g.attributes.tint.array.fill(0); return g; })), mat1); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; props.add(m); return m; };
-  lump([['temple', P.TEMPLE[0], GROUND, P.TEMPLE[1]], ...P.LOGS.map(([x, z, ax]) => ['fallen', x, P.LOGY, z, ax ? HP : 0]), ...P.IDOL.map(([x, z, a]) => ['idol', x, GROUND, z, a]), ...P.STONES.map(([x, z], i) => ['stepstone', x, P.STONEY, z, i * 1.3])], true);
-  { const [cx, cz, a] = P.FALL, L = [['cliff', cx, 0, cz, a], ['fall', cx, 0.1, cz, a]]; lump(L, false); }
+  const fade = fadeMat(4, 9), drop = m => { props.remove(m); m.geometry.dispose(); };
+  const stones = () => lump([['temple', P.TEMPLE[0], GROUND, P.TEMPLE[1]], ...P.LOGS.map(([x, z, ax]) => ['fallen', x, P.LOGY, z, ax ? HP : 0]), ...P.IDOL.map(([x, z, a]) => ['idol', x, GROUND, z, a]), ...P.STONES.map(([x, z], i) => ['stepstone', x, P.STONEY, z, i * 1.3])], true);
+  // 강이 흐르는 쪽에 따라 바뀌는 것: 폭포, 둘레의 숲, 연잎
+  let LIL = [], lily = null;
+  function woods() {
+  const out = [], [cx, cz, a0] = P.FALL; out.push(lump([['cliff', cx, 0, cz, a0], ['fall', cx, 0.1, cz, a0]], false));
   const r = mulberry(909), ring = (n, r0, r1, f) => { const L = []; for (let i = 0; i < n; i++) { const a = (i + r() * 0.8) / n * 6.283, d = lerp(r0, r1, r()), x = Math.cos(a) * d, z = Math.sin(a) * d; const q = f(x, z, i); if (q) L.push(q); } return L; };
   const wet = (x, z, m) => riverAt(x, z) < m || Math.hypot(x - P.FALL[0], z - P.FALL[1]) < 15 + m;
-  inst('bush', [...ring(64, 48.6, 50.5, (x, z) => riverAt(x, z) > 5.5 && [x, baseH(x, z) - 0.2, z, r() * 6.28, 0.85 + r() * 0.4, FAR[Math.floor(r() * 4)]]), ...ring(LOW ? 40 : 70, 53, 62, (x, z) => !wet(x, z, 7) && [x, baseH(x, z) - 0.2, z, r() * 6.28, 1.2 + r() * 0.8, FAR[Math.floor(r() * 4)]])], fadeMat(4, 9), false);
-  for (const k of [0, 1]) inst('giant' + k, [...ring(LOW ? 16 : 22, 54, 66, (x, z) => !wet(x, z, 9) && [x, baseH(x, z) - 0.4, z, r() * 6.28, 0.85 + r() * 0.35, FAR[Math.floor(r() * 4)]]), ...ring(LOW ? 18 : 32, 72, 112, (x, z) => !wet(x, z, 9) && [x, baseH(x, z) - 0.4, z, r() * 6.28, 1.1 + r() * 0.5, FAR[Math.floor(r() * 4)]])], mat, false, false);
+  out.push(inst('bush', [...ring(64, 48.6, 50.5, (x, z) => riverAt(x, z) > 5.5 && [x, baseH(x, z) - 0.2, z, r() * 6.28, 0.85 + r() * 0.4, FAR[Math.floor(r() * 4)]]), ...ring(LOW ? 40 : 70, 53, 62, (x, z) => !wet(x, z, 7) && [x, baseH(x, z) - 0.2, z, r() * 6.28, 1.2 + r() * 0.8, FAR[Math.floor(r() * 4)]])], fade, false));
+  for (const k of [0, 1]) out.push(inst('giant' + k, [...ring(LOW ? 16 : 22, 54, 66, (x, z) => !wet(x, z, 9) && [x, baseH(x, z) - 0.4, z, r() * 6.28, 0.85 + r() * 0.35, FAR[Math.floor(r() * 4)]]), ...ring(LOW ? 18 : 32, 72, 112, (x, z) => !wet(x, z, 9) && [x, baseH(x, z) - 0.4, z, r() * 6.28, 1.1 + r() * 0.5, FAR[Math.floor(r() * 4)]])], mat, false, false));
   // 연잎: 물가 쪽에 모아서. 물 높이에 맞춰 함께 떠요(float)
-  const LIL = []; for (let i = 0; i < 900 && LIL.length < 30; i++) { const x = (r() - 0.5) * 92, z = (r() - 0.5) * 92, d = riverAt(x, z), s = 0.55 + r() * 0.6; if (d < 1.2 || d > 2.7 || Math.hypot(x, z) > 46 || P.LOGS.some(([a, b, ax]) => Math.abs(ax ? z - b : x - a) < 2.4 && Math.abs(ax ? x - a : z - b) < 7) || P.STONES.some(q => Math.hypot(x - q[0], z - q[1]) < 2.6) || LIL.some(q => Math.hypot(x - q[0], z - q[2]) < q[4] + s)) continue; LIL.push([x, 0, z, r() * 6.28, s]); }
-  const lily = inst('lily', LIL);
+  LIL = []; for (let i = 0; i < 900 && LIL.length < 30; i++) { const x = (r() - 0.5) * 92, z = (r() - 0.5) * 92, d = riverAt(x, z), s = 0.55 + r() * 0.6; if (d < 1.2 || d > 2.7 || Math.hypot(x, z) > 46 || P.LOGS.some(([a, b, ax]) => Math.abs(ax ? z - b : x - a) < 2.4 && Math.abs(ax ? x - a : z - b) < 7) || P.STONES.some(q => Math.hypot(x - q[0], z - q[1]) < 2.6) || LIL.some(q => Math.hypot(x - q[0], z - q[2]) < q[4] + s)) continue; LIL.push([x, 0, z, r() * 6.28, s]); }
+  lily = inst('lily', LIL); out.push(lily); return out;
+  }
   const float = (y, t) => { LIL.forEach(([x, , z, a, s], i) => { E.set(0, a, 0); lily.setMatrixAt(i, M.compose(V.set(x, y + 0.05 + Math.sin(x * 0.21 + t * 1.3) * 0.16 + Math.cos(z * 0.17 + t * 1.1 + x * 0.05) * 0.16, z), Q.setFromEuler(E), V2.set(s, s, s))); }); lily.instanceMatrix.needsUpdate = true; };
 
   // ---- 작은 나무와 풀 ---- 나무 자리(TREES)는 game.js 의 decoFor
   const trees = ['palm0', 'palm1', 'tree'].map(n => { const m = new THREE.InstancedMesh(G[n], n === 'tree' ? treeM : treeB, 46); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.count = 0; props.add(m); return m; });
   const herbs = ['fern', 'bigleaf', 'flower'].map((n, k) => { const m = new THREE.InstancedMesh(G[n], thinM, LOW ? [56, 28, 18][k] : [150, 80, 52][k]); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); props.add(m); return m; });
-  let SPOTS = null;
+  let SPOTS = null, spotOf = null;
   function plantAt(T) {
     const q = mulberry(616), out = [], ok = (x, z) => Math.hypot(x, z) < 47.5 && riverAt(x, z) > 4.4 && pathAt(x, z) > 0.9 && Math.hypot(x - P.PLAZA[0], z - P.PLAZA[1]) > 8.6 && !near(x, z, 0.9) && !P.LOTS.some(L => Math.abs(x - L[0]) < L[2] / 2 + RING + 0.7 && Math.abs(z - L[1]) < L[3] / 2 + RING + 0.7) && !T.some(t => Math.hypot(x - t.x, z - t.z) < 0.6);
     const tufts = T.map(t => [t.x, t.z, 2.0, 3]); for (let i = 0; i < 1200 && tufts.length < 130; i++) { const x = (q() - 0.5) * 94, z = (q() - 0.5) * 94; if (ok(x, z)) tufts.push([x, z, 2.6, 4]); }
@@ -105,7 +110,7 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
   function placeTrees(T, on) {
     if (!on) return; const n = [0, 0, 0], h = [0, 0, 0];
     T.forEach((t, i) => { const k = Math.floor(hash(i, 3) * 3), s = treeSize(t.s); E.set(0, t.a, 0); trees[k].setMatrixAt(n[k]++, M.compose(V.set(t.x, terr(t.x, t.z), t.z), Q.setFromEuler(E), V2.set(s, s * (0.95 + 0.2 * hash(i, 5)), s))); });
-    trees.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; }); SPOTS = SPOTS || plantAt(T);
+    trees.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; }); if (spotOf !== T) { spotOf = T; SPOTS = plantAt(T); }
     SPOTS.forEach(([x, z], i) => { const k = [0, 1, 0, 2, 0, 1][i % 6], m = herbs[k]; if (h[k] >= m.instanceMatrix.count) return; const s = bare(x, z) ? 0 : 0.8 + hash(i, 2) * 0.55; E.set(0, hash(i, 1) * 6.28, 0); m.setMatrixAt(h[k], M.compose(V.set(x, terr(x, z) - 0.03, z), Q.setFromEuler(E), V2.set(s, s, s))); m.setColorAt(h[k]++, k === 2 ? PETAL[Math.floor(hash(i, 4) * PETAL.length)] : WHITE); });
     herbs.forEach((m, k) => { m.count = h[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   }
@@ -121,9 +126,9 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
     const T = P.TEMPLE, e = Math.max(Math.abs(x - T[0]) - 10, Math.abs(z - T[1]) - 11.6); mix(CG.STONE, 0.85 * (1 - sm((e - 0.4) / 1.8)));
     mix(CG.SAND, 1 - sm((riverAt(x, z) - 4.0) / 1.5)); mix(CG.BED, 1 - sm((h + 0.2) / 0.7)); return c;
   }
-  const soft = new THREE.MeshLambertMaterial({ vertexColors: true }), { GN, GS, GV, G0, triIdx } = grid, vc = new Float32Array(GV * GV * 3), vn = new Float32Array(GV * GV * 3), base = new Float32Array(GV * GV * 3); let ready = false;
+  const soft = new THREE.MeshLambertMaterial({ vertexColors: true }), { GN, GS, GV, G0, triIdx } = grid, vc = new Float32Array(GV * GV * 3), vn = new Float32Array(GV * GV * 3), base = new Float32Array(GV * GV * 3); let ready = null;
   function ground(tPos, tCol, tNor, HG, baseG) {
-    if (!ready) { ready = true; const c = [0, 0, 0]; for (let j = 0, o = 0; j < GV; j++) for (let i = 0; i < GV; i++, o++) { paint(G0 + i * GS, G0 + j * GS, baseG[o], c); const s = 0.97 + hash2(i * 3, j) * 0.05; for (let k = 0; k < 3; k++) base[o * 3 + k] = c[k] * s; } }
+    if (ready !== P.lay) { ready = P.lay; const c = [0, 0, 0]; for (let j = 0, o = 0; j < GV; j++) for (let i = 0; i < GV; i++, o++) { paint(G0 + i * GS, G0 + j * GS, baseG[o], c); const s = 0.97 + hash2(i * 3, j) * 0.05; for (let k = 0; k < 3; k++) base[o * 3 + k] = c[k] * s; } }
     for (let j = 0, o = 0; j < GV; j++) for (let i = 0; i < GV; i++, o++) {
       const at = (a, b) => HG[clamp(b, 0, GN) * GV + clamp(a, 0, GN)], sunk = baseG[o] - HG[o], u = clamp((sunk - 0.05) / 0.7, 0, 1), d = sunk > 1.2 ? CG.DARK : CG.DIRT;
       V.set(at(i - 1, j) - at(i + 1, j), 2 * GS, at(i, j - 1) - at(i, j + 1)).normalize().toArray(vn, o * 3); for (let k = 0; k < 3; k++) vc[o * 3 + k] = lerp(base[o * 3 + k], d[k], u);
@@ -132,9 +137,16 @@ export async function load({ scene, PMESH, pcount, addPiece, FLOOR, LOW, RING, G
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) for (let t = 0; t < 2; t++, p += 9) for (let v = 0; v < 3; v++) { const [di, dj] = triIdx[t * 3 + v], o = (j + dj) * GV + i + di, e = p + v * 3; tPos[e] = G0 + (i + di) * GS; tPos[e + 1] = HG[o]; tPos[e + 2] = G0 + (j + dj) * GS; for (let k = 0; k < 3; k++) { tCol[e + k] = vc[o * 3 + k]; tNor[e + k] = vn[o * 3 + k]; } }
   }
   // 놀이터 바깥 땅: 3 m 눈금으로 넓게. 강도 그대로 이어져요
-  { const S = 3, N = 88, O = -N * S / 2, pos = [], cl = [], ix = [], c = [0, 0, 0]; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = O + i * S, z = O + j * S, h = baseH(x, z); pos.push(x, h, z); paint(x, z, h, c); cl.push(...c); }
+  function outer() { const S = 3, N = 88, O = -N * S / 2, pos = [], cl = [], ix = [], c = [0, 0, 0]; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = O + i * S, z = O + j * S, h = baseH(x, z); pos.push(x, h, z); paint(x, z, h, c); cl.push(...c); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = O + i * S, z = O + j * S; if (x >= -48 && x < 48 && z >= -48 && z < 48) continue; const a = j * (N + 1) + i, b = a + 1, d = a + N + 1, e = d + 1; ix.push(a, d, b, b, d, e); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, soft); m.receiveShadow = true; m.frustumCulled = false; props.add(m); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, soft); m.receiveShadow = true; m.frustumCulled = false; props.add(m); return m; }
+  // 판마다 새 배치로. 폭포와 둘레의 숲, 바깥 땅은 강이 흐르는 쪽이 바뀔 때만 다시 만들어요
+  let placed = null, flow = null, near1 = null, far1 = [];
+  function arrange() {
+    if (placed !== P.lay) { placed = P.lay; if (near1) drop(near1); near1 = stones(); }
+    if (flow !== P.FALL.join()) { flow = P.FALL.join(); for (const m of far1) { if (m.isInstancedMesh) { props.remove(m); m.dispose(); } else drop(m); } far1 = [...woods(), outer()]; }
+  }
+  arrange();
   const bird = new THREE.Group(), wings = [0, 1].map(i => { const h = new THREE.Group(), w = new THREE.Mesh(G.macaw_wing, birdM); h.position.set(i ? -0.62 : 0.62, 0.32, 0.35); if (i) h.rotation.z = Math.PI; const k = new THREE.Group(); k.add(w); h.add(k); w.castShadow = true; bird.add(h); return k; }), bm = new THREE.Mesh(G.macaw, birdM); bm.castShadow = true; bird.add(bm);
-  return { bird, wings, block, step, finish, bridge, placeTrees, ground, soft, float, props, K, G, mat, ...puffs(0x5a6a48) };
+  return { arrange, bird, wings, block, step, finish, bridge, placeTrees, ground, soft, float, props, K, G, mat, ...puffs(0x5a6a48) };
 }
