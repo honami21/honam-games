@@ -7,7 +7,7 @@
 import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
-import { bake, YAW } from './newmap.js';
+import { grab, bake, YAW } from './newmap.js';
 import { cityMat, bakeGround, puffs } from './newcity.js';
 
 const HP = Math.PI / 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), C = new THREE.Color();
@@ -57,14 +57,34 @@ function floorMat(renderer, LOW) {
   m.customProgramCacheKey = () => baked ? 'nsFloorMap' : 'nsFloor'; return m;
 }
 
+// 우유: 하얀 판 한 장으로 보이지 않게, 옅은 그늘과 물결 줄이 천천히 흘러요 (uT: 시각)
+const MILK = `
+uniform float uT;
+float nsH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float nsN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(nsH(i), nsH(i + vec2(1.0, 0.0)), f.x), mix(nsH(i + vec2(0.0, 1.0)), nsH(i + vec2(1.0, 1.0)), f.x), f.y); }
+vec3 nsMilk(vec2 p) {
+  float w = max(length(dFdx(p)), length(dFdy(p))) + 1e-4; vec2 q = p * 0.11; q += vec2(nsN(p * 0.06 + uT * 0.1), nsN(p * 0.06 + 7.3 - uT * 0.08)) * 1.7;
+  float n = nsN(q + vec2(uT * 0.09, -uT * 0.05)) * 0.7 + nsN(q * 2.3 - vec2(uT * 0.07, uT * 0.11)) * 0.3, k = n * 5.0, d = abs(fract(k) - 0.5) / max(length(vec2(dFdx(k), dFdy(k))), 1e-4) * w, fade = clamp(1.25 - w * 1.4, 0.0, 1.0);
+  vec3 c = mix(vec3(0.83, 0.81, 0.78), vec3(1.0, 0.98, 0.94), smoothstep(0.24, 0.62, n));
+  return mix(c, vec3(0.7, 0.68, 0.67), 0.62 * fade * clamp(0.5 - (d - 0.13) / max(w, 0.05), 0.0, 1.0));
+}
+`;
+function milkMat() {
+  const uT = { value: 0 }, m = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.96, side: THREE.DoubleSide });
+  m.onBeforeCompile = s => {
+    s.uniforms.uT = uT; s.vertexShader = 'varying vec2 vXZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vXZ = position.xz;');
+    s.fragmentShader = 'varying vec2 vXZ;\n' + MILK + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = nsMilk(vXZ);');
+  };
+  m.customProgramCacheKey = () => 'nsMilk'; m.userData.t = uT; return m;
+}
+
 // 조각 종류: [이름, 가장 많이 쓰는 수, 그림자를 드리우나]
 const KINDS = [['book0', 60, 1], ['book1', 60, 1], ['book2', 60, 1], ['tab', 420, 1], ['eraser', 14, 1], ['sharp', 14, 1], ['dice', 14, 1], ['openbook', 4, 0]];
 const PARTS = ['desk', 'chair', 'ruler', 'notes', 'bag', 'milk', 'pencil', 'marker', 'pcase', 'wblock', 'cup', 'glue', 'tape', 'clip', 'wad', 'shaving', 'button', 'sticker', 'shell', 'fan_stand', 'fan_head', 'fan_blade', 'kb_body', 'kb_head', 'kb_arm', 'kb_stare', 'ham_body', 'ham_foot', 'shoe', 'broom'];
 const BOOKS = ['#e4584f', '#3f86d6', '#f2b23a', '#4fae6d', '#8f6fd4', '#ef8a45', '#3fb3ad', '#ee86ad'].map(col), PAD = ['#ffd166', '#ff9fb2', '#8fd3f4', '#a5dfa0', '#c9b1f5'].map(col), WHITE = new THREE.Color(1, 1, 1);
 
-export async function load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near, bagH, P }) {
-  const res = await fetch(new URL('models/school.json', import.meta.url)); if (!res.ok) throw new Error('모형 받기 ' + res.status);
-  const text = atob((await res.json()).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
+export async function load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near, bagH, waterGeo, P }) {
+  const text = atob(JSON.parse(new TextDecoder().decode(await grab('school.json'))).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
   const gltf = await new GLTFLoader().parseAsync(glb.buffer, ''), G = {}, SZ = {};
   for (const n of KINDS.map(k => k[0]).concat(PARTS)) { const o = gltf.scene.getObjectByName(n); if (!o) throw new Error('모형에 ' + n + ' 이 없어요'); SZ[n] = o.userData.size ? JSON.parse(o.userData.size) : [1, 1, 1]; G[n] = bake(o, SZ[n], true); }
   const mat = cityMat({ value: 1 }), mat1 = cityMat({ value: 1 });
@@ -115,5 +135,6 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING
   { const m = new THREE.Mesh(G.fan_stand, mat1); m.position.set(P.FAN[0], GROUND, P.FAN[1]); m.frustumCulled = false; props.add(m); }
   { const m = new THREE.Mesh(G.shell, mat1); m.position.y = GROUND; m.frustumCulled = false; props.add(m);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(212, 200).rotateX(-HP), floorMat(renderer, LOW)); f.geometry.translate(0, 0, 2); f.position.y = GROUND; f.receiveShadow = true; f.frustumCulled = false; props.add(f); }
-  return { block, step, open, props, K, G, mat, ...puffs(0x8a7a60) };          // G: 재난에 쓰는 움직이는 모형도 여기서 꺼내 써요
+  const milk = new THREE.Mesh(waterGeo, milkMat()); milk.frustumCulled = false; milk.visible = false; props.add(milk);          // 높이는 game.js 가 물과 함께 정해요
+  return { block, step, open, props, K, G, mat, milk, ...puffs(0x8a7a60) };          // G: 재난에 쓰는 움직이는 모형도 여기서 꺼내 써요
 }

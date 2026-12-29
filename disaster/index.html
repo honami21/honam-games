@@ -22,6 +22,8 @@
   #view { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; outline:none; }
   #fade { position:fixed; inset:0; background:#141a24; z-index:90; pointer-events:none; transition:opacity .9s; }
   #fade.off { opacity:0; }
+  #mapWait { position:fixed; inset:0; z-index:2; pointer-events:none; opacity:0; background:#141a24; transition:opacity .5s; } #mapWait.on { opacity:1; transition-duration:.15s; } #mapWait.on ~ #lookTip { visibility:hidden; }
+  #mapWaitTxt { position:absolute; left:0; right:0; top:62%; text-align:center; font-size:22px; color:#9fb0cc; opacity:0; transition:opacity .3s; } #mapWait.on #mapWaitTxt { opacity:1; transition-delay:.5s; }
   #black { position:fixed; inset:0; z-index:31; pointer-events:none; opacity:0; background:radial-gradient(circle at 50% 56%, rgba(3,5,12,0) 0, rgba(3,5,12,0) 15vmin, rgba(3,5,12,.94) 46vmin); }
   #dark { position:fixed; inset:0; z-index:32; pointer-events:none; opacity:0; transition:opacity .6s; background:radial-gradient(circle at 50% 56%, rgba(4,6,12,0) 0, rgba(4,6,12,0) 8vmin, rgba(4,6,12,.97) 24vmin); }
   #perks { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:36; display:flex; gap:6px; pointer-events:none; }
@@ -161,7 +163,7 @@
   .screen,.modal{touch-action:pan-y}
   @media (max-height:500px){
     #danceMenu{width:384px;grid-template-columns:repeat(4,1fr)}
-    #fore{top:36%} #perks{top:auto;bottom:40px} #toast{top:68%;font-size:17px;padding:6px 16px}
+    #fore{top:36%} #perks{top:auto;bottom:40px} #toast{top:68%;font-size:17px;padding:6px 16px} #mapWaitTxt{top:44%;font-size:19px}
     .screen,.modal{padding:42px 10px 6px}
     #resultModal .card{pointer-events:auto;max-height:calc(100dvh - 48px);overflow-y:auto;touch-action:pan-y;padding:4px 10px 6px}
     #resTitle{font-size:28px;margin-bottom:2px} #resBody{font-size:16px} .sub{margin-top:4px}
@@ -190,6 +192,7 @@
 </head>
 <body>
 <canvas id="view" tabindex="-1"></canvas>
+<div id="mapWait"><span id="mapWaitTxt"></span></div>
 <div id="under"></div>
 <div id="dust"></div>
 <div id="rad"></div>
