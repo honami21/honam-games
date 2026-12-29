@@ -38,8 +38,8 @@ const CLOUD_MAX = 5;           // 이 번째로 받은 사람은 받자마자 �
 const CARDS_GOOD = ['fast', 'jump', 'tough', 'lungs'], CARDS_BAD = ['slow', 'weak', 'light', 'short'];
 const cardFor = streak => { const L = Math.random() < (streak <= 0 ? 0.7 : streak === 1 ? 0.5 : streak === 2 ? 0.35 : 0.2) ? CARDS_GOOD : CARDS_BAD; return L[rnd(L.length)]; };
 const EVENTS = ['swap', 'dark', 'float'];            // 돌발 사건: 자리 뒤바뀜, 암전, 몸이 가벼워짐
-const MAPS = ['island', 'city', 'mars', 'school'];
-const VER = 4;                // 함께 할 수 있는 화면의 판 번호 (disaster/game.js 의 VER). 이보다 예전 화면은 다른 맵이나 다른 재난을 보게 되니 새로고침한 뒤에 들어와요
+const MAPS = ['island', 'city', 'mars', 'school', 'amazon'];
+const VER = 5;                // 함께 할 수 있는 화면의 판 번호 (disaster/game.js 의 VER). 이보다 예전 화면은 다른 맵이나 다른 재난을 보게 되니 새로고침한 뒤에 들어와요
 // 방장이 고르는 맵: 하나('city'), 둘('island,city'), 전체('mix'). 모르는 값은 '' (disaster/game.js 의 mapOf 와 같아야 해요)
 const mapOf = v => { const a = String(v || '').split(','), o = MAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === MAPS.length ? 'mix' : o.join(','); };
 // 난이도에 따른 예고 시간과 재해 시간. disaster/index.html 의 혼자 하기와 같아야 해요.
@@ -92,7 +92,7 @@ export class DisasterRoom {
     switch (m.t) {
       case 'p':
         if (![m.x, m.y, m.z].every(Number.isFinite)) break;      // 숫자가 깨진 자리는 버리고 마지막 자리에 그대로 둠 (모두 한가운데로 모이지 않게)
-        me.x = num(m.x, 80); me.y = num(m.y, 80); me.z = num(m.z, 80); me.r = num(m.r, 10); me.a = Math.max(0, Math.min(15, m.a | 0));
+        me.x = num(m.x, 80); me.y = num(m.y, 80); me.z = num(m.z, 80); me.r = num(m.r, 10); me.a = Math.max(0, Math.min(17, m.a | 0));
         break;
       case 'dead':
         if (!this.playing() || !me.play || !me.alive || me.safe) return;

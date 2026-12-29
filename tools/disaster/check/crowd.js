@@ -6,7 +6,7 @@ const [, , map = 'school', rounds = '10', pages = '4'] = process.argv, SRC = fs.
 const run = async k => {
   const { browser, page, logs } = await open({ query: 'newbody&low&server=ws%3A%2F%2Ffake', width: 480, height: 270 });
   try {
-    await page.waitForFunction(m => { const N = window.__dz.NM; return !!window.__dz.NB.sets && m.split(',').every(m => m === 'mix' ? N.api && N.city && N.mars && N.school : m === 'island' ? N.api : N[m]); }, { timeout: 40000 }, map).catch(() => console.log('맵 모형이 다 오지 않음'));
+    await page.waitForFunction(m => { const N = window.__dz.NM; return !!window.__dz.NB.sets && m.split(',').every(m => m === 'mix' ? N.api && N.city && N.mars && N.school && N.amazon : m === 'island' ? N.api : N[m]); }, { timeout: 40000 }, map).catch(() => console.log('맵 모형이 다 오지 않음'));
     await page.evaluate(async (SRC, map, k) => {
       const D = window.__dz, vt = window.__vt, { DisasterRoom: Room } = await import(URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' }))); let seed = 7919 * (k + 1) + 13; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = A => A[Math.floor(rnd() * A.length)];
       const room = window.__room = new Room(); room.loop = () => {}; room.code = '1234';

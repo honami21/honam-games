@@ -101,10 +101,11 @@
   .chip b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-left:6px}
   #helpModal{z-index:72;pointer-events:auto;background:rgba(12,16,24,.9)} #helpModal .card{max-width:460px}
   .htabs{display:flex;gap:4px;margin:0 0 12px} .htabs button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:17px;padding:7px 0;border-radius:12px;border:2px solid var(--line);background:#0f141d;color:#9fb0cc;cursor:pointer} .htabs button.on{border-color:var(--acc);color:var(--acc)}
+  #helpModal .htabs{flex-wrap:wrap} .htabs i{flex:0 0 100%;height:0} #helpModal .htabs button{padding:5px 0;white-space:nowrap}
   .hpage{min-height:316px;display:flex;flex-direction:column;justify-content:center;gap:4px} .hpage.hidden{display:none}
   .hrow{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.04);text-align:left;font-size:16px}
   .hrow img{width:26px;height:26px;flex:none} .hrow b{font-weight:400;color:var(--acc);min-width:84px;flex:none} .hrow span{color:var(--txt);word-break:keep-all}
-  .hpage.tight{gap:3px} .tight .hrow{padding:2px 10px} .hpage[data-p="7"] .hrow b{min-width:118px} .hrow.good b{color:#8fe39a} .hrow.bad b{color:#ff9a90} .hsub{margin:0 0 4px;font-size:15px;color:#9fb0cc}
+  .hpage.tight{gap:3px} .tight .hrow{padding:2px 10px;line-height:1.3} .hpage[data-p="7"] .hrow b,.hpage[data-p="8"] .hrow b{min-width:118px} .hrow.good b{color:#8fe39a} .hrow.bad b{color:#ff9a90} .hsub{margin:0 0 4px;font-size:15px;color:#9fb0cc}
   #lobby .lbtns{justify-content:center} #lobby .lbtns .game-btn{min-width:104px}
   #shopModal{z-index:72;pointer-events:auto;background:rgba(12,16,24,.9)} #shopModal .card{max-width:460px}
   .shopTop{display:flex;gap:12px;align-items:center;margin-bottom:12px} #shopView{width:170px;height:190px;flex:none;border-radius:14px;background:rgba(255,255,255,.05)}
@@ -155,7 +156,8 @@
   #shopTabs button{white-space:nowrap}
   /* 휴대폰 세로: 위쪽 알약이 단추와 안 겹치게 한 줄 아래로 */
   @media (max-width:500px){ #toast{width:max-content;max-width:92vw;white-space:normal;word-break:keep-all;font-size:18px} #hud{top:46px;gap:3px} #hud .pill{font-size:12px;padding:4px 7px} #hud .pill b{margin-left:4px} #perks{top:82px} #cloudTag,#radTag,#lookTag{top:112px} #windTag{top:150px} }
-  @media (max-width:500px){ #helpModal .hrow{gap:8px;padding-left:8px;padding-right:8px} .hpage[data-p="7"] .hrow b{min-width:78px;max-width:78px;word-break:keep-all} }
+  @media (min-width:760px){ #helpModal .card:has(.tight:not(.hidden)){max-width:800px} #helpModal .card:has(.tight:not(.hidden)) .tight{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:4px 8px} .tight .hsub{grid-column:1/-1;text-align:center} }          /* 상자 탭은 줄이 많아 넓은 화면에서 두 줄로 */
+  @media (max-width:500px){ #lobbyMap{gap:0 4px} #helpModal .hrow{gap:8px;padding-left:8px;padding-right:8px} .hpage[data-p="7"] .hrow b,.hpage[data-p="8"] .hrow b{min-width:78px;max-width:78px;word-break:keep-all} }
   @media (max-width:500px){ #lobby .lbtns{gap:6px} #lobby .lbtns .game-btn{min-width:0;padding-left:0;padding-right:0;font-size:16px;white-space:nowrap} }
   @media (max-width:350px){ #lobby .lbtns .game-btn{font-size:13px} }
   @media (max-width:500px){ #shopTabs{gap:3px} #shopTabs button{font-size:13px;padding:7px 0;border-radius:9px} }
@@ -246,7 +248,7 @@
   <div class="code">방 코드<b id="codeTxt"></b></div>
   <div class="kcount" id="kCount"></div>
   <div id="chips"></div>
-  <div id="lobbyMap"><button type="button" role="switch" data-m="island">섬<i></i></button><button type="button" role="switch" data-m="city">도시<i></i></button><button type="button" role="switch" data-m="mars">화성<i></i></button><button type="button" role="switch" data-m="school">교실<i></i></button><button type="button" role="switch" data-m="mix">전체<i></i></button></div>
+  <div id="lobbyMap"><button type="button" role="switch" data-m="island">섬<i></i></button><button type="button" role="switch" data-m="city">도시<i></i></button><button type="button" role="switch" data-m="mars">화성<i></i></button><button type="button" role="switch" data-m="school">교실<i></i></button><button type="button" role="switch" data-m="amazon">아마존<i></i></button><button type="button" role="switch" data-m="mix">전체<i></i></button></div>
   <div class="maprow" id="lobbyRounds"><button type="button" data-n="5">5판</button><button type="button" data-n="10">10판</button></div>
   <div class="field lbtns"><button class="game-btn btn-primary hidden" id="startBtn">시작</button><button class="game-btn" id="shopBtn2">꾸미기</button><button class="game-btn" id="helpBtn2">게임 방법</button></div>
   <div class="hint" id="lobbyHint"></div>
@@ -285,12 +287,12 @@
 </div>
 <div id="helpModal" class="modal hidden">
   <div class="card">
-    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="1">섬</button><button data-t="5">화성</button><button data-t="6">도시</button><button data-t="7">교실</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button></div>
+    <div class="htabs"><button class="on" data-t="0">흐름</button><button data-t="2">카드</button><button data-t="3">상자</button><button data-t="4">돌발</button><i></i><button data-t="1">섬</button><button data-t="6">도시</button><button data-t="5">화성</button><button data-t="7">교실</button><button data-t="8">아마존</button></div>
     <div class="hpage" data-p="0">
       <div class="hrow"><b>둘러보기</b><span>15초 동안 맵을 둘러봅니다</span></div>
       <div class="hrow"><b>예고</b><span>무슨 재난이 올지 알려 줍니다</span></div>
       <div class="hrow"><b>버티기</b><span>살아남으면 100점, 구조되면 200점</span></div>
-      <div class="hrow"><b>구조 헬기</b><span>멀리서 날아와 끝나기 15초 전에 도착합니다. 남은 사람 절반만 탑니다 (화성은 우주선, 교실은 종이비행기)</span></div>
+      <div class="hrow"><b>구조 헬기</b><span>멀리서 날아와 끝나기 15초 전에 도착합니다. 남은 사람 절반만 탑니다 (화성은 우주선, 교실은 종이비행기, 아마존은 앵무새)</span></div>
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
       <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 1~0 키로 춥니다</span></div>
@@ -341,6 +343,17 @@
       <div class="hrow"><img src="icon-recess.png" alt=""><b>쉬는 시간</b><span>아이들이 붉은 그늘을 밟습니다</span></div>
       <div class="hrow"><img src="icon-teacher.png" alt=""><b>선생님이 돌아본다</b><span>우리를 볼 때는 멈추거나 숨으세요</span></div>
     </div>
+    <div class="hpage hidden" data-p="8">
+      <p class="hsub">거대한 나무 위의 마을입니다 · 재난이 처음부터 두 가지씩 함께 옵니다</p>
+      <div class="hrow"><img src="icon-piranha.png" alt=""><b>피라냐 강 범람</b><span>물이 닿지 않는 나무 위로</span></div>
+      <div class="hrow"><img src="icon-ants.png" alt=""><b>군대개미</b><span>붉은 길을 비켜 높은 곳으로</span></div>
+      <div class="hrow"><img src="icon-boulder.png" alt=""><b>신전 돌공</b><span>굴러올 길이 바닥에 먼저 보입니다</span></div>
+      <div class="hrow"><img src="icon-plant.png" alt=""><b>식충식물</b><span>벌린 입 가까이 가지 마세요</span></div>
+      <div class="hrow"><img src="icon-snake.png" alt=""><b>아나콘다</b><span>감긴 나무는 곧 쓰러집니다</span></div>
+      <div class="hrow"><img src="icon-frogs.png" alt=""><b>독개구리 비</b><span>쏟아지는 나무에서 떠나세요</span></div>
+      <div class="hrow"><img src="icon-blaze.png" alt=""><b>산불</b><span>다 탄 나무 위는 안전합니다</span></div>
+      <div class="hrow"><img src="icon-strike.png" alt=""><b>벼락 거목</b><span>붉은 자리로 나무가 넘어갑니다</span></div>
+    </div>
     <div class="hpage hidden" data-p="2">
       <p class="hsub">판마다 한 장씩 무작위로 받습니다</p>
       <div class="hrow good"><b>빠른 발</b><span>더 빨리 달립니다</span></div>
@@ -359,15 +372,19 @@
       <div class="hrow"><b>스프링 신발</b><span>높이 뜁니다</span></div>
       <div class="hrow"><b>무거운 신발</b><span>밀리지 않습니다</span></div>
       <div class="hrow"><b>구급상자</b><span>체력을 채웁니다</span></div>
-      <div class="hrow"><b>낙하산</b><span>도시 · 옥상마다 하나, 떨어질 때 한 번 펴집니다</span></div>
+      <div class="hrow"><b>낙하산</b><span>도시 · 옥상마다 하나, 떨어질 때 펴집니다</span></div>
       <div class="hrow"><b>방호복</b><span>화성 · 방사선을 막습니다</span></div>
-      <div class="hrow"><b>보호막</b><span>화성 · 상자 자리에 펼쳐져 여럿을 지킵니다</span></div>
+      <div class="hrow"><b>보호막</b><span>화성 · 상자 자리에서 여럿을 지킵니다</span></div>
       <div class="hrow"><b>제트팩</b><span>화성 · 뛰기를 누르고 있으면 떠오릅니다</span></div>
       <div class="hrow"><b>산소마스크</b><span>화성 · 진흙과 모래폭풍을 오래 버팁니다</span></div>
       <div class="hrow"><b>빨대</b><span>교실 · 우유 속에서도 숨 쉽니다</span></div>
       <div class="hrow"><b>칭찬 스티커</b><span>교실 · 선생님이 한 번 봐줍니다</span></div>
       <div class="hrow"><b>해바라기씨</b><span>교실 · 햄스터가 등에 태워 줍니다</span></div>
       <div class="hrow"><b>풍선</b><span>교실 · 높이 뛰고 천천히 내려옵니다</span></div>
+      <div class="hrow"><b>덩굴 밧줄</b><span>아마존 · 떨어질 때 나무 위로 올려 줍니다</span></div>
+      <div class="hrow"><b>해독 열매</b><span>아마존 · 독과 식충식물에 다치지 않습니다</span></div>
+      <div class="hrow"><b>통나무 방패</b><span>아마존 · 큰 충격을 한 번 막습니다</span></div>
+      <div class="hrow"><b>바나나</b><span>아마존 · 쓰러질 때 원숭이가 구해 줍니다</span></div>
       <div class="hrow bad"><b>꽝</b><span>터져서 날아갑니다</span></div>
     </div>
     <div class="hpage hidden" data-p="4">
