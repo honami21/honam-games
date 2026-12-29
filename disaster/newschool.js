@@ -37,6 +37,8 @@ vec3 nsFloor(vec2 p) {
   float far = p.x + 104.0, y = far * 0.62, z = abs(p.y + far * 0.318), q = z < 32.0 ? z : z - 64.0;
   float pane = max(max(18.6 - y, y - 59.4), abs(q) - 25.4); pane = max(max(pane, 0.9 - abs(q)), max(0.6 - abs(abs(q) - 13.5), 0.7 - abs(y - 45.6)));
   c = mix(c, c * uSun, nsAA(pane, 0.5 + far * 0.014 + w));
+  // 선생님 발밑 그늘
+  vec2 tc = (p - vec2(34.0, -81.0)) / vec2(9.5, 7.5); c *= 1.0 - 0.36 * exp(-dot(tc, tc) * 1.7);
   // 놀이터 끝: 바닥에 붙인 테이프 조각들
   float r = length(p), a = atan(p.y, p.x) / 6.2831853 * 44.0, tape = max(abs(r - 47.3) - 0.42, (abs(fract(a) - 0.5) - 0.34) * 6.7);
   c = mix(c, uTape, 0.92 * nsAA(tape, w));
@@ -80,7 +82,7 @@ function milkMat() {
 
 // 조각 종류: [이름, 가장 많이 쓰는 수, 그림자를 드리우나]
 const KINDS = [['book0', 60, 1], ['book1', 60, 1], ['book2', 60, 1], ['tab', 420, 1], ['eraser', 14, 1], ['sharp', 14, 1], ['dice', 14, 1]];
-const PARTS = ['desk', 'chair', 'ruler', 'notes', 'bag', 'milk', 'pencil', 'marker', 'pcase', 'wblock', 'cup', 'glue', 'tape', 'clip', 'wad', 'shaving', 'button', 'sticker', 'shell', 'fan_stand', 'fan_head', 'fan_blade', 'kb_body', 'kb_head', 'kb_arm', 'kb_stare', 'ham_body', 'ham_foot', 'shoe', 'broom', 'openbook'];
+const PARTS = ['desk', 'chair', 'ruler', 'notes', 'bag', 'milk', 'pencil', 'marker', 'pcase', 'wblock', 'cup', 'glue', 'tape', 'clip', 'wad', 'shaving', 'button', 'sticker', 'shell', 'fan_stand', 'fan_head', 'fan_blade', 'tc_legs', 'tc_body', 'tc_arm', 'tc_fore', 'tc_head', 'tc_stare', 'ham_body', 'ham_foot', 'kid_body', 'kid_hips', 'kid_arm', 'kid_fore', 'kid_thigh', 'kid_shin', 'kid_shoe', 'kid_head', 'kid_hair_a', 'kid_hair_b', 'kid_hair_c', 'broom', 'openbook'];
 const BOOKS = ['#e4584f', '#3f86d6', '#f2b23a', '#4fae6d', '#8f6fd4', '#ef8a45', '#3fb3ad', '#ee86ad'].map(col), PAD = ['#ffd166', '#ff9fb2', '#8fd3f4', '#a5dfa0', '#c9b1f5'].map(col), WHITE = new THREE.Color(1, 1, 1);
 
 export async function load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near, waterGeo, P, SETS }) {

@@ -222,20 +222,20 @@ const HELI_SEC = 15;                                            // 끝나기 이
 const NAME = { flood: '홍수', quake: '지진', rock: '낙석', bolt: '번개', hole: '싱크홀', lava: '화산', twist: '회오리', wind: '강풍', wave: '해일',
   storm: '모래폭풍', meteor: '운석 비', mquake: '화성 지진', devil: '먼지 회오리', geyser: '얼음 분출', flare: '방사선 폭풍', blowout: '기지 폭발', mud: '진흙 홍수',
   cquake: '도시 지진', sewer: '거리 침수', gust: '빌딩풍', crane: '크레인 붕괴', fire: '빌딩 화재', blackout: '정전', sign: '간판 추락', kaiju: '거대 괴수',
-  milk: '우유 홍수', pencils: '색연필 와르르', eraser: '지우개 비', fan: '선풍기', broom: '대청소', hamster: '햄스터 탈출', recess: '쉬는 시간', teacher: '깨비샘이 돌아본다' };
+  milk: '우유 홍수', pencils: '색연필 와르르', eraser: '지우개 비', fan: '선풍기', broom: '대청소', hamster: '햄스터 탈출', recess: '쉬는 시간', teacher: '선생님이 돌아본다' };
 const KINDS = { island: ['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave'], mars: ['storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud'],
   city: ['cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout', 'sign', 'kaiju'], school: ['milk', 'pencils', 'broom', 'hamster', 'eraser', 'fan', 'recess', 'teacher'] };
 const S_FLOOR = new Set(['milk', 'pencils', 'broom', 'hamster']);                    // 교실에서 바닥이 위험한 재난. 나머지는 위(높은 곳)가 위험해요. 늘 하나씩 섞여 와요
 const CLUE_C = { cquake: '도로의 맨홀 뚜껑이 덜컹거립니다', sewer: '하수구에서 물이 솟구칩니다', gust: '빌딩 사이로 바람이 울부짖습니다', crane: '공사장 크레인이 삐걱거립니다', fire: '어디선가 타는 냄새가 납니다', blackout: '가로등이 하나둘 깜빡입니다', sign: '간판들이 덜컹덜컹 흔들립니다', kaiju: '멀리서 쿵, 쿵 발소리가 울립니다' };
 const CLUE_M = { storm: '지평선이 붉게 흐려집니다', meteor: '하늘에 별똥별이 부쩍 늘어납니다', mquake: '땅속에서 낮게 우르릉거립니다', devil: '모래가 빙글빙글 솟아오릅니다', geyser: '얼음 땅에서 쉭쉭 소리가 납니다', flare: '하늘에 오로라가 번집니다', blowout: '기지 경보등이 깜빡입니다', mud: '땅속 얼음이 녹는 소리가 납니다' };
-const CLUE_S = { milk: '우유갑이 꿀렁꿀렁 흔들립니다', pencils: '멀리서 드르륵 구르는 소리가 납니다', eraser: '책상 위 물건들이 달그락거립니다', fan: '선풍기가 딸깍 켜집니다', broom: '청소 시간 방송이 나옵니다', hamster: '햄스터 집 문이 열려 있습니다', recess: '쉬는 시간 종이 곧 울립니다', teacher: '깨비샘이 칠판에 글씨를 씁니다' };
+const CLUE_S = { milk: '우유갑이 꿀렁꿀렁 흔들립니다', pencils: '멀리서 드르륵 구르는 소리가 납니다', eraser: '책상 위 물건들이 달그락거립니다', fan: '선풍기가 딸깍 켜집니다', broom: '청소 시간 방송이 나옵니다', hamster: '햄스터 집 문이 열려 있습니다', recess: '쉬는 시간 종이 곧 울립니다', teacher: '선생님이 칠판에 글씨를 씁니다' };
 const CLUE = { ...CLUE_M, ...CLUE_C, ...CLUE_S, lava: '산꼭대기에서 연기가 피어오릅니다', twist: '바람이 빙글빙글 돌기 시작합니다', wind: '나무들이 한쪽으로 크게 휩니다', wave: '바닷물이 멀리 빠져나갑니다', flood: '먹구름이 몰려오고 물이 불어납니다', quake: '새들이 한꺼번에 날아오릅니다', rock: '산에서 돌 구르는 소리가 납니다', bolt: '머리카락이 쭈뼛 곤두섭니다', hole: '땅속에서 물 빠지는 소리가 납니다' };
 const ICONS = new Set(['flood', 'quake', 'rock', 'bolt', 'hole', 'lava', 'twist', 'wind', 'wave', 'storm', 'meteor', 'mquake', 'devil', 'geyser', 'flare', 'blowout', 'mud', 'cquake', 'sewer', 'gust', 'crane', 'fire', 'blackout', 'sign', 'kaiju', 'milk', 'pencils', 'broom', 'hamster', 'eraser', 'fan', 'recess', 'teacher']);          // 그림 아이콘이 있는 재해
 
 function makeRound(seed, level, force) {
   const r = mulberry(seed);
   const R = { seed, level, map: MAP, dur: disSec(level), warn: warnSec(level), crates: [], foreK: [], fake: false, flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twists: [], wind: null, waves: [],
-    storm: null, meteor: null, geysers: [], flare: null, blows: [], shades: [], links: [], crane: null, craneA: 0, fires: [], black: null, smash: [], kaiju: null, domes: [], pens: [], fan: null, sweep: [], hams: [], feet: [], watch: null };
+    storm: null, meteor: null, geysers: [], flare: null, blows: [], shades: [], links: [], crane: null, craneA: 0, fires: [], black: null, smash: [], kaiju: null, domes: [], pens: [], fan: null, sweep: [], hams: [], feet: [], kids: [], watch: null };
   const city = CITY(), CR = MP.CRANE; if (SCHOOL()) setLay(R.lay = layPin || LAYS[Math.abs(seed | 0) % LAYS.length]);          // 교실은 책탑 터부터 판마다 달라요
   const fl = shuffle(city ? [6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 0] : SCHOOL() ? [5, 4, 4, 3, 3, 3, 2, 2, 2, 1] : [4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
@@ -446,7 +446,7 @@ function makeRound(seed, level, force) {
     } else if (D.k === 'recess') {
       planWalk(R, D, r, collapse);
     } else if (D.k === 'teacher') {
-      // 깨비샘이 돌아본다: 칠판에 글씨를 쓰다가 가끔 휙 돌아봐요. 보는 동안 움직이면 별빛을 맞아요
+      // 선생님이 돌아본다: 칠판에 글씨를 쓰다가 가끔 휙 돌아봐요. 보는 동안 움직이면 별빛을 맞아요
       const W = R.watch = { s, e, L: [] };
       for (let t = s + 3.5 + r() * 1.5; t < e - 4;) { const d = 2.3 + Math.min(1.2, level * 0.2) + r() * 0.5; W.L.push({ t, d }); t += 1 + d + 4.6 - Math.min(1.6, level * 0.25) + r() * 2.6; }
     } else if (D.k === 'fan') {
@@ -617,7 +617,7 @@ function makeRound(seed, level, force) {
     const ITEMS = ['vest', 'vest', 'helmet', 'helmet', 'spring', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', 'dud'], n = 5 + (level >= 3 ? 1 : 0);
     // 화성은 상자가 더 많고 화성 장비가 나와요. 방사선·진흙이 오는 판에는 막을 장비가 처음 떨어지는 상자에 꼭 하나씩 있어요.
     const ms = MARS(), rad = kinds.includes('flare'), wet = kinds.includes('mud'), sc = SCHOOL(), n0 = ms ? 4 : sc ? 2 : 1, N = ms ? n + 5 : sc ? n + 3 : n;
-    // 교실도 이번 판의 재난에 맞는 장비(우유 = 빨대, 햄스터 = 해바라기씨, 깨비샘 = 칭찬 스티커)가 처음 떨어지는 상자에 하나씩 있어요
+    // 교실도 이번 판의 재난에 맞는 장비(우유 = 빨대, 햄스터 = 해바라기씨, 선생님 = 칭찬 스티커)가 처음 떨어지는 상자에 하나씩 있어요
     const own = sc ? [['milk', 'straw'], ['hamster', 'seed'], ['teacher', 'sticker']].filter(([k]) => kinds.includes(k)).map(([, i]) => i) : [];
     const pool = ms ? ['jet', 'jet', 'jet', 'mask', 'mask', 'dome', 'dome', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...(rad ? ['suit', 'suit', 'suit', 'suit', 'dome'] : []), ...(wet ? ['vest', 'vest', 'jet'] : [])] : sc ? ['balloon', 'balloon', 'balloon', 'helmet', 'helmet', 'spring', 'heavy', 'heal', 'heal', 'dud', 'dud', ...own, ...own, ...(kinds.includes('milk') ? ['vest'] : [])] : ITEMS;
     const sure = ms ? shuffle([...(rad ? ['suit', 'dome'] : []), ...(wet ? ['jet', 'mask'] : [])], q) : shuffle(own, q);
@@ -678,32 +678,94 @@ function planSweep(R, D, r) {
   }
   R.sweep.sort((a, b) => a.t - b.t);
 }
-// 쉬는 시간: 거대한 두 발이 번갈아 쿵쿵 지나가요. 책상, 의자, 가방, 물건은 피해 딛고, 가끔 책탑을 밟아 무너뜨려요. 디딜 자리는 먼저 그늘이 져요
-const LIFT = 1.05;
-function footFree(R, x, z, yaw, t) {
-  const c = Math.cos(yaw), n = Math.sin(yaw);
-  for (const lx of [-2.6, 0, 2.6]) for (const lz of [-5, -2.5, 0, 2.5, 5]) { const X = x + lx * c + lz * n, Z = z - lx * n + lz * c; if (bagH(X, Z) > 0.3) return false; for (const o of MP.SOL) if (X > o.x0 - 0.5 && X < o.x1 + 0.5 && Z > o.z0 - 0.5 && Z < o.z1 + 0.5) return false; for (const b of R.builds) if (b.floors && b.tc > t - 1 && X > b.x0 - RING && X < b.x1 + RING && Z > b.z0 - RING && Z < b.z1 + RING) return false; }
-  return true;
+// 쉬는 시간: 선생님 어깨만 한 아이들이 징검다리 건너듯 교실을 폴짝폴짝 뛰어 건너요. 책상, 가방, 물건은 뛰어넘어 빈 바닥만 딛고, 가끔 책탑을 밟아 무너뜨려요. 디딜 자리는 먼저 그늘이 져요
+//   R.kids: 아이 하나의 디딘 자리들 P = [{ t: 딛는 시각, x, z, yaw, s: 디딘 발(왼발 1, 오른발 -1, 두 발 0), d: 뛰어오른 시간, o: 뛰어넘은 것의 높이 }], 맨 앞은 처음부터 서 있던 자리
+//   R.feet: 발 하나의 발자국들 K = [{ t, x, z, yaw, off: 떼는 시각 }]. 밟히는 셈은 이것으로 해요
+//   어느 기기에서나 같은 길이 나오게, 방향은 서른두 쪽을 반올림한 값으로 쓰고 나머지는 사칙연산만 써요
+const KOUT = 60, KN = 192, KDIR = Array.from({ length: 32 }, (_, i) => [Math.sin(i * Math.PI / 16), Math.cos(i * Math.PI / 16)].map(v => Math.round(v * 4096) / 4096)), KSPOT = Array.from({ length: 32 }, (_, i) => i).filter(i => i < 23 || i > 25);          // KSPOT: 아이가 서 있는 쪽(선풍기 앞은 비워요)
+const KTRY = [0, 1, -1, 2, -2, 3, -3, 4, -4], kturn = (a, b) => (((b - a + 16) % 32) + 32) % 32 - 16;    // 방향 a 에서 b 로 돌려면 몇 칸
+// 놓인 것의 높이를 0.75 m 눈금에 적어 둔 지도. 디딜 자리는 그 눈금 셋마다 하나씩 봐요
+const kcell = v => Math.floor((v + 72) / 0.75), kspot = v => Math.round((kcell(v) - 1) / 3) * 3 + 1, kpos = i => (i + 0.5) * 0.75 - 72, kat = (x, z) => Math.round(x / 0.75) + KN * Math.round(z / 0.75);
+// KFOOT: 발이 덮는 칸들(앞뒤가 같아 열여섯 쪽이면 돼요)   KJUMP: 한 번에 뛸 수 있는 자리들을 방향마다. o 는 뛰는 동안 밑으로 지나가는 칸들
+const KFOOT = Array.from({ length: 16 }, (_, h) => [0, -4.2, 4.2, -2.1, 2.1].flatMap(p => [-2.6, 2.6, 0].map(q => kat(KDIR[h][0] * p + KDIR[h][1] * q, KDIR[h][1] * p - KDIR[h][0] * q)))), KJUMP = Array.from({ length: 32 }, () => []);
+for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) {
+  const x = i * 2.25, z = j * 2.25, d = Math.sqrt(x * x + z * z); if (d < 10.5 || d > 27.2) continue; let k = 0, top = -1; for (let q = 0; q < 32; q++) { const v = KDIR[q][0] * x + KDIR[q][1] * z; if (v > top) { top = v; k = q; } }
+  const [n, c] = KDIR[k]; KJUMP[k].push({ i: i * 3, j: j * 3, d, o: [0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86].flatMap(u => [-4, 0, 4].map(q => kat(x * u + c * q, z * u - n * q))) });
+}
+function kidMap(R, t) {
+  const H = new Float32Array(KN * KN), M = new Int32Array(KN * KN).fill(-1), put = (x0, x1, z0, z1, h, on) => { for (let j = Math.max(0, kcell(z0)); j <= Math.min(KN - 1, kcell(z1)); j++) for (let i = Math.max(0, kcell(x0)); i <= Math.min(KN - 1, kcell(x1)); i++) if (h > H[j * KN + i] && (!on || on(kpos(i), kpos(j)))) H[j * KN + i] = h; };
+  for (const o of MP.SOL) put(o.x0 - 0.3, o.x1 + 0.3, o.z0 - 0.3, o.z1 + 0.3, o.y1 - GROUND);
+  for (const b of R.builds) if (b.floors && b.tc > t) put(b.x0 - RING, b.x1 + RING, b.z0 - RING, b.z1 + RING, b.top - GROUND);
+  const [bx, bz, u, v] = MP.BAG; for (const [a, b, c] of BAGC) { const x = bx + a * u - b * v, z = bz + a * v + b * u; put(x - c, x + c, z - c, z + c, 6.3, (X, Z) => (X - x) * (X - x) + (Z - z) * (Z - z) < c * c); }
+  // free: 칸 at 을 어느 쪽을 보고 디딜 수 있나(쪽마다 한 자리씩)
+  const free = at => { if (M[at] < 0) { let m = 0; for (let h = 0; h < 16; h++) { let ok = 1; for (const o of KFOOT[h]) if (H[at + o] > 0.3) { ok = 0; break; } m |= ok << h; } M[at] = m; } return M[at]; }, E = new Map();
+  // 칸 at 에서 k 쪽으로 뛸 수 있는 자리들. w: 드는 힘, o: 뛰어넘는 높이, h: 디딜 때 발의 쪽. 한 번 셈하면 적어 두고 다시 써요
+  return { H, seen: new Int32Array(KN * KN), cost: new Float32Array(KN * KN), turn: 0, jumps(at, k) {
+    let L = E.get(at * 32 + k); if (L) return L; E.set(at * 32 + k, L = []); const i = at % KN, j = (at - i) / KN;
+    for (const J of KJUMP[k]) {
+      const a = i + J.i, b = j + J.j; if (a < 12 || a > 179 || b < 12 || b > 179) continue; const to = a + b * KN, m = free(to); if (!m) continue; let y = 0; while (y < 9 && !(m >> ((k + KTRY[y] + 32) % 16) & 1)) y++; if (y > 8) continue;
+      let o = 0; for (const q of J.o) if (H[at + q] > o) o = H[at + q]; if (o < 13.6) L.push({ x: kpos(a), z: kpos(b), at: to, h: (k + KTRY[y] + 32) % 32, o, w: 1 + Math.abs(J.d - 17) * 0.05 + Math.abs(KTRY[y]) * 0.04 + Math.max(0, o - 6) * 0.06 });
+    }
+    return L;
+  } };
+}
+// 지금 자리(x, z, 보는 쪽 h)에서 목표까지 디딜 자리 찾기. 목표에 가깝고 힘이 덜 드는 자리부터 넓혀 가요
+function kidPath(H, x0, z0, h0, gx, gz) {
+  const i0 = kspot(x0), j0 = kspot(z0), open = [{ x: kpos(i0), z: kpos(j0), at: i0 + j0 * KN, h: h0, c: 0, v: 0, n: 0, from: null }], done = new Set(), id = ++H.turn;
+  for (let i = 0; i < 120 && open.length;) {
+    let w = 0; for (let q = 1; q < open.length; q++) if (open[q].v < open[w].v) w = q; const s = open[w]; open[w] = open[open.length - 1]; open.pop(); if (done.has(s.at)) continue; i++; for (const a of [0, 3, -3, 3 * KN, -3 * KN]) done.add(s.at + a);
+    const X = gx - s.x, Z = gz - s.z; if (s.n && X * X + Z * Z < 90) { const P = []; for (let q = s; q.from; q = q.from) P.unshift(q); return P; }
+    let hg = 0, top = -1e9; for (let k = 0; k < 32; k++) { const d = KDIR[k][0] * X + KDIR[k][1] * Z; if (d > top) { top = d; hg = k; } }
+    for (let dh = -5; dh <= 5; dh++) {
+      const k = (hg + dh + 32) % 32, tn = Math.abs(kturn(s.h, k)); if (tn > 6 && s.n) continue;
+      for (const J of H.jumps(s.at, k)) {
+        const c = s.c + J.w + Math.abs(dh) * 0.14 + tn * 0.05; if (H.seen[J.at] === id && H.cost[J.at] <= c || done.has(J.at)) continue; H.seen[J.at] = id; H.cost[J.at] = c;
+        const dx = gx - J.x, dz = gz - J.z; open.push({ x: J.x, z: J.z, at: J.at, h: J.h, o: J.o, c, v: c + Math.sqrt(dx * dx + dz * dz) / 13, n: s.n + 1, from: s });
+      }
+    }
+  }
+  return null;
 }
 function planWalk(R, D, r, collapse) {
-  const lv = R.level, end = Math.min(D.e, R.dur) - 1, step = 1.05 - Math.min(0.28, lv * 0.05), most = 1 + (lv >= 1 ? 1 : 0) + (lv >= 4 ? 1 : 0); let smash = 0;
-  for (let p = 0; p < (lv >= 3 ? 2 : 1); p++) for (let t = D.s + 3.6 + p * 4; t < end - 5;) {
-    const a = r() * 6.283, off = (r() - 0.5) * 46, dx = Math.cos(a), dz = Math.sin(a), yaw = Math.atan2(dx, dz), L = Math.sqrt(46 * 46 - off * off), n = Math.floor(2 * L / 9), W = [[], []], col = Math.floor(r() * 7);
-    for (let i = 0; i <= n; i++) {
-      const T = t + i * step, o = off + (i % 2 ? 3.3 : -3.3), u = -L + i * 9, x = dx * u - dz * o, z = dz * u + dx * o, y2 = yaw + (r() - 0.5) * 0.3, q = r(), b = smash < most && q < 0.6 ? R.builds.find(b => b.floors && b.tc > R.dur && Math.hypot(b.cx - x, b.cz - z) < 7) : null; let S0 = b ? [b.cx, b.cz] : null;
-      for (const [d, m] of [[0, 1], [2.4, 8], [4.8, 8], [7, 8]]) for (let k = 0; k < m && !S0; k++) { const X = x + Math.cos(k * 0.785 + a) * d, Z = z + Math.sin(k * 0.785 + a) * d; if (Math.hypot(X, Z) < 47 && footFree(R, X, Z, y2, T)) S0 = [X, Z]; }
-      if (!S0 || T > end) continue; W[i % 2].push({ t: T, x: S0[0], z: S0[1], yaw: y2, top: b ? b.top : 0, hit: false }); if (b) { smash++; collapse(b, T - 0.12); }
+  const lv = R.level, end = Math.min(D.e, R.dur) - 1, fly = 0.8 - Math.min(0.14, lv * 0.025), rest = 0.42 - Math.min(0.16, lv * 0.03), most = 1 + (lv >= 1 ? 1 : 0) + (lv >= 4 ? 1 : 0), H = kidMap(R, D.s), kids = R.kids; R.kidH = H.H; let smash = 0;
+  const go = (k, t, x, z, h, s, d, o) => {                       // 아이 k 가 시각 t 에 (x, z)를 디뎌요
+    const a = k.P[k.P.length - 1], yaw = a.yaw + kturn(k.h, h) * Math.PI / 16, [n, c] = KDIR[h]; k.P.push({ t, x, z, yaw, s, d, o }); k.h = h;
+    for (const e of s ? [s] : [-a.s]) k.F[e > 0 ? 0 : 1].K.push({ t, x: s ? x : x + e * 3.1 * c, z: s ? z : z - e * 3.1 * n, yaw, off: 1e9, d, top: 0, hit: false });
+    for (const f of k.F) { const K = f.K; if (s) for (const q of K) if (q.off > 1e8 && q.t < t) q.off = t - d; } return k.F[s > 0 ? 0 : 1].K[k.F[s > 0 ? 0 : 1].K.length - 1];
+  };
+  for (const a of shuffle(KSPOT.slice(), r)) {                   // 처음 서 있는 자리: 동그라미 밖에서 가운데를 보고
+    if (kids.length >= (lv >= 3 ? 3 : 2)) break; if (kids.some(k => Math.abs(kturn(k.a, a)) < 7)) continue;
+    const h = (a + 16) % 32, [n, c] = KDIR[h], x = KDIR[a][0] * KOUT, z = KDIR[a][1] * KOUT, yaw = h * Math.PI / 16, F = [1, -1].map(s => ({ s, K: [{ t: -99, x: x + s * 3.1 * c, z: z - s * 3.1 * n, yaw, off: 1e9, top: 0, hit: true, boom: true }] })); R.feet.push(...F);
+    kids.push({ a, h, F, P: [{ t: -99, x, z, yaw, s: 0, d: 0, o: 0 }], tf: D.s, way: {}, look: Math.floor(r() * 1e6), i: kids.length });
+  }
+  const where = (k, t) => { let j = k.P.length - 1; while (j > 0 && k.P[j].t > t) j--; const a = k.P[j], b = k.P[j + 1], u = b ? Math.max(0, 1 - (b.t - t) / b.d) : 0; return u ? [a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u] : [a.x, a.z]; }, line = Array.from({ length: lv >= 3 ? 2 : 1 }, (_, p) => D.s + 1.2 + p * 5.5);
+  for (let guard = 0; guard < 80; guard++) {
+    const p = line.length > 1 && line[1] < line[0] ? 1 : 0, t = line[p]; if (t > end - 4) break;
+    const k = kids.filter(k => k.tf <= t).sort((a, b) => a.tf - b.tf || a.i - b.i)[0]; if (!k) { line[p] = Math.min(...kids.map(k => k.tf)) + 0.01; continue; }
+    const A = k.P[k.P.length - 1]; let best = null, tries = 0;
+    for (const d of [...shuffle([-4, -3, -2, -1, 0, 1, 2, 3, 4], r), 5, -5, 7, -7]) {
+      const a = (k.a + 16 + d + 32) % 32; if (!KSPOT.includes(a) || kids.some(o => o !== k && Math.abs(kturn(o.a, a)) < 3)) continue; if (best && ++tries > 2) break; const P = k.way[a] === undefined ? k.way[a] = kidPath(H, A.x, A.z, k.h, KDIR[a][0] * KOUT, KDIR[a][1] * KOUT) : k.way[a]; if (!P) continue;
+      let near = 1e9; for (let i = 0; i < P.length; i++) for (let e = 0; e < 4; e++) { const T = t + i * (fly + rest) + fly * e / 3, a = P[i - 1] || A, x = a.x + (P[i].x - a.x) * e / 3, z = a.z + (P[i].z - a.z) * e / 3; for (const o of kids) if (o !== k) { const w = where(o, T); near = Math.min(near, (w[0] - x) * (w[0] - x) + (w[1] - z) * (w[1] - z)); } } { const T = t + P.length * (fly + rest), e = P[P.length - 1]; for (const o of kids) if (o !== k) for (const q of o.P) if (q.t > T) near = Math.min(near, (q.x - e.x) * (q.x - e.x) + (q.z - e.z) * (q.z - e.z)); }          // 다른 아이와 부딪히지 않게
+      if (near < 225) continue; const v = P[P.length - 1].c / P.length + (near < 625 ? 0.5 : 0) + (kids.some(o => o !== k && Math.abs(kturn(o.a, a)) < 5) ? 0.5 : 0); if (!best || v < best.v) best = { v, P, a }; if (v < 1.75) break;
     }
-    W.forEach((K, i) => { if (K.length) R.feet.push({ K, col }); }); t += n * step + 2.4 + r() * 1.4;
+    if (!best) { k.tf = t + 1.6; line[p] = t + 0.4; continue; }
+    if (t + best.P.length * (fly + rest) > R.dur - 0.6) { line[p] = 1e9; continue; }          // 시작하면 끝까지 건너요
+    const P = best.P; let T = t + fly, s = r() < 0.5 ? 1 : -1; k.a = best.a; k.way = {};
+    for (let i = 0; i < P.length; i++, T += fly + rest) {
+      // 지나는 길에 책탑이 있으면 가끔 밟아 무너뜨려요
+      const q = P[i], g = (b, a) => (b.cx - a.x) * (b.cx - a.x) + (b.cz - a.z) * (b.cz - a.z), b = smash < most && P[i + 1] && q.x * q.x + q.z * q.z < 1900 && r() < 0.8 ? R.builds.find(b => b.floors && b.tc > R.dur && b.top < GROUND + 13.5 && g(b, q) < 144 && g(b, P[i - 1] || A) < 840 && g(b, P[i + 1]) < 840) : null;
+      if (b) { q.x = b.cx; q.z = b.cz; q.o = Math.max(q.o, b.top - GROUND); smash++; collapse(b, T - 0.12); } go(k, T, q.x, q.z, q.h, s = -s, fly, q.o).top = b ? b.top : 0;
+    }
+    {                                                            // 다 건너면 콩콩 돌아서서 가운데를 봐요
+      const E = k.P[k.P.length - 1], h = k.h, g = kturn(h, (k.a + 16) % 32); T = E.t + rest; let { x, z } = E;
+      for (let j = 1; j <= 3; j++) { T += 0.5; const y = (h + Math.round(g * j / 3) + 32) % 32, [n, c] = KDIR[y]; s = -s; x += s * 3.4 * c; z -= s * 3.4 * n; go(k, T, x, z, y, s, 0.32, 0); }
+      const [n, c] = KDIR[k.h]; go(k, T + 0.36, x - s * 3.1 * c, z + s * 3.1 * n, k.h, 0, 0.22, 0); T += 0.36;
+    }
+    k.tf = T + 0.7; line[p] = T - 1.2 + r() * 1.6;
   }
 }
-// 발 하나의 지금: 자리, 높이(y), 마지막으로 디딘 발자국(k). 안 보이면 null
-function footAt(f, td) {
-  const K = f.K, n = K.length; let i = 0; while (i < n && td >= K[i].t) i++; const b = K[i], a = K[i - 1];
-  if (!b) { const u = (td - a.t - 0.6) / 1.1; return u > 1 ? null : { x: a.x, z: a.z, yaw: a.yaw, y: u > 0 ? 76 * u * u : 0, k: a }; }
-  const u = 1 - (b.t - td) / LIFT; if (!a) return u < 0 ? null : { x: b.x, z: b.z, yaw: b.yaw, y: 76 * (1 - u * u), k: null }; if (u <= 0) return { x: a.x, z: a.z, yaw: a.yaw, y: 0, k: a };
-  const q = sm(u / 0.8), v = u ** 0.75; return { x: lerp(a.x, b.x, q), z: lerp(a.z, b.z, q), yaw: lerp(a.yaw, b.yaw, q), y: Math.max(11, b.top ? b.top + 5 : 0) * Math.sin(Math.PI * v), k: a };
-}
+// 발 하나의 지금: 마지막으로 디딘 발자국 k 와, 아직 딛고 있는지 on
+function footAt(f, td) { const K = f.K; let i = K.length - 1; while (i > 0 && K[i].t > td) i--; return { k: K[i], on: td < K[i].off }; }
 // 햄스터 탈출: 물건 사이의 빈 바닥을 모눈으로 나눠 길을 찾고, 멈춰서 킁킁거리다가 다음 길로 쌩 달려요. 달리기 전에 길이 보여요
 function planHams(R, D, r) {
   const N = 57, C = 1.65, at = i => (i - 28) * C, bad = new Uint8Array(N * N), id = (x, z) => Math.round(z / C + 28) * N + Math.round(x / C + 28), lv = R.level, end = Math.min(D.e, R.dur) - 2;
@@ -738,12 +800,13 @@ function hamAt(H, td) {
   const q = Math.min(d.len, u * d.sp); let j = 0; while (j < d.S.length - 2 && d.S[j + 1] < q) j++; const f = (q - d.S[j]) / Math.max(1e-6, d.S[j + 1] - d.S[j]), y0 = dirOf(d, j), y1 = j < d.P.length - 2 ? dirOf(d, j + 1) : y0;
   return { x: lerp(d.P[j][0], d.P[j + 1][0], f), z: lerp(d.P[j][1], d.P[j + 1][1], f), yaw: turn(y0, y1, sm(f) * 0.5), run: q < d.len, d, i, q };
 }
-// 깨비샘: k 는 돌아선 정도(0 칠판, 1 우리 쪽), on 이면 보고 있어요
-const KBP = [34, -82], KBY = Math.atan2(-34, 82), KEYE = [KBP[0] + Math.sin(KBY) * 13, GROUND + 34.4, KBP[1] + Math.cos(KBY) * 13];
+// 선생님: k 는 돌아선 정도(0 칠판, 1 우리 쪽), on 이면 보고 있어요
+const TCP = [34, -82], TCY = Math.atan2(-34, 82), KSEE = [[10.4, 47.4], [13, 34.4]].map(([f, h]) => [TCP[0] + Math.sin(TCY) * f, GROUND + h, TCP[1] + Math.cos(TCY) * f]);          // KSEE: 돌아봤을 때 두 눈의 가운데(drawTeacher 의 자세와 같게)와 가슴 앞
 function watchAt(R, td) { const o = { k: 0, on: false, warn: false, t: 9 }; if (!R.watch) return o; for (const w of R.watch.L) { const u = td - w.t; if (u < 0) break; if (u > 1 + w.d + 0.8) continue; o.k = u < 1 + w.d ? sm((u - 0.25) / 0.75) : 1 - sm((u - 1 - w.d) / 0.7); o.warn = u < 1; o.on = u >= 1 && u < 1 + w.d; o.t = u - 1; } return o; }
-// 눈에서 머리까지 사이에 막는 것이 없으면 보여요. 책상 밑이나 책탑 뒤에서는 안 보여요
-function seenBy(x, y, z) {
-  const [ex, ey, ez] = KEYE, D0 = [x - ex, y + 1.4 - ey, z - ez];
+// 눈에서 머리까지 사이에 막는 것이 없으면 보여요. 책상 밑이나 책탑 뒤에서는 안 보여요. 키가 커서 눈이 높으니, 가슴 높이에서도 보여야 걸리게 해서 숨을 곳이 줄지 않게 해요
+const seenBy = (x, y, z) => KSEE.every(p => sight(p, x, y, z));
+function sight([ex, ey, ez], x, y, z) {
+  const D0 = [x - ex, y + 1.4 - ey, z - ez];
   for (const s of solids) { if (s.rail) continue; let t0 = 0, t1 = 0.985, ok = true; for (const [o, d, lo, hi] of [[ex, D0[0], s.x0, s.x1], [ey, D0[1], s.y0, s.y1], [ez, D0[2], s.z0, s.z1]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { ok = false; break; } continue; } let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) { ok = false; break; } } if (ok) return false; }
   for (let i = 1; i < 14; i++) { const k = 1 - i * 0.022; if (terr(ex + D0[0] * k, ez + D0[2] * k) > ey + D0[1] * k) return false; } return true;
 }
@@ -751,7 +814,7 @@ function seenBy(x, y, z) {
 const fanDir = (F, td) => F.A * Math.sin(F.w * (td - F.s) + F.ph) * sm((td - F.s) / 2.5);
 function fanAt(R, x, z, td) {
   const F = R.fan, dx = x - FANP[0], dz = z - FANP[1], d = Math.hypot(dx, dz), o = { dx: dx / d, dz: dz / d, p: 0 }; if (td < F.s + 2 || td > F.e) return o;
-  o.p = F.p * sm((FAN_W - Math.abs(Math.atan2(dz, dx) - fanDir(F, td))) / 0.09) * sm((td - F.s - 2) / 1.5) * sm((F.e - td) / 1) * (1 - 0.8 * watchAt(R, td).k); return o;          // 깨비샘이 돌아보면 바람도 잦아들어요
+  o.p = F.p * sm((FAN_W - Math.abs(Math.atan2(dz, dx) - fanDir(F, td))) / 0.09) * sm((td - F.s - 2) / 1.5) * sm((F.e - td) / 1) * (1 - 0.8 * watchAt(R, td).k); return o;          // 선생님이 돌아보면 바람도 잦아들어요
 }
 function waterBase(R, td) {
   const f = R.flood; if (!f) return W0;
@@ -2539,7 +2602,7 @@ function drawHeliMark(td) {
 const PREVIEW = /[a-z0-9]\.honam-games\.pages\.dev$/.test(location.hostname);        // 작업 미리보기 주소
 const RMAPS = ['island', 'city', 'mars', 'school'], MAPNAME = { island: '섬', mars: '화성', city: '도시', school: '교실' };
 // 고른 맵: 하나('city'), 둘('island,city'), 전체('mix'). 판마다 고른 맵 안에서 무작위로 나와요. 모르는 값은 '' (disaster-server 의 mapOf 와 같아야 해요)
-const VER = 3;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
+const VER = 4;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
 const mapOf = v => { const a = String(v || '').split(','), o = RMAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === RMAPS.length ? 'mix' : o.join(','); };
 const poolOf = v => v === 'mix' ? RMAPS : v.split(',');
 const pickR = (pool, prev) => { const o = pool.filter(x => x !== prev); return !o.length || (pool.includes(prev) && Math.random() >= 0.65) ? prev : o[Math.floor(Math.random() * o.length)]; };
@@ -2554,7 +2617,7 @@ const canHurt = () => me.play && me.alive && !me.safe && (S.phase === 'look' || 
 
 let toastT = 0;
 function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
-const WHY = { milk: '우유에 잠김', pencil: '색연필', eraser: '지우개', broom: '빗자루', hammy: '햄스터', shoe: '실내화', stare: '깨비샘의 눈빛', car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', kbody: '거대 괴수', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' }, whyOf = w => (w === 'crush' && SCHOOL() ? '무너진 책탑' : WHY[w]) || '';
+const WHY = { milk: '우유에 잠김', pencil: '색연필', eraser: '지우개', broom: '빗자루', hammy: '햄스터', shoe: '실내화', stare: '선생님의 눈빛', car: '자동차', crane: '크레인', fire: '불길', kaiju: '괴수의 주먹', kbody: '거대 괴수', sign: '간판', storm: '모래폭풍', meteor: '운석', geyser: '얼음 분출', flare: '방사선', blow: '기지 폭발', mud: '진흙에 잠김', lava: '용암', twist: '회오리', wave: '해일', bolt: '번개', shock: '감전', hole: '싱크홀', water: '물에 잠김', crack: '갈라진 땅', rock: '낙석', fall: '추락', crush: '무너진 건물', boom: '꽝', zap: '먹구름 벼락' }, whyOf = w => (w === 'crush' && SCHOOL() ? '무너진 책탑' : WHY[w]) || '';
 
 function hurt(d, why) {
   if (!canHurt() || d <= 0) return;
@@ -2645,7 +2708,7 @@ function leeOf(x, y, z, dx, dz) {
 // =====================================================================
 const CARD = { fast: ['빠른 발', 1, '더 빨리 달립니다'], jump: ['높은 점프', 1, '더 높이 뜁니다'], tough: ['튼튼한 몸', 1, '덜 다칩니다'], lungs: ['큰 숨', 1, '물속에서 20초 버티고 빨리 움직입니다'], slow: ['느린 발', 0, '느리게 달립니다'], weak: ['약한 몸', 0, '더 크게 다칩니다'], light: ['가벼운 몸', 0, '밀치기와 바람에 멀리 밀립니다'], short: ['짧은 숨', 0, '물속에서 금방 숨이 찹니다'] };
 const ITEM = { vest: '구명조끼', helmet: '헬멧', spring: '스프링 신발', heavy: '무거운 신발', heal: '구급상자', dud: '꽝', suit: '방호복', dome: '보호막', jet: '제트팩', mask: '산소마스크', chute: '낙하산', straw: '빨대', sticker: '칭찬 스티커', seed: '해바라기씨', balloon: '풍선' };
-const ITEM_TIP = { chute: '떨어질 때 저절로 한 번 펴집니다', vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다', straw: '우유 속에서도 숨 쉽니다', sticker: '깨비샘이 한 번 봐줍니다', seed: '햄스터가 등에 태워 줍니다', balloon: '높이 뛰고 천천히 내려옵니다' };
+const ITEM_TIP = { chute: '떨어질 때 저절로 한 번 펴집니다', vest: '물 위에 떠서 헤엄칩니다', helmet: '한 번 막아 줍니다', spring: '높이 뜁니다', heavy: '밀리지 않습니다', suit: '방사선을 막습니다', jet: TOUCH ? '뛰기 단추를 누르고 있으면 떠오릅니다' : 'Space 를 누르고 있으면 떠오릅니다', mask: '진흙과 모래폭풍 속에서 숨 쉽니다', straw: '우유 속에서도 숨 쉽니다', sticker: '선생님이 한 번 봐줍니다', seed: '햄스터가 등에 태워 줍니다', balloon: '높이 뛰고 천천히 내려옵니다' };
 const HELMET = new Set(['eraser', 'pencil', 'sign', 'crane', 'rock', 'bolt', 'crush', 'zap', 'meteor', 'blow']);
 const EVN = { swap: '자리가 뒤바뀌었습니다', dark: '깜깜해집니다', float: '몸이 가벼워집니다' };
 const EV_LEN = { dark: 10, float: 12 };
@@ -2845,7 +2908,7 @@ function stepCrack(dt) {
   const k = Math.min(1, dt * 7); me.x = lerp(me.x, bx, k); me.z = lerp(me.z, bz, k);
   if (me.crackT > 1.6 || me.y < gridAt(baseG, me.x, me.z) - 13) { me.crackT = 0; hurt(999, 'crack'); }
 }
-// 교실 재난에 맞기 (빗자루, 햄스터, 거대한 발, 깨비샘의 눈)
+// 교실 재난에 맞기 (빗자루, 햄스터, 아이들 발, 선생님의 눈)
 const beams = []; let zapT = -9;
 // 해바라기씨를 가졌으면 햄스터가 등에 태워 줘요. 뛰기를 누르거나 RIDE 초가 지나면 내려요 (사람마다 앉는 자리가 달라요)
 const RIDE = 14;
@@ -2868,9 +2931,9 @@ function schoolHits(dt, td, moving) {
     if (h.run && H.hitD !== h.d && td - H.hitT > 1.2) { H.hitT = td; H.hitD = h.d; me.ex += (px / d * 9 + n * 6) * heavy; me.ez += (pz / d * 9 + c * 6) * heavy; me.vy = Math.max(me.vy, 7.5); me.on = false; hurt(36, 'hammy'); thud(0.7, 240); } else if (!h.run) { me.x += px / d * (2.7 - d) * Math.min(1, dt * 10); me.z += pz / d * (2.7 - d) * Math.min(1, dt * 10); }
   }
   for (const f of RD.feet) {
-    if (td < f.K[0].t || td > f.K[f.K.length - 1].t + 2) continue; const F = footAt(f, td); if (!F || !F.k) continue; const k = F.k, dx = me.x - k.x, dz = me.z - k.z, c = Math.cos(k.yaw), n = Math.sin(k.yaw), lx = dx * c - dz * n, lz = dx * n + dz * c, d = Math.hypot(dx, dz) + 1e-4, inside = Math.abs(lx) < 2.75 && Math.abs(lz) < 5.2;
+    const F = footAt(f, td), k = F.k, dx = me.x - k.x, dz = me.z - k.z, c = Math.cos(k.yaw), n = Math.sin(k.yaw), lx = dx * c - dz * n, lz = dx * n + dz * c, d = Math.hypot(dx, dz) + 1e-4, inside = Math.abs(lx) < 2.75 && Math.abs(lz) < 5.2;
     if (!k.hit) { k.hit = true; if (td - k.t < 0.4) { const g = lx < 0 ? -1 : 1; if (inside) { me.ex += c * g * 10; me.ez -= n * g * 10; me.vy = 7; me.on = false; hurt(75, 'shoe'); } else if (d < 14 && me.on && me.y < GROUND + 2.6) { const p = 1 - d / 16; me.vy = 7.5 * p; me.on = false; me.ex += dx / d * 6 * p; me.ez += dz / d * 6 * p; if (d < 7.5) hurt(8, 'shoe'); } } }
-    else if (inside && F.y < 0.5 && me.y < GROUND + 4) { const g = (lx < 0 ? -1 : 1) * (2.75 - Math.abs(lx)) * Math.min(1, dt * 14); me.x += c * g; me.z -= n * g; }
+    else if (inside && F.on && me.y < GROUND + 4) { const g = (lx < 0 ? -1 : 1) * (2.75 - Math.abs(lx)) * Math.min(1, dt * 14); me.x += c * g; me.z -= n * g; }
   }
   const w = watchAt(RD, td); if (w.on && w.t > 0.35 && moving && td - zapT > 1.3 && seenBy(me.x, me.y, me.z)) if (me.items.sticker) { zapT = td + 0.7; me.items.sticker = false; gearOff(me.fig, 'sticker'); puff(me.x, me.y + 1.3, me.z, 8, 'spark', 3, 2, 0.16, 1); toast('칭찬 스티커 · 한 번 봐줍니다', 2400); blip(784, 1175, 0.3, 0.09); drawPerks(); } else { zapT = td; beams.push({ x: me.x, y: me.y + 1, z: me.z, t: td }); me.vy = Math.max(me.vy, 4); me.on = false; hurt(20, 'stare'); blip(1500, 240, 0.3, 0.12, 'square'); }
   if (td < zapT - 1) zapT = -9;
@@ -3163,11 +3226,11 @@ function drawWind(td, dt) {
   tag.classList.remove('hidden'); tag.style.opacity = me.lee ? 0.4 : 1; $('windArrow').style.transform = 'rotate(' + Math.atan2(wd.dx * rx + wd.dz * rz, wd.dx * fx + wd.dz * fz) + 'rad)';
 }
 // ---- 교실 재난의 움직이는 모형 ---- 블렌더 모형이 있으면 그 모양, 못 불러왔으면 같은 크기의 상자. [가로, 높이, 세로, 가장 많이 쓰는 수]
-const SFN = { eraser: [1.7, 1.2, 1.5, 40], dice: [1.5, 1.5, 1.5, 40], wblock: [1, 1, 1, 40], sharp: [1.7, 1.2, 1.5, 40], pencil: [8, 0.9, 0.9, 48], fan_head: [1, 1, 1, 1], fan_blade: [1, 1, 1, 1], broom: [1, 1, 1, 4], ham_body: [1, 1, 1, 3], ham_foot: [1, 1, 1, 12], shoe: [1, 1, 1, 10], kb_body: [1, 1, 1, 1], kb_head: [1, 1, 1, 1], kb_arm: [1, 1, 1, 1], kb_stare: [1, 1, 1, 1] }, SF = {}, TOYS = ['eraser', 'dice', 'wblock', 'sharp'];
+const SFN = { eraser: [1.7, 1.2, 1.5, 40], dice: [1.5, 1.5, 1.5, 40], wblock: [1, 1, 1, 40], sharp: [1.7, 1.2, 1.5, 40], pencil: [8, 0.9, 0.9, 48], fan_head: [1, 1, 1, 1], fan_blade: [1, 1, 1, 1], broom: [1, 1, 1, 4], ham_body: [1, 1, 1, 3], ham_foot: [1, 1, 1, 12], kid_body: [1, 1, 1, 3], kid_hips: [1, 1, 1, 3], kid_head: [1, 1, 1, 3], kid_hair_a: [1, 1, 1, 3], kid_hair_b: [1, 1, 1, 3], kid_hair_c: [1, 1, 1, 3], kid_arm: [1, 1, 1, 6], kid_fore: [1, 1, 1, 6], kid_thigh: [1, 1, 1, 6], kid_shin: [1, 1, 1, 6], kid_shoe: [1, 1, 1, 6], tc_legs: [1, 1, 1, 1], tc_body: [1, 1, 1, 1], tc_arm: [1, 1, 1, 1], tc_fore: [1, 1, 1, 1], tc_head: [1, 1, 1, 1], tc_stare: [1, 1, 1, 1] }, SF = {}, TOYS = ['eraser', 'dice', 'wblock', 'sharp'];
 const TOYC = ['#e4584f', '#3f86d6', '#f2b23a', '#4fae6d', '#8f6fd4', '#ef8a45', '#3fb3ad'].map(c => new THREE.Color(c)), WHITEC = new THREE.Color(1, 1, 1), SFM = new THREE.MeshLambertMaterial();
 // 모형이 없을 때 쓰는 상자: [가로, 높이, 세로, 가운데 높이, 색]
-const SFB = { broom: [13, 9, 3, 4.5, 0xffc65a], ham_body: [4.6, 4.4, 7, 2.6, 0xf0b064], ham_foot: [1, 1.2, 1.6, -0.7, 0xffb3a6], shoe: [4.7, 80, 5, 40, 0xf1f3f4], kb_body: [17, 24, 13, 12, 0x2f2a36], kb_head: [26, 24, 22, 12, 0x3a3038], kb_arm: [4, 13, 4, -6, 0xffdabd], kb_stare: [14, 4, 1, 10.4, 0xffe14a], fan_head: [19, 19, 3, 0, 0x8fdcc8], fan_blade: [15, 2, 0.4, 0, 0x9fd6f5] }, SFG = {};
-const NOSH = new Set(['fan_head', 'fan_blade', 'kb_body', 'kb_head', 'kb_arm', 'kb_stare']);
+const SFB = { broom: [13, 9, 3, 4.5, 0xffc65a], ham_body: [4.6, 4.4, 7, 2.6, 0xf0b064], ham_foot: [1, 1.2, 1.6, -0.7, 0xffb3a6], kid_body: [11.6, 13.4, 7.2, 6.8, 0xffffff], kid_hips: [11.4, 4.2, 7, -0.6, 0xffffff], kid_head: [12, 11.6, 11, 6.2, 0xffdcbe], kid_hair_a: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_b: [12.8, 4, 12, 11.4, 0xffffff], kid_hair_c: [12.8, 4, 12, 11.4, 0xffffff], kid_arm: [4, 7, 4.2, -2.2, 0xffffff], kid_fore: [3.3, 7.2, 3.6, -3.6, 0xffdcbe], kid_thigh: [5.2, 8, 5.4, -3.4, 0xffffff], kid_shin: [3.8, 7.6, 4, -3.6, 0xffdcbe], kid_shoe: [5.6, 3.6, 9, 0, 0xffffff], tc_legs: [12, 26, 7, 13, 0x46557a], tc_body: [13, 18.4, 7.8, 8.4, 0xf0ae3c], tc_arm: [4.4, 9, 4.8, -4.3, 0xf7faff], tc_fore: [4, 13, 4.2, -6.5, 0xffdcbe], tc_head: [12.6, 12.2, 11.6, 6.6, 0xffdcbe], tc_stare: [8.4, 2.4, 12, 6.2, 0xffe14a], fan_head: [19, 19, 3, 0, 0x8fdcc8], fan_blade: [15, 2, 0.4, 0, 0x9fd6f5] }, SFG = {};
+const NOSH = new Set(['fan_head', 'fan_blade', 'tc_legs', 'tc_body', 'tc_arm', 'tc_fore', 'tc_head', 'tc_stare']);
 function sfPut(n, mx, c) {
   let G = NM.school && NM.school.G[n], m = SF[n], B = SFB[n]; if (!G && B && !SFG[n]) SFG[n] = [new THREE.BoxGeometry(B[0], B[1], B[2]).translate(0, B[3], 0), new THREE.MeshLambertMaterial({ color: B[4] })];
   if (!m || m.userData.real !== !!G) { if (m) scene.remove(m); m = SF[n] = new THREE.InstancedMesh(G || (B ? SFG[n][0] : BOX1), G ? NM.school.mat : B ? SFG[n][1] : SFM, SFN[n][3]); m.userData.real = !!G; m.castShadow = !NOSH.has(n); m.receiveShadow = m.castShadow; m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITEC); scene.add(m); }
@@ -3219,7 +3282,7 @@ function drawSchool(td, dt, t) {
     gustMesh.setMatrixAt(gustMesh.count++, M.compose(V.set(FANP[0] + Math.cos(b) * d, GROUND + lerp(20, 0.6 + hash2(i, 5) * 17, sm(k / 40)), FANP[1] + Math.sin(b) * d), Q.setFromEuler(E.set(0, -b, 0)), V2.set(L * 1.4, 0.11, 0.11)));
   }
   gustMesh.instanceMatrix.needsUpdate = true;
-  if (play) { drawSweep(td, dt, t); drawHams(td, dt, t); drawFeet(td, dt, t); } drawKb(td, t, play);
+  if (play) { drawSweep(td, dt, t); drawHams(td, dt, t); drawFeet(td, dt, t); } drawTeacher(td, t, play);
   // 우유갑에서 솟는 우유
   const W = play && RD.flood; if (W && W.milk && td > W.s - 2 && td < W.s + W.rise) { const C = MP.MILK, k = sm((td - W.s + 2) / 2); milkT += dt * (LOW ? 26 : 60) * k; for (; milkT > 1; milkT--) puff(C[0] + (Math.random() - 0.5) * 2, Math.max(GROUND + 9.6, waterBase(RD, td)), C[1] + (Math.random() - 0.5) * 2, 1, 'milk', 7, 9 + Math.random() * 8 * k, 0.5 + Math.random() * 0.5, 16); }
 }
@@ -3247,34 +3310,101 @@ function drawHams(td, dt, t) {
     if (h.run && Math.random() < dt * 14) puff(h.x - Math.sin(h.yaw) * 3, GROUND + 0.3, h.z - Math.cos(h.yaw) * 3, 1, 'dust', 1.5, 1.5, 0.35, 1);
   }
 }
-// 쉬는 시간: 디딜 자리에 붉은 그늘이 지고, 실내화가 쿵
+// 쉬는 시간: 디딜 자리에 붉은 그늘이 지고, 아이들이 뛰어와 쿵 밟아요
 let bellT = null;
 function drawFeet(td, dt, t) {
   if (RD.feet.length) { const D0 = RD.dis.find(d => d.k === 'recess'); if (D0 && td > D0.s + 0.3 && td < D0.s + 1 && bellT !== RD) { bellT = RD; [[784, 0], [988, 260], [880, 520], [587, 780], [587, 1300], [880, 1560], [988, 1820], [784, 2080]].forEach(([f, w]) => setTimeout(() => blip(f, f * 0.995, 0.5, 0.09), w)); } }
   for (const f of RD.feet) {
-    if (td < f.K[0].t - 1.6 || td > f.K[f.K.length - 1].t + 2) continue;
     const b = f.K.find(k => k.t > td); if (b && b.t - td < 1.45 && footMark.count < 10) { const k = 1 - (b.t - td) / 1.45, w = LK(0.45, 1, k); Q.setFromEuler(E.set(0, b.yaw, 0)); footMark.setMatrixAt(footMark.count++, M.compose(V.set(b.x, (b.top || Math.max(GROUND, waterBase(RD, td))) + 0.12, b.z), Q, V2.set(3 * w, 1, 5.6 * w))); footMark.instanceMatrix.needsUpdate = true; }
-    const F = footAt(f, td); if (!F) continue; const lift = Math.min(1, F.y / 8);
-    Q.setFromEuler(E.set(F.y > 0.05 && F.y < 30 ? 0.16 * lift : 0, F.yaw, 0, 'YXZ')); E.order = 'XYZ'; sfPut('shoe', M.compose(V.set(F.x, GROUND + F.y, F.z), Q, S1), TOYC[f.col]); { const c = Math.abs(Math.cos(F.yaw)), n = Math.abs(Math.sin(F.yaw)); bigAt(F.x, F.z, c * 2.3 + n * 4.3, c * 4.3 + n * 2.3, GROUND + F.y, 4); bigAt(F.x - Math.sin(F.yaw) * 1.6, F.z - Math.cos(F.yaw) * 1.6, 1.9, 1.9, GROUND + F.y + 4, 70); }
-    const k = F.k; if (k && !k.boom) { k.boom = true; if (td - k.t < 0.5) { const near = 1 - Math.min(1, Math.hypot(camT.x - k.x, camT.z - k.z) / 70); thud(0.3 + 0.7 * near, 90); fx.shake = Math.max(fx.shake, near * 0.7); for (let i = 0; i < (LOW ? 6 : 14); i++) { const a = i / (LOW ? 6 : 14) * 6.283; puff(k.x + Math.sin(a) * 3.4, Math.max(GROUND, waterBase(RD, td)) + 0.3, k.z + Math.cos(a) * 4.6, 1, RD.flood ? 'milk' : 'dust', 5, 3, 0.55, 3); } } }
+    const k = footAt(f, td).k; if (!k.boom) { k.boom = true; if (td - k.t < 0.5 && Math.hypot(k.x, k.z) < 56) { const near = 1 - Math.min(1, Math.hypot(camT.x - k.x, camT.z - k.z) / 70); thud(0.3 + 0.7 * near, 90); fx.shake = Math.max(fx.shake, near * 0.7); for (let i = 0; i < (LOW ? 6 : 14); i++) { const a = i / (LOW ? 6 : 14) * 6.283; puff(k.x + Math.sin(a) * 3.4, Math.max(GROUND, waterBase(RD, td)) + 0.3, k.z + Math.cos(a) * 4.6, 1, RD.flood ? 'milk' : 'dust', 5, 3, 0.55, 3); } } }
   }
+  for (const k of RD.kids) drawKid(k, td, t);
 }
-// 깨비샘: 늘 칠판에 글씨를 쓰고 있다가, 돌아보는 재난 때는 휙 돌아 별 눈으로 봐요
-let lookOn = 0; const KBC = new THREE.Color(1.32, 1.28, 1.28);          // 창을 등지고 서 있어서 조금 밝게
-function lookTag(n) { lookOn = n; const g = $('lookTag'); g.classList.toggle('hidden', !n); if (n) g.textContent = n === 1 ? '깨비샘이 돌아봅니다' : '멈춰요'; g.classList.toggle('stop', n === 2); $('stare').style.opacity = n === 2 ? 1 : 0; }
-function drawKb(td, t, play) {
+// 아이의 몸: 골반 높이, 고관절(골반에서 옆, 아래), 허벅지와 종아리 길이, 발목 높이, 발목에서 발 가운데까지, 어깨, 위팔 길이, 목
+const KD = { hip: 16.5, hx: 3, hy: -0.6, th: 7.3, sh: 7.3, an: 1.8, fz: 1.1, sx: 7.3, sy: 10.3, arm: 5.4, neck: 13.8 }, KHAIR = ['#2f2a33', '#4a3128', '#6e4730', '#3a2b26'].map(c => new THREE.Color(c)), KPANT = ['#46557a', '#c79a5e', '#5f86ad', '#6d5a86'].map(c => new THREE.Color(c));
+const kB = new THREE.Matrix4(), kC = new THREE.Matrix4(), kL = new THREE.Matrix4(), kH = new THREE.Vector3(), kA = [new THREE.Vector3(), new THREE.Vector3()], kK = new THREE.Vector3(), kF = new THREE.Vector3(), kX = new THREE.Vector3(), kY = new THREE.Vector3(), kZ = new THREE.Vector3(), kFeet = [{}, {}];
+// 몸이 지나갈 길의 마디: 뛰는 동안에는 디딘 발 위를 멈추지 않고 지나고, 오래 서 있던 자리에서는 멈췄다가 떠나요
+function kidKnots(k) {
+  const N = []; k.P.forEach((a, i) => { const b = k.P[i + 1], e = b ? b.t - b.d : 1e9, x = a.x - a.s * 1.9 * Math.cos(a.yaw), z = a.z + a.s * 1.9 * Math.sin(a.yaw); if (i && e - a.t < 0.8) N.push({ t: (a.t + e) / 2, x, z, yaw: a.yaw, go: true }); else { if (i) N.push({ t: a.t + 0.2, x, z, yaw: a.yaw }); if (b) N.push({ t: Math.max(a.t + 0.21, e - 0.14), x, z, yaw: a.yaw }); } });
+  N.forEach((n, i) => { const p = N[i - 1], q = N[i + 1]; n.vx = n.vz = 0; if (n.go && p && q) { n.vx = (q.x - p.x) / (q.t - p.t); n.vz = (q.z - p.z) / (q.t - p.t); if (Math.hypot(n.vx, n.vz) > 7) n.yaw = p.yaw + Math.atan2(Math.sin(Math.atan2(n.vx, n.vz) - p.yaw), Math.cos(Math.atan2(n.vx, n.vz) - p.yaw)); } if (p) n.yaw = p.yaw + Math.atan2(Math.sin(n.yaw - p.yaw), Math.cos(n.yaw - p.yaw)); }); return N;
+}
+function kidBody(k, td, o) {
+  const N = k.N || (k.N = kidKnots(k)); let i = 0; while (i < N.length && N[i].t <= td) i++; const a = N[i - 1] || N[0], b = N[i] || a; if (!a || a === b) { const q = a || k.P[0]; o.x = q.x; o.z = q.z; o.yaw = q.yaw; o.v = 0; return o; }
+  const T = b.t - a.t, u = (td - a.t) / T, u2 = u * u, u3 = u2 * u, h0 = 2 * u3 - 3 * u2 + 1, h1 = u3 - 2 * u2 + u, h2 = 3 * u2 - 2 * u3, h3 = u3 - u2; o.x = h0 * a.x + h1 * T * a.vx + h2 * b.x + h3 * T * b.vx; o.z = h0 * a.z + h1 * T * a.vz + h2 * b.z + h3 * T * b.vz; o.yaw = LK(a.yaw, b.yaw, sm(u)); o.v = Math.hypot(b.x - a.x, b.z - a.z) / T; return o;
+}
+// 떠 있는 발이 옮겨 간 정도: 위로 먼저 들고, 다음 자리 위에 먼저 가 있다가 내려와요
+const kidStep = (a, b, t) => { const w = a.off + Math.min(0.12, b.d * 0.25); return sm((t - w) / (b.t - b.d * 0.22 - w)); };
+// 떠 있는 발의 높이: 지나가는 길에 놓인 것보다 높게 들고, 마지막에 위에서 쿵 내려와요
+function kidLift(a, b, td) {
+  const N = 40, T = b.t - a.off; let L = a.air; if (!L) {
+    const r = [], H = RD.kidH, w = Math.min(1, b.d / 0.5) * 5.6; L = a.air = [];
+    for (let j = 0; j <= N; j++) { const m = kidStep(a, b, a.off + T * j / N), x = LK(a.x, b.x, m), z = LK(a.z, b.z, m), y = LK(a.yaw, b.yaw, m), n = Math.sin(y), c = Math.cos(y); let h = 0; for (const p of [-4.3, 0, 4.3]) for (const q of [-2.4, 2.4]) { const i = kcell(x + n * p + c * q), k = kcell(z + c * p - n * q); if (i >= 0 && k >= 0 && i < KN && k < KN) h = Math.max(h, H[k * KN + i]); } r.push(h && h + 0.8); }
+    const d = r.map((_, j) => Math.max(w, ...r.slice(Math.max(0, j - 2), j + 3)));
+    for (let j = 0; j <= N; j++) { const s = d.slice(Math.max(0, j - 2), j + 3), u = T * j / N, v = T - u; L.push(Math.max(Math.min(s.reduce((p, q) => p + q) / s.length, 46 * u, 44 * v), Math.min(r[j], 110 * u, 110 * v))); }
+  }
+  const q = clamp((td - a.off) / T, 0, 1) * N, j = Math.min(N - 1, Math.floor(q)); return LK(L[j], L[j + 1], q - j);
+}
+const kBody = {};
+function drawKid(k, td, t) {
+  const P = k.P, W = Math.max(0, i32(P, td)), a = P[W], b = P[W + 1], e = b ? b.t - b.d : 1e9, B = kidBody(k, td, kBody), run = sm(B.v / 9), fly = b && td > e ? (td - e) / b.d : 0, look = k.look % 97, one = RD.kids[0].look + k.i, shirt = TOYC[(one + k.i) % 7], pants = KPANT[one % 4], c = Math.cos(B.yaw), n = Math.sin(B.yaw);
+  // 골반 높이: 뜨면 포물선, 디디면 무릎을 굽혀 받아요
+  let y = KD.hip + Math.sin(t * 1.9 + look) * 0.12; const rise = b ? Math.min(8, 1.4 + b.o * 0.42 + b.d * 2.4) * Math.min(1, b.d / 0.5) : 0;
+  if (fly) y = KD.hip - 0.6 + 4 * rise * fly * (1 - fly); else { const w = td - a.t, L = e - a.t; if (L < 0.8) y = KD.hip - 0.6 - 1.7 * Math.sin(Math.PI * Math.min(1, w / L)); else { if (w < 0.5) y -= 0.6 * (1 - w / 0.5) + 2.2 * Math.sin(Math.PI * Math.min(1, w / 0.5)); if (e - td < 0.4) { const q = 1 - (e - td) / 0.4; y -= 2.6 * Math.sin(Math.PI * q) + 0.6 * q; } } }
+  // 발: 디디고 있으면 그 자리, 떠 있으면 다음 자리로
+  k.F.forEach((f, s) => {
+    const K = f.K, o = kFeet[s]; let i = K.length - 1; while (i > 0 && K[i].t > td) i--; const p = K[i], q = K[i + 1]; o.up = 0; o.x = p.x; o.z = p.z; o.yaw = p.yaw; o.pitch = 0;
+    if (td >= p.off && q) { const u = (td - p.off) / (q.t - p.off), m = kidStep(p, q, td); o.up = kidLift(p, q, td); o.x = LK(p.x, q.x, m); o.z = LK(p.z, q.z, m); o.yaw = LK(p.yaw, q.yaw, m); o.pitch = 0.95 * sm(u / 0.2) * (1 - sm((u - 0.3) / 0.4)) - 0.22 * sm((u - 0.62) / 0.2) * (1 - sm((u - 0.88) / 0.12)); }
+    else if (b && !fly && e - td < 0.16 && p.off < 1e8) o.pitch = 0.5 * sm(1 - (e - td) / 0.16);          // 떼기 바로 앞에 뒤꿈치부터 들어요
+    const cp = Math.cos(o.pitch), sp = Math.sin(o.pitch), ly = KD.an * cp + (KD.fz + 3) * sp, lz = 3 + KD.an * sp - (KD.fz + 3) * cp; kA[s].set(o.x + Math.sin(o.yaw) * lz, GROUND + o.up + ly, o.z + Math.cos(o.yaw) * lz); o.on = !o.up;
+  });
+  // 디딘 다리가 닿지 않으면 골반을 낮춰요
+  for (const s of [0, 1]) if (kFeet[s].on) { const e1 = s ? -1 : 1, dx = kA[s].x - B.x - e1 * KD.hx * c, dz = kA[s].z - B.z + e1 * KD.hx * n, r = Math.sqrt(Math.max(9, (KD.th + KD.sh - 0.08) ** 2 - dx * dx - dz * dz)); y = Math.min(y, kA[s].y - GROUND + r - KD.hy); }
+  const fw = s => (kA[s].x - B.x) * n + (kA[s].z - B.z) * c, sw = clamp((fw(0) - fw(1)) / 15, -1, 1), bell = Math.sin(Math.PI * fly), up = GROUND + y;
+  Q.setFromEuler(E.set(0.05 * run, B.yaw + sw * 0.12, 0, 'YXZ')); sfPut('kid_hips', kC.compose(V.set(B.x, up, B.z), Q, S1), pants);
+  const lean = 0.03 + 0.17 * run + (b && e - td < 0.4 && !fly ? 0.16 * Math.sin(Math.PI * clamp(1 - (e - td) / 0.4, 0, 1)) : 0); kB.compose(V.set(B.x, up, B.z), Q.setFromEuler(E.set(lean, B.yaw - sw * 0.2, Math.sin(t * 1.1 + look) * 0.015 * (1 - run), 'YXZ')), S1); sfPut('kid_body', kB, shirt);
+  // 팔: 뛰면 다리와 엇갈려 흔들고 날개처럼 벌려요. 서 있을 때는 가끔 손을 흔들어요
+  const slot = Math.floor((t + look) / 4.5), hi = (1 - run) * (hash2(slot, look) > 0.62 && !(b && e - td < 0.5) ? sm(((t + look) % 4.5) / 0.4) * sm((3.2 - (t + look) % 4.5) / 0.4) : 0), side = hash2(look, slot) > 0.5 ? 1 : -1;
+  for (const s of [1, -1]) {
+    const w = s === side ? hi : 0; kL.compose(V.set(s * KD.sx, KD.sy, 0), Q.setFromEuler(E.set(LK(s * sw * 1.05 * run - 0.25 * run, -0.1, w), 0, s * (0.09 + 0.12 * run + 0.75 * bell + 2.5 * w), 'ZXY')), S1).premultiply(kB); sfPut('kid_arm', kL, shirt);
+    kC.compose(V.set(0, -KD.arm, 0), Q.setFromEuler(E.set(-(0.16 + 1.05 * run) * (1 - w), 0, w * s * (0.25 + 0.45 * Math.sin(t * 9)), 'XYZ')), S1).premultiply(kL); sfPut('kid_fore', kC, WHITEC);
+  }
+  const turn = (1 - run) * (0.42 * Math.sin(t * 0.55 + look) + 0.2 * Math.sin(t * 1.3 + look * 2)); kC.compose(V.set(0, KD.neck, 0.1), Q.setFromEuler(E.set(0.13 - lean * 0.8 + 0.1 * run, turn + sw * 0.16, Math.sin(t * 0.9 + look) * 0.05 * (1 - run), 'YXZ')), S1).premultiply(kB); E.order = 'XYZ'; sfPut('kid_head', kC, WHITEC); sfPut('kid_hair_' + 'abc'[one % 3], kC, KHAIR[(one >> 1) % 4]);
+  // 다리: 고관절과 발목 사이에 무릎을 앞으로 굽혀 넣어요
+  for (const s of [0, 1]) {
+    const e1 = s ? -1 : 1, A = kA[s], o = kFeet[s]; kH.set(e1 * KD.hx, KD.hy, 0).applyQuaternion(Q.setFromEuler(E.set(0, B.yaw + sw * 0.12, 0))); kH.x += B.x; kH.y += up; kH.z += B.z;
+    kY.copy(A).sub(kH); let d = kY.length(); const top = KD.th + KD.sh - 0.05; kY.divideScalar(d || 1); if (d > top) { A.copy(kH).addScaledVector(kY, top); d = top; } d = Math.max(d, 2.4);
+    const q = clamp((KD.th * KD.th + d * d - KD.sh * KD.sh) / (2 * KD.th * d), -1, 1); kF.set(n + e1 * c * 0.16, 0.25, c - e1 * n * 0.16); kF.addScaledVector(kY, -kF.dot(kY)).normalize(); kK.copy(kH).addScaledVector(kY, KD.th * q).addScaledVector(kF, KD.th * Math.sqrt(1 - q * q));
+    limbAt('kid_thigh', kH, kK, kF, pants); limbAt('kid_shin', kK, A, kF, WHITEC);
+    kC.compose(A, Q.setFromEuler(E.set(o.pitch, o.yaw, 0, 'YXZ')), S1); E.order = 'XYZ'; sfPut('kid_shoe', kC, TOYC[(one + k.i * 2 + 1) % 7]); bigAt((A.x + kK.x) / 2, (A.z + kK.z) / 2, 3.4, 3.4, A.y - 1.8, 11);
+  }
+  bigAt(B.x, B.z, 6.5, 6.5, up - 3, 28);
+}
+const i32 = (P, td) => { let i = P.length - 1; while (i > 0 && P[i].t > td) i--; return i; };
+// 위 끝 a 에서 아래 끝 b 로 뻗은 조각. 앞면은 f 쪽
+function limbAt(name, a, b, f, col) { kY.copy(a).sub(b).normalize(); kZ.copy(f).addScaledVector(kY, -f.dot(kY)).normalize(); kX.crossVectors(kY, kZ); kL.makeBasis(kX, kY, kZ).setPosition(a); sfPut(name, kL, col); }
+// 선생님: 늘 칠판에 글씨를 쓰고 있다가, 돌아보는 재난 때는 휙 돌아 별 눈으로 봐요
+let lookOn = 0; const TCC = new THREE.Color(1.32, 1.28, 1.28);          // 창을 등지고 서 있어서 조금 밝게
+function lookTag(n) { lookOn = n; const g = $('lookTag'); g.classList.toggle('hidden', !n); if (n) g.textContent = n === 1 ? '선생님이 돌아봅니다' : '멈춰요'; g.classList.toggle('stop', n === 2); $('stare').style.opacity = n === 2 ? 1 : 0; }
+// 허리 높이, 어깨(허리 기준), 위팔과 아래팔(분필 끝까지) 길이, 목(허리 기준), 눈(머리 기준), 돌아봤을 때 분필 끝(허리 기준)
+const TC = { hip: 26, sho: [-8.15, 14.2, 0], up: 8.6, fore: 13.4, neck: [0, 18, 0.2], eye: [2.76, 6.18, 6.2], hand: [-6.2, -2.2, 4.4] }, tcH = new THREE.Matrix4(), tcF = new THREE.Matrix4(), tcS = new THREE.Vector3(), tcE = new THREE.Vector3(), tcT = new THREE.Vector3(), tcU = new THREE.Vector3(), DOWNV = new THREE.Vector3(0, -1, 0);
+function drawTeacher(td, t, play) {
   if (!NM.school && !(play && RD.watch)) return;
-  const w = play ? watchAt(RD, td) : { k: 0 }, n = w.on ? 2 : w.warn ? 1 : 0, yaw = lerp(-Math.PI, KBY, w.k), hy = lerp(-Math.PI, KBY, Math.min(1, w.k * 1.5)), wr = 1 - Math.min(1, w.k * 1.6), sx = Math.sin(t * 0.35) * 5 * 1, bob = Math.sin(t * 2.2) * 0.12, X = KBP[0] + sx * (play && RD.watch ? 0 : 1);
+  const w = play ? watchAt(RD, td) : { k: 0 }, n = w.on ? 2 : w.warn ? 1 : 0, yaw = lerp(-Math.PI, TCY, w.k), hy = lerp(-Math.PI, TCY, Math.min(1, w.k * 1.5)), wr = 1 - sm(Math.min(1, w.k * 2.4)), sl = Math.sin(t * 0.35);
   if (n !== lookOn) { if (n === 1) { blip(260, 900, 0.7, 0.1, 'triangle'); } else if (n === 2) blip(988, 1320, 0.25, 0.1); lookTag(me.play && me.alive && !me.safe ? n : 0); lookOn = n; }
-  const Y = new THREE.Quaternion().setFromAxisAngle(UPV, yaw); sfPut('kb_body', M.compose(V.set(X, GROUND, KBP[1]), Y, S1), KBC);
-  V.set(-7.6, 20.4, 0.6).applyQuaternion(Y).add(PA.set(X, GROUND, KBP[1])); Q.copy(Y).multiply(QP.setFromEuler(E.set(-2.45 * wr - 0.15 + Math.sin(t * 9) * 0.07 * wr, 0, Math.sin(t * 5.3) * 0.09 * wr - 0.12 * wr))); sfPut('kb_arm', M.compose(V, Q, S1), KBC);
-  Q.setFromEuler(E.set(w.k * 0.16 + (1 - w.k) * -0.1, hy, Math.sin(t * 1.1) * 0.03, 'YXZ')); E.order = 'XYZ'; V.set(X, GROUND + 24 + bob, KBP[1]); sfPut('kb_head', M.compose(V, Q, S1), KBC);
-  if (w.on) { const g = 1 + Math.sin(t * 12) * 0.05; sfPut('kb_stare', M.compose(V, Q, V2.set(1, g, 1)), KBC); }
+  // 발은 그 자리에 두고 허리부터 움직여요. 분필 끝이 갈 자리를 정하면 팔꿈치가 따라와요
+  sfPut('tc_legs', M.compose(V.set(TCP[0], GROUND, TCP[1]), Q.setFromAxisAngle(UPV, yaw - 0.22 * wr), S1), TCC);
+  tcH.compose(V.set(TCP[0], GROUND + TC.hip, TCP[1]), Q.setFromEuler(E.set(lerp(0.02, 0.13, w.k) + Math.sin(t * 1.3) * 0.01, yaw - (0.22 + sl * 0.1) * wr, sl * 0.04 * wr, 'YXZ')), S1); sfPut('tc_body', tcH, TCC);
+  tcS.set(...TC.sho).applyMatrix4(tcH); tcT.set(TCP[0] + 13 + sl * 3.6 + Math.sin(t * 9) * 0.6, GROUND + 43.4 + Math.sin(t * 5.3) * 1.2, -95.1).applyMatrix4(tcF.copy(tcH).invert()).lerp(V.set(...TC.hand), 1 - wr).applyMatrix4(tcH);
+  const L = V.copy(tcT).sub(tcS), d = Math.min(L.length(), TC.up + TC.fore - 0.1), c = (TC.up * TC.up + d * d - TC.fore * TC.fore) / (2 * TC.up * d); L.normalize(); tcT.copy(tcS).addScaledVector(L, d);
+  tcU.set(-0.75, -1, -0.1).transformDirection(tcH); tcU.addScaledVector(L, -tcU.dot(L)).normalize(); tcE.copy(tcS).addScaledVector(L, TC.up * c).addScaledVector(tcU, TC.up * Math.sqrt(Math.max(0, 1 - c * c)));
+  sfPut('tc_arm', M.compose(tcS, Q.setFromUnitVectors(DOWNV, V.copy(tcE).sub(tcS).normalize()), S1), TCC); sfPut('tc_fore', M.compose(tcE, Q.setFromUnitVectors(DOWNV, V.copy(tcT).sub(tcE).normalize()), S1), TCC);
+  tcF.compose(V.set(...TC.neck).applyMatrix4(tcH), Q.setFromEuler(E.set(lerp(0.02 + Math.sin(t * 2.2) * 0.02, 0.36, w.k), hy - (0.2 + sl * 0.14) * wr, Math.sin(t * 1.1) * 0.03, 'YXZ')), S1); E.order = 'XYZ'; sfPut('tc_head', tcF, TCC);
+  if (w.on) sfPut('tc_stare', M.copy(tcF).scale(V2.set(1, 1 + Math.sin(t * 12) * 0.05, 1)), TCC);
   // 눈빛: 나를 맞춘 것과, 움직이다 걸린 다른 사람 것(보이기만 해요)
   if (w.on && w.t > 0.4) for (const o of others.values()) if (o.alive && !o.safe && Math.hypot(o.tx - o.x, o.tz - o.z) > 0.25 && !(o.zapT > td - 1.1 && o.zapT <= td) && seenBy(o.x, o.y, o.z)) { o.zapT = td; beams.push({ x: o.x, y: o.y + 1, z: o.z, t: td }); }
   for (let i = beams.length - 1; i >= 0; i--) {
     const b = beams[i], u = td - b.t; if (u > 0.4 || u < 0 || !play) { beams.splice(i, 1); continue; } if (!b.p) { b.p = true; puff(b.x, b.y, b.z, 8, 'star', 4, 5, 0.4, 6); }
-    for (const e of [-5.2, 5.2]) { if (stareMesh.count >= 24) break; PA.set(e, 10.4, 13).applyQuaternion(Q.setFromEuler(E.set(0.16, KBY, 0, 'YXZ'))).add(PB.set(X, GROUND + 24, KBP[1])); E.order = 'XYZ'; PB.set(b.x, b.y, b.z); const L = PA.distanceTo(PB), g = 0.55 * (1 - u / 0.4) + 0.05; V.copy(PB).sub(PA).normalize(); Q.setFromUnitVectors(UPV, V); stareMesh.setMatrixAt(stareMesh.count++, M.compose(V.copy(PA).add(PB).multiplyScalar(0.5), Q, V2.set(g, L, g))); stareMesh.instanceMatrix.needsUpdate = true; }
+    for (const e of [-1, 1]) { if (stareMesh.count >= 24) break; PA.set(e * TC.eye[0], TC.eye[1], TC.eye[2]).applyMatrix4(tcF); PB.set(b.x, b.y, b.z); const L = PA.distanceTo(PB), g = 0.45 * (1 - u / 0.4) + 0.05; V.copy(PB).sub(PA).normalize(); Q.setFromUnitVectors(UPV, V); stareMesh.setMatrixAt(stareMesh.count++, M.compose(V.copy(PA).add(PB).multiplyScalar(0.5), Q, V2.set(g, L, g))); stareMesh.instanceMatrix.needsUpdate = true; }
   }
 }
 const LK = (a, b, k) => a + (b - a) * k;
@@ -3735,7 +3865,7 @@ function tickSound(td) {
   if (!sndOn) wv = 0;
   rumbleG.gain.setTargetAtTime(rq, t, 0.08); waterG.gain.setTargetAtTime(w, t, 0.3); windG.gain.setTargetAtTime(wv, t, 0.2);
 }
-// 배경음악: 대기·둘러보기는 lobby, 예고부터는 play. 깨비샘 공용 음악은 쓰지 않음.
+// 배경음악: 대기·둘러보기는 lobby, 예고부터는 play. 선생님 공용 음악은 쓰지 않음.
 const SVG_MUSIC = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
 let musicOk = false;
 try {
@@ -4167,4 +4297,4 @@ function frame(tms) {
 requestAnimationFrame(frame);
 { let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const go = () => { if (!MQ.go) MQ.go = setInterval(nextMap, 1000); }; takeMap(MAP).then(() => { show(); go(); }); setTimeout(() => { show(); go(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
 if (NB.want) nbLoad();
-if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, MAPS, LAYS, layOut, setLay, set lay(k) { layPin = k; }, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, TC, TCP, kidBody, drawKid, kidMap, kA, kFeet, KD, KSEE, MAPS, LAYS, layOut, setLay, set lay(k) { layPin = k; }, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };

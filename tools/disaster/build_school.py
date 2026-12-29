@@ -21,7 +21,8 @@ COL.update(tint_light='FFFFFF', page='FBF2DA', page2='E9DCBD', dtop='F0C98F', dg
            wall='FFF7E6', wall_up='FFF3DB', wains='BDE4D3', wains2='AEDAC6', base='9A6943', rail='CB9864', board='2C6B54', board_e='367A61', bframe='BD8450', felt='5FB08E', felt_y='FFD98A', tv='2B3244', tvs='46536E', screen='39465F',
            glow_sky='FFFFFF', glow_cloud='FFFFFF', glow_hill='9AD48A', glow_hill2='7FC277', glow_lamp='FFFDF2', glow_hall='FFF0C9', winframe_light='EEF1F0', sill='FFF6E4', curtain='FFE3A6', curtain_d='F7CF83', pot='E58A5B', soil='7A5238', leaf='6FBF6A', leaf_d='4FA257',
            door='E8B277', door_d='C98C52', glassd='BFE6F5', shine_light='DDF3FB', lk0='FFCF6B', lk1='8FD0F2', lk2='9BDCB0', lk3='FF9F8E', lkw='E9C08A', lkd='B98550', cab='9FB8CC', cab_d='7E98AE', bristle='FFC65A', cage='F2F5F7', cage_b='7FC8EA', shav='F6D9A8', glow_ceil='E9E8E2', glow_ceil2='FFFDF6', lampf='E3E6E8',
-           fan='8FDCC8', fan_d='5FB5A2', fan_light='F2FBF8', blade='9FD6F5', blade_d='7CBDE4', skin='FFDABD', skin_d='F5BE9C', hair='3A3038', hair_l='564A54', cape='2F2A36', cape_in='5B4A72', eyew='FFFFFF', iris='5A3A2C', glow_w='FFFFFF', glow_star='FFE14A', mouth='A93A3A', tongue='FF8E8E', blush='FF9F93', lash='2A2228', chalk='FFFFFF',
+           fan='8FDCC8', fan_d='5FB5A2', fan_light='F2FBF8', blade='9FD6F5', blade_d='7CBDE4', skin='FFDABD', skin_d='F5BE9C', hair='3A3038', hair_l='564A54', cape='2F2A36', cape_in='5B4A72', eyew='FFFFFF', iris='5A3A2C', iris_l='A86A3E', glow_w='FFFFFF', glow_star='FFE14A', mouth='A93A3A', tongue='FF8E8E', blush='FF9F93', lash='2A2228', chalk='FFFFFF',
+           tint_fill='FFFFFF', kwhite_fill='FBF7EC', kmouth='9A3F3C', ktongue='F08F7C', ktie_fill='F2B23A', tskin_fill='FFDCBE', tskin_fill_d='F3B48F', tblush_fill='FFAE9C', thair='4A3833', tframe='2B2B38', teye='2A2228', tmouth='9C4538', tshirt_fill='F7FAFF', tshirt_fill_d='DCE6F2', tvest_fill='F0AE3C', tvest_fill_d='D98F24', ttie_fill='3C5BA8', ttie_fill_d='34508F', tpants_fill='46557A', tsock_fill='E9EDF2', tshoe_fill='6B4A3C', tshoe_fill_d='4E352B', tsole_fill='F1E6D2', twatch='2F3550', glow_lens='FFF4B0',
            fur='F0B064', fur_d='D98F45', furw='FFF4E2', paw='FFB3A6', earin='FF9FA0', eyeb='2B2530', paper0='FFFFFF', paper1='FFF1C4', paper2='D9F0FF', paper3='FFE0E4', paper4='E3F6D9')
 
 
@@ -444,55 +445,173 @@ def fan_blade():
     h = Geo(); lathe(h, [(1.3, -.8), (1.5, -.4), (1.5, .5), (1.1, .9)], 14, 'fan'); put(g, turnz(h)); return g
 
 
-# ---------- 깨비샘 ----------  칠판 앞에 선 거대한 선생님. 발바닥이 y 0, +z 가 앞. 머리와 오른팔은 따로 돌아간다
-KNECK, KARM = (0, 24, 0), (-7.6, 20.4, .6)
-def kb_body():
-    g = Geo(); S = .82
-    for s in (-1, 1):
-        ball(g, (s * 4.3, 1.5, 1.6), 3.1, 1.75, 4.9, 'navy', 14, 6); limb(g, [(s * 4.1, 2.6, .2), (s * 4, 8, 0)], [2.3, 2.6], 10, 'skin'); limb(g, [(s * 4.3, 2.7, 5.4), (s * 4.3, 3.1, 6.5)], [.9, .3], 7, 'navy')
-    n = 24; A = [(8.3, 6), (8.9, 8.6), (8.8, 11), (8.1, 13)]; lathe(g, A, n, ['patch' if (i // 2) % 2 else 'navy' for j in range(3) for i in range(n)] + ['navy'], True, (0, 0), 1, S)
-    lathe(g, [(8, 12.9), (8.5, 15.2), (8, 19), (6.4, 22), (3.6, 24), (3.2, 26)], 20, 'skin', True, (0, 0), 1, S); ball(g, (0, 15.4, 6.85), .5, .6, .35, 'skin_d', 7, 4)
-    limb(g, [(7.4, 20.4, .6), (10.6, 15.6, 1.4), (11.6, 11, 2.8)], [2.4, 2.2, 1.9], 10, 'skin'); hand(g, (11.8, 8.8, 3.4), 1)
-    R0 = [(5.6, 24.2), (8.4, 22.6), (10.4, 18), (12, 11), (13.4, 4.6)]; k = 26; an = [math.radians(lerp(48, 312, i / k)) for i in range(k + 1)]                                # 망토: 앞이 열린 치마. 겉과 안을 따로
-    row = lambda j, o: [((R0[j][0] + (.55 * j * .5 * math.sin(i * 1.9)) - o) * math.sin(a), R0[j][1] + (.5 * math.sin(i * 1.9 + 1) if j == 4 else 0), ((R0[j][0] + (.55 * j * .5 * math.sin(i * 1.9))) * .86 - o) * math.cos(a)) for i, a in enumerate(an)]
-    for j in range(4): g.strip(row(j + 1, 0), row(j, 0), 'cape', closed=False); g.strip(row(j, .25), row(j + 1, .25), 'cape_in', closed=False)
-    tube(g, [(6.2 * math.sin(a), 23.2 + .8 * math.cos(a) * -1, 5.6 * math.cos(a)) for a in (2 * PI * i / 18 for i in range(20))], 1.7, 8, 'cape'); ball(g, (0, 21.8, 7), 1.6, 2, 1, 'eyew', 12, 6); ball(g, (-.45, 22.6, 7.75), .4, .5, .3, 'glow_w', 6, 4); return g
-def hand(g, c, s, chalk=False):
-    ball(g, c, 2.2, 2.1, 1.9, 'skin', 10, 6)
-    for i in range(3): limb(g, [(c[0] + s * (.9 - i * .5), c[1] - 1.2, c[2] + .9 - i * 1.0), (c[0] + s * (1 - i * .5), c[1] - 2.8, c[2] + 1.2 - i * 1.0)], [.85, .75], 7, 'skin')
-    limb(g, [(c[0] - s * 1.3, c[1] - .2, c[2] + 1.2), (c[0] - s * 2, c[1] - 1.4, c[2] + 2)], [.85, .7], 7, 'skin')
-    if chalk: tube(g, [(c[0] - s * 1.2, c[1] - 2, c[2] + 1.8), (c[0] - s * 1.1, c[1] - 5, c[2] + 2.4)], .55, 8, 'chalk')
-def kb_arm():
-    g = Geo(); limb(g, [(0, 0, 0), (-3, -4.8, .8), (-4, -9.4, 2.2)], [2.4, 2.2, 1.9], 10, 'skin'); hand(g, (-4.2, -11.6, 2.8), -1, True); return g
-def smooth(P, R, k=3):
-    """꺾인 길을 부드러운 곡선으로 (캣멀 롬)"""
-    V = [Vector(p) for p in P]; V = [V[0] * 2 - V[1]] + V + [V[-1] * 2 - V[-2]]; A, B = [], []
-    for i in range(1, len(V) - 2):
-        for j in range(k): t = j / k; a, b, c, d = V[i - 1:i + 3]; A.append(tuple((b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3) * .5)); B.append(lerp(R[i - 1], R[i], t))
-    return A + [tuple(V[-2])], B + [R[-1]]
-def kb_head():
-    g = Geo(); H = lambda x, y, r=0: 11.3 * math.sqrt(max(0, 1 - (x / 13) ** 2 - ((y - 11) / 11.4) ** 2)) + r; ball(g, (0, 11, 0), 13, 11.4, 11.3, 'skin', 24, 12)
-    for s in (-1, 1):
-        limb(g, [(s * 11.6, 9.6, -.4), (s * 15.4, 11.4, -.8), (s * 19, 13.6, -1.4), (s * 21.4, 15.6, -2)], [3, 3, 1.7, .4], 9, 'skin', .5); limb(g, [(s * 13.8, 10.5, .5), (s * 16.4, 11.9, .1), (s * 18.6, 13.4, -.4)], [1.5, 1.5, .5], 7, 'skin_d', .5)
-        x, y = s * 5.2, 10.4; ball(g, (x, y, H(x, y, -.8)), 3.2, 3.7, 1.7, 'eyew', 16, 8); ball(g, (x - s * .35, y - .1, H(x, y, .25)), 2.35, 2.95, 1.1, 'iris', 16, 8); face(g, star(1.7, .3, 4, x - s * .5, y + .7), H(x, y, 1.5), 'glow_w'); face(g, circ(.5, 8, x + s * .7, y - 1.3), H(x, y, 1.46), 'glow_w')
-        limb(g, [(x - s * 3, y + 2.3, H(x - s * 3, y + 2.3, .25)), (x - s * .6, y + 3.9, H(x, y + 3.9, .5)), (x + s * 3, y + 2.6, H(x + s * 3, y + 2.6, .25)), (x + s * 3.8, y + 1.4, H(x + s * 3.8, y + 1.4, .1))], [.35, .55, .55, .3], 6, 'lash'); limb(g, [(x - s * 1.8, y + 5.6, H(x, y + 5.6, .2)), (x + s * 1.6, y + 6.1, H(x, y + 6.1, .1))], [.45, .3], 6, 'hair')
-        ball(g, (s * 8.6, 6.4, H(8.6, 6.4, -.2)), 2, 1.25, .6, 'blush', 12, 5)
-    M = [(3.7 * math.cos(a), 5.6 + (3.7 if math.sin(a) < 0 else .5) * math.sin(a)) for a in (2 * PI * i / 20 for i in range(20))]; z = H(0, 4.2, .55); face(g, M, z, 'mouth'); face(g, [(1.9 * math.cos(a), 3.2 + 1.0 * math.sin(a)) for a in (2 * PI * i / 12 for i in range(12))], z + .1, 'tongue'); ball(g, (0, 8, H(0, 8, -.1)), .55, .45, .5, 'skin_d', 8, 4)
-    for s in (-1, 1): face(g, [(s * 2.7, 5.95), (s * 1.3, 6), (s * 1.95, 4)], z + .16, 'eyew')
-    ball(g, (0, 14.6, -2.6), 14, 10.6, 11.6, lambda j: 'hair_l' if j == 8 else 'hair', 18, 11)                                      # 머리카락: 뭉치와 곱슬 가닥
-    for i in range(9):
-        a = math.radians(lerp(-84, 84, i / 8)); r = 3.5 - .5 * (i % 2); x, zz = 12.6 * math.sin(a), 10.6 * math.cos(a); y = 18.4 - 1.4 * abs(math.sin(a)) - 1.2 * (i % 2); ball(g, (x, y, zz - .6), r, r * .95, r * .8, 'hair', 9, 6)
-    for i in range(10): a = math.radians(lerp(96, 264, i / 9)); y = 6 - 1.8 * (i % 2); ball(g, (12 * math.sin(a), y, 10.4 * math.cos(a) - .6), 3.9, 4.2, 3.4, 'hair', 8, 5)
-    for i in range(8): a = math.radians(lerp(100, 260, i / 7)); ball(g, (13.6 * math.sin(a), 13 + 2 * (i % 2), 11.2 * math.cos(a) - 2.2), 4, 4.1, 3.6, 'hair', 8, 5)
-    for P, R in (([(2, 22, -1), (1.4, 28, -1), (4.6, 32.4, -.6), (9.4, 32.2, 0), (11, 29.6, .4)], [5.6, 4.8, 3.2, 1.8, .5]), ([(-8, 21, 0), (-12.6, 24.4, .4), (-13.4, 28.4, .8), (-10.4, 30, 1)], [4.6, 3.2, 1.8, .4]), ([(9.6, 19, 0), (14.8, 21.4, .4), (18.4, 24.8, .6), (17.6, 28, .8)], [4.4, 3.2, 1.8, .4]),
-                 ([(-11.6, 15, -1), (-17, 16.4, -.6), (-20.4, 20, -.4), (-19.6, 23, 0)], [4, 3, 1.6, .4]), ([(12, 13.6, -2), (17.4, 14.6, -2.4), (20.6, 18.6, -2.4)], [3.8, 2.6, .5]), ([(0, 21, -8), (-3, 26.4, -10), (-7.6, 27.8, -10)], [5, 3, .5]), ([(5, 17, -11), (9, 21, -14), (13, 21.6, -14)], [4.4, 2.8, .5])): limb(g, *smooth(P, R), 9, 'hair')
-    for x, y, zz, rx in ((-4.6, 25, 4.6, 2.3), (-.4, 29.4, 3.4, 1.3)): ball(g, (x, y - .6, zz + .4), rx, rx * .62, .9, 'hair_l', 10, 5)
-    return g
-def kb_stare():
-    """돌아볼 때 켜지는 별 눈 (머리와 같은 원점)"""
+# ---------- 선생님 ----------  칠판 앞에 선 거대한 선생님. 플레이어 몸(build_player.py)을 26배로 키우고 몸통과 다리만 어른 길이로 늘였다 (키 57, 머리 12). 발바닥이 y 0, +z 가 앞. 다리, 윗몸(허리가 원점), 오른팔 위아래(어깨, 팔꿈치가 원점), 머리(목이 원점)가 따로 움직인다
+THIP, TNECK = 26, 44                                                         # 허리와 목의 높이
+sq = lambda v, e: math.copysign(abs(v) ** (2 / e), v)
+def curve(S, k=3):
+    """듬성듬성 적은 줄들을 부드러운 곡선으로 이어 k 배로 촘촘하게 (캣멀 롬)"""
+    S = [tuple(p) for p in S]; S = [tuple(2 * a - b for a, b in zip(S[0], S[1]))] + S + [tuple(2 * a - b for a, b in zip(S[-1], S[-2]))]; R = []
+    for i in range(1, len(S) - 2):
+        for j in range(k): t = j / k; R.append(tuple((b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3) * .5 for a, b, c, d in zip(*S[i - 1:i + 3])))
+    return R + [S[-2]]
+def slab(g, S, n, m, e=3., cap=True):
+    """높이마다 너비와 두께가 다른 둥근 네모 기둥. S: (높이, 반너비, 반두께, 앞뒤 치우침). 아래에서 위로. e 가 클수록 네모나다"""
+    P = [(rx * sq(math.sin(2 * PI * i / n), e), y, dz + rz * sq(math.cos(2 * PI * i / n), e)) for y, rx, rz, dz in S for i in range(n)]; k = len(S) - 1; F = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k) for i in range(n)]; M = [m(j, i) if callable(m) else m for j in range(k) for i in range(n)]
+    if cap: F += [[k * n + i for i in range(n)], list(range(n))[::-1]]; M += [M[-1], M[0]]
+    return g.add(P, F, M)
+def pill(g, path, radii, n, m, k=3):
+    """굵기가 바뀌는 둥근 막대. 양 끝이 반구다"""
+    P = [Vector(p) for p in path]; a, b = (P[0] - P[1]).normalized(), (P[-1] - P[-2]).normalized(); r0, r1 = radii[0], radii[-1]; T = [HP * (j + .15) / (k + .15) for j in range(k, 0, -1)]
+    P = [P[0] + a * r0 * math.sin(t) for t in T] + P + [P[-1] + b * r1 * math.sin(t) for t in T[::-1]]; R = [r0 * math.cos(t) + .02 * r0 for t in T] + list(radii) + [r1 * math.cos(t) + .02 * r1 for t in T[::-1]]; V = []; u = None
+    for i, p in enumerate(P):
+        t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); u = u or (Vector((0, 0, 1)) if abs(t.z) < .8 else Vector((0, 1, 0))); u = (u - t * u.dot(t)).normalized(); w = t.cross(u); V += [tuple(p + (u * math.cos(2 * PI * q / n) + w * math.sin(2 * PI * q / n)) * R[i]) for q in range(n)]
+    e = (len(P) - 1) * n; return g.add(V, [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(P) - 1) for i in range(n)] + [[e + i for i in range(n)], list(range(n))[::-1]], m)
+def rbox(g, hx, hz, y0, y1, r, m, lo=None, hi=None, s=4, nx=0, nz=0, loops=(), fn=None):
+    """모서리가 둥근 상자 (가운데가 y 축). hx, hz: 반너비와 반두께, r: 위에서 본 모서리 반지름, lo/hi: 아래와 위 테두리 반지름, nx/nz: 면 가운데에 더 넣는 점, fn(y): 높이마다 (너비, 두께) 비율"""
+    lo = r if lo is None else lo; hi = r if hi is None else hi; L = []; e = .06
+    if lo: L += [(y0 + lo * (1 - math.cos(t)), lo * (1 - math.sin(t))) for t in (lerp(e, HP, k / s) for k in range(s + 1))]
+    else: L.append((y0, 0))
+    L += [(y, 0) for y in sorted(loops) if y0 + lo < y < y1 - hi]
+    if hi: L += [(y1 - hi * (1 - math.sin(t)), hi * (1 - math.cos(t))) for t in (lerp(0, HP - e, k / s) for k in range(s + 1))]
+    else: L.append((y1, 0))
+    P = []
+    for y, d in L:
+        a, b, q = hx - r, hz - r, max(r - d, .02); kx, kz = fn(y) if fn else (1, 1); a -= max(0, d - r); b -= max(0, d - r); T = [HP * k / s for k in range(s + 1)]; R = [(a + q * math.sin(t), b + q * math.cos(t)) for t in T] + [(a + q, b - 2 * b * k / (nz + 1)) for k in range(1, nz + 1)] + [(a + q * math.cos(t), -b - q * math.sin(t)) for t in T] + [(a - 2 * a * k / (nx + 1), -b - q) for k in range(1, nx + 1)]
+        R += [(-x, -z) for x, z in R]; P += [(x * kx, y, z * kz) for x, z in R]
+    n = len(R); k = len(L) - 1; mm = m if callable(m) else (lambda j: m)
+    return g.add(P, [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k) for i in range(n)] + [[k * n + i for i in range(n)], list(range(n))[::-1]], [mm(L[j][0]) for j in range(k) for i in range(n)] + [mm(L[-1][0]), mm(L[0][0])])
+def rod(g, S, m, n=20):
+    """단면이 네모에서 동그라미로 바뀌는 막대. S: (높이, 반너비, 반두께, 네모난 정도). 아래에서 위로"""
+    P = [(a * sq(math.sin(2 * PI * i / n), e), y, b * sq(math.cos(2 * PI * i / n), e)) for y, a, b, e in S for i in range(n)]; k = len(S) - 1; return g.add(P, [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k) for i in range(n)] + [[k * n + i for i in range(n)], list(range(n))[::-1]], m)
+def dome(y, r, s): return [(y + s * r * math.sin(t), r * math.cos(t), r * math.cos(t), 2) for t in ((math.radians(a) for a in ((86, 66, 44, 22) if s < 0 else (22, 44, 66, 86))))]          # 막대 끝의 반구
+def tor(g, S, n, m, cap=True):
+    """높이마다 너비와 두께가 다른 몸통. S: (높이, 반너비, 반두께, 앞뒤 치우침). 아래에서 위로"""
+    P = [(rx * math.sin(2 * PI * i / n), y, dz + rz * math.cos(2 * PI * i / n)) for y, rx, rz, dz in S for i in range(n)]; k = len(S) - 1; F = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k) for i in range(n)]; M = [m(j, i) if callable(m) else m for j in range(k) for i in range(n)]
+    if cap: F += [[k * n + i for i in range(n)], list(range(n))[::-1]]; M += [M[-1], M[0]]
+    g.add(P, F, M)
+def at(g, x, y, z, h): h.v = [(a + x, b + y, c + z) for a, b, c in h.v]; put(g, h); return g
+def aim(g, h, o, d, up=(0, 0, 1)):
+    """아래(-y)로 뻗게 만든 h 를 자리 o 에서 d 쪽으로 뻗게 돌려 붙인다. h 의 +z 는 up 쪽을 본다"""
+    y = -Vector(d).normalized(); z = Vector(up); z = (z - y * z.dot(y)).normalized(); x = y.cross(z); o = Vector(o); h.v = [tuple(o + x * a + y * b + z * c) for a, b, c in h.v]; put(g, h); return g
+def fuse(g, h, m, vox, it, tris):
+    """겹쳐 놓은 덩어리들을 하나로 녹여 붙인다: 잘게 나눈 뒤 문질러 매끈하게 하고 면을 줄인다"""
+    me = bpy.data.meshes.new('fuse'); me.from_pydata(h.v, [], h.f); ob = bpy.data.objects.new('fuse', me); sc.collection.objects.link(ob)
+    a = ob.modifiers.new('a', 'REMESH'); a.mode = 'VOXEL'; a.voxel_size = vox; b = ob.modifiers.new('b', 'SMOOTH'); b.factor = .5; b.iterations = it; c = ob.modifiers.new('c', 'DECIMATE'); c.show_viewport = False
+    n = len(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons); c.show_viewport = True; c.ratio = min(1, tris / (2 * n)); bpy.context.view_layer.update(); r = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    g.add([tuple(v.co) for v in r.vertices], [list(p.vertices) for p in r.polygons], m); bpy.data.objects.remove(ob); return g
+def shade(L, near, low=.5, far=8.):
+    """구석진 곳을 어둡게: 점마다 사방으로 선을 쏘아 가까이 막힌 만큼 색을 어둡게 한다. near 는 그늘을 드리우는 조각들"""
+    V, F = [], []
+    for g in near: o = len(V); V += g.v; F += [[o + i for i in f] for f in g.f]
+    tree = bvhtree.BVHTree.FromPolygons(V, F); k = 96; D = [(lambda y, a: Vector((math.sqrt(1 - y * y) * math.cos(a), y, math.sqrt(1 - y * y) * math.sin(a))))(1 - (i + .5) / k * 2, i * 2.39996) for i in range(k)]
+    for g in L:
+        N = [Vector() for _ in g.v]; lit = set()
+        for f, m in zip(g.f, g.m):
+            a, b, c = (Vector(g.v[i]) for i in (f[0], f[1], f[-2] if len(f) > 3 else f[2])); n = (b - a).cross(c - a)
+            for i in f: N[i] += n
+            if m.startswith('glow'): lit |= set(f)
+        S = {}
+        for i, p in enumerate(g.v):
+            if i in lit: continue
+            n = N[i].normalized(); o = Vector(p) + n * .12; hit = w = 0
+            for d in D:
+                q = n.dot(d)
+                if q <= .05: continue
+                w += q; r = tree.ray_cast(o, d, far)
+                if r[0]: hit += q * (1 - r[3] / far) ** .8
+            S[i] = 1 - (1 - low) * min(1, 1.5 * hit / max(w, .01))
+        for _ in range(2):                                                      # 이웃한 점끼리 고르게 해서 얼룩을 없앤다
+            T = {i: [v] for i, v in S.items()}
+            for f in g.f:
+                for a, b in zip(f, f[1:] + f[:1]):
+                    if a in S and b in S: T[a].append(S[b]); T[b].append(S[a])
+            S = {i: sum(v) / len(v) for i, v in T.items()}
+        for i, v in S.items(): v = round(v * 64) / 64; g.c[i] = (v, lerp(v, 1, -.04), lerp(v, 1, .1))
+from mathutils import bvhtree
+
+def teacher_legs():
     g = Geo()
-    for s in (-1, 1): face(g, star(4.6, .46, 5, s * 5.2, 10.4), 13.2, 'glow_star'); face(g, star(2.4, .46, 5, s * 5.2, 10.4), 13.3, 'glow_w')
+    for s in (-1, 1):
+        h = Geo(); rbox(h, 2.8, 3.1, 3, 27.4, 1.43, 'tpants_fill', .25, .6, 4, 1, 1, [4.4 + 2 * k for k in range(12)]); rbox(h, 2.94, 3.24, 2.85, 4.25, 1.5, 'tpants_fill', .3, .3, 4, 1, 1)                                                                # 바지와 접은 밑단
+        k = Geo(); rbox(k, 3, 4.5, .9, 4.1, 1.75, 'tshoe_fill', 0, 1.5, 4, 1, 1); rbox(k, 3.1, 4.6, 0, 1.25, 1.8, 'tsole_fill', .3, .3, 4, 1, 1); at(h, 0, 0, 1.15, k); at(g, s * 3.25, 0, 0, h)
     return g
+
+BX, BZ, B0, B1, BR = 6.5, 3.9, 25, 43.5, 2.08                                 # 몸통: 반너비, 반두께, 아래, 위, 모서리 반지름
+def girth(y): t = clamp((y - B0) / (B1 - B0)); return lerp(1, .96, t), lerp(1, .93, t)
+def chest(x, y, o=0.):
+    """몸통 앞면의 z (앞으로 o 만큼 띄워서)"""
+    kx, kz = girth(y); r = math.sqrt(max(.2, BR * BR - clamp(y - B1 + BR, 0, BR) ** 2)); e = max(0, abs(x) / kx - (BX - BR)); return (BZ - BR + math.sqrt(max(0, r * r - e * e))) * kz + o
+def patch(g, rows, o, m, edge=.0):
+    """앞면에 붙인 천 조각. rows: 아래에서 위로, 왼쪽(-x)에서 오른쪽으로 적은 (x, y) 줄들. edge 가 있으면 옆 두께를 붙인다"""
+    f = (lambda x, y, u, v: chest(x, y, o(u, v))) if callable(o) else (lambda x, y, u, v: chest(x, y, o)); K, L = len(rows) - 1, len(rows[0]) - 1; T = [[(x, y, f(x, y, i / L, j / K)) for i, (x, y) in enumerate(r)] for j, r in enumerate(rows)]
+    for A, B in zip(T, T[1:]): g.strip(A, B, m, closed=False)
+    if edge: rim = T[0] + [r[-1] for r in T[1:-1]] + T[-1][::-1] + [r[0] for r in T[-2:0:-1]]; g.strip([(x, y, z - edge) for x, y, z in rim], rim, m)
+AX, AZ = 2.2, 2.4                                                             # 팔의 반너비와 반두께
+def upper(h):
+    """소매 위쪽 (어깨가 원점, 팔꿈치가 -8.6). 어깨는 플레이어처럼 둥근 네모, 팔꿈치는 어느 쪽으로 굽혀도 매끈한 공"""
+    top = lambda t: max(.03, 1 - t ** 2.2) ** (1 / 2.2); return rod(h, dome(-8.6, 2.34, -1) + [(-8.6, 2.34, 2.34, 2), (-7, 2.28, 2.37, 2.3), (-5, AX, AZ, 2.8), (-2.4, AX, AZ, 3.2)] + [(2.3 * t, AX * top(t), AZ * top(t), 3.2) for t in (0, .5, .82, .985)], 'tshirt_fill')
+def lower(h, watch=False):
+    """소매를 걷은 아래팔과 손 (팔꿈치가 원점, 손목이 -7.6). 손은 플레이어처럼 둥근 네모"""
+    rod(h, [(-3, AX - .06, AZ - .06, 3), (-1.6, 2.2, 2.3, 2.5), (0, 2.25, 2.25, 2)] + dome(0, 2.25, 1), 'tshirt_fill'); rbox(h, AX + .22, AZ + .22, -4.1, -2.3, 1.65, 'tshirt_fill_d', .35, .35, 4, 1, 1); rod(h, [(-8.4, AX - .3, AZ - .3, 3.2), (-3, AX - .3, AZ - .3, 3.2)], 'tskin_fill'); rbox(h, 2.02, 2.2, -11.1, -7.5, 1.5, 'tskin_fill', None, None, 4, 1, 1)
+    if watch: rbox(h, AX - .14, AZ - .14, -7, -5.9, 1.35, 'twatch', .15, .15, 4, 1, 1); c = lambda r, z: [(r * math.cos(PI * i / 8), -6.45 + r * math.sin(PI * i / 8), AZ + z) for i in range(16)]; h.strip(c(1.15, -.6), c(1.15, .12), 'twatch'); h.strip(c(1.15, .12), c(.86, .24), 'twatch'); h.poly(c(.86, .24), 'tshirt_fill')
+def teacher_body():
+    g = Geo(); rbox(g, BX, BZ, B0, B1, BR, lambda y: 'tshirt_fill' if y > 43 else 'tvest_fill', .8, None, 5, 6, 3, [27.6 + 1.55 * k for k in range(10)], girth); rbox(g, BX + .14, BZ + .14, B0 - .2, B0 + 2.5, BR + .1, 'tvest_fill_d', .45, .45, 5, 4, 2); limb(g, [(0, 42.5, 0), (0, 45.4, 0)], [2.4, 2.4], 16, 'tskin_fill')
+    vw = lambda y: 2.8 * clamp((y - 35.2) / 7.8) ** .92; Y = [lerp(35.2, 43.2, j / 9) for j in range(10)]; patch(g, [[(vw(y) * q, y) for q in (-1, -.5, 0, .5, 1)] for y in Y[:7] + [lerp(41, 43.4, j / 8) for j in range(1, 9)]], .09, 'tshirt_fill')                                     # 브이넥 안의 셔츠
+    tw = lambda y: min(lerp(1.4, .65, clamp((y - 35.4) / 6)), vw(y) + .12); patch(g, [[(tw(y) * q, y) for q in (-1, 0, 1)] for y in (lerp(35.5, 41.7, j / 8) for j in range(9))], lambda u, v: .16 + .2 * (1 - abs(2 * u - 1)), 'ttie_fill', .2); h = Geo(); rbox(h, 1.05, .6, 40.7, 42.4, .5, 'ttie_fill_d', .4, .4, 3); at(g, 0, 0, chest(0, 41.4, .3), h)
+    A = [(vw(y), y, chest(vw(y), y, .1)) for y in Y]; N = [(3.2, 43.5, .8), (3.1, 43.6, -1), (1.8, 43.6, -2.4), (0, 43.6, -2.8)]; L = [(-x, y, z) for x, y, z in N[::-1]] + [(-x, y, z) for x, y, z in A[::-1]] + A[1:] + N; tube(g, L, .42, 8, 'tvest_fill_d')
+    for s in (-1, 1):
+        F = [(.5, 43.7, 3.25), (1.9, 44.2, 2.6), (3, 44.55, .9), (3.05, 44.65, -1.1), (1.9, 44.7, -2.6), (0, 44.7, -3.1)]; O = [(1.75, 39.7, chest(1.75, 39.7, .85)), (3.5, 41, chest(3.5, 41, .75)), (4.5, 43.1, 1.6), (4.4, 43.7, -1.1), (2.8, 43.7, -3.1), (0, 43.65, -3.75)]          # 깃: 접은 줄은 목둘레, 바깥 줄은 어깨 위
+        F, O = curve(F, 4), curve(O, 4); T = [[(s * (lerp(o[0], f[0], t) + .5 * w * f[0] / 3), lerp(o[1], f[1], t) + .7 * w, lerp(o[2], f[2], t) + w * (.6 if f[2] > 0 else -.4)) for f, o in zip(F, O)] for t, w in ((t, 2 * t * (1 - t)) for t in (0, .2, .45, .7, .88, 1))]; I = [[(x * .93, y - .42, z * .93) for x, y, z in r] for r in T]
+        for A_, B_ in zip(T, T[1:]): g.strip(*((A_, B_) if s > 0 else (A_[::-1], B_[::-1])), 'tshirt_fill', closed=False)
+        for A_, B_ in ((I[0], T[0]), ([r[0] for r in T], [r[0] for r in I]) if s > 0 else ([r[0] for r in I], [r[0] for r in T])): g.strip(*((A_, B_) if s > 0 or A_ is not I[0] else (A_[::-1], B_[::-1])), 'tshirt_fill_d', closed=False)
+    patch(g, [[(lerp(2.5, 5.1, i / 4), lerp(33.6, 36.4, j / 3)) for i in range(5)] for j in range(4)], .14, 'tvest_fill', .2); patch(g, [[(lerp(2.45, 5.15, i / 4), y) for i in range(5)] for y in (35.8, 36.5)], .24, 'tvest_fill_d', .3)                                          # 가슴 주머니와 펜
+    for x, m, h in ((3.25, 'p_red', 1.4), (4.2, 'p_blue', 1.1)): pill(g, [(x, 36, chest(x, 36, .12)), (x, 36.5 + h, chest(x, 37, .22))], [.3, .3], 8, m)
+    S, B, W_ = (8.15, 40.2, 0), (12.6, 33.2, -1.8), (8.9, 28.2, 1.9); h = Geo(); upper(h); aim(g, h, S, Vector(B) - Vector(S)); h = Geo(); lower(h, True); aim(g, h, B, Vector(W_) - Vector(B)); return at(Geo(), 0, -THIP, 0, g)                                           # 허리에 짚은 왼팔과 손목시계
+def teacher_arm():
+    """오른팔 위쪽 (어깨가 원점, 아래로 8.6)"""
+    return upper(Geo())
+def teacher_fore():
+    """팔꿈치 아래 (팔꿈치가 원점). 분필 끝이 (0, -13.4, 0)"""
+    g = Geo(); lower(g); tube(g, [(0, -10.4, .1), (0, -13.4, 0)], .5, 10, 'chalk'); return g
+def smooth(P, R, k=3):
+    """꺾인 길을 부드러운 곡선으로"""
+    L = curve([(*p, r) for p, r in zip(P, R)], k); return [p[:3] for p in L], [max(.05, p[3]) for p in L]
+HX, HZ, HB, HR, HY, HU = 6.3, 5.78, 6.05, 2.62, 6.55, 26.25                  # 머리: 반너비, 반두께, 반높이, 모서리 반지름, 가운데 높이, 플레이어 머리를 키운 비율
+def brow(x, y, o=0.):
+    """얼굴 앞면의 z (앞으로 o 만큼 띄워서)"""
+    e, f = max(0, abs(x) - HX + HR), max(0, abs(y - HY) - HB + HR); return HZ - HR + math.sqrt(max(0, HR * HR - e * e - f * f)) + o
+EX, EY = .105 * HU, HY - .018 * HU                                            # 눈 자리 (플레이어 얼굴 그림의 수치. 안경이 들어갈 만큼만 조금 올렸다)
+def lens(s, r, o=.42, n=24): return [(s * EX + r * math.cos(2 * PI * i / n), EY + .1 + r * math.sin(2 * PI * i / n), HZ + o) for i in range(n)]
+def teacher_head():
+    g, e = Geo(), Geo(); rbox(g, HX, HZ, HY - HB, HY + HB, HR, 'tskin_fill', None, None, 5, 5, 3, [HY - 2.4, HY - 1, HY + .4, HY + 1.8])
+    def paint(P, r, m):                                                         # 얼굴 앞면에 붙인 그림 (가운데에서 부채처럼)
+        P = P if area(P) > 0 else P[::-1]; cx, cy = sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P); n = len(P); Q = [(lerp(cx, x, .55), lerp(cy, y, .55)) for x, y in P]; g.add([(x, y, brow(x, y, r)) for x, y in P + Q + [(cx, cy)]], [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [[n + i, n + (i + 1) % n, 2 * n] for i in range(n)], m)
+    for s in (-1, 1):
+        oval = lambda x, y, rx, ry, r, m, n=20: paint([(x + rx * HU * math.cos(2 * PI * i / n), y + ry * HU * math.sin(2 * PI * i / n)) for i in range(n)], r, m)
+        oval(s * EX, EY, .029, .0425, .05, 'teye'); oval(s * EX + .0088 * HU, EY + .0185 * HU, .0105, .013, .09, 'glow_w', 14); oval(s * EX - .0088 * HU, EY - .021 * HU, .0044, .005, .09, 'glow_w', 8); oval(s * .168 * HU, HY - .112 * HU, .036, .02, .05, 'tblush_fill')
+        pill(g, *smooth([(s * (EX - 1.35), 8.95, brow(1.4, 8.95, .12)), (s * EX, 9.35, brow(EX, 9.35, .14)), (s * (EX + 1.45), 8.95, brow(EX + 1.45, 8.95, .1))], [.3, .4, .24], 3), 8, 'thair')
+        F = lens(s, 2.05); tube(e, F + F[:2], .27, 8, 'tframe'); pill(e, *smooth([(s * (EX + 2.05), EY + .4, HZ + .4), (s * 5.9, EY + .5, HZ - .55), (s * 6.62, EY + .55, HZ - 2.6), (s * 6.62, EY + .55, .2)], [.25] * 4, 3), 7, 'tframe')
+    pill(e, [(-.72, EY + .45, HZ + .42), (0, EY + .62, HZ + .52), (.72, EY + .45, HZ + .42)], [.25] * 3, 7, 'tframe')
+    R, MY = 1.42, HY - .155 * HU; pill(g, *zip(*[((x, y, brow(x, y, .02)), .1 + .1 * math.cos(a * .8)) for a, x, y in ((a, R * math.sin(a), MY + R - R * math.cos(a)) for a in (math.radians(lerp(-64, 64, i / 12)) for i in range(13)))]), 8, 'teye')       # 입
+    h = Geo(); X = lambda P, R, k=3, n=12: pill(h, *smooth(P, R, k), n, 'thair')
+    egg = lambda c, r, e=4.6: at(h, *c, slab(Geo(), [(r[1] * sq(math.sin(b), e), max(.02, r[0] * sq(math.cos(b), e)), max(.02, r[2] * sq(math.cos(b), e)), 0) for b in (-HP + PI * j / 14 for j in range(15))], 28, 'thair', e))
+    egg((0, 7.9, -3.35), (6.95, 5.6, 3.35)); egg((0, 11.9, -.45), (6.85, 2.1, 6.1))      # 뒤통수와 정수리
+    for s in (-1, 1): egg((s * 6.15, 10.2, .5), (.85, 2.7, 3.9)); X([(s * 6.35, 9, 2.9), (s * 6.4, 7.6, 2.8), (s * 6.35, 6.3, 2.6)], [.62, .58, .34])
+    for P, R in (([(2.6, 12.6, 3.4), (1.9, 12.9, 5.6), (.1, 11.9, 6.5), (-1.4, 10.6, 6.4), (-2, 9.5, 6.1)], [1.3, 1.5, 1.3, .9, .3]), ([(2.4, 13, 2), (.4, 14, 4.4), (-2.4, 13.1, 5.9), (-4.4, 11.2, 5.9), (-5.2, 9.5, 5.4)], [1.6, 1.85, 1.65, 1.1, .3]),
+                 ([(2, 13.3, .2), (-1.2, 14.4, 2.3), (-4.4, 13.3, 4), (-6.3, 11, 4.2), (-6.7, 8.9, 3.7)], [1.7, 1.95, 1.7, 1.15, .3]), ([(1.6, 13.3, -1.6), (-2.5, 14.3, -.2), (-5.7, 13, 1.3), (-7, 10.6, 1.8), (-6.95, 8.4, 1.6)], [1.7, 1.9, 1.6, 1.05, .3]),
+                 ([(3.1, 12.8, 2.8), (4.7, 12.8, 4.4), (5.9, 11.3, 4.7), (6.45, 9.6, 4.1), (6.45, 8.4, 3.6)], [1.3, 1.45, 1.2, .8, .28]), ([(3.1, 13, 0), (5.3, 12.9, 1.2), (6.7, 11, 1.6), (6.95, 8.8, 1.4)], [1.5, 1.55, 1.15, .35]), ([(.6, 13.6, -2.4), (1, 14.9, -2.7), (2.2, 15.3, -2.6)], [.8, .45, .1])): X(P, R)
+    for i in range(7): a = math.radians(100 + 160 * i / 6); u = lambda r, d=0.: (r * sq(math.sin(a + d), 3.6), r * .95 * sq(math.cos(a + d), 3.6) - .5); q = .08 * (1 if i % 2 else -1); X([(p[0], y, p[1]) for p, y in ((u(3), 13), (u(6), 12), (u(6.55), 8.2), (u(6.4), 5), (u(6.1), 3 + .3 * (i % 2)))], [1.3, 1.35, 1.15, .9, .3])
+    fuse(g, h, 'thair', .2, 6, 3200); return g, e
+def teacher_stare():
+    """돌아볼 때 켜지는 안경 (머리와 같은 원점): 안경알이 번쩍이고 별이 뜬다"""
+    g = Geo()
+    for s in (-1, 1): g.poly(lens(s, 1.92), 'glow_lens'); face(g, star(2.85, .47, 5, s * EX, EY + .1), HZ + .75, 'glow_star'); face(g, star(1.5, .47, 5, s * EX, EY + .1), HZ + .81, 'glow_w')
+    return g
+def teacher():
+    L, B, A, F, (H, E), S = teacher_legs(), teacher_body(), teacher_arm(), teacher_fore(), teacher_head(), teacher_stare()
+    def up(g, y): q = Geo(); q.v, q.f, q.m = [(a, b + y, c) for a, b, c in g.v], g.f, g.m; return q
+    b, h, e = up(B, THIP), up(H, TNECK), up(E, TNECK); shade([L], [L, b]); shade([b], [b, L, h]); shade([h, e], [h, b], .68, 6.); shade([A], [A]); shade([F], [F], .6, 5.); B.c, H.c, E.c = b.c, h.c, e.c; put(H, E)
+    for n, g in (('legs', L), ('body', B), ('arm', A), ('fore', F), ('head', H), ('stare', S)): make('tc_' + n, g, None, 62)
 
 
 # ---------- 햄스터 ----------  발바닥이 y 0, +z 가 앞
@@ -508,16 +627,63 @@ def ham_foot():
 
 
 # ---------- 실내화 ----------  발바닥이 y 0, 발끝이 +z. 다리는 천장 너머까지
-def shoe():
-    g = Geo(); n = 24; f = lambda v, e: math.copysign(abs(v) ** e, v)
-    def ring(y, sc, top=0., back=0.):
-        P = []
-        for i in range(n):
-            a = 2 * PI * i / n; z = 4.8 * f(math.cos(a), .8); w = 2.35 if z > 0 else lerp(2.35, 1.85, min(1, -z / 3)); u = (z + 4.8) / 9.6; P.append((w * f(math.sin(a), .8) * sc, y + lerp(back, top, sm(u * 1.25 - .15)), z * (1 - (1 - sc) * .55) - (1 - sc) * .7))
-        return P
-    sm = lambda t: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, t))); g.poly(ring(0, .95)[::-1], 'rubber'); stack(g, [ring(0, .95), ring(.3, 1.02), ring(1, 1.02), ring(1.05, .97), ring(1.3, .97, .5, 1.6), ring(1.5, .86, 1.05, 2.9), ring(1.7, .62, 1.7, 3.3)], ['tint', 'tint', 'tint', 'rub_light', 'rub_light', 'rub_light'], 'rub_light')
-    stack(g, [[(x * 1.02, y + .06, z + .25) for x, y, z in ring(1.42, .885, .95, 2.75)], [(x * 1.02, y + .06, z + .1) for x, y, z in ring(1.62, .7, 1.52, 3.2)]], ['tint'])
-    lathe(g, [(1.75, 3.6), (1.85, 5), (1.8, 6), (1.95, 9.5)], 16, ['eyew'] * 16 + ['tint'] * 16 + ['eyew'] * 16 + ['eyew'], True, (0, -1.7)); limb(g, [(0, 9.4, -1.7), (0, 16, -1.9), (0, 23, -1.6), (0, 27, -1.2), (0, 80, -1.2)], [1.75, 2.35, 2.2, 2.5, 4], 14, 'skin'); return g
-make('kb_body', kb_body()); make('kb_head', kb_head()); make('kb_arm', kb_arm()); make('kb_stare', kb_stare()); make('ham_body', ham_body()); make('ham_foot', ham_foot()); make('shoe', shoe()); make('broom', broom())
+
+
+# ---------- 아이들 ----------  쉬는 시간에 뛰어다니는 아이들. 플레이어 몸을 25배로 키웠다 (키 44, 선생님 어깨 높이). 윗옷과 바지는 골반, 팔은 어깨와 팔꿈치, 다리는 고관절과 무릎과 발목, 머리는 목이 원점. +z 가 앞
+KS = 25 / 26.25                                                              # 선생님 머리 수치로 만든 머리를 아이 크기로
+def shrink(g, k): g.v = [(a * k, b * k, c * k) for a, b, c in g.v]; return g
+def kid_body():
+    """윗옷과 목 (아래 2.1, 위 13.4)"""
+    g = Geo(); f = lambda y: (lerp(1.03, .95, clamp(y / 13.4)), lerp(1.03, .93, clamp(y / 13.4)))
+    rbox(g, 5.95, 3.75, 2.1, 13.4, 2, lambda y: 'kwhite_fill' if 6.3 < y < 8.2 else 'tint_fill', .45, None, 3, 2, 1, [6.4, 8.2], f); limb(g, [(0, 12.4, 0), (0, 14.9, 0)], [2.2, 2.2], 12, 'tskin_fill')
+    C = [(2.7 * math.cos(2 * PI * i / 16), 13.42, 2.45 * math.sin(2 * PI * i / 16)) for i in range(16)]; tube(g, C + C[:2], .46, 6, 'kwhite_fill')
+    h = Geo(); rbox(h, 1.45, .3, 9.1, 11, .28, 'kwhite_fill', .12, .12, 2); at(g, 3, 0, 3.42, h); h = Geo(); rbox(h, .85, .12, 9.85, 10.25, .1, 'teye', .05, .05, 1); return at(g, 3, 0, 3.64, h)
+def kid_hips(): g = Geo(); rbox(g, 5.72, 3.55, -2.7, 3.4, 1.95, 'tint_fill', 1.3, 0, 3, 1, 1); return g
+def kid_arm():
+    g = Geo(); top = lambda t: max(.03, 1 - t ** 2.2) ** (1 / 2.2); rod(g, [(-3.8, 2.22, 2.38, 3), (-2, 2.1, 2.26, 3)] + [(2 * t, 2.05 * top(t), 2.2 * top(t), 3.1) for t in (0, .5, .82, .985)], 'tint_fill', 16)
+    return rod(g, dome(-5.4, 1.62, -1) + [(-5.4, 1.62, 1.62, 2), (-4.4, 1.63, 1.74, 2.5), (-3.2, 1.65, 1.8, 3)], 'tskin_fill', 16)
+def kid_fore(): g = Geo(); rod(g, [(-4.8, 1.52, 1.62, 3), (-1.6, 1.62, 1.72, 2.6), (0, 1.72, 1.72, 2)] + dome(0, 1.72, 1), 'tskin_fill', 16); rbox(g, 1.72, 1.92, -7.2, -4, 1.3, 'tskin_fill', None, None, 3); return g
+def kid_thigh():
+    g = Geo(); rod(g, [(-5.6, 2.78, 2.98, 3), (-3, 2.66, 2.86, 3), (0, 2.6, 2.7, 2.4)] + dome(0, 2.6, 1), 'tint_fill', 16); return rod(g, dome(-7.3, 1.82, -1) + [(-7.3, 1.82, 1.82, 2), (-6.2, 1.86, 1.94, 2.5), (-4.8, 1.9, 2.02, 3)], 'tskin_fill', 16)
+def kid_shin():
+    g = Geo(); rod(g, [(-4.4, 1.8, 1.92, 3), (-1.6, 1.88, 1.98, 2.6), (0, 1.95, 1.95, 2)] + dome(0, 1.95, 1), 'tskin_fill', 16); rod(g, dome(-7.3, 1.9, -1) + [(-7.3, 1.9, 1.95, 2.4), (-5.6, 1.92, 2.02, 2.8), (-3.8, 1.98, 2.1, 3)], 'kwhite_fill', 16); rbox(g, 2.12, 2.24, -4.7, -3.6, 1.5, 'kwhite_fill', .35, .35, 3); return g
+def kid_shoe():
+    """실내화 (발목이 원점, 밑창이 -1.8). 앞코와 밑창, 발등 띠에만 색을 입힌다"""
+    k = Geo(); rbox(k, 2.7, 4.34, .8, 3.3, 1.8, 'kwhite_fill', 0, 1.35, 4, 1, 1, [1.4]); mid = lambda f, i: sum(k.v[q][i] for q in f) / len(f); k.m = ['tint_fill' if mid(f, 2) > 2.5 and mid(f, 1) < 2.6 and len(f) < 5 else m for f, m in zip(k.f, k.m)]
+    rbox(k, 2.85, 4.5, 0, 1.05, 1.9, 'tint_fill', .22, .2, 3); t = Geo(); rbox(t, 2.42, 2.55, 2.2, 4.1, 1.7, 'kwhite_fill', 0, .5, 3); at(k, 0, 0, -1.1, t); t = Geo(); rbox(t, 2.84, .62, .9, 3.46, .3, 'tint_fill', 0, .5, 2); at(k, 0, 0, .7, t); return at(Geo(), 0, -1.8, 1.1, k)
+def kid_head():
+    g = Geo(); rbox(g, HX, HZ, HY - HB, HY + HB, HR, 'tskin_fill', None, None, 4, 4, 1, [HY - 2.4, HY - .6, HY + 1.4])
+    def paint(P, r, m):
+        P = P if area(P) > 0 else P[::-1]; cx, cy = sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P); n = len(P); Q = [(lerp(cx, x, .55), lerp(cy, y, .55)) for x, y in P]; g.add([(x, y, brow(x, y, r)) for x, y in P + Q + [(cx, cy)]], [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [[n + i, n + (i + 1) % n, 2 * n] for i in range(n)], m)
+    oval = lambda x, y, rx, ry, r, m, n=20: paint([(x + rx * HU * math.cos(2 * PI * i / n), y + ry * HU * math.sin(2 * PI * i / n)) for i in range(n)], r, m); Y = HY - .03 * HU
+    for s in (-1, 1): oval(s * EX, Y, .034, .05, .05, 'teye'); oval(s * EX + .0105 * HU, Y + .021 * HU, .0125, .0155, .09, 'glow_w', 14); oval(s * EX - .0105 * HU, Y - .024 * HU, .0055, .0062, .09, 'glow_w', 8); oval(s * .172 * HU, HY - .108 * HU, .038, .022, .05, 'tblush_fill'); pill(g, *smooth([(s * (EX - 1.1), 8.75, brow(1.6, 8.75, .1)), (s * EX, 9.1, brow(EX, 9.1, .12)), (s * (EX + 1.2), 8.8, brow(EX + 1.2, 8.8, .08))], [.2, .27, .16], 3), 7, 'thair')
+    M = HY - .098 * HU; paint([(1.75 * math.cos(a), M + .12 * math.cos(2 * a)) for a in (PI * i / 8 for i in range(9))] + [(1.75 * math.cos(a), M + 1.95 * math.sin(a)) for a in (PI + PI * i / 12 for i in range(1, 12))], .05, 'kmouth'); paint([(1.05 * math.cos(2 * PI * i / 14), M - 1.38 + .46 * math.sin(2 * PI * i / 14)) for i in range(14)], .09, 'ktongue'); return shrink(g, KS)
+def kid_hair(kind):
+    """머리 모양 (이음매 없이 녹여 붙인다). a: 짧은 머리, b: 양 갈래, c: 단발"""
+    g, h = Geo(), Geo(); X = lambda P, R, k=3, n=10: pill(h, *smooth(P, R, k), n, 'tint_fill'); egg = lambda c, r, e=4.6: at(h, *c, slab(Geo(), [(r[1] * sq(math.sin(b), e), max(.02, r[0] * sq(math.cos(b), e)), max(.02, r[2] * sq(math.cos(b), e)), 0) for b in (-HP + PI * j / 12 for j in range(13))], 24, 'tint_fill', e))
+    egg((0, 12, -.3), (6.85, 2.15, 6.15))
+    if kind == 'a':
+        egg((0, 8.2, -3.1), (6.95, 5.2, 3.55)); [egg((s * 6.15, 10.2, .3), (.85, 2.7, 4.2)) for s in (-1, 1)]; X([(.2, 13.6, -1.2), (.7, 15.3, -1.6), (2, 16, -1.5)], [1, .62, .12])
+        for x, d, y in ((-5.2, -.5, 9.1), (-2.9, -.7, 8.9), (-.5, -.6, 9.3), (1.9, .5, 9), (4.1, .7, 9.1), (5.9, .4, 8.8)): X([(x * .55, 13.1, 2.4), (x * .85, 12.9, 5), (x, 11, 6.2 - abs(x) * .1), (x + d, y, 6.25 - max(0, abs(x) - 3.4) * .42)], [1.5, 1.6, 1.25, .28])
+    if kind == 'b':
+        egg((0, 8.2, -3), (6.95, 5.4, 3.65)); [egg((s * 6.15, 9.6, .5), (.88, 3.2, 4.2)) for s in (-1, 1)]
+        for x in (-5.1, -3.1, -1.05, 1.05, 3.1, 5.1): X([(x * .7, 13.1, 2.6), (x * .95, 12.7, 5.2), (x, 10.9, 6.25 - max(0, abs(x) - 3.4) * .2), (x * 1.02, 9.2, 6.2 - max(0, abs(x) - 3.4) * .3)], [1.5, 1.6, 1.3, .8])
+        for s in (-1, 1): X([(s * 6.3, 9, 3.4), (s * 6.5, 6.9, 3.5), (s * 6.3, 4.6, 3.1)], [.95, .8, .25]); X([(s * 6.2, 10.4, -1.8), (s * 8.6, 11, -2.3), (s * 10.9, 9.4, -2.6), (s * 11.6, 6, -2.4), (s * 10.6, 2.6, -1.8)], [1.2, 1.5, 2.15, 1.85, .3], 4, 12)
+    if kind == 'c':
+        egg((0, 7, -2.7), (7.05, 6.4, 4)); [egg((s * 6.2, 7.2, .2), (1, 5.5, 4)) for s in (-1, 1)]; [X([(s * 6.3, 9.4, 3.3), (s * 6.6, 6, 3.7), (s * 5.9, 2.6, 3.7)], [1.1, 1.15, .5]) for s in (-1, 1)]
+        for x, d in ((-4.9, -.5), (-2.7, -1), (-.4, -1.3), (1.9, -1.4)): X([(3 + x * .1, 13.2, 2.6), (x * .8 + 1, 12.8, 5.2), (x, 11, 6.3 - max(0, abs(x) - 3.4) * .2), (x + d, 9.2, 6.2 - max(0, abs(x + d) - 3.4) * .35)], [1.5, 1.6, 1.25, .35])
+        X([(3.2, 13.1, 2.6), (4.7, 12.5, 4.9), (5.6, 10.8, 5.3), (6.1, 9, 4.6)], [1.5, 1.5, 1.15, .4])
+    fuse(g, h, 'tint_fill', .26, 5, {'a': 1200, 'b': 1500, 'c': 1200}[kind])
+    if kind == 'b':
+        for s in (-1, 1): C = [(s * 8.2 + .25 * math.cos(t), 10.95 + 1.75 * math.sin(t), -2.2 + 1.75 * math.cos(t)) for t in (2 * PI * i / 12 for i in range(12))]; tube(g, C + C[:2], .55, 7, 'ktie_fill')
+    return shrink(g, KS)
+def kids():
+    P = {n: globals()['kid_' + n]() for n in ('body', 'hips', 'arm', 'fore', 'thigh', 'shin', 'shoe', 'head')}; P.update({'hair_' + k: kid_hair(k) for k in 'abc'})
+    def mv(g, y): q = Geo(); q.v, q.f, q.m = [(a, b + y, c) for a, b, c in g.v], g.f, g.m; return q
+    b = mv(P['body'], 0); h = mv(P['head'], 13.8); r = mv(P['hair_a'], 13.8); shade([b], [b, h, P['hips']]); shade([h], [h, b, r], .68, 6.); P['body'].c, P['head'].c = b.c, h.c
+    for k in 'abc': shade([P['hair_' + k]], [P['hair_' + k]], .62, 5.)
+    for n in ('hips', 'arm', 'fore', 'thigh', 'shin', 'shoe'): shade([P[n]], [P[n]], .6, 5.)
+    for n, g in P.items(): make('kid_' + n, g, None, 62)
+teacher(); kids(); make('ham_body', ham_body()); make('ham_foot', ham_foot()); make('broom', broom())
 make('fan_stand', fan_stand()); make('fan_head', fan_head()); make('fan_blade', fan_blade())
 export()
