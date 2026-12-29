@@ -1,8 +1,8 @@
 // =====================================================================
 //  재난에서 살아남기: 블렌더로 만든 교실 맵 모형 (models/school.json · 만드는 법은 tools/disaster/build_school.py)
 //  - game.js 가 이 파일을 불러와요(주소에 ?oldmap 이 있으면 안 불러와요). 불러오지 못하면 game.js 가 부딪히는 상자를 그대로 보여 줘요.
-//  - 책탑의 자리와 높이, 계단, 부딪히는 상자는 game.js 의 MAPS.school 이 정해요. 여기서는 그 자리에 겉모습만 놓아요.
-//  - 책상, 학용품처럼 움직이지 않는 것은 불러올 때 한 덩어리로 합쳐 두어서 한 번에 그려요.
+//  - 책탑과 물건의 자리, 계단, 부딪히는 상자는 game.js 의 MAPS.school 과 SETS(물건 묶음)가 정해요. 여기서는 그 자리에 겉모습만 놓아요.
+//  - 책상, 책가방, 학용품은 한 덩어리로 합쳐 두어서 한 번에 그려요. 판마다 배치가 바뀌면 arrange 가 묶음의 점들을 새 자리로 옮겨요.
 // =====================================================================
 import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
@@ -79,11 +79,11 @@ function milkMat() {
 }
 
 // 조각 종류: [이름, 가장 많이 쓰는 수, 그림자를 드리우나]
-const KINDS = [['book0', 60, 1], ['book1', 60, 1], ['book2', 60, 1], ['tab', 420, 1], ['eraser', 14, 1], ['sharp', 14, 1], ['dice', 14, 1], ['openbook', 4, 0]];
-const PARTS = ['desk', 'chair', 'ruler', 'notes', 'bag', 'milk', 'pencil', 'marker', 'pcase', 'wblock', 'cup', 'glue', 'tape', 'clip', 'wad', 'shaving', 'button', 'sticker', 'shell', 'fan_stand', 'fan_head', 'fan_blade', 'kb_body', 'kb_head', 'kb_arm', 'kb_stare', 'ham_body', 'ham_foot', 'shoe', 'broom'];
+const KINDS = [['book0', 60, 1], ['book1', 60, 1], ['book2', 60, 1], ['tab', 420, 1], ['eraser', 14, 1], ['sharp', 14, 1], ['dice', 14, 1]];
+const PARTS = ['desk', 'chair', 'ruler', 'notes', 'bag', 'milk', 'pencil', 'marker', 'pcase', 'wblock', 'cup', 'glue', 'tape', 'clip', 'wad', 'shaving', 'button', 'sticker', 'shell', 'fan_stand', 'fan_head', 'fan_blade', 'kb_body', 'kb_head', 'kb_arm', 'kb_stare', 'ham_body', 'ham_foot', 'shoe', 'broom', 'openbook'];
 const BOOKS = ['#e4584f', '#3f86d6', '#f2b23a', '#4fae6d', '#8f6fd4', '#ef8a45', '#3fb3ad', '#ee86ad'].map(col), PAD = ['#ffd166', '#ff9fb2', '#8fd3f4', '#a5dfa0', '#c9b1f5'].map(col), WHITE = new THREE.Color(1, 1, 1);
 
-export async function load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near, bagH, waterGeo, P }) {
+export async function load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near, waterGeo, P, SETS }) {
   const text = atob(JSON.parse(new TextDecoder().decode(await grab('school.json'))).glb), glb = new Uint8Array(text.length); for (let i = 0; i < glb.length; i++) glb[i] = text.charCodeAt(i);
   const gltf = await new GLTFLoader().parseAsync(glb.buffer, ''), G = {}, SZ = {};
   for (const n of KINDS.map(k => k[0]).concat(PARTS)) { const o = gltf.scene.getObjectByName(n); if (!o) throw new Error('모형에 ' + n + ' 이 없어요'); SZ[n] = o.userData.size ? JSON.parse(o.userData.size) : [1, 1, 1]; G[n] = bake(o, SZ[n], true); }
@@ -107,34 +107,35 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING
     if (!s.roof) { const y = s.y1 - 0.28; p = addPiece(b, x, (s.y0 + y) / 2, z, w - 0.03, y - s.y0, d - 0.03, C.copy(c).multiplyScalar(0.86), null); }
     addPiece(b, x + (n === 0 ? e : n === 1 ? -e : 0), s.y1 - 0.15, z + (n === 2 ? e : n === 3 ? -e : 0), (n < 2 ? d : w) + 0.02, 0.3, long, c, p, K.tab, [0, YAW[n], 0]);
   }
-  const open = b => addPiece(b, b.cx, b.y0, b.cz, 0.86, 1, 0.86, WHITE, null, K.openbook, [0, (b.hr - 0.5) * 0.5, 0]);
 
-  // ---- 움직이지 않는 것 ---- 자리를 옮긴 모형을 모아 한 덩어리로 합쳐요 (색을 정하는 점은 미리 칠해 둬요)
+  // ---- 판마다 자리를 옮기는 것 ---- 묶음마다 제자리(가운데 0, 0)에서 만든 모형을 모아 한 덩어리로 합쳐요 (색을 정하는 점은 미리 칠해 둬요)
   const props = new THREE.Group(); props.visible = false; scene.add(props);
-  function lump() {
-    const L = []; return { put(n, x, y, z, ry = 0, s = [1, 1, 1], c = WHITE) {
-      const g = G[n].clone(), t = g.attributes.tint, a = g.attributes.color; for (let i = 0; i < t.count; i++) if (t.getX(i)) a.setXYZ(i, a.getX(i) * c.r, a.getY(i) * c.g, a.getZ(i) * c.b); t.array.fill(0);
-      E.set(0, ry, 0); g.applyMatrix4(M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s[0] * SZ[n][0], s[1] * SZ[n][1], s[2] * SZ[n][2]))); L.push(g);
-    }, mesh(shadow) { const m = new THREE.Mesh(mergeGeometries(L), mat1); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; props.add(m); return m; } };
+  function lump(shadow, fill) {
+    const L = [], AT = [0]; let n = 0;          // AT: 묶음마다 점이 시작하는 번호
+    fill((name, x, y, z, ry = 0, s = [1, 1, 1], c = WHITE) => {
+      const g = G[name].clone(), t = g.attributes.tint, a = g.attributes.color; for (let i = 0; i < t.count; i++) if (t.getX(i)) a.setXYZ(i, a.getX(i) * c.r, a.getY(i) * c.g, a.getZ(i) * c.b); t.array.fill(0);
+      E.set(0, ry, 0); g.applyMatrix4(M.compose(V.set(x, y, z), Q.setFromEuler(E), V2.set(s[0] * SZ[name][0], s[1] * SZ[name][1], s[2] * SZ[name][2]))); L.push(g); n += t.count;
+    }, () => AT.push(n));
+    const g = mergeGeometries(L), m = new THREE.Mesh(g, mat1), p = g.attributes.position, o = g.attributes.normal, P0 = p.array.slice(), N0 = o.array.slice(); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; props.add(m);
+    // 묶음 i 를 (x, y, z) 로. (u, v) 는 묶음의 +x 쪽이 바라볼 방향
+    return { n: AT.length - 1, move(i, x, y, z, u = 1, v = 0) {
+      for (let j = AT[i] * 3; j < AT[i + 1] * 3; j += 3) { p.array[j] = x + P0[j] * u - P0[j + 2] * v; p.array[j + 1] = y + P0[j + 1]; p.array[j + 2] = z + P0[j] * v + P0[j + 2] * u; o.array[j] = N0[j] * u - N0[j + 2] * v; o.array[j + 2] = N0[j] * v + N0[j + 2] * u; }
+      p.needsUpdate = o.needsUpdate = true; } };
   }
-  { const L = lump(), G0 = GROUND;
-    for (const [x, z, s] of P.DESK) { const ry = s > 0 ? 0 : Math.PI, at = (n, dx, y, dz) => L.put(n, x + s * dx, G0 + y, z + s * dz, ry); at('desk', 0, 0, 0); at('chair', -1.5, 0, 10); at('ruler', 11, 0, 11.6); at('notes', 2.4, 4.5, 8.2); }
-    L.put('bag', P.BAG[0], G0, P.BAG[1], -Math.atan2(P.BAG[3], P.BAG[2]));
-    const mid = { book0: 0.75, book1: 0.75, book2: 0.75, wblock: 0.5, pencil: 0.45, marker: 0.6, eraser: 0.6, dice: 0.75 };          // 가운데가 원점인 모형은 반 높이만큼 올려요
-    for (const [n, x, y, z, q, sx = 1, sy = 1, sz = 1, c] of P.PUT) L.put(n, x, G0 + y + (mid[n] || 0) * sy, z, q * HP, [sx, sy, sz], c ? col(c) : WHITE);
-    L.put('openbook', P.DESK[0][0] + 1.4, G0 + 9.01, P.DESK[0][1] - 0.6, 0.16); L.mesh(true); }
+  const mid = { book0: 0.75, book1: 0.75, book2: 0.75, wblock: 0.5, pencil: 0.45, marker: 0.6, eraser: 0.6, dice: 0.75 };          // 가운데가 원점인 모형은 반 높이만큼 올려요
+  const things = lump(true, (put, end) => { for (const q of SETS) { for (const [n, x, y, z, a, sx = 1, sy = 1, sz = 1, c] of q.put) put(n, x, y + (mid[n] || 0) * sy, z, a * HP, [sx, sy, sz], c ? col(c) : WHITE); end(); } });
   // 바닥에 흩어진 작은 것: 발에 걸리지 않아요
-  { const L = lump(), r = mulberry(515), T = ['#ef6a6a', '#5aa9ea', '#f5bf45', '#62bf78', '#a184e0', '#f39a5a', '#f29ac0']; let k = 0;
-    for (let i = 0; i < 900 && k < (LOW ? 44 : 78); i++) {
-      const a = r() * 6.283, d = 9.6 + Math.sqrt(r()) * 45, x = Math.cos(a) * d, z = Math.sin(a) * d, ry = r() * 6.283, s = 0.85 + r() * 0.5, c = col(T[Math.floor(r() * 7)]);
-      if (near(x, z, 0.7) || P.LOTS.some(q => Math.abs(x - q[0]) < q[2] / 2 + RING + 0.7 && Math.abs(z - q[1]) < q[3] / 2 + RING + 0.7)) continue;
-      L.put(['clip', 'sticker', 'button', 'wad', 'shaving', 'sticker'][k++ % 6], x, GROUND + 0.01, z, ry, [s, s, s], c);
-    }
-    L.mesh(false); }
+  const bits = lump(false, (put, end) => { const r = mulberry(515), T = ['#ef6a6a', '#5aa9ea', '#f5bf45', '#62bf78', '#a184e0', '#f39a5a', '#f29ac0']; for (let k = 0; k < (LOW ? 44 : 78); k++) { const s = 0.85 + r() * 0.5; put(['clip', 'sticker', 'button', 'wad', 'shaving', 'sticker'][k % 6], 0, 0.01, 0, r() * 6.283, [s, s, s], col(T[Math.floor(r() * 7)])); end(); } });
+  const open = SETS.findIndex(q => q.flat); let laid = -1;
+  function arrange() {
+    if (laid === P.lay) return; laid = P.lay; P.AT.forEach((a, i) => { if (a) things.move(i, a[0], GROUND + (i === open ? 0.01 : 0), a[1], a[2], a[3]); else things.move(i, 0, -60, 0); });
+    const r = mulberry(laid ^ 515), o = P.AT[open], full = (x, z) => near(x, z, 0.7) || (o && Math.hypot(x - o[0], z - o[1]) < 5.4) || P.LOTS.some(q => Math.abs(x - q[0]) < q[2] / 2 + RING + 0.7 && Math.abs(z - q[1]) < q[3] / 2 + RING + 0.7);
+    for (let i = 0; i < bits.n; i++) { let x = 0, z = 0, k = 0; do { const a = r() * 6.283, d = 9.6 + Math.sqrt(r()) * 45; x = Math.cos(a) * d; z = Math.sin(a) * d; } while (++k < 40 && full(x, z)); bits.move(i, x, k < 40 ? GROUND : -60, z); }
+  }
   // 교실 둘레와 바닥
   { const m = new THREE.Mesh(G.fan_stand, mat1); m.position.set(P.FAN[0], GROUND, P.FAN[1]); m.frustumCulled = false; props.add(m); }
   { const m = new THREE.Mesh(G.shell, mat1); m.position.y = GROUND; m.frustumCulled = false; props.add(m);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(212, 200).rotateX(-HP), floorMat(renderer, LOW)); f.geometry.translate(0, 0, 2); f.position.y = GROUND; f.receiveShadow = true; f.frustumCulled = false; props.add(f); }
   const milk = new THREE.Mesh(waterGeo, milkMat()); milk.frustumCulled = false; milk.visible = false; props.add(milk);          // 높이는 game.js 가 물과 함께 정해요
-  return { block, step, open, props, K, G, mat, milk, ...puffs(0x8a7a60) };          // G: 재난에 쓰는 움직이는 모형도 여기서 꺼내 써요
+  return { block, step, arrange, props, K, G, mat, milk, ...puffs(0x8a7a60) };          // G: 재난에 쓰는 움직이는 모형도 여기서 꺼내 써요
 }

@@ -50,32 +50,37 @@ const MAPS = {
     LOTS: [[-22.5, -22.5, 8, 8], [-7.5, -22.5, 9, 7], [7.5, -22.5, 7, 8], [22.5, -22.5, 8, 8], [-22.5, -7.5, 8, 9], [7.5, -7.5, 9, 8], [22.5, -7.5, 7, 9],
       [-22.5, 7.5, 9, 8], [-7.5, 7.5, 8, 8], [22.5, 7.5, 8, 7], [-22.5, 22.5, 8, 8], [-7.5, 22.5, 7, 8], [7.5, 22.5, 9, 7], [22.5, 22.5, 8, 8]] },
   // 교실: 지우개만큼 작아져서 보는 교실 바닥. 건물 대신 책탑, 산 대신 눕혀 둔 책가방. 어디나 평평하고 바닥은 갈라지지 않아요.
-  school: { HILL: [22.5, -22.5, 14, 6.2], KNOLL: [0, 0, 1, 0], PLAZA: [0, 0], W0: -12, BAG: [22.5, -22.5, -Math.SQRT1_2, -Math.SQRT1_2],      // BAG: 가운데 x, z 와 손잡이 쪽 방향
-    DESK: [[-19, -19.5, 1], [19, 19.5, -1]],                    // 책상: 가운데 x, z, 의자가 있는 쪽(z 방향)
-    // 학용품: [모형, x, 바닥에서 높이, z, 90도씩 돌린 수, 가로, 세로, 폭 배율, 색]. 부딪히는 크기는 아래 PUTSIZE
-    PUT: [['milk', -39.5, 0, 13.5, 0], ['cup', -30.6, 0, -30.6, 0, 1, 1, 1, '#ef7d57'], ['glue', -9.5, 0, -36, 0], ['tape', -23.8, 0, 35.2, 0],
-      ['pcase', 19, 0, 33, 0], ['book1', 15.4, 0, 37.5, 0, 0.55, 0.87, 0.43, '#4fae6d'], ['book0', 19.9, 0, 37.5, 0, 0.55, 0.87, 0.43, '#ef8a45'], ['book2', 19.9, 1.3, 37.5, 2, 0.55, 0.87, 0.43, '#8f6fd4'],
-      ['wblock', -18.4, 0, 34, 0, 1.8, 1.8, 1.8, '#e4584f'], ['wblock', -16.5, 0, 34, 1, 1.8, 1.8, 1.8, '#3f86d6'], ['wblock', -14.6, 0, 34, 2, 1.8, 1.8, 1.8, '#4fae6d'], ['wblock', -17.45, 1.8, 34, 3, 1.8, 1.8, 1.8, '#f2b23a'], ['wblock', -15.55, 1.8, 34, 0, 1.8, 1.8, 1.8, '#8f6fd4'], ['wblock', -16.5, 3.6, 34, 1, 1.8, 1.8, 1.8, '#ef8a45'], ['wblock', -11.2, 0, 36.6, 2, 1.8, 1.8, 1.8, '#f2b23a'],
-      ['pencil', -28, 0, 9.4, 0, 1, 1, 1, '#f2b23a'], ['pencil', 0.5, 0, -27.8, 2, 1, 1, 1, '#4fae6d'], ['pencil', 36, 0, 22.5, 0, 1, 1, 1, '#e4584f'], ['marker', 13, 0, -7.5, 0, 1, 1, 1, '#ff86b5'], ['marker', -9.6, 0, 29.8, 1, 1, 1, 1, '#7ed957'], ['eraser', 25.5, 0, -0.6, 0, 1.5, 1.5, 1.5], ['dice', -28.6, 0, -4.6, 0, 1.2, 1.2, 1.2],
-      ['cup', -10.4, 9, -24.1, 0, 1, 1, 1, '#4d9fe0'], ['pencil', -16, 9, -14.6, 2, 1, 1, 1, '#ef8a45'], ['eraser', -28, 9, -24, 0, 1.3, 1.3, 1.3],
-      ['book1', 13, 9, 21.6, 0, 0.9, 1, 0.86, '#e4584f'], ['book2', 12.8, 10.5, 21.4, 2, 0.72, 0.9, 0.7, '#3fb3ad'], ['glue', 28.2, 9, 24.4, 0], ['tape', 21.4, 9, 23.8, 0]],
-    FAN: [-64, -4],                                             // 선풍기 자리 (놀이터 밖 창가)
-    DECK: [[-22.5, -18], [21.5, 17.2]],                         // 책상 위의 빈자리 (구조가 올 수 있는 곳)
-    SOL: [], LOTS: [[-19, -34.5, 7, 7], [0.5, -37, 8, 7], [0.5, -18.5, 7, 7], [-37.5, -12, 7, 7], [-38, 3, 7, 8], [38.5, -3, 7, 8], [37.5, 12, 7, 7], [-17, 17, 8, 7], [-2.5, 22, 7, 7], [-30.5, 24.5, 7, 7], [1, 37.5, 8, 7]] },
+  school: { HILL: [0, 0, 14, 6.2], KNOLL: [0, 0, 1, 0], PLAZA: [0, 0], W0: -12, FAN: [-64, -4],       // FAN: 선풍기 자리 (놀이터 밖 창가)
+    // 나머지는 판마다 setLay 가 새로 채워요. BAG: 책가방(가운데 x, z 와 손잡이 쪽 방향), MILK: 우유갑, DESK: 책상(가운데 x, z 와 가로 방향), DECK: 책상 위의 빈자리(구조가 올 수 있는 곳), AT: 묶음마다의 자리와 방향
+    lay: -1, BAG: [0, 0, 1, 0], MILK: [0, 0], DESK: [], DECK: [], AT: [], SOL: [], LOTS: [] },
 };
-// 교실의 부딪히는 상자: 학용품은 크기대로, 책상과 의자는 다리와 판을 따로(밑으로 지나다녀요). 모양은 tools/disaster/build_school.py 와 같은 치수예요
+// 교실의 물건 묶음: 함께 자리를 옮기는 것끼리예요. 자리는 모두 묶음 가운데가 (0, 0). 앞의 것부터 차례로 자리를 잡아요
+//   foot: 차지하는 네모 [x0, x1, z0, z1]   put: [모형, x, 바닥에서 높이, z, 90도씩 돌린 수, 가로, 세로, 폭 배율, 색]. 부딪히는 크기는 PUTSIZE   box: 부딪히는 상자(아래에서 채워요)
 const PUTSIZE = { milk: [5.6, 7, 5.6], cup: [2.9, 4.2, 2.9], glue: [2.2, 5.5, 2.2], tape: [4, 1.6, 4], pcase: [15.8, 3.9, 5.7], book0: [8, 1.5, 7], book1: [8, 1.5, 7], book2: [8, 1.5, 7], wblock: [1, 1, 1], pencil: [7.6, 0.85, 0.85], marker: [7, 1.12, 1.12], eraser: [1.7, 1.2, 1.5], dice: [1.5, 1.5, 1.5] };
-{
-  const P = MAPS.school, G = GROUND, add = (x0, x1, z0, z1, y0, y1, roof) => P.SOL.push({ x0, x1, z0, z1, y0: y0 ? G + y0 : 0, y1: G + y1, ...(roof ? { roof: 1 } : {}) });
-  for (const [n, x, y, z, q, sx = 1, sy = 1, sz = 1] of P.PUT) { const [w, h, d] = PUTSIZE[n], a = (q % 2 ? d * sz : w * sx) / 2, c = (q % 2 ? w * sx : d * sz) / 2;
+const SETS = (() => {
+  const desk = (deck, ...put) => ({ desk: 1, deck, foot: [[-11, 11, -7, 7], [-6.2, 13.4, 7, 15.4]], put: [['desk', 0, 0, 0, 0], ['chair', -1.5, 0, 10, 0], ['ruler', 11, 0, 11.6, 0], ['notes', 2.4, 4.5, 8.2, 0], ...put] });
+  const one = (n, c, s = 1) => { const [w, , d] = PUTSIZE[n]; return { foot: [[-w * s / 2, w * s / 2, -d * s / 2, d * s / 2]], put: [[n, 0, 0, 0, 0, s, s, s, c]] }; }, block = (x, y, z, q, c) => ['wblock', x, y, z, q, 1.8, 1.8, 1.8, c];
+  return [
+    { bag: 1, put: [['bag', 0, 0, 0, 0]] },
+    desk([-3.5, 1.5], ['cup', 8.6, 9, -4.6, 0, 1, 1, 1, '#4d9fe0'], ['pencil', 3, 9, 4.9, 2, 1, 1, 1, '#ef8a45'], ['eraser', -9, 9, -4.5, 0, 1.3, 1.3, 1.3], ['openbook', 1.4, 9.01, -0.6, 0.1]),
+    desk([-2.5, 2.3], ['book1', 6, 9, -2.1, 2, 0.9, 1, 0.86, '#e4584f'], ['book2', 6.2, 10.5, -1.9, 0, 0.72, 0.9, 0.7, '#3fb3ad'], ['glue', -9.2, 9, -4.9, 2], ['tape', -2.4, 9, -4.3, 2]),
+    { foot: [[-7.9, 7.9, -2.9, 6]], put: [['pcase', 0, 0, 0, 0], ['book1', -3.6, 0, 4.5, 0, 0.55, 0.87, 0.43, '#4fae6d'], ['book0', 0.9, 0, 4.5, 0, 0.55, 0.87, 0.43, '#ef8a45'], ['book2', 0.9, 1.3, 4.5, 2, 0.55, 0.87, 0.43, '#8f6fd4']] },
+    { milk: 1, ...one('milk') },
+    { foot: [[-2.8, 2.8, -0.9, 0.9], [4.4, 6.2, 1.7, 3.5]], put: [block(-1.9, 0, 0, 0, '#e4584f'), block(0, 0, 0, 1, '#3f86d6'), block(1.9, 0, 0, 2, '#4fae6d'), block(-0.95, 1.8, 0, 3, '#f2b23a'), block(0.95, 1.8, 0, 0, '#8f6fd4'), block(0, 3.6, 0, 1, '#ef8a45'), block(5.3, 0, 2.6, 2, '#f2b23a')] },
+    ...[['cup', '#ef7d57'], ['glue'], ['tape'], ['pencil', '#f2b23a'], ['pencil', '#4fae6d'], ['pencil', '#e4584f'], ['marker', '#ff86b5'], ['marker', '#7ed957'], ['eraser', undefined, 1.5], ['dice', undefined, 1.2]].map(a => ({ small: 1, ...one(...a) })),
+    { flat: 1, foot: [[-4, 4, -2.9, 2.9]], put: [['openbook', 0, 0, 0, 0, 0.86, 1, 0.86]] },          // 바닥에 펼쳐 둔 공책: 밟고 다녀요
+  ];
+})();
+// 부딪히는 상자 [x0, x1, z0, z1, y0, y1, 얇은 판인가]: 학용품은 크기대로, 책상과 의자는 다리와 판을 따로(밑으로 지나다녀요). 모양은 tools/disaster/build_school.py 와 같은 치수예요
+for (const S0 of SETS) {
+  const add = (...b) => S0.box.push(b); S0.box = [];
+  for (const [n, x, y, z, q, sx = 1, sy = 1, sz = 1] of S0.put) { if (!PUTSIZE[n]) continue; const [w, h, d] = PUTSIZE[n], a = (q % 2 ? d * sz : w * sx) / 2, c = (q % 2 ? w * sx : d * sz) / 2;
     if (n === 'tape') { for (const [a0, a1, c0, c1] of [[-2, 2, -2, -1.15], [-2, 2, 1.15, 2], [-2, -1.15, -1.15, 1.15], [1.15, 2, -1.15, 1.15]]) add(x + a0, x + a1, z + c0, z + c1, y, y + h); continue; }          // 테이프는 가운데가 뚫려 있어요
     add(x - a, x + a, z - c, z + c, y, y + h * sy); if (n === 'milk') for (const [r, a0, a1] of [[2.45, 7, 7.45], [1.75, 7.45, 7.9], [1.1, 7.9, 8.3], [0.5, 8.3, 8.65], [0.2, 8.65, 9.6]]) add(x - 2.7, x + 2.7, z - r, z + r, a0, a1); }          // 우유갑의 비스듬한 지붕
-  for (const [cx, cz, s] of P.DESK) {                           // s = -1 이면 반 바퀴 돌린 책상
-    const at = (x0, x1, z0, z1, y0, y1, roof) => add(Math.min(cx + s * x0, cx + s * x1), Math.max(cx + s * x0, cx + s * x1), Math.min(cz + s * z0, cz + s * z1), Math.max(cz + s * z0, cz + s * z1), y0, y1, roof), leg = (x, z, r, y1) => at(x - r, x + r, z - r, z + r, 0, y1);
-    at(-11, 11, -7, 7, 8.3, 9, 1); at(-9.6, 9.6, -6, 5.8, 6.3, 8.3, 1); for (const x of [-9.8, 9.8]) for (const z of [-5.7, 5.7]) leg(x, z, 0.5, 8.3);
-    at(-6, 3, 5.7, 14.3, 4, 4.5, 1); for (const x of [-5.4, 2.4]) { leg(x, 6.2, 0.36, 4); leg(x, 14.2, 0.36, 4); at(x - 0.36, x + 0.36, 14, 15.4, 4.5, 9.8); } at(-5.8, 2.8, 14.5, 15.3, 6.6, 10.5);      // 의자: 앉는 판, 다리, 등받이
-    for (let k = 0; k < 12; k++) { const y = (k + 1) * 0.375, x = 11 - k * 2 / 3; at(x - 2 / 3, x, 10.4, 12.8, y > 2 ? y - 0.3 : 0, y, y > 2); at(-5.6, 2.4 - k * 0.6, 7.1, 9.3, 4.5 + y - 0.375, 4.5 + y); }          // 바닥에서 의자로 걸친 자, 의자 위에 쌓은 공책
-  }
+  if (!S0.desk) continue; const leg = (x, z, r, y1) => add(x - r, x + r, z - r, z + r, 0, y1);
+  add(-11, 11, -7, 7, 8.3, 9, 1); add(-9.6, 9.6, -6, 5.8, 6.3, 8.3, 1); for (const x of [-9.8, 9.8]) for (const z of [-5.7, 5.7]) leg(x, z, 0.5, 8.3);
+  add(-6, 3, 5.7, 14.3, 4, 4.5, 1); for (const x of [-5.4, 2.4]) { leg(x, 6.2, 0.36, 4); leg(x, 14.2, 0.36, 4); add(x - 0.36, x + 0.36, 14, 15.4, 4.5, 9.8); } add(-5.8, 2.8, 14.5, 15.3, 6.6, 10.5);      // 의자: 앉는 판, 다리, 등받이
+  for (let k = 0; k < 12; k++) { const y = (k + 1) * 0.375, x = 11 - k * 2 / 3; add(x - 2 / 3, x, 10.4, 12.8, y > 2 ? y - 0.3 : 0, y, y > 2); add(-5.6, 2.4 - k * 0.6, 7.1, 9.3, 4.5 + y - 0.375, 4.5 + y); }          // 바닥에서 의자로 걸친 자, 의자 위에 쌓은 공책
 }
 let MAP = '', MP = null, HILL, KNOLL, PLAZA, LOTS, W0 = -0.6;
 const MARS = () => MAP === 'mars', CITY = () => MAP === 'city', SCHOOL = () => MAP === 'school';
@@ -159,11 +164,54 @@ function setMapData(id) {
   id = MAPS[id] ? id : 'island';
   if (id === MAP) return false;
   MAP = id; MP = MAPS[id]; HILL = MP.HILL; KNOLL = MP.KNOLL; PLAZA = MP.PLAZA; LOTS = MP.LOTS; W0 = MP.W0;
-  for (let j = 0; j < GV; j++) for (let i = 0; i < GV; i++) baseG[j * GV + i] = baseH(G0 + i * GS, G0 + j * GS);
-  return true;
+  baseUp(); return true;
 }
-setMapData('island');
+function baseUp() { for (let j = 0; j < GV; j++) for (let i = 0; i < GV; i++) baseG[j * GV + i] = baseH(G0 + i * GS, G0 + j * GS); }
 const terr = (x, z) => SCHOOL() ? GROUND + bagH(x, z) : gridAt(HG, x, z);          // 교실 바닥은 갈라지지 않아서 모눈 없이 바로 계산해요
+
+// =====================================================================
+//  교실의 배치: 책상, 책가방, 학용품, 책탑의 자리와 방향이 판마다 달라요
+// =====================================================================
+// 책탑 터의 크기, 가방을 돌리는 여덟 방향, 가방이 차지하는 둥근 자리 [길이 쪽, 너비 쪽, 반지름] (뒤의 넷은 바닥에 늘어진 어깨끈)
+const TOWERS = [[7, 7], [8, 7], [7, 7], [7, 7], [7, 8], [7, 8], [7, 7], [8, 7], [7, 7], [7, 7]], DIR8 = [[1, 0], [Math.SQRT1_2, Math.SQRT1_2], [0, 1], [-Math.SQRT1_2, Math.SQRT1_2], [-1, 0], [-Math.SQRT1_2, -Math.SQRT1_2], [0, -1], [Math.SQRT1_2, -Math.SQRT1_2]];
+const BAGC = [[0, 0, 12], [-8.5, 6, 6.2], [-8.5, -6, 6.2], [5, 2, 8.7], [5, -2, 8.7], [12, 7.5, 6.4], [12, -7.5, 6.4], [5, 9, 4.6], [5, -9, 4.6]];
+// 번호 k 로 배치 하나를 짜요: 큰 것부터 빈자리를 찾아 놓고, 못 놓으면 null. 어느 기기에서나 똑같이 나오게 0.5 m 눈금에서 고르고, 사칙연산만 써요(sin, cos, pow 는 기기마다 끝자리가 달라요)
+function layOut(k) {
+  const r = mulberry(k), F = [], C = [], at = [], lots = [], RO = 45.6 * 45.6, pos = () => Math.floor(r() * 181) * 0.5 - 45;
+  const gap = (a, b) => { const x = Math.max(a[0] - b[1], 0, b[0] - a[1]), z = Math.max(a[2] - b[3], 0, b[2] - a[3]); return x * x + z * z; }, off = (b, c, p) => gap(b, [c[0], c[0], c[1], c[1]]) >= (c[2] + p) * (c[2] + p);
+  const free = (b, p, ri) => { const X = Math.max(-b[0], b[1]), Z = Math.max(-b[2], b[3]), x = Math.max(b[0], 0, -b[1]), z = Math.max(b[2], 0, -b[3]); return X * X + Z * Z <= RO && x * x + z * z >= ri * ri && F.every(f => gap(b, f) >= p * p) && C.every(c => off(b, c, p)); };
+  const spin = (q, [a, b, c, d], x, z) => q === 0 ? [x + a, x + b, z + c, z + d] : q === 1 ? [x + c, x + d, z - b, z - a] : q === 2 ? [x - b, x - a, z - d, z - c] : [x - d, x - c, z + a, z + b];
+  // 네모들을 놓을 자리: 서로 p 미터 넘게 떨어지게. 책탑은 놓을 수 있는 몇 곳 가운데 다른 것과 가장 가까운 곳에 두어, 남는 바닥이 넓게 이어지게 해요
+  const put = (foot, p, ri, tries, most) => { let top = null;
+    for (let i = 0, m = 0; i < tries && m < most; i++) { const x = pos(), z = pos(), q = Math.floor(r() * 4), B = foot.map(b => spin(q, b, x, z)); if (!B.every(b => free(b, p, ri))) continue; m++; let v = 0; if (most > 1) for (const f of F) v += Math.max(0, 64 - gap(B[0], f)); if (!top || v > top.v) top = { v, x, z, q, B }; }
+    if (top) F.push(...top.B); return top; };
+  for (const s of SETS) {
+    if (s.small && !lots.length) for (const [w, d] of TOWERS) { const a = w / 2 + RING, b = d / 2 + RING, t = put([[-a, a, -b, b]], 2.6, 10.5, 2000, 8); if (!t) return null; lots.push(t.q % 2 ? [t.x, t.z, d, w] : [t.x, t.z, w, d]); }          // 큰 물건 다음, 작은 물건 앞에 책탑
+    if (s.bag) { let t = null; for (let i = 0; i < 260 && !t; i++) { const x = pos(), z = pos(), [u, v] = DIR8[Math.floor(r() * 8)], B = BAGC.map(([a, b, c]) => [x + a * u - b * v, z + a * v + b * u, c]); if (B.every(c => { const d = c[0] * c[0] + c[1] * c[1]; return d <= (45.6 - c[2]) * (45.6 - c[2]) && d >= (10.5 + c[2]) * (10.5 + c[2]) && F.every(f => off(f, c, 2.6)); })) { t = [x, z, u, v]; C.push(...B); } } if (!t) return null; at.push(t); continue; }
+    const t = put(s.foot, s.flat ? 0.6 : s.small ? 1.6 : 2.6, s.small || s.flat ? 9.6 : 10.5, 260, 1); if (!t && !s.flat) return null; at.push(t && [t.x, t.z, [1, 0, -1, 0][t.q], [0, -1, 0, 1][t.q]]);
+  }
+  return { at, lots };
+}
+// 배치 k 를 깔아요: 부딪히는 상자와 자리 목록(MAPS.school)을 새로 채워요. 모형을 옮기는 것은 newschool.js 의 arrange
+function setLay(k) {
+  const P = MAPS.school, L = P.lay !== k && layOut(k); if (!L) return; P.lay = k; P.AT = L.at; P.SOL.length = P.DESK.length = P.DECK.length = P.LOTS.length = 0; P.LOTS.push(...L.lots);
+  SETS.forEach((s, i) => { if (!L.at[i]) return; const [x, z, u, v] = L.at[i], go = (a, b) => [x + a * u - b * v, z + a * v + b * u];
+    for (const [a0, a1, b0, b1, y0, y1, roof] of s.box) { const [x0, z0] = go(a0, b0), [x1, z1] = go(a1, b1); P.SOL.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y0: y0 ? GROUND + y0 : 0, y1: GROUND + y1, ...(roof ? { roof: 1 } : {}) }); }
+    if (s.desk) { P.DESK.push([x, z, u, v]); P.DECK.push(go(...s.deck)); } if (s.milk) P.MILK = [x, z]; if (s.bag) { P.BAG = [x, z, u, v]; P.HILL[0] = x; P.HILL[1] = z; } });
+  if (SCHOOL()) baseUp();
+}
+// 쓰는 배치의 번호들. 길이 막히거나 끼는 곳이 없는지, 재난마다 피할 곳과 달릴 길이 있는지 tools/disaster/check/layouts.js 가 하나하나 확인해 고른 것만 있어요 (layOut 이나 SETS 를 고치면 다시 골라야 해요)
+const LAYS = [
+  316, 379, 642, 725, 760, 1651, 1753, 2106, 2467, 2831, 4216, 4310, 5364, 5615, 6091, 6666, 6786, 7287, 7372, 7549, 8432, 8617, 8724, 8916, 8970, 8993, 9170, 9339, 9373, 10174, 10697, 10871, 11080, 11643, 11669, 12031, 12325, 12882, 13257, 13327,
+  13762, 14114, 14351, 15365, 15637, 15664, 15675, 15945, 16746, 17786, 17873, 17982, 18082, 18272, 18843, 19298, 20710, 20746, 21031, 21065, 21404, 21804, 22521, 22522, 23052, 23250, 23386, 23417, 24275, 24722, 24765, 24817, 25246, 25285, 25612, 25679, 26906, 27104, 27256, 28025,
+  28076, 28753, 29091, 29181, 29627, 29654, 29687, 29952, 30058, 30061, 30341, 30626, 31252, 31361, 31366, 31398, 31877, 32010, 32555, 32865, 33894, 34150, 35564, 35902, 36632, 36693, 36726, 36731, 37125, 37517, 37548, 37646, 37793, 37896, 38170, 39023, 39045, 39559, 39597, 42773,
+  42824, 42937, 43082, 43122, 43146, 43858, 44041, 44384, 44591, 44813, 45508, 45923, 46893, 47207, 47567, 47975, 48121, 48333, 48410, 48686, 49218, 49285, 49782, 50488, 50545, 51057, 51209, 51557, 51682, 51852, 52038, 52481, 52561, 52824, 52941, 54280, 54398, 55201, 56108, 56306,
+  56472, 56490, 57174, 57654, 58080, 58175, 58262, 59012, 59862, 59887, 60207, 60355, 61362, 61801, 62031, 62226, 62941, 63114, 63414, 63595, 64275, 64973, 65392, 65674, 66049, 66251, 66600, 66702, 67370, 68589, 68941, 69019, 69519, 69608, 70249, 71114, 71178, 71365, 72431, 72979,
+  73157, 73398, 73610, 74362, 74549, 75398, 76997, 77585, 78002, 78258, 78351, 78352, 79018, 79252, 79413, 79719, 79851, 79946, 80198, 80433, 81809, 82073, 82299, 82401, 82982, 83104, 83467, 83548, 83642, 84070, 84323, 84508, 84607, 86345, 86972, 87376, 87620, 87808, 88187, 89024,
+  89975, 90818, 91560, 91587, 92008, 92774, 93525, 93603, 93738, 93808, 93859, 94426, 94504, 94635, 95194, 95267, 95976, 96035, 96329, 96700, 96767, 97202, 97335, 97351, 97717, 97822, 98235, 98400, 99573, 100484, 100779, 101216, 101322, 101568, 101630, 101966, 102232, 102740, 103220, 103764,
+  104049, 104685, 104808, 104869, 105084, 106225, 106703, 107556, 108395, 108680, 108848, 108984, 109030, 109373, 109602, 111347, 111500, 111592, 112623, 113340];
+let layPin = 0;                                                 // 확인용: 배치 하나로 고정
+setMapData('island'); setLay(LAYS[0]);
 
 // =====================================================================
 //  한 판 만들기: 씨앗과 난이도에서 건물 높이와 재해 계획이 모두 나와요.
@@ -188,8 +236,8 @@ function makeRound(seed, level, force) {
   const r = mulberry(seed);
   const R = { seed, level, map: MAP, dur: disSec(level), warn: warnSec(level), crates: [], foreK: [], fake: false, flood: null, quake: null, rock: null, rocks: [], fis: [], jolts: [], events: [], bolts: [], holes: [], bolt: null, lava: null, twists: [], wind: null, waves: [],
     storm: null, meteor: null, geysers: [], flare: null, blows: [], shades: [], links: [], crane: null, craneA: 0, fires: [], black: null, smash: [], kaiju: null, domes: [], pens: [], fan: null, sweep: [], hams: [], feet: [], watch: null };
-  const city = CITY(), CR = MP.CRANE;
-  const fl = shuffle(city ? [6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 0] : SCHOOL() ? [5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 0] : [4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
+  const city = CITY(), CR = MP.CRANE; if (SCHOOL()) setLay(R.lay = layPin || LAYS[Math.abs(seed | 0) % LAYS.length]);          // 교실은 책탑 터부터 판마다 달라요
+  const fl = shuffle(city ? [6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 0] : SCHOOL() ? [5, 4, 4, 3, 3, 3, 2, 2, 2, 1] : [4, 3, 3, 2, 2, 2, 1, 1, 0, 0], r);
   R.builds = LOTS.map((L, i) => ({ i, x0: L[0] - L[2] / 2, x1: L[0] + L[2] / 2, z0: L[1] - L[3] / 2, z1: L[1] + L[3] / 2, cx: L[0], cz: L[1],
     floors: fl[i], y0: GROUND, top: GROUND + fl[i] * FLOOR, tc: Infinity, arm: Math.floor(r() * 4), col: Math.floor(r() * 6), hut: r() < 0.6, hr: r(), fallen: false, st: 0, pieces: [] }));
   // 도시: 옆 빌딩과 층수가 같거나 한 층 차이면 옥상 다리가 놓여요 (판마다 다름). 다리 모양은 buildRound 가 만들어요.
@@ -245,7 +293,7 @@ function makeRound(seed, level, force) {
         keys: pause ? [[s, -0.6], [s + rise * 0.45, mid], [s + rise * 0.45 + 5, mid], [s + rise + 5, H]] : [[s, -0.6], [s + rise, H]] };
       if (D.k === 'mud') { R.flood.mud = true; R.flood.keys[0][1] = -3.8; }
       if (city) R.flood.city = true;
-      if (D.k === 'milk') { const a = Math.atan2(MP.PUT[0][3], MP.PUT[0][1]); R.flood.milk = true; R.flood.dx = Math.cos(a); R.flood.dz = Math.sin(a); }          // 우유는 우유갑에서 솟아 번져요
+      if (D.k === 'milk') { const a = Math.atan2(MP.MILK[1], MP.MILK[0]); R.flood.milk = true; R.flood.dx = Math.cos(a); R.flood.dz = Math.sin(a); }          // 우유는 우유갑에서 솟아 번져요
     } else if (D.k === 'quake' || D.k === 'mquake' || D.k === 'cquake') {
       R.quake = { s, e };
       const order = shuffle(live.slice(), r).map(b => ({ b, k: -b.floors + r() * 1.6 })).sort((a, c) => a.k - c.k).map(o => o.b);      // 높은 건물이 먼저 무너지기 쉬움
@@ -389,8 +437,8 @@ function makeRound(seed, level, force) {
       R.rock = { s, e };
       const cnt = Math.floor((e - s - 3) * (5.2 + 0.8 * level));
       for (let i = 0; i < cnt; i++) {
-        const t = s + 3 + (e - s - 3.5) * (i + r()) / cnt, mode = r(), b = live[Math.floor(r() * live.length)], d = MP.DESK[r() < 0.5 ? 0 : 1], u = r(), v = r(), a = u * Math.PI * 2, q = Math.sqrt(v);
-        const [x, z] = mode < 0.2 ? [lerp(b.x0 + 0.4, b.x1 - 0.4, u), lerp(b.z0 + 0.4, b.z1 - 0.4, v)] : mode < 0.3 ? [d[0] + (u - 0.5) * 21, d[1] + (v - 0.5) * 13] : mode < 0.34 ? [MP.BAG[0] + Math.cos(a) * q * 8, MP.BAG[1] + Math.sin(a) * q * 8] : [Math.cos(a) * q * 38, Math.sin(a) * q * 38];
+        const t = s + 3 + (e - s - 3.5) * (i + r()) / cnt, mode = r(), b = live[Math.floor(r() * live.length)], d = MP.DESK[r() < 0.5 ? 0 : 1], u = r(), v = r(), a = u * Math.PI * 2, q = Math.sqrt(v), l = (u - 0.5) * 21, m = (v - 0.5) * 13;
+        const [x, z] = mode < 0.2 ? [lerp(b.x0 + 0.4, b.x1 - 0.4, u), lerp(b.z0 + 0.4, b.z1 - 0.4, v)] : mode < 0.3 ? [d[0] + l * d[2] - m * d[3], d[1] + l * d[3] + m * d[2]] : mode < 0.34 ? [MP.BAG[0] + Math.cos(a) * q * 8, MP.BAG[1] + Math.sin(a) * q * 8] : [Math.cos(a) * q * 38, Math.sin(a) * q * 38];
         R.rocks.push({ t, x, z, r: 0.7 + r() * 0.45, rx: 0, rz: 0, roll: 0, sp: r() * 6, big: false, toy: Math.floor(r() * 4), col: Math.floor(r() * 7) });
       }
       const nb = Math.min(live.length, 1 + (level >= 2 ? 1 : 0) + (level >= 5 ? 1 : 0)), tg = shuffle(live.slice(), r);
@@ -1202,7 +1250,7 @@ function buildRound(R) {
   RD = R; R._pr = mulberry(R.seed ^ 0x5bd1e995); R.shades = [];
   const mars = MARS(), city = CITY(), school = SCHOOL(), nr = mars && NM.mars, ns = school && NM.school; WINS = [];          // nr: 화성도 블렌더로 만든 조각(newmars.js)
   pieces = []; pcount.fill(0); evPtr = 0; fisKey = ''; lastTd = -999; lastLava = -1; curLava = 0;
-  dentG.fill(0); fisG.fill(0);
+  dentG.fill(0); fisG.fill(0); if (school) { setLay(R.lay); if (ns) ns.arrange(); else oldSchool(); }
   for (const b of R.builds) {
     b.pieces = []; b.fallen = false; b.st = -1; b.steps = [];
     b.lab = null; b.over = 0; b.sentOver = false; b.warned = false; b.roofY = null;
@@ -1212,7 +1260,7 @@ function buildRound(R) {
         if (nr) nr.solar(b, y); else for (const [px, pz] of [[b.x0 + 0.4, b.z0 + 0.4], [b.x1 - 0.4, b.z0 + 0.4], [b.x0 + 0.4, b.z1 - 0.4], [b.x1 - 0.4, b.z1 - 0.4]]) addPiece(b, px, b.y0 + 1.05, pz, 0.22, 2.1, 0.22, C_POST, null);
         for (let i = 0; i < 3 && !nr; i++) addPiece(b, b.cx, y + 0.08, b.z0 + d * (i + 0.5) / 3, w + 0.5, 0.16, d / 3 - 0.3, i % 2 ? C_PANEL.clone().multiplyScalar(1.15) : C_PANEL, null);
         R.shades.push({ x0: b.x0 - 0.25, x1: b.x1 + 0.25, z0: b.z0, z1: b.z1, y0: y, y1: y + 0.2 });
-      } else if (ns) ns.open(b);                     // 교실의 빈 터에는 펼친 공책
+      }
       continue;
     }
     { const c = document.createElement('canvas'); c.width = 160; c.height = 80; const tex = new THREE.CanvasTexture(c);
@@ -1436,7 +1484,7 @@ function placeTrees() {
 }
 // 교실 모형을 못 불러왔을 때: 부딪히는 상자를 그대로 보여 줘요
 const schoolOld = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), MAPS.school.SOL.length); schoolOld.castShadow = schoolOld.receiveShadow = true; schoolOld.frustumCulled = schoolOld.visible = false; scene.add(schoolOld);
-MAPS.school.SOL.forEach((s, i) => { schoolOld.setMatrixAt(i, M.compose(V.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2), Q.identity(), V2.set(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0))); schoolOld.setColorAt(i, s.roof ? C_DECK : WALLS[i % 6]); });
+function oldSchool() { schoolOld.instanceMatrix.needsUpdate = true; MAPS.school.SOL.forEach((s, i) => { schoolOld.setMatrixAt(i, M.compose(V.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2), Q.identity(), V2.set(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0))); schoolOld.setColorAt(i, s.roof ? C_DECK : WALLS[i % 6]); }); }
 const roomOld = new THREE.InstancedMesh(schoolOld.geometry, new THREE.MeshLambertMaterial(), 24); roomOld.frustumCulled = roomOld.visible = false; scene.add(roomOld);          // 벽, 칠판, 창문, 사물함
 { const L = [], b = (x, y, z, w, h, d, c) => L.push([x, y, z, w, h, d, c]);
   for (const [x, z, w, d] of [[0, -96.5, 210, 1], [0, 100.5, 210, 1], [-104.5, 2, 1, 198], [104.5, 2, 1, 198]]) { b(x, 44, z, w, 60, d, '#fff3db'); b(x, 7, z, w + (w < 2 ? 0.4 : 0), 14, d + (d < 2 ? 0.4 : 0), '#aedac6'); }
@@ -1672,7 +1720,7 @@ async function nrLoad() {                                    // 화성 (models/m
 async function nsLoad() {                                    // 교실 (models/school.json, newschool.js)
   try {
     const M = await import('./newschool.js' + again('school'));
-    NM.school = await M.load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near: schoolNear, bagH, waterGeo, P: MAPS.school }); renderer.compile(NM.school.milk, camera, scene);          // 우유가 처음 나올 때 멈칫하지 않게 미리 준비
+    NM.school = await M.load({ scene, renderer, PMESH, pcount, addPiece, LOW, RING, GROUND, mulberry, near: schoolNear, waterGeo, P: MAPS.school, SETS }); renderer.compile(NM.school.milk, camera, scene);          // 우유가 처음 나올 때 멈칫하지 않게 미리 준비
     if (SCHOOL()) relook();
   } catch (e) { console.warn('교실 맵 모형을 불러오지 못해 기본 교실을 씁니다', e); NM.school = null; if (RD && SCHOOL() && !MQ.bad.school) relook(); }
 }
@@ -2491,7 +2539,7 @@ function drawHeliMark(td) {
 const PREVIEW = /[a-z0-9]\.honam-games\.pages\.dev$/.test(location.hostname);        // 작업 미리보기 주소
 const RMAPS = ['island', 'city', 'mars', 'school'], MAPNAME = { island: '섬', mars: '화성', city: '도시', school: '교실' };
 // 고른 맵: 하나('city'), 둘('island,city'), 전체('mix'). 판마다 고른 맵 안에서 무작위로 나와요. 모르는 값은 '' (disaster-server 의 mapOf 와 같아야 해요)
-const VER = 2;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
+const VER = 3;            // 화면의 판 번호. 재난의 모양이나 시각이 바뀌어 예전 화면과 함께 할 수 없게 되면 하나 올려요 (disaster-server 의 VER 도 같이)
 const mapOf = v => { const a = String(v || '').split(','), o = RMAPS.filter(x => a.includes(x)); return v === 'mix' || o.length === RMAPS.length ? 'mix' : o.join(','); };
 const poolOf = v => v === 'mix' ? RMAPS : v.split(',');
 const pickR = (pool, prev) => { const o = pool.filter(x => x !== prev); return !o.length || (pool.includes(prev) && Math.random() >= 0.65) ? prev : o[Math.floor(Math.random() * o.length)]; };
@@ -3173,7 +3221,7 @@ function drawSchool(td, dt, t) {
   gustMesh.instanceMatrix.needsUpdate = true;
   if (play) { drawSweep(td, dt, t); drawHams(td, dt, t); drawFeet(td, dt, t); } drawKb(td, t, play);
   // 우유갑에서 솟는 우유
-  const W = play && RD.flood; if (W && W.milk && td > W.s - 2 && td < W.s + W.rise) { const C = MP.PUT[0], k = sm((td - W.s + 2) / 2); milkT += dt * (LOW ? 26 : 60) * k; for (; milkT > 1; milkT--) puff(C[1] + (Math.random() - 0.5) * 2, Math.max(GROUND + 9.6, waterBase(RD, td)), C[3] + (Math.random() - 0.5) * 2, 1, 'milk', 7, 9 + Math.random() * 8 * k, 0.5 + Math.random() * 0.5, 16); }
+  const W = play && RD.flood; if (W && W.milk && td > W.s - 2 && td < W.s + W.rise) { const C = MP.MILK, k = sm((td - W.s + 2) / 2); milkT += dt * (LOW ? 26 : 60) * k; for (; milkT > 1; milkT--) puff(C[0] + (Math.random() - 0.5) * 2, Math.max(GROUND + 9.6, waterBase(RD, td)), C[1] + (Math.random() - 0.5) * 2, 1, 'milk', 7, 9 + Math.random() * 8 * k, 0.5 + Math.random() * 0.5, 16); }
 }
 // 빗자루: 위에서 내려와 쓱 쓸고 다시 올라가요
 const bigAt = (x, z, w, d, y, h) => bigs.push({ x0: x - w, x1: x + w, z0: z - d, z1: z + d, y0: y, y1: y + h });          // 카메라를 가릴 만큼 큰, 움직이는 것의 자리
@@ -4119,4 +4167,4 @@ function frame(tms) {
 requestAnimationFrame(frame);
 { let open = false; const show = () => { if (!open) { open = true; requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off'))); } }; if (NM.want) { const go = () => { if (!MQ.go) MQ.go = setInterval(nextMap, 1000); }; takeMap(MAP).then(() => { show(); go(); }); setTimeout(() => { show(); go(); }, 2500); } else show(); }      // 지금 맵의 모형을 받을 때까지 가려 두었다가 걷고(길어도 2.5초), 다른 맵의 모형은 그 뒤에 준비해요
 if (NB.want) nbLoad();
-if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, MAPS, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
+if (LOCAL || QS.has('debug')) window.__dz = { NB, NM, MAPS, LAYS, layOut, setLay, set lay(k) { layPin = k; }, scene, gearOff, beams, penGaps, penAt, footAt, hamAt, watchAt, seenBy, fanAt, fanDir, leeOf, get TREES() { return TREES; }, set view(v) { dbgView = v; }, setMap, makeRound, buildRound, shielded, stormIn, get MAP() { return MAP; }, S, SAVE, saveNow, shop, fxPuff, makeFigure, poseFigure, figAnim, SHOP, drawShop, me, others, get RD() { return RD; }, get solids() { return solids; }, terr, topAt, waterAt, tdNow, camera, rockMesh, markMesh, set cam(v) { [camYaw, camPitch, camDist] = v; }, keys, jump() { jumpQ = true; }, push: doPush, heli, carPool, kaijuG, twistPos, waveAt, lavaR, windAt, giveItem, gearOn, inDome, flareK, stormIn2: stormIn, gridAt, get fisG() { return fisG; }, get baseG() { return baseG; }, syncWorld, crateY };
