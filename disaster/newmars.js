@@ -189,15 +189,14 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
   // ---- 움직이지 않는 구조물, 먼 바위산과 달 ----
   const props = new THREE.Group(); props.visible = false; scene.add(props);
   const stand = (n, x, z, ry = 0) => { const m = new THREE.Mesh(G[n], mat1); m.position.set(x, GROUND, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; props.add(m); return m; };
-  const F = P.FLAT; stand('rocket', ...P.PLAZA); stand('greenhouse', F[0][0], F[0][1]); stand('tanks', F[1][0], F[1][1]); stand('tower', F[2][0], F[2][1]); stand('rover', F[3][0], F[3][1], HP);
-  { const d = new THREE.Mesh(new THREE.SphereGeometry(3.86, 32, 10, 0, Math.PI * 2, 0, HP), glass1); d.position.set(F[0][0], GROUND + 0.5, F[0][1]); d.renderOrder = 2; props.add(d); }
+  const PROP = ['rocket', 'greenhouse', 'tanks', 'tower', 'rover'].map(n => stand(n, 0, 0)), dome = new THREE.Mesh(new THREE.SphereGeometry(3.86, 32, 10, 0, Math.PI * 2, 0, HP), glass1); dome.renderOrder = 2; props.add(dome);
   { const N = 18, L = [0, 1].map(k => { const m = inst(G['butte' + k], N, 0); m.receiveShadow = false; props.add(m); return m; });
     for (let i = 0; i < N; i++) { const a = (i + hash(i, 1) * 0.7) / N * 6.2832, d = 86 + hash(i, 2) * 88, r = 7 + hash(i, 3) * 11, h = r * (0.55 + hash(i, 4) * 0.55), m = L[i % 2]; E.set(0, hash(i, 5) * 6.28, 0); m.setColorAt(m.count, WHITE); m.setMatrixAt(m.count++, M.compose(V.set(Math.cos(a) * d, 1.2, Math.sin(a) * d), Q.setFromEuler(E), V2.set(r * (0.9 + hash(i, 6) * 0.7), h, r))); } }
   for (const [x, y, z, s] of [[-120, 92, -170, 9], [-38, 128, -200, 4.2]]) { const m = new THREE.Mesh(G.moon, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); m.lookAt(0, 6, 0); props.add(m); }
 
   // ---- 바위와 자갈 ----
   const rocks = [0, 1, 2].map(k => inst(G['boulder' + k], 48, 1)), NP = LOW ? 70 : 150, pebble = inst(G.pebble, NP, 0), mound = inst(G.mound, 48, 0), STONES = [...rocks, mound, pebble]; for (const m of STONES) scene.add(m);
-  let SPOTS = null;
+  let SPOTS = null, spotOf = null;
   // 자갈 자리: 바위 둘레와 모랫바닥 몇 군데 (걸어 다니는 데는 걸리지 않아요)
   function pebbleAt(L) {
     const r = mulberry(733), out = [], ok = (x, z) => baseH(x, z) > 0.6 && Math.hypot(x - P.PLAZA[0], z - P.PLAZA[1]) > 8.6 && !P.LOTS.concat(P.FLAT.map(f => [f[0], f[1], f[2] - RING * 2, f[3] - RING * 2])).some(q => Math.abs(x - q[0]) < q[2] / 2 + RING + 1.3 && Math.abs(z - q[1]) < q[3] / 2 + RING + 1.3);
@@ -214,16 +213,23 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
       m.setColorAt(m.count, C.copy(ROCK).multiplyScalar(0.92 + 0.2 * hash(i, 4))); m.setMatrixAt(m.count++, M.compose(V.set(t.x, y, t.z), Q, V2.set(k, k * (0.92 + 0.12 * hash(i, 5)), k)));
       for (let j = 0; j < 8; j++) { V.set(Math.cos(j * 0.785) * 1.24 * k, -0.16 * k, Math.sin(j * 0.785) * 1.24 * k).applyQuaternion(Q); if (y + V.y > terr(t.x + V.x, t.z + V.z) + 0.03 * k) return; }          // 땅이 고르지 않아 모래 테두리가 뜨는 자리에는 바위만
       mound.setColorAt(mound.count, C.setRGB(base[o], base[o + 1], base[o + 2])); mound.setMatrixAt(mound.count++, M.compose(V.set(t.x, y, t.z), Q, V2.set(k, k, k))); });
-    SPOTS = SPOTS || pebbleAt(L);
+    if (spotOf !== L) { spotOf = L; SPOTS = pebbleAt(L); }
     SPOTS.slice(0, NP).forEach(([x, z, s], i) => { const k = bare(x, z) ? 0 : s, q = lean(x, z, 0.4, 1); Q.setFromAxisAngle(UP, hash(i, 1) * 6.28).premultiply(q); pebble.setColorAt(i, C.copy(ROCK).lerp(SAND, hash(i, 2))); pebble.setMatrixAt(i, M.compose(V.set(x, terr(x, z) + 0.15 * k, z), Q, V2.set(k, k, k))); pebble.count = i + 1; });
     for (const m of STONES) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
 
   // ---- 땅 ---- 높이는 game.js 의 격자 그대로예요. 모래, 바위, 얼음 색은 꼭짓점마다 정해 부드럽게 잇고, 바닥판과 착륙장은 셰이더가 또렷하게 칠해요
-  const PADS = P.LOTS.map(L => [L[0], L[1], L[2] / 2 + RING + 0.9, L[3] / 2 + RING + 0.9]).concat(P.FLAT.map(f => [f[0], f[1], f[2] / 2 + 0.45, f[3] / 2 + 0.45])).map(q => new THREE.Vector4(...q)), rgb = a => ({ value: new THREE.Color(a[0], a[1], a[2]) });
-  const U = { uPad: { value: PADS }, uPlaza: { value: new THREE.Vector2(...P.PLAZA) }, uPadC: rgb(CM.PAD), uEdge: rgb(CM.PAD.map(c => c * 0.74)), uLine: rgb(CM.PADL) }, head = GLSL(PADS.length), baked = LOW ? bakeGround(renderer, U, head, 'vec4(sqrt(nrGround(vXZ).rgb), nrGround(vXZ).a)') : null, soft = groundMat(U, head, baked); if (baked) baked.run();
+  const padAt = () => P.LOTS.map(L => [L[0], L[1], L[2] / 2 + RING + 0.9, L[3] / 2 + RING + 0.9]).concat(P.FLAT.map(f => [f[0], f[1], f[2] / 2 + 0.45, f[3] / 2 + 0.45])), PADS = padAt().map(q => new THREE.Vector4(...q)), rgb = a => ({ value: new THREE.Color(a[0], a[1], a[2]) });
+  const U = { uPad: { value: PADS }, uPlaza: { value: new THREE.Vector2(...P.PLAZA) }, uPadC: rgb(CM.PAD), uEdge: rgb(CM.PAD.map(c => c * 0.74)), uLine: rgb(CM.PADL) }, head = GLSL(PADS.length), baked = LOW ? bakeGround(renderer, U, head, 'vec4(sqrt(nrGround(vXZ).rgb), nrGround(vXZ).a)') : null, soft = groundMat(U, head, baked);
+  // 판마다 새 배치로: 시설 다섯과 바닥판을 옮겨요 (땅 색은 ground 가, 바위와 자갈은 placeTrees 가)
+  let placed = null;
+  function arrange() {
+    if (placed === P.lay) return; placed = P.lay; const F = P.FLAT; PROP.forEach((m, i) => { const a = i ? F[i - 1] : P.PLAZA; m.position.set(a[0], GROUND, a[1]); m.rotation.y = ((i && a[4] || 0) + (i === 4 ? 1 : 0)) * HP; });
+    dome.position.set(F[0][0], GROUND + 0.5, F[0][1]); padAt().forEach((q, i) => PADS[i].set(...q)); U.uPlaza.value.set(...P.PLAZA); if (baked) baked.run();
+  }
+  arrange();
   const { GN, GS, GV, G0, triIdx } = grid, hBuf = new Uint16Array(GV * GV), hTex = new THREE.DataTexture(hBuf, GV, GV, THREE.RedFormat, THREE.HalfFloatType); hTex.magFilter = hTex.minFilter = THREE.LinearFilter;      // 진흙 테두리가 쓰는 땅 높이
-  const base = new Float32Array(GV * GV * 3), vc = new Float32Array(GV * GV * 3), vn = new Float32Array(GV * GV * 3); let ready = false;
+  const base = new Float32Array(GV * GV * 3), vc = new Float32Array(GV * GV * 3), vn = new Float32Array(GV * GV * 3); let ready = null;
   function blur(a, n) {                                                       // 이웃과 1:2:1 로 고르게 (비스듬한 협곡 벽이 모눈 때문에 톱니처럼 얼룩지지 않게)
     for (const s of [1, GV]) { const b = a.slice(); for (let j = 0, o = 0; j < GV; j++) for (let i = 0; i < GV; i++, o++) { const q = s === 1 ? i : j, l = q ? o - s : o, r = q < GN ? o + s : o; for (let k = 0; k < n; k++) a[o * n + k] = (b[l * n + k] + 2 * b[o * n + k] + b[r * n + k]) / 4; } }
   }
@@ -240,7 +246,7 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
     }
   }
   function ground(tPos, tCol, tNor, cut, HG, baseG) {
-    if (!ready) { paint(baseG); ready = true; }
+    if (ready !== P.lay) { paint(baseG); ready = P.lay; }
     for (let o = 0; o < hBuf.length; o++) hBuf[o] = THREE.DataUtils.toHalfFloat(HG[o]); hTex.needsUpdate = true;
     const dug = a => a > 1.2 ? CM.DARK : CM.DIRT, dim = a => 1 - 0.96 * sm((a - 1.5) / 6);                                   // 깊을수록 캄캄하게
     for (let j = 0, o = 0; j < GV; j++) for (let i = 0; i < GV; i++, o++) {
@@ -283,5 +289,5 @@ export async function load({ scene, renderer, PMESH, pcount, addPiece, FLOOR, LO
     const g = paintG(new THREE.LatheGeometry([[0.01, -1.95], [0.13, -1.55], [0.29, -1], [0.4, -0.5], [0.42, -0.2], [0.36, 0]].map(q => new THREE.Vector2(...q)), 14), (x, y) => [lerp(0.35, 0.92, sm(1 + y / 1.6)), lerp(0.8, 1, sm(1 + y / 1.6)), 1, 0.95 * sm((y + 1.95) / 1.1)]), fire = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false }); for (const o of D.shipFire) { swap(o, g, fire); swaps.push(on => { o.renderOrder = on ? 5 : 0; }); } }
   const puff = puffs(0x33201a), hot = rockMat();
   function dress(on) { for (const f of swaps) f(on); }
-  return { block, step, finish, solar, props, placeTrees, ground, soft, K, dress, rock: G.meteor, rockMat: hot, ...puff };
+  return { arrange, block, step, finish, solar, props, placeTrees, ground, soft, K, dress, rock: G.meteor, rockMat: hot, ...puff };
 }
