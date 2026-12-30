@@ -7,7 +7,7 @@ const VIEW = { near: { tx: 11.5, tz: 9, dist: 26 }, base: { tx: 29, tz: 12, dist
 (async () => {
   const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
   const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const pg = await (await br.newContext(dev === 'phone' ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : dev === 'tall' ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1366, height: 768 } })).newPage();
+  const pg = await (await br.newContext(dev === 'phone' ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : dev === 'tall' ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1366, height: 768 }, deviceScaleFactor: +process.env.SCALE || 1 })).newPage();
   pg.on('pageerror', e => { console.log('ERR', e.message); process.exitCode = 1; }); pg.on('console', m => /error|warn/.test(m.type()) && !/ERR_|gstatic|404|Failed to load|GPU stall|GL Driver/.test(m.text()) && console.log(m.text().slice(0, 600)));
   await pg.route('**/*', r => /localhost/.test(r.request().url()) ? r.continue() : r.abort());
   await pg.goto('http://localhost:' + srv.address().port + '/defense/?debug&preview' + (which === 'old' ? '&old' : ''), { waitUntil: 'domcontentloaded' });

@@ -1,0 +1,25 @@
+// 첫 웨이브부터 마지막 보스, 무한 웨이브까지 빠르게 돌려 본다: node full.js <저장소> <그림 폴더> <맵> [포탑 수=14] [주소 뒤 글]
+//  오류, 못 지운 효과, 쌓이는 모형(그림 기억 장치가 새는지)을 본다. 포탑 수를 0~2로 하면 지는 화면을 본다. 약 40초
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const [root, out, map = 'ice', num = '14', qs = 'debug&preview'] = process.argv.slice(2), T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
+(async () => {
+  const T0 = Date.now(), srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
+  const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errs = []; const pg = await (await br.newContext({ viewport: { width: 800, height: 450 } })).newPage();
+  pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => /error|warn/.test(m.type()) && !/ERR_|gstatic|404|Failed to load|GPU stall|GL Driver|AudioContext/.test(m.text()) && errs.push(m.text().slice(0, 300)));
+  await pg.route('**/*', r => /localhost/.test(r.request().url()) ? r.continue() : r.abort()); const shot = async n => { await pg.evaluate(() => { __td.renderer.all = 1; __td.renderer.shadowMap.needsUpdate = true; }); await pg.waitForTimeout(350); await pg.screenshot({ path: path.join(out, 'full-' + map + '-' + n + '.png') }); await pg.evaluate(() => { __td.renderer.all = 0; }); };
+  await pg.goto('http://localhost:' + srv.address().port + '/defense/?' + qs, { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => window.__td, null, { timeout: 40000 });
+  await pg.evaluate(async ([map, num]) => {
+    const { GS, S, worlds, FX, renderer: R } = __td; document.getElementById('soloBtn').click(); [...document.querySelectorAll('#maps button')].find(b => b.dataset.m === map).click(); document.getElementById('startBtn').click(); for (let i = 0; i < 300 && !worlds[map]; i++) await new Promise(r => setTimeout(r, 50));
+    const draw = R.render; let n = 0; R.shadowMap.autoUpdate = false; R.render = (...a) => { if (R.all || n++ % 40 === 0) draw.apply(R, a); };
+    const cnt = window.__cnt = {}; if (FX) for (const k of ['shot', 'kill', 'place', 'up', 'sell', 'leak', 'heal', 'frost']) { const f = FX[k]; FX[k] = (...a) => { cnt[k] = (cnt[k] || 0) + 1; return f(...a); }; }
+    const st = GS.st; st.pl[0].m = 1e8; st.hp = st.hp > 0 && num > 2 ? 500 : st.hp; S.TOWER_CAP[1] = 40; const seg = S.pathsOf(map).seg, near = [...S.cellsOf(map).free].map(c => c.split(',').map(Number)).filter(([x, z]) => Math.min(...seg.map(s => Math.hypot(x - Math.max(Math.min(s.ax, s.bx), Math.min(Math.max(s.ax, s.bx), x)), z - Math.max(Math.min(s.az, s.bz), Math.min(Math.max(s.az, s.bz), z))))) === 2), used = [];
+    const plan = [['pulse', 3], ['ice', 3, 'b'], ['rail', 3], ['aa', 3], ['arc', 3], ['bolt', 3], ['pulse', 5, 'b'], ['rail', 5, 'b'], ['sup', 3], ['arc', 5, 'b'], ['aa', 3], ['ice', 5], ['rail', 4], ['pulse', 4]].slice(0, num); plan.forEach(([k, lv, b], i) => { const q = near[Math.floor((i + .5) * near.length / plan.length)]; if (used.includes(q + '')) return; used.push(q + ''); const pad = q.join(','); __td.act({ t: 'place', pad, k }); for (let j = 1; j < lv; j++) __td.act({ t: 'up', pad, br: b || 'a' }); });
+    window.__go = setInterval(() => { const s = __td.GS.st; if (s && s.phase === 'prep') { if (!s.pl[0].ready) __td.act({ t: 'ready' }); } GS.speed = 40; }, 60);
+  }, [map, +num]);
+  const seen = {}, mem = [], got = {}; let last = 0, s; for (const t1 = Date.now(); Date.now() - t1 < 42000;) {
+    await pg.waitForTimeout(150); s = await pg.evaluate(() => { const st = __td.GS.st, m = __td.renderer.info.memory; return { ph: st.phase, w: st.wave, cl: st.cleared, hp: st.hp, k: [...new Set(st.en.map(e => e.k))].join(''), g: m.geometries, t: m.textures, fx: __td.FX ? Object.values(__td.FX.live).reduce((n, l) => n + l.length, 0) : 0, en: st.endless }; });
+    for (const c of s.k) seen[c] = 1; if (s.w !== last) { last = s.w; mem.push([s.w, s.g, s.t]); } const boss = [...s.k].find(c => 'BQWX'.includes(c)); if (boss && !got[boss]) { got[boss] = 1; await shot('boss-' + boss); }
+    if (s.ph === 'lost') { await pg.waitForTimeout(500); await shot('lost'); break; } if (s.ph === 'clear' && !got.clear) { got.clear = 1; await pg.waitForTimeout(500); await shot('clear'); await pg.evaluate(() => document.getElementById('resEndless').click()); } if (got.clear && s.w >= 14) break;
+  }
+  const cnt = await pg.evaluate(() => { clearInterval(__go); return __cnt; }); console.log(map, JSON.stringify({ end: s, seen: Object.keys(seen).join(''), cnt, mem: [mem[0], mem[Math.floor(mem.length / 2)], mem[mem.length - 1]], sec: Math.round((Date.now() - T0) / 1000), errs })); if (errs.length) process.exitCode = 1; await br.close(); srv.close();
+})().catch(e => { console.log('FAIL', map, e.message); process.exit(1); });
