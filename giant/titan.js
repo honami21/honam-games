@@ -1,0 +1,55 @@
+// 거인의 습격 · 새 거인(뚱뚱한 형). 블렌더로 빚은 한 덩어리 몸이 뼈를 따라 휘어요. 만드는 법: tools/giant/build_titan.py -> models/titan.bin
+// 뼈 이름과 도는 방향은 giants.js 의 humanoid 와 같아서 걷기·뛰기·기어가기 코드가 그대로 움직여요. 도형은 모든 거인이 나눠 써요.
+import * as THREE from './three.module.min.js';
+
+let D = null;                                     // 다 받은 뒤: { bones, inv, full: [머리마다 도형], lite: {...} }
+export const titanReady = () => !!D;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0];
+const TINT = [0xffffff, 0xf0dccb, 0xdbe2d2, 0xd9cfd8, 0xcfc4b6], EYES = [0xff3a20, 0xff3a20, 0xffa428, 0xfff0c8];
+const mats = new Map(), mat = c => { let m = mats.get(c); if (!m) mats.set(c, m = new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(c).multiplyScalar(1.7) }))   /* 밤 장면에서도 얼굴이 보이게 밝게 */; return m; };
+const GOLD = new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(3.4, 2.1, 0.45), emissive: 0x6a4200 });
+const eyeM = EYES.map(c => new THREE.MeshBasicMaterial({ color: c }));
+const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const SWAP = { L: 'R', R: 'L' };                  // 모델의 왼쪽은 게임(앞이 -z)에서 오른쪽
+
+function part(buf, off, A) {
+  const at = (T, k) => new T(buf, off + A[k][0], A[k][1]), c = at(Uint8Array, 'c'), C = new Uint16Array(c.length), P = Float32Array.from(at(Int16Array, 'p'), v => v / 32767 * 12);
+  for (let i = 0; i < c.length; i++) C[i] = Math.round(lin(c[i]) * 65535);
+  return { p: P, n: at(Int8Array, 'n'), c: C, j: at(Uint8Array, 'j'), w: at(Uint8Array, 'w'), i: at(Uint16Array, 'i') };
+}
+function geo(list, skin, o = [0, 0, 0]) {
+  let nv = 0, ni = 0; for (const q of list) { nv += q.p.length / 3; ni += q.i.length; }
+  const P = new Float32Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint16Array(nv * 3), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new Uint16Array(ni); let v = 0, t = 0;
+  for (const q of list) { P.set(q.p, v * 3); N.set(q.n, v * 3); C.set(q.c, v * 3); J.set(q.j, v * 4); W.set(q.w, v * 4); for (let k = 0; k < q.i.length; k++) I[t + k] = q.i[k] + v; v += q.p.length / 3; t += q.i.length; }
+  for (let k = 0; k < P.length; k++) P[k] -= o[k % 3];
+  const g = new THREE.BufferGeometry(), set = (k, a, s, z) => g.setAttribute(k, new THREE.BufferAttribute(a, s, z)); set('position', P, 3); set('normal', N, 3, true); set('color', C, 3, true); g.setIndex(new THREE.BufferAttribute(I, 1));
+  if (skin) { set('skinIndex', J, 4); set('skinWeight', W, 4, true); } g.computeBoundingSphere(); g.userData.keep = true; return g;
+}
+export async function loadTitan() {
+  const r = await fetch(new URL('models/titan.bin?v=1', import.meta.url)); if (!r.ok) throw new Error('titan ' + r.status);
+  const buf = await r.arrayBuffer(), L = new DataView(buf).getUint32(0, true), M = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, L))), Q = {}; for (const k in M.parts) Q[k] = part(buf, 4 + L, M.parts[k]);
+  const at = {}, names = M.bones.map(([n, p]) => { const m = n.replace(/^([aelk])([LR])$/, (_, a, s) => a + SWAP[s]); at[m] = p; return m; });
+  const E = new THREE.SphereGeometry(0.052, 10, 6), P = [], NN = [], I = []; M.eyes.forEach((e, k) => { const n = E.attributes.position; for (let i = 0; i < n.count; i++) { P.push(n.getX(i) * 1.2 + e[0], n.getY(i) * 0.85 + e[1], n.getZ(i) + e[2]); NN.push(0, 0, -1); } for (const i of E.index.array) I.push(i + k * n.count); });
+  const eyes = new THREE.BufferGeometry(); eyes.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); eyes.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); eyes.setIndex(I); eyes.userData.keep = true; eyes.translate(-at.head[0], -at.head[1], -at.head[2]);
+  D = { names, at, eyes, inv: names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])), full: [0, 1, 2].map(k => geo([Q.body, Q['head' + k]], true)), lite: { body: [0, 1, 2].map(k => geo([Q.ltorso, Q['lhead' + k]])), arm: geo([Q.larm], false, at.aL), leg: geo([Q.lleg], false, at.lL) } };
+  D.ball = new THREE.Sphere(new THREE.Vector3(0, 5, 0), 9);
+}
+const PAR = { belly: 'torso', head: 'torso', aL: 'torso', aR: 'torso', eL: 'aL', eR: 'aR', kL: 'lL', kR: 'lR' };
+// 큰 거인 한 명. humanoid 와 같은 이름의 관절을 돌려줘요. 아직 못 받았으면 null
+export function titan(o = {}) {
+  if (!D) return null; const body = new THREE.Group(), B = {};
+  for (const n of D.names) { const b = B[n] = new THREE.Bone(), p = D.at[n], q = PAR[n] && D.at[PAR[n]]; b.position.set(p[0] - (q ? q[0] : 0), p[1] - (q ? q[1] : 0), p[2] - (q ? q[2] : 0)); }
+  for (const n of D.names) (PAR[n] ? B[PAR[n]] : body).add(B[n]);
+  const m = new THREE.SkinnedMesh(D.full[o.head == null ? Math.random() * 3 | 0 : o.head], o.golden ? GOLD : mat(pick(TINT))); m.castShadow = true; m.boundingSphere = D.ball; body.add(m); m.bind(new THREE.Skeleton(D.names.map(n => B[n]), D.inv), new THREE.Matrix4());
+  B.head.add(new THREE.Mesh(D.eyes, pick(eyeM)));
+  const f = rnd(0.94, 1.16); B.belly.scale.set(f, rnd(0.96, 1.06), f); B.head.scale.setScalar(rnd(0.95, 1.22)); B.aL.scale.y = B.aR.scale.y = rnd(0.93, 1.1);   // 한 명 한 명 조금씩 다르게
+  return { body, lL: B.lL, lR: B.lR, kL: B.kL, kR: B.kR, aL: B.aL, aR: B.aR, eL: B.eL, eR: B.eR, head: B.head, belly: B.belly, skel: m.skeleton };
+}
+// 떼로 몰려오는 작은 거인: 몸, 팔, 다리 다섯 조각
+const NONE = new THREE.Object3D();
+export function titanLite() {
+  if (!D) return null; const body = new THREE.Group(), M = mat(pick(TINT)), L = D.lite, b = new THREE.Mesh(pick(L.body), M); b.castShadow = true; body.add(b);
+  const e = new THREE.Mesh(D.eyes, pick(eyeM)); e.position.set(...D.at.head); body.add(e);
+  const J = (g, n) => { const m = new THREE.Mesh(g, M); m.position.set(...D.at[n]); if (n[1] === 'R') m.scale.x = -1; const p = new THREE.Group(); p.position.copy(m.position); m.position.set(0, 0, 0); p.add(m); body.add(p); return p; };
+  return { body, lL: J(L.leg, 'lL'), lR: J(L.leg, 'lR'), kL: NONE, kR: NONE, aL: J(L.arm, 'aL'), aR: J(L.arm, 'aR'), eL: NONE, eR: NONE, head: NONE, lite: 1 };
+}
