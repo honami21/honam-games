@@ -1,8 +1,8 @@
 // 재난에서 살아남기 · 게임 본체
 // 재해는 "씨앗 + 난이도 + 흐른 시간"만으로 계산해요. 그래서 모든 화면에서 같은 장면이 나와요.
 import * as THREE from '../closet/three.module.min.js';
-import { shopFor, OWN, DANCES } from '../closet/items.js?v=1';
-import { makeKit } from '../closet/kit.js?v=1';
+import { shopFor, OWN, DANCES, danceKey, danceOf } from '../closet/items.js?v=2';
+import { makeKit } from '../closet/kit.js?v=2';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -2120,7 +2120,7 @@ const nbFail = e => { console.warn('새 몸을 만들지 못해 기본 모형을
 async function nbLoad() {
   const show = () => { NB.wait = false; refigure(); }, late = setTimeout(show, 4000);   // 4초가 넘게 걸리면 우선 각진 모형을 보여 주고, 다 받으면 그때 바꿔요
   try {
-    const M = await import('../closet/closet.js?v=1');
+    const M = await import('../closet/closet.js?v=2');
     // 재료(KIT)에 이 게임 장비의 재질을 더해 넘겨줘요
     NB.api = await M.load(Object.assign(Object.create(KIT), { SUITM, CHG, CHM, CHLM, CHR, CHY, fail: nbFail }));
     NB.sets = NB.api.sets; show();
@@ -2141,8 +2141,10 @@ function refigure() {
 // =====================================================================
 // 물건 목록과 구매 기록은 거인의 습격, 폭탄돌리기와 함께 써요(closet/items.js). 코인과 입은 모습은 이 게임 것(disaster-save)
 const SHOP = shopFor('coin');
-// 춤은 입지 않고, 산 것을 1~0 키로 바로 춰요. DANCES 의 순서가 곧 키 번호이고 서로에게 보내는 번호예요
-const danceKey = id => (DANCES.indexOf(id) + 1) % 10, ownDance = id => OWN.has('dance', id);
+// 춤은 입지 않고, 산 것을 키(1~0 - = [ ])로 바로 춰요. DANCES 의 순서가 서로에게 보내는 번호예요
+// 방 서버는 몸짓 번호를 17까지만 받아서 춤 자리가 열 개뿐이에요. 열한 번째 춤부터는 번호에서 10을 빼고, 대신 몸 방향에 한 바퀴(2π)를 더해 보내요
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), sendDance = (a, i) => i < 10 ? [4 + i, wrapA(a)] : [i - 6, Math.max(3.2, wrapA(a) + 6.283)];
+const ownDance = id => OWN.has('dance', id);
 const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: '', pet: '', aura: '', dance: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '', hc: typeof s.hc === 'string' && s.hc.length === 1 && HKEYS.includes(s.hc) ? s.hc : '', gen: s.gen === 'f' ? 'f' : '' }; })();
 // 미리보기 주소에서는 새 꾸미기를 바로 입어 볼 수 있게 코인을 넉넉히 줘요(정식 사이트는 그대로)
 if (/\.honam-games\.pages\.dev$/.test(location.hostname)) SAVE.coins = Math.max(SAVE.coins, 500000);
@@ -4325,7 +4327,7 @@ addEventListener('keydown', e => {
   if (typing() || S.mode === 'menu') return;
   keys[e.code] = true;
   if (e.code === 'KeyF' && !e.repeat) doPush();
-  const dk = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (dk && !e.repeat) doDance(DANCES[(+dk[1] + 9) % 10]);
+  if (!e.repeat) doDance(danceOf(e.code));
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (S.mode === 'play' && !me.alive) nextWatch(); else jumpQ = true; } }
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -4388,7 +4390,7 @@ function frame(tms) {
     me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; me.fig.sit = !!me.ride && me.alive; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT, dancing); canopy(me.fig, me.chuteOn && me.alive, dt); if (show && (S.mode === 'lobby' || me.alive)) figFx(me.fig, me.x, me.ry, me.z, me.moving, !me.on, dt);
   }
   for (const o of others.values()) {
-    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || o.a > 15 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
+    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || o.a > 15 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 && o.a < 14 ? DANCES[o.a - 4 + (o.tr > 3.17 ? 10 : 0)] || '' : '';
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
     // 햄스터를 탄 사람: 받은 자리는 조금 늦어서, 가장 가까운 햄스터의 등에 바로 앉혀요
     o.fig.sit = false; if (o.a === 15 && o.alive && S.mode === 'play') { const td = tdNow(); let b = null, bd = 1e9; for (const H of RD.hams) { if (td < H.d[0].t || td > H.e) continue; const h = hamAt(H, td), q = Math.hypot(h.x - o.tx, h.z - o.tz); if (q < bd) { bd = q; b = H; } } if (b && bd < 14) { const q = seatOf(b, o.col, td); o.x = q.x; o.y = q.y; o.z = q.z; o.r = q.yaw; o.fig.sit = true; } o.rode = true; } else if (o.rode) { o.rode = false; gearOff(o.fig, 'seed'); }
@@ -4396,7 +4398,7 @@ function frame(tms) {
     o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
     o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); if (o.a === 14) o.chuted = true; else if (o.chuted && !oAir) { o.chuted = false; if (o.fig.canopy) o.fig.canUsed = true; } canopy(o.fig, o.a === 14 && o.alive, dt); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
   }
-  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: me.swing ? (me.swing.mon ? 17 : 16) : me.ride ? 15 : me.chuteOn ? 14 : dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중, 15 는 햄스터를 탄 중
+  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; const da = dancing && !me.swing && !me.ride && !me.chuteOn ? sendDance(me.yaw, DANCES.indexOf(dancing)) : null; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(da ? da[1] : wrapA(me.yaw)).toFixed(2), a: da ? da[0] : me.swing ? (me.swing.mon ? 17 : 16) : me.ride ? 15 : me.chuteOn ? 14 : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중, 15 는 햄스터를 탄 중
   // 판 안의 알림과 먼지
   if (S.mode === 'play' && S.phase === 'dis') {
     if (RD.fake && td >= 0.3 && !S.told.fake) { S.told.fake = true; toast('예보가 빗나갔습니다' + (RD.level < 2 ? ' · ' + NAME[RD.dis[0].k] : ''), 3200); blip(330, 220, 0.3, 0.09, 'square'); }

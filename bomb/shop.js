@@ -5,7 +5,7 @@
 //  - 창은 첫 화면과 광장에서 열 수 있어요.
 // =====================================================================
 import * as THREE from '../closet/three.module.min.js';
-import { OWN, FREE } from '../closet/items.js?v=1';
+import { OWN, FREE, danceKey, danceOf } from '../closet/items.js?v=2';
 
 const $ = id => document.getElementById(id), pick = a => a[Math.floor(Math.random() * a.length)], coinTxt = n => n.toLocaleString('ko-KR');
 
@@ -63,7 +63,6 @@ export function makeShop({ B, SAVE, save, wear, col, SFX, TOUCH, onOpen }) {
   }
 
   // ---- 창 ----
-  const danceKey = k => (DANCES.indexOf(k) + 1) % 10;
   function draw() {
     const c = W.cat, L = SHOP[c], dn = c === 'dance', sel = W.sel;
     $('shopCoins').innerHTML = '코인<b>' + coinTxt(SAVE.coins) + '</b>';
@@ -108,5 +107,5 @@ export function makeShop({ B, SAVE, save, wear, col, SFX, TOUCH, onOpen }) {
     cv.addEventListener('pointermove', e => { if (e.pointerId !== id) return; W.yaw += (e.clientX - x) * 0.012; x = e.clientX; });
     const end = e => { if (e.pointerId === id) id = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); }
 
-  return { open, tick, W, SHOP, DANCES, owns, get isOpen() { return W.open; }, skin: () => B.pack(SAVE.on, SAVE.hc, SAVE.gen), dances: () => DANCES.filter(k => owns('dance', k)) };
+  return { open, tick, W, SHOP, DANCES, danceOf, owns, get isOpen() { return W.open; }, skin: () => B.pack(SAVE.on, SAVE.hc, SAVE.gen), dances: () => DANCES.filter(k => owns('dance', k)) };
 }

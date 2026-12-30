@@ -4,9 +4,9 @@
 //  - 못 불러오거나 주소에 ?oldbody 를 붙이면 game.js 의 도형 캐릭터가 나와요.
 // =====================================================================
 import * as THREE from '../closet/three.module.min.js';
-import { makeKit } from '../closet/kit.js?v=1';
-import { shopFor, DANCES } from '../closet/items.js?v=1';
-import * as NB from '../closet/closet.js?v=1';
+import { makeKit } from '../closet/kit.js?v=2';
+import { shopFor, DANCES } from '../closet/items.js?v=2';
+import * as NB from '../closet/closet.js?v=2';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // ---- 꾸미기를 서버로 보내는 짧은 글자 ----

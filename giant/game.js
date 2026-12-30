@@ -4,8 +4,8 @@ import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=3';
 import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=7';
 import { buildWall, buildGround, buildSky, buildField, smokes, worldTime, plazaSeat, plazaBar, plazaFlags, plazaCenter, boardFrame, SEAT_C, chestParts, coinSpot, coinMesh, buildFx, puff, luckPlate } from './world.js?v=4';
-import { poseFigure, figFx, tickFx, setGround, setPuff, KIT } from './figure.js?v=12';
-import { makeFig, WSHOP, OWN, CATS as WCATS, CAT_NAME, HCOLS, HKEYS, HAIRFIX, DANCES, skinStr as wSkin, fixWear, onBody } from './wardrobe.js?v=14';
+import { poseFigure, figFx, tickFx, setGround, setPuff, KIT } from './figure.js?v=13';
+import { makeFig, WSHOP, OWN, CATS as WCATS, CAT_NAME, HCOLS, HKEYS, HAIRFIX, DANCES, danceKey, danceOf, skinStr as wSkin, fixWear, onBody } from './wardrobe.js?v=15';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -623,7 +623,7 @@ function drawWard() {
   const mk = (id, name, price) => {
     const b = document.createElement('button'); b.type = 'button'; const own = !id || wOwn(c, id), worn = (S.wear.on[c] || '') === id, tried = (on[c] || '') === id;
     const dn = c === 'dance';
-    b.className = (tried ? 'sel ' : '') + (own ? 'own' : ''); b.innerHTML = `<span>${name}</span><em>${dn ? (own ? (id ? (TOUCH ? '가짐' : (DANCES.indexOf(id) + 1) % 10 + '번 키') : '') : '보석 ' + price) : worn ? '입는 중' : own ? (id ? '가짐' : '') : '보석 ' + price}</em>`;
+    b.className = (tried ? 'sel ' : '') + (own ? 'own' : ''); b.innerHTML = `<span>${name}</span><em>${dn ? (own ? (id ? (TOUCH ? '가짐' : danceKey(id) + ' 키') : '') : '보석 ' + price) : worn ? '입는 중' : own ? (id ? '가짐' : '') : '보석 ' + price}</em>`;
     b.addEventListener('click', () => { on[c] = id; if (dn) { drawWard(); ping(own ? 700 : 520); return; } if (own) { S.wear.on[c] = id; save(); sendSkin(); } dressHero(on); drawWard(); ping(own ? 700 : 520); });
     L.appendChild(b);
   };
@@ -736,7 +736,7 @@ let dragOn = false;
 const lockNow = () => {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started && $('offer').classList.contains('on')) { if (performance.now() - offerAt < 350) return; if (e.code === 'KeyE') { $('oBuy').click(); return; } if (e.code === 'KeyQ') { $('oSkip').click(); return; } }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); }
-  if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && SKILLS_ON) useSkill(n); const dk = /^Digit\d$/.test(e.code) && !SKILLS_ON ? (+e.code[5] + 9) % 10 : -1; if (dk >= 0) doDance(DANCES[dk]); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
+  if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && SKILLS_ON) useSkill(n); const dk = SKILLS_ON ? '' : danceOf(e.code); if (dk) doDance(dk); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
   if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && ward.open) { ward.drag = true; ward.held = true; canvas.style.cursor = 'grabbing'; return; } if ((e.button === 0 || e.button === 2) && started && !modal) { if (e.button === 0 && tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; try { const pr = canvas.requestPointerLock && canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (err) {} } });   // 오른쪽 버튼 끌기도 시점(사용자 2026-12-26)
