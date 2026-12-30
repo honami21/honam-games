@@ -71,12 +71,14 @@ function makeFigure(col, name, skin, parent) {
     lL: part(PANTS, 0.22, 0.74, 0.24, -0.14, 0.74, 0, -0.37), lR: part(PANTS, 0.22, 0.74, 0.24, 0.14, 0.74, 0, -0.37),
     aL: part(arm, 0.16, 0.56, 0.18, -0.35, 1.32, 0, -0.28), aR: part(arm, 0.16, 0.56, 0.18, 0.35, 1.32, 0, -0.28), ph: 0, fall: 0 };
   g.add(body); dressFigure(f, skin);
-  if (name) {
+  if (name) f.label = figLabel(g, name);
+  (parent || scene).add(g); return f;
+}
+// 머리 위 이름표
+function figLabel(g, name) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '40px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(15,20,30,.85)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(2.6, 0.65, 1); sp.position.y = 2.15; sp.renderOrder = 5; g.add(sp); f.label = sp;
-  }
-  (parent || scene).add(g); return f;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(2.6, 0.65, 1); sp.position.y = 2.15; sp.renderOrder = 5; g.add(sp); return sp;
 }
 function femFigure(f) {
   // 여자 체형(사용자 2026-12-24: 크기는 남자와 같게, 얼굴은 턱이 갸름하게, 몸은 허리가 들어가게). 가슴 굴곡은 넣지 않아요(학생용).
@@ -95,6 +97,7 @@ function poseFigure(f, moving, air, dead, dt, push, dance) {
   if (push > 0) { f.aL.rotation.x = f.aR.rotation.x = -1.6; }
   f.g.rotation.x = -f.fall * 1.45; if (f.label) f.label.visible = !dead; if (f.pet) f.pet.g.visible = !dead; if (f.aura) f.aura.visible = !dead;
   if (dance && !dead && !moving && !air) { if (f.dance !== dance) { f.dance = dance; f.danceT = 0; } f.danced = true; f.danceT = (f.danceT || 0) + dt; poseDance(f, dance, f.danceT); } else f.danceT = 0;   // dance: 춤 id
+  if (f.nb) f.nbPose(f, dt, moving, air);   // 새 몸이면 팔이 머리와 몸을 뚫지 않게 다듬어요
 }
 function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.label) { f.label.material.map.dispose(); f.label.material.dispose(); } }
 
@@ -692,11 +695,11 @@ function makePet(f, k) {
 }
 const PETX = 0.8, PETZ = -0.25;
 function movePet(f, dt, still) {
-  const p = f.pet, g = p.g, J = p.J, mv = p.D.mv, t = performance.now() / 1000 + p.ph, F = f.g.position;
-  if (still) { g.position.set(PETX, 0, 0.1); g.rotation.y = 0; p.go = 0; }
+  const p = f.pet, g = p.g, J = p.J, mv = p.D.mv, t = performance.now() / 1000 + p.ph, F = f.g.position, px = f.petX || PETX;   // f.petX: 새 몸에서 펫이 서는 자리(춤출 때는 한 걸음 비켜요)
+  if (still) { g.position.set(px, 0, f.petS || 0.1); g.rotation.y = 0; p.go = 0; }
   else {
     // 주인 옆자리를 조금 늦게 따라가요. 사람 모형의 자식이라 화면 자리를 모형 기준으로 되돌려 놓아요.
-    const yaw = f.g.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw), tx = F.x + PETX * c + PETZ * s, tz = F.z - PETX * s + PETZ * c;
+    const yaw = f.g.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw), tx = F.x + px * c + PETZ * s, tz = F.z - px * s + PETZ * c;
     if (p.x === null || Math.hypot(tx - p.x, tz - p.z) > 5) { p.x = tx; p.z = tz; p.y = F.y; p.r = yaw; }
     const k = Math.min(1, dt * 6), ox = p.x, oz = p.z; p.x = lerp(p.x, tx, k); p.z = lerp(p.z, tz, k);
     let gy = F.y; const hg = terr(p.x, p.z); if (F.y - terr(F.x, F.z) < 0.25 || hg > gy) gy = hg;   // 땅 위에서는 비탈을 따라가요
@@ -818,4 +821,7 @@ function payCoins(m, heliWin) {
 
 // ---- 상점 창 ----
 const shop = { open: false, cat: 'hair', sel: '', r: null, scene: null, cam: null, fig: null, look: '' };
+// 새 몸(newbody.js)에 넘겨주는 것: 색, 재질, 모양, 움직이는 장식
+export const bodyKit = () => ({ isFem: s => String(s || '').split(',')[9] === 'f', colorOf: c => c && c.isColor ? c.clone() : colorOf(c || 0), hairColor, matOf, MATS, figGeo, softGeo, coneGeo, ballGeo, torusGeo, haloGeo, cylGeo, octGeo, starGeo, GOLD, GOLDB, GOLDL, STEEL, CRYS, ICE, GALM, HELMG, FAIRY, TWK,
+  VCOL, VCOLP, VGLOW, VGLOW2, VLAVA: new THREE.MeshBasicMaterial({ color: 0xff7a20 }), wingGeo, wingMat, glowMat, addWings, addAnim, addTwinks, flameAt, orbitGeo, makePet, makeAura, figLabel, scene });
 export { makeFigure, femFigure, poseFigure, figAnim, dropFigure, skinStr, SAVE, SHOP, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX };
