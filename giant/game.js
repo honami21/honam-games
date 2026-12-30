@@ -2,8 +2,8 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=3';
-import { poseFigure, figAnim, setGround } from './figure.js?v=10';
-import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin } from './wardrobe.js?v=11';
+import { poseFigure, figAnim, setGround } from './figure.js?v=11';
+import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=12';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -1329,6 +1329,8 @@ function buildPlaza() {
   g.add(new THREE.Mesh(joinGeo(mts), mtM));
   g.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
 }
+function dressOther(o, skin) { const g0 = o.fig.g; scene.remove(g0); if (o.fig.pet) scene.remove(o.fig.pet.g); o.p.skin = skin; o.fig = makeFig(new THREE.Color().setHSL((o.p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), o.p.name, skin, scene); o.fig.g.position.copy(g0.position); o.fig.g.rotation.y = g0.rotation.y; }
+onBody(() => { dressHero(ward.open ? ward.tryOn : undefined); for (const o of net.others.values()) dressOther(o, o.p.skin); });   // 새 몸을 다 불러오면 모두 새 모습으로
 function addOther(p) {
   if (net.others.has(p.id)) return;
   const g = seatGroup(p.seat, scene), th = g.userData.th;
@@ -1385,7 +1387,7 @@ function joinRoom(code, onFail) {
     else if (m.t === 'leave') dropOther(m.id);
     else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { const lp = rotC(m.x, m.z, -net.seat * SEAT_A); o.tx = lp[0]; o.tz = lp[1]; o.tf = m.f - net.seat * SEAT_A; o.mv = m.m; const dy = m.y || 0; o.dance = dy >= 10 ? DANCES[Math.round(dy) - 11] || '' : ''; o.ty = dy >= 10 ? 0 : dy; } }
     else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
-    else if (m.t === 'k') { const o = net.others.get(m.id); if (o) { const p = o.fig.g.position.clone(); scene.remove(o.fig.g); if (o.fig.pet) scene.remove(o.fig.pet.g); o.p.skin = m.skin; o.fig = makeFig(new THREE.Color().setHSL((o.p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), o.p.name, m.skin, scene); o.fig.g.position.copy(p); } }
+    else if (m.t === 'k') { const o = net.others.get(m.id); if (o) dressOther(o, m.skin); }
   };
   ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다', 'o'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; net.code = ''; net.seat = 0; buildPlaza(); if (!walkable0(me.x, me.z) && !plazaOk(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').style.display = 'none'; } };
 }

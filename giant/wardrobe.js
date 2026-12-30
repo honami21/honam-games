@@ -1,8 +1,9 @@
 // 거인의 습격 · 꾸미기 (성벽 수비대 옷장)
-// 사람 모형은 figure.js(재난에서 살아남기 모형)를 그대로 쓰고, 이 게임에 맞는 투구·갑옷·등에 메는 것을 여기서 덧붙여요.
+// 사람 모형은 재난에서 살아남기의 새 몸(newbody.js, models/player.glb)이고, 이 게임의 투구·갑옷·등에 메는 것·얼굴·머리는 medieval.js 에 있어요.
+// 새 몸을 못 불러오거나 주소에 ?oldbody 를 붙이면 예전 각진 모형(figure.js + 이 파일의 hat·body·back)이 나와요.
 // 꾸미기 문자열 칸 순서는 figure.js 와 같아요: 모자, 옷, 등, 발자국, 얼굴, 머리, 머리 색, 펫, 오라
 import * as THREE from './three.module.min.js';
-import { makeFigure, femFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=10';
+import { makeFigure, femFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX, bodyKit } from './figure.js?v=11';
 
 // [이름, 보석 값]. 순서가 상점에 보이는 순서예요. figure.js 에 같은 id 가 있는 것(왕관, 망토, 날개 등)은 그쪽 모형을 써요.
 export const WSHOP = {
@@ -101,8 +102,22 @@ function back(f, id) {
   }
 }
 
-// 사람 모형 만들기: figure.js 로 기본을 만들고 이 게임 꾸미기를 덧붙여요
+// 새 몸 불러오기. ready: 다 불러왔거나 못 불러와서 모형을 다시 만들어야 할 때 불러요(game.js 가 정해요)
+const NB = { api: null, wait: !new URLSearchParams(location.search).has('oldbody'), ready: null };
+const refig = () => { NB.wait = false; if (NB.ready) NB.ready(); };
+const nbFail = e => { console.warn('새 몸을 쓰지 못해 예전 모형을 씁니다', e); NB.api = null; setTimeout(refig, 0); };
+export const onBody = fn => { NB.ready = fn; };
+export const bodyLoaded = () => !!NB.api;
+if (NB.wait) (async () => {
+  const late = setTimeout(refig, 4000);   // 4초가 넘게 걸리면 우선 예전 모형을 보여 주고, 다 받으면 그때 바꿔요
+  try { const M = await import('./newbody.js?v=1'), A = await import('./medieval.js?v=1'); A.add(M.tools); NB.api = await M.load(Object.assign(bodyKit(), { SHOP: WSHOP, fail: nbFail })); refig(); } catch (e) { nbFail(e); }
+  clearTimeout(late);
+})();
+
+// 사람 모형 만들기
 export function makeFig(col, name, skin, parent) {
+  if (NB.api) try { const f = NB.api.figure(col, name, skin, parent), id = String(skin || '').split(',')[3]; f.nbPose = NB.api.pose; f.gfx = FXC[id] ? id : ''; return f; } catch (e) { nbFail(e); }
+  if (NB.wait) { NB.wait = false; const f = makeFig(col, name, '', parent); NB.wait = true; for (const c of f.g.children) if (c !== f.label) c.visible = false; return f; }   // 받는 동안은 이름표만
   const f = makeFigure(col, name, skin, parent), p = String(skin || '').split(',');
   if (WSHOP.hat[p[0]] && !BASE.hat[p[0]]) hat(f, p[0]);
   if (WSHOP.body[p[1]] && !BASE.body[p[1]]) body(f, p[1]);
