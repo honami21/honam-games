@@ -1,9 +1,10 @@
 // 폭탄돌리기 · 게임 본체
 // 규칙(폭탄 시간, 넘기기 판정, 킬, 발판 매칭)은 room.js 가 맡아요. 여럿이 할 때는 서버에서, 혼자 연습할 때는 이 화면 안에서 같은 코드가 돌아요.
-// 이 파일은 움직임·그림·소리·화면 글자를 맡아요.
+// 이 파일은 움직임·그림·소리·화면 글자를 맡아요. 캐릭터 모양은 body.js, 꾸미기 상점은 shop.js.
 import * as THREE from './three.module.min.js';
 import { BombCore } from './room.js';
 import { MAX_PLAYERS, BOMB_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, ARENA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
+import { makeShop, readSave } from './shop.js?v=1';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -273,17 +274,19 @@ const newBody = (x, z, yaw) => ({ x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw: yaw || 0
 const hueOf = i => (i * 0.618034 + 0.08) % 1;
 const capGeo = new THREE.CapsuleGeometry(1, 1, 4, 10);
 const EYE = new THREE.MeshBasicMaterial({ color: 0x1b2230 }), SKIN = 0xffd9b3;
-// 재난에서 살아남기의 새 몸과 꾸미기 (body.js). 못 받거나 ?oldbody 면 아래의 도형 캐릭터
-const BODY = { wait: !QS.has('oldbody'), api: null, skin: '' };
-function bodyFail(e) { console.warn('새 몸을 쓰지 못해 도형 캐릭터를 씁니다', e); BODY.api = null; setTimeout(refigure, 0); }
+// 몸과 꾸미기 (body.js, shop.js). 못 받거나 ?oldbody 면 아래의 도형 캐릭터이고, 꾸미기 상점도 없어요
+const BODY = { wait: !QS.has('oldbody'), api: null, skin: '' }; let SHOP = null;
+function bodyFail(e) { console.warn('새 몸을 쓰지 못해 도형 캐릭터를 씁니다', e); BODY.api = null; if (SHOP) SHOP.open(false); SHOP = null; showBtns(); setTimeout(refigure, 0); }
 async function bodyLoad() {
   if (!BODY.wait) return; const show = () => { BODY.wait = false; refigure(); }, late = setTimeout(show, 4000);
   try {
-    const B = await import('./body.js?v=2');
-    BODY.api = await B.load({ scene, terr: () => 0, puff: (x, y, z, n) => puff(x, y, z, n, FIRE, 0.5, 0.6, 0.5), colorOf: i => new THREE.Color().setHSL(hueOf(i), 0.72, 0.56), figLabel: nameTag, fail: bodyFail }); BODY.skin = BODY.api.mine;
+    const B = await import('./body.js?v=3');
+    BODY.api = await B.load({ scene, terr: () => 0, puff: (x, y, z, n) => puff(x, y, z, n, FIRE, 0.5, 0.6, 0.5), colorOf: i => new THREE.Color().setHSL(hueOf(i), 0.72, 0.56), figLabel: nameTag, fail: bodyFail });
+    SHOP = makeShop({ B: BODY.api, SAVE, save: saveNow, wear, col: () => me.col || 0, SFX, TOUCH, onOpen: on => { if (on) for (const k in keys) keys[k] = false; } }); BODY.skin = SHOP.skin();
   } catch (e) { console.warn('새 몸을 불러오지 못해 도형 캐릭터를 씁니다', e); BODY.api = null; }
-  clearTimeout(late); show();
+  clearTimeout(late); show(); showBtns();
 }
+const wear = () => { BODY.skin = SHOP.skin(); if (S.you) sendNet({ t: 'skin', skin: BODY.skin }); showBtns(); };   // 바뀐 차림을 모두에게
 // 새 몸을 다 받았을 때(또는 못 쓰게 됐을 때) 이미 만든 캐릭터를 다시 만들어요
 function refigure() {
   if (BODY.api && S.you) sendNet({ t: 'skin', skin: BODY.skin });
@@ -316,9 +319,9 @@ function makeFigure(col, name, wear) {
   scene.add(g); return f;
 }
 const BLACK = new THREE.Color(0x15171c);
-// a: 1 움직임, 2 공중, 8 쓰러짐. hold: 폭탄을 들고 있음
-function poseFigure(f, a, dt, hold) {
-  if (f.nb) { if (BODY.api) BODY.api.pose(f, !!(a & 1), !!(a & 2), !!(a & 8), dt, hold); return; }
+// a: 1 움직임, 2 공중, 8 쓰러짐. hold: 폭탄을 들고 있음, dance: 추는 춤
+function poseFigure(f, a, dt, hold, dance) {
+  if (f.nb) { if (BODY.api) BODY.api.pose(f, !!(a & 1), !!(a & 2), !!(a & 8), dt, hold, dance); return; }
   const moving = a & 1, air = a & 2, down = a & 8;
   if (moving && !air) f.ph += dt * 14;
   const s = moving && !air && !down ? Math.sin(f.ph) : 0;
@@ -394,14 +397,19 @@ const SFX = {
   point(good) { if (good) { blip(659, 659, 0.12, 0.4, 'triangle'); blip(880, 880, 0.2, 0.4, 'triangle', 0.11); } else blip(330, 196, 0.35, 0.4, 'sawtooth'); },
   win() { [523, 659, 784, 1047].forEach((f, i) => blip(f, f, 0.22, 0.42, 'triangle', i * 0.13)); blip(1047, 1047, 0.5, 0.35, 'square', 0.55); },
   lose() { [392, 330, 262].forEach((f, i) => blip(f, f * 0.97, 0.3, 0.4, 'sawtooth', i * 0.2)); },
-  pad() { blip(440, 660, 0.12, 0.3, 'sine'); }
+  pad() { blip(440, 660, 0.12, 0.3, 'sine'); },
+  buy() { blip(784, 784, 0.09, 0.35, 'triangle'); blip(1047, 1047, 0.09, 0.35, 'triangle', 0.08); blip(1568, 1568, 0.22, 0.3, 'triangle', 0.16); }
 };
 
 // =====================================================================
 //  상태
 // =====================================================================
 const store = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
-const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('bomb-save')); } catch (e) {} return { k: Math.max(0, s && s.k | 0), w: Math.max(0, s && s.w | 0) }; })();   // 킬과 승리. 이름은 'bomb-name' 에 따로(구글 로그인 동기화에 안 들어감)
+const SAVE = readSave((() => { try { return JSON.parse(localStorage.getItem('bomb-save')); } catch (e) { return null; } })());   // 킬, 승리, 코인, 꾸미기(shop.js). 이름은 'bomb-name' 에 따로(구글 로그인 동기화에 안 들어감)
+if (/\.honam-games\.pages\.dev$/.test(location.hostname)) SAVE.coins = Math.max(SAVE.coins, 500000);   // 미리보기 주소에서는 꾸미기를 바로 입어 볼 수 있게(정식 사이트는 0부터)
+// 코인: 킬 하나, 팀 대결 승리. 혼자 연습은 조금만
+const PAY = { kill: 30, win: 100, soloKill: 10, soloWin: 30 };
+const earn = n => { SAVE.coins += n; saveNow(); return n; };
 const saveNow = () => store('bomb-save', JSON.stringify(SAVE));
 const S = { mode: 'menu', code: '', you: '', pid: '', name: '', off: 0, rtt: 1e9, retry: 0, st: null, P: new Map(), board: false };
 const me = { id: '', b: newBody(0, 24, Math.PI), fig: null, zone: 'plaza', down: false, hide: false, rd: -1, lavaAt: 0, frozen: false, a: 0 };
@@ -413,7 +421,8 @@ const now = () => Date.now() + S.off;
 const arenaOf = id => { const st = S.st; if (!st) return -1; for (let i = 0; i < st.ar.length; i++) for (const s of st.ar[i].slots) if (s.includes(id)) return i; return -1; };
 const myBomb = () => S.st ? S.st.bombs.find(b => b.holder === S.you) : null;
 
-function toast(s, ms) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), ms || 1800); }
+// coin: 노란 글자로 붙이는 코인
+function toast(s, ms, coin) { const t = $('toast'); t.textContent = s; if (coin) { const b = document.createElement('b'); b.textContent = '코인 +' + coin; t.append(b); } t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), ms || 1800); }
 function popCount(s, go) { const e = $('count'); e.textContent = s; e.className = go ? 'go' : ''; void e.offsetWidth; e.classList.add('pop'); }
 function flash(a) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; void f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 
@@ -525,7 +534,10 @@ function onState(m) {
   // 내 기록 저장, 킬 알림
   const my = S.P.get(S.you);
   if (my) {
-    if (wasMe && my.k > wasMe.k) { toast('+' + (my.k - wasMe.k) + ' 킬', 1400); SFX.kill(); }
+    if (wasMe && my.k > wasMe.k) { const n = my.k - wasMe.k; toast('+' + n + ' 킬', 1600, earn(n * (solo ? PAY.soloKill : PAY.kill))); SFX.kill(); }
+    if (wasMe && my.w > wasMe.w && typeof my.zone === 'number') {      // 상대가 나가서 일찍 끝난 경기는 낸 점수만큼만
+      const n = earn(Math.round((solo ? PAY.soloWin : PAY.win) * Math.min(1, m.ar[my.zone].score[my.team] / WIN_SCORE) / 10) * 10); if (n) setTimeout(() => toast('승리', 2200, n), 1000);
+    }
     if (my.k !== SAVE.k || my.w !== SAVE.w) { SAVE.k = Math.max(SAVE.k, my.k); SAVE.w = Math.max(SAVE.w, my.w); saveNow(); }
   }
   // 팀 대결 흐름 (내 경기)
@@ -539,7 +551,8 @@ function onState(m) {
   // 발판에 올라섰을 때
   const ai = arenaOf(S.you), pi = was ? (() => { for (let i = 0; i < was.ar.length; i++) for (const s of was.ar[i].slots) if (s.includes(S.you)) return i; return -1; })() : -1;
   if (ai >= 0 && pi < 0 && m.ar[ai].phase !== 'ready') SFX.pad();
-  drawBoard(); drawSigns();
+  if (SHOP && SHOP.isOpen && my && my.zone !== 'plaza') SHOP.open(false);      // 발판에서 대결이 시작되면 상점은 닫혀요
+  showBtns(); drawBoard(); drawSigns();
 }
 
 const feedQ = [];
@@ -579,7 +592,15 @@ function setMode(m) {
   $('joy').classList.toggle('hidden', !play || !TOUCH); $('jumpBtn').classList.toggle('hidden', !play || !TOUCH); $('keys').classList.toggle('hidden', !play || TOUCH);
   if (!play) { $('actBtn').classList.add('hidden'); actKind = ''; $('board').classList.add('hidden'); $('mine').classList.add('hidden'); $('padTip').classList.add('hidden'); $('vig').style.opacity = 0; modal('setModal', false); }
   else { S.board = !TOUCH && innerWidth > 1100 ? S.board : false; $('board').classList.toggle('hidden', !S.board); setTimeout(() => $('keys').classList.add('hidden'), 9000); }
+  if (SHOP) SHOP.open(false); dancing = ''; danceMenu(false); showBtns();
 }
+// 꾸미기 단추(광장에서만)와 휴대폰의 춤 단추(산 춤이 있을 때만)
+const canShop = () => { if (!SHOP) return false; const my = S.P.get(S.you); return S.mode === 'menu' || !!(my && my.zone === 'plaza'); };
+function showBtns() {
+  const play = S.mode === 'play'; $('shopBtn').disabled = !SHOP; $('shopBtn2').classList.toggle('hidden', !play || !canShop());
+  $('danceBtn').classList.toggle('hidden', !play || !TOUCH || !SHOP || !SHOP.dances().length);
+}
+const openShop = () => { if (canShop() && !me.frozen) { modal('setModal', false); SHOP.open(true); } };
 window.KCODE?.(() => S.mode === 'play' && !solo ? S.code : '');   // 화면 위 방 번호 (/roomcode.js)
 
 // =====================================================================
@@ -685,7 +706,7 @@ function drawBombs(dt, t) {
 //  나: 움직임, 닿아서 넘기기
 // =====================================================================
 const keys = {}; let jumpQ = false, joyX = 0, joyZ = 0, tagT = 0;
-const paused = () => isOpen('setModal') || isOpen('helpModal');
+const paused = () => isOpen('setModal') || isOpen('helpModal') || isOpen('shopModal');
 function stepMe(dt) {
   const b = me.b, st = S.st, bm = myBomb();
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
@@ -731,6 +752,19 @@ function drawAct() {
   if (k) el.innerHTML = exitT > 0 ? '나가는 중 <b>' + Math.ceil(exitT) + '</b>' : (k === 'in' ? '개인전 입장' : '광장으로 나가기') + (TOUCH ? '' : ' <b>E</b>');
 }
 function doAct() { const k = actNow(); if (!k) return; if (k === 'in') { place(me, ffaEntry(Math.floor(Math.random() * 9)), true); SFX.pad(); } else if (exitT <= 0) { exitT = 3; SFX.beep(); } drawAct(); }
+// ---- 춤: 산 춤을 숫자 1~0 키나 춤 단추로. 움직이거나 폭탄을 받으면 멈춰요 ----
+let dancing = '';
+function doDance(k) {
+  if (!SHOP || !k || !SHOP.owns('dance', k) || S.mode !== 'play' || paused() || me.down || me.frozen || !me.b.on || myBomb()) return;
+  dancing = dancing === k ? '' : k; if (SAVE.on.dance !== k) { SAVE.on.dance = k; saveNow(); }
+}
+function danceMenu(on) {
+  const L = SHOP ? SHOP.dances() : [], box = $('danceMenu'); if (on && L.length < 2) { doDance(L[0]); on = false; }
+  box.classList.toggle('hidden', !on); $('danceBtn').classList.toggle('on', on);
+  if (on) box.innerHTML = L.map(k => '<button type="button" data-k="' + k + '" class="' + (dancing === k ? 'on' : '') + '">' + SHOP.SHOP.dance[k][0] + '</button>').join('');
+}
+// 서로에게 보내는 몸짓 숫자: 1 움직임, 2 공중, 8 쓰러짐, 16 안 보임. 4 가 켜져 있으면 춤이고 나머지 칸이 춤 번호(0~9)예요
+const danceA = k => { const d = SHOP.DANCES.indexOf(k); return 4 | (d & 3) | ((d & 12) << 1); }, danceOf = a => BODY.api && a & 4 ? BODY.api.DANCES[(a & 3) | ((a >> 1) & 12)] || '' : '';
 // 닿음 판정에 쓰는 자리: 나와 연습 상대는 실제 몸, 다른 사람은 화면에 보이는 자리
 function bodyOf(id) { if (id === S.you) return Object.assign(me.b, { down: me.down }); if (solo) { const b = solo.bots.find(x => x.id === id); if (b) return Object.assign(b.b, { down: b.down }); } return others.get(id); }
 
@@ -788,10 +822,13 @@ const typing = () => document.activeElement && document.activeElement.tagName ==
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && (locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350)) return;   // 마우스를 꺼내는 Esc 는 설정을 열지 않아요
   if (isOpen('helpModal')) { if (e.code === 'Escape') modal('helpModal', false); return; }
+  if (isOpen('shopModal')) { if (e.code === 'Escape' || (e.code === 'KeyC' && !e.repeat)) SHOP.open(false); return; }
   if (e.code === 'Escape' && S.mode !== 'menu') { modal('setModal', !isOpen('setModal')); return; }
   if (typing() || S.mode === 'menu') return;
   if (e.code === 'KeyE' || e.code === 'Enter') { if (!e.repeat) doAct(); return; }
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleBoard(); return; }
+  if (e.code === 'KeyC') { if (!e.repeat) openShop(); return; }
+  { const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (d) { if (!e.repeat && SHOP) doDance(SHOP.DANCES[(+d[1] + 9) % 10]); return; } }
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpQ = true; }
   if (e.code.startsWith('Arrow')) e.preventDefault();
@@ -819,6 +856,9 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
   const end = e => { if (e.pointerId !== id) return; id = null; joyX = joyZ = 0; knob.style.transform = ''; };
   joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jumpQ = true; });
+  $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); danceMenu($('danceMenu').classList.contains('hidden')); });
+  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { danceMenu(false); doDance(k.dataset.k); } });
+  canvas.addEventListener('pointerdown', () => danceMenu(false));
 }
 // ---- 단추 ----
 $('nameInput').value = store('bomb-name') || store('race-name') || store('disaster-name') || '';
@@ -833,6 +873,7 @@ $('setHelp').onclick = () => { modal('setModal', false); modal('helpModal', true
 $('setLeave').onclick = () => leave(); $('setHome').onclick = () => { location.href = '../'; };
 $('actBtn').addEventListener('pointerdown', e => { e.preventDefault(); doAct(); });
 $('rankBtn').onclick = () => { toggleBoard(); $('rankBtn').blur(); };
+$('shopBtn').onclick = openShop; $('shopBtn2').onclick = () => { openShop(); $('shopBtn2').blur(); };
 { const tabs = [...$('helpTabs').children], show = i => { tabs.forEach((b, k) => b.classList.toggle('on', k === i)); document.querySelectorAll('.hpage').forEach(p => p.classList.toggle('hidden', +p.dataset.p !== i)); }; tabs.forEach((b, i) => b.onclick = () => show(i)); show(0); }
 
 // =====================================================================
@@ -856,15 +897,17 @@ function frame(tms) {
   if (S.mode === 'play' && S.st) {
     const n = Math.max(1, Math.ceil(dt / 0.02)); for (let i = 0; i < n; i++) stepMe(dt / n);
     if (solo) for (const e of solo.bots) botStep(e, dt);
-    const b = me.b; me.a = (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (me.down ? 8 : 0) | (me.hide ? 16 : 0);
-    if (me.fig) { me.fig.g.visible = !me.hide; me.fig.g.position.set(b.x, b.y, b.z); me.fig.g.rotation.y = b.yaw; poseFigure(me.fig, me.a, dt, !!myBomb()); }
+    const b = me.b; if (dancing && (b.moving || !b.on || me.down || me.frozen || myBomb())) dancing = '';
+    me.a = (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (me.down ? 8 : 0) | (me.hide ? 16 : 0);
+    if (me.fig) { me.fig.g.visible = !me.hide; me.fig.g.position.set(b.x, b.y, b.z); me.fig.g.rotation.y = b.yaw; poseFigure(me.fig, me.a, dt, !!myBomb(), dancing); }
+    if (dancing) me.a = danceA(dancing);
     for (const [id, o] of others) {
       const k = Math.min(1, dt * 13);
       if (Math.abs(o.tx - o.x) + Math.abs(o.tz - o.z) + Math.abs(o.ty - o.y) > 9) { o.x = o.tx; o.y = o.ty; o.z = o.tz; }
       o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
-      const hide = o.hide || (o.a & 16), down = o.down || (o.a & 8);
+      const dance = danceOf(o.a), a = o.a & 4 ? 0 : o.a, hide = o.hide || (a & 16), down = o.down || (a & 8);
       o.fig.g.visible = !hide; o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r;
-      poseFigure(o.fig, (o.a & 3) | (down ? 8 : 0), dt, S.st.bombs.some(x => x.holder === id));
+      poseFigure(o.fig, (a & 3) | (down ? 8 : 0), dt, S.st.bombs.some(x => x.holder === id), dance);
     }
     if (tms - sendT > 90) { sendT = tms; sendNet({ t: 'p', x: +b.x.toFixed(2), y: +b.y.toFixed(2), z: +b.z.toFixed(2), r: +b.yaw.toFixed(2), a: me.a }); }
     drawBombs(dt, t); drawHud(); drawAct();
@@ -877,7 +920,7 @@ function frame(tms) {
   if (gateM) gateM.opacity = 0.34 + Math.sin(tms * 0.004) * 0.1;
   for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 160) c.position.x = -160; }
   for (let i = blasts.length - 1; i >= 0; i--) { const o = blasts[i]; o.t += dt; const s = 0.5 + o.t * 14; o.o.scale.setScalar(s); o.o.material.opacity = Math.max(0, 0.9 - o.t * 2.6); if (o.t > 0.4) { scene.remove(o.o); o.o.material.dispose(); blasts.splice(i, 1); } }
-  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { NM.api.tick(NOW_S, camera, S.mode === 'play' ? me.b : null); if (ZMAP.ffa.see) ZMAP.ffa.see(camera.position); } if (BODY.api) BODY.api.tick(dt, camera);
+  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { NM.api.tick(NOW_S, camera, S.mode === 'play' ? me.b : null); if (ZMAP.ffa.see) ZMAP.ffa.see(camera.position); } if (BODY.api) BODY.api.tick(dt, camera); if (SHOP) SHOP.tick(dt);
   renderer.render(scene, camera);
 }
 // 배경음악: 광장 plaza, 개인전 ffa, 단체전 duel (이 게임 전용 곡. 깨비샘 공용 음악은 쓰지 않음)
@@ -901,4 +944,4 @@ requestAnimationFrame(frame);
 setMode('menu');
 // 새 몸과 새 맵을 받는 동안은 가려 두었다가 걷어요 (느리면 4초까지만 기다려요)
 Promise.race([Promise.all([nmLoad(), bodyLoad()]), new Promise(r => setTimeout(r, 4100))]).then(() => { setTimeout(() => $('fade').classList.add('off'), 120); if (QS.has('solo')) { S.name = store('bomb-name') || '나'; setTimeout(startSolo, 200); } });
-if (LOCAL || (QS.has('debug') && /\.honam-games\.pages\.dev$/.test(location.hostname))) window.__bomb = { NM, BODY, drawZone, FFA, renderer, scene, camera, S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, camInfo() { return [camYaw, camPitch]; }, set jump(v) { jumpQ = v; } };
+if (LOCAL || (QS.has('debug') && /\.honam-games\.pages\.dev$/.test(location.hostname))) window.__bomb = { NM, BODY, SAVE, get SHOP() { return SHOP; }, doDance, get dancing() { return dancing; }, drawZone, FFA, renderer, scene, camera, S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, camInfo() { return [camYaw, camPitch]; }, set jump(v) { jumpQ = v; } };
