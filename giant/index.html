@@ -157,6 +157,35 @@
   @media (pointer:coarse){#dpsLine{font-size:17px;bottom:8px}#rbBtn{font-size:14px;padding:6px 8px}#side{top:auto;bottom:118px;right:8px;width:150px;gap:5px}#waveBar{height:30px}#waveBar span{font-size:16px}#bossIn{font-size:12px}#bossIn.now{font-size:14px}#mulLine{font-size:17px}#mulLine i{width:14px;height:14px;border-width:2px;box-shadow:inset 0 0 0 2px #b8860b}#joy{display:block}.topbar .t{display:none}.pill{font-size:14px;padding:5px 9px}#hud{left:8px;bottom:auto;top:34px;flex-direction:column;align-items:flex-start;gap:5px}#hud .pill{font-size:14px;padding:5px 9px;border-radius:20px;min-width:86px}#hudWard .k{display:none}}
   /* 휴대폰: 금화·보석·꾸미기는 가로·세로 모두 왼쪽 위에 세로로(사용자 2026-12-26). 세로 화면에서는 안내 단추를 오른쪽 묶음 위로 */
   @media (pointer:coarse) and (orientation:portrait){#hint{bottom:250px}#hint button{font-size:18px;padding:9px 22px}}
+  /* ───── 돌 창틀 모양(사용자 2026-12-30: 똑같은 둥근 상자 버튼이 AI 티가 남 → B안) ─────
+     정보는 돌 창틀 하나에 묶고, 누르는 것만 각진 단추로. 금색 = 가장 중요한 단추, 어두운 나무색 = 나머지. 테두리는 위아래 같은 두께 */
+  :root{--ink:#1e1711;--wood:#3b2e23;--wood2:#4d3c2d;--stone:#8a7560;--gold:#e9b13a;--goldInk:#2a1a08;--paper:#f4e6cc}
+  .topbar a,.topbar button{border:2px solid var(--stone);border-radius:0;background:var(--ink);padding:7px 13px}
+  .topbar a:hover,.topbar button:hover{background:var(--wood)}
+  #hud,#side{bottom:36px;gap:0;padding:7px 15px;border:13px solid transparent;border-image:url(panel-frame.png?v=1) 40 fill round;box-sizing:border-box}
+  #hud{left:18px;width:212px;align-items:stretch}#side{right:18px;width:250px;align-items:stretch}
+  #hud .pill{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 0;border:0;border-radius:0;background:none;font-size:23px;line-height:1;color:var(--paper);text-align:left}
+  #hud .pill img{width:30px;height:30px;flex:none}#hud .pill b{margin-left:auto;color:#fff}#hud #roomPill{display:none}#hud #roomPill.on{display:flex}#hud #roomPill span{padding-left:4px}
+  #hud #hudWard{margin:6px -15px -7px;padding:9px 15px;background:var(--wood);width:auto}#hud #hudWard:hover{background:var(--wood2)}#hudWard .k{margin-left:auto;font-size:16px;color:#bfae95}
+  #waveBar{height:36px;border:0;border-radius:0;background:#0d0a08}#waveFill{background:#8d3b22}#waveBar.boss #waveFill{background:#c4382c}
+  #bossIn,#bossIn.now{margin-top:9px;font-size:16px;line-height:1.1;text-align:center;text-shadow:none;color:#bfae95}#bossIn.now{color:#ff8a7a}#waveBar{order:1}#bossIn{order:2}#mulLine{order:3}#rbBtn{order:4}
+  #mulLine{margin-top:7px;font-size:20px;line-height:1;text-shadow:none}#mulLine img{width:26px;height:26px}#mulLine b{color:#fff}
+  #rbBtn{width:auto;margin:10px 0 3px;padding:10px 0 9px;border:0;border-radius:0;box-shadow:none;font-size:22px;line-height:1;background:var(--gold);color:var(--goldInk)}#rbBtn:disabled{display:none}#rbBtn:hover{background:#f6c452}#rbBtn.warn{box-shadow:0 0 0 3px #c4382c}#rbBtn.warn::after{border-radius:0;background:#c4382c}
+  #hint button{border:0;border-radius:0;padding:12px 28px 11px;line-height:1;background:var(--gold);color:var(--goldInk);box-shadow:0 0 0 3px var(--ink)}#hint button:hover{background:#f6c452}
+  .btns button,#start .btns button,#wdBuy{border:0;border-radius:0}.b-y,#wdTabs button.on{background:var(--gold);color:var(--goldInk)}.b-y:not(:disabled):hover{background:#f6c452}.b-d{background:var(--wood)}.b-d:not(:disabled):hover{background:var(--wood2)}.b-d:disabled{opacity:.45}
+  #start input,#mnResetIn{border:2px solid var(--stone);border-radius:0;background:#0f0b08}#start input:focus,#mnResetIn:focus{outline:0;border-color:var(--gold)}
+  #rbNo{border:0;border-radius:0;background:var(--wood)}#rbNo:hover{background:var(--wood2)}.panel .new{border:0;border-radius:0;background:#c4382c;animation:none}
+  .tgl i{border-radius:0;background:#0f0b08;border-color:var(--stone)}.tgl i::after{border-radius:0;background:var(--stone)}.tgl.on i{background:var(--gold);border-color:var(--gold)}.tgl.on i::after{background:var(--goldInk)}
+  #menu .vol{border:0;border-radius:0;background:#0f0b08}#menu .vol input{border-radius:0;height:8px}#menu .vol input::-webkit-slider-thumb{width:14px;height:24px;border:0;border-radius:0;background:var(--paper)}#menu .vol input::-moz-range-thumb{width:14px;height:24px;border:0;border-radius:0;background:var(--paper)}
+  .lvbar{border:0;border-radius:0;background:#0d0a08}.cx{border:2px solid transparent;border-radius:0;background:#2b2119}.cx.sel{border-color:var(--gold);box-shadow:none;background:var(--wood)}
+  #wdGen button,#wdTabs button,#wdList button,#wdClose,#danceMenu button{border:2px solid transparent;border-radius:0;background:var(--wood)}#wdGen button.on{background:var(--gold);color:var(--goldInk);border-color:transparent}
+  #wdGen button:hover,#wdTabs button:not(.on):hover,#wdList button:hover,#wdClose:hover{background:var(--wood2)}#wdGen button.on:hover{background:#f6c452}#wdList button.sel{border-color:var(--gold);background:var(--wood)}#wdHair button{border-radius:0;border:0}#wdHair button.sel{box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--gold)}#wdHint{border-radius:0;background:var(--ink)}
+  #winfo,#danceMenu{border:2px solid var(--stone);border-radius:0;background:var(--ink)}#skills button{border:2px solid var(--stone);border-radius:0;background:var(--ink)}#skills button.act{border-color:var(--gold);box-shadow:none}#jumpBtn,#danceBtn{border:2px solid var(--stone);background:rgba(30,23,17,.86)}
+  body #wardBtn{display:none}   /* 첫 화면에서는 눌러도 아무 일이 없던 단추. 꾸미기는 왼쪽 묶음과 설정 창에서 */
+  #rbMul i{border:0;box-shadow:none;background:url(icon-coin.png?v=1) center/contain no-repeat}
+  button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  @media (pointer:coarse){#hud{left:8px;top:34px;bottom:auto;width:auto;min-width:112px;padding:3px 8px;border-width:9px}#hud .pill{min-width:0;padding:3px 0;gap:7px;font-size:16px;border-radius:0}#hud .pill img{width:21px;height:21px}#hud .t,#hudWard .k{display:none}#hud #hudWard{margin:4px -8px -3px;padding:7px 8px;font-size:15px}
+    #side{right:8px;bottom:112px;width:158px;padding:4px 8px;border-width:9px}#waveBar{height:26px}#waveBar span{font-size:16px}#bossIn,#bossIn.now{margin-top:6px;font-size:12px}#mulLine{margin-top:5px;font-size:15px}#mulLine img{width:18px;height:18px}#rbBtn{margin:6px 0 2px;padding:8px 0 7px;font-size:16px}.topbar a,.topbar button{padding:8px 10px}}
 </style>
 </head>
 <body>
@@ -169,18 +198,18 @@
   </div>
 </div>
 <div id="hud">
-  <div class="pill" id="roomPill">방 <b id="hRoom"></b></div>
-  <div class="pill">금화 <b id="hGold">0</b></div>
+  <div class="pill" id="roomPill"><span>방</span><b id="hRoom"></b></div>
+  <div class="pill"><img src="icon-coin.png?v=1" alt=""><span class="t">금화</span><b id="hGold">0</b></div>
   <b id="hDps" hidden></b>
   <b id="hBest" hidden></b>
-  <div class="pill">보석 <b id="hGem" style="color:#8fe8ff">0</b></div>
-  <button class="pill" id="hudWard" type="button">꾸미기<span class="k"> (C)</span></button>
+  <div class="pill"><img src="icon-gem.png?v=1" alt=""><span class="t">보석</span><b id="hGem">0</b></div>
+  <button class="pill" id="hudWard" type="button"><img src="icon-head.png?v=1" alt=""><span class="w">꾸미기</span><span class="k">C</span></button>
 </div>
 <div id="side">
   <div id="bossIn"></div>
   <div id="waveBar"><div id="waveFill"></div><span>웨이브 <b id="hWave">1</b></span></div>
   <button id="rbBtn" type="button" disabled>환생</button>
-  <div id="mulLine"><i></i><b id="hMul">x1</b></div>
+  <div id="mulLine"><img src="icon-coin.png?v=1" alt=""><b id="hMul">x1</b></div>
 </div>
 <div id="msg"></div>
 <div id="danger"></div>
@@ -280,7 +309,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1230230000"></script>
+<script type="module" src="game.js?v=1230240000"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js" data-spots="home"></script>

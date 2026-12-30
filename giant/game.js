@@ -1216,14 +1216,14 @@ function joinRoom(code, onFail) {
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
     if (m.t === 'full') onFail('방이 가득 찼습니다 (8명)');
-    else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').style.display = 'block'; $('hRoom').textContent = code; buildPlaza(); begin(); say('성벽 뒤로 가면 광장입니다', 'b'); for (const p of m.players) addOther(p); }
+    else if (m.t === 'welcome') { opened = true; net.ws = ws; net.code = code; net.seat = m.seat; $('roomPill').classList.add('on'); $('hRoom').textContent = code; buildPlaza(); begin(); say('성벽 뒤로 가면 광장입니다', 'b'); for (const p of m.players) addOther(p); }
     else if (m.t === 'join') addOther(m.p);
     else if (m.t === 'leave') dropOther(m.id);
     else if (m.t === 'p') { const o = net.others.get(m.id); if (o) { const lp = rotC(m.x, m.z, -net.seat * SEAT_A); o.tx = lp[0]; o.tz = lp[1]; o.tf = m.f - net.seat * SEAT_A; o.mv = m.m; const dy = m.y || 0; o.dance = dy >= 10 ? DANCES[Math.round(dy) - 11] || '' : ''; o.ty = dy >= 10 ? 0 : dy; } }
     else if (m.t === 's') { const o = net.others.get(m.id); if (o) setOther(o, m.st); }
     else if (m.t === 'k') { const o = net.others.get(m.id); if (o) dressOther(o, m.skin); }
   };
-  ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다', 'o'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; net.code = ''; net.seat = 0; buildPlaza(); if (!walkable0(me.x, me.z) && !plazaOk(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').style.display = 'none'; } };
+  ws.onclose = () => { if (!opened) onFail('방에 들어가지 못했습니다'); else { say('광장 연결이 끊겼습니다', 'o'); for (const id of [...net.others.keys()]) dropOther(id); net.ws = null; net.code = ''; net.seat = 0; buildPlaza(); if (!walkable0(me.x, me.z) && !plazaOk(me.x, me.z)) { me.x = 0; me.z = 6; } $('roomPill').classList.remove('on'); } };
 }
 
 placeWeapons();
