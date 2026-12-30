@@ -276,10 +276,10 @@ function tierUpFx(i) {
   if (t === 3) for (let k = 0; k < 4; k++) tBolt(p.x + rnd(-2, 2), p.y + 22, p.z + rnd(-2, 2), p.x + rnd(-0.6, 0.6), p.y + 1, p.z + rnd(-0.6, 0.6), 0.16, 0.28, 1.6);
   for (let k = 0; k < 14; k++) glint(p.x + rnd(-2.4, 2.4), p.y + rnd(0.4, 5), p.z + rnd(-2.4, 2.4), k % 2 ? c : 0xffffff, rnd(1.6, 3.2), rnd(0.5, 1.1));
   floatText(innerWidth / 2, innerHeight * 0.4, TIERS[t].name + ' ' + WEAPONS[i].name, TIERS[t].css, 'tu');
-  s.pop = 1; shake = Math.max(shake, 0.16); boom(t === 3 ? 60 : 90, 0.4);
-  if (!sfx('tier-up', 0.9)) [0, 90, 180, 300].forEach((d, k) => setTimeout(() => ping([523, 659, 784, 1047][k] * (1 + t * 0.06)), d));
+  s.pop = 1; shake = Math.max(shake, 0.16); const near_ = Math.max(boxVol(), gunVol(p)); boom(t === 3 ? 60 : 90, 0.4 * near_);
+  if (!sfx('tier-up', 0.9 * near_)) [0, 90, 180, 300].forEach((d, k) => setTimeout(() => ping([523, 659, 784, 1047][k] * (1 + t * 0.06), near_), d));
 }
-function levelUpFx(i) { const s = slots.find(q => q.i === i); if (!s) return; const p = s.g.position; tRing(p.x, p.y + 0.15, p.z, 0xffd24a, 4, 0.45); for (let k = 0; k < 6; k++) puf(p.x + rnd(-0.8, 0.8), p.y + 0.6, p.z + rnd(-0.8, 0.8), 0xffe27a, 0.28, 0.04, rnd(0.5, 0.8), 0, rnd(4, 8), 0, 1); s.pop = 0.5; sfx('level-up', 0.8); }
+function levelUpFx(i) { const s = slots.find(q => q.i === i); if (!s) return; const p = s.g.position; tRing(p.x, p.y + 0.15, p.z, 0xffd24a, 4, 0.45); for (let k = 0; k < 6; k++) puf(p.x + rnd(-0.8, 0.8), p.y + 0.6, p.z + rnd(-0.8, 0.8), 0xffe27a, 0.28, 0.04, rnd(0.5, 0.8), 0, rnd(4, 8), 0, 1); s.pop = 0.5; sfx('level-up', 0.8 * Math.max(boxVol(), gunVol(p))); }
 function stepTierFx(dt) {
   for (let k = glints.length - 1; k >= 0; k--) { const q = glints[k]; q.t += dt; const f = q.t / q.life; q.m.scale.setScalar(Math.max(0.01, q.s * Math.sin(Math.PI * Math.min(1, f)))); if (f >= 1) { scene.remove(q.m); glints.splice(k, 1); } }
   for (let k = tBolts.length - 1; k >= 0; k--) { const b = tBolts[k]; b.t -= dt; b.m.visible = Math.random() < 0.8; if (b.t <= 0) { scene.remove(b.m); tBolts.splice(k, 1); } }
@@ -493,7 +493,7 @@ const fxMat = c => { let m = FXM.get(c); if (!m) { m = new THREE.MeshBasicMateri
 function puf(x, y, z, c, s0, s1, life, vx = 0, vy = 0, vz = 0, o = 0.8) { const R = c >> 16 & 255, G = c >> 8 & 255, B = c & 255, hi = Math.max(R, G, B), gray = hi - Math.min(R, G, B) < hi * 0.4; puff(x, y, z, c, s0, s1, life, vx, vy, vz, o, gray && (hi < 225 || (c === 0xffffff && s1 > s0)) ? 1 : 0); }
 function hitFx(kind, x, y, z, s, col) {
   const R = (a) => rnd(-a, a);
-  if (kind === 'blast') { puf(x, y, z, 0xffe0a0, s * 1.2, s * 4.5, 0.22, 0, 0, 0, 0.9); for (let k = 0; k < 5; k++) puf(x + R(s), y + R(s), z + R(s), k % 2 ? 0xff8a30 : 0x554a44, s * 1.2, s * 3, rnd(0.4, 0.8), R(4), rnd(2, 7), R(4), 0.7); shake = Math.max(shake, 0.08 * s); boom(70, 0.25); }
+  if (kind === 'blast') { puf(x, y, z, 0xffe0a0, s * 1.2, s * 4.5, 0.22, 0, 0, 0, 0.9); for (let k = 0; k < 5; k++) puf(x + R(s), y + R(s), z + R(s), k % 2 ? 0xff8a30 : 0x554a44, s * 1.2, s * 3, rnd(0.4, 0.8), R(4), rnd(2, 7), R(4), 0.7); shake = Math.max(shake, 0.08 * s); boom(70, 0.25 * hitVol({ x, z })); }
   else if (kind === 'fire') { for (let k = 0; k < 6; k++) puf(x + R(s), y + R(s), z + R(s), [0xffd040, 0xff7a20, 0xff3a10][k % 3], s * 1.3, s * 0.3, rnd(0.35, 0.7), R(2), rnd(4, 9), R(2), 0.85); }
   else if (kind === 'ice') { puf(x, y, z, 0xdff6ff, s, s * 3.5, 0.25, 0, 0, 0, 0.7); for (let k = 0; k < 6; k++) puf(x, y, z, k % 2 ? 0xbfe9ff : 0xffffff, s * 0.6, s * 0.2, rnd(0.4, 0.7), R(9), rnd(-2, 8), R(9), 0.9); }
   else if (kind === 'spark') { for (let k = 0; k < 5; k++) puf(x, y, z, 0xffe9a0, s * 0.45, s * 0.1, rnd(0.2, 0.4), R(12), rnd(0, 12), R(12), 1); }
@@ -661,7 +661,11 @@ function setSfxVol(v) { sfxVol = clamp(v, 0, 1); muted = sfxVol <= 0; if (AC && 
 // 소리 파일(수노로 만든 효과음). 아직 안 받아졌으면 false 를 돌려줘서 코드로 내는 소리가 대신 나요.
 const SFX = {}, sfxAt = {}, SFX_N = ['wall-breach', 'horn', 'chest-open', 'tick', 'reveal-common', 'reveal-rare', 'tier-up', 'level-up', 'coin', 'golden', 'shot-bow', 'shot-catapult', 'shot-cannon', 'shot-thunder', 'rebirth', 'click', 'step', 'fall', 'roar'];
 function loadSfx() { if (!AC) return; for (const n of SFX_N) fetch('audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SFX[n] = buf; }).catch(() => {}); }
+// 거리에 따른 소리(사용자 2026-12-30): full 안에서는 그대로, 멀어질수록 작아지고 cut 부터는 안 들림
+const heard = (p, full, cut) => { const d = Math.hypot(p.x - me.x, p.z - me.z); return d >= cut ? 0 : Math.pow(clamp((cut - d) / (cut - full), 0, 1), 1.5); };
+const boxVol = () => heard(BOX_POS, 6, 42), gunVol = p => heard(p, 8, 55), hitVol = p => heard(p, 40, 130);   // 상자, 무기, 포탄이 터지는 곳
 function sfx(n, vol = 1, rate = 1, gap = 0.05) {
+  if (vol < 0.004) return true;
   if (muted || !AC) return true; const b = SFX[n]; if (!b) return false;
   const now = AC.currentTime; if (now - (sfxAt[n] || -9) < gap) return true; sfxAt[n] = now;
   const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(OUT()); s.start(); return true;
@@ -669,8 +673,8 @@ function sfx(n, vol = 1, rate = 1, gap = 0.05) {
 const SHOT_SND = { arrow: 'shot-bow', bolt: 'shot-bow', javelin: 'shot-bow', harpoon: 'shot-bow', spear: 'shot-bow', leaf: 'shot-bow', spike: 'shot-bow', stone: 'shot-catapult', pot: 'shot-catapult', trap: 'shot-catapult', bomb: 'shot-catapult', meteor: 'shot-catapult',
   zap: 'shot-thunder', beam: 'shot-thunder', light: 'shot-thunder', ring: 'shot-thunder', orb: 'shot-thunder' };   // 나머지는 대포 소리
 let shotSndAt = 0;
-function shotSnd(slot) { if (muted || !AC) return; const now = AC.currentTime; if (now - shotSndAt < 0.05) return; shotSndAt = now;
-  const p = slot.g.position, k = clamp(1 - Math.hypot(p.x - me.x, p.z - me.z) / 80, 0.12, 1); sfx(SHOT_SND[SHOT[slot.i].k] || 'shot-cannon', 0.24 * k, rnd(0.9, 1.15) * (1.08 - slot.i * 0.006), 0.09); }
+function shotSnd(slot) { if (muted || !AC) return; const k = gunVol(slot.g.position); if (k < 0.02) return; const now = AC.currentTime; if (now - shotSndAt < 0.05) return; shotSndAt = now;
+  sfx(SHOT_SND[SHOT[slot.i].k] || 'shot-cannon', 0.24 * k, rnd(0.9, 1.15) * (1.08 - slot.i * 0.006), 0.09); }
 addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) sfx('click', 0.7, 1, 0.04); }, true);
 // 배경음악: 전투, 보스, 광장
 const BGM = window.KBGM || null; let bgmCur = 'battle', bgmT = 0;
@@ -678,18 +682,18 @@ if (BGM) { BGM.init({ key: 'giant', tracks: { battle: 'audio/bgm-battle.mp3', bo
 function stepBgm(dt) { if (!BGM) return; bgmT -= dt; if (bgmT > 0) return; bgmT = 0.5;
   const want = plazaG && inPlaza(me.x, me.z, 0) ? 'plaza' : isBoss(S.wave) && (waveState === 'fight' || waveState === 'breach') ? 'boss' : 'battle'; if (want !== bgmCur) { bgmCur = want; BGM.track(want); } }
 function boom(f, vol) {
-  if (muted) return;
+  if (muted || vol < 0.004) return;
   if (!AC) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
   o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.4, t + 0.35);
   g.gain.setValueAtTime(vol * 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
   o.connect(g).connect(OUT()); o.start(t); o.stop(t + 0.5);
 }
-function ping(f) {
-  if (muted) return;
+function ping(f, k = 1) {
+  if (muted || k < 0.02) return;
   if (!AC) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
-  o.type = 'triangle'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+  o.type = 'triangle'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.12 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
   o.connect(g).connect(OUT()); o.start(t); o.stop(t + 0.3);
 }
 
@@ -815,7 +819,7 @@ function buyOffer() {
   if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요', 'b'); }
   else if (f.t > o.t) { const m0 = TIERS[o.t].mul; o.t = f.t; const up = addMat(o, TIERS[f.t].mat); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ` 승급 · 공격력 ${+(TIERS[f.t].mul / m0).toFixed(1)}배` + (up ? ' · 레벨 ' + o.lv : ''), TIERC[f.t]); fxUp = 2; }
   else { const l0 = o.lv; addMat(o, TIERS[f.t].mat); if (o.lv > l0) fxUp = 1; say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`, 'g'); }
-  S.offer = null; ping(880); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); autoOn = !!S.auto; return true;
+  S.offer = null; ping(880, boxVol()); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); autoOn = !!S.auto; return true;
 }
 $('oBuy').addEventListener('click', () => { if (buyOffer()) closeOffer(); });
 $('oSkip').addEventListener('click', () => { S.offer = null; autoBuyAt = 0; autoOn = !!S.auto; save(); closeOffer(); });
@@ -842,9 +846,9 @@ function stepChest(dt) {
     draw.t += dt; const k = Math.min(1, draw.t / draw.shake);
     chestB.rotation.z = Math.sin(now / 30) * 0.025 * (1 - k); chestGlow.color.setHex(0xffe9a0); chestGlow.intensity = 3 + 5 * k;
     draw.tk -= dt;
-    if (draw.tk <= 0 && k < 1) { draw.tk = 0.06 + 0.22 * k * k; let r; do { r = Math.random() * Math.min(WEAPONS.length, 12 + f.i + 8) | 0; } while (r === draw.last); draw.last = r; setFloat(floatModel(r, 0, true)); floatKey = '~'; floatT = 1; if (!sfx('tick', 0.9, 0.9 + (r % 7) * 0.05, 0.03)) ping(420 + (r % 7) * 60); }
+    if (draw.tk <= 0 && k < 1) { draw.tk = 0.06 + 0.22 * k * k; let r; do { r = Math.random() * Math.min(WEAPONS.length, 12 + f.i + 8) | 0; } while (r === draw.last); draw.last = r; setFloat(floatModel(r, 0, true)); floatKey = '~'; floatT = 1; const bv = boxVol(); if (!sfx('tick', 0.9 * bv, 0.9 + (r % 7) * 0.05, 0.03)) ping(420 + (r % 7) * 60, bv); }
     if (k >= 1 && !draw.pop) {                                                                // 멈춤
-      draw.pop = 1; draw.t2 = 0; floatKey = ''; if (!draw.auto || near === 'box') shake = Math.max(shake, 0.15 + draw.b * 0.12); boom(90 - draw.b * 8, 0.45 + draw.b * 0.12); if (!sfx(draw.b >= 2 || f.t >= 1 ? 'reveal-rare' : 'reveal-common', 0.85)) { ping(660); setTimeout(() => ping(880), 90); setTimeout(() => ping(1320), 180); }
+      draw.pop = 1; draw.t2 = 0; floatKey = ''; if (!draw.auto || near === 'box') shake = Math.max(shake, 0.15 + draw.b * 0.12); const bv = boxVol(); boom(90 - draw.b * 8, (0.45 + draw.b * 0.12) * bv); if (!sfx(draw.b >= 2 || f.t >= 1 ? 'reveal-rare' : 'reveal-common', 0.85 * bv)) { ping(660, bv); setTimeout(() => ping(880, bv), 90); setTimeout(() => ping(1320, bv), 180); }
       const x = BOX_POS.x, y = BOX_POS.y + 2.6, z = BOX_POS.z; hitFx('star', x, y, z, 0.5 + draw.b * 0.2, col); hitFx('ring', x, y, z, 0.5, col);
       for (let q = 0; q < 10 + draw.b * 5; q++) puf(x, y, z, q % 3 ? col : 0xffffff, 0.16, 0.03, rnd(0.5, 1.1), rnd(-4, 4), rnd(1, 7), rnd(-4, 4), 1);
       if (draw.b >= 3) say(draw.b === 4 ? '전설의 무기!' : '귀한 무기!', 'g');
@@ -860,7 +864,7 @@ function stepChest(dt) {
   if (floatW) { floatT = Math.min(1, floatT + dt * 2.5); const e = 1 - Math.pow(1 - floatT, 3); floatW.position.y = 2.55 + Math.sin(now / 420) * 0.07; floatW.scale.setScalar(draw && !draw.pop ? 1 : 0.6 + 0.4 * e + (floatT < 1 ? Math.sin(floatT * Math.PI) * 0.25 : 0)); floatW.rotation.y = draw && !draw.pop ? 0.5 : floatW.rotation.y + dt * 1.1;
     if (shown && Math.random() < 0.25) puf(BOX_POS.x + rnd(-0.9, 0.9), BOX_POS.y + rnd(1.8, 3.6), BOX_POS.z + rnd(-0.9, 0.9), col, 0.07, 0.01, 0.6, 0, 0.8, 0, 0.9); }
 }
-function startDraw(auto) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: (1.0 + 0.3 * b + 0.15 * S.offer.t) * (auto ? 0.5 : 1), b, tk: 0, pop: 0, last: -1, auto }; if (!sfx('chest-open', 0.85)) ping(520); }
+function startDraw(auto) { S.offer = roll(); save(); const b = rarBand(S.offer.i); draw = { t: 0, shake: (1.0 + 0.3 * b + 0.15 * S.offer.t) * (auto ? 0.5 : 1), b, tk: 0, pop: 0, last: -1, auto }; const bv = boxVol(); if (!sfx('chest-open', 0.85 * bv)) ping(520, bv); }
 function interact() {
   if (near === 'slot') { const k = pendingId(); if (k >= 0) { delete S.own[k].p; placeWeapons(); ping(990); boom(90, 0.5); say(WEAPONS[k].name + ' 설치', 'b'); save(); } return; }
   if (near === 'box') { if (draw) return; if (pendingId() >= 0) { say('새 무기를 먼저 설치하세요', 'o'); return; } if (!S.offer) startDraw(false); else showOffer(); }
@@ -1275,7 +1279,7 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, say, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, titanReady, makeGiant, makeLite, scene, renderer, get q() { return qLv; }, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, say, boxVol, gunVol, hitVol, startDraw, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, titanReady, makeGiant, makeLite, scene, renderer, get q() { return qLv; }, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
