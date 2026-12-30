@@ -2,7 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=2';
-import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=3';
+import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=4';
 import { poseFigure, figAnim, setGround } from './figure.js?v=11';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=12';
 
@@ -446,6 +446,7 @@ const BOSSES = [
 const bossNo = w => Math.max(1, +QS.get('bossn') || Math.floor(w / 20));              // 몇 번째 보스인지(시험 주소 ?bossn=)
 const bossH = n => Math.min(126, 46 + (n - 1) * 8);                                   // 46m에서 시작해 보스마다 8m씩 커져요
 const BOSS_EYE = new Map(), bossEye = c => BOSS_EYE.get(c) || (BOSS_EYE.set(c, new THREE.MeshBasicMaterial({ color: c })), BOSS_EYE.get(c));
+loadWeapons().then(() => { for (const q of slots) if ([25, 29, 38, 41].includes(q.i)) q.tier = -1; for (const k in thumbC) delete thumbC[k]; if (slots.some(q => q.tier < 0)) placeWeapons(); }, e => console.warn('용과 수호 거인 모형을 못 받아서 예전 모형으로 보여요', e));   // 용 머리·수호 거인은 빚은 모형으로 바꿔 끼움
 if (!QS.has('oldgiant')) loadTitan().catch(e => console.warn('새 거인 모형을 못 받아서 예전 모형으로 보여요', e));   // ?oldgiant: 예전 모형으로 보기
 const bossSoon = () => { if (!QS.has('oldgiant')) loadBoss((bossNo(Math.ceil(S.wave / 20) * 20) - 1) % BOSSES.length + 1); };   // 다음에 만날 보스 모형을 미리 받아 둠
 bossSoon();
@@ -1083,6 +1084,7 @@ function step(dt) {
   stepDanger(dt, waveState === 'fight' && alive ? minD : 999);
 
   // 무기
+  wtime(performance.now() / 1000);
   for (const sl of slots) {
     const h = sl.g.userData.head; h.position.z *= 0.85;
     const sp = sl.g.userData.spin; if (sp) { sp.o.rotation[sp.axis] += sp.speed * dt; if (sp.bob) sp.o.position.y = sp.y + Math.sin(performance.now() / 500) * sp.bob; }
@@ -1357,7 +1359,7 @@ function setOther(o, st) {
   o.sign.material.map = nameTag([o.p.name, `웨이브 ${o.p.st.w || 1} · 초당 ${fmt(o.p.st.d || 0)}`]); o.sign.material.needsUpdate = true;
   if (key === o.key) return; o.key = key;
   o.weapons.clear();
-  for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildWeapon(i, t); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
+  for (const e of key.split(',')) { const [i, t] = e.split('.').map(Number); if (!(i >= 0 && i < WEAPONS.length) || !(t >= 0 && t < 4)) continue; const w = buildW(i, t, true); w.position.set(SLOT(i).x, WALL_H + 0.3, SLOT(i).z); o.weapons.add(w); }
 }
 function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.remove(o.g.parent); scene.remove(o.fig.g); gateSign(o.p.seat, '빈 자리'); net.others.delete(id); say(o.p.name + ' 퇴장', 'b'); }
 // 행운: 상자 왼쪽 바닥에 두 줄로 적음(아랫줄은 작게)(사용자 지정 2026-12-24: 위에 뜬 판은 거슬림, 바닥에 좌우로 길게)
