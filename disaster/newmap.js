@@ -5,9 +5,9 @@
 //  - 건물 조각은 game.js 의 addPiece 를 그대로 써요. 그래서 흔들리고 무너지는 것도 예전 조각과 같아요.
 //  - 같은 모양은 한 번에 그려요(InstancedMesh). 한 모형 안의 여러 색은 점 색으로 합쳐 두었어요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
-import { GLTFLoader } from './GLTFLoader.js';
-import { mergeGeometries } from './BufferGeometryUtils.js';
+import * as THREE from '../closet/three.module.min.js';
+import { GLTFLoader } from '../closet/GLTFLoader.js';
+import { mergeGeometries } from '../closet/BufferGeometryUtils.js';
 
 // 모형 파일 받기: 느려도 조금씩 오고 있으면 끝까지 기다리고, 20초 동안 아무것도 오지 않으면 그만둬요(그러면 game.js 가 다시 받아요)
 export async function grab(name) {

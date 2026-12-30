@@ -4,9 +4,9 @@
 //  - 거대 나무의 자리와 높이, 계단, 출렁다리, 신전의 부딪히는 상자는 game.js 의 MAPS.amazon 이 정해요. 여기서는 그 자리에 겉모습만 놓아요.
 //  - 나무 꼭대기의 잎(canopy)은 카메라 바로 앞에 오면 성기게 비쳐서, 마루 위의 사람이 가리지 않아요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
-import { GLTFLoader } from './GLTFLoader.js';
-import { mergeGeometries } from './BufferGeometryUtils.js';
+import * as THREE from '../closet/three.module.min.js';
+import { GLTFLoader } from '../closet/GLTFLoader.js';
+import { mergeGeometries } from '../closet/BufferGeometryUtils.js';
 import { grab, bake, YAW, cover, doorAt } from './newmap.js';
 import { cityMat, puffs } from './newcity.js';
 

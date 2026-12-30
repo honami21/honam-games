@@ -1,6 +1,6 @@
 // 거인의 습격 · 맵. 성벽과 망루, 들판과 산, 하늘, 횃불. 돌벽·바닥·기와 무늬는 셰이더로 그려서 가까이서도 뭉개지지 않아요.
 // 나무·쇠·천·깎은 돌은 무기와 같은 조립 도구(wkit)를 씀. 성벽 묶음은 다른 사람 자리에 그대로 복제돼요.
-import * as THREE from './three.module.min.js';
+import * as THREE from '../closet/three.module.min.js';
 import { Kit, merge, desc, noiseTex, V } from './wkit.js?v=3';
 
 const uT = { value: 0 }, uFl = { value: 0 }, NOISE = { get value() { return noiseTex(); } };

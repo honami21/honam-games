@@ -1,11 +1,11 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
-import * as THREE from './three.module.min.js';
+import * as THREE from '../closet/three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=3';
 import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=7';
 import { buildWall, buildGround, buildSky, buildField, smokes, worldTime, plazaSeat, plazaBar, plazaFlags, plazaCenter, boardFrame, SEAT_C, chestParts, coinSpot, coinMesh, buildFx, puff, luckPlate } from './world.js?v=4';
-import { poseFigure, figAnim, setGround } from './figure.js?v=11';
-import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=13';
+import { poseFigure, figFx, tickFx, setGround, setPuff, KIT } from './figure.js?v=12';
+import { makeFig, WSHOP, OWN, CATS as WCATS, CAT_NAME, HCOLS, HKEYS, HAIRFIX, DANCES, skinStr as wSkin, fixWear, onBody } from './wardrobe.js?v=14';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -358,10 +358,11 @@ function dust(x, z, s) { for (const q of [-1, 1]) puff(x + q * s * 0.5, s * 0.35
 function steam(x, y, z, s) { puff(x, y, z, 0xc8c4c8, s * 0.6, s * 2.4, rnd(0.8, 1.2), 0, s * 2.2, 0, 0.4, 1); }
 
 // ───────── 주인공 (재난에서 살아남기 모형, 꾸미기도 그대로) ─────────
-setGround(WALL_H + 0.2);
-// 꾸미기: S.wear = { own: ['hat:helm', ...], on: { hat: 'helm', ... }, hc: 머리 색 글자 }. 보석으로 사요.
+setGround(WALL_H + 0.2); KIT.attach(scene);
+setPuff((x, y, z, n, col, spread, up, size) => { for (let i = 0; i < n; i++) puf(x + rnd(-spread, spread) * 0.4, y, z + rnd(-spread, spread) * 0.4, Math.random() < 0.5 ? 0xff7a20 : 0xffd040, size * 1.4, size * 0.3, rnd(0.4, 0.7), rnd(-spread, spread) * 0.5, up, rnd(-spread, spread) * 0.5, 0.95); });   // 제트팩·불사조·아기 용의 불티
+// 꾸미기: S.wear = { on: { hat: 'helm', ... }, hc: 머리 색 글자, gen }. 보석으로 사요. 산 것은 세 게임이 함께 쓰는 OWN(../closet/items.js)에 있고, S.wear.own 은 합치기 전의 예전 목록이라 더 늘지 않아요.
 S.gems = Math.max(0, S.gems | 0); S.wear = Object.assign({ own: [], on: {}, hc: '' }, S.wear || {});
-{ let back = 0; S.wear.own = S.wear.own.filter(k => { if (GONE[k] == null) return true; back += GONE[k]; return false; }); for (const c of ['face', 'hair', 'pet']) if (S.wear.on[c] && !WSHOP[c][S.wear.on[c]]) S.wear.on[c] = ''; if (back) { S.gems += back; setTimeout(() => say('없어진 꾸미기 값으로 보석 ' + back + '개를 돌려받았어요', 'g'), 3000); } }   // 중세 분위기에 안 맞아 없앤 얼굴·머리는 보석으로 환불
+fixWear(S.wear);
 if (/\.honam-games\.pages\.dev$/.test(location.hostname) || QS.has('gems')) S.gems = Math.max(S.gems, 5000);   // 미리보기 주소에서는 바로 입어 볼 수 있게
 const skinStr = on => wSkin(on || S.wear.on, S.wear.hc, S.wear.gen);
 const HERO_COL = new THREE.Color(0x4a7ac8);
@@ -613,9 +614,7 @@ function stepFun(dt) {
 // ───────── 꾸미기 창 ─────────
 const ward = { open: false, cat: 'hat', tryOn: null, face: 0, turn: 0, spin: 0, zoom: 1, drag: false, held: false };
 const wardLight = new THREE.PointLight(0xfff0e0, 0, 14); scene.add(wardLight);
-let footT = 0;
-function footFx(f, moving, dt, pv) { if (!f.gfx || !moving) return; f.fxT2 = (f.fxT2 || 0) - dt; if (f.fxT2 > 0) return; f.fxT2 = pv ? 0.04 : 0.09; const c = FXC[f.gfx], p = f.g.position, k = pv ? 1.7 : 1, sp = pv ? 0.5 : 0.2; puf(p.x + rnd(-sp, sp), p.y + 0.08, p.z + rnd(-sp, sp), c[0][Math.random() * c[0].length | 0], c[2] * k, c[2] * k * (f.gfx === 'steam' || f.gfx === 'dust' ? 2.4 : 0.2), rnd(0.5, 0.9), rnd(-0.4, 0.4), c[1], rnd(-0.4, 0.4), 0.95); }
-const wOwn = (c, id) => S.wear.own.includes(c + ':' + id);
+const wOwn = (c, id) => OWN.has(c, id); OWN.watch(() => { if (ward.open) drawWard(); drawDanceBtn(); });
 function drawWard() {
   const c = ward.cat, L = $('wdList'), on = ward.tryOn; L.innerHTML = '';
   $('wdTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
@@ -628,7 +627,7 @@ function drawWard() {
     b.addEventListener('click', () => { on[c] = id; if (dn) { drawWard(); ping(own ? 700 : 520); return; } if (own) { S.wear.on[c] = id; save(); sendSkin(); } dressHero(on); drawWard(); ping(own ? 700 : 520); });
     L.appendChild(b);
   };
-  if (c !== 'dance') mk('', c === 'hair' ? '기본' : '없음', 0); for (const id in WSHOP[c]) mk(id, WSHOP[c][id][0], WSHOP[c][id][1]);
+  if (c !== 'dance') mk('', c === 'hair' ? '기본' : '없음', 0); for (const id of Object.keys(WSHOP[c]).sort((a, b) => WSHOP[c][a][1] - WSHOP[c][b][1])) mk(id, WSHOP[c][id][0], WSHOP[c][id][1]);
   // 머리 색(무료)
   const H = $('wdHair'); H.innerHTML = ''; H.style.display = c === 'hair' ? 'flex' : 'none';
   const hcOff = !on.hair || HAIRFIX.includes(on.hair); H.classList.toggle('off', hcOff);   // 색이 정해진 머리(무지개·불꽃·은하수)나 머리가 없을 때는 색을 못 고름
@@ -647,7 +646,7 @@ function closeWard() { if (!ward.open) return; ward.open = false; $('ward').clas
 {
   for (const b of $('wdGen').querySelectorAll('button')) b.addEventListener('click', () => { S.wear.gen = b.dataset.g; save(); sendSkin(); dressHero(ward.tryOn); drawWard(); ping(700); });   // 체형(무료)
   const T = $('wdTabs'); for (const c of WCATS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = CAT_NAME[c]; b.addEventListener('click', () => { const c0 = ward.cat, t0 = ward.tryOn[c0]; if (c0 !== c && t0 && !wOwn(c0, t0)) { ward.tryOn[c0] = c0 === 'dance' ? '' : S.wear.on[c0] || ''; dressHero(ward.tryOn); }   /* 안 산 것은 다른 탭으로 가면 벗음 */ ward.cat = c; ward.spin = 0; ward.held = false; drawWard(); }); T.appendChild(b); }
-  $('wdBuy').addEventListener('click', () => { const c = ward.cat, id = ward.tryOn[c], p = id && WSHOP[c][id] && WSHOP[c][id][1]; if (!id || wOwn(c, id) || S.gems < p) return; S.gems -= p; S.wear.own.push(c + ':' + id); if (c !== 'dance') S.wear.on[c] = id; else drawDanceBtn(); $('hGem').textContent = S.gems; save(); sendSkin(); ping(880); setTimeout(() => ping(1320), 100); drawWard(); });
+  $('wdBuy').addEventListener('click', () => { const c = ward.cat, id = ward.tryOn[c], p = id && WSHOP[c][id] && WSHOP[c][id][1]; if (!id || wOwn(c, id) || S.gems < p) return; S.gems -= p; OWN.add(c, id); if (c !== 'dance') S.wear.on[c] = id; else drawDanceBtn(); $('hGem').textContent = S.gems; save(); sendSkin(); ping(880); setTimeout(() => ping(1320), 100); drawWard(); });
   $('wdClose').addEventListener('click', closeWard); $('wardBtn').addEventListener('click', openWard); $('hudWard').addEventListener('click', openWard); $('mnWard').addEventListener('click', () => { closeModal('menu'); openWard(); });
   addEventListener('keydown', e => { if (e.code === 'KeyC' && started && !e.repeat && document.activeElement.tagName !== 'INPUT') { if (ward.open) closeWard(); else if (!modal) openWard(); } });
   $('hGem').textContent = S.gems;
@@ -911,7 +910,7 @@ function step(dt) {
   hero.g.position.set(me.x, WALL_H + 0.2 + me.y, me.z); if (!ward.open) hero.g.rotation.y = me.face;
   const fxPv = ward.open && ward.cat === 'fx';   // 꾸미기 창의 발자국 탭에서는 제자리걸음으로 효과를 보여 줌
   if (mv > 0.05 || air) me.dance = '';
-  poseFigure(hero, mv > 0.05 || fxPv, air, false, dt, 0, ward.open ? (ward.cat === 'dance' ? ward.tryOn.dance || null : null) : me.dance || null); figAnim(hero, mv > 0.05 || fxPv, air, dt, false); footFx(hero, (mv > 0.05 && !air) || fxPv, dt, fxPv);
+  poseFigure(hero, mv > 0.05 || fxPv, air, false, dt, 0, ward.open ? (ward.cat === 'dance' ? ward.tryOn.dance || null : null) : me.dance || null); { const p = hero.g.position; figFx(hero, p.x, p.y, p.z, mv > 0.05 || fxPv, air && !fxPv, dt); }
   for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.k += dt * 1.2; d.m.scale.set(d.s * (0.5 + d.k * 2), d.s * (0.3 + d.k * 0.6), d.s * (0.5 + d.k * 2)); d.m.material.opacity = d.o * (1 - d.k); d.m.position.y += d.vy * dt; if (d.k >= 1) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(k, 1); } }
 
   // 웨이브
@@ -1077,7 +1076,7 @@ function frame(now) {
   { const W = innerWidth, H = innerHeight, sheet = ward.open && W < 760 && H > W, sidep = ward.open && !sheet && H <= 480, k = sheet ? 1 : sidep ? 2 : 0;
     if (k !== wardVO || (k && (W !== wardVW || H !== wardVH))) { wardVO = k; wardVW = W; wardVH = H; if (k === 1) cam.setViewOffset(W, H, 0, H * 0.26, W, H); else if (k === 2) cam.setViewOffset(W, H, Math.min(400, W * 0.52) / 2, 0, W, H); else cam.clearViewOffset(); } }
   if (ward.open) { const a = ward.face, nar = wardVO > 0, fxv = ward.cat === 'fx', cd = (wardVO === 1 ? 5.4 : wardVO === 2 ? 4.2 : fxv ? 4.6 : 3.3) * ward.zoom; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 1.6 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 1.05 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + ward.spin + (ward.held ? 0 : Math.sin(performance.now() / 1400) * 0.6); }
-  lodTick(dt); renderer.render(scene, cam);
+  lodTick(dt); tickFx(dt, cam); renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
 // ───────── 환생 ─────────
@@ -1245,7 +1244,7 @@ function stepNet(dt) {
   if (plazaG) { plazaG.userData.gem.rotation.y += dt; for (const s of gates) s.rotation.y = rotC(cam.position.x, cam.position.z, -s.userData.th)[1] > FRONT_W + 1.4 ? 0 : Math.PI; }
   for (const o of net.others.values()) {
     const f = o.fig.g; f.position.x += (o.tx - f.position.x) * Math.min(1, dt * 10); f.position.z += (o.tz - f.position.z) * Math.min(1, dt * 10); f.rotation.y = o.tf; f.position.y = WALL_H + 0.2 + (o.ty || 0);
-    poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, o.dance || null); figAnim(o.fig, !!o.mv, o.ty > 0.02, dt, false); footFx(o.fig, !!o.mv && !(o.ty > 0.02), dt);
+    poseFigure(o.fig, !!o.mv, o.ty > 0.02, false, dt, 0, o.dance || null); { const p = o.fig.g.position; figFx(o.fig, p.x, p.y, p.z, !!o.mv, o.ty > 0.02, dt); }
     o.sign.quaternion.copy(o.g.parent.quaternion).invert().multiply(cam.quaternion);
     for (const t of o.giants) {                                                             // 옆 성벽의 거인은 분위기용(실제 싸움은 그 사람 화면에서)
       t.g.position.z += t.spd * dt; if (t.g.position.z > WALL_Z - 30) t.g.position.z = SPAWN_Z; t.ph += dt * 2.6 * (15 / t.h + 0.5);

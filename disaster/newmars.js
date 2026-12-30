@@ -3,8 +3,8 @@
 //  - game.js 가 이 파일을 불러와요(주소에 ?oldmap 이 있으면 안 불러와요). 불러오지 못하면 game.js 의 각진 화성이 그대로 나와요.
 //  - 건물의 자리와 높이, 계단, 부딪히는 상자, 바위에 부딪히는 크기, 무너지는 움직임은 game.js 가 정해요. 여기서는 그 자리에 겉모습만 놓아요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
-import { GLTFLoader } from './GLTFLoader.js';
+import * as THREE from '../closet/three.module.min.js';
+import { GLTFLoader } from '../closet/GLTFLoader.js';
 import { grab, bake, YAW, cover, doorAt, stairWindows } from './newmap.js';
 import { cityMat, bakeGround, puffs } from './newcity.js';
 

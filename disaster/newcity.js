@@ -4,8 +4,8 @@
 //  - 건물의 자리와 높이, 계단, 부딪히는 상자, 무너지는 움직임은 game.js 가 정해요. 여기서는 그 자리에 겉모습만 놓아요.
 //  - 창문, 가게 불빛, 간판은 game.js 의 WINS 에 넣어요. 그래서 정전과 불이 났을 때 예전처럼 색이 바뀌어요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
-import { GLTFLoader } from './GLTFLoader.js';
+import * as THREE from '../closet/three.module.min.js';
+import { GLTFLoader } from '../closet/GLTFLoader.js';
 import { grab, bake } from './newmap.js';
 
 const HP = Math.PI / 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), C = new THREE.Color();

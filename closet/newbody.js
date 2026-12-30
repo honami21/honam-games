@@ -1,5 +1,5 @@
 // =====================================================================
-//  재난에서 살아남기: 새 몸(블렌더로 만든 models/player.glb · 만드는 법은 tools/disaster/build_player.py)과
+//  세 게임(재난, 거인, 폭탄)이 함께 쓰는 몸(블렌더로 만든 models/player.glb · 만드는 법은 tools/disaster/build_player.py)과
 //  그 몸에 맞춘 꾸미기(머리 모양, 모자, 표정, 옷, 등 아이템, 판 중에 줍는 장비).
 //  - game.js 가 이 파일을 불러와요(주소에 ?oldbody 가 있으면 안 불러와요). 불러오지 못하거나 만들다 잘못되면 game.js 의 각진 모형이 그대로 나와요.
 //  - 머리, 몸통, 양팔, 양다리가 따로 있고 회전 중심이 목, 어깨, 골반이라 game.js 의 걷기, 점프, 춤 코드가 그대로 움직여요.
@@ -190,14 +190,15 @@ function meshOf(g, mat) {
   let dm = MOMAT.get(d); if (!dm) MOMAT.set(d, dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
   const m = new THREE.Mesh(g, q); m.customDepthMaterial = dm; return m;
 }
-function attach(f, pv, R, tint, part) {
+function attach(f, pv, R0, tint, part, as) {   // as: 체형 바꾸기에 쓸 부위(없으면 붙이는 자리로 알아내요)
+  as = as || (pv === f.head ? 'head' : pv === f.torso ? 'torso' : pv === f.aL || pv === f.aR ? 'arm' : 'leg'); const R = fitKit(f.nb, R0, as);
   const out = [], n0 = pv.children.length, n1 = f.hc.children.length;
   for (const [slot, mat] of [['v', K.VCOL], ['p', K.VCOLP], ['g', K.VGLOW]]) {
     if (!R[slot] || !R[slot].length) continue; const g = geoOf(R.key + '/' + slot, R[slot], tint); if (!g) continue;
     const m = meshOf(g, mat); m.castShadow = slot !== 'g'; pv.add(m); out.push(m);
   }
   if (R.x) R.x.forEach((q, i) => { const g = geoOf(R.key + '/x' + i, [[q[1], 0xffffff]], tint); if (!g) return; const m = meshOf(g, q[0]); m.castShadow = q[2] !== false; if (q[3]) m.renderOrder = q[3]; pv.add(m); out.push(m); });
-  if (R.kids) for (const fn of R.kids) fn(f, pv);
+  if (R.kids && R.kids.length) { let G = pv; if (as === 'torso' && f.nb.fit) { G = new THREE.Group(); G.scale.set(...f.nb.fit.group); pv.add(G); } for (const fn of R.kids) fn(f, G); }
   if (part) (f.parts[part] || (f.parts[part] = [])).push(...pv.children.slice(n0), ...(pv === f.hc ? [] : f.hc.children.slice(n1)));   // 이 꾸미기에 딸린 것 모두(움직이는 장식 포함). 장비가 가릴 때와 검사할 때 써요
   return out;
 }
@@ -220,9 +221,50 @@ function kitPoints(R, o, out, skip = m => m.soft) {
 // =====================================================================
 //  불러오기와 치수 재기
 // =====================================================================
+//  체형 바꾸기: 꾸미기는 모두 재난의 몸(A 비율) 치수로 만들고, 다 만든 조각을 부위마다 늘이거나 줄여서 거인의 습격의 몸(B 비율: 작은 머리, 넓은 어깨, 긴 다리)으로 옮겨요.
+//  몸과 꾸미기가 같은 식으로 옮겨져서 서로 어긋나지 않아요. S: 만들 때 쓰는 치수, S.real: 실제로 보이는 몸(자세, 팔 한계는 이것으로 재요)
+const BODYB = {
+  m: { HX: 0.18, HY: 0.172, HZ: 0.18, zc: 1.49, neck_z: 1.325, tx: 0.245, ty: 0.135, tz0: 0.8, tz1: 1.315, tw: [[0, 0.8], [0.35, 0.84], [0.75, 1], [1, 0.95]], td: [[0, 0.9], [0.75, 1], [1, 0.9]], sh_z: 1.225, arm: [0.074, 0.082], dome: 0.08, cuff_z: 0.83, hand: [0.066, 0.076, 0.068], hand_z: 0.785, hip_x: 0.105, leg: [0.094, 0.104], shoe: [0.098, 0.155] },
+  f: { HX: 0.18, HY: 0.172, HZ: 0.18, zc: 1.49, neck_z: 1.325, tx: 0.222, ty: 0.125, tz0: 0.8, tz1: 1.315, tw: [[0, 0.92], [0.36, 0.76], [0.72, 0.95], [1, 0.88]], td: [[0, 0.95], [0.36, 0.84], [0.7, 0.98], [1, 0.88]], sh_z: 1.225, arm: [0.062, 0.07], dome: 0.07, cuff_z: 0.83, hand: [0.058, 0.068, 0.062], hand_z: 0.785, hip_x: 0.1, leg: [0.084, 0.094], shoe: [0.088, 0.143] },
+};
+const pieceY = pts => y => { let i = 1; while (i < pts.length - 1 && y > pts[i][0]) i++; const [a, u] = pts[i - 1], [b, v] = pts[i]; return u + (y - a) * (v - u) / (b - a); };   // 꺾인 선. 양 끝 밖은 마지막 기울기로 이어져요
+const mix = pts => y => { if (y <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], sm((y - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]))); return pts[pts.length - 1][1]; };
+function refit(S, raw) {
+  const k = raw.k, B = BODYB[S.tag], A = raw, TH = (A.tz1 - A.tz0) * k, TB = (B.tz1 - B.tz0) * k, hs = [B.HX / A.hx, B.HZ / A.hz, B.HY / A.hy], ga = (A.zc - A.neck_z) * k, gb = (B.zc - B.neck_z) * k;
+  const prof = pts => t => { t = clamp(t, 0, 1); for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], sm((t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]))); return pts[pts.length - 1][1]; };
+  const aw = S.T.kx, ad = S.T.kz, bw = prof(B.tw), bd = prof(B.td), low = y => 1 - sm(y / (0.17 * k)), kx = y => { const v = B.tx * bw(y / TH) / (A.tx * aw(clamp(y, 0, TH))); return lerp(v, Math.max(v, 0.885), low(y)); }, kz = y => { const v = B.ty * bd(y / TH) / (A.ty * ad(clamp(y, 0, TH))); return lerp(v, Math.max(v, 0.9), low(y)); };
+  const lo = -(A.hip_z - 0.17) * k, LEG = [[-A.hip_z * k, -B.tz0 * k], [lo, -(B.tz0 - 0.15) * k], [0, 0], [0.12 * k, 0.105 * k]], cu = -(A.sh_z - A.cuff_z) * k, ha = -(A.sh_z - A.hand_z) * k, y1 = (A.zc - A.hz - A.tz0) * k, y2 = (B.zc - B.HZ - B.tz0) * k;
+  const ax = B.arm[0] / A.arm[0], az = B.arm[1] / A.arm[1], bx = B.hand[0] / A.hand[0], bz = B.hand[1] / A.hand[1], lx = B.leg[0] / A.leg[0], lz = B.leg[1] / A.leg[1], sx = B.shoe[0] / A.shoe[0], sz = B.shoe[1] / A.shoe[1], ty = TB / TH, legY = pieceY(LEG);
+  const fit = S.fit = { group: [B.tx / A.tx * 0.98, ty, B.ty / A.ty], hs, hc: gb,
+    head: { x: () => hs[0], z: () => hs[2], y: y => (y - ga) * hs[1] + gb },
+    hang: { x: () => 0.765, z: () => 0.785, y: y => y2 + (y - y1) * 0.88 },   // 어깨 아래로 늘어진 머리카락
+    torso: { x: kx, z: kz, y: y => y < 0 ? legY(y) : y * ty, swing: true },
+    arm: { x: mix([[ha, bx], [cu, ax]]), z: mix([[ha, bz], [cu, az]]), y: pieceY([[ha, -(B.sh_z - B.hand_z) * k], [cu, -(B.sh_z - B.cuff_z) * k], [0, 0], [A.dome * k, B.dome * k]]) },
+    leg: { x: mix([[lo - 0.03, sx], [lo + 0.04, lx]]), z: mix([[lo - 0.03, sz], [lo + 0.04, lz]]), y: legY } };
+  const W = S.real = Object.create(S), shx = (B.tx * bw((B.sh_z - B.tz0) / (B.tz1 - B.tz0)) + B.arm[0] - 0.006) * k;
+  W.piv = { head: new THREE.Vector3(0, B.neck_z * k, 0), torso: new THREE.Vector3(0, B.tz0 * k, 0), armL: new THREE.Vector3(-shx, B.sh_z * k, 0), armR: new THREE.Vector3(shx, B.sh_z * k, 0), legL: new THREE.Vector3(-B.hip_x * k, B.tz0 * k, 0), legR: new THREE.Vector3(B.hip_x * k, B.tz0 * k, 0) };
+  W.P = Object.assign({}, S.P, { sh_x: shx, arm: B.arm.map(v => v * k) }); W.H = Object.assign({}, S.H, { C: S.H.C * hs[2] }); W.geo = {};
+  for (const part in S.geo) { W.geo[part] = {}; for (const n in S.geo[part]) { const g = S.geo[part][n].clone(), m = { p: Array.from(g.attributes.position.array), n: Array.from(g.attributes.normal.array) }; const q = reshape(m, fit[part.replace(/[LR]$/, '')]); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.boundingBox = g.boundingSphere = null; W.geo[part][n] = g; } }
+  measure(W);
+}
+function reshape(m, F, h = 1e-4) {
+  const o = Object.assign({}, m, { p: m.p.slice(), n: m.n.slice() }), p = o.p, n = o.n; if (m.mo) o.mo = m.mo.map(a => a.slice());
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2], a = F.x(y), c = F.z(y), yy = F.y(y), da = (F.x(y + h) - F.x(y - h)) / (2 * h), dc = (F.z(y + h) - F.z(y - h)) / (2 * h), b = (F.y(y + h) - F.y(y - h)) / (2 * h);
+    const nx = n[i] / a, nz = n[i + 2] / c, ny = (n[i + 1] - x * da * nx - z * dc * nz) / b, l = Math.hypot(nx, ny, nz) || 1; n[i] = nx / l; n[i + 1] = ny / l; n[i + 2] = nz / l; p[i] = x * a; p[i + 1] = yy; p[i + 2] = z * c;
+    if (o.mo) { const s = F.swing && y < 0, q = s ? Math.max(1, yy / y) : 1; for (const M of o.mo) { M[i] *= s ? q : a; M[i + 1] *= s ? q : b; M[i + 2] *= s ? q : c; } }   // 다리가 길어진 만큼 치마도 더 따라가요
+  }
+  return o;
+}
+// 다 만든 한 벌을 이 게임 몸으로 옮긴 것(한 번만 만들어 두고 써요)
+function fitKit(W, R, as) {
+  if (!R || !W.fit) return R; const C = R.fits || (R.fits = {}); if (C[as]) return C[as]; const F = W.fit[as], Q = C[as] = Object.assign({}, R, { fits: null }), M = new Map(), g = m => { if (!m) return m; let q = M.get(m); if (!q) M.set(m, q = reshape(m, F)); return q; };
+  for (const s of ['v', 'p', 'g']) if (R[s]) Q[s] = R[s].filter(q => q && q[0]).map(q => [g(q[0]), ...q.slice(1)]); if (R.x) Q.x = R.x.map(q => [q[0], g(q[1]), ...q.slice(2)]); return Q;
+}
 const PARTS = ['head', 'torso', 'armL', 'armR', 'legL', 'legR'];
 const NEED = { head: ['skin'], torso: ['shirt', 'hem', 'patch', 'neck', 'collar', 'skin'], armL: ['sleeve', 'hand', 'skin'], armR: ['sleeve', 'hand', 'skin'], legL: ['pants', 'shoe', 'sole', 'skin', 'foot'], legR: ['pants', 'shoe', 'sole', 'skin', 'foot'] };
 const SKIN = 0xf0c49a, PANTS = 0x35456b, SHOE = 0xf7f3ea, CREAM = 0xfff1d6, INK = '#2b211c';
+// kit: kit.js 가 준 재료. kit.shape 가 'B' 면 거인의 습격 비율(작은 머리, 넓은 어깨, 긴 다리)로 옮긴 몸, 없으면 원래 비율(재난, 폭탄)
 export async function load(kit) {
   K = kit;
   const gltf = await new GLTFLoader().loadAsync(new URL('models/player.glb', import.meta.url).href), sets = {};
@@ -232,7 +274,7 @@ export async function load(kit) {
     for (const n of root.children) { const q = /^[mf]_([a-zA-Z]+)_(\w+)$/.exec(n.name); if (!q || !n.isMesh || !PARTS.includes(q[1])) continue; S.piv[q[1]] = n.position.clone(); (S.geo[q[1]] = S.geo[q[1]] || {})[q[2]] = n.geometry; }
     for (const part in NEED) for (const p of NEED[part]) if (!S.geo[part] || !S.geo[part][p]) throw new Error('모델에 ' + tag + '_' + part + '_' + p + ' 조각이 없어요');
     const raw = root.userData && root.userData.nb; if (!raw) throw new Error('모델에 체형 치수(nb)가 없어요');
-    dims(S, typeof raw === 'string' ? JSON.parse(raw) : raw); measure(S);
+    const D = typeof raw === 'string' ? JSON.parse(raw) : raw; dims(S, D); measure(S); if (K.shape === 'B') refit(S, D); else { S.fit = null; S.real = S; }
   }
   SETS = sets;
   return { sets, figure, pose, gear, limits, kits: KITS, tool: { headCloud, wingPts, wingFit, backKit, limTab } };   // tool: 검사 도구(tools/disaster/check)가 쓰는 것
@@ -432,7 +474,7 @@ const STRAP = ['band', 'tiara', 'goggle', 'wreath', 'antenna', 'lamp', 'planet',
 const TOPS = ['ribbon', 'catear', 'bunny', 'antenna', 'planet'];   // 머리 위에 세우는 장식(솟은 머리카락이 앞쪽 자리를 비워 줘요)
 const ONBACK = ['pack', 'bear', 'tank', 'jet', 'turtle', 'wings', 'fairy', 'bat', 'butter', 'drag', 'phx', 'solar', 'dish', 'rocket', 'guitar', 'cape', 'umbrella'];   // 등 윗부분에 메는 것(후드티의 등 뒤 모자와 겹치니 모자를 빼요)
 const kit = () => ({ v: [], p: [], g: [], x: [], kids: [] });
-const HAIR = {}, HAT = {}, OUTFIT = {}, BACK = {};   // 아이템 id → 만드는 법 (아래에서 채워요)
+const HAIR = {}, HAT = {}, OUTFIT = {}, BACK = {}, FACE = {};   // 아이템 id → 만드는 법 (아래에서 채워요)
 // 여러 명이 한꺼번에 들어오면 한 장면에 조금씩 나눠 입혀요(한 번에 다 하면 느린 컴퓨터에서 화면이 멈춰요). 차례를 기다리는 동안은 이름표만 보여요
 const BUSY = { ms: 0, max: 5, on: false };   // ms: 이번 장면에서 입히는 데 쓴 시간. 이 시간이 max 를 넘으면 다음 장면으로 미뤄요
 function dress(f) {
@@ -442,27 +484,28 @@ function dress(f) {
 function figure(col, name, skin, parent) {
   const sk = String(skin || '').split(','), S = SETS[sk[9] === 'f' ? 'f' : 'm'], SH = K.SHOP, on = c => SH[c][sk[CAT[c]]] ? sk[CAT[c]] : '';
   const hat = on('hat'), body = on('body'), back = on('back'), face = on('face'), hair = on('hair'), cov = COV2.includes(hat) ? 2 : COV.includes(hat) ? 1 : 0, strap = STRAP.includes(hat), tops = TOPS.includes(hat);
-  const g = new THREE.Group(), up = new THREE.Group(), b = new THREE.Group(); g.add(up); up.add(b);
+  const W = S.real, g = new THREE.Group(), up = new THREE.Group(), b = new THREE.Group(); g.add(up); up.add(b);
   g.rotation.order = 'YXZ';   // 어느 쪽을 보고 있든 제 등 쪽으로 쓰러지게(뒤통수와 발뒤꿈치가 땅에 닿아요)
   // 회전 중심(부위마다 묶음 하나). 팔은 어깨 자리(sL·sR) 안에 한 겹 더 두어, 춤 코드가 돌리는 값은 그대로 두고 어깨 자리에서 방향만 고쳐요
-  const pv = (k, par) => { const G = new THREE.Group(); if (k) G.position.copy(S.piv[k]); (par || b).add(G); return G; };
-  const f = { g, up, b, nb: S, ph: 0, fall: 0, torso: pv('torso'), head: pv('head'), lL: pv('legL'), lR: pv('legR'), sL: pv('armL'), sR: pv('armR') }; f.aL = pv('', f.sL); f.aR = pv('', f.sR); f.parts = {};
-  f.hc = new THREE.Group(); f.hc.position.y = S.H.HC; f.head.add(f.hc);   // 머리 가운데(움직이는 장식을 붙이는 자리)
+  const pv = (k, par) => { const G = new THREE.Group(); if (k) G.position.copy(W.piv[k]); (par || b).add(G); return G; };
+  const f = { g, up, b, nb: W, ph: 0, fall: 0, torso: pv('torso'), head: pv('head'), lL: pv('legL'), lR: pv('legR'), sL: pv('armL'), sR: pv('armR') }; f.aL = pv('', f.sL); f.aR = pv('', f.sR); f.parts = {};
+  f.hc = new THREE.Group(); f.hc.position.y = S.fit ? S.fit.hc : S.H.HC; if (S.fit) f.hc.scale.set(...S.fit.hs); f.head.add(f.hc);   // 머리 가운데(움직이는 장식을 붙이는 자리)
   f.fx = on('fx'); f.jet = f.jet0 = back === 'jet' || back === 'rocket'; f.emb = f.emb0 = back === 'phx'; f.skin = { hat, body, back, hair }; f.props = null; f.fxT = 0; f.spin = null; f.twk = null; f.anim = null; f.morph = null; f.pet = null; f.aura = null;
   f.legK = f.legK0 = body === 'hanbok' || body === 'gown' || body === 'robe' ? 0.3 : 1;
   const mine = K.colorOf(col), tint = f.tint = { C: mine, D: mine.clone().multiplyScalar(0.6), H: hair ? K.hairColor(hair, sk[6]) : 0 };
+  tint.I = hair ? new THREE.Color(tint.H).lerp(new THREE.Color(SKIN), 0.34).getHex() : 0;   // 짧게 깎아 살이 비치는 머리
   const wear = () => {
   // 옷(몸통, 팔, 다리), 머리(얼굴은 머리 앞면에 바로 그리는 그림), 머리 모양, 모자, 등 아이템
   const O = outfit(S, body, ONBACK.includes(back)), HR = hair && HAIR[hair] ? hairKit(S, hair, cov, strap, tops) : null, HT = hat && HAT[hat] ? hatKit(S, hat, HR) : null, BK = back && BACK[back] ? backKit(S, back, HR, HT, O) : null;
   f.kit = { body: O, hair: HR, hat: HT, back: BK };   // 이 모형이 입은 것(장비가 가릴 때와 검사할 때 봐요)
   f.m = { body: [[f.torso, O.torso], [f.aL, O.armL], [f.aR, O.armR], [f.lL, O.legL], [f.lR, O.legR]].flatMap(([pv, R]) => attach(f, pv, R, tint, 'body')) };
-  { const m = new THREE.Mesh(S.geo.head.skin, faceMat(face, S.fem)); m.castShadow = true; f.head.add(m); }
-  f.hangM = HR && HR.hang ? attach(f, f.torso, HR.hang, tint, 'hair') : null; f.m.hair = HR ? [...attach(f, f.head, HR, tint, 'hair'), ...(f.hangM || [])] : [];
+  { const m = new THREE.Mesh(W.geo.head.skin, faceMat(face, S.fem)); m.castShadow = true; f.head.add(m); }
+  f.hangM = HR && HR.hang ? attach(f, f.torso, HR.hang, tint, 'hair', 'hang') : null; f.m.hair = HR ? [...attach(f, f.head, HR, tint, 'hair'), ...(f.hangM || [])] : [];
   f.m.hat = HT ? attach(f, f.head, HT, tint, 'hat') : []; f.m.back = BK ? attach(f, f.torso, BK, tint, 'back') : [];
   f.morph = f.m.body.filter(m => m.morphTargetInfluences); if (!f.morph.length) f.morph = null;   // 다리를 따라 움직이는 치마
   f.capeM = f.m.back.filter(m => m.morphTargetInfluences); if (!f.capeM.length) f.capeM = null; f.capeV = 0; f.capeK = BK ? BK.capeK : 0;   // 펄럭이는 망토
   // 팔 한계: 머리카락, 모자, 치마처럼 팔이 닿을 수 있는 것에 맞춰 다시 재요(같은 차림은 한 번만)
-  f.lims = f.lims0 = limits(S, [HR, HT], [O.torso, HR && HR.hang, BK]);
+  f.lims = f.lims0 = limits(W, [HR, HT], [O.torso, HR && HR.hang, BK]);
   f.pet = SH.pet[sk[7]] ? K.makePet(f, sk[7]) : null; if (SH.aura[sk[8]]) { K.makeAura(f, sk[8]); fitAura(f, sk[8]); }
   if (f.pet) petAt(f, sk[7]);
   };
@@ -486,6 +529,7 @@ function fitAura(f, id) {
 const LIMS = new Map();
 function limits(S, heads, bodies) {
   const key = S.tag + '#' + [...heads, ...bodies].map(R => R && !R.thin ? R.key : '').join('#'); let L = LIMS.get(key); if (L) return L;
+  heads = heads.map(R => fitKit(S, R, 'head')); bodies = bodies.map((R, i) => fitKit(S, R, i === 1 ? 'hang' : 'torso'));   // bodies 의 둘째는 늘어진 머리카락
   const EH = [], EB = [], EA = []; for (const R of heads) if (R && !R.thin) kitPoints(R, S.piv.head, EH); for (const R of bodies) if (R && !R.thin) kitPoints(R, S.piv.torso, R.arm ? EA : EB);
   L = { S, EH: sparse(EH), EB: sparse(EB), EA: sparse(EA), tab: [] };   // EA: 몸에 붙어 있지만 팔 전체가 피해야 하는 것(허리에 두른 튜브)
   // 쓰러지거나 물구나무 설 때 단단한 것(모자, 가방, 머리카락 겉면)이 땅에 묻히지 않게, 꾸미기까지 넣어 다시 재요.
@@ -892,7 +936,7 @@ function faceMat(id, fem) {
   const frown = () => { const a = 1, R = 0.046 / Math.sin(a); arc(F.mt, 0, -0.104 - R, R, HPI - a, HPI + a); };              // 위로 볼록한 호
   const smirk = () => arc(F.mt, 0.012, -0.086, 0.05, -0.7 * PI, -0.2 * PI);                                                  // 한쪽이 올라간 입
   if (!['alien', 'robot', 'blush'].includes(id)) cheeks();
-  switch (id) {
+  if (FACE[id] && (id || K.shape === 'B')) FACE[id]({ x, ell, line, arc, poly, rrf, both, eye, eyes, lash, shut, smile, frown, smirk, F, fem, INK }); else switch (id) {
     case 'smile': eyes(); smile(0.08, -0.152, 1.12); both(s => ell(s * 0.086, -0.099, 0.0115, 0.0115, INK)); break;
     case 'wink': eye(-1); if (fem) lash(-1); shut(1); smile(); break;
     case 'sleepy': both(s => arc(0.016, s * ex, ey + 0.024, 0.036, 1.2 * PI, 1.8 * PI)); ell(0, -0.126, 0.015, 0.018, INK); break;
@@ -919,6 +963,7 @@ function faceMat(id, fem) {
     case 'flame': both(s => { for (const [c, k] of [['#e8321a', 1], ['#ff9a2a', 0.7], ['#fff08a', 0.38]]) { x.fillStyle = c; x.save(); x.translate(s * ex, ey - 0.048); x.scale(0.0046 * k, -0.0046 * k); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-11, 0, -11, -9, -6, -14); x.quadraticCurveTo(-5, -10, -3, -10); x.quadraticCurveTo(-3, -18, 3, -23); x.quadraticCurveTo(2, -15, 6, -12); x.bezierCurveTo(11, -7, 9, 0, 0, 0); x.fill(); x.restore(); } line(0.018, s * (ex + 0.05), 0.068, s * (ex - 0.04), 0.042); }); smirk(); break;
     default: eyes(); smile();
   }
+  if (K.shape === 'B' && !['cool', 'neon', 'robot', 'alien', 'cat'].includes(id)) { x.strokeStyle = 'rgba(150,92,58,.72)'; line(0.0085, 0.003, -0.042, -0.012, -0.083, 0.008, -0.085); }   // 코
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4;
   m = new THREE.MeshLambertMaterial({ map: t }); FACES.set(key, m); return m;
 }
@@ -1880,3 +1925,5 @@ function gear(f) {
     f.lims = suit || pack || mask ? limits(S, [hood || HR, hood ? null : HT, mask], [(O1 || O).torso, suit || !HR ? null : HR.hang, B1, keep ? BK : null]) : f.lims0;
   } catch (e) { console.warn('장비를 입히지 못했어요', e); }
 }
+// medieval.js 가 이 게임 꾸미기를 덧붙일 때 쓰는 것
+export const tools = { Group: THREE.Group, capFan, HAIR, HAT, OUTFIT, BACK, FACE, COV, COV2, STRAP, ONBACK, BACKA, LN, lineOf, rbox, rev, ball, cone, cyl, torus, sweep, sweepRows, grid, octa, facet, plateOf, paintMesh, bandsY, X, mv, rot, copy, join, warp, soft, swing, strapOn, crownRing, headCloud, linePts, pickClear, leanAt, bake, rrect, clamp, lerp, sm, dark, HPI, TAU, DEG, BELT, get K() { return K; } };

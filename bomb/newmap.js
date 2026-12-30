@@ -5,9 +5,9 @@
 //  - 못 불러오거나 주소에 ?oldmap 을 붙이면 game.js 의 예전 모습이 나와요.
 //  - 같은 모양은 한 번에 그려요(InstancedMesh). 한 모형 안의 여러 색은 점 색으로 합쳐 두었어요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
-import { GLTFLoader } from './GLTFLoader.js';
-import { mergeGeometries } from './BufferGeometryUtils.js';
+import * as THREE from '../closet/three.module.min.js';
+import { GLTFLoader } from '../closet/GLTFLoader.js';
+import { mergeGeometries } from '../closet/BufferGeometryUtils.js';
 
 const NAMES = ['tile', 'bank', 'planter', 'curb', 'fence', 'post', 'hedge', 'ptile', 'inlay', 'wfloor', 'wplat', 'wedge', 'wbridge', 'wpost', 'wtread', 'wriser', 'crate', 'toy', 'bear', 'boxw', 'swall', 'snowman', 'fir', 'hsnow', 'fcap', 'sedge', 'plaza', 'paver', 'rosette', 'gate', 'lamp', 'balloon', 'tree0', 'tree1', 'tree2', 'bush', 'mushroom', 'flowers', 'cloud', 'bubble', 'ground'];
 const LITE = ['fence', 'post', 'hedge', 'hsnow'];      // 휴대폰에서는 이름 뒤에 0 이 붙은 가벼운 모형을 써요 (많이 놓이는 것만)

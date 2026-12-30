@@ -1,6 +1,6 @@
 // 거인의 습격 · 무기 조립 도구. 모서리를 깎은 나무와 쇠, 결·긁힌 자국·녹·용암 틈을 셰이더 하나로 그려서 무기 한 대가 한두 번에 그려져요.
 // 조각마다 [자리, 법선, 결 좌표, 닳은 정도]를 갖고, 합칠 때 구석진 곳을 어둡게(그늘) 계산해 넣어요.
-import * as THREE from './three.module.min.js';
+import * as THREE from '../closet/three.module.min.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lin = c => [16, 8, 0].map(s => { const v = (c >> s & 255) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
