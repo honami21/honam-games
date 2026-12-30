@@ -1,26 +1,26 @@
 // =====================================================================
-//  폭탄돌리기 꾸미기 상점: 이 게임에서 번 코인으로 사고, 이 게임에서만 입어요.
-//  - 코인, 산 것, 입은 것은 game.js 의 SAVE(이 기기의 bomb-save)에 있어요. 다른 게임의 기록은 읽지 않아요.
-//  - 물건 목록과 값은 kit.js 의 SHOP. 모양만 바꾸고 게임에는 영향이 없어요.
+//  폭탄돌리기 꾸미기 상점: 이 게임에서 번 코인으로 사요. 산 것은 재난에서 살아남기, 거인의 습격과 함께 써요.
+//  - 코인과 입은 것은 game.js 의 SAVE(이 기기의 bomb-save), 산 것은 OWN(closet-save). SAVE.own 은 합치기 전의 예전 목록이라 더 늘지 않아요.
+//  - 물건 목록과 값은 ../closet/items.js 의 SHOP. 모양만 바꾸고 게임에는 영향이 없어요.
 //  - 창은 첫 화면과 광장에서 열 수 있어요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
+import * as THREE from '../closet/three.module.min.js';
+import { OWN, FREE } from '../closet/items.js?v=1';
 
 const $ = id => document.getElementById(id), pick = a => a[Math.floor(Math.random() * a.length)], coinTxt = n => n.toLocaleString('ko-KR');
-export const FREE = ['hair:short', 'hair:bob'];      // 처음부터 가진 머리 (남자는 짧은 머리, 여자는 단발머리로 시작)
 
 // 저장해 둔 기록을 쓸 수 있는 꼴로. 처음이면 코인 0, 짧은 머리
 export function readSave(s) {
   s = s && typeof s === 'object' ? s : {}; const n = v => Math.max(0, v | 0), on = s.on && typeof s.on === 'object' ? s.on : null;
-  const own = Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : []; for (const k of FREE) if (!own.includes(k)) own.push(k);
+  const own = Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [];
   return { k: n(s.k), w: n(s.w), coins: n(s.coins), own, on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: 'short', pet: '', aura: '', dance: '' }, on), hc: typeof s.hc === 'string' && /^[a-m]$/.test(s.hc) ? s.hc : '', gen: s.gen === 'f' ? 'f' : '' };
 }
 
 // B: body.js 가 준 것, SAVE: 기록, save(): 저장, wear(): 바뀐 차림을 모두에게 알리기, col(): 내 옷 색 번호, SFX, TOUCH, onOpen(열림)
 export function makeShop({ B, SAVE, save, wear, col, SFX, TOUCH, onOpen }) {
   const { SHOP, DANCES } = B, { HAIRFIX, HKEYS, hairColor, FXG, FXK } = B.K;
-  const has = id => SAVE.own.includes(id), owns = (c, k) => has(c + ':' + k);
-  for (const c in SHOP) if (SAVE.on[c] && !(SHOP[c][SAVE.on[c]] && owns(c, SAVE.on[c]))) SAVE.on[c] = '';      // 없어졌거나 안 산 것은 벗어요
+  const owns = OWN.has;
+  OWN.strip(SAVE.on); OWN.watch(() => { if (W.open) draw(); });      // 없어졌거나 안 산 것은 벗어요
   const W = { open: false, cat: 'hair', sel: '', r: null, scene: null, cam: null, fig: null, look: '', yaw: 0, held: false, drag: 0, parts: [], pT: 0, pI: 0, t: 0 };
 
   // ---- 미리 보기 ----
@@ -88,7 +88,7 @@ export function makeShop({ B, SAVE, save, wear, col, SFX, TOUCH, onOpen }) {
   }
   function act() {
     const c = W.cat, k = W.sel; if (!k) return; const price = SHOP[c][k][1];
-    if (!owns(c, k)) { if (SAVE.coins < price) return; SAVE.coins -= price; SAVE.own.push(c + ':' + k); SAVE.on[c] = k; SFX.buy(); }
+    if (!owns(c, k)) { if (SAVE.coins < price) return; SAVE.coins -= price; OWN.add(c, k); SAVE.on[c] = k; SFX.buy(); }
     else if (c === 'dance') return;
     else SAVE.on[c] = SAVE.on[c] === k ? '' : k;
     changed();

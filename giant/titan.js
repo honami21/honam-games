@@ -1,6 +1,6 @@
 // 거인의 습격 · 새 거인(뚱뚱한 형). 블렌더로 빚은 한 덩어리 몸이 뼈를 따라 휘어요. 만드는 법: tools/giant/build_titan.py -> models/titan.bin
 // 뼈 이름과 도는 방향은 giants.js 의 humanoid 와 같아서 걷기·뛰기·기어가기 코드가 그대로 움직여요. 도형은 모든 거인이 나눠 써요.
-import * as THREE from './three.module.min.js';
+import * as THREE from '../closet/three.module.min.js';
 
 let D = null;                                     // 다 받은 뒤: { bones, inv, full: [머리마다 도형], lite: {...} }
 export const titanReady = () => !!D;

@@ -1,13 +1,15 @@
-// tools/bomb/copy_body.mjs 가 disaster/game.js 에서 떼어 만든 파일이에요. 직접 고치지 말고 그 스크립트를 다시 돌려 주세요.
-// 재난에서 살아남기의 꾸미기 목록과 재질, 날개, 펫, 오라, 발자국 효과, 춤. 코인과 산 꾸미기 기록은 이 게임 것(game.js 의 bomb-save)을 따로 써요.
+// =====================================================================
+//  세 게임(재난, 거인, 폭탄)이 함께 쓰는 꾸미기 재료: 재질, 날개, 펫, 오라, 발자국 효과, 춤. 물건 목록과 값은 items.js
+// =====================================================================
 import * as THREE from './three.module.min.js';
+import { SHOP, CATS, CATS2, HAIRFIX } from './items.js?v=1';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hash2 = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 const HP = Math.PI / 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), V2 = new THREE.Vector3();
-// scene: 붙일 곳, terr(x, z): 땅 높이(펫이 서는 자리), puff: 불티, colorOf(번호): 옷 색, figLabel: 이름표
-export function makeKit({ scene, terr, puff, colorOf, figLabel }) {
-const S = { mode: '' }, RD = null, tdNow = () => 0, waterAt = () => -99;
+// scene: 붙일 곳(나중에 정하려면 attach), terr(x, z): 땅 높이(펫이 서는 자리), water(x, z): 물 높이(있는 게임만), puff(x, y, z, n, col, spread, up, size, grav): 불티, colorOf(번호): 옷 색, figLabel: 이름표
+export function makeKit({ scene, terr, water, puff, colorOf, figLabel }) {
+const attach = s => { scene = s; for (const k in FXM) s.add(FXM[k]); };
 
 const FXG = (() => {
   const mk = draw => { const sh = new THREE.Shape(); draw(sh); const g = new THREE.ShapeGeometry(sh, 5); g.center(); return g; };
@@ -48,11 +50,14 @@ const FXK = {
   rainbow: [['star5', 'heart', 'sparkle', 'ring'], ['#ff5a5a', '#ff9f43', '#ffd23c', '#6fdc7a', '#4fb3ff', '#9b6bd6'], 1.7, 1.2, 0.8, 0.26],
   // 비싼 효과는 마지막 값(한 번에 나오는 개수)을 두어 더 풍성해요
   coin: [['coin', 'coin', 'sparkle'], ['#ffc93c', '#ffe27a', '#f2a81e'], 2.6, 5, 0, 0.27, 2],
+  soil: [['puff'], ['#c8b090', '#a89070', '#8a7458'], 0.9, -0.5, 1.4, 0.3],
+  steam: [['puff'], ['#ffffff', '#eef2f5', '#dfe6ea'], 1.7, -0.9, 1.2, 0.36, 2],
+  lava: [['rock', 'flame', 'puff'], ['#ff4a10', '#ffa020', '#3a2018', '#ff7a20'], 1.5, 1.4, 0.4, 0.29, 2],
   bolt: [['zap', 'zap', 'sparkle'], ['#ffe14d', '#8fe0ff', '#ffffff'], 1.6, 0.6, 0.4, 0.34, 2],
   galaxy: [['sparkle', 'star5', 'planet', 'sparkle'], ['#b48cff', '#6fd8ff', '#ff8fe0', '#ffffff', '#7a6bff'], 1.5, -0.4, 1.8, 0.27, 3],
 };
 const FXN = 40, FXM = {}, FXC = new THREE.Color();
-for (const k in FXG) { const m = new THREE.InstancedMesh(FXG[k], new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), FXN); m.frustumCulled = false; m.renderOrder = 2; m.userData.p = Array.from({ length: FXN }, () => ({ life: 0 })); m.userData.i = 0; for (let i = 0; i < FXN; i++) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.setColorAt(i, FXC.set('#fff')); } scene.add(m); FXM[k] = m; }
+for (const k in FXG) { const m = new THREE.InstancedMesh(FXG[k], new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), FXN); m.frustumCulled = false; m.renderOrder = 2; m.userData.p = Array.from({ length: FXN }, () => ({ life: 0 })); m.userData.i = 0; for (let i = 0; i < FXN; i++) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.setColorAt(i, FXC.set('#fff')); } m.visible = false; if (scene) scene.add(m); FXM[k] = m; }
 const pick = a => a[(Math.random() * a.length) | 0];
 function fxPuff(kind, x, y, z) {
   const K = FXK[kind]; if (!K) return; const m = FXM[pick(K[0])], P = m.userData.p, i = m.userData.i; m.userData.i = (i + 1) % FXN;
@@ -72,7 +77,7 @@ function tickFx(dt, cam) {
       const s = p.life <= 0 ? 0 : p.s * Math.min(1, p.life * 1.8) * (k === 'sparkle' || k === 'star5' ? 0.7 + 0.3 * Math.sin(p.ph * 2) : 1);
       m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q.copy(FXQ).multiply(FXZ.setFromAxisAngle(ZAX, p.rot)), V2.set(s, s, s)));
     }
-    if (any || m.userData.was) m.instanceMatrix.needsUpdate = true; m.userData.was = any;
+    m.visible = any; if (any || m.userData.was) m.instanceMatrix.needsUpdate = true; m.userData.was = any;
   }
 }
 
@@ -80,41 +85,10 @@ const figGeo = new THREE.BoxGeometry(1, 1, 1);
 
 const isFem = skin => String(skin || '').split(',')[9] === 'f';
 
-const SHOP = {
-  hat: { band: ['머리띠', 200], cap: ['야구 모자', 300], beanie: ['비니', 400], hard: ['안전모', 500], shark: ['상어 지느러미', 800], tophat: ['신사 모자', 1200], prop: ['프로펠러 모자', 1500], crown: ['왕관', 2000], halo: ['천사 고리', 2500], ribbon: ['리본', 300], flower: ['꽃 머리핀', 400], straw: ['밀짚모자', 600], catear: ['고양이 귀', 700], bunny: ['토끼 귀', 800], tiara: ['티아라', 1500],
-    beret: ['베레모', 400], headph: ['헤드폰', 500], goggle: ['물안경', 500], wreath: ['꽃관', 700], santa: ['산타 모자', 900], pirate: ['해적 모자', 1000], wizard: ['마법사 모자', 1300], dino: ['공룡 모자', 1400],
-    antenna: ['외계인 더듬이', 600], lamp: ['탐사 헤드램프', 700], planet: ['행성 머리띠', 900], mhelm: ['우주 헬멧', 1600], ufo: ['꼬마 UFO', 1800],
-    horn: ['용의 뿔', 3500], icec: ['얼음 왕관', 4500], flamec: ['불꽃 왕관', 6000], orbit: ['태양계 고리', 9000] },
-  body: { stripe: ['줄무늬 옷', 400], fire: ['소방관', 600], rescue: ['구조대', 600], neon: ['형광 조끼', 800], suit: ['정장', 1000], space: ['우주복', 1500], gold: ['황금 옷', 3000], sailor: ['세일러복', 700], dress: ['원피스', 800], ballet: ['발레복', 900], hanbok: ['한복', 1200], gown: ['공주 드레스', 2000],
-    hoodie: ['후드티', 500], overall: ['멜빵바지', 500], soccer: ['축구 옷', 700], cheer: ['치어리더', 900], ninja: ['닌자', 1200], robe: ['마법사 망토옷', 1500], rainbow: ['무지개 옷', 1800], knight: ['기사 갑옷', 2200],
-    astro: ['우주선 조종복', 900], alien: ['외계인 옷', 1200], robot: ['로봇 옷', 1400], mars: ['화성 탐사복', 1700],
-    cryst: ['수정 갑옷', 6000], drag: ['용 비늘 갑옷', 8000], galaxy: ['은하수 옷', 12000] },
-  back: { pack: ['배낭', 300], tube: ['튜브', 500], tank: ['산소통', 700], balloon: ['풍선', 900], cape: ['망토', 1200], jet: ['제트팩', 1800], wings: ['날개', 2500], bow: ['큰 리본', 500], bear: ['곰 가방', 600], hballoon: ['하트 풍선', 1000], fairy: ['요정 날개', 1500],
-    turtle: ['거북 등딱지', 800], guitar: ['기타', 900], fox: ['여우 꼬리', 1000], dtail: ['공룡 꼬리', 1100], umbrella: ['우산', 1200], bat: ['박쥐 날개', 1300],
-    dish: ['안테나 배낭', 800], drone: ['꼬마 드론', 1300], solar: ['태양판 날개', 1600], rocket: ['로켓 배낭', 2000],
-    butter: ['나비 날개', 4000], drag: ['용 날개', 7000], phx: ['불사조 날개', 12000] },
-  fx: { leaf: ['나뭇잎 발자국', 800], water: ['물방울 발자국', 800], spark: ['반짝이 발자국', 1500], ember: ['불꽃 발자국', 2000], petal: ['꽃잎 발자국', 1000], heart: ['하트빛 발자국', 1200],
-    snow: ['눈송이 발자국', 900], bubble: ['비눗방울 발자국', 1000], star: ['별빛 발자국', 1300], rainbow: ['무지개 발자국', 2500],
-    dust: ['붉은 먼지 발자국', 800], alien: ['외계 빛 발자국', 1200], meteor: ['운석 발자국', 1500], planet: ['행성 발자국', 1800],
-    coin: ['금화 발자국', 4000], bolt: ['번개 발자국', 5000], galaxy: ['은하수 발자국', 8000] },
-  face: { smile: ['웃는 얼굴', 300], wink: ['윙크', 400], sleepy: ['졸린 얼굴', 400], angry: ['화난 얼굴', 500], wow: ['놀란 얼굴', 500], cry: ['우는 얼굴', 500], tongue: ['메롱', 600], cat: ['고양이 입', 700], cool: ['선글라스', 800], heart: ['하트 눈', 1200], blush: ['수줍은 얼굴', 400], lash: ['속눈썹', 500], shine: ['반짝 눈', 800],
-    grin: ['활짝 웃음', 300], freckle: ['주근깨', 400], bandage: ['반창고', 500], glasses: ['동그란 안경', 600], mustache: ['콧수염', 700], star: ['별 눈', 900],
-    alien: ['외계인 눈', 700], robot: ['로봇 얼굴', 800],
-    neon: ['네온 고글', 2500], gem: ['보석 눈', 3500], flame: ['불꽃 눈', 4500] },
-  hair: { short: ['짧은 머리', 200], spiky: ['뾰족 머리', 300], bob: ['단발머리', 300], long: ['긴 머리', 400], curl: ['곱슬머리', 500], pony: ['포니테일', 500], twin: ['양갈래', 600], bun: ['당고 머리', 600], braid: ['땋은 머리', 700], pink: ['인어 머리', 1000],
-    part: ['가르마 머리', 300], shaggy: ['더벅머리', 400], pixie: ['짧은 숏컷', 400], hime: ['공주 머리', 600], side: ['옆으로 묶은 머리', 600], topbun: ['올림 머리', 600], wave: ['웨이브 머리', 700], half: ['반묶음 머리', 700], twinb: ['양갈래 땋은 머리', 800], mohawk: ['모히칸', 800],
-    rainb: ['무지개 머리', 4000], flame: ['불꽃 머리', 6000], galaxy: ['은하수 머리', 8000] },
-  pet: { chick: ['병아리', 2000], dog: ['강아지', 3000], cat: ['고양이', 3000], pengu: ['펭귄', 4000], sheep: ['구름 양', 5000], robo: ['꼬마 로봇', 7000], uni: ['아기 유니콘', 10000], dragon: ['아기 용', 15000] },
-  aura: { ring: ['빛 고리', 3000], petal: ['벚꽃 바람', 4000], snow: ['눈꽃 바람', 4000], bolt: ['번개 오라', 6000], fire: ['불꽃 오라', 8000], rainb: ['무지개 고리', 10000], galaxy: ['은하 오라', 15000] },
-  dance: { yay: ['만세 춤', 2000], duck: ['오리 춤', 3000], robot: ['로봇 춤', 4500], horse: ['말춤', 5000], spin: ['발레 회전', 6000], floss: ['플로스 춤', 7000], disco: ['디스코', 8000], ldance: ['L 춤', 9000], flip: ['공중제비', 12000], headspin: ['헤드스핀', 15000] }
-};
-const HAIRFIX = ['rainb', 'flame', 'galaxy'];   // 색이 정해진 머리(머리 색을 못 바꿔요)
 // 머리 색(무료): 7번째 칸에 글자 하나(a~m). 비우면 머리 모양마다 정한 기본 색
 const HCOLS = [0x1f2229, 0x3b2a20, 0x6b4226, 0x9a6a3a, 0xe9c46a, 0xf3e6c0, 0xc0392b, 0xe8833a, 0xff8fc0, 0x9b6bd6, 0x4a7bd0, 0x5fcfb8, 0xc9ced8], HKEYS = 'abcdefghijklm';
 const HAIRD = { short: 0x3b2a20, spiky: 0x23262e, bob: 0x23262e, long: 0x6b4226, pink: 0xff8fc0, curl: 0x8a5a2b, pony: 0x6b4226, twin: 0x23262e, bun: 0x3b2a20, braid: 0xe9c46a, part: 0x3b2a20, shaggy: 0x6b4226, pixie: 0x8a5a2b, hime: 0x1f2229, side: 0x3b2a20, topbun: 0x23262e, wave: 0x9a6a3a, half: 0x6b4226, twinb: 0xe9c46a, mohawk: 0x23262e };
 const hairColor = (hair, k) => k && k.length === 1 && HKEYS.includes(k) ? HCOLS[HKEYS.indexOf(k)] : (HAIRD[hair] || 0x3b2a20);
-
-const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair'], CATS2 = ['pet', 'aura'];   // 꾸미기 문자열의 칸 순서: CATS, 머리 색, CATS2, 성별('f' 여자) (새 칸은 성별 뒤에만 덧붙일 것, 서버가 80자까지만 받음)
 
 const MATS = new Map();
 const matOf = (c, basic) => { const k = c + (basic ? 'b' : ''); let m = MATS.get(k); if (!m) { m = basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c, flatShading: true }); MATS.set(k, m); } return m; };
@@ -244,6 +218,7 @@ const orbitGeo = r => { let g = ORBG.get(r); if (!g) { g = new THREE.TorusGeomet
 // 부위마다 조각을 합쳐 두고, 부위: [이름, 자리(붙는 곳), 조각들, 빛나는지]. 이름 l0·l1 은 다리, w0·w1 은 날개, t 는 꼬리, h 는 머리, b 는 몸
 const eyeP = (y, z, dx, r) => [-1, 1].flatMap(s => [[0x1f1a1c, r, r * 1.15, r * 0.6, s * dx, y, z, 0, 0, 0, ballGeo], [0xffffff, r * 0.36, r * 0.36, r * 0.3, s * dx + r * 0.3, y + r * 0.4, z + r * 0.5, 0, 0, 0, ballGeo]]);
 const legs = (c, foot, x, z, h, w) => [0, 1].map(k => ['l' + k, [0, h, 0], [-1, 1].flatMap(s => { const zz = (k ? -s : s) * z; return [[c, w, h, w, s * x, -h / 2, zz], [foot, w * 1.08, w * 0.6, w * 1.25, s * x, -h + w * 0.3, zz + w * 0.1]]; })]);
+const eyeY = (y, z, dx, r, col) => [-1, 1].flatMap(s => [[col, r, r, r * 0.5, s * dx, y, z, 0, 0, 0, ballGeo], [0x151214, r * 0.5, r * 0.78, r * 0.4, s * dx, y, z + r * 0.25, 0, 0, 0, ballGeo]]);
 const PETS = {
   chick: { mv: 'hop', P: () => [
     ['b', [0, 0.05, 0], [[0xffdf4d, 0.34, 0.32, 0.36, 0, 0.17, 0, 0, 0, 0, softGeo(0.5)], [0xffdf4d, 0.12, 0.14, 0.14, 0, 0.2, -0.18, 0.7], [0xff9a2e, 0.03, 0.08, 0.03, -0.07, 0, 0], [0xff9a2e, 0.03, 0.08, 0.03, 0.07, 0, 0], [0xff9a2e, 0.08, 0.025, 0.1, -0.07, -0.04, 0.02], [0xff9a2e, 0.08, 0.025, 0.1, 0.07, -0.04, 0.02]]],
@@ -275,6 +250,42 @@ const PETS = {
     ['h', [0, 0.66, 0.26], [[0xffffff, 0.2, 0.2, 0.22, 0, 0.03, 0], [0xffe6ee, 0.14, 0.12, 0.14, 0, -0.03, 0.12], [0xe0a0b4, 0.018, 0.018, 0.012, -0.03, -0.02, 0.19], [0xe0a0b4, 0.018, 0.018, 0.012, 0.03, -0.02, 0.19], ...eyeP(0.05, 0.075, 0.09, 0.028), [0xffffff, 0.06, 0.11, 0.04, -0.075, 0.15, -0.03, 0, 0, 0.2, coneGeo], [0xffffff, 0.06, 0.11, 0.04, 0.075, 0.15, -0.03, 0, 0, -0.2, coneGeo], [RC[0], 0.07, 0.09, 0.09, -0.03, 0.13, 0.05, 0.4], [RC[1], 0.07, 0.09, 0.09, 0.035, 0.13, 0.04, 0.4], [RC[5], 0.08, 0.1, 0.09, 0, 0.13, -0.06]]],
     ['e', [0, 0.8, 0.33], [[0xffd23c, 0.06, 0.24, 0.06, 0, 0.09, 0.04, 0.4, 0, 0, coneGeo], [0xfff3b0, 0.052, 0.02, 0.052, 0, 0.05, 0.022, 0.4, 0, 0.2, cylGeo], [0xfff3b0, 0.038, 0.018, 0.038, 0, 0.1, 0.043, 0.4, 0, 0.2, cylGeo]], 1],
     ['t', [0, 0.42, -0.22], RC.map((c, i) => [c, 0.06, 0.26 - Math.abs(i - 2.5) * 0.02, 0.06, (i - 2.5) * 0.026, -0.08, -0.07 - (i % 2) * 0.02, 0.45, 0, (i - 2.5) * 0.07])], ...legs(0xffffff, 0xffc93c, 0.08, 0.15, 0.3, 0.075)]; } },
+  hound: { mv: 'walk', P: () => { const B = 0x3b2f2a, T = 0xa8733e, D = 0x241c19, I = 0xb8bcc4; return [   /* 사냥개: 다부진 몸, 긴 주둥이, 선 귀, 징 박힌 목줄(사용자 2026-12-26: 더 용맹하게) */
+    ['b', [0, 0.3, 0], [[B, 0.25, 0.23, 0.5, 0, 0.1, -0.02], [B, 0.29, 0.27, 0.22, 0, 0.12, 0.16], [T, 0.2, 0.16, 0.08, 0, 0.07, 0.25], [T, 0.17, 0.06, 0.3, 0, -0.02, -0.04], [B, 0.17, 0.22, 0.17, 0, 0.25, 0.22, 0.6], [0x2a1e16, 0.2, 0.055, 0.2, 0, 0.3, 0.25, 0.6], ...[-1, 0, 1].map(k => [I, 0.035, 0.06, 0.035, k * 0.075, 0.3 + (k ? 0 : 0.0), 0.25 + (k ? 0.03 : 0.1), k ? 0.6 : HP + 0.6, 0, k * -1.2, coneGeo])]],
+    ['h', [0, 0.66, 0.3], [[B, 0.25, 0.22, 0.24, 0, 0.04, 0], [T, 0.15, 0.12, 0.2, 0, -0.02, 0.17], [D, 0.16, 0.035, 0.2, 0, -0.085, 0.16], [0x151214, 0.07, 0.05, 0.05, 0, 0.03, 0.275], [0xf4f1ea, 0.02, 0.035, 0.02, -0.055, -0.075, 0.24, Math.PI, 0, 0, coneGeo], [0xf4f1ea, 0.02, 0.035, 0.02, 0.055, -0.075, 0.24, Math.PI, 0, 0, coneGeo], [T, 0.05, 0.04, 0.03, -0.07, 0.115, 0.115], [T, 0.05, 0.04, 0.03, 0.07, 0.115, 0.115], ...eyeY(0.075, 0.122, 0.07, 0.022, 0xd9a13a), [D, 0.1, 0.025, 0.03, -0.065, 0.11, 0.128, 0, 0, -0.35], [D, 0.1, 0.025, 0.03, 0.065, 0.11, 0.128, 0, 0, 0.35], ...[-1, 1].flatMap(s => [[B, 0.085, 0.17, 0.05, s * 0.09, 0.22, -0.05, 0, 0, -s * 0.1, coneGeo], [D, 0.045, 0.1, 0.03, s * 0.09, 0.2, -0.033, 0, 0, -s * 0.1, coneGeo]])]],
+    ['t', [0, 0.5, -0.27], [[B, 0.06, 0.24, 0.06, 0, 0.03, -0.09, -1.1], [D, 0.045, 0.08, 0.045, 0, 0.1, -0.22, -1.1]]], ...legs(B, T, 0.09, 0.17, 0.32, 0.08)]; } },
+  bcat: { mv: 'walk', P: () => [
+    ['b', [0, 0.16, 0], [[0x2a282e, 0.2, 0.2, 0.4, 0, 0.1, 0], [0x3d3a42, 0.14, 0.14, 0.12, 0, 0.09, 0.15], ...[-0.1, 0, 0.1].map(z => [0x1c1a20, 0.205, 0.1, 0.035, 0, 0.16, z - 0.04]), [0x2a282e, 0.18, 0.04, 0.14, 0, 0.19, 0.15, 0.4]]],
+    ['h', [0, 0.38, 0.18], [[0x2a282e, 0.29, 0.24, 0.23, 0, 0.05, 0], [0x3d3a42, 0.15, 0.09, 0.07, 0, 0, 0.1], [0x6a5058, 0.03, 0.022, 0.02, 0, 0.035, 0.14], ...eyeY(0.075, 0.108, 0.08, 0.03, 0xa6d84a), ...[-1, 1].flatMap(s => [[0x2a282e, 0.11, 0.13, 0.07, s * 0.095, 0.2, 0, 0, 0, -s * 0.15, coneGeo], [0x5a4a50, 0.06, 0.08, 0.05, s * 0.095, 0.19, 0.017, 0, 0, -s * 0.15, coneGeo], [0xffffff, 0.1, 0.006, 0.006, s * 0.15, 0.02, 0.1, 0, 0, s * 0.12, figGeo], [0xffffff, 0.1, 0.006, 0.006, s * 0.15, -0.005, 0.1, 0, 0, -s * 0.1, figGeo]]), [0x1c1a20, 0.03, 0.07, 0.03, 0, 0.16, 0.06], [0x1c1a20, 0.025, 0.05, 0.03, -0.045, 0.16, 0.06], [0x1c1a20, 0.025, 0.05, 0.03, 0.045, 0.16, 0.06]]],
+    ['t', [0, 0.32, -0.18], [[0x2a282e, 0.055, 0.18, 0.055, 0, 0.06, -0.05, -0.7], [0x2a282e, 0.053, 0.16, 0.053, 0, 0.18, -0.095, -0.1], [0x1c1a20, 0.052, 0.12, 0.052, 0, 0.29, -0.08, 0.45]]], ...legs(0x2a282e, 0x3d3a42, 0.065, 0.13, 0.18, 0.062)] },
+  shep: { mv: 'walk', sc: 1.08, P: () => [
+    ['b', [0, 0.16, 0], [[0xe9e6df, 0.24, 0.22, 0.42, 0, 0.1, 0], [0xffffff, 0.17, 0.16, 0.14, 0, 0.09, 0.16], [0x3a2a1e, 0.21, 0.05, 0.17, 0, 0.2, 0.15, 0.5], [0xb8bcc4, 0.03, 0.03, 0.02, 0, 0.13, 0.24, 0, 0, 0, ballGeo]]],
+    ['h', [0, 0.38, 0.19], [[0xe9e6df, 0.28, 0.25, 0.25, 0, 0.06, 0], [0xffffff, 0.16, 0.12, 0.14, 0, 0.01, 0.13], [0xffffff, 0.06, 0.14, 0.03, 0, 0.12, 0.115], [0x2b211c, 0.06, 0.045, 0.04, 0, 0.045, 0.2], [0xff7f8e, 0.05, 0.06, 0.02, 0, -0.05, 0.19, 0.3], ...eyeP(0.09, 0.118, 0.08, 0.026), ...[-1, 0, 1].map(u => [0xe9e6df, 0.09, 0.1, 0.05, u * 0.08, 0.15 - (u ? 0.01 : 0), 0.125, 0.25, 0, u * -0.3]), [0xe9e6df, 0.3, 0.1, 0.1, 0, -0.04, 0.02], [0x8a8f98, 0.06, 0.19, 0.13, -0.15, 0.05, -0.01, 0, 0, -0.18], [0x8a8f98, 0.06, 0.19, 0.13, 0.15, 0.05, -0.01, 0, 0, 0.18]]],
+    ['t', [0, 0.33, -0.19], [[0xe9e6df, 0.07, 0.2, 0.07, 0, 0.08, -0.04, -0.4], [0xffffff, 0.06, 0.07, 0.06, 0, 0.17, -0.08, -0.4]]], ...legs(0xe9e6df, 0xffffff, 0.075, 0.13, 0.19, 0.075)] },
+  kit: { mv: 'walk', sc: 0.72, P: () => [
+    ['b', [0, 0.16, 0], [[0xe8964a, 0.2, 0.2, 0.4, 0, 0.1, 0], [0xf4f6fa, 0.14, 0.14, 0.12, 0, 0.09, 0.15], ...[-0.1, 0, 0.1].map(z => [0xc46f2a, 0.205, 0.1, 0.035, 0, 0.16, z - 0.04]), [0xe8964a, 0.18, 0.04, 0.14, 0, 0.19, 0.15, 0.4]]],
+    ['h', [0, 0.38, 0.18], [[0xe8964a, 0.29, 0.24, 0.23, 0, 0.05, 0], [0xf4f6fa, 0.15, 0.09, 0.07, 0, 0, 0.1], [0xff8fa8, 0.03, 0.022, 0.02, 0, 0.035, 0.14], ...eyeP(0.07, 0.108, 0.08, 0.036), ...[-1, 1].flatMap(s => [[0xe8964a, 0.11, 0.13, 0.07, s * 0.095, 0.2, 0, 0, 0, -s * 0.15, coneGeo], [0xffb0c4, 0.06, 0.08, 0.05, s * 0.095, 0.19, 0.017, 0, 0, -s * 0.15, coneGeo], [0xffffff, 0.1, 0.006, 0.006, s * 0.15, 0.02, 0.1, 0, 0, s * 0.12, figGeo], [0xffffff, 0.1, 0.006, 0.006, s * 0.15, -0.005, 0.1, 0, 0, -s * 0.1, figGeo]]), [0xc46f2a, 0.03, 0.07, 0.03, 0, 0.16, 0.06], [0xc46f2a, 0.025, 0.05, 0.03, -0.045, 0.16, 0.06], [0xc46f2a, 0.025, 0.05, 0.03, 0.045, 0.16, 0.06]]],
+    ['t', [0, 0.32, -0.18], [[0xe8964a, 0.055, 0.18, 0.055, 0, 0.06, -0.05, -0.7], [0xe8964a, 0.053, 0.16, 0.053, 0, 0.18, -0.095, -0.1], [0xc46f2a, 0.052, 0.12, 0.052, 0, 0.29, -0.08, 0.45]]], ...legs(0xe8964a, 0xf4f6fa, 0.065, 0.13, 0.18, 0.062)] },
+  raven: { mv: 'fly', flap: 9, P: () => { const C = 0x1c1d24, D = 0x121318; return [
+    ['b', [0, 0.6, 0], [[C, 0.2, 0.2, 0.34, 0, 0.1, 0, 0.25, 0, 0, softGeo(0.5)], [D, 0.14, 0.03, 0.22, 0, 0.07, -0.25, -0.2], [D, 0.09, 0.025, 0.2, 0, 0.065, -0.3, -0.2], [0x3a3a40, 0.02, 0.07, 0.02, -0.05, -0.02, 0.02], [0x3a3a40, 0.02, 0.07, 0.02, 0.05, -0.02, 0.02]]],
+    ['h', [0, 0.78, 0.14], [[C, 0.17, 0.16, 0.18, 0, 0.03, 0, 0, 0, 0, softGeo(0.5)], [0x2e2f36, 0.065, 0.15, 0.07, 0, 0.02, 0.14, HP, 0, 0, coneGeo], [0x34363f, 0.1, 0.05, 0.08, 0, 0.1, -0.02, -0.3], ...eyeY(0.05, 0.075, 0.062, 0.02, 0xcfd6e6)]],
+    ['w0', [-0.09, 0.73, 0], [[D, 0.3, 0.03, 0.21, -0.15, 0, -0.02], [0x262730, 0.16, 0.025, 0.15, -0.34, 0, -0.05], [0x262730, 0.1, 0.02, 0.09, -0.44, 0, -0.07]]], ['w1', [0.09, 0.73, 0], [[D, 0.3, 0.03, 0.21, 0.15, 0, -0.02], [0x262730, 0.16, 0.025, 0.15, 0.34, 0, -0.05], [0x262730, 0.1, 0.02, 0.09, 0.44, 0, -0.07]]]]; } },
+  owl: { mv: 'fly', flap: 5, P: () => { const C = 0x8a6a48, D = 0x5e452c, L = 0xe9dcc0; return [
+    ['b', [0, 0.58, 0], [[C, 0.3, 0.32, 0.28, 0, 0.1, 0, 0, 0, 0, softGeo(0.5)], [L, 0.2, 0.22, 0.08, 0, 0.07, 0.11, 0, 0, 0, softGeo(0.5)], ...[0, 1, 2].map(i => [D, 0.13 - i * 0.02, 0.018, 0.02, 0, 0.13 - i * 0.055, 0.152]), [D, 0.16, 0.03, 0.14, 0, -0.03, -0.16, -0.5], [0xd9a13a, 0.035, 0.05, 0.06, -0.06, -0.07, 0.05], [0xd9a13a, 0.035, 0.05, 0.06, 0.06, -0.07, 0.05]]],
+    ['h', [0, 0.84, 0.01], [[C, 0.32, 0.25, 0.28, 0, 0.05, 0, 0, 0, 0, softGeo(0.5)], ...[-1, 1].flatMap(s => [[L, 0.095, 0.095, 0.035, s * 0.07, 0.055, 0.128, 0, 0, 0, ballGeo], [D, 0.07, 0.13, 0.05, s * 0.12, 0.2, -0.01, 0, 0, -s * 0.35, coneGeo]]), ...eyeY(0.06, 0.15, 0.07, 0.04, 0xf2c230), [0xd9a13a, 0.045, 0.07, 0.045, 0, 0.0, 0.155, Math.PI, 0, 0, coneGeo]]],
+    ['w0', [-0.14, 0.76, 0], [[D, 0.22, 0.04, 0.22, -0.11, 0, 0], [C, 0.13, 0.035, 0.17, -0.25, 0, -0.01]]], ['w1', [0.14, 0.76, 0], [[D, 0.22, 0.04, 0.22, 0.11, 0, 0], [C, 0.13, 0.035, 0.17, 0.25, 0, -0.01]]]]; } },
+  falcon: { mv: 'fly', flap: 10, P: () => { const C = 0x6e5236, D = 0x4a3520, L = 0xe9dcc0; return [
+    ['b', [0, 0.62, 0], [[C, 0.19, 0.2, 0.36, 0, 0.1, 0, 0.3, 0, 0, softGeo(0.5)], [L, 0.14, 0.15, 0.2, 0, 0.07, 0.07, 0.3, 0, 0, softGeo(0.5)], ...[[-0.035, 0.1], [0.035, 0.07], [0, 0.03], [-0.03, 0.0], [0.04, 0.12]].map(([x, y]) => [D, 0.022, 0.022, 0.02, x, y + 0.03, 0.16 + y * 0.25, 0, 0, 0, ballGeo]), [D, 0.13, 0.025, 0.26, 0, 0.05, -0.27, -0.2], [L, 0.135, 0.027, 0.04, 0, 0.035, -0.37, -0.2], [0xe8b83a, 0.025, 0.07, 0.025, -0.045, -0.03, 0.03], [0xe8b83a, 0.025, 0.07, 0.025, 0.045, -0.03, 0.03], [0x3a2a1e, 0.012, 0.16, 0.012, 0.045, -0.13, 0.02, 0, 0, 0.15]]],
+    ['h', [0, 0.82, 0.15], [[C, 0.16, 0.15, 0.17, 0, 0.03, 0, 0, 0, 0, softGeo(0.5)], [L, 0.13, 0.07, 0.1, 0, -0.01, 0.045, 0, 0, 0, softGeo(0.5)], [D, 0.03, 0.08, 0.03, -0.06, -0.01, 0.07], [D, 0.03, 0.08, 0.03, 0.06, -0.01, 0.07], [0xe8b83a, 0.06, 0.05, 0.06, 0, 0.02, 0.09], [0x2b2622, 0.045, 0.08, 0.045, 0, 0.0, 0.125, 2.3, 0, 0, coneGeo], ...eyeY(0.055, 0.07, 0.06, 0.022, 0xf2c230)]],
+    ['w0', [-0.085, 0.75, 0], [[D, 0.28, 0.03, 0.2, -0.14, 0, -0.02], [C, 0.2, 0.025, 0.13, -0.36, 0, -0.07], [D, 0.14, 0.02, 0.07, -0.5, 0, -0.12]]], ['w1', [0.085, 0.75, 0], [[D, 0.28, 0.03, 0.2, 0.14, 0, -0.02], [C, 0.2, 0.025, 0.13, 0.36, 0, -0.07], [D, 0.14, 0.02, 0.07, 0.5, 0, -0.12]]]]; } },
+  wolf: { mv: 'walk', P: () => { const G = 0x7d8590, D = 0x555c66, L = 0xd9dde3; return [
+    ['b', [0, 0.18, 0], [[G, 0.24, 0.23, 0.46, 0, 0.1, 0], [L, 0.18, 0.08, 0.38, 0, 0.0, 0], [D, 0.16, 0.05, 0.4, 0, 0.215, -0.01], [0x9aa2ad, 0.28, 0.21, 0.14, 0, 0.13, 0.17]]],
+    ['h', [0, 0.42, 0.22], [[G, 0.27, 0.23, 0.23, 0, 0.05, 0], [L, 0.13, 0.1, 0.17, 0, 0.0, 0.15], [L, 0.1, 0.09, 0.05, -0.1, 0.0, 0.09], [L, 0.1, 0.09, 0.05, 0.1, 0.0, 0.09], [0x1f1a1c, 0.05, 0.04, 0.04, 0, 0.035, 0.235], ...eyeY(0.09, 0.118, 0.075, 0.026, 0xe8c23a), ...[-1, 1].flatMap(s => [[G, 0.1, 0.16, 0.06, s * 0.09, 0.22, -0.02, 0, 0, -s * 0.12, coneGeo], [D, 0.055, 0.1, 0.04, s * 0.09, 0.21, -0.003, 0, 0, -s * 0.12, coneGeo]])]],
+    ['t', [0, 0.33, -0.22], [[G, 0.1, 0.26, 0.1, 0, -0.03, -0.1, -1.25], [L, 0.085, 0.1, 0.085, 0, -0.085, -0.25, -1.25]]], ...legs(G, D, 0.08, 0.14, 0.2, 0.075)]; } },
+  pony: { mv: 'walk', P: () => { const B = 0x8a5a36, M = 0x2e2018, L = 0xc9a37a; return [
+    ['b', [0, 0.26, 0], [[B, 0.24, 0.23, 0.44, 0, 0.11, 0], [B, 0.15, 0.3, 0.17, 0, 0.27, 0.19, 0.45], ...[0, 1, 2, 3, 4].map(i => [M, 0.06, 0.11, 0.09, 0, 0.41 - i * 0.065, 0.15 - i * 0.03, 0.5]), [0x7a1f1f, 0.26, 0.03, 0.22, 0, 0.235, -0.03], [0xd9b25a, 0.265, 0.012, 0.03, 0, 0.235, 0.07], [0xd9b25a, 0.265, 0.012, 0.03, 0, 0.235, -0.13], [0x4a2f1e, 0.2, 0.05, 0.17, 0, 0.265, -0.03], [0x4a2f1e, 0.2, 0.06, 0.03, 0, 0.285, -0.11], [0x3a2a1e, 0.25, 0.24, 0.03, 0, 0.11, -0.03]]],
+    ['h', [0, 0.66, 0.26], [[B, 0.2, 0.2, 0.22, 0, 0.03, 0], [L, 0.14, 0.12, 0.14, 0, -0.03, 0.12], [0x4a3626, 0.018, 0.018, 0.012, -0.03, -0.02, 0.19], [0x4a3626, 0.018, 0.018, 0.012, 0.03, -0.02, 0.19], ...eyeP(0.05, 0.075, 0.09, 0.028), [B, 0.06, 0.11, 0.04, -0.075, 0.15, -0.03, 0, 0, 0.2, coneGeo], [B, 0.06, 0.11, 0.04, 0.075, 0.15, -0.03, 0, 0, -0.2, coneGeo], [M, 0.1, 0.09, 0.1, 0, 0.13, 0.04, 0.4], [M, 0.08, 0.1, 0.09, 0, 0.13, -0.06], [0x3a2a1e, 0.205, 0.025, 0.225, 0, 0.0, 0], [0x3a2a1e, 0.145, 0.025, 0.145, 0, -0.02, 0.12]]],
+    ['t', [0, 0.42, -0.22], [0, 1, 2, 3].map(i => [M, 0.06, 0.26 - Math.abs(i - 1.5) * 0.03, 0.06, (i - 1.5) * 0.03, -0.08, -0.07 - (i % 2) * 0.02, 0.45, 0, (i - 1.5) * 0.08])], ...legs(B, 0x2b211c, 0.08, 0.15, 0.3, 0.075)]; } },
   dragon: { mv: 'fly', fire: true, P: () => [
     ['b', [0, 0.55, 0], [[0xd8362c, 0.28, 0.32, 0.27, 0, 0.1, 0, 0, 0, 0, softGeo(0.48)], ...[0, 1, 2, 3].map(i => [i % 2 ? 0xffd98a : 0xffe6ae, 0.19 - Math.abs(i - 1.5) * 0.02, 0.07, 0.07, 0, 0.21 - i * 0.065, 0.115 - Math.abs(i - 1.5) * 0.008]), [0xd8362c, 0.09, 0.14, 0.12, -0.09, -0.08, 0.04, -0.5], [0xd8362c, 0.09, 0.14, 0.12, 0.09, -0.08, 0.04, -0.5], [0xd8362c, 0.05, 0.13, 0.05, -0.13, 0.14, 0.09, -0.9], [0xd8362c, 0.05, 0.13, 0.05, 0.13, 0.14, 0.09, -0.9], ...[0, 1, 2].map(i => [0xffc93c, 0.03, 0.09, 0.08, 0, 0.24 - i * 0.1, -0.15, -1.2, 0, 0, coneGeo])]],
     ['h', [0, 0.84, 0.05], [[0xe0453a, 0.29, 0.25, 0.26, 0, 0.06, 0, 0, 0, 0, softGeo(0.46)], [0xe0453a, 0.19, 0.12, 0.14, 0, 0.0, 0.15], [0x5a1216, 0.02, 0.02, 0.015, -0.04, 0.035, 0.215], [0x5a1216, 0.02, 0.02, 0.015, 0.04, 0.035, 0.215], ...eyeP(0.1, 0.115, 0.08, 0.034), ...[-1, 1].flatMap(s => [[0xffc93c, 0.055, 0.17, 0.055, s * 0.085, 0.22, -0.05, -0.45, 0, -s * 0.2, coneGeo], [0xffc93c, 0.05, 0.1, 0.03, s * 0.16, 0.05, -0.05, -0.4, 0, -s * 1.2, coneGeo], [0xffffff, 0.022, 0.035, 0.022, s * 0.055, -0.06, 0.19, Math.PI, 0, 0, coneGeo]])]],
@@ -288,7 +299,7 @@ function makePet(f, k) {
     if (parts) addMerged(G, 'pet-' + k + n, parts, glow ? VGLOW : VCOL, !glow);
     else { const s = n === 'w0' ? -1 : 1, W = new THREE.Group(); W.scale.set(s * 0.42, 0.42, 0.42); G.add(W); W.add(new THREE.Mesh(wingGeo('dwing'), wingMat(0xffa23c))); const b = new THREE.Mesh(figGeo, wingMat(0x8a1a1a)); b.scale.set(0.62, 0.05, 0.05); b.position.set(0.21, 0.3, 0); b.rotation.z = 0.78; W.add(b); }
   }
-  g.scale.setScalar(1.15); f.g.add(g); return { g, J, D, x: null, ph: Math.random() * 6, go: 0, ft: 2 };
+  g.scale.setScalar(1.15 * (D.sc || 1)); f.g.add(g); return { g, J, D, x: null, ph: Math.random() * 6, go: 0, ft: 2 };
 }
 const PETX = 0.8, PETZ = -0.25;   // f.petX·f.petS: 새 몸에서 펫이 서는 자리(춤출 때는 한 걸음 비켜요)
 function movePet(f, dt, still) {
@@ -300,7 +311,7 @@ function movePet(f, dt, still) {
     if (p.x === null || Math.hypot(tx - p.x, tz - p.z) > 5) { p.x = tx; p.z = tz; p.y = F.y; p.r = yaw; }
     const k = Math.min(1, dt * 6), ox = p.x, oz = p.z; p.x = lerp(p.x, tx, k); p.z = lerp(p.z, tz, k);
     let gy = F.y; const hg = terr(p.x, p.z); if (F.y - terr(F.x, F.z) < 0.25 || hg > gy) gy = hg;   // 땅 위에서는 비탈을 따라가요
-    const td = tdNow(); if (S.mode === 'play' || S.mode === 'lobby') gy = Math.max(gy, waterAt(RD, p.x, p.z, td) - 0.2); if (gy < F.y - 3) gy = F.y;
+    if (water) gy = Math.max(gy, water(p.x, p.z) - 0.2); if (gy < F.y - 3) gy = F.y;
     p.y = lerp(p.y, gy, Math.min(1, dt * 10));
     const v = Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, 0.001); p.go = lerp(p.go, v > 0.6 ? 1 : 0, Math.min(1, dt * 10));
     let d = (v > 0.6 ? Math.atan2(p.x - ox, p.z - oz) : yaw) - p.r; d = Math.atan2(Math.sin(d), Math.cos(d)); p.r += d * Math.min(1, dt * 8);
@@ -313,7 +324,7 @@ function movePet(f, dt, still) {
   else g.position.y += Math.sin(t * 2.2) * 0.05 + (mv === 'float' ? 0.06 : 0);
   if (J.h) { J.h.rotation.z = Math.sin(t * 1.3) * 0.08; J.h.rotation.y = Math.sin(t * 0.7) * 0.25 * (1 - go); if (J.e && mv === 'walk') { J.h.rotation.y = J.h.rotation.z = 0; } }
   if (J.t) J.t.rotation.y = Math.sin(t * (mv === 'walk' ? 9 : 3)) * 0.35;
-  if (J.w0) { const a = p.D.fire ? 0.25 + Math.sin(t * 11) * 0.55 : mv === 'fly' ? Math.sin(t * 2) * 0.2 : 0.12 + Math.abs(Math.sin(t * (go > 0.5 ? 14 : 2))) * (0.15 + 0.5 * go); if (p.D.fire) { J.w0.rotation.set(0, a, 0); J.w1.rotation.set(0, -a, 0); } else { J.w0.rotation.z = -a; J.w1.rotation.z = a; } }
+  if (J.w0) { const a = p.D.fire ? 0.25 + Math.sin(t * 11) * 0.55 : p.D.flap ? Math.sin(t * p.D.flap) * 0.55 : mv === 'fly' ? Math.sin(t * 2) * 0.2 : 0.12 + Math.abs(Math.sin(t * (go > 0.5 ? 14 : 2))) * (0.15 + 0.5 * go); if (p.D.fire) { J.w0.rotation.set(0, a, 0); J.w1.rotation.set(0, -a, 0); } else { J.w0.rotation.z = -a; J.w1.rotation.z = a; } }
   if (p.D.fire && !still) { p.ft -= dt; if (p.ft < 0) { p.ft = p.ft < -0.5 ? 3 + Math.random() * 3 : p.ft; puff(p.x + Math.sin(p.r) * 0.45, p.y + 0.95, p.z + Math.cos(p.r) * 0.45, 1, 'ember', 0.4, 0.2, 0.09, 0); } }
 }
 // ---- 오라: 몸 둘레를 늘 도는 빛 (모양뿐) ----
@@ -351,7 +362,7 @@ function makeAura(f, k) {
 
 function poseDance(f, id, t) {
   const b = f.b, { aL, aR, lL, lR, head: H, torso: T } = f, S1 = Math.sin, arms = (l, r) => { aL.rotation.z = -l; aR.rotation.z = r; };
-  aL.rotation.x = aR.rotation.x = lL.rotation.x = lR.rotation.x = 0;
+  aL.rotation.x = aR.rotation.x = lL.rotation.x = lR.rotation.x = 0; aL.position.z = 0; aL.scale.y = 1;
   if (id === 'yay') { const h = Math.abs(S1(t * 6)); b.position.y = h * 0.2; const a = 2.55 + 0.3 * S1(t * 12); arms(a, a); lL.rotation.z = -0.22 * h; lR.rotation.z = 0.22 * h; H.rotation.z = S1(t * 6) * 0.12; }
   else if (id === 'duck') { const s = S1(t * 5.5), a = 0.75 + 0.45 * S1(t * 11); arms(a, a); b.rotation.z = s * 0.2; b.position.y = Math.abs(s) * 0.05; lL.rotation.x = Math.max(0, s) * -0.6; lR.rotation.x = Math.max(0, -s) * -0.6; H.rotation.x = 0.12 + 0.15 * S1(t * 11); H.rotation.z = -s * 0.2; }
   else if (id === 'robot') {
@@ -410,6 +421,6 @@ function figFx(f, x, y, z, moving, air, dt) {
   if (f.fx && moving && !air) for (let i = FXK[f.fx][6] || 1; i > 0; i--) fxPuff(f.fx, x, y + 0.1, z);
 }
 
-return { SHOP, CATS, CATS2, HAIRFIX, HKEYS, FXG, FXK, isFem, colorOf, hairColor, matOf, MATS, figGeo, softGeo, coneGeo, ballGeo, torusGeo, haloGeo, cylGeo, octGeo, starGeo, GOLD, GOLDB, GOLDL, STEEL, CRYS, ICE, GALM, HELMG, FAIRY, TWK,
-  VCOL, VCOLP, VGLOW, VGLOW2, wingGeo, wingMat, glowMat, addWings, addAnim, addTwinks, flameAt, orbitGeo, makePet, makeAura, figLabel, scene, figFx, figAnim, tickFx, poseDance };
+return { SHOP, CATS, CATS2, HAIRFIX, HCOLS, HKEYS, FXG, FXK, FXZ, ZAX, fxPuff, isFem, colorOf, hairColor, MATS, matOf, bx, figGeo, softGeo, coneGeo, ballGeo, torusGeo, haloGeo, cylGeo, octGeo, starGeo, GOLD, GOLDB, GOLDL, STEEL, CRYS, ICE, GALM, HELMG, FAIRY, TWK,
+  VCOL, VCOLP, VGLOW, VGLOW2, VLAVA: new THREE.MeshBasicMaterial({ color: 0xff7a20 }), mergeGeo, addMerged, wingGeo, wingMat, glowMat, addWings, addAnim, addTwinks, flameAt, orbitGeo, makePet, makeAura, figLabel, get scene() { return scene; }, attach, figFx, figAnim, tickFx, poseDance, PETS, PETX };
 }

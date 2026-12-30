@@ -1,7 +1,7 @@
 // 거인의 습격 · 거인 몸 모형
 // 키 10짜리 사람 모양을 관절 묶음(다리·무릎·팔·팔꿈치·머리)으로 만들고, 묶음 안의 조각은 재질별로 한 덩어리로 합쳐요.
 // 얼굴은 -z 쪽. 표정 12가지, 머리 모양 8가지, 몸 비율은 호출하는 쪽에서 제각각으로 정해요.
-import * as THREE from './three.module.min.js';
+import * as THREE from '../closet/three.module.min.js';
 
 const S1 = new THREE.SphereGeometry(1, 16, 12).toNonIndexed(), S2 = new THREE.SphereGeometry(1, 10, 8).toNonIndexed(), S3 = new THREE.SphereGeometry(1, 7, 5).toNonIndexed();
 const BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), CONE = new THREE.ConeGeometry(1, 1, 6).toNonIndexed();

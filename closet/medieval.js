@@ -1,5 +1,5 @@
-// 거인의 습격: 새 몸(newbody.js)에 맞춘 중세 꾸미기. 투구, 옷, 등에 메는 것, 얼굴, 머리.
-// 만드는 법과 단위는 newbody.js 와 같아요(앞이 +z, 위가 +y). 아이템 id 와 값은 wardrobe.js 의 WSHOP 에 있어요.
+// 새 몸(newbody.js)에 맞춘 중세 꾸미기. 투구, 옷, 등에 메는 것, 얼굴, 머리.
+// 만드는 법과 단위는 newbody.js 와 같아요(앞이 +z, 위가 +y). 아이템 id 와 값은 items.js 의 SHOP 에 있어요.
 export function add(T) {
   const { HAIR, HAT, OUTFIT, BACK, FACE, COV, COV2, STRAP, ONBACK, BACKA, LN, lineOf, rbox, rev, ball, cone, cyl, torus, sweep, sweepRows, grid, octa, facet, plateOf, paintMesh, bandsY, X, mv, rot, copy, soft, swing, strapOn, headCloud, linePts, pickClear, leanAt, bake, lerp, clamp, sm, dark, HPI, TAU, BELT } = T;
   const ST = 0xb9c3d0, DS = 0x6f7a89, BONE = 0xeae2ce, LE = 0x7d5432, LE2 = 0x573821, WD = 0xa1713f, WD2 = 0x7d5229, CRM = 0xf0ead8, RED = 0xb8352c, GD = 0xf2b830, GDL = 0xffdf7a, ROCK = 0x37302e, LAVA = 0xff7a20, NV = 0x24356a, ZAP = 0xfff060, INKC = 0x1c1a1e, PI = Math.PI, Q4 = PI / 4;
@@ -281,7 +281,7 @@ export function add(T) {
   const cut = (g, w, ...p) => { g.x.strokeStyle = '#b4544a'; g.line(w, ...p); g.x.strokeStyle = g.INK; };
   const bush = (g, col) => { const x = g.x; x.fillStyle = col; x.beginPath(); x.moveTo(-0.262, -0.04); x.lineTo(-0.262, -0.262); x.lineTo(0.262, -0.262); x.lineTo(0.262, -0.04); x.quadraticCurveTo(0.2, -0.105, 0.105, -0.092); x.quadraticCurveTo(0.04, -0.078, 0, -0.098); x.quadraticCurveTo(-0.04, -0.078, -0.105, -0.092); x.quadraticCurveTo(-0.2, -0.105, -0.262, -0.04); x.fill(); g.rrf('#1a1210', -0.04, -0.158, 0.08, 0.024, 0.0115); };
   const glow = (g, rgb, core) => { const x = g.x; g.both(s => { const cx = s * g.F.ex, cy = g.F.ez, r = x.createRadialGradient(cx, cy, 0, cx, cy, 0.075); r.addColorStop(0, rgb + '.95)'); r.addColorStop(0.45, rgb + '.55)'); r.addColorStop(1, rgb + '0)'); g.ell(cx, cy, 0.075, 0.075, r); g.ell(cx, cy, 0.025, 0.036, core); }); };
-  FACE[''] = g => { g.eyes(); brow(g, 0.5, 0.013); flat(g, 0.03); };   // 아무것도 안 고른 얼굴
+  FACE[''] = g => { g.eyes(); brow(g, 0.5, 0.013); flat(g, 0.03); };   // 아무것도 안 고른 얼굴(거인의 습격에서만)
   FACE.stern = g => { g.eyes(); brow(g, 1.6); flat(g); };
   FACE.smirk = g => { g.eyes(); brow(g, -0.6, 0.013); g.smirk(); };
   FACE.glare = g => { const x = g.x; g.eyes(); g.both(s => { x.fillStyle = '#f0c49a'; x.beginPath(); x.moveTo(s * 0.165, 0.03); x.lineTo(s * 0.165, 0.008); x.lineTo(s * 0.055, -0.022); x.lineTo(s * 0.055, 0.03); x.closePath(); x.fill(); g.line(0.021, s * 0.158, 0.014, s * 0.056, -0.018); }); flat(g, 0.03); };

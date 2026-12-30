@@ -1,10 +1,10 @@
 // 폭탄돌리기 · 게임 본체
 // 규칙(폭탄 시간, 넘기기 판정, 킬, 발판 매칭)은 room.js 가 맡아요. 여럿이 할 때는 서버에서, 혼자 연습할 때는 이 화면 안에서 같은 코드가 돌아요.
 // 이 파일은 움직임·그림·소리·화면 글자를 맡아요. 캐릭터 모양은 body.js, 꾸미기 상점은 shop.js.
-import * as THREE from './three.module.min.js';
+import * as THREE from '../closet/three.module.min.js';
 import { BombCore } from './room.js';
 import { MAX_PLAYERS, BOMB_MS, LOCK_MS, BACK_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, ARENA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
-import { makeShop, readSave } from './shop.js?v=1';
+import { makeShop, readSave } from './shop.js?v=2';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -320,7 +320,7 @@ function bodyFail(e) { console.warn('새 몸을 쓰지 못해 도형 캐릭터�
 async function bodyLoad() {
   if (!BODY.wait) return; const show = () => { BODY.wait = false; refigure(); }, late = setTimeout(show, 4000);
   try {
-    const B = await import('./body.js?v=4');
+    const B = await import('./body.js?v=5');
     BODY.api = await B.load({ scene, terr: () => 0, puff: (x, y, z, n) => puff(x, y, z, n, FIRE, 0.5, 0.6, 0.5), colorOf: i => new THREE.Color().setHSL(hueOf(i), 0.72, 0.56), figLabel: nameTag, fail: bodyFail });
     SHOP = makeShop({ B: BODY.api, SAVE, save: saveNow, wear, col: () => me.col || 0, SFX, TOUCH, onOpen: on => { if (on) for (const k in keys) keys[k] = false; } }); BODY.skin = SHOP.skin();
   } catch (e) { console.warn('새 몸을 불러오지 못해 도형 캐릭터를 씁니다', e); BODY.api = null; }

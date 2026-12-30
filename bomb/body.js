@@ -1,11 +1,12 @@
 // =====================================================================
-//  폭탄돌리기 캐릭터: 몸과 꾸미기 모양 (newbody.js, kit.js, models/player.glb · tools/bomb/copy_body.mjs 로 재난에서 살아남기에서 옮겨 온 것)
-//  - 무엇을 샀고 입었는지는 이 게임의 기록(game.js 의 bomb-save)이 정해요. 다른 게임의 꾸미기는 읽지 않아요.
+//  폭탄돌리기 캐릭터: 몸과 꾸미기 모양 (../closet/ 에 있는 것을 재난에서 살아남기, 거인의 습격과 함께 써요)
+//  - 산 것은 세 게임이 함께 쓰고(closet/items.js), 입은 것과 코인은 이 게임의 기록(game.js 의 bomb-save)에 있어요.
 //  - 못 불러오거나 주소에 ?oldbody 를 붙이면 game.js 의 도형 캐릭터가 나와요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
-import { makeKit } from './kit.js?v=2';
-import * as NB from './newbody.js?v=1';
+import * as THREE from '../closet/three.module.min.js';
+import { makeKit } from '../closet/kit.js?v=1';
+import { shopFor, DANCES } from '../closet/items.js?v=1';
+import * as NB from '../closet/closet.js?v=1';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // ---- 꾸미기를 서버로 보내는 짧은 글자 ----
@@ -14,14 +15,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const h3 = s => { let n = 7; for (const c of s) n = (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0; return (n % 46655 + 1).toString(36).padStart(3, '0'); };
 
 export async function load(opt) {
-  const K = makeKit(opt), ALL = [...K.CATS, ...K.CATS2], DANCES = Object.keys(K.SHOP.dance), BACK = {};   // DANCES: 이 순서가 곧 숫자 키(1~0)이고 서로에게 보내는 번호예요(최대 열 가지)
+  const K = makeKit(opt), ALL = [...K.CATS, ...K.CATS2], BACK = {};
   for (const c of ALL) { BACK[c] = { '000': '' }; for (const id in K.SHOP[c]) { const k = h3(id); if (BACK[c][k]) throw new Error('꾸미기 줄임 글자가 겹쳐요: ' + c + ' ' + id); BACK[c][k] = id; } }
   const pack = (on, hc, gen) => 'b' + ALL.map(c => K.SHOP[c][on[c]] ? h3(on[c]) : '000').join('') + (hc || '0') + (gen === 'f' ? 'f' : 'm');
   const unpack = s => {      // newbody.js 가 받는 순서로: 모자, 옷, 등, 발자국, 얼굴, 머리, 머리 색, 펫, 오라, 성별
     if (!/^b[a-z0-9]{26}$/.test(s || '')) return ''; const v = ALL.map((c, i) => BACK[c][s.slice(1 + i * 3, 4 + i * 3)] || ''), hc = s[25] === '0' ? '' : s[25];
     return [...v.slice(0, 6), hc, v[6], v[7], s[26] === 'f' ? 'f' : ''].join(',');
   };
-  const api = await NB.load(Object.assign({}, K, { fail: opt.fail }));
+  const api = await NB.load(Object.assign(Object.create(K), { fail: opt.fail }));
 
   // ---- 탈락하면 까맣게 그을려요: 재질을 여럿이 함께 쓰니, 그 사람 것만 어두운 재질로 바꿔 끼워요 ----
   const DARK = new Map();
@@ -58,5 +59,5 @@ export async function load(opt) {
     ['cap', 'soccer', 'pack', 'grin', 'shaggy', '', 'b', ''], ['beret', 'stripe', '', 'glasses', 'pixie', '', 'g', 'f'], ['headph', 'hoodie', '', 'cool', 'spiky', 'dog', 'h', ''],
     ['flower', 'hanbok', '', 'blush', 'braid', '', 'a', 'f'], ['beanie', 'stripe', 'turtle', 'sleepy', 'curl', '', 'c', ''], ['', 'sailor', '', 'shine', 'twin', 'chick', 'i', 'f'], ['straw', 'overall', '', 'tongue', 'part', '', 'e', '']];
   const look = i => { const n = LOOKS.length, [hat, body, back, face, hair, pet, hc, gen] = LOOKS[i % n], r = Math.floor(i / n); return pack({ hat, body, back, face, hair, pet }, r ? HK[(HK.indexOf(hc) + r * 5) % 13] : hc, gen); };
-  return { figure, pose, pack, look, K, ALL, DANCES, SHOP: K.SHOP, tick: K.tickFx };
+  return { figure, pose, pack, look, K, ALL, DANCES, SHOP: shopFor('coin'), tick: K.tickFx };
 }

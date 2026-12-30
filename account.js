@@ -86,6 +86,7 @@
     [['kpoint'], points],
     [['survivor-coins', 'survivor-ups', 'survivor-save-at', 'survivor-save-code'], survivor],
     [['rpg-save', 'rpg-save-code'], rpg],
+    [['closet-save'], json('closet-save')],                          // 재난·거인·폭탄이 함께 쓰는 꾸미기 구매 목록
     [['disaster-save'], json('disaster-save')],
     [['race-save'], json('race-save')],
     [['defense-save'], json('defense-save')],

@@ -1,37 +1,21 @@
 // 거인의 습격 · 꾸미기 (성벽 수비대 옷장)
-// 사람 모형은 재난에서 살아남기의 새 몸(newbody.js, models/player.glb)이고, 이 게임의 투구·갑옷·등에 메는 것·얼굴·머리는 medieval.js 에 있어요.
-// 새 몸을 못 불러오거나 주소에 ?oldbody 를 붙이면 예전 각진 모형(figure.js + 이 파일의 hat·body·back)이 나와요.
-// 꾸미기 문자열 칸 순서는 figure.js 와 같아요: 모자, 옷, 등, 발자국, 얼굴, 머리, 머리 색, 펫, 오라
-import * as THREE from './three.module.min.js';
-import { makeFigure, femFigure, SHOP as BASE, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX, bodyKit } from './figure.js?v=11';
+// 물건 목록과 구매 기록은 재난에서 살아남기, 폭탄돌리기와 함께 써요(../closet/items.js). 보석과 입은 모습은 이 게임 것(giant-save)
+// 몸은 ../closet/newbody.js 를 이 게임 비율(shape: 'B')로 옮긴 것이에요.
+// 새 몸을 못 불러오거나 주소에 ?oldbody 를 붙이면 예전 각진 모형(figure.js + 이 파일의 hat·body·back)이 나와요. 예전 모형에는 없는 꾸미기도 있어요.
+import * as THREE from '../closet/three.module.min.js';
+import { SHOP, shopFor, OWN, DANCES, ALL, CATS as SK, CATS2, fromGiant } from '../closet/items.js?v=1';
+import { makeFigure, femFigure, KIT, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=12';
 
-// [이름, 보석 값]. 순서가 상점에 보이는 순서예요. figure.js 에 같은 id 가 있는 것(왕관, 망토, 날개 등)은 그쪽 모형을 써요.
-export const WSHOP = {
-  hat: { bandana: ['붉은 두건', 15], leather: ['가죽 두건', 20], archer: ['궁수 모자', 30], hood: ['정찰병 두건', 30], helm: ['병사 투구', 40], chain: ['사슬 두건', 50], wreath: ['꽃관', 50], plume: ['깃털 투구', 70], viking: ['뿔 투구', 80], wizard: ['마법사 모자', 90], great: ['기사 투구', 110], laurel: ['월계관', 120], tiara: ['티아라', 130], skull: ['뼈 투구', 150], crown: ['왕관', 180], halo: ['천사 고리', 220],
-    ghelm: ['황금 투구', 350], horn: ['용의 뿔', 400], lava: ['용암 투구', 500], icec: ['얼음 왕관', 550], thunder: ['천둥 투구', 650], flamec: ['불꽃 왕관', 800] },
-  body: { tunic: ['수비대 옷', 20], scout: ['정찰병 옷', 30], archer: ['궁수 옷', 40], smith: ['대장장이 앞치마', 40], leather: ['가죽 갑옷', 50], herald: ['전령 옷', 60], wood: ['나무 갑옷', 70], chainm: ['사슬 갑옷', 80], ninja: ['그림자 옷', 100], robe: ['마법사 옷', 120], plate: ['강철 갑옷', 140], knight: ['기사 갑옷', 170], royal: ['왕실 근위대', 200], bone: ['뼈 갑옷', 240],
-    gold: ['황금 갑옷', 400], lavaa: ['용암 갑옷', 500], cryst: ['수정 갑옷', 600], thund: ['천둥 갑옷', 700], drag: ['용 비늘 갑옷', 900] },
-  back: { pack: ['배낭', 15], quiver: ['화살통', 25], lantern: ['등불', 35], shield: ['둥근 방패', 40], spear: ['창', 50], sword: ['등에 멘 검', 60], axe: ['도끼', 60], bowb: ['큰 활', 70], barrel: ['화약통', 80], hammer: ['전투 망치', 90], cape: ['망토', 100], banner: ['깃발', 120], bat: ['박쥐 날개', 180], fairy: ['요정 날개', 200], wings: ['날개', 260],
-    drag: ['용 날개', 700], phx: ['불사조 날개', 1000] },
-  fx: { dust: ['흙먼지', 40], leaf: ['나뭇잎', 50], snow: ['눈송이', 60], spark: ['반짝이', 90], star: ['별빛', 110], ember: ['불꽃', 140], steam: ['거인의 김', 180], coin: ['금화', 300], lava: ['용암', 400], bolt: ['번개', 500] },
-  face: {}, hair: {}, dance: {},
-  pet: { kit: ['아기 고양이', 150], tabby: ['줄무늬 고양이', 200], cat: ['검은 고양이', 250], pup: ['강아지', 150], shep: ['양치기 개', 250], dog: ['사냥개', 350], raven: ['까마귀', 300], owl: ['부엉이', 400], falcon: ['사냥매', 500], wolf: ['새끼 늑대', 600], pony: ['조랑말', 800], dragon: ['아기 용', 1200] },   // 사용자 2026-12-26: 펫도 중세 분위기로(병아리·구름 양·아기 유니콘은 없애고 값은 돌려줌)
-  aura: { ring: ['빛 고리', 300], snow: ['눈꽃 바람', 400], bolt: ['번개 오라', 600], fire: ['불꽃 오라', 800], rainb: ['무지개 고리', 1000] },
-};
-// 얼굴과 머리는 figure.js 의 중세 목록, 값만 보석으로
-for (const k in BASE.face) WSHOP.face[k] = [BASE.face[k][0], Math.max(10, Math.round(BASE.face[k][1] / 100) * 5)];
-for (const k in BASE.hair) WSHOP.hair[k] = [BASE.hair[k][0], Math.max(10, Math.round(BASE.hair[k][1] / 100) * 5)];
-// 춤은 재난에서 살아남기와 같은 열 가지. 입는 것이 아니라 산 것을 1~0 키로 춰요. 이 순서가 키 번호이고 서로에게 보내는 번호예요.
-for (const k in BASE.dance) WSHOP.dance[k] = [BASE.dance[k][0], Math.max(60, Math.round(BASE.dance[k][1] / 100) * 5)];
-// 없앤 얼굴·머리(재난 게임 분위기였던 것)와 그때 값: 갖고 있던 사람에게 보석으로 돌려줘요
-export const GONE = { 'face:wink': 20, 'face:sleepy': 20, 'face:wow': 25, 'face:cry': 25, 'face:tongue': 30, 'face:cat': 35, 'face:cool': 40, 'face:heart': 60, 'face:blush': 20, 'face:lash': 25, 'face:shine': 40, 'face:grin': 15, 'face:bandage': 25, 'face:glasses': 30, 'face:star': 45, 'face:gem': 175,
-  'pet:chick': 150, 'pet:sheep': 400, 'pet:uni': 800, 'hair:spiky': 15, 'hair:twin': 30, 'hair:bun': 30, 'hair:pink': 50, 'hair:pixie': 20, 'hair:hime': 30, 'hair:side': 30, 'hair:rainb': 200, 'hair:galaxy': 400 };
-export const DANCES = Object.keys(BASE.dance);
-export const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair', 'pet', 'aura', 'dance'], CAT_NAME = { dance: '춤', hat: '투구', body: '옷', back: '등', fx: '발자국', face: '얼굴', hair: '머리', pet: '펫', aura: '오라' };
-export { HCOLS, HKEYS, HAIRFIX };
-export const skinStr = (on, hc, gen) => ['hat', 'body', 'back', 'fx', 'face', 'hair'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + ',' + (hc || '') + ',' + ['pet', 'aura'].map(c => (on[c] && WSHOP[c][on[c]] ? on[c] : '')).join(',') + (gen === 'f' ? ',f' : '');   // 10번째 칸: 여자 체형이면 f
-// 발자국 색: [색들, 위로 뜨는 빠르기, 크기]
-export const FXC = { dust: [[0xc8b090, 0xa89070], 0.6, 0.16], leaf: [[0x5a9a40, 0x8ab040, 0xc89030], 1.2, 0.1], snow: [[0xffffff, 0xdff2ff], 0.5, 0.09], spark: [[0xfff2a0, 0xffffff], 1.6, 0.08], star: [[0xbfd8ff, 0xfff0c0], 1.8, 0.09], ember: [[0xff7a20, 0xffd040, 0xff3a10], 2.2, 0.1], steam: [[0xffffff, 0xf0f0f0], 1.5, 0.22], coin: [[0xffc830, 0xffe27a], 2.0, 0.09], lava: [[0xff4a10, 0xffa020, 0x3a2018], 1.0, 0.14], bolt: [[0x9fe8ff, 0xffffff, 0xfff060], 3.0, 0.08] };
+export const WSHOP = shopFor('gem');
+export const CATS = [...ALL, 'dance'], CAT_NAME = { dance: '춤', hat: '모자', body: '옷', back: '등', fx: '발자국', face: '얼굴', hair: '머리', pet: '펫', aura: '오라' };
+export { HCOLS, HKEYS, HAIRFIX, OWN, DANCES };
+const has = (on, c) => (on[c] && SHOP[c][on[c]] ? on[c] : '');
+export const skinStr = (on, hc, gen) => SK.map(c => has(on, c)).join(',') + ',' + (hc || '') + ',' + CATS2.map(c => has(on, c)).join(',') + (gen === 'f' ? ',f' : '');   // 10번째 칸: 여자 체형이면 f
+// 예전 기록을 지금 목록에 맞춰요: 이 게임에서만 모양이 달랐던 것(사냥개, 검은 고양이 등)의 이름을 한 번 바꾸고, 안 산 것은 벗어요
+export function fixWear(w) {
+  if (w.v !== 2) { for (const c of ALL) if (w.on[c]) w.on[c] = fromGiant(c + ':' + w.on[c]).slice(c.length + 1); w.v = 2; }
+  OWN.strip(w.on);
+}
 
 // 머리를 덮는 투구(머리카락 윗부분을 얇게)
 for (const k of ['bandana', 'leather', 'archer', 'hood', 'helm', 'chain', 'plume', 'viking', 'great', 'skull', 'ghelm', 'lava', 'thunder']) COVX.add(k);
@@ -110,7 +94,7 @@ export const onBody = fn => { NB.ready = fn; };
 export const bodyLoaded = () => !!NB.api;
 if (NB.wait) (async () => {
   const late = setTimeout(refig, 4000);   // 4초가 넘게 걸리면 우선 예전 모형을 보여 주고, 다 받으면 그때 바꿔요
-  try { const M = await import('./newbody.js?v=1'), A = await import('./medieval.js?v=2'); A.add(M.tools); NB.api = await M.load(Object.assign(bodyKit(), { SHOP: Object.assign({}, WSHOP, { hair: Object.assign({}, WSHOP.hair, { basic: ['기본 머리', 0], basicf: ['기본 머리', 0] }) }), fail: nbFail })); refig(); } catch (e) { nbFail(e); }
+  try { const M = await import('../closet/closet.js?v=1'); NB.api = await M.load(Object.assign(Object.create(KIT), { shape: 'B', SHOP: Object.assign({}, SHOP, { hair: Object.assign({}, SHOP.hair, { basic: ['기본 머리', 0], basicf: ['기본 머리', 0] }) }), fail: nbFail })); refig(); } catch (e) { nbFail(e); }
   clearTimeout(late);
 })();
 
@@ -118,13 +102,10 @@ if (NB.wait) (async () => {
 // 머리를 고르지 않았으면 기본 머리(medieval.js 의 basic, basicf: 상점에서 팔지 않는 것)를 씌움
 const withHair = skin => { const p = String(skin || '').split(','); if (WSHOP.hair[p[5]]) return p.join(','); while (p.length < 7) p.push(''); p[5] = p[9] === 'f' ? 'basicf' : 'basic'; p[6] = ''; return p.join(','); };
 export function makeFig(col, name, skin, parent) {
-  if (NB.api) try { const f = NB.api.figure(col, name, withHair(skin), parent), id = String(skin || '').split(',')[3]; f.nbPose = NB.api.pose; f.gfx = FXC[id] ? id : ''; return f; } catch (e) { nbFail(e); }
+  if (NB.api) try { const f = NB.api.figure(col, name, withHair(skin), parent); f.nbPose = NB.api.pose; return f; } catch (e) { nbFail(e); }
   if (NB.wait) { NB.wait = false; const f = makeFig(col, name, '', parent); NB.wait = true; for (const c of f.g.children) if (c !== f.label) c.visible = false; return f; }   // 받는 동안은 이름표만
   const f = makeFigure(col, name, skin, parent), p = String(skin || '').split(',');
-  if (WSHOP.hat[p[0]] && !BASE.hat[p[0]]) hat(f, p[0]);
-  if (WSHOP.body[p[1]] && !BASE.body[p[1]]) body(f, p[1]);
-  if (WSHOP.back[p[2]] && !BASE.back[p[2]]) back(f, p[2]);
-  f.gfx = FXC[p[3]] ? p[3] : '';
+  hat(f, p[0]); body(f, p[1]); back(f, p[2]);   // 이 파일에 있는 것만 붙어요
   if (p[9] === 'f') femFigure(f);   // 옷을 다 입힌 뒤에 체형을 맞춤
   f.g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return f;

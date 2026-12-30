@@ -5,13 +5,13 @@ const { chromium } = require('playwright');
   const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const cx = await br.newContext({ viewport: { width: 1280, height: 760 } }), pg = await cx.newPage(), errs = [];
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ' ' + m.text().slice(0, 200)); });
-  // 재난 기록이 있어도 안 읽는지: 재난에는 은하수 옷을 입혀 둠
+  // 산 것은 함께 쓰고 입은 모습은 따로인지: 재난에는 은하수 옷을 입혀 둠
   await pg.addInitScript(() => { if (!localStorage.getItem('disaster-save')) localStorage.setItem('disaster-save', JSON.stringify({ coins: 99999, own: ['body:galaxy', 'back:rocket', 'pet:robo'], on: { body: 'galaxy', back: 'rocket', pet: 'robo' }, hc: 'd', gen: 'f' })); });
   const ok = (n, v, x) => console.log((v ? 'OK   ' : 'FAIL ') + n + (x === undefined ? '' : '  ' + JSON.stringify(x)));
   await pg.goto('http://localhost:8000/bomb/'); await pg.waitForFunction(() => window.__bomb && __bomb.SHOP && __bomb.NM.api, null, { timeout: 30000 }); await pg.waitForTimeout(900);
   await pg.screenshot({ path: OUT + '/menu.png' });
-  const s0 = await pg.evaluate(() => ({ c: __bomb.SAVE.coins, on: __bomb.SAVE.on, own: __bomb.SAVE.own, gen: __bomb.SAVE.gen, skin: __bomb.BODY.skin }));
-  ok('처음엔 코인 0, 짧은 머리, 재난 꾸미기 없음', s0.c === 0 && s0.on.hair === 'short' && !s0.on.body && !s0.on.back && !s0.on.pet && s0.gen === '' && s0.own.length === 2, s0);
+  const s0 = await pg.evaluate(() => ({ c: __bomb.SAVE.coins, on: __bomb.SAVE.on, own: JSON.parse(localStorage.getItem('closet-save')).own, gen: __bomb.SAVE.gen, skin: __bomb.BODY.skin }));
+  ok('처음엔 코인 0, 짧은 머리, 재난에서 산 것은 가졌지만 입지는 않음', s0.c === 0 && s0.on.hair === 'short' && !s0.on.body && !s0.on.back && !s0.on.pet && s0.gen === '' && s0.own.length === 3 && s0.own.includes('body:galaxy'), s0);
   await pg.click('#shopBtn'); await pg.waitForTimeout(900); await pg.screenshot({ path: OUT + '/shop-hair.png' });
   await pg.click('#genSel button[data-g=f]'); ok('여자로 바꾸면 단발머리', await pg.evaluate(() => __bomb.SAVE.on.hair === 'bob' && __bomb.SAVE.gen === 'f'));
   await pg.click('#shopTabs button[data-c=hat]'); await pg.click('#shopGrid button[data-k=catear]'); await pg.waitForTimeout(300);

@@ -4,9 +4,9 @@
 //  - 책탑과 물건의 자리, 계단, 부딪히는 상자는 game.js 의 MAPS.school 과 SETS(물건 묶음)가 정해요. 여기서는 그 자리에 겉모습만 놓아요.
 //  - 책상, 책가방, 학용품은 한 덩어리로 합쳐 두어서 한 번에 그려요. 판마다 배치가 바뀌면 arrange 가 묶음의 점들을 새 자리로 옮겨요.
 // =====================================================================
-import * as THREE from './three.module.min.js';
-import { GLTFLoader } from './GLTFLoader.js';
-import { mergeGeometries } from './BufferGeometryUtils.js';
+import * as THREE from '../closet/three.module.min.js';
+import { GLTFLoader } from '../closet/GLTFLoader.js';
+import { mergeGeometries } from '../closet/BufferGeometryUtils.js';
 import { grab, bake, YAW } from './newmap.js';
 import { cityMat, bakeGround, puffs } from './newcity.js';
 
