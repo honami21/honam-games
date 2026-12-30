@@ -2,7 +2,8 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=2';
-import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=5';
+import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=6';
+import { buildWall, buildGround, buildSky, buildField, smokes, worldTime } from './world.js?v=1';
 import { poseFigure, figAnim, setGround } from './figure.js?v=11';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=12';
 
@@ -111,42 +112,16 @@ scene.add(sun, sun.target);
 
 // 여러 조각을 한 덩어리로(그리는 횟수를 줄임)
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-const fogC = new THREE.Color(FOGC), mtM = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false });
 const mergeC = parts => { let n = 0; const gs = parts.map(([geo, col, mat]) => { const q = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(mat); n += q.attributes.position.count; return [q, new THREE.Color(col)]; });
   const P = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0; for (const [q, c] of gs) { P.set(q.attributes.position.array, o * 3); for (let i = 0; i < q.attributes.position.count; i++) { C[(o + i) * 3] = c.r; C[(o + i) * 3 + 1] = c.g; C[(o + i) * 3 + 2] = c.b; } o += q.attributes.position.count; q.dispose(); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals(); return geo; };
 const MX = (x, y, z, rx, ry, rz, sx, sy, sz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 const vcM = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-function cragGeo(x, z, r, h, haze, seed) {
-  const SEG = 11, RG = 6, geo0 = new THREE.ConeGeometry(r, h, SEG, RG, true), p = geo0.attributes.position;
-  for (let i = 0; i < p.count; i++) { const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i), ring = Math.round((vy / h + 0.5) * RG), ai = ((Math.round(Math.atan2(vz, vx) / (Math.PI * 2) * SEG) % SEG) + SEG) % SEG;
-    if (ring >= RG) { p.setXYZ(i, (hash(seed, 1) - 0.5) * r * 0.25, vy, (hash(seed, 2) - 0.5) * r * 0.25); continue; }
-    const n = hash(ai + seed * 7, ring * 3 + seed), k = 0.72 + n * 0.62 + (ring % 2 ? 0.1 : -0.06); p.setXYZ(i, vx * k, vy + (hash(ai + seed, ring + 9) - 0.5) * h * 0.09 * (ring > 0 ? 1 : 0), vz * k); }
-  const geo = geo0.toNonIndexed(); geo.computeVertexNormals(); const q = geo.attributes.position, C = new Float32Array(q.count * 3), rock = new THREE.Color(0x2e2a31).lerp(new THREE.Color(0x4a3f41), hash(seed, 5)), snow = new THREE.Color(0x8d8fa3), c = new THREE.Color();
-  for (let i = 0; i < q.count; i += 3) { const ty = ((q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3) / h + 0.5, tn = hash(i, seed);
-    c.copy(rock).multiplyScalar(0.8 + tn * 0.4); if (h > 120 && ty > 0.66 + tn * 0.16) c.copy(snow).multiplyScalar(0.8 + tn * 0.3);
-    c.lerp(fogC, Math.max(haze, 1 - Math.min(1, ty / 0.42) * (1 - haze)));
-    for (let k = 0; k < 3; k++) { C[(i + k) * 3] = c.r; C[(i + k) * 3 + 1] = c.g; C[(i + k) * 3 + 2] = c.b; } }
-  geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.applyMatrix4(MX(x, h / 2 - 4, z, 0, hash(seed, 3) * 6, 0, 1, 1, 1)); return geo;
-}
-function joinGeo(list) { let n = 0; for (const q of list) n += q.attributes.position.count; const P = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0; for (const q of list) { P.set(q.attributes.position.array, o); C.set(q.attributes.color.array, o); o += q.attributes.position.count * 3; q.dispose(); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals(); return geo; }
 // 하늘: 위는 검푸른 밤, 지평선 한쪽만 검붉게 타는 노을. 낮게 깔린 먹구름, 먼 마른번개, 떠다니는 재
 const skyU = { top: { value: new THREE.Color(0x10141f) }, mid: { value: new THREE.Color(0x3a3445) }, hor: { value: new THREE.Color(FOGC) }, sd: { value: new THREE.Vector3(-0.45, 0.07, -0.88).normalize() }, ld: { value: new THREE.Vector3(0.4, 0.2, -0.9).normalize() }, fl: { value: 0 } };
 const ash = { pts: null, n: TOUCH ? 70 : 170 }; let boltT = 9, boltK = 0;
 {
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 14), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
-    vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec3 d; uniform vec3 top, mid, hor, sd, ld; uniform float fl; void main(){ vec3 n = normalize(d); float h = clamp(n.y, 0.0, 1.0); vec3 c = mix(hor, mid, smoothstep(0.0, 0.3, h)); c = mix(c, top, smoothstep(0.12, 0.6, h)); float s = max(dot(n, sd), 0.0); float low = 1.0 - smoothstep(0.0, 0.34, h); c += vec3(1.0, 0.3, 0.1) * pow(s, 5.0) * 0.6 * low + vec3(1.0, 0.55, 0.25) * pow(s, 40.0) * 0.5 * low; c += vec3(0.55, 0.62, 0.9) * fl * pow(max(dot(n, ld), 0.0), 5.0); gl_FragColor = vec4(c, 1.0); }',
-  }));
-  sky.renderOrder = -1; scene.add(sky);
-  const cc = [0x2b2932, 0x35313a, 0x23222b, 0x5a332e], SG = new THREE.SphereGeometry(1, 10, 8), cl = [];
-  for (let i = 0; i < 26; i++) {
-    const red = i % 6 === 0, gx = red ? rnd(-640, -160) : rnd(-750, 750), gy = red ? rnd(70, 110) : rnd(120, 250), gz = rnd(-780, -180), k0 = red ? 0.6 : 1;
-    for (let k = 0; k < 6; k++) cl.push([SG, cc[red ? 3 : (i + k) % 3], MX(gx + k * 42 - 105 + rnd(-10, 10), gy + rnd(-5, 5), gz + rnd(-14, 14), 0, 0, 0, rnd(50, 95) * k0, rnd(7, 13) * k0, rnd(26, 44))]);
-  }
-  scene.add(new THREE.Mesh(mergeC(cl), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92, fog: false, depthWrite: false })));
+  scene.add(buildSky(skyU));
   const P = new Float32Array(ash.n * 3); for (let i = 0; i < ash.n; i++) { P[i * 3] = rnd(-32, 32); P[i * 3 + 1] = rnd(0, 26); P[i * 3 + 2] = rnd(-32, 32); }
   const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(P, 3));
   ash.pts = new THREE.Points(ag, new THREE.PointsMaterial({ color: 0xcdbfb2, size: 0.075, transparent: true, opacity: 0.5, depthWrite: false, fog: false })); ash.pts.frustumCulled = false; scene.add(ash.pts);
@@ -158,7 +133,7 @@ function stepAmb(dt) {
     for (let i = 0; i < ash.n; i++) { A[i * 3] += (1.6 + (i % 5) * 0.3) * dt; A[i * 3 + 1] -= (0.5 + (i % 7) * 0.12) * dt; A[i * 3 + 2] += Math.sin(i + performance.now() / 900) * 0.4 * dt; if (A[i * 3] > 32) A[i * 3] -= 64; if (A[i * 3 + 1] < 0) A[i * 3 + 1] += 26; } a.needsUpdate = true; }
   boltT -= dt; if (boltT <= 0) { boltT = rnd(7, 16); boltK = 1; const az = rnd(-1.2, 1.2); skyU.ld.value.set(Math.sin(az), rnd(0.12, 0.3), -Math.cos(az)).normalize(); if (!bgRun && started) setTimeout(() => boom(34, 0.35), rnd(900, 1900)); }
   if (boltK > 0) { boltK = Math.max(0, boltK - dt * 2.6); const f = boltK > 0.62 ? 1 : boltK > 0.5 ? 0.15 : boltK > 0.34 ? 0.8 : boltK * 1.2; skyU.fl.value = f; hemi.intensity = 1.25 + f * 0.5; }
-  const t = performance.now() / 1000; for (let i = 0; i < torches.length; i++) { const f = torches[i], k = 1 + Math.sin(t * 11 + i * 2.1) * 0.12 + Math.sin(t * 23 + i) * 0.07; f.scale.y = k; }
+  const t = performance.now() / 1000; worldTime(t); for (let i = 0; i < torches.length; i++) { const f = torches[i], k = 1 + Math.sin(t * 11 + i * 2.1) * 0.12 + Math.sin(t * 23 + i) * 0.07; f.scale.y = k; }
   for (let i = 0; i < torchL.length; i++) torchL[i].intensity = torchL[i].userData.k * (1 + Math.sin(t * 9 + i * 3) * 0.1 + Math.sin(t * 17 + i) * 0.06);
 }
 
@@ -180,9 +155,6 @@ const floorTex = canvasTex(256, x => {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { x.fillStyle = `hsl(30,10%,${45 + Math.random() * 6}%)`; x.fillRect(c * 64 + 1, r * 64 + 1, 62, 62); }
   speckle(x, 900, ['#4c453b', '#b9ad9a'], 4, 0.3);
 });
-const grassTex = canvasTex(256, x => { x.fillStyle = '#4d4a38'; x.fillRect(0, 0, 256, 256); speckle(x, 5000, ['#3a3a2a', '#5f5a40', '#6a6046', '#33301f', '#57503a', '#2a2620'], 7, 0.55); }, 70);   // 메마른 들판
-const dirtTex = canvasTex(256, x => { x.fillStyle = '#6f5c46'; x.fillRect(0, 0, 256, 256); speckle(x, 4000, ['#5a4936', '#84705a', '#4a3a2a', '#8f7a60', '#3a2e24'], 8, 0.5); });
-dirtTex.repeat.set(6, 44);
 
 const M = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o));
 const MS = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o));
@@ -199,90 +171,14 @@ function tbox(parent, mat, w, h, d, x, y, z, tile = 6) {
   const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
 }
 
-let roadMesh = null;
-// 땅, 길, 먼 산, 나무
-{
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshLambertMaterial({ map: grassTex }));
-  grassTex.repeat.set(140, 140); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(58, 460), new THREE.MeshLambertMaterial({ map: dirtTex }));
-  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.06, -226); road.receiveShadow = true; scene.add(road); roadMesh = road;
-  // 먼 바위산 세 겹: 능선을 울퉁불퉁하게 깎고, 밑동은 안개 색에 묻히게(꼭짓점 색). 멀수록 흐리게
-  const mts = [], crag = (...a) => mts.push(cragGeo(...a));
-  const range = (n, z0, z1, h0, h1, haze, xmin, s0) => { for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1, h = rnd(h0, h1), r = h * rnd(0.55, 0.85), z = rnd(z0, z1), x = xmin ? side * (xmin + r * 0.5 + rnd(0, 430)) : rnd(-760, 760);
-    crag(x, z, r, h, haze, s0 + i); for (let k = 0; k < 2; k++) crag(x + rnd(-1, 1) * r * 0.8, z + rnd(-0.4, 0.6) * r, r * rnd(0.45, 0.7), h * rnd(0.45, 0.72), haze, s0 + i * 3 + k + 50); } };
-  range(TOUCH ? 9 : 14, -800, -600, 190, 320, 0.62, 0, 1);      // 맨 뒤: 길 끝을 가로막는 큰 산줄기
-  range(TOUCH ? 8 : 12, -590, -420, 120, 210, 0.4, 150, 200);   // 가운데
-  range(TOUCH ? 8 : 12, -410, -250, 60, 130, 0.16, 135, 400);   // 앞
-  scene.add(new THREE.Mesh(joinGeo(mts), mtM));
-  // 길가 나무: 대부분 말라 죽은 나무, 사이사이 검푸른 전나무. 모양 몇 가지를 미리 합쳐 두고 돌려 씀
-  const CY = new THREE.CylinderGeometry(0.35, 1, 1, 5), CG = new THREE.ConeGeometry(1, 1, 7);
-  const deadTree = v => { const parts = [[CY, 0x2a2320, MX(0, 4, 0, 0, 0, (v % 3 - 1) * 0.07, 0.55, 8, 0.55)]];
-    for (let k = 0; k < 5 + v % 2; k++) { const a = k * 2.3 + v, y = 3.2 + k * 0.95, len = 3.4 - k * 0.35, up = 0.85 - k * 0.06; parts.push([CY, k % 2 ? 0x2a2320 : 0x1f1a18, MX(Math.cos(a) * len * 0.42, y + len * 0.3, Math.sin(a) * len * 0.42, Math.sin(a) * up, 0, -Math.cos(a) * up, 0.22, len, 0.22)]);
-      parts.push([CY, 0x1f1a18, MX(Math.cos(a) * len * 0.95, y + len * 0.72, Math.sin(a) * len * 0.95, Math.sin(a + 0.6) * 1.1, 0, -Math.cos(a + 0.6) * 1.1, 0.11, len * 0.55, 0.11)]); }
-    return mergeC(parts); };
-  const pine = v => { const parts = [[CY, 0x2a211c, MX(0, 1.6, 0, 0, 0, 0, 0.5, 3.2, 0.5)]]; for (let k = 0; k < 4; k++) parts.push([CG, [0x1c2a22, 0x16221c, 0x223026][(k + v) % 3], MX(0, 3.4 + k * 2.1, 0, 0, k, 0, 3.3 - k * 0.7, 3.8, 3.3 - k * 0.7)]); return mergeC(parts); };
-  const TG = [deadTree(0), deadTree(1), deadTree(2), pine(0), pine(1)];
-  for (let i = 0; i < 96; i++) {
-    const side = i % 2 ? 1 : -1, x = side * rnd(46, 58), z = rnd(-380, -12), s = rnd(0.8, 1.7), t = new THREE.Mesh(TG[i % 5 < 3 ? i % 3 : 3 + i % 2], vcM); t.position.set(x, 0, z); t.rotation.y = rnd(0, 6); t.scale.setScalar(s); t.castShadow = true; scene.add(t);
-  }
-  // 무너진 마을 잔해: 부서진 벽, 그을린 들보, 돌무더기, 꺾인 깃대. 길(폭 58) 바깥에만
-  const ruinM = new THREE.MeshLambertMaterial({ map: stoneTex, color: 0x9a9088 }), charM = M(0x1a1513), poleM = M(0x3a2e24), ragM = M(0x6a2a24), emberM = new THREE.MeshBasicMaterial({ color: 0xff6a20, fog: false });
-  for (let i = 0; i < (TOUCH ? 8 : 16); i++) {
-    const side = i % 2 ? 1 : -1, x = side * rnd(33, 43), z = -30 - i * 19 + rnd(-6, 6), R = new THREE.Group(); R.position.set(x, 0, z); R.rotation.y = rnd(-0.5, 0.5); scene.add(R);
-    const w = rnd(5, 8), d = rnd(4, 6);
-    tbox(R, ruinM, w, rnd(2, 5.5), 0.7, 0, 1.4, -d / 2, 3).position.y = 1.2; tbox(R, ruinM, 0.7, rnd(1.5, 4.5), d, -w / 2, 1.2, 0, 3); if (i % 3) tbox(R, ruinM, w * 0.45, rnd(1, 3), 0.7, w * 0.27, 0.8, d / 2, 3);
-    for (let k = 0; k < 3; k++) { const b = box(R, charM, 0.35, 0.35, rnd(3, 6), rnd(-w / 2, w / 2), rnd(0.4, 2.2), rnd(-1, 1)); b.rotation.set(rnd(-0.5, 0.5), rnd(0, 3), rnd(-0.3, 0.3)); }
-    for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.4, 1.1), 0), ruinM); r.position.set(rnd(-w / 2, w / 2 + 2), 0.3, rnd(-d / 2, d / 2 + 2)); r.rotation.set(rnd(0, 3), rnd(0, 3), 0); r.castShadow = true; R.add(r); }
-    if (i % 4 === 0) { const e = box(R, emberM, 0.6, 0.25, 0.6, 0.6, 0.25, 0); e.castShadow = false; torches.push(e); }
-    if (i % 3 === 0) { const pl = box(R, poleM, 0.2, 7, 0.2, w / 2 + 1.5, 3.2, 1); pl.rotation.z = rnd(-0.45, 0.45); const fg = box(pl, ragM, 9, 0.22, 0.4, 5, 0.36, 0); fg.scale.set(9, 0.22, 0.4); }
-  }
-  // 먼 들판의 연기 기둥(불탄 마을)
-  const SMG = new THREE.SphereGeometry(1, 8, 6), sm = [], em = [];
-  for (const [x, z] of [[-150, -230], [120, -300], [-260, -400], [230, -210], [60, -520], [-70, -470]]) { for (let k = 0; k < 9; k++) { const s = 5 + k * 2.6; sm.push([SMG, 0x18151a, MX(x + k * k * 0.9, 6 + k * 13, z + Math.sin(k) * 4, 0, 0, 0, s, s * 1.2, s)]); } em.push([SMG, 0xff6a20, MX(x, 1, z, 0, 0, 0, 7, 2.5, 7)]); }
-  scene.add(new THREE.Mesh(mergeC(sm), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, fog: false, depthWrite: false })), new THREE.Mesh(mergeC(em), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
-  const rk = M(0x5a544e);
-  for (let i = 0; i < 40; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.6, 2.4), 0), rk); r.position.set((i % 2 ? 1 : -1) * rnd(8, 27), 0.3, rnd(-330, -100)); r.rotation.set(rnd(0, 3), rnd(0, 3), 0); r.castShadow = true; scene.add(r); }
-}
+// 땅과 산은 광장 한가운데를 축으로 여덟 자리가 함께 쓰는 한 덩어리, 나무와 잔해, 먼 연기
+const PCZ = FRONT_W + 101.4;
+scene.add(buildGround({ x: 0, z: PCZ }, FOGC), buildField({ x: 0, z: PCZ }, TOUCH), smokes([[-150, 4, -230, 34, 150], [128, 4, -300, 38, 170], [-250, 10, -380, 46, 190], [215, 4, -205, 30, 140], [-64, 0, -196, 12, 60], [62, 0, -168, 12, 56]], FOGC));
+
 // 성벽 (ㄷ자: 정면 + 길 양옆)
-const wallG = new THREE.Group(); scene.add(wallG);
+const wallG = buildWall({ WALL_H, RAMP_W, FRONT_W, SIDE_X, SIDE_LEN, HALF }); scene.add(wallG);
 {
-  const st = new THREE.MeshLambertMaterial({ map: stoneTex }), st2 = new THREE.MeshLambertMaterial({ map: stoneTex, color: 0xd8cfc0 }), fl = new THREE.MeshLambertMaterial({ map: floorTex });
-  const L = HALF * 2, Y = WALL_H;
-  tbox(wallG, st, L, Y, FRONT_W + 2, 0, Y / 2, FRONT_W / 2 - 1);
-  tbox(wallG, fl, L, 0.2, FRONT_W, 0, Y + 0.1, FRONT_W / 2, 3);
-  tbox(wallG, st2, SIDE_X * 2 - 0.1, 0.7, 1.6, 0, Y - 0.62, -2.25);
-  tbox(wallG, st2, SIDE_X * 2 - 0.1, 0.5, 1.26, 0, Y + 0.25, -1.4, 3);
-  for (let x = -SIDE_X + 2; x < SIDE_X; x += 4) tbox(wallG, st2, 2, 1.4, 1.0, x, Y + 1.2, -1.4, 3);
-  tbox(wallG, st2, L, 0.35, 0.8, 0, Y + 0.2, FRONT_W + 0.2, 3);
-  const rf = M(0x5c2e28), fm = M(0x9a2c24), pm = M(0x3a2e24);
-  const tower = (tx, tz, h, d = 13.6) => {
-    tbox(wallG, st, 13, Y + h, d, tx, (Y + h) / 2, tz); tbox(wallG, st2, 14.4, 1.2, d + 0.8, tx, Y + h, tz);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 10, 4).rotateY(Math.PI / 4), rf); roof.position.set(tx, Y + h + 5.6, tz); roof.scale.z = d / 13.6; roof.castShadow = true; wallG.add(roof);
-    box(wallG, pm, 0.25, 7, 0.25, tx, Y + h + 14, tz); box(wallG, fm, 3.4, 2, 0.1, tx + 1.8, Y + h + 16, tz);
-  };
-  for (const sx of [-1, 1]) {
-    const cx = sx * (SIDE_X + RAMP_W / 2), zc = -SIDE_LEN / 2 - 1;
-    tbox(wallG, st, RAMP_W + 2, Y, SIDE_LEN, cx, Y / 2, zc - 1);
-    tbox(wallG, fl, RAMP_W, 0.2, SIDE_LEN, cx, Y + 0.1, zc - 1, 3);
-    tbox(wallG, st2, 1.26, 0.5, SIDE_LEN - 0.1, sx * (SIDE_X - 0.4), Y + 0.25, zc - 1, 3);
-    for (let z = -4; z > -SIDE_LEN; z -= 4) tbox(wallG, st2, 1.0, 1.4, 2, sx * (SIDE_X - 0.4), Y + 1.2, z, 3);        // 길 쪽 톱니
-    tbox(wallG, st2, 0.8, 0.35, SIDE_LEN + FRONT_W, sx * (HALF + 0.2), Y + 0.2, zc + FRONT_W / 2 - 1, 3);              // 바깥쪽 낮은 턱
-    for (let z = -10; z > -SIDE_LEN; z -= 16) tbox(wallG, st2, 1.6, Y, 2.4, sx * (SIDE_X - 1.2), Y / 2, z);          // 버팀 기둥
-    tower(sx * (HALF + 5), FRONT_W / 2, 10, FRONT_W + 4.6); tower(cx, -SIDE_LEN - 7, 6);
-  }
-  // 횃불: 정면 성벽 뒤쪽 턱과 옆 성벽 바깥 턱에 중간중간(사용자 제안 2026-12-24). 불빛은 내 성벽 몇 곳에만(옆 사람 성벽은 모형만 복사됨)
-  const FCG = new THREE.ConeGeometry(1, 1, 6), BWL = new THREE.CylinderGeometry(0.3, 0.17, 0.26, 8), FY = Y + 3.0, iron = [], fls = [[], [], []], glow = [];
-  const torch = (x, y0, z) => { const ph = FY - 0.2 - y0, n = glow.length / 3 | 0; iron.push([BOX, 0x26242a, MX(x, y0 + ph / 2, z, 0, 0, 0, 0.12, ph, 0.12)], [BWL, 0x26242a, MX(x, FY - 0.1, z, 0, 0, 0, 1, 1, 1)]);
-    for (const [c, r, h, ox] of [[0xe8491a, 0.27, 0.8, 0], [0xff9a2a, 0.19, 0.62, 0.04], [0xffe08a, 0.1, 0.4, -0.03]]) fls[n % 3].push([FCG, c, MX(x + ox, h / 2, z + ox, 0, r * 9 + n, 0, r, h, r)]);
-    glow.push(x, FY + 0.35, z); };
-  for (let x = -28; x <= 28; x += 8) torch(x, Y + 1.9, -1.4);                                                  // 정면 톱니 위
-  for (const sx of [-1, 1]) { for (let z = -8; z > -SIDE_LEN; z -= 12) torch(sx * (SIDE_X - 0.4), Y + 1.9, z); for (let z = -14; z > -SIDE_LEN; z -= 24) torch(sx * (HALF + 0.2), Y + 0.37, z); }   // 옆 성벽 톱니 위, 바깥 턱
-  for (const x of [-34, -17, 17, 34]) torch(x, Y + 0.37, FRONT_W + 0.2);                                         // 뒤쪽 턱(가운데는 시야를 가려 비움)
-  const im = new THREE.Mesh(mergeC(iron), vcM); im.castShadow = true; wallG.add(im);
-  for (const f of fls) { const m = new THREE.Mesh(mergeC(f), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.position.y = FY; wallG.add(m); torches.push(m); }
-  const glowT = canvasTex(64, (x, s) => { const gr = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); gr.addColorStop(0, 'rgba(255,190,90,.9)'); gr.addColorStop(0.35, 'rgba(255,120,40,.35)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = gr; x.fillRect(0, 0, s, s); });
-  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glow), 3));
-  wallG.add(new THREE.Points(gg, new THREE.PointsMaterial({ map: glowT, size: 3.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+  const Y = WALL_H;
   if (!QS.has('low')) for (const [x, z] of (TOUCH ? [[-12, -1], [12, -1]] : [[-20, -1], [-4, -1], [12, -1], [28, -1], [-SIDE_X, -32], [SIDE_X, -32]])) { const l = new THREE.PointLight(0xff8a3a, 26, 24, 1.6); l.userData.k = 26; l.position.set(x, Y + 3.4, z); scene.add(l); torchL.push(l); }
 }
 // 뽑기 상자, 금화 더미
@@ -1334,10 +1230,6 @@ function buildPlaza() {
   c = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 7, 8), st); c.position.set(mx, Y + 4.4, zc); g.add(c);
   c = new THREE.Mesh(new THREE.OctahedronGeometry(1.5), new THREE.MeshLambertMaterial({ color: 0xffd85a, emissive: 0xffa020, emissiveIntensity: 0.5 })); c.position.set(mx, Y + 9.4, zc); g.add(c); g.userData.gem = c;
   const pl = new THREE.PointLight(0xffb060, 160, 110, 1.5); pl.position.set(mx, Y + 8, zc); g.add(pl);
-  // 사방의 먼 산(내 성벽 앞쪽은 원래 있음)
-  const mts = [];
-  for (let i = 0; i < 30; i++) { const a = 0.9 + i / 30 * (Math.PI * 2 - 1.8) + rnd(-0.05, 0.05), d = rnd(520, 760), h = rnd(90, 240), r = h * rnd(0.6, 0.85), x = PC.x + Math.sin(a) * d, z = PC.z - Math.cos(a) * d; mts.push(cragGeo(x, z, r, h, 0.45, 600 + i), cragGeo(x + rnd(-1, 1) * r, z + rnd(-1, 1) * r, r * 0.6, h * 0.6, 0.3, 700 + i)); }
-  g.add(new THREE.Mesh(joinGeo(mts), mtM));
   g.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
 }
 function dressOther(o, skin) { const g0 = o.fig.g; scene.remove(g0); if (o.fig.pet) scene.remove(o.fig.pet.g); o.p.skin = skin; o.fig = makeFig(new THREE.Color().setHSL((o.p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), o.p.name, skin, scene); o.fig.g.position.copy(g0.position); o.fig.g.rotation.y = g0.rotation.y; }
@@ -1345,7 +1237,7 @@ onBody(() => { dressHero(ward.open ? ward.tryOn : undefined); for (const o of ne
 function addOther(p) {
   if (net.others.has(p.id)) return;
   const g = seatGroup(p.seat, scene), th = g.userData.th;
-  g.add(wallG.clone()); const r = roadMesh.clone(); g.add(r);
+  g.add(wallG.clone());
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(48, 15), new THREE.MeshBasicMaterial({ fog: false, transparent: true })); sign.position.set(0, WALL_H + 30, -20); g.add(sign);
   const fig = makeFig(new THREE.Color().setHSL((p.seat * 0.13 + 0.05) % 1, 0.6, 0.55), p.name, p.skin, scene);
   const at = p.x === 0 && p.z === 6 ? rotC(0, 6, th) : rotC(p.x, p.z, -net.seat * SEAT_A); fig.g.position.set(at[0], WALL_H + 0.2, at[1]);

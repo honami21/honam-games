@@ -2,7 +2,7 @@
 // 무기마다 고유한 모양을 조각으로 조립해요. 조각을 깎고 결을 그리는 일은 wkit.js 가, 용과 수호 거인은 블렌더(tools/giant/build_weapon.py)로 빚은 models/weapon.bin 이 맡아요.
 // 단계(나무·강철·용암·천둥)가 오르면 나무와 돌까지 통째로 판금·용암 바위·새김 황금으로 바뀌어요.
 import * as THREE from './three.module.min.js';
-import { Kit as Kit0, desc, merge, G_OCT, model, loadModels, wtime } from './wkit.js?v=2';
+import { Kit as Kit0, desc, merge, G_OCT, model, loadModels, wtime } from './wkit.js?v=3';
 export { wtime };
 
 // ───────── 재질 ─────────

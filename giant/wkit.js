@@ -7,7 +7,7 @@ const lin = c => [16, 8, 0].map(s => { const v = (c >> s & 255) / 255; return v 
 // ───────── 재질 ───────── kind: 0 천·칠, 1 나무, 2 쇠, 3 돌, 4 빛, 5 용암 바위, 6 새김 황금, 7 판금, 8 밧줄·가죽, 9 비늘, 10 얼음
 export const desc = (c, kind, refl = 0, glow = 0) => ({ c: lin(c), kind, refl, glow });
 let NT = null;
-function noiseTex() {                             // 이어 붙는 잡음 그림(빨강 큰 얼룩, 초록 중간, 파랑 고운 것, 투명 칸 알갱이)
+export function noiseTex() {                             // 이어 붙는 잡음 그림(빨강 큰 얼룩, 초록 중간, 파랑 고운 것, 투명 칸 알갱이)
   if (NT) return NT; const N = 128, d = new Uint8Array(N * N * 4), R = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const val = (x, y, f, o) => { const X = x / N * f, Y = y / N * f, a = Math.floor(X), b = Math.floor(Y), u = X - a, v = Y - b, w = t => t * t * (3 - 2 * t), h = (i, j) => R(((i % f) + f) % f * 57 + ((j % f) + f) % f * 131 + o * 977); return (h(a, b) * (1 - w(u)) + h(a + 1, b) * w(u)) * (1 - w(v)) + (h(a, b + 1) * (1 - w(u)) + h(a + 1, b + 1) * w(u)) * w(v); };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = (y * N + x) * 4; [[4, 8, 16], [8, 16, 32], [16, 32, 64], [64, 128, 128]].forEach((F, c) => { const v = val(x, y, F[0], c) * 0.55 + val(x, y, F[1], c + 7) * 0.3 + val(x, y, F[2], c + 13) * 0.15; d[k + c] = Math.max(0, Math.min(255, (v - 0.5) * 1.5 * 255 + 128)); }); }
