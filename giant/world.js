@@ -102,7 +102,7 @@ export function buildWall({ WALL_H: Y, RAMP_W, FRONT_W, SIDE_X, SIDE_LEN, HALF }
   const G = new THREE.Group(), M = new Mason(), k = new Kit(0, PK), fire = [], WC = 0x8f877b, WL = 0xa39a8c, FC = 0x7f7a78, RF = 0x6d2f28;
   // 몸통. 바닥 윗면은 통로 높이(Y + 0.2)
   M.box(WC, HALF * 2, Y - 0.05, FRONT_W + 2, 0, (Y - 0.05) / 2, FRONT_W / 2 - 1, -1, 0); M.box(WC, SIDE_X * 2, 2.6, 0.5, 0, 1.3, -1.9, 0, 0.7, 'x+x-z+');
-  M.box(FC, HALF * 2, 0.25, FRONT_W + 0.4, 0, Y + 0.075, FRONT_W / 2 - 0.2, 1);
+  M.box(FC, HALF * 2, 0.25, FRONT_W + 2, 0, Y + 0.075, FRONT_W / 2 - 1, 1);   /* 바닥 판은 몸통 윗면(뚜껑이 없음)을 빈틈없이 덮어야 함. 옆 바닥 판과 z = -2 에서 맞닿음 */
   // 톱니: 돌 두세 장을 쌓고 지붕돌을 얹음. a 는 벽을 따라가는 방향
   const merlon = (x, z, ry, s) => { k.push(x, Y + 0.5, z, 0, ry, 0); const a = 0.9 + H1(s) * 0.24; k.box(C.stone, a, 0.66, 0.98, -1 + a / 2, 0.33, 0, 0, 0, 0, 0.05).box(C.stoneD, 1.98 - a, 0.66, 0.96, 1 - (2 - a) / 2, 0.33, 0, 0, 0, 0, 0.05); k.box(H1(s + 5) > 0.5 ? C.stoneD : C.stone, 1.96, 0.6, 0.94, 0, 0.965, 0, 0, 0, 0, 0.06); k.box(C.stoneL, 2.2, 0.2, 1.2, 0, 1.36, 0, 0, 0, H1(s + 2) * 0.02, 0.05); k.pop(); };
   const sill = (len, x, z, ry) => { k.push(x, Y, z, 0, ry, 0); const n = Math.round(len / 2.5); for (let j = 0; j < n; j++) k.box(H1(j * 3 + x) > 0.4 ? C.stoneL : C.stone, len / n - 0.03, 0.46, 1.3 + H1(j + z) * 0.05, -len / 2 + (j + 0.5) * len / n, 0.26, 0, 0, 0, 0, 0.05); k.pop(); };
@@ -112,7 +112,7 @@ export function buildWall({ WALL_H: Y, RAMP_W, FRONT_W, SIDE_X, SIDE_LEN, HALF }
   { const n = 30; for (let j = 0; j < n; j++) k.box(j % 3 ? C.stone : C.stoneL, HALF * 2 / n - 0.03, 0.38, 0.8, -HALF + (j + 0.5) * HALF * 2 / n, Y + 0.38, FRONT_W + 0.2, 0, 0, 0, 0.05); }
   for (const sx of [-1, 1]) {
     const cx = sx * (SIDE_X + RAMP_W / 2), zc = -SIDE_LEN / 2 - 1, in_ = sx > 0 ? -Math.PI / 2 : Math.PI / 2, fx = sx * (SIDE_X - 1);
-    M.box(WC, RAMP_W + 2, Y - 0.05, SIDE_LEN, cx, (Y - 0.05) / 2, zc - 1, -1); M.box(WC, 0.5, 2.6, SIDE_LEN, sx * (SIDE_X - 0.8), 1.3, zc - 1, 0, 0.7, 'z+z-' + (sx > 0 ? 'x+' : 'x-')); M.box(FC, RAMP_W + 0.6, 0.25, SIDE_LEN - 1, cx, Y + 0.075, zc - 1.6, 1);
+    M.box(WC, RAMP_W + 2, Y - 0.05, SIDE_LEN, cx, (Y - 0.05) / 2, zc - 1, -1); M.box(WC, 0.5, 2.6, SIDE_LEN, sx * (SIDE_X - 0.8), 1.3, zc - 1, 0, 0.7, 'z+z-' + (sx > 0 ? 'x+' : 'x-')); M.box(FC, RAMP_W + 2, 0.25, SIDE_LEN + 0.1, cx, Y + 0.075, zc - 1.05, 1);
     sill(SIDE_LEN - 1, sx * (SIDE_X - 0.4), zc - 0.6, in_); corbels(SIDE_LEN - 1, fx, zc - 0.6, in_); juts(SIDE_LEN - 6, fx, zc, in_, 40 + sx * 9); for (let z = -4, s = 30 + sx; z > -SIDE_LEN; z -= 4, s++) merlon(sx * (SIDE_X - 0.4), z, Math.PI / 2, s);
     { const L = SIDE_LEN + FRONT_W, n = 40; for (let j = 0; j < n; j++) k.box(j % 4 ? C.stone : C.stoneL, 0.8, 0.38, L / n - 0.03, sx * (HALF + 0.2), Y + 0.38, -SIDE_LEN - 1 + (j + 0.5) * L / n, 0, 0, 0, 0.05); }
     for (let z = -10; z > -SIDE_LEN; z -= 16) { M.box(WL, 1.5, Y - 2.6, 2.4, sx * (SIDE_X - 1.4), (Y - 2.6) / 2, z, -1, 0.5, sx > 0 ? 'x+' : 'x-'); k.push(sx * (SIDE_X - 1.35), Y - 2.35, z, 0, in_, 0); k.box(C.stoneL, 2.7, 0.32, 1.9, 0, 0, 0.1, 0.42, 0, 0, 0.05); k.pop(); }
