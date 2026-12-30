@@ -175,6 +175,7 @@
   .btns button,#start .btns button,#wdBuy{border:0;border-radius:0}.b-y,#wdTabs button.on{background:var(--gold);color:var(--goldInk)}.b-y:not(:disabled):hover{background:#f6c452}.b-d{background:var(--wood)}.b-d:not(:disabled):hover{background:var(--wood2)}.b-d:disabled{opacity:.45}
   #start input,#mnResetIn{border:2px solid var(--stone);border-radius:0;background:#0f0b08}#start input:focus,#mnResetIn:focus{outline:0;border-color:var(--gold)}
   #rbNo{border:0;border-radius:0;background:var(--wood)}#rbNo:hover{background:var(--wood2)}.panel .new{border:0;border-radius:0;background:#c4382c;animation:none}
+  .tgls{display:flex;justify-content:center;gap:14px;margin-top:12px}.tgls .tgl{margin:0;white-space:nowrap}#offer .btns button{white-space:nowrap}
   .tgl i{border-radius:0;background:#0f0b08;border-color:var(--stone)}.tgl i::after{border-radius:0;background:var(--stone)}.tgl.on i{background:var(--gold);border-color:var(--gold)}.tgl.on i::after{background:var(--goldInk)}
   #menu .vol{border:0;border-radius:0;background:#0f0b08}#menu .vol input{border-radius:0;height:8px}#menu .vol input::-webkit-slider-thumb{width:14px;height:24px;border:0;border-radius:0;background:var(--paper)}#menu .vol input::-moz-range-thumb{width:14px;height:24px;border:0;border-radius:0;background:var(--paper)}
   .lvbar{border:0;border-radius:0;background:#0d0a08}.cx{border:2px solid transparent;border-radius:0;background:#2b2119}.cx.sel{border-color:var(--gold);box-shadow:none;background:var(--wood)}
@@ -232,7 +233,10 @@
       <button class="b-d" id="oSkip" type="button">스킵</button>
       <button class="b-d" id="oKeep" type="button" style="display:none">닫기</button>
     </div>
-    <button class="tgl" id="oAuto" type="button" aria-pressed="false"><span>자동 구매</span><i></i></button>
+    <div class="tgls">
+      <button class="tgl" id="oTen" type="button" aria-pressed="false"><span>10번씩</span><i></i></button>
+      <button class="tgl" id="oAuto" type="button" aria-pressed="false"><span>자동 구매</span><i></i></button>
+    </div>
   </div>
 </div>
 
@@ -309,7 +313,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1230280000"></script>
+<script type="module" src="game.js?v=1230290000"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js" data-spots="home"></script>

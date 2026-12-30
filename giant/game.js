@@ -801,8 +801,9 @@ function showOffer() {
 }
 // 자동 구매(사용자 2026-12-26): 켜 두면 살 수 있는 무기는 사고 상자를 다시 열기를 되풀이해요. 못 사는 값의 무기가 나오면 거기서 멈춰요(나중에 금화가 모여도 저절로 사지 않음).
 let autoBuyAt = 0, autoOn = false;   /* autoOn: 자동 구매가 이어지는 중. 상자에서 멀어져도 이어지고(창 없이 한 줄 안내만), 못 사는 무기가 나오면 꺼짐 */
-function autoPaint() { $('oAuto').classList.toggle('on', !!S.auto); $('oAuto').setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
+function autoPaint() { $('oAuto').classList.toggle('on', !!S.auto); $('oAuto').setAttribute('aria-pressed', S.auto ? 'true' : 'false'); $('oTen').classList.toggle('on', !!S.ten); $('oTen').setAttribute('aria-pressed', S.ten ? 'true' : 'false'); $('oBuy').textContent = (S.ten ? '10번 뽑기' : '구매') + (TOUCH ? '' : ' (E)'); }
 function autoStop() { autoOn = false; autoBuyAt = 0; if (!$('offer').classList.contains('on')) { say('자동 구매 멈춤 · 금화가 모자랍니다', 'o'); ping(330); setTimeout(() => ping(262), 140); } }
+$('oTen').addEventListener('click', () => { S.ten = S.ten ? 0 : 1; save(); autoPaint(); });
 $('oAuto').addEventListener('click', () => { S.auto = S.auto ? 0 : 1; save(); autoPaint(); autoOn = !!S.auto; const f = S.offer; autoBuyAt = S.auto && f && S.gold >= WEAPONS[f.i].price * TIERS[f.t].price ? performance.now() + 300 : 0; });
 function stepAuto() {
   if (!S.auto || !autoOn || draw || pendingId() >= 0) return;                                 // 새 무기는 설치한 뒤에 이어 감
@@ -813,13 +814,22 @@ function stepAuto() {
 // 뽑기 창이 열려 있는 동안 금화가 모이면 바로 살 수 있게 계속 갱신
 function offerGold() { const f = S.offer; if (!f) return; const price = WEAPONS[f.i].price * TIERS[f.t].price, ok = S.gold >= price; if ($('oBuy').disabled === ok) $('oBuy').disabled = !ok; const s = ok ? '' : `모은 금화 ${Math.floor(S.gold / price * 100)}%`; if ($('oNeed').textContent !== s) $('oNeed').textContent = s; }
 function closeOffer() { autoBuyAt = 0; modal = false; $('offer').classList.remove('on'); lockNow(); }
+// 10번씩 뽑기(사용자 2026-12-30: 후반에 금화가 다 못 쓸 만큼 쌓임): 켜 두면 지금 무기를 살 때 아홉 번을 이어서 뽑고 사요. 값과 확률은 한 번씩 뽑을 때와 같음.
+// 못 사는 값이 나오면 그 무기를 상자에 남기고, 새 무기가 나오면 설치해야 하므로 거기서 멈춤
+const TEN = 10, offerPrice = f => WEAPONS[f.i].price * TIERS[f.t].price;
 function buyOffer() {
-  const f = S.offer; if (!f) return false; const price = WEAPONS[f.i].price * TIERS[f.t].price; if (S.gold < price) return false;
-  S.gold -= price; let o = S.own[f.i], fxUp = 0;
-  if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; say('점선을 따라가 설치하세요', 'b'); }
-  else if (f.t > o.t) { const m0 = TIERS[o.t].mul; o.t = f.t; const up = addMat(o, TIERS[f.t].mat); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ` 승급 · 공격력 ${+(TIERS[f.t].mul / m0).toFixed(1)}배` + (up ? ' · 레벨 ' + o.lv : ''), TIERC[f.t]); fxUp = 2; }
-  else { const l0 = o.lv; addMat(o, TIERS[f.t].mat); if (o.lv > l0) fxUp = 1; say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`, 'g'); }
-  S.offer = null; ping(880, boxVol()); placeWeapons(); if (fxUp === 2 && !o.p) tierUpFx(f.i); else if (fxUp === 1 && !o.p) levelUpFx(f.i); save(); autoOn = !!S.auto; return true;
+  if (!S.offer || S.gold < offerPrice(S.offer)) return false; const g0 = S.gold, ups = new Map(); let n = 0, lvN = 0, tierN = 0, f, o, fresh = false;
+  do {
+    f = S.offer; S.gold -= offerPrice(f); S.offer = null; n++; o = S.own[f.i];
+    if (!o) { S.own[f.i] = { t: f.t, lv: 1, m: 0, p: 1 }; fresh = true; break; }
+    const l0 = o.lv, t0 = o.t; if (f.t > t0) o.t = f.t; addMat(o, TIERS[f.t].mat); lvN += o.lv - l0;
+    if (f.t > t0) { tierN++; ups.set(f.i, 2); say(TIERS[f.t].name + (f.t === 1 ? '로' : '으로') + ` 승급 · 공격력 ${+(TIERS[f.t].mul / TIERS[t0].mul).toFixed(1)}배` + (o.lv > l0 ? ' · 레벨 ' + o.lv : ''), TIERC[f.t]); }
+    else { if (o.lv > l0 && !ups.has(f.i)) ups.set(f.i, 1); say(o.lv > l0 ? WEAPONS[f.i].name + ' 레벨 ' + o.lv : `${WEAPONS[f.i].name} 재료 ${o.m} / ${needMat(o.lv)}`, 'g'); }
+    if (S.ten && n < TEN) S.offer = roll();
+  } while (S.offer && S.gold >= offerPrice(S.offer));
+  if (n > 1) say(`${n}번 뽑음 · 금화 ${fmt(g0 - S.gold)}` + (tierN ? ` · 승급 ${tierN}` : '') + (lvN ? ` · 레벨업 ${lvN}` : '') + (fresh ? ' · 새 무기를 설치하세요' : ''), fresh ? 'b' : 'g'); else if (fresh) say('점선을 따라가 설치하세요', 'b');
+  ping(880, boxVol()); placeWeapons(); let big = 0; for (const [k, v] of ups) if (v === 2 && !big++) tierUpFx(k); else levelUpFx(k);   /* 큰 승급 연출은 한 번에 하나만 */
+  save(); autoOn = !!S.auto; return true;
 }
 $('oBuy').addEventListener('click', () => { if (buyOffer()) closeOffer(); });
 $('oSkip').addEventListener('click', () => { S.offer = null; autoBuyAt = 0; autoOn = !!S.auto; save(); closeOffer(); });
@@ -1279,11 +1289,11 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, say, boxVol, gunVol, hitVol, startDraw, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, titanReady, makeGiant, makeLite, scene, renderer, get q() { return qLv; }, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, say, boxVol, gunVol, hitVol, startDraw, buyOffer, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, titanReady, makeGiant, makeLite, scene, renderer, get q() { return qLv; }, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)
-if (!TOUCH) { $('oBuy').textContent = '구매 (E)'; $('oSkip').textContent = '스킵 (Q)'; }
+if (!TOUCH) { $('oSkip').textContent = '스킵 (Q)'; }
 
 // ───────── 설정 창 (Esc) ─────────
 function showMenu() { if (BGM) $('mnMusic').value = BGM.on ? Math.round(BGM.vol / 0.7 * 100) : 0; $('mnSound').value = Math.round(sfxVol * 100); paintSl(); $('mnRoom').textContent = net.ws ? '방 번호 ' + net.code : '혼자 하는 중'; openModal('menu'); }
