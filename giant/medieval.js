@@ -253,6 +253,8 @@ export function add(T) {
   const crop = (h, fade = 0.125, G = 0.022, GT = 0.038, line = LN.short) => { h.slim = true; h.cap(line, { G: 0.007, GT: 0.01, ti: -0.012 }).shell = true; const L = h.v[h.v.length - 1]; if (L) L[1] = 'I'; if (h.cov) return false; h.cap(d => fade + (d < 50 ? 0.012 : 0) - 0.02 * sm((d - 120) / 60), { G, GT, ti: 0.002 }); return true; };
   const top = (h, x, z, y = 0) => h.H.B + 0.038 + y - 0.6 * Math.max(0, Math.abs(x) - 0.13) - 0.5 * Math.max(0, Math.abs(z) - 0.13);
   const lock = (h, P, n = 7) => h.add(sweep(P, n, { cap: 0.5 }));
+  HAIR.basic = h => { h.cap(LN.short); h.bangs('swept'); };                                  // 머리를 고르지 않은 사람의 기본 머리(남자, 여자)
+  HAIR.basicf = h => { h.cap(LN.bob, { follow: true, K: 4 }); h.bangs('swept', -1); };
   HAIR.buzz = h => { h.slim = true; h.cap(LN.short, { G: 0.009, GT: 0.012 }); for (const q of h.v) q[1] = 'I'; };
   HAIR.crop = h => { if (!crop(h)) return; for (let i = 0; i < 5; i++) h.tuft(-0.144 + i * 0.072, 0.112 + (i % 2) * 0.008, 0.041, 0.09, 0, { tb: 0.85, th: 0.02 }); };
   HAIR.neat = h => { if (!crop(h, 0.115, 0.026, 0.046)) return; for (const [x, y, t] of [[-0.14, 0.105, -14], [-0.07, 0.095, -9], [0, 0.09, 0], [0.07, 0.095, 9], [0.14, 0.105, 14]]) h.tuft(x, y, 0.045, 0.12, t, { tb: 0.55 }); };
