@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset="utf-8"><title>view</title><style>body{margin:0;background:#cfeafc}canvas{display:block}#t{position:absolute;inset:0;pointer-events:none;font:12px sans-serif;color:#223}#t b{position:absolute;transform:translate(-50%,0);background:#fffc;padding:1px 4px;border-radius:4px}</style><canvas id="c"></canvas><div id="t"></div>
+<script type="module">
+// 모형과 맵을 눈으로 보는 개발용 화면. ?sheet=1 모형 모두, ?map=class 맵
+import * as THREE from '/hide/three.module.min.js'; import { readKit, World, S } from '/hide/world.js'; import { NEWMAPS, BASE } from '/hide/maps.js'; import { makeLook } from '/hide/look.js';
+const Q = new URLSearchParams(location.search), kit = readKit(await (await fetch('/hide/kit.bin?' + Date.now())).arrayBuffer());
+const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe6ff); const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .05, 200), look = makeLook(R, { dir: '/hide/light/' }); let W, tags = [];
+if (Q.has('sheet')) {
+  W = new World(kit, BASE); W.suns = [[.5, .8, .7], [.5, .8, .7]]; const names = Object.keys(kit), only = (Q.get('sheet') || '').length > 1 ? Q.get('sheet').split(',') : null, L = only || names; let x = 0, z = 0, row = 0; const MAX = +(Q.get('w') || 11);
+  for (const n of L) { const [w, h, d] = kit[n].size, wall = d === 0 || n === 'curtain'; if (x + w > MAX) { x = 0; z += row + .5; row = 0; } const id = W.obj([x, 0, z - .3, x + w, h, z + .3], { ghost: true }), top = /^(curtain|lamp|valance|garland|truss|solar)$/.test(n), mid = /^(art|clock|flag|sign|emblem|poster)/.test(n); W.add(id, n, x + w / 2 - (n === 'curtain' ? w / 2 : 0), top ? Math.max(h, 1.2) : mid ? h / 2 : 0, z, {}); if (wall) { const b = W.obj([x, 0, z - .1, x + w, h, z], { ghost: true }); W.box(b, [x - .05, -.02, z - .06, x + w + .05, h + .04, z - .001], .005, S('solid', '#e8ecf2')); } tags.push([n, x + w / 2, -.02, z + d / 2 + .06]); x += w + .35; row = Math.max(row, d, .4, h * .9); }
+  const f = W.obj([-3, -.01, -3, 20, 0, 30], { ghost: true }); W.quad(f, [[-6, -.02, 40], [26, -.02, 40], [26, -.02, -6], [-6, -.02, -6]], [0, 1, 0], [[0, 0], [30, 0], [30, 40], [0, 40]], S('check', '#dfe6ee', '#e9eff5', 1));
+  look.enter(W, scene);
+} else { const id = Q.get('map') || 'class'; W = NEWMAPS[id].build(kit); look.enter(W, scene); if (!Q.has('flat')) try { look.setLight(await look.load(id)); } catch (e) { console.log('빛 파일이 없어요', e.message); } }
+window.W = W; window.look = look; window.cam = cam; window.THREE = THREE; window.R = R;
+window.view = (a, t, fov = 50, hide = []) => { cam.fov = fov; cam.position.set(...a); cam.lookAt(...t); cam.updateProjectionMatrix(); look.setHidden([...hide, ...W.objs.filter(o => o.ceil && a[1] > o.b[4] - .06).map(o => o.id)]); R.render(scene, cam); const T = document.getElementById('t'); T.innerHTML = ''; const v = new THREE.Vector3(); for (const [n, x, y, z] of tags) { v.set(x, y, z).project(cam); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1) { const b = document.createElement('b'); b.textContent = n; b.style.left = (v.x + 1) * innerWidth / 2 + 'px'; b.style.top = (1 - v.y) * innerHeight / 2 + 'px'; T.append(b); } } return { calls: R.info.render.calls, tris: R.info.render.triangles }; };
+window.ready = true;
+</script>
