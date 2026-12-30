@@ -90,6 +90,7 @@
     [['race-save'], json('race-save')],
     [['defense-save'], json('defense-save')],
     [['giant-save'], giant],
+    [['bomb-save'], json('bomb-save')],
     [['sniper-story'], json('sniper-story')],
     [['tetrisHighScore'], best('tetrisHighScore')],
     [['spellingBest'], best('spellingBest')],
