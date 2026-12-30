@@ -97,7 +97,7 @@ export async function load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats, plateStat
   function scenery(clouds) {
     const g = new THREE.Group(); scene.add(g);
     let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-    one(g, 'ground', 0, 0, 0); one(g, 'plaza', 0, 0, 0); one(g, 'rosette', 0, 0, 0); one(g, 'gate', 0, 0, PLAZA.z0, 1);
+    one(g, 'ground', 0, 0, 0); one(g, 'plaza', 0, 0, 0); one(g, 'rosette', 0, 0, 0); gate = one(g, 'gate', 0, 0, PLAZA.z0, 1);
     // 길: 남북으로 석 줄, 경기장 쪽으로 두 줄씩
     const pav = []; let n = 0; const put = (x, z) => { if (Math.hypot(x, z) > 6.1 && z > PLAZA.z0 + 6.4) pav.push([x, 0, z, 0, 1, C.copy(PASTEL[(n++ * 7 + Math.floor(rnd() * 3)) % 5]).lerp(WHITE, 0.45).clone()]); };
     for (let z = -29; z <= 34; z += 2) for (const x of [-2, 0, 2]) put(x, z);
@@ -127,7 +127,7 @@ export async function load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats, plateStat
     for (let i = 0; i < sp.count; i++) { const k = Math.max(0, sp.getY(i) / 340); if (k < 0.3) C.copy(lo).lerp(mid, k / 0.3); else C.copy(mid).lerp(hi, (k - 0.3) / 0.7); C.toArray(sc, i * 3); }
     sg.setAttribute('color', new THREE.BufferAttribute(sc, 3)); sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.BackSide, depthWrite: false })); sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky); scene.fog.color.set(0xe0f4ff);
   }
-  let sky = null; const trees = [], NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+  let sky = null, gate = null, thru = false; const trees = [], NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
   // ---- 방마다 함께 쓰는 것 ----
   const own = (g, q) => { (g.userData.own = g.userData.own || []).push(q); return q; }, FLAT = new Map();      // own: 맵이 바뀔 때 함께 버릴 도형
@@ -261,6 +261,9 @@ export async function load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats, plateStat
   function tick(t, cam, p) {
     lava.userData.t.value = t % 1000; snow.userData.t.value = t % 3600; const c = cam.position; if (sky) sky.position.set(c.x, 0, c.z);
     clear(trees, c, p);
+    // 문이 카메라와 나 사이에 있으면(개인전에 막 들어갔을 때) 문만 비쳐 보여요. 그런지를 돌려줘요
+    const d = p ? p.z - c.z : 0, u = d ? (PLAZA.z0 - c.z) / d : -1, on = u > 0 && u < 1 && Math.abs(c.x + (p.x - c.x) * u) < FFA.door + 1 && c.y + (p.y + 1.5 - c.y) * u < 6.2;
+    if (gate && on !== thru) { thru = on; gate.material = on ? thin : mat; } return on;
   }
   return { scenery, tick, rooms: { lava: lavaRoom, deck: deckRoom, pillar: pillarRoom, ice: iceRoom } };
 }

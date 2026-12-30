@@ -220,7 +220,7 @@ function oldScenery() {
 async function nmLoad() {
   if (!NM.want) return oldScenery(); const late = setTimeout(oldScenery, 4000);
   try {
-    const api = await (await import('./newmap.js?v=5')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
+    const api = await (await import('./newmap.js?v=6')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
     if (oldG) { scene.remove(oldG); oldG = null; clouds.length = 0; }
     api.scenery(clouds); NM.api = api; for (const [key, R] of [['ffa', FFA], ...ARENAS.map((A, i) => [i, A])]) if (ZMAP[key]) drawZone(key, R, ZMAP[key].type, ZMAP[key].seed);
   } catch (e) { console.warn('새 맵을 불러오지 못해 예전 모습을 씁니다', e); oldScenery(); }
@@ -335,7 +335,7 @@ function refigure() {
 }
 function nameTag(g, name) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
-  x.font = '38px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = 'rgba(14,18,27,.9)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
+  x.font = '38px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.lineJoin = 'round'; x.strokeStyle = 'rgba(14,18,27,.9)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(2.4, 0.6, 1); s.position.y = 2.25; s.renderOrder = 5; g.add(s); return s;
 }
@@ -718,7 +718,7 @@ function drawHud() {
 //  폭탄 그림과 똑딱 소리
 // =====================================================================
 const numTex = [];
-for (let n = 0; n <= 10; n++) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.font = '700 100px Fredoka, "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 14; x.strokeStyle = n <= 3 ? '#7a1408' : '#1b2230'; x.strokeText(n, 64, 70); x.fillStyle = n <= 3 ? '#ffd0c8' : '#fff'; x.fillText(n, 64, 70); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; numTex.push(t); }
+for (let n = 0; n <= 10; n++) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.font = '700 100px Fredoka, "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 14; x.lineJoin = 'round'; x.strokeStyle = n <= 3 ? '#7a1408' : '#1b2230'; x.strokeText(n, 64, 70); x.fillStyle = n <= 3 ? '#ffd0c8' : '#fff'; x.fillText(n, 64, 70); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; numTex.push(t); }
 document.fonts && document.fonts.ready.then(() => { for (let n = 0; n <= 10; n++) { const cv = numTex[n].image, x = cv.getContext('2d'); x.clearRect(0, 0, 128, 128); x.font = '700 100px Fredoka, "Do Hyeon", sans-serif'; x.strokeText(n, 64, 70); x.fillText(n, 64, 70); numTex[n].needsUpdate = true; } });
 const bombBody = new THREE.MeshPhongMaterial({ color: 0x14161b, shininess: 70, specular: 0x555b66 }), fuseM = lam(0xd8c9a3), sparkM = new THREE.MeshBasicMaterial({ color: 0xffd23f });
 function makeBomb() {
@@ -941,6 +941,7 @@ const nameOk = () => { S.name = $('nameInput').value.trim().slice(0, 8); if (!S.
 $('createBtn').onclick = () => { if (!nameOk()) return; S.code = String(1000 + Math.floor(Math.random() * 9000)); S.pid = ''; connect(true); };
 $('joinBtn').onclick = () => { if (!nameOk()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 네 자리를 적어 주세요'; return; } S.code = c; S.pid = ''; connect(false); };
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
+$('codeInput').addEventListener('focus', e => setTimeout(() => e.target.select(), 0));      // 앞서 쓴 번호가 남아 있어도 바로 새 번호를 칠 수 있게
 $('soloBtn').onclick = () => { if (!nameOk()) return; startSolo(); };
 $('helpBtn').onclick = () => modal('helpModal', true); $('helpClose').onclick = () => modal('helpModal', false);
 $('setBtn').onclick = () => modal('setModal', true); $('setResume').onclick = () => modal('setModal', false);
@@ -992,10 +993,10 @@ function frame(tms) {
   if (tms - musicT > 400) { musicT = tms; music();
   }
   drawPlates(NOW_S);
-  if (gateM) gateM.opacity = 0.34 + Math.sin(tms * 0.004) * 0.1;
+  if (gateM) gateM.opacity = NM.gate ? 0.08 : 0.34 + Math.sin(tms * 0.004) * 0.1;
   for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 160) c.position.x = -160; }
   for (let i = blasts.length - 1; i >= 0; i--) { const o = blasts[i]; o.t += dt; const s = 0.5 + o.t * 14; o.o.scale.setScalar(s); o.o.material.opacity = Math.max(0, 0.9 - o.t * 2.6); if (o.t > 0.4) { scene.remove(o.o); o.o.material.dispose(); blasts.splice(i, 1); } }
-  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { const p = S.mode === 'play' ? me.b : null; NM.api.tick(NOW_S, camera, p); for (const k in ZMAP) if (ZMAP[k] && ZMAP[k].see) ZMAP[k].see(camera.position, p); } if (BODY.api) BODY.api.tick(dt, camera); if (SHOP) SHOP.tick(dt);
+  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { const p = S.mode === 'play' ? me.b : null; NM.gate = NM.api.tick(NOW_S, camera, p); for (const k in ZMAP) if (ZMAP[k] && ZMAP[k].see) ZMAP[k].see(camera.position, p); } if (BODY.api) BODY.api.tick(dt, camera); if (SHOP) SHOP.tick(dt);
   renderer.render(scene, camera);
 }
 // 배경음악: 광장 plaza, 개인전 ffa, 단체전 duel (이 게임 전용 곡. 깨비샘 공용 음악은 쓰지 않음)
