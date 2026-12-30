@@ -35,10 +35,17 @@ async function fetchModel(file) {                // 파일 하나를 읽어 조�
   const eyes = new THREE.BufferGeometry(); eyes.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); eyes.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); eyes.setIndex(I); eyes.userData.keep = true; eyes.translate(-at.head[0], -at.head[1], -at.head[2]);
   return { Q, names, at, eyes, inv: names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])) };
 }
+// 멀리 있는 거인: 작은 거인의 몸·팔·다리 조각을 같은 뼈에 묶은 가벼운 몸(면 1/4). 팔꿈치와 무릎 둘레는 부드럽게 나눠 묶어 똑같이 굽어요
+function farGeo(Q, k, names, at) {
+  const bone = (q, up, lo, cut) => { const n = q.p.length / 3, j = new Uint8Array(n * 4), w = new Uint8Array(n * 4); for (let v = 0; v < n; v++) { const f = lo == null ? 0 : Math.max(0, Math.min(1, (cut + 0.35 - q.p[v * 3 + 1]) / 0.7)); j[v * 4] = up; j[v * 4 + 1] = lo == null ? up : lo; w[v * 4 + 1] = Math.round(f * 255); w[v * 4] = 255 - w[v * 4 + 1]; } return { ...q, j, w }; };
+  const flip = q => { const p = q.p.slice(), n = q.n.slice(), i = q.i.slice(); for (let v = 0; v < p.length; v += 3) { p[v] = -p[v]; n[v] = -n[v]; } for (let t = 0; t < i.length; t += 3) { i[t + 1] = q.i[t + 2]; i[t + 2] = q.i[t + 1]; } return { ...q, p, n, i }; };
+  const id = n => names.indexOf(n), A = Q.larm, L = Q.lleg;   // 조각은 게임에서 왼쪽(L) 것
+  return geo([bone(Q.ltorso, id('torso')), bone(Q['lhead' + k], id('head')), bone(A, id('aL'), id('eL'), at.eL[1]), bone(flip(A), id('aR'), id('eR'), at.eR[1]), bone(L, id('lL'), id('kL'), at.kL[1]), bone(flip(L), id('lR'), id('kR'), at.kR[1])], true);
+}
 const BALL = new THREE.Sphere(new THREE.Vector3(0, 5, 0), 9);
 export async function loadTitan() {
   const m = await fetchModel('titan.bin?v=1'), { Q, at } = m;
-  D = { ...m, Q: null, full: [0, 1, 2].map(k => geo([Q.body, Q['head' + k]], true)), lite: { body: [0, 1, 2].map(k => geo([Q.ltorso, Q['lhead' + k]])), arm: geo([Q.larm], false, at.aL), leg: geo([Q.lleg], false, at.lL) } };
+  D = { ...m, Q: null, full: [0, 1, 2].map(k => geo([Q.body, Q['head' + k]], true)), far: [0, 1, 2].map(k => farGeo(Q, k, m.names, at)), lite: { body: [0, 1, 2].map(k => geo([Q.ltorso, Q['lhead' + k]])), arm: geo([Q.larm], false, at.aL), leg: geo([Q.lleg], false, at.lL) } };
 }
 // 보스 모형은 하나에 수백 KB 라서 만나기 전에 하나씩만 받아요
 const BOSS = {};
@@ -49,14 +56,14 @@ function rig(D, geo, mt, em) {
   for (const n of D.names) { const b = B[n] = new THREE.Bone(), p = D.at[n], q = PAR[n] && D.at[PAR[n]]; b.position.set(p[0] - (q ? q[0] : 0), p[1] - (q ? q[1] : 0), p[2] - (q ? q[2] : 0)); }
   for (const n of D.names) (PAR[n] ? B[PAR[n]] : body).add(B[n]);
   const m = new THREE.SkinnedMesh(geo, mt); m.castShadow = true; m.boundingSphere = BALL; body.add(m); m.bind(new THREE.Skeleton(D.names.map(n => B[n]), D.inv), new THREE.Matrix4());
-  B.head.add(new THREE.Mesh(D.eyes, em)); return { body, B, skel: m.skeleton };
+  B.head.add(new THREE.Mesh(D.eyes, em)); return { body, B, skel: m.skeleton, skin: m };
 }
 const joints = ({ body, B, skel }) => ({ body, lL: B.lL, lR: B.lR, kL: B.kL, kR: B.kR, aL: B.aL, aR: B.aR, eL: B.eL, eR: B.eR, head: B.head, skel });
 // 큰 거인 한 명. humanoid 와 같은 이름의 관절을 돌려줘요. 아직 못 받았으면 null
 export function titan(o = {}) {
-  if (!D) return null; const R = rig(D, D.full[o.head == null ? Math.random() * 3 | 0 : o.head], o.golden ? GOLD : mat(pick(TINT)), pick(eyeM)), B = R.B;
+  if (!D) return null; const hk = o.head == null ? Math.random() * 3 | 0 : o.head, R = rig(D, D.full[hk], o.golden ? GOLD : mat(pick(TINT)), pick(eyeM)), B = R.B;
   const f = rnd(0.94, 1.16); B.belly.scale.set(f, rnd(0.96, 1.06), f); B.head.scale.setScalar(rnd(0.95, 1.22)); B.aL.scale.y = B.aR.scale.y = rnd(0.93, 1.1);   // 한 명 한 명 조금씩 다르게
-  return { ...joints(R), belly: B.belly };
+  return { ...joints(R), belly: B.belly, lod: [R.skin, D.full[hk], D.far[hk]] };
 }
 // 보스 n(1~10). awake: 둘째 바퀴부터 보랏빛 기운(살빛이 물들고 등 뒤에 빛나는 가시 고리)
 let RING; const AURA = new THREE.MeshBasicMaterial({ color: 0xa050f0 });
