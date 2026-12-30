@@ -803,6 +803,7 @@ function makeRound(seed, level, force) {
     // 도시: 옥상마다 낙하산 하나. 둘러볼 때부터 있어요. 옥상 작은 집(hut)과 헬기 자리가 없는 대각선 쪽에 놓아요
     if (city) for (const b of R.builds) if (b.floors) { const d = q() < 0.5 ? 0.28 : -0.28; R.crates.push({ i: R.crates.length, x: b.cx + d * (b.x1 - b.x0), z: b.cz + d * (b.z1 - b.z0), t: -99, item: 'chute' }); }
   }
+  if (SCHOOL() && !R.kids.length) standKids(R, mulberry((seed ^ 0x5eed) >>> 0), 1e9);          // 따로 뽑아서 다른 재난은 그대로예요
   return R;
 }
 
@@ -900,6 +901,15 @@ function kidPath(H, x0, z0, h0, gx, gz) {
   }
   return null;
 }
+// 아이들이 처음 서 있는 자리. 쉬는 시간이 없는 판에도 똑같이 세워서, 서 있는 것만 보고는 쉬는 시간이 올지 알 수 없게 해요
+function standKids(R, r, tf) {
+  const lv = R.level, kids = R.kids;
+  for (const a of shuffle(KSPOT.slice(), r)) {                   // 처음 서 있는 자리: 동그라미 밖에서 가운데를 보고
+    if (kids.length >= (lv >= 3 ? 3 : 2)) break; if (kids.some(k => Math.abs(kturn(k.a, a)) < 7)) continue;
+    const h = (a + 16) % 32, [n, c] = KDIR[h], x = KDIR[a][0] * KOUT, z = KDIR[a][1] * KOUT, yaw = h * Math.PI / 16, F = [1, -1].map(s => ({ s, K: [{ t: -99, x: x + s * 3.1 * c, z: z - s * 3.1 * n, yaw, off: 1e9, top: 0, hit: true, boom: true }] })); R.feet.push(...F);
+    kids.push({ a, h, F, P: [{ t: -99, x, z, yaw, s: 0, d: 0, o: 0 }], tf, way: {}, look: Math.floor(r() * 1e6), i: kids.length });
+  }
+}
 function planWalk(R, D, r, collapse) {
   const lv = R.level, end = Math.min(D.e, R.dur) - 1, fly = 0.8 - Math.min(0.14, lv * 0.025), rest = 0.42 - Math.min(0.16, lv * 0.03), most = 1 + (lv >= 1 ? 1 : 0) + (lv >= 4 ? 1 : 0), H = kidMap(R, D.s), kids = R.kids; R.kidH = H.H; let smash = 0;
   const go = (k, t, x, z, h, s, d, o) => {                       // 아이 k 가 시각 t 에 (x, z)를 디뎌요
@@ -907,11 +917,7 @@ function planWalk(R, D, r, collapse) {
     for (const e of s ? [s] : [-a.s]) k.F[e > 0 ? 0 : 1].K.push({ t, x: s ? x : x + e * 3.1 * c, z: s ? z : z - e * 3.1 * n, yaw, off: 1e9, d, top: 0, hit: false });
     for (const f of k.F) { const K = f.K; if (s) for (const q of K) if (q.off > 1e8 && q.t < t) q.off = t - d; } return k.F[s > 0 ? 0 : 1].K[k.F[s > 0 ? 0 : 1].K.length - 1];
   };
-  for (const a of shuffle(KSPOT.slice(), r)) {                   // 처음 서 있는 자리: 동그라미 밖에서 가운데를 보고
-    if (kids.length >= (lv >= 3 ? 3 : 2)) break; if (kids.some(k => Math.abs(kturn(k.a, a)) < 7)) continue;
-    const h = (a + 16) % 32, [n, c] = KDIR[h], x = KDIR[a][0] * KOUT, z = KDIR[a][1] * KOUT, yaw = h * Math.PI / 16, F = [1, -1].map(s => ({ s, K: [{ t: -99, x: x + s * 3.1 * c, z: z - s * 3.1 * n, yaw, off: 1e9, top: 0, hit: true, boom: true }] })); R.feet.push(...F);
-    kids.push({ a, h, F, P: [{ t: -99, x, z, yaw, s: 0, d: 0, o: 0 }], tf: D.s, way: {}, look: Math.floor(r() * 1e6), i: kids.length });
-  }
+  standKids(R, r, D.s);
   const where = (k, t) => { let j = k.P.length - 1; while (j > 0 && k.P[j].t > t) j--; const a = k.P[j], b = k.P[j + 1], u = b ? Math.max(0, 1 - (b.t - t) / b.d) : 0; return u ? [a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u] : [a.x, a.z]; }, line = Array.from({ length: lv >= 3 ? 2 : 1 }, (_, p) => D.s + 1.2 + p * 5.5);
   for (let guard = 0; guard < 80; guard++) {
     const p = line.length > 1 && line[1] < line[0] ? 1 : 0, t = line[p]; if (t > end - 4) break;
