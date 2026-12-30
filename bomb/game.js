@@ -335,7 +335,7 @@ function refigure() {
 }
 function nameTag(g, name) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
-  x.font = '38px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = 'rgba(14,18,27,.9)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
+  x.font = '38px "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.lineJoin = 'round'; x.strokeStyle = 'rgba(14,18,27,.9)'; x.strokeText(name, 128, 34); x.fillStyle = '#fff'; x.fillText(name, 128, 34);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(2.4, 0.6, 1); s.position.y = 2.25; s.renderOrder = 5; g.add(s); return s;
 }
@@ -718,7 +718,7 @@ function drawHud() {
 //  폭탄 그림과 똑딱 소리
 // =====================================================================
 const numTex = [];
-for (let n = 0; n <= 10; n++) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.font = '700 100px Fredoka, "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 14; x.strokeStyle = n <= 3 ? '#7a1408' : '#1b2230'; x.strokeText(n, 64, 70); x.fillStyle = n <= 3 ? '#ffd0c8' : '#fff'; x.fillText(n, 64, 70); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; numTex.push(t); }
+for (let n = 0; n <= 10; n++) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.font = '700 100px Fredoka, "Do Hyeon", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 14; x.lineJoin = 'round'; x.strokeStyle = n <= 3 ? '#7a1408' : '#1b2230'; x.strokeText(n, 64, 70); x.fillStyle = n <= 3 ? '#ffd0c8' : '#fff'; x.fillText(n, 64, 70); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; numTex.push(t); }
 document.fonts && document.fonts.ready.then(() => { for (let n = 0; n <= 10; n++) { const cv = numTex[n].image, x = cv.getContext('2d'); x.clearRect(0, 0, 128, 128); x.font = '700 100px Fredoka, "Do Hyeon", sans-serif'; x.strokeText(n, 64, 70); x.fillText(n, 64, 70); numTex[n].needsUpdate = true; } });
 const bombBody = new THREE.MeshPhongMaterial({ color: 0x14161b, shininess: 70, specular: 0x555b66 }), fuseM = lam(0xd8c9a3), sparkM = new THREE.MeshBasicMaterial({ color: 0xffd23f });
 function makeBomb() {
@@ -941,6 +941,7 @@ const nameOk = () => { S.name = $('nameInput').value.trim().slice(0, 8); if (!S.
 $('createBtn').onclick = () => { if (!nameOk()) return; S.code = String(1000 + Math.floor(Math.random() * 9000)); S.pid = ''; connect(true); };
 $('joinBtn').onclick = () => { if (!nameOk()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 네 자리를 적어 주세요'; return; } S.code = c; S.pid = ''; connect(false); };
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
+$('codeInput').addEventListener('focus', e => setTimeout(() => e.target.select(), 0));      // 앞서 쓴 번호가 남아 있어도 바로 새 번호를 칠 수 있게
 $('soloBtn').onclick = () => { if (!nameOk()) return; startSolo(); };
 $('helpBtn').onclick = () => modal('helpModal', true); $('helpClose').onclick = () => modal('helpModal', false);
 $('setBtn').onclick = () => modal('setModal', true); $('setResume').onclick = () => modal('setModal', false);
