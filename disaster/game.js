@@ -1,7 +1,7 @@
 // 재난에서 살아남기 · 게임 본체
 // 재해는 "씨앗 + 난이도 + 흐른 시간"만으로 계산해요. 그래서 모든 화면에서 같은 장면이 나와요.
 import * as THREE from '../closet/three.module.min.js';
-import { shopFor, OWN, DANCES, danceKey, danceOf } from '../closet/items.js?v=2';
+import { shopFor, OWN, DANCES } from '../closet/items.js?v=2';
 import { makeKit } from '../closet/kit.js?v=2';
 
 const $ = id => document.getElementById(id);
@@ -2141,7 +2141,7 @@ function refigure() {
 // =====================================================================
 // 물건 목록과 구매 기록은 거인의 습격, 폭탄돌리기와 함께 써요(closet/items.js). 코인과 입은 모습은 이 게임 것(disaster-save)
 const SHOP = shopFor('coin');
-// 춤은 입지 않고, 산 것을 키(1~0 - = [ ])로 바로 춰요. DANCES 의 순서가 서로에게 보내는 번호예요
+// 춤은 입지 않고, G 키나 춤 단추로 목록을 열어 산 것을 골라 춰요. DANCES 의 순서가 서로에게 보내는 번호예요
 // 방 서버는 몸짓 번호를 17까지만 받아서 춤 자리가 열 개뿐이에요. 열한 번째 춤부터는 번호에서 10을 빼고, 대신 몸 방향에 한 바퀴(2π)를 더해 보내요
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), sendDance = (a, i) => i < 10 ? [4 + i, wrapA(a)] : [i - 6, Math.max(3.2, wrapA(a) + 6.283)];
 const ownDance = id => OWN.has('dance', id);
@@ -2439,7 +2439,7 @@ function drawShop() {
   $('shopCoins').innerHTML = '코인<b>' + coinTxt(SAVE.coins) + '</b>';
   document.querySelectorAll('#shopTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === shop.cat));
   const L = SHOP[shop.cat];
-  $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = !dn && SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + (dn && !TOUCH ? '<b>' + danceKey(k) + '</b>' : '') + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
+  $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = !dn && SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
   // 머리 색 고르기(무료): 머리 탭에서만 보여요
   const hk0 = shop.cat === 'hair' ? (shop.sel || SAVE.on.hair) : '', hk = HAIRFIX.includes(hk0) ? '' : hk0;
   $('shopModal').classList.toggle('hairTab', shop.cat === 'hair');
@@ -2447,10 +2447,10 @@ function drawShop() {
   document.querySelectorAll('#genSel button').forEach(b => b.classList.toggle('on', b.dataset.g === SAVE.gen));
   const a = $('shopAct'), k = shop.sel;
   if (!k) { a.textContent = '아이템을 고르세요'; a.disabled = true; }
-  else { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = own ? dn : SAVE.coins < price; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : danceKey(k) + ' 키로 추기') : on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
+  else { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = own ? dn : SAVE.coins < price; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : 'G 키로 추기') : on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
   shopFigure();
 }
-function openShop(on) {
+function openShop(on) { danceMenu(false);
   shop.open = on; $('shopModal').classList.toggle('hidden', !on); if (!on) return;
   if (!shop.r) {
     const cv = $('shopView');
@@ -2915,9 +2915,10 @@ function doDance(id) {
   if (dancing === id) { dancing = ''; return; }
   dancing = id; if (SAVE.on.dance !== id) { SAVE.on.dance = id; saveNow(); }
 }
-// 휴대폰: "춤" 단추를 누르면 산 춤 이름이 떠요(하나뿐이면 바로 춰요)
+// G 키(휴대폰은 "춤" 단추)를 누르면 산 춤 이름이 떠요(휴대폰에서 하나뿐이면 바로 춰요). 목록이 떠 있는 동안에는 마우스가 풀려요
 function danceMenu(on) {
-  const L = DANCES.filter(ownDance), box = $('danceMenu'); if (on && L.length === 1) { doDance(L[0]); on = false; }
+  const L = DANCES.filter(ownDance), box = $('danceMenu'); if (on && !L.length) { toast('꾸미기에서 춤을 사면 출 수 있어요'); on = false; }
+  if (on && TOUCH && L.length === 1) { doDance(L[0]); on = false; }
   box.classList.toggle('hidden', !on); $('danceBtn').classList.toggle('on', on);
   if (on) box.innerHTML = L.map(k => '<button type="button" data-k="' + k + '" class="' + (dancing === k ? 'on' : '') + '">' + SHOP.dance[k][0] + '</button>').join('');
 }
@@ -4323,11 +4324,13 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && (locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350)) return;   // 마우스를 꺼내는 Esc 는 설정을 열지 않아요
   if (!$('helpModal').classList.contains('hidden')) { if (e.code === 'Escape') openHelp(false); return; }
   if (shop.open) { if (e.code === 'Escape') openShop(false); return; }
+  if (e.code === 'Escape' && danceOpen()) { danceMenu(false); return; }
   if (e.code === 'Escape' && S.mode !== 'menu') { openSet($('setModal').classList.contains('hidden')); return; }
   if (typing() || S.mode === 'menu') return;
+  if (e.code === 'KeyG') { if (!e.repeat) { const on = !danceOpen(); if (!on || S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe)) danceMenu(on); if (on) { if (locked() && danceOpen()) document.exitPointerLock(); } else lockNow(); } return; }
+  if (!e.repeat && danceOpen() && /^(Key[WASD]|Arrow|Space)/.test(e.code)) { danceMenu(false); lockNow(); }   // 움직이면 목록을 닫고 다시 시점으로
   keys[e.code] = true;
   if (e.code === 'KeyF' && !e.repeat) doPush();
-  if (!e.repeat) doDance(danceOf(e.code));
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (S.mode === 'play' && !me.alive) nextWatch(); else jumpQ = true; } }
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -4336,7 +4339,8 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let lookId = null, lx = 0, ly = 0, lookMoved = 0;
 // 컴퓨터: 화면을 한 번 누르면 마우스가 묶여 마우스만 움직여도 시점이 돌아요. Esc 를 누르면 마우스가 다시 나와요 (한 번 더 누르면 설정)
 const locked = () => document.pointerLockElement === canvas;
-const lockOK = () => !TOUCH && S.mode !== 'menu' && !document.querySelector('.modal:not(.hidden):not(#resultModal)');   // 결과 창은 단추가 없어 묶인 채로 둬요
+const danceOpen = () => !$('danceMenu').classList.contains('hidden');
+const lockOK = () => !TOUCH && S.mode !== 'menu' && !danceOpen() && !document.querySelector('.modal:not(.hidden):not(#resultModal)');   // 결과 창은 단추가 없어 묶인 채로 둬요
 let unlockAt = 0, lockSeen = 0;   // 마우스를 꺼내는 Esc 가 설정 창까지 열지 않게 (브라우저마다 순서가 달라요)
 function lockNow() { if (!lockOK() || locked() || !canvas.requestPointerLock) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
 document.addEventListener('pointerlockchange', () => { if (!locked()) unlockAt = performance.now(); });
@@ -4362,8 +4366,8 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('jumpBtn').addEventListener(n, () => { jumpHold = false; });
   $('pushBtn').addEventListener('pointerdown', e => { e.preventDefault(); doPush(); });
   $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); danceMenu($('danceMenu').classList.contains('hidden')); });
-  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { doDance(k.dataset.k); danceMenu(false); } });
-  canvas.addEventListener('pointerdown', () => danceMenu(false));
+  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { doDance(k.dataset.k); danceMenu(false); lockNow(); } }); $('danceMenu').classList.toggle('pc', !TOUCH);
+  canvas.addEventListener('pointerdown', () => { if (danceOpen()) { danceMenu(false); lockNow(); } });
 }
 
 // =====================================================================

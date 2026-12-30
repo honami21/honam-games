@@ -3,12 +3,12 @@
 // 몸은 ../closet/newbody.js 를 이 게임 비율(shape: 'B')로 옮긴 것이에요.
 // 새 몸을 못 불러오거나 주소에 ?oldbody 를 붙이면 예전 각진 모형(figure.js + 이 파일의 hat·body·back)이 나와요. 예전 모형에는 없는 꾸미기도 있어요.
 import * as THREE from '../closet/three.module.min.js';
-import { SHOP, shopFor, OWN, DANCES, danceKey, danceOf, ALL, CATS as SK, CATS2, fromGiant } from '../closet/items.js?v=2';
+import { SHOP, shopFor, OWN, DANCES, ALL, CATS as SK, CATS2, fromGiant } from '../closet/items.js?v=2';
 import { makeFigure, femFigure, KIT, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=13';
 
 export const WSHOP = shopFor('gem');
 export const CATS = [...ALL, 'dance'], CAT_NAME = { dance: '춤', hat: '모자', body: '옷', back: '등', fx: '발자국', face: '얼굴', hair: '머리', pet: '펫', aura: '오라' };
-export { HCOLS, HKEYS, HAIRFIX, OWN, DANCES, danceKey, danceOf };
+export { HCOLS, HKEYS, HAIRFIX, OWN, DANCES };
 const has = (on, c) => (on[c] && SHOP[c][on[c]] ? on[c] : '');
 export const skinStr = (on, hc, gen) => SK.map(c => has(on, c)).join(',') + ',' + (hc || '') + ',' + CATS2.map(c => has(on, c)).join(',') + (gen === 'f' ? ',f' : '');   // 10번째 칸: 여자 체형이면 f
 // 예전 기록을 지금 목록에 맞춰요: 이 게임에서만 모양이 달랐던 것(사냥개, 검은 고양이 등)의 이름을 한 번 바꾸고, 안 산 것은 벗어요

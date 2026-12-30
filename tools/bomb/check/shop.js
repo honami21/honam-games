@@ -37,9 +37,9 @@ const { chromium } = require('playwright');
   await pg.keyboard.press('c'); await pg.waitForTimeout(500); ok('C 로 열림', await pg.evaluate(() => __bomb.SHOP.isOpen)); await pg.click('#shopTabs button[data-c=hat]'); await pg.click('#shopGrid button[data-k=catear]'); await pg.click('#shopAct'); await pg.waitForTimeout(600);
   ok('벗으면 게임 안 모습도 바뀜', await pg.evaluate(() => __bomb.me.fig.skin.hat === '' && __bomb.me.fig.skin.body === 'hoodie'), await pg.evaluate(() => __bomb.me.fig.skin)); await pg.keyboard.press('c');
   // 춤
-  await pg.keyboard.press('1'); await pg.waitForTimeout(400); const d = await pg.evaluate(() => [__bomb.dancing, __bomb.me.a, __bomb.me.fig.danced]); ok('1 키로 만세 춤', d[0] === 'yay' && d[1] === 4 && d[2], d);
-  await pg.keyboard.press('6'); await pg.waitForTimeout(700); const d2 = await pg.evaluate(() => [__bomb.dancing, __bomb.me.a]); ok('6 키로 플로스', d2[0] === 'floss' && d2[1] === (4 | 1 | 8), d2); await pg.screenshot({ path: OUT + '/dance.png' });
-  await pg.keyboard.press('3'); await pg.waitForTimeout(150); ok('안 산 춤은 안 나옴', await pg.evaluate(() => __bomb.dancing) === 'floss');
+  await pg.keyboard.press('g'); await pg.click('#danceMenu button[data-k=yay]'); await pg.waitForTimeout(400); const d = await pg.evaluate(() => [__bomb.dancing, __bomb.me.a, __bomb.me.fig.danced]); ok('G 목록에서 만세 춤', d[0] === 'yay' && d[1] === 4 && d[2], d);
+  await pg.keyboard.press('g'); await pg.click('#danceMenu button[data-k=floss]'); await pg.waitForTimeout(700); const d2 = await pg.evaluate(() => [__bomb.dancing, __bomb.me.a]); ok('G 목록에서 플로스', d2[0] === 'floss' && d2[1] === (4 | 1 | 8), d2); await pg.screenshot({ path: OUT + '/dance.png' });
+  await pg.keyboard.press('g'); await pg.waitForTimeout(150); ok('목록에는 산 춤만 나옴', await pg.evaluate(() => document.querySelectorAll('#danceMenu button').length) === 2); await pg.keyboard.press('g');
   await pg.keyboard.down('w'); await pg.waitForTimeout(400); await pg.keyboard.up('w'); ok('움직이면 멈춤', await pg.evaluate(() => __bomb.dancing) === '');
   // 코인
   const c0 = await pg.evaluate(() => __bomb.SAVE.coins); await pg.evaluate(() => { const c = __bomb.solo.core; c.P.get('me').k += 2; c.dirty = true; }); await pg.waitForTimeout(500);

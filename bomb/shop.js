@@ -5,7 +5,7 @@
 //  - 창은 첫 화면과 광장에서 열 수 있어요.
 // =====================================================================
 import * as THREE from '../closet/three.module.min.js';
-import { OWN, FREE, danceKey, danceOf } from '../closet/items.js?v=2';
+import { OWN, FREE } from '../closet/items.js?v=2';
 
 const $ = id => document.getElementById(id), pick = a => a[Math.floor(Math.random() * a.length)], coinTxt = n => n.toLocaleString('ko-KR');
 
@@ -69,7 +69,7 @@ export function makeShop({ B, SAVE, save, wear, col, SFX, TOUCH, onOpen }) {
     for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.c === c);
     $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => FREE.includes(c + ':' + b) - FREE.includes(c + ':' + a) || L[a][1] - L[b][1]).map(k => {
       const own = owns(c, k), on = !dn && SAVE.on[c] === k;
-      return '<button type="button" data-k="' + k + '" class="' + (sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + (dn && !TOUCH ? '<b>' + danceKey(k) + '</b>' : '') + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>';
+      return '<button type="button" data-k="' + k + '" class="' + (sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>';
     }).join('');
     // 머리 색(무료): 머리 탭에서만. 색이 정해진 머리나 머리가 없을 때는 못 골라요
     const h0 = c === 'hair' ? sel || SAVE.on.hair : '', h = HAIRFIX.includes(h0) ? '' : h0; $('shopModal').classList.toggle('hairTab', c === 'hair');
@@ -77,7 +77,7 @@ export function makeShop({ B, SAVE, save, wear, col, SFX, TOUCH, onOpen }) {
     for (const b of $('genSel').children) b.classList.toggle('on', b.dataset.g === SAVE.gen);
     const a = $('shopAct');
     if (!sel) { a.textContent = '아이템을 고르세요'; a.disabled = true; }
-    else { const own = owns(c, sel), price = L[sel][1], poor = SAVE.coins < price; a.disabled = own ? dn : poor; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : danceKey(sel) + ' 키로 추기') : SAVE.on[c] === sel ? '벗기' : own ? '착용' : (poor ? '코인 부족 · ' : '구매 · ') + coinTxt(price); }
+    else { const own = owns(c, sel), price = L[sel][1], poor = SAVE.coins < price; a.disabled = own ? dn : poor; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : 'G 키로 추기') : SAVE.on[c] === sel ? '벗기' : own ? '착용' : (poor ? '코인 부족 · ' : '구매 · ') + coinTxt(price); }
     figure();
   }
   function changed() { save(); wear(); draw(); }
@@ -107,5 +107,5 @@ export function makeShop({ B, SAVE, save, wear, col, SFX, TOUCH, onOpen }) {
     cv.addEventListener('pointermove', e => { if (e.pointerId !== id) return; W.yaw += (e.clientX - x) * 0.012; x = e.clientX; });
     const end = e => { if (e.pointerId === id) id = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); }
 
-  return { open, tick, W, SHOP, DANCES, danceOf, owns, get isOpen() { return W.open; }, skin: () => B.pack(SAVE.on, SAVE.hc, SAVE.gen), dances: () => DANCES.filter(k => owns('dance', k)) };
+  return { open, tick, W, SHOP, DANCES, owns, get isOpen() { return W.open; }, skin: () => B.pack(SAVE.on, SAVE.hc, SAVE.gen), dances: () => DANCES.filter(k => owns('dance', k)) };
 }

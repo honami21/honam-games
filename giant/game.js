@@ -5,7 +5,7 @@ import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './
 import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=7';
 import { buildWall, buildGround, buildSky, buildField, smokes, worldTime, plazaSeat, plazaBar, plazaFlags, plazaCenter, boardFrame, SEAT_C, chestParts, coinSpot, coinMesh, buildFx, puff, luckPlate } from './world.js?v=4';
 import { poseFigure, figFx, tickFx, setGround, setPuff, KIT } from './figure.js?v=13';
-import { makeFig, WSHOP, OWN, CATS as WCATS, CAT_NAME, HCOLS, HKEYS, HAIRFIX, DANCES, danceKey, danceOf, skinStr as wSkin, fixWear, onBody } from './wardrobe.js?v=15';
+import { makeFig, WSHOP, OWN, CATS as WCATS, CAT_NAME, HCOLS, HKEYS, HAIRFIX, DANCES, skinStr as wSkin, fixWear, onBody } from './wardrobe.js?v=16';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -623,7 +623,7 @@ function drawWard() {
   const mk = (id, name, price) => {
     const b = document.createElement('button'); b.type = 'button'; const own = !id || wOwn(c, id), worn = (S.wear.on[c] || '') === id, tried = (on[c] || '') === id;
     const dn = c === 'dance';
-    b.className = (tried ? 'sel ' : '') + (own ? 'own' : ''); b.innerHTML = `<span>${name}</span><em>${dn ? (own ? (id ? (TOUCH ? '가짐' : danceKey(id) + ' 키') : '') : '보석 ' + price) : worn ? '입는 중' : own ? (id ? '가짐' : '') : '보석 ' + price}</em>`;
+    b.className = (tried ? 'sel ' : '') + (own ? 'own' : ''); b.innerHTML = `<span>${name}</span><em>${dn ? (own ? (id ? (TOUCH ? '가짐' : 'G 키') : '') : '보석 ' + price) : worn ? '입는 중' : own ? (id ? '가짐' : '') : '보석 ' + price}</em>`;
     b.addEventListener('click', () => { on[c] = id; if (dn) { drawWard(); ping(own ? 700 : 520); return; } if (own) { S.wear.on[c] = id; save(); sendSkin(); } dressHero(on); drawWard(); ping(own ? 700 : 520); });
     L.appendChild(b);
   };
@@ -636,12 +636,14 @@ function drawWard() {
   const id = on[c] || '', need = id && !wOwn(c, id), B = $('wdBuy');
   if (need) { const p = WSHOP[c][id][1]; B.style.display = ''; B.disabled = S.gems < p; B.textContent = S.gems < p ? `보석 ${p - S.gems}개 부족` : `${WSHOP[c][id][0]} 사기 · 보석 ${p}`; } else B.style.display = 'none';
 }
-// 춤: 산 춤을 1~0 키(휴대폰은 춤 단추)로. 움직이면 멈춤. 다른 사람에게는 위치 메시지의 높이 칸에 10+번호로 실어 보냄(서버를 안 고치려고)
+// 춤: G 키(휴대폰은 춤 단추)로 목록을 열어 산 춤을 고름. 움직이면 멈춤. 다른 사람에게는 위치 메시지의 높이 칸에 10+번호로 실어 보냄(서버를 안 고치려고)
 function doDance(id) { if (!id || !wOwn('dance', id) || ward.open) return; me.dance = me.dance === id ? '' : id; }
-function drawDanceBtn() { const B = $('danceBtn'); if (!B) return; const own = DANCES.filter(d => wOwn('dance', d)); B.style.display = own.length ? '' : 'none'; const M = $('danceMenu'); M.innerHTML = ''; for (const d of own) { const b = document.createElement('button'); b.type = 'button'; b.textContent = WSHOP.dance[d][0]; b.addEventListener('click', () => { M.classList.remove('on'); doDance(d); }); M.appendChild(b); } }
+function drawDanceBtn() { const B = $('danceBtn'); if (!B) return; const own = DANCES.filter(d => wOwn('dance', d)); B.style.display = own.length ? '' : 'none'; const M = $('danceMenu'); M.innerHTML = ''; for (const d of own) { const b = document.createElement('button'); b.type = 'button'; b.textContent = WSHOP.dance[d][0]; b.className = me.dance === d ? 'on' : ''; b.addEventListener('click', () => { M.classList.remove('on'); doDance(d); }); M.appendChild(b); } }
 function sendSkin() { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify({ t: 'k', skin: skinStr() })); }
 let wardVO = 0, wardVW = 0, wardVH = 0;
-function openWard() { if (!started || ward.open) return; for (const m of document.querySelectorAll('.modal.on')) m.classList.remove('on'); ward.open = true; modal = true; ward.tryOn = Object.assign({}, S.wear.on); ward.tryOn.dance = ''; ward.face = 0; ward.turn = 0; ward.spin = 0; ward.zoom = 1; ward.held = false; me.dance = ''; $('ward').classList.add('on'); document.body.classList.add('warding'); drawWard(); }
+const danceOpen = () => $('danceMenu').classList.contains('on');
+function danceMenu(on) { if (on && !DANCES.some(d => wOwn('dance', d))) { say('꾸미기에서 춤을 사면 출 수 있습니다', 'o'); on = false; } if (on) drawDanceBtn(); $('danceMenu').classList.toggle('on', on); }
+function openWard() { if (!started || ward.open) return; danceMenu(false); for (const m of document.querySelectorAll('.modal.on')) m.classList.remove('on'); ward.open = true; modal = true; ward.tryOn = Object.assign({}, S.wear.on); ward.tryOn.dance = ''; ward.face = 0; ward.turn = 0; ward.spin = 0; ward.zoom = 1; ward.held = false; me.dance = ''; $('ward').classList.add('on'); document.body.classList.add('warding'); drawWard(); }
 function closeWard() { if (!ward.open) return; ward.open = false; $('ward').classList.remove('on'); document.body.classList.remove('warding'); modal = !!document.querySelector('.modal.on'); dressHero(); }
 {
   for (const b of $('wdGen').querySelectorAll('button')) b.addEventListener('click', () => { S.wear.gen = b.dataset.g; save(); sendSkin(); dressHero(ward.tryOn); drawWard(); ping(700); });   // 체형(무료)
@@ -736,14 +738,14 @@ let dragOn = false;
 const lockNow = () => {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (!e.repeat && started && $('offer').classList.contains('on')) { if (performance.now() - offerAt < 350) return; if (e.code === 'KeyE') { $('oBuy').click(); return; } if (e.code === 'KeyQ') { $('oSkip').click(); return; } }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); }
-  if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && SKILLS_ON) useSkill(n); const dk = SKILLS_ON ? '' : danceOf(e.code); if (dk) doDance(dk); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
+  if (!e.repeat && started && !modal) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && SKILLS_ON) useSkill(n); if (e.code === 'KeyG') danceMenu(!danceOpen()); else if (danceOpen() && /^(Key[WASD]|Arrow|Space)/.test(e.code)) danceMenu(false); if (e.code === 'KeyF') { const w = weaks.find(w => w.fin); if (w) popWeak(w, innerWidth / 2, innerHeight * 0.4); } }
   if (e.code === 'KeyE' && started && !modal) interact(); if (e.code === 'KeyR' && started && !modal) showRebirth(); });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && ward.open) { ward.drag = true; ward.held = true; canvas.style.cursor = 'grabbing'; return; } if ((e.button === 0 || e.button === 2) && started && !modal) { if (e.button === 0 && tapAt(e.clientX, e.clientY)) return; dragOn = true; canvas.style.cursor = 'grabbing'; try { const pr = canvas.requestPointerLock && canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (err) {} } });   // 오른쪽 버튼 끌기도 시점(사용자 2026-12-26)
 addEventListener('mouseup', () => { ward.drag = false; dragOn = false; canvas.style.cursor = 'grab'; if (locked()) document.exitPointerLock(); }); addEventListener('blur', () => { dragOn = false; for (const k in keys) keys[k] = 0; });
 addEventListener('contextmenu', e => { if (started) e.preventDefault(); for (const k in keys) keys[k] = 0; });   // 오른쪽 단추 메뉴가 뜨면 키를 뗀 것을 못 받아 계속 걷던 문제
 canvas.style.cursor = 'grab';
-addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; if (ward.open) { e.preventDefault(); closeWard(); return; } const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo', codex: 'cxClose' }[m.id]; if (b) $(b).click(); });
+addEventListener('keydown', e => { if (e.code !== 'Escape' || !started) return; if (ward.open) { e.preventDefault(); closeWard(); return; } const m = [...document.querySelectorAll('.modal.on')].pop(); e.preventDefault(); if (!m && danceOpen()) { danceMenu(false); return; } if (!m) { showMenu(); return; } const b = { offer: 'oKeep', rebirth: 'rbNo', away: 'awayOk', menu: 'mnGo', codex: 'cxClose' }[m.id]; if (b) $(b).click(); });
 let camZoom = clamp(+localStorage.getItem('giant-zoom') || 1, 0.45, 1.6), camZ = camZoom;   // 휠로 멀리·가까이(사용자 2026-12-26), 1 = 예전 거리
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (ward.open) { ward.zoom = clamp(ward.zoom + Math.sign(e.deltaY) * 0.1, 0.55, 1.3); return; } if (!started || modal) return; camZoom = clamp(camZoom * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 0.45, 1.6); try { localStorage.setItem('giant-zoom', camZoom.toFixed(2)); } catch (er) {} }, { passive: false });
 document.addEventListener('mousemove', e => { if (ward.open && ward.drag) { ward.spin += e.movementX * 0.012; return; } if (!dragOn || modal) return; me.yaw -= e.movementX * 0.0023; me.pitch = clamp(me.pitch - e.movementY * 0.0023, -0.7, 1.1); });
@@ -1103,7 +1105,7 @@ function fitPanels() { for (const id of ['offer', 'menu', 'rebirth']) { const m 
   if (id === 'offer') { const top = ih * 0.09, tight = H * 0.86 + top > ih - 6; p.style.marginTop = tight ? '4px' : ''; p.style.transform = tight ? `scale(${Math.min(0.86, (ih - 8) / H).toFixed(3)})` : ''; }
   else p.style.transform = H > ih - 12 ? `scale(${((ih - 12) / H).toFixed(3)})` : ''; } }
 addEventListener('resize', () => setTimeout(fitPanels, 60));
-function openModal(id) { modal = true; $(id).classList.add('on'); if (locked()) document.exitPointerLock(); fitPanels(); }
+function openModal(id) { modal = true; danceMenu(false); $(id).classList.add('on'); if (locked()) document.exitPointerLock(); fitPanels(); }
 function closeModal(id) { $(id).classList.remove('on'); modal = !!document.querySelector('.modal.on'); if (!modal) lockNow(); }
 let breakTo = 0, breakT = 0;
 function doRebirth() {
@@ -1352,5 +1354,5 @@ $('mnHome').addEventListener('click', () => { save(); location.href = '../'; });
     removeEventListener('beforeunload', save); try { localStorage.setItem(KEY, JSON.stringify({ own: { 0: { t: 0, lv: 1, m: 0 } }, gems: S.gems, wear: S.wear, last: Date.now() })); } catch (_) {} location.reload(); }); }
 $('menuBtn').addEventListener('click', () => { if (started && !modal) showMenu(); });
 
-if (TOUCH) { const db = document.createElement('button'); db.id = 'danceBtn'; db.type = 'button'; db.textContent = '춤'; document.body.appendChild(db); const dm = document.createElement('div'); dm.id = 'danceMenu'; document.body.appendChild(dm); db.addEventListener('click', () => dm.classList.toggle('on')); drawDanceBtn(); }
+{ const db = document.createElement('button'); db.id = 'danceBtn'; db.type = 'button'; db.textContent = '춤'; document.body.appendChild(db); const dm = document.createElement('div'); dm.id = 'danceMenu'; if (!TOUCH) { dm.className = 'pc'; db.hidden = true; } document.body.appendChild(dm); db.addEventListener('click', () => danceMenu(!danceOpen())); canvas.addEventListener('pointerdown', () => danceMenu(false)); drawDanceBtn(); }
 if (TOUCH) { const jb = document.createElement('button'); jb.id = 'jumpBtn'; jb.type = 'button'; jb.textContent = '점프'; document.body.appendChild(jb); jb.addEventListener('touchstart', e => { e.preventDefault(); jump(); }, { passive: false }); }

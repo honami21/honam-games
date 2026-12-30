@@ -75,11 +75,7 @@ export const SHOP = {
 };
 // 꾸미기 문자열의 칸 순서: CATS, 머리 색, CATS2, 성별('f' 여자). 새 칸은 성별 뒤에만 덧붙일 것
 export const CATS = ['hat', 'body', 'back', 'fx', 'face', 'hair'], CATS2 = ['pet', 'aura'], ALL = [...CATS, ...CATS2];
-export const DANCES = ['yay', 'duck', 'robot', 'horse', 'spin', 'floss', 'disco', 'ldance', 'flip', 'headspin', 'gym', 'monkey', 'hot', 'stomp'];   // 이 순서가 키이고 서로에게 보내는 번호예요. 바꾸지 말고 뒤에만 더할 것(폭탄은 16가지, 거인은 19가지까지)
-// 춤 키: 숫자 1~0, 그다음은 숫자 줄에서 이어지는 -, =, [, ]
-const DCODE = { Minus: 10, Equal: 11, BracketLeft: 12, BracketRight: 13 };
-export const danceKey = id => { const i = DANCES.indexOf(id); return i < 0 ? '' : i < 10 ? String((i + 1) % 10) : '-=[]'[i - 10] || ''; };
-export const danceOf = code => { const d = /^(?:Digit|Numpad)(\d)$/.exec(code); return DANCES[d ? (+d[1] + 9) % 10 : DCODE[code]] || ''; };   // 누른 키(e.code) → 춤
+export const DANCES = ['yay', 'duck', 'robot', 'horse', 'spin', 'floss', 'disco', 'ldance', 'flip', 'headspin', 'gym', 'monkey', 'hot', 'stomp'];   // 이 순서가 서로에게 보내는 번호예요. 바꾸지 말고 뒤에만 더할 것(폭탄은 16가지, 거인은 19가지까지)
 export const HAIRFIX = ['rainb', 'flame', 'galaxy', 'frost', 'vine'];   // 색이 정해진 머리(머리 색을 못 바꿔요)
 export const FREE = ['hair:short', 'hair:bob'];                 // 처음부터 가진 머리
 // 게임의 돈으로 본 목록: { 칸: { id: [이름, 값] } }. money: 'coin' 또는 'gem'

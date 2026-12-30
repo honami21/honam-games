@@ -139,6 +139,7 @@
   #roomTag i{font-style:normal}
   #danceMenu{position:fixed;right:28px;bottom:172px;z-index:31;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px} #danceMenu.hidden{display:none}
   #danceMenu button{height:36px;padding:0;border-radius:12px;border:2px solid #8fa3c4;background:var(--panel);color:var(--txt);font-family:'Do Hyeon',sans-serif;font-size:15px;touch-action:manipulation} #danceMenu button.on{border-color:var(--acc);color:var(--acc)}
+  #danceMenu.pc{z-index:44;left:50%;right:auto;bottom:96px;transform:translateX(-50%);width:min(640px,92vw);grid-template-columns:repeat(5,1fr);gap:8px;padding:12px;border-radius:18px;background:rgba(18,26,42,.82)} #danceMenu.pc button{height:44px;font-size:18px;cursor:pointer} #danceMenu.pc button:hover{border-color:var(--acc)}
   #shopGrid button span b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--cyan);margin-right:5px}
   #shopTabs button{min-width:0;font-size:16px}
   @media (max-width:700px), (max-height:500px){
@@ -295,7 +296,7 @@
       <div class="hrow"><b>구조 헬기</b><span>멀리서 날아와 끝나기 15초 전에 도착합니다. 남은 사람 절반만 탑니다 (화성은 우주선, 교실은 종이비행기, 아마존은 앵무새)</span></div>
       <div class="hrow"><b>옥상 숫자</b><span>정원보다 많이 올라가면 무너집니다</span></div>
       <div class="hrow"><b>밀치기</b><span>가까운 사람을 밀어냅니다</span></div>
-      <div class="hrow"><b>춤</b><span>꾸미기에서 산 춤을 1~0 - = [ ] 키로 춥니다</span></div>
+      <div class="hrow"><b>춤</b><span>G 키를 누르고 꾸미기에서 산 춤을 고릅니다</span></div>
       <div class="hrow"><b>연속 생존</b><span>재난이 세지고 체력은 40만 회복됩니다. 2연속부터 점수와 코인을 50씩 늘려 더 받습니다</span></div>
       <div class="hrow"><b>5판 · 10판</b><span>점수 1~3위는 코인을 더 받습니다 (10판은 2배)</span></div>
     </div>
@@ -425,7 +426,7 @@
 </div>
 
 <div id="lookTip" class="hidden">화면을 누르면 마우스로 둘러보기</div>
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>1~0</b>춤</span><span><b>마우스</b>둘러보기</span><span><b>Esc</b>설정</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>뛰기</span><span><b>F</b>밀치기</span><span><b>G</b>춤</span><span><b>마우스</b>둘러보기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="danceBtn" class="tbtn hidden" type="button" aria-label="춤">춤</button>
 <div id="danceMenu" class="hidden"></div>
@@ -435,7 +436,7 @@
 
 <script src="../roomkick.js"></script>
 <script src="../audio/bgm.js"></script>
-<script type="module" src="game.js?v=12310300"></script>
+<script type="module" src="game.js?v=12310400"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>
