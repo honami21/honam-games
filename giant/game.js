@@ -411,7 +411,7 @@ function startWave() {
   while (spawnQ.length && spawnQ[0].at <= 0) spawnGiant(spawnQ.shift());
   waveState = 'fight';
   $('hWave').textContent = w;
-  say(boss ? '보스 등장 · ' + (bossNo(w) > BOSSES.length ? '깨어난 ' : '') + BOSSES[(bossNo(w) - 1) % BOSSES.length].name : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w, boss || raid ? 'r' : ''); if (raid || boss) horn(); if (boss) setTimeout(() => sfx('roar', 0.9, Math.max(0.5, 0.76 - bossNo(w) * 0.04), 1), 700);
+  say(boss ? '보스 등장 · ' + (bossNo(w) > BOSSES.length ? '깨어난 ' : '') + BOSSES[(bossNo(w) - 1) % BOSSES.length].name : raid ? '대습격! 웨이브 ' + w : '웨이브 ' + w, boss || raid ? 'r' : ''); if (boss) horn();   /* 나팔은 20웨이브마다 나오는 보스 때만(사용자 2026-12-30) */ if (boss) setTimeout(() => sfx('roar', 0.9, Math.max(0.5, 0.76 - bossNo(w) * 0.04), 1), 700);
   // 황금 거인: 가끔 작은 금빛 거인이 달려와요. 잡으면 금화를 많이 주고, 놓쳐도 성벽은 안 뚫려요.
   if (QS.has('golden') || (!boss && w >= 3 && Math.random() < 0.15)) {
     const t = makeGiant(8, all * 0.2, gold * 2, false, 'run', true); t.gold2 = 1;
@@ -425,7 +425,7 @@ let brT = 0, hbT = 0, ftN = 0, killT = 0, kCombo = 0;
 function horn() { if (muted || !AC) return; if (sfx('horn', 0.6, 1, 1.2)) return; const t = AC.currentTime; for (const f of [98, 147]) { const o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.25); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.09, t + 0.15); g2.gain.setValueAtTime(0.09, t + 0.9); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g2).connect(OUT()); o.start(t); o.stop(t + 1.55); } }
 function debris(x, n) { for (let k = 0; k < n; k++) puf(x + rnd(-6, 6), WALL_H * rnd(0.5, 1.05), WALL_Z + 2 + rnd(0, 2), [0xb9a888, 0x8a7a64, 0xd8c8a8][k % 3], rnd(0.5, 1.1), 0.3, rnd(0.7, 1.3), rnd(-7, 7), rnd(4, 14), rnd(2, 12), 1); for (let k = 0; k < 3; k++) dust(x + rnd(-8, 8), WALL_Z + rnd(-2, 3), rnd(5, 9)); }
 function startBreach(t) {
-  waveState = 'breach'; brT = 2.6; shake = 2.2; if (!sfx('wall-breach', 1)) { boom(45, 1); setTimeout(() => boom(70, 0.8), 180); horn(); } setTimeout(() => sfx('roar', 0.7, 0.85, 1), 500);
+  waveState = 'breach'; brT = 2.6; shake = 2.2; if (!sfx('wall-breach', 1)) { boom(45, 1); setTimeout(() => boom(70, 0.8), 180); } setTimeout(() => sfx('roar', 0.7, 0.85, 1), 500);
   debris(t.g.position.x, 16);
   $('brSub').textContent = S.wave > 1 ? `웨이브 ${S.wave - 1}(으)로 물러납니다` : '다시 막아냅시다'; const B = $('breach'); B.classList.remove('on'); void B.offsetWidth; B.classList.add('on');
 }
