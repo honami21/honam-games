@@ -1,9 +1,9 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
-import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=2';
-import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=6';
-import { buildWall, buildGround, buildSky, buildField, smokes, worldTime, plazaSeat, plazaBar, plazaFlags, plazaCenter, boardFrame, SEAT_C, chestParts, coinSpot, coinMesh, buildFx, puff, luckPlate } from './world.js?v=3';
+import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=3';
+import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=7';
+import { buildWall, buildGround, buildSky, buildField, smokes, worldTime, plazaSeat, plazaBar, plazaFlags, plazaCenter, boardFrame, SEAT_C, chestParts, coinSpot, coinMesh, buildFx, puff, luckPlate } from './world.js?v=4';
 import { poseFigure, figAnim, setGround } from './figure.js?v=11';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=13';
 
@@ -107,6 +107,23 @@ const hemi = new THREE.HemisphereLight(0x8f9cc8, 0x3a2f2c, 1.3); scene.add(hemi)
 const sun = new THREE.DirectionalLight(0xaab8e0, 1.7);   // 차가운 달빛(따뜻한 횃불 빛과 대비)
 sun.position.set(-90, 110, 40); sun.target.position.set(0, 0, -55);
 sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
+// 느린 기기에서만 화질을 낮춤(사용자 2026-12-30): 3초 평균이 42장보다 적으면 한 단계씩. 낮춰도 안 빨라지면 되돌리고, 넉넉하게 빠르면 다시 올려 봄. ?q=0~2 로 고정
+const Q_PX = [1, 0.8, 0.65], Q_SH = [1, 2, 4], PX0 = Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 2), SH0 = TOUCH ? 1024 : 2048;
+let qLv = 0, qN = 0, qS = 0, qWait = 4, qTry = 0, qFrom = 0, qLock = 0, qLockN = 300, qGood = 0, qNeed = 20, qF = 0;
+function setQ(v) {
+  qLv = v; qWait = 1; qN = qS = qGood = 0; renderer.setPixelRatio(PX0 * Q_PX[v]);
+  const n = v ? SH0 / 2 : SH0; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  renderer.shadowMap.autoUpdate = !v; renderer.shadowMap.needsUpdate = true; try { localStorage.setItem('giant-q', v); } catch (_) {}
+}
+function qTick(ms) {
+  if (qLv && ++qF % Q_SH[qLv] === 0) renderer.shadowMap.needsUpdate = true;
+  if (QS.has('q') || ms > 400 || document.hidden) { qN = qS = 0; return; }
+  if (qWait > 0) { qWait -= ms / 1000; return; }
+  qS += ms; qN++; if (qS < 3000) return; const f = qN * 1000 / qS; qN = qS = 0; if (qLock > 0) qLock -= 3;
+  if (qTry) { if (f < 42 && f < qTry * 1.06) { if (qLv < 2) return setQ(qLv + 1); qTry = 0; qLock = qLockN; qLockN *= 4; return setQ(qFrom); } qTry = 0; }
+  if (f < 42) { qGood = 0; if (qLv < 2 && qLock <= 0) { qTry = f; qFrom = qLv; setQ(qLv + 1); } }
+  else if (f > 56 && qLv) { qGood += 3; if (qGood >= qNeed) { qNeed *= 3; setQ(qLv - 1); } } else qGood = 0;
+}
 Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 420 }); sun.shadow.bias = TOUCH ? -0.0012 : -0.0006; sun.shadow.normalBias = TOUCH ? 1.4 : 0.6;
 scene.add(sun, sun.target);
 
@@ -200,7 +217,20 @@ const pads = WEAPONS.map((_, i) => { const p = new THREE.Mesh(new THREE.Cylinder
 const ghost = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd85a, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); ghost.visible = false; scene.add(ghost);
 const trail = []; { const dg = new THREE.CylinderGeometry(0.22, 0.22, 0.06, 10), dm = new THREE.MeshBasicMaterial({ color: 0xffd85a }); for (let k = 0; k < 40; k++) { const d = new THREE.Mesh(dg, dm); d.visible = false; scene.add(d); trail.push(d); } }
 const pendingId = () => { for (const k in S.own) if (S.own[k].p) return +k; return -1; };
-function freeModel(g) { g.traverse(m => { if (m.isSkinnedMesh) m.skeleton.dispose(); if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); }); }   // keep: 여럿이 나눠 쓰는 도형
+// ───────── 멀리 있는 것은 단순한 도형으로(사용자 2026-12-30). 모형은 그대로 두고 도형만 바꿔 끼워서 움직임과 자리가 이어져요 ─────────
+const FAR_W = 24, FAR_G = 80, Q_FAR = [1, 0.75, 0.55]; let lodT = 0;
+const meshesOf = g => { const L = []; g.traverse(m => { if (m.isMesh) L.push(m); }); return L; };
+function lodTick(dt) {
+  lodT -= dt; if (lodT > 0) return; lodT = 0.1; const k = Q_FAR[qLv], c = cam.position; let made = 0;
+  for (const s of slots) {
+    const p = s.g.position, d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z), far = d > FAR_W * k * (s.far ? 0.9 : 1); if (far === !!s.far) continue;
+    if (far && !s.lod) { if (made++) continue; const f = buildW(s.i, s.tier, true, true), A = meshesOf(s.g), B = meshesOf(f); s.lod = A.length === B.length ? A.map((m, j) => { m.userData.far = B[j].geometry; return [m, m.geometry, B[j].geometry]; }) : []; if (!s.lod.length) freeModel(f); }   // 한 번에 하나씩만 만들어 끊김이 없게
+    s.far = far; for (const [m, a, b] of s.lod) m.geometry = far ? b : a;
+    for (const [m, a] of s.lod) m.userData.near = a;
+  }
+  for (const t of giants) { if (!t.lod) continue; const p = t.g.position, d = Math.hypot(c.x - p.x, c.z - p.z), far = d > FAR_G * k * (t.far ? 0.92 : 1); if (far !== !!t.far) { t.far = far; t.lod[0].geometry = t.lod[far ? 2 : 1]; } }
+}
+function freeModel(g) { g.traverse(m => { for (const q of [m.userData.near, m.userData.far]) if (q && q !== m.geometry) q.dispose(); if (m.isSkinnedMesh) m.skeleton.dispose(); if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); }); }   // keep: 여럿이 나눠 쓰는 도형
 function placeWeapons() {
   /* 2026-12-26: 살 때마다 모든 무기를 새로 만들고 옛 모형을 안 지워서 그래픽 메모리가 계속 늘었음(휴대폰에서 튕김). 바뀐 무기만 다시 만들고 옛 모형은 지움 */
   const old = new Map(slots.map(s => [s.i, s])); slots.length = 0;
@@ -845,6 +875,7 @@ function say(s, c) { const m = $('msg'); m.textContent = s; m.style.color = SAYC
 // ───────── 한 프레임 ─────────
 let last = performance.now();
 const v3 = new THREE.Vector3();
+{ const v = QS.has('q') ? +QS.get('q') : +(localStorage.getItem('giant-q') || 0); if (v === 1 || v === 2) setQ(v); }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -1017,7 +1048,7 @@ function step(dt) {
   saveT += dt; if (saveT > 5) { saveT = 0; save(); }
 }
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.min(0.05, (now - last) / 1000); if (started) qTick(now - last); last = now;
   if (started) step(dt);
   shake *= Math.pow(0.02, dt); if (plazaG && inPlaza(me.x, me.z, 0)) shake = 0;   // 광장에서는 땅이 안 흔들림
   // 3인칭: 주인공 바로 뒤에서 보는 방향으로 물러남
@@ -1030,7 +1061,7 @@ function frame(now) {
   { const W = innerWidth, H = innerHeight, sheet = ward.open && W < 760 && H > W, sidep = ward.open && !sheet && H <= 480, k = sheet ? 1 : sidep ? 2 : 0;
     if (k !== wardVO || (k && (W !== wardVW || H !== wardVH))) { wardVO = k; wardVW = W; wardVH = H; if (k === 1) cam.setViewOffset(W, H, 0, H * 0.26, W, H); else if (k === 2) cam.setViewOffset(W, H, Math.min(400, W * 0.52) / 2, 0, W, H); else cam.clearViewOffset(); } }
   if (ward.open) { const a = ward.face, nar = wardVO > 0, fxv = ward.cat === 'fx', cd = (wardVO === 1 ? 5.4 : wardVO === 2 ? 4.2 : fxv ? 4.6 : 3.3) * ward.zoom; cam.position.set(me.x + Math.sin(a) * cd + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (nar ? 1.6 : 1.5) + me.y, me.z + Math.cos(a) * cd - Math.sin(a) * (nar ? 0 : 0.9)); cam.lookAt(me.x + Math.cos(a) * (nar ? 0 : 0.9), WALL_H + (fxv ? 0.75 : nar ? 1.05 : 1.15) + me.y, me.z - Math.sin(a) * (nar ? 0 : 0.9)); wardLight.position.set(cam.position.x, cam.position.y + 1.2, cam.position.z); hero.g.rotation.y = ward.face + ward.turn + ward.spin + (ward.held ? 0 : Math.sin(performance.now() / 1400) * 0.6); }
-  renderer.render(scene, cam);
+  lodTick(dt); renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
 // ───────── 환생 ─────────
@@ -1244,7 +1275,7 @@ $('mkRoom').addEventListener('click', () => { failMsg('광장을 여는 중'); j
 $('joinRoom').addEventListener('click', () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) return failMsg('방 번호 네 자리를 넣어 주세요'); failMsg('들어가는 중'); joinRoom(c, failMsg); });
 if (/^\d{4}$/.test(QS.get('room') || '')) $('codeIn').value = QS.get('room');
 addEventListener('beforeunload', save);
-if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, say, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, titanReady, makeGiant, makeLite, scene, renderer, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
+if (LOCAL || QS.has('debug')) window.__gt = { get hero() { return hero; }, say, showOffer, openWard, dressHero, ward, S, showRebirth, doRebirth, openCodex, giants, slots, me, step, net, weaks, tapAt, cam, hurt, useSkill, startWave, WEAPONS, roll, placeWeapons, titanReady, makeGiant, makeLite, scene, renderer, get q() { return qLv; }, get mem() { return renderer.info.memory; }, tierUpFx, levelUpFx, get state() { return waveState; } };
 requestAnimationFrame(frame);
 
 $('offer').addEventListener('mousedown', e => { if (e.target === $('offer')) closeOffer(); });   // 창 바깥을 누르면 닫힘(나온 무기는 상자에 남음)

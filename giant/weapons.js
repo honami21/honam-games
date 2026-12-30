@@ -428,7 +428,8 @@ const BUILD = [
 ];
 
 // lite: 남의 성벽에 서는 가벼운 것(깎은 모서리·못 없음)
-export function buildWeapon(i, tier, lite = false) {
+// ao: 구석 그늘. 내 성벽의 먼 무기는 lite 도형에 그늘만 넣어서 가까운 모형과 밝기가 같아요
+export function buildWeapon(i, tier, lite = false, ao = !lite) {
   const k = new Kit(tier, lite), g = new THREE.Group(); BUILD[i](k);
   // 단계 받침: 단계가 오를수록 높고 화려한 단 위에 올라가요(멀리서도 단계가 보이게)
   const P = k.P, lift = [0, 0.3, 0.42, 0.62][tier];
@@ -448,8 +449,8 @@ export function buildWeapon(i, tier, lite = false) {
     for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4; k.gem(P.Gl, 0.08, Math.cos(a) * 1.94, 0.3, Math.sin(a) * 1.94, 1.8); }
     k.tor(P.Gl, 1.82, 0.035, 0, 1.72, 0, Math.PI / 2, 0, 0, 28);   /* 기둥 끝을 잇는 흰빛 고리(천둥만) */
   }
-  for (const m of merge(k.parts.base, !lite)) g.add(m);
-  const head = new THREE.Group(); head.position.y = k.pivot + lift; g.add(head); for (const m of merge(k.parts.head, !lite)) head.add(m);
+  for (const m of merge(k.parts.base, ao)) g.add(m);
+  const head = new THREE.Group(); head.position.y = k.pivot + lift; g.add(head); for (const m of merge(k.parts.head, ao)) head.add(m);
   if (k.spin) { const sp = new THREE.Group(); sp.position.set(k.spin.at[0], k.spin.at[1], k.spin.at[2]); for (const m of merge(k.parts.spin)) sp.add(m); head.add(sp); g.userData.spin = { o: sp, axis: k.spin.axis, speed: k.spin.speed, bob: k.spin.bob || 0, y: k.spin.at[1] }; }
   const s = (0.92 + i * 0.004) * [1, 1.05, 1.1, 1.16][tier]; g.scale.setScalar(s);   // 단계가 오르면 조금씩 커져요
   g.userData.head = head; g.userData.muz = [k.muz[0] * s, (k.muz[1] + k.pivot + lift) * s, k.muz[2] * s]; g.userData.tierCol = k.P.col;
