@@ -9,7 +9,7 @@ import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
 
-const V = 1;                    // 모형을 다시 만들면 올려요
+const V = 2;                    // 모형을 다시 만들면 올려요
 export const puts = {};
 const nodes = {}, spins = {}, done = {}, geos = {}, mats = {}, packs = {}, C = new THREE.Color(), W = new THREE.Color(1, 1, 1);
 export const uTime = { value: 0 };
@@ -25,11 +25,11 @@ export function loadPack(name) {
     puts[name] = j.put || {}; done[name] = 1; return true;
   })().catch(e => { delete packs[name]; throw e; }));
 }
-// 모형 하나를 [빛 받는 덩어리, 스스로 빛나는 덩어리] 두 개로. look = { key, tint, pal: { 재질 이름: 색 } }
+// 모형 하나를 덩어리 하나로 합쳐요. 스스로 빛나는 곳은 점마다 aSelf = 1. look = { key, tint, pal: { 재질 이름: 색 } }
 function geo(name, look) {
   const key = name + '|' + (look ? look.key : ''); if (geos[key]) return geos[key];
   if (!nodes[name]) throw new Error('모형 없음: ' + name);
-  const out = [[], []], sp = spins[name] || [];
+  const out = [], sp = spins[name] || [];
   const add = (root, spin) => root.traverse(o => {
     if (!o.isMesh) return; const s = o.geometry, n = s.attributes.position.count, g = new THREE.BufferGeometry(), vc = s.attributes.color, col = new Float32Array(n * 3), mn = o.material.name.replace(/\.\d+$/, ''), glow = /^glow/.test(mn), self = glow || /^lit/.test(mn);
     const pal = look && look.pal && look.pal[mn]; if (pal != null) C.set(pal); else C.copy(o.material.color);
@@ -40,33 +40,37 @@ function geo(name, look) {
       if (!lt) { col[i * 3] = C.r * r; col[i * 3 + 1] = C.g * gg; col[i * 3 + 2] = C.b * b; }
       else { const m = Math.min(1, k), w = Math.max(0, k - 1); col[i * 3] = C.r * m + (1 - C.r) * w; col[i * 3 + 1] = C.g * m + (1 - C.g) * w; col[i * 3 + 2] = C.b * m + (1 - C.b) * w; }
     }
-    g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(s.index);
+    g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aSelf', new THREE.BufferAttribute(new Float32Array(n).fill(self ? 1 : 0), 1)); g.setIndex(s.index);
     if (sp.length) { const a = new Float32Array(n * 3), b = new Float32Array(n * 4); if (spin) for (let i = 0; i < n; i++) { a.set(spin.at, i * 3); b.set(spin.spin, i * 4); } g.setAttribute('aAt', new THREE.BufferAttribute(a, 3)); g.setAttribute('aSpin', new THREE.BufferAttribute(b, 4)); }
-    out[+self].push(g);
+    out.push(g);
   });
   add(nodes[name], null); for (const s of sp) add(s, s.userData);
-  return (geos[key] = out.map(l => l.length ? l.length > 1 ? mergeGeometries(l) : l[0] : null));
+  return (geos[key] = out.length > 1 ? mergeGeometries(out) : out[0]);
 }
 // 도는 조각(프로펠러, 고리): 점마다 적어 둔 축과 빠르기로 셰이더가 돌려요. 축이 0 이면 위아래로 떠다녀요
+const selfShader = s => {
+  s.vertexShader = 'attribute float aSelf;\nvarying float vSelf;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSelf = aSelf;');
+  s.fragmentShader = 'varying float vSelf;\n' + s.fragmentShader.replace('#include <opaque_fragment>', '  outgoingLight = mix(outgoingLight, diffuseColor.rgb, vSelf);\n#include <opaque_fragment>');
+};
 const spinShader = s => {
-  s.uniforms.uTime = uTime;
+  selfShader(s); s.uniforms.uTime = uTime;
   s.vertexShader = 'uniform float uTime;\nattribute vec3 aAt;\nattribute vec4 aSpin;\nvec3 spinV(vec3 v) { float a = uTime * aSpin.w, c = cos(a), n = sin(a); return v * c + cross(aSpin.xyz, v) * n + aSpin.xyz * dot(aSpin.xyz, v) * (1.0 - c); }\n' + s.vertexShader
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  bool spO = aSpin.w != 0.0 && dot(aSpin.xyz, aSpin.xyz) > 0.5;\n  if (spO) objectNormal = spinV(objectNormal);')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n  if (aSpin.w != 0.0) { if (dot(aSpin.xyz, aSpin.xyz) > 0.5) transformed = aAt + spinV(transformed - aAt); else transformed.y += sin(uTime * aSpin.w) * 0.05; }');
 };
 function mat(kind, op, spin) {
   const k = kind + (op || 1) + (spin ? 's' : ''); if (mats[k]) return mats[k]; const o = { vertexColors: true, transparent: !!op && op < 1, opacity: op || 1 };
-  const m = kind === 'glow' ? new THREE.MeshBasicMaterial(o) : kind === 'matte' ? new THREE.MeshLambertMaterial({ ...o, shadowSide: THREE.FrontSide }) : new THREE.MeshPhongMaterial({ ...o, specular: 0x3a4660, shininess: 34 });
-  if (spin) { m.onBeforeCompile = spinShader; m.customProgramCacheKey = () => 'spin'; }
+  const m = kind === 'matte' ? new THREE.MeshLambertMaterial({ ...o, shadowSide: THREE.FrontSide }) : new THREE.MeshPhongMaterial({ ...o, specular: 0x3a4660, shininess: 34 });
+  m.onBeforeCompile = spin ? spinShader : selfShader; m.customProgramCacheKey = () => spin ? 'spin' : 'self';
   return (mats[k] = m);
 }
 const kindOf = (name, kind) => kind || nodes[name].userData.k || 'solid';
 export function get(name, look, op, kind) {
-  const g = new THREE.Group(); geo(name, look).forEach((q, i) => { if (!q) return; const m = new THREE.Mesh(q, mat(i ? 'glow' : kindOf(name, kind), op, !!q.attributes.aSpin)); m.castShadow = m.receiveShadow = !i && !(op < 1); g.add(m); }); return g;
+  const g = new THREE.Group(), q = geo(name, look), m = new THREE.Mesh(q, mat(kindOf(name, kind), op, !!q.attributes.aSpin)); m.castShadow = m.receiveShadow = !(op < 1); g.add(m); return g;
 }
 // 같은 모형을 여러 곳에: list = [Matrix4…]
 export function many(name, list, kind, look) {
-  const g = new THREE.Group(); geo(name, look).forEach((q, i) => { if (!q) return; const m = new THREE.InstancedMesh(q, mat(i ? 'glow' : kindOf(name, kind), 1, !!q.attributes.aSpin), list.length); list.forEach((M, k) => m.setMatrixAt(k, M)); m.castShadow = m.receiveShadow = !i; g.add(m); }); return g;
+  const g = new THREE.Group(), q = geo(name, look), m = new THREE.InstancedMesh(q, mat(kindOf(name, kind), 1, !!q.attributes.aSpin), list.length); list.forEach((M, k) => m.setMatrixAt(k, M)); m.castShadow = m.receiveShadow = true; g.add(m); return g;
 }
 // 도는 조각을 따로 떼어 낸 모형(그림자까지 같이 돌아야 하는 풍차 날개 같은 것). turns = [[묶음, 축, 빠르기]…]
 export function moving(name) {
@@ -103,7 +107,7 @@ export function tower(k, lv, br, op, look, y0) {
   if (has(k + '_bar' + lv + b)) { const q = get(k + '_bar' + lv + b, look, op); head.add(q); g.userData.bar = q; }
   head.userData.s = 1;
   const w = new THREE.Group(); w.add(...g.children); w.scale.setScalar(TS); w.position.y = y0 * (1 - TS); g.add(w);
-  g.userData.k = k; g.userData.head = head; g.userData.my = w.position.y + (head.position.y + MUZ[k] + lv * .02) * TS; g.userData.len = (1.3 + lv * .1) * TS; return g;
+  g.userData.k = k; g.userData.tint = look.tint; g.userData.head = head; g.userData.my = w.position.y + (head.position.y + MUZ[k] + lv * .02) * TS; g.userData.len = (1.3 + lv * .1) * TS; return g;
 }
 
 // ── 비행선 ── [크기, 떠 있는 높이, 체력 막대 높이, 맞는 높이]

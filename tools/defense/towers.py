@@ -219,3 +219,6 @@ def build(pack='units'):
             put(pack, f'{k}_base{lv}', B[k](lv)); g, q, *Q = f(lv); put(pack, f'{k}_head{lv}', g)
             if q: put(pack, f'{k}_bar{lv}', q)
             for i, (e, sp) in enumerate(Q[0] if Q else ()): put(pack, f'{k}_head{lv}~{i}', e, at=(0, 0, 0), spin=sp)
+    g = Geo(); part(g, lambda: (prof(g, [(.06, -.30), (.10, -.24), (.105, .08), (.085, .20)], 10, ['navy', 'hull', 'hull'], cap=False), prof(g, [(.085, .20), (.05, .32), (.008, .40)], 10, ['red', 'red']), prof(g, [(.108, -.04), (.112, .0), (.108, .04)], 10, ['orange', 'orange'], cap=False), under(g, .06, -.30, 10, 'glow_warm'), under(g, .10, -.24, 10, 'navy')), along())      # 대공탑이 쏘는 미사일
+    around(4, lambda k, a: part(g, lambda: extr(g, [(.09, -.28), (.24, -.36), (.24, -.22), (.09, -.04)], .03, 'red'), lambda x, y, z: (x * math.cos(a) + z * math.sin(a), x * math.sin(a) - z * math.cos(a), y)), PI / 4)
+    i0 = len(g.v); lathe(g, [(.005, -.62), (.06, -.42), (.055, -.30)], 8, 'glow_orange', False); xf(g, i0, along()); put(pack, 'fx_missile', g, 0)

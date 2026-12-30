@@ -5,6 +5,7 @@ import * as S from './sim.js';
 import { loadKit, loadFlat } from './kit.js';
 import * as B3 from './blend.js';
 import * as WD from './worlds.js';
+import { makeFx } from './fx.js';
 import { saveScore, loadRanks, scoreOf } from './rank.js';
 
 // 예전 3D 모형 묶음(Kenney Tower Defense Kit, CC0). 블렌더 모형을 못 받았을 때 쓰고, 이것도 못 받으면 도형으로 만든 예비 모형을 써요.
@@ -167,6 +168,7 @@ let MAP_ID = '', MAP = null, PI = null, TH = null, world = null;
 const worlds = {};
 const padG = new THREE.Group(), towerG = new THREE.Group(), enemyG = new THREE.Group(), fxG = new THREE.Group(), barG = new THREE.Group();
 scene.add(padG, towerG, enemyG, fxG, barG);
+const FX = BL && BL.has('fx_missile') ? (() => { const m = BL.get('fx_missile').children[0]; return makeFx(m.geometry, m.material); })() : null; if (FX) scene.add(FX.root);
 const padMesh = {};          // 받침대 id → { g, top, x, z }
 
 // 모형 묶음으로 만드는 맵: 2m 칸마다 눈 타일을 깔고, 길 칸에는 얼음 길 타일을 방향 맞춰 놓아요
@@ -338,6 +340,7 @@ const SNOW_N = PHONE ? 260 : 520, snowPos = new Float32Array(SNOW_N * 3), AIR0 =
 for (let i = 0; i < SNOW_N; i++) { snowPos[i * 3] = -14 + Math.random() * 62; snowPos[i * 3 + 1] = Math.random() * 22; snowPos[i * 3 + 2] = -14 + Math.random() * 50; }
 const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.85, depthWrite: false })); snow.frustumCulled = false; scene.add(snow);
+if (BL) snow.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_particle_fragment>', 'if (length(gl_PointCoord - 0.5) > 0.5) discard;'); };      // 눈송이를 네모 대신 동그랗게
 let air = AIR0;
 function setAir(a) { air = a; snow.visible = !!a; if (!a) return; const m = snow.material; m.color.setHex(a.c); m.size = a.s; m.opacity = a.o; snowGeo.setDrawRange(0, Math.round(SNOW_N * a.n)); }
 function updateSnow(dt, time) {
@@ -556,7 +559,7 @@ const fx = [];
 function clearObjects() {
   for (const id in towers) { towerG.remove(towers[id].g); delete towers[id]; }
   for (const e of enemies.values()) { enemyG.remove(e.g); barG.remove(e.bar); } enemies.clear();
-  for (const f of fx) fxG.remove(f.m); fx.length = 0;
+  for (const f of fx) fxG.remove(f.m); fx.length = 0; if (FX) FX.clear();
 }
 function syncTowers() {
   const st = GS.st;
@@ -606,7 +609,7 @@ function syncEnemies(alpha, dt, time) {
     if (u.rotor) { u.rotor.rotation.y = time * 30; u.rotor2.rotation.y = time * 30; u.body.position.y = 2.5 + Math.sin(time * 3 + e.id) * 0.15; }
     if (u.drill) u.drill.rotation.z = time * 9;
     if (u.kit) { u.kit.position.y = u.y + Math.sin(time * 3 + e.id) * 0.08; if (u.spin) u.kit.rotation.y = time * 2 + e.id; u.kit.rotation.x = u.spin ? 0 : 0.08; if (u.beam) u.beam.material.opacity = 0.4 + 0.2 * Math.sin(time * 8); }
-    o.slow = e.st > 0;
+    o.slow = e.st > 0; if (FX && o.slow && !e.hd && Math.random() < dt * 5) FX.frost(o.x, E_MID[e.k], o.z);
     if (u.bub && S.ENEMIES[e.k].cloak) u.bub.visible = !!e.hd;
     else if (u.hump) { u.sink = clamp((u.sink || 0) + (e.hd ? dt : -dt) * 4, 0, 1); u.kit.position.y = u.kit.position.y * (1 - u.sink) - u.sink * 0.5; u.kit.visible = u.sink < 0.97; u.hump.visible = u.sink > 0.4; u.hump.scale.set(0.95, 0.34 * u.sink, 1.15); }
     else if (u.kit && S.ENEMIES[e.k].cloak) { const sc = EK[e.k][2], t = e.hd ? 0.1 : 1; u.kit.scale.y += (sc * t - u.kit.scale.y) * Math.min(1, dt * 12); if (e.hd) u.kit.position.y = 0.25; }
@@ -646,6 +649,10 @@ function showEvents() {
       const tgt = enemies.get(e.ids[0]), ty = tgt ? E_MID[tgt.k] : 0.5, tx = e.x, tz = e.z;
       if (tw) { tw.yaw = Math.atan2(tx - pm.x, tz - pm.z); tw.kick = 1; }
       const my = tw && tw.g.userData.my ? tw.g.userData.my : e.k === 'arc' ? 2.8 : e.k === 'ice' ? 2.6 : 1.6;
+      if (FX) {
+        const a = Math.atan2(tx - pm.x, tz - pm.z), g = tw.g.userData, L = e.k === 'pulse' || e.k === 'rail' || e.k === 'aa' ? g.len : 0;
+        FX.shot(e.k, e.br, [pm.x + Math.sin(a) * L, my, pm.z + Math.cos(a) * L], [tx, ty, tz], g.tint, e.k === 'bolt' ? e.ids.map(id => enemies.get(id)).filter(Boolean).map(o => [o.x, E_MID[o.k], o.z]) : null); SND[e.k](); continue;
+      }
       if (e.k === 'pulse' || e.k === 'rail') { const a = Math.atan2(tx - pm.x, tz - pm.z), L = tw && tw.g.userData.len ? tw.g.userData.len : e.k === 'rail' ? 2.6 : 1.5; puff(pm.x + Math.sin(a) * L, my, pm.z + Math.cos(a) * L, e.k === 'rail' ? 0xffb1a6 : 0xfff0a8, e.k === 'rail' ? 0.7 : 0.4); }
       if (e.k === 'pulse') { beam(pm.x, my, pm.z, tx, ty, tz, e.br === 'b' ? 0xfff6c9 : 0xffe17a, e.br === 'b' ? 0.14 : 0.08, 0.09); SND.pulse(); }
       else if (e.k === 'rail') { beam(pm.x, my, pm.z, tx, ty, tz, 0xffd9d3, 0.2, 0.26); beam(pm.x, my, pm.z, tx, ty, tz, 0xff5544, 0.34, 0.16); if (e.br === 'b') ringFx(tx, 0.2, tz, 3, 0xff8a7e, 0.3); SND.rail(); }
@@ -657,16 +664,17 @@ function showEvents() {
         SND.bolt();
       }
       else { beam(pm.x, my, pm.z, tx, ty, tz, 0xc9f5ff, 0.09, 0.14); ringFx(tx, 0.2, tz, e.br === 'b' ? 3.2 : 0.9, 0x6fe3ff, 0.4); SND.ice(); }
-    } else if (e.e === 'kill') {
+    } else if (FX && e.e === 'kill') { S.posAt(routeOf(e), e.d, _v); FX.kill(_v[0], E_MID[e.k], _v[1], ECOL[e.k], BOSS[e.k] ? 2 : 'PDCT'.includes(e.k) ? 1 : 0); SND.kill(); if (BOSS[e.k]) SND.boss(); }
+    else if (e.e === 'kill') {
       S.posAt(routeOf(e), e.d, _v); puff(_v[0], E_MID[e.k], _v[1], BOSS[e.k] ? 0xffc93c : 0xffffff, BOSS[e.k] ? 5 : e.k === 'P' ? 1.6 : 0.9); bits(_v[0], E_MID[e.k], _v[1], ECOL[e.k], BOSS[e.k] ? 26 : e.k === 'P' ? 9 : 5, BOSS[e.k] ? 7 : 3.5); SND.kill();
       if (BOSS[e.k]) { for (let i = 0; i < 6; i++) setTimeout(() => puff(_v[0] + (Math.random() - 0.5) * 4, 1 + Math.random() * 2, _v[1] + (Math.random() - 0.5) * 4, 0xff8a3c, 2.2), i * 90); SND.boss(); }
-    } else if (e.e === 'leak') { hurt(); SND.leak(); }
-    else if (e.e === 'heal') { const o = enemies.get(e.id); if (o) ringFx(o.x, 0.3, o.z, 3.5, 0x7dff9a, 0.5); }
+    } else if (e.e === 'leak') { hurt(); SND.leak(); if (FX) { const q = MAP.path[MAP.path.length - 1]; FX.leak(q[0] + 2.6, q[1]); } }
+    else if (e.e === 'heal') { const o = enemies.get(e.id); if (o) FX ? FX.heal(o.x, o.z) : ringFx(o.x, 0.3, o.z, 3.5, 0x7dff9a, 0.5); }
     else if (e.e === 'wave') {
       const bq = GS.st && GS.st.q.find(q => BOSS[q[1]]), boss = !!bq;
       banner(boss ? '보스' : '웨이브', boss ? S.ENEMIES[bq[1]].name + '이 옵니다' : e.n + (e.n <= S.CLEAR_WAVE ? ' / ' + S.CLEAR_WAVE : ''), 1700); boss ? SND.boss() : SND.wave();
     }
-    else if (e.e === 'place') SND.place(); else if (e.e === 'up') SND.up(); else if (e.e === 'sell') SND.sell();
+    else if (e.e === 'place' || e.e === 'up' || e.e === 'sell') { SND[e.e](); const q = FX && S.cellXY(MAP_ID, e.pad); if (q) e.e === 'place' ? FX.place(q[0], q[1], BL.SKIRT[MAP_ID][0]) : FX[e.e](q[0], q[1]); }
     else if (e.e === 'give' && e.to === GS.me) toast(GS.names[e.p] + '에게서 ' + e.a + ' 받음');
     else if (e.e === 'leave') toast(GS.names[e.p] + ' 나감');
   }
@@ -675,6 +683,7 @@ function showEvents() {
 let hurtT = 0;
 function hurt() { hurtT = 1; }
 function updateFx(dt) {
+  if (FX) FX.update(dt);
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt; const u = f.t / f.life;
     if (u >= 1) { fxG.remove(f.m); f.m.material.dispose(); fx.splice(i, 1); continue; }
@@ -1291,4 +1300,4 @@ function frame(now) {
 }
 menuInfo();
 requestAnimationFrame(frame);
-if (LOCAL || QS.has('debug')) window.__td = { KIT, NAT, SPC, BL, worlds, THREE, GS, S, SAVE, act, saveNow, loadStr, menuInfo, setMap, scene, barG, enemies, cam, padMesh, camera, renderer, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+if (LOCAL || QS.has('debug')) window.__td = { KIT, NAT, SPC, BL, FX, worlds, THREE, GS, S, SAVE, act, saveNow, loadStr, menuInfo, setMap, scene, barG, enemies, cam, padMesh, camera, renderer, mkTower, mkEnemy, scr: (x, z) => { const v = new THREE.Vector3(x, 0.2, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
