@@ -1178,7 +1178,7 @@ function leave() {
 function drawLobby() {
   const solo = !ROOM, map = solo ? soloMap : (S.MAPS[ROOM.map] ? ROOM.map : 'ice'), open = openLevel(map);
   if (!GS.st) setMap(map);
-  $('codeRow').classList.toggle('hidden', solo); $('kCount').classList.toggle('hidden', solo); $('chips').classList.toggle('hidden', solo);
+  $('lobby').classList.toggle('solo', solo); $('codeRow').classList.toggle('hidden', solo); $('kCount').classList.toggle('hidden', solo); $('chips').classList.toggle('hidden', solo);
   let host = true, diff = soloDiff;
   if (!solo) {
     $('codeTxt').textContent = ROOM.code; diff = ROOM.diff;

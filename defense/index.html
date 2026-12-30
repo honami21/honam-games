@@ -51,6 +51,7 @@
   #cards{display:flex;gap:8px;align-items:stretch}
   .tcard{width:92px;padding:8px 4px 6px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--txt);font-family:'Do Hyeon',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .08s}
   .tcard:active{transform:translateY(2px)}
+  @media (min-width:761px) and (max-width:900px){ .tcard{width:min(92px, calc((100vw - 254px) / 7))} }      /* 세로 태블릿: 일곱 장이 한 줄에 다 들어오게 */
   .tcard .dot{width:40px;height:40px;margin:-3px 0 -2px;background:center/contain no-repeat}
   .tcard .n{font-size:16px} .tcard .c{font-family:Fredoka,sans-serif;font-weight:700;font-size:15px;color:var(--acc)}
   .tcard.sel{border-color:var(--acc);background:#2a3c5e} .tcard.poor{opacity:.45} .tcard.poor .c{color:#ff9a90}
@@ -65,7 +66,7 @@
   #panel{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:43;width:236px;background:var(--panel);border:2px solid #8fa9d0;border-radius:18px;padding:12px 12px 10px;text-align:center}
   #cancelPill{position:fixed;z-index:43;transform:translateX(-50%);font-family:'Do Hyeon',sans-serif;font-size:15px;line-height:1.2;color:var(--txt);background:var(--panel);border:2px solid #8fa9d0;border-radius:14px;padding:4px 14px;cursor:pointer;white-space:nowrap}
   #panel.tip{right:auto;top:auto;transform:translateX(-50%);width:264px}
-  #panel h3{font-weight:400;font-size:22px;color:var(--acc);margin-bottom:2px} #panel .own{font-size:14px;color:#9fb6d6;margin-bottom:6px}
+  #panel h3{font-weight:400;font-size:22px;color:var(--acc);margin-bottom:2px} #panel .own{font-size:14px;color:#9fb6d6;margin-bottom:6px;word-break:keep-all}
   #panel .st{font-size:15px;color:#cfe0f5;line-height:1.5;word-break:keep-all} #panel .st b{font-family:Fredoka,sans-serif;font-weight:700;color:#fff} #panel .st em{font-style:normal;color:var(--green)}
   #panel .acts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
   .pbtn{font-family:'Do Hyeon',sans-serif;font-size:17px;padding:8px 6px;border-radius:13px;border:2px solid var(--line);background:#101a2c;color:var(--txt);cursor:pointer;line-height:1.25;word-break:keep-all}
@@ -74,7 +75,7 @@
   .pbtn:disabled{opacity:.45;cursor:not-allowed} .pbtn.row2{display:flex;gap:6px;padding:0;border:none;background:none} .pbtn.row2 .pbtn{flex:1}
 
   .screen,.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 16px 24px;z-index:20;overflow-y:auto;background:rgba(10,18,32,.5)}
-  .modal{z-index:70;background:rgba(10,18,32,.6)}
+  .modal{z-index:70;background:rgba(10,18,32,.6);padding:24px 16px}
   .card{background:var(--panel);border:3px solid #8fa9d0;border-radius:26px;padding:26px 24px 20px;width:100%;max-width:420px;margin:auto;box-shadow:0 14px 40px rgba(0,0,0,.45)}
   .title{font-weight:400;font-size:44px;line-height:1.1;margin:2px 0 20px;color:#fff;text-shadow:0 3px 0 #0b1322} .title b{font-weight:400;color:var(--cyan)}
   .field{display:flex;gap:8px;align-items:center}
@@ -111,17 +112,17 @@
   #rankTabs,#shopTabs{display:flex;gap:6px;margin-bottom:10px}
   #rankTabs button,#shopTabs button{flex:1;font-family:'Do Hyeon',sans-serif;font-size:17px;padding:7px 0;border-radius:14px;border:2px solid var(--line);background:#0c1424;color:#9fb6d6;cursor:pointer}
   #rankTabs button.on,#shopTabs button.on{border-color:var(--acc);color:var(--acc);background:#2a3c5e}
-  #rankList{height:min(46vh,330px);overflow-y:auto;text-align:left;touch-action:pan-y}
+  #rankList{min-height:0;overflow-y:auto;text-align:left;touch-action:pan-y}
   .rrow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin-top:4px;font-size:16px}
   .rrow.me{background:rgba(255,201,60,.2)} .rrow .no{width:26px;text-align:center;font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);flex:none}
   .rrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rrow .nm small{display:block;font-size:12px;color:#9fb6d6}
   .rrow .sc{text-align:right;flex:none;font-family:Fredoka,sans-serif;font-weight:700;color:#fff} .rrow .sc small{display:block;font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:12px;color:#9fb6d6}
   .rempty{padding:40px 0;text-align:center;color:#9fb6d6;font-size:16px}
   #shopParts{margin-bottom:12px;border-color:var(--acc)}
-  #shopList{height:min(50vh,372px);overflow-y:auto;text-align:left;touch-action:pan-y}
+  #shopList{min-height:0;overflow-y:auto;text-align:left;touch-action:pan-y}
   .srow{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin-top:4px}
   .srow img{width:38px;height:38px;flex:none;margin:-4px 0;object-fit:contain}
-  .srow .nm{flex:1;min-width:0;font-size:17px;line-height:1.25} .srow .nm em{font-style:normal;font-family:Fredoka,sans-serif;font-weight:700;font-size:14px;color:var(--acc);margin-left:4px} .srow .nm small{display:block;font-size:13px;color:#9fb6d6;word-break:keep-all}
+  .srow .nm{flex:1;min-width:0;font-size:17px;line-height:1.25} .srow .nm em{white-space:nowrap;font-style:normal;font-family:Fredoka,sans-serif;font-weight:700;font-size:14px;color:var(--acc);margin-left:4px} .srow .nm small{display:block;font-size:13px;color:#9fb6d6;word-break:keep-all}
   .srow .pbtn{flex:none;width:92px;padding:7px 4px;font-family:Fredoka,'Do Hyeon',sans-serif;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
   .srow .pbtn i.pi{width:17px;height:17px;background:url(icon-parts.png) center/contain no-repeat;flex:none}
   .srow .have{flex:none;width:92px;text-align:center;font-size:16px;color:var(--green)}
@@ -132,6 +133,10 @@
   .srow.sk .nm{white-space:nowrap}
   @media (max-width:480px){ .srow.sk{gap:6px;padding-left:6px} .srow.sk img{width:32px;height:32px} .srow .sw{gap:3px} .srow .sw button{width:21px;height:21px} }
   h2.mh{font-weight:400;font-size:28px;margin:0 0 12px;color:var(--acc)}
+  /* 창은 화면보다 커지지 않아요: 자리가 모자라면 제목과 단추는 그대로 두고 가운데 목록만 줄어들어요 */
+  .modal .card{display:flex;flex-direction:column;max-height:100%} .modal .card>*{flex:none}
+  #helpModal .card,#shopModal .card{max-width:460px} #rankModal .card{max-width:440px} #resultModal .card{max-width:400px}
+  .modal .card>.hgrid{flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y} .modal .card>#rankList{flex:0 1 330px} .modal .card>#shopList{flex:0 1 372px}
 
   /* 사용자 그림: 창 틀·단추·아이콘·로고 */
   .card{background:none;border:24px solid transparent;border-image:url(panel-frame.png) 63 fill;border-radius:0;box-shadow:none;filter:drop-shadow(0 12px 22px rgba(0,0,0,.45));padding:8px 6px 8px}
@@ -163,9 +168,40 @@
   }
   @media (max-width:560px){ #cards.many{flex-wrap:wrap;justify-content:center;width:calc(min(62px, (100vw - 146px) / 4) * 4 + 12px)} body.dock2 #panel{bottom:188px} }
   @media (max-height:520px){ #cards.many .tcard{width:54px} #panel{bottom:auto;top:44px;right:8px;transform:none;width:230px} }
-  /* 컴퓨터 첫 화면: 메뉴 창을 색칠 숨바꼭질과 같은 크기로 (--p = 원래 1px 크기) */
-  @media (min-width:761px) and (pointer:fine){
-    #startScreen { --w:max(440px, min(45vw, 72vh)); --p:calc(var(--w) / 440); }
+  /* 휴대폰 가로: 숫자는 맨 윗줄로 올리고, 포탑 창은 아래 카드에 닿지 않게 작게 */
+  @media (max-height:520px) and (min-width:560px){
+    #hud{top:7px} #next{top:41px} #mates{top:72px}
+    #panel{width:248px;max-height:calc(100vh - 132px);overflow-y:auto;touch-action:pan-y;border-width:10px;padding:0 2px}
+    #panel h3{font-size:17px} #panel .own{font-size:13px;margin-left:6px} #panel .st{font-size:13px;line-height:1.3}
+    #panel .acts{gap:4px;margin-top:4px} #panel .acts>.pbtn,#panel .row2 .pbtn{font-size:14px;padding:4px;border-radius:11px;line-height:1.2} #panel .acts>.row2{padding:0;gap:4px} #panel .pbtn small{font-size:12px} #panel .row2 small{display:none}
+  }
+  /* 낮은 컴퓨터 창: 포탑 창을 위 단추와 아래 카드 사이 가운데로 */
+  @media (min-height:521px) and (max-height:640px) and (min-width:761px){ #panel{top:calc(50% - 30px)} }
+  /* 좁은 휴대폰: 게임 방법 글이 두세 줄로 꺾이지 않게 */
+  @media (max-width:480px){ .hrow{padding:5px 8px;gap:8px;font-size:15px} .hrow img{width:28px;height:28px} .hrow b{min-width:74px} .hrow img+b{min-width:44px} }
+  /* 낮은 화면(휴대폰 가로 등): 창을 옆으로 넓혀 두 칸으로 나눠요 */
+  @media (max-height:560px) and (min-width:560px){
+    .screen{padding:44px 16px 22px} .modal{padding:22px 16px}
+    .card{border-width:16px;padding:6px 8px} .gap{height:clamp(5px,1.8vh,8px)}
+    .game-btn{height:clamp(32px,9.8vh,42px);font-size:17px} .field input{height:clamp(32px,9.8vh,42px);padding:0 12px;font-size:16px;border-radius:13px} #codeInput{font-size:18px}
+    h2.mh{font-size:24px;margin-bottom:8px}
+    .mhead{display:flex;align-items:center;gap:14px;margin-bottom:8px;padding-left:4px} .mhead h2.mh,.mhead #shopParts{margin:0;flex:none} .mhead #shopTabs,.mhead #rankTabs{flex:1;margin:0}
+    #shopTabs button,#rankTabs button{font-size:16px;padding:5px 0;border-radius:12px}
+    #helpModal .card,#shopModal .card{max-width:760px} #rankModal .card{max-width:620px} #resultModal .card{max-width:660px}
+    #shopList{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;align-content:start} #shopList .srow{margin:0} #shopList .pull{grid-column:1/-1}
+    .hgrid{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:4px 6px} .hrow{margin:0;padding:5px 8px;gap:8px;font-size:15px;grid-column:1} .hrow img{width:28px;height:28px} .hrow b{min-width:38px} .hrow img+b{min-width:44px} .hrow:nth-child(n+4):nth-child(-n+7){grid-column:2}
+    .rrow{padding:4px 10px} .rrow .nm small,.rrow .sc small{display:inline;margin-left:7px}
+    #resultModal .card{flex-direction:row;align-items:center;gap:18px} #resultModal .rcol{flex:1 1 0;min-width:0}
+    #resTitle{font-size:32px} #resRank{margin-top:0}
+    #startScreen .card,#lobby .card{display:flex;flex-wrap:wrap;align-items:center;column-gap:18px;max-width:700px} #lobby.solo .card{max-width:420px}
+    .sside{flex:5 1 0;min-width:0} .sform{flex:6 1 0;min-width:0} #startMsg,#lobbyHint{flex:1 0 100%} .solo .sside{display:none}
+    #startScreen .title{margin:0 0 12px} #partsTag{margin:0} #startMsg{margin-top:6px}
+    #maps button{font-size:16px;padding:6px 0} #diffs{margin-bottom:8px} #diffs button{font-size:16px;padding:6px 0 4px} #lobby .hint{margin-top:6px} #lobby .hint:empty{display:none}
+  }
+  @media (max-height:560px) and (min-width:560px) and (max-width:739px){ #shopList{grid-template-columns:1fr} }
+  /* 컴퓨터 첫 화면: 메뉴 창을 색칠 숨바꼭질과 같은 크기로 (--p = 원래 1px 크기). 낮은 화면에서는 화면 안에 들어올 만큼만 */
+  @media (min-width:761px) and (min-height:561px) and (pointer:fine){
+    #startScreen { --w:max(330px, min(45vw, 72vh, (100vh - 84px) * .828)); --p:calc(var(--w) / 440); }
     #startScreen .card { width:max(var(--w), min(45vw, calc(var(--w) * 1.25))); max-width:none; border-width:calc(var(--p) * 26); padding:calc(var(--p) * 12); }
     #startScreen .logo { max-width:calc(var(--p) * 380); }
     #startScreen .title { font-size:calc(var(--p) * 50); margin:calc(var(--p) * 4) 0 calc(var(--p) * 24); }
@@ -224,8 +260,9 @@
 
 <div id="startScreen" class="screen">
   <div class="card">
-    <h1 class="title"><img class="logo" src="logo.png" alt="얼음기지 방어전"></h1>
-    <div class="pill" id="partsTag"></div>
+    <div class="sside"><h1 class="title"><img class="logo" src="logo.png" alt="얼음기지 방어전"></h1>
+    <div class="pill" id="partsTag"></div></div>
+    <div class="sform">
     <div class="field"><input id="nameInput" maxlength="8" placeholder="내 이름" autocomplete="off"></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="createBtn">방 만들기</button>
@@ -238,18 +275,19 @@
     <div class="field"><button class="game-btn wide" id="soloBtn">혼자 하기</button><button class="game-btn wide" id="shopBtn">상점</button></div>
     <div class="gap"></div>
     <div class="field"><button class="game-btn wide" id="helpBtn">게임 방법</button><button class="game-btn wide" id="rankBtn">랭킹</button></div>
+    </div>
     <div class="msg" id="startMsg"></div>
   </div>
 </div>
 
 <div id="lobby" class="screen hidden">
   <div class="card">
-    <div class="code" id="codeRow">방 코드<b id="codeTxt"></b></div>
+    <div class="sside"><div class="code" id="codeRow">방 코드<b id="codeTxt"></b></div>
     <div class="kcount" id="kCount"></div>
-    <div id="chips"></div>
-    <div id="maps"></div>
+    <div id="chips"></div></div>
+    <div class="sform"><div id="maps"></div>
     <div id="diffs"></div>
-    <div class="field"><button class="game-btn wide" id="leaveBtn">나가기</button><button class="game-btn btn-primary wide" id="startBtn">시작</button></div>
+    <div class="field"><button class="game-btn wide" id="leaveBtn">나가기</button><button class="game-btn btn-primary wide" id="startBtn">시작</button></div></div>
     <div class="hint" id="lobbyHint"></div>
   </div>
 </div>
@@ -265,47 +303,49 @@
   </div>
 </div>
 <div id="helpModal" class="modal hidden" style="z-index:72">
-  <div class="card" style="max-width:460px">
+  <div class="card">
     <h2 class="mh">게임 방법</h2>
+    <div class="hgrid">
     <div class="hrow"><b>목표</b><span>12웨이브 동안 기지를 지킵니다</span></div>
-    <div class="hrow"><b>설치</b><span>포탑을 고르고 눈 위 빈 칸을 누릅니다</span></div>
+    <div class="hrow"><b>설치</b><span>포탑을 고르고 빈 칸을 누릅니다</span></div>
     <div class="hrow"><b>강화</b><span>세운 포탑을 눌러 강화·판매합니다</span></div>
     <div class="hrow"><img src="icon-pulse.png" alt=""><b>펄스탑</b><span>한 기씩 빠르게 쏩니다</span></div>
     <div class="hrow"><img src="icon-arc.png" alt=""><b>파동탑</b><span>여럿을 한 번에, 고공선은 못 맞힙니다</span></div>
     <div class="hrow"><img src="icon-rail.png" alt=""><b>관통탑</b><span>장갑을 뚫고 멀리 쏩니다</span></div>
     <div class="hrow"><img src="icon-ice.png" alt=""><b>서리탑</b><span>적을 느리게 합니다</span></div>
-    <div class="hrow"><b>보스</b><span>12웨이브의 모선이 기지에 닿으면 집니다</span></div>
+    <div class="hrow"><b>보스</b><span>12웨이브의 보스가 기지에 닿으면 집니다</span></div>
     <div class="hrow"><b>상점</b><span>모은 부품으로 포탑 4·5단계와 새 포탑을 엽니다</span></div>
+    </div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="helpClose">닫기</button>
   </div>
 </div>
 <div id="rankModal" class="modal hidden" style="z-index:72">
-  <div class="card" style="max-width:440px">
-    <h2 class="mh">랭킹</h2>
-    <div id="rankTabs"><button data-c="1" class="on">혼자</button><button data-c="2">2명</button><button data-c="3">3명</button><button data-c="4">4명</button></div>
+  <div class="card">
+    <div class="mhead"><h2 class="mh">랭킹</h2>
+    <div id="rankTabs"><button data-c="1" class="on">혼자</button><button data-c="2">2명</button><button data-c="3">3명</button><button data-c="4">4명</button></div></div>
     <div id="rankList"></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="rankClose">닫기</button>
   </div>
 </div>
 <div id="shopModal" class="modal hidden" style="z-index:72">
-  <div class="card" style="max-width:460px">
-    <h2 class="mh">상점</h2>
+  <div class="card">
+    <div class="mhead"><h2 class="mh">상점</h2>
     <div class="pill" id="shopParts"></div>
-    <div id="shopTabs"><button data-t="up" class="on">강화</button><button data-t="new">새 포탑</button><button data-t="res">연구</button><button data-t="skin">외형</button></div>
+    <div id="shopTabs"><button data-t="up" class="on">강화</button><button data-t="new">새 포탑</button><button data-t="res">연구</button><button data-t="skin">외형</button></div></div>
     <div id="shopList"></div>
     <div class="gap"></div>
     <button class="game-btn btn-primary wide" id="shopClose">닫기</button>
   </div>
 </div>
 <div id="resultModal" class="modal hidden" style="background:rgba(10,18,32,.35)">
-  <div class="card" style="max-width:400px">
-    <h2 id="resTitle"></h2>
+  <div class="card">
+    <div class="rcol"><h2 id="resTitle"></h2>
     <div id="resStars" class="stars"></div>
     <div id="resBody"></div>
-    <div class="pill" id="resParts"></div>
-    <div id="resRank" class="hidden">
+    <div class="pill" id="resParts"></div></div>
+    <div class="rcol"><div id="resRank" class="hidden">
       <div class="field"><input id="rkSchool" maxlength="20" placeholder="학교 이름" autocomplete="off"><input id="rkName" maxlength="8" placeholder="내 이름" autocomplete="off"></div>
       <div class="gap"></div>
       <button class="game-btn btn-sun wide" id="rkSave">랭킹에 올리기</button>
@@ -314,7 +354,7 @@
     <div class="gap"></div>
     <button class="game-btn btn-primary wide hidden" id="resEndless">무한 웨이브 도전</button>
     <div class="gap"></div>
-    <div class="field"><button class="game-btn wide" id="resLeave">나가기</button><button class="game-btn wide" id="resAgain">다시 하기</button></div>
+    <div class="field"><button class="game-btn wide" id="resLeave">나가기</button><button class="game-btn wide" id="resAgain">다시 하기</button></div></div>
   </div>
 </div>
 <div id="fade"></div>
