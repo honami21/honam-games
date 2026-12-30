@@ -2,7 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=2';
-import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=4';
+import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=5';
 import { poseFigure, figAnim, setGround } from './figure.js?v=11';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=12';
 

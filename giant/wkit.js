@@ -23,7 +23,7 @@ const FRAG = `
   if (kd == 1.) {
     float r = length(L.xz + (texture2D(uN, vec2(L.y * .07, L.x * .3)).rg - .5) * .16);
     float g = texture2D(uN, vec2(r * 1.9, L.y * .05)).b, f = texture2D(uN, vec2((L.x + L.z) * 2.3 + r, L.y * .11)).b, k = smoothstep(.40, .24, f) * smoothstep(.35, .6, nA.r) * (.35 + .65 * near);
-    col *= .58 + .85 * g; col = mix(col, col * vec3(1.18, 1.0, .8), nA.r * .5); col *= 1. - .55 * k; col = mix(col, base * vec3(1.75, 1.6, 1.35) + .02, wear * smoothstep(.3, .62, nB.g) * .8); H = g * .010 - k * .02; spec = .05;
+    col *= .58 + .85 * g; col = mix(col, col * vec3(1.18, 1.0, .8), nA.r * .5); col *= 1. - .55 * k; col = mix(col, base * vec3(1.75, 1.6, 1.35) + .02, wear * smoothstep(.3, .62, nB.g) * .8); H = g * .007; spec = .05;
   } else if (kd == 2.) {
     float s = texture2D(uN, vec2(uv.x * 3.1, uv.y * .23)).b; col *= .62 + .5 * nB.g + .3 * s; float rust = smoothstep(.52, .8, nA.r + (1. - ao) * .35) * (1. - rf); col = mix(col, vec3(.13, .055, .025), rust * .6);
     col = mix(col, base * 2.3 + .035, wear * smoothstep(.25, .55, nB.r)); H = nB.r * .012; spec = .35 + .5 * rf; shin = 34.; rf *= 1. - rust;
@@ -57,7 +57,7 @@ export function weaponMat() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uN; uniform float uT; varying vec3 vL; varying vec4 vC, vK;')
       .replace('#include <map_fragment>', FRAG)
       .replace('#include <normal_fragment_maps>', `{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1) * faceDirection; vec2 dh = clamp(vec2(dFdx(H), dFdy(H)), -.02, .02) * 1.3 * near; normal = normalize(abs(dt) * normal - sign(dt) * (dh.x * r1 + dh.y * r2)); }`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += emi;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += kd == 4. ? emi * mix(.6, 1.12, abs(dot(normal, normalize(vViewPosition)))) : emi;')
       .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\nmaterial.specularColor = mix(vec3(.6), base * 1.6 + .1, rf) * spec; material.specularShininess = shin;')
       .replace('#include <opaque_fragment>', `{ vec3 vd = normalize(vViewPosition), R = inverseTransformDirection(reflect(-vd, normal), viewMatrix); float u = R.y * .5 + .5 + (nA.g - .5) * .1; vec3 env = mix(vec3(.05, .045, .06), vec3(.42, .40, .46), smoothstep(.35, .62, u)) + vec3(1.0, .9, .78) * smoothstep(.1, .0, abs(u - .64)) * .8 + vec3(.35, .4, .5) * smoothstep(.8, 1., u); outgoingLight += env * (base * 1.25 + .04) * rf * mix(.35, 1., ao); outgoingLight += base * pow(1. - max(dot(normal, vd), 0.), 3.) * .22 * ao; }\n#include <opaque_fragment>`);
   };
