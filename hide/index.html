@@ -54,10 +54,10 @@
   /* ===== 대기실 ===== */
   #lobby{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:15;width:min(440px,calc(100vw - 24px));border-style:solid;border-width:26px;border-image:url(panel-dark.png) 80 fill / 26px stretch;padding:2px 8px 2px;text-align:center}
   #lobby .code{font-size:15px;color:var(--dim)} #lobby .code b{font-size:32px;color:var(--acc);font-family:Fredoka,sans-serif;font-weight:700;letter-spacing:5px;vertical-align:-3px;margin-left:8px}
-  .chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:flex-start;margin:8px 0 10px}
   /* 이름이 많아도 창이 화면을 넘지 않아요: 이름 칸만 줄어들고, 그래도 모자라면 그 안에서 밀어 봐요 */
-  #lobby{--top:58px;max-height:calc(100vh - var(--top) - 6px);max-height:calc(100dvh - var(--top) - 6px);display:flex;flex-direction:column;box-sizing:border-box} #lobby>*{flex:none} #lobby .chips{flex:0 1 auto;min-height:56px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#3b4860 transparent}
-  #lobby.many{width:min(520px,calc(100vw - 24px))} #lobby.many .chips{gap:4px} #lobby.many .chip{font-size:13.5px;padding:1px 9px}
+  #lobby{--top:58px;max-height:calc(100vh - var(--top) - 6px);max-height:calc(100dvh - var(--top) - 6px);display:flex;flex-direction:column;box-sizing:border-box} #lobby>*{flex:none} #lobby .chips{flex:0 1 auto;min-height:31px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#3b4860 transparent}
+  #lobby.many{width:min(520px,calc(100vw - 24px))} #lobby.many .chips{gap:4px;min-height:56px} #lobby.many .chip{font-size:13.5px;padding:1px 9px}
   .chip{font-family:'Do Hyeon',sans-serif;font-size:15px;padding:2px 11px;border-radius:20px;background:#263042;border:2px solid var(--line);color:var(--txt);line-height:1.4}
   .chip.me{border-color:var(--cyan)} .chip.host{border-color:var(--acc)} .chip.away{opacity:.45} .chip.win{background:#2c5a36;border-color:#6fdc7a}
   .chip b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-left:6px}
@@ -159,7 +159,7 @@
     #startScreen{padding:8px 10px} #startScreen .card{max-width:min(420px,calc(100vw - 230px));padding:2px 12px;border-width:20px;border-image-width:20px} #startScreen .logo{max-width:210px;margin-bottom:8px} #startScreen .gap{height:8px} #startScreen .game-btn{height:41px} #startScreen .field input{padding:7px 14px}   /* 가로로 든 휴대폰: 첫 화면이 한눈에 들어오게 */
     #blind img{width:84px;height:84px}
   }
-  @media (max-height:360px){ #lobby .hint{display:none} #lobby .chips{min-height:52px} }
+  @media (max-height:360px){ #lobby .hint{display:none} #lobby.many .chips{min-height:52px} }
   @media (max-height:340px){ #startScreen .logo{max-width:160px;margin-bottom:5px} #startScreen .gap{height:6px} }
   /* 컴퓨터 첫 화면: 메뉴 창을 화면에 맞춰 크게 (--p = 원래 1px 크기). 창 크기는 예전 창과 같게 */
   @media (min-width:761px) and (pointer:fine){
