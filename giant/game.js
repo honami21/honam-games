@@ -1,7 +1,7 @@
 // 거인의 습격 · 게임 본체 (첫 미리보기: 성벽, 거인, 자동 공격, 금화, 뽑기)
 import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
-import { titan, titanLite, loadTitan, titanReady } from './titan.js?v=1';
+import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=2';
 import { buildWeapon as buildW, shotMesh, SHOT } from './weapons.js?v=3';
 import { poseFigure, figAnim, setGround } from './figure.js?v=11';
 import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=12';
@@ -447,13 +447,15 @@ const bossNo = w => Math.max(1, +QS.get('bossn') || Math.floor(w / 20));        
 const bossH = n => Math.min(126, 46 + (n - 1) * 8);                                   // 46m에서 시작해 보스마다 8m씩 커져요
 const BOSS_EYE = new Map(), bossEye = c => BOSS_EYE.get(c) || (BOSS_EYE.set(c, new THREE.MeshBasicMaterial({ color: c })), BOSS_EYE.get(c));
 if (!QS.has('oldgiant')) loadTitan().catch(e => console.warn('새 거인 모형을 못 받아서 예전 모형으로 보여요', e));   // ?oldgiant: 예전 모형으로 보기
+const bossSoon = () => { if (!QS.has('oldgiant')) loadBoss((bossNo(Math.ceil(S.wave / 20) * 20) - 1) % BOSSES.length + 1); };   // 다음에 만날 보스 모형을 미리 받아 둠
+bossSoon();
 function makeGiant(h, hp, gold, boss, kind, golden) {
   const g = new THREE.Group(), u = h / 10, bn = +boss || 0, NB = BOSSES.length, B = bn ? BOSSES[(bn - 1) % NB] : null, awake = bn ? Math.floor((bn - 1) / NB) : 0;
   const skc = B ? new THREE.Color(B.skin).lerp(new THREE.Color(0x140a1c), Math.min(0.5, awake * 0.25)).getHex() : 0;
   const sk = golden ? GOLD_SK : MS(B ? skc : SKIN[Math.random() * 4 | 0]), hr = (B ? !B.hair : Math.random() < 0.15) ? null : MS(B && B.hc ? B.hc : HAIR[Math.random() * 5 | 0]);
   // 몸 비율이 제각각: 배 나온 몸, 마른 몸, 큰 머리, 긴 팔
   const pick = L => L[Math.random() * L.length | 0];
-  const H = (!B && titan({ golden, head: QS.has('head') ? +QS.get('head') % 3 : null })) || humanoid(sk, hr, {   // 보스가 아닌 거인은 새 모형(아직 못 받았으면 예전 모형)
+  const H = (B ? !QS.has('oldgiant') && titanBoss((bn - 1) % NB + 1, awake, bossEye(awake ? 0xd070ff : B.eye)) : titan({ golden, head: QS.has('head') ? +QS.get('head') % 3 : null })) || humanoid(sk, hr, {   // 새 모형(아직 못 받았으면 예전 모형)
     boss: B ? (bn - 1) % NB + 1 : 0, awake, fat: B ? B.fat || 1.1 : Math.random() < 0.3 ? rnd(1.4, 1.75) : rnd(0.8, 1.2), head: B ? B.head || 1.1 : rnd(0.95, 1.5), face: QS.get('face') || (B ? pick(B.faces) : pick(FACE_KEYS)), hair: B && !B.hair ? 'bald' : B && B.hs ? B.hs : pick(HAIRS), beard: !B && Math.random() < 0.2, eyeMat: B ? bossEye(awake ? 0xd070ff : B.eye) : null, arm: B ? B.arm || 1 : rnd(0.85, 1.3), eye: rnd(0.85, 1.35), nose: rnd(0.75, 1.5), ear: rnd(0.8, 1.6), jaw: rnd(0.9, 1.2), muscle: B ? B.muscle || 1.25 : rnd(0.75, 1.25) });
   H.body.scale.setScalar(u); g.add(H.body);
   const bar = new THREE.Group(); bar.position.y = h * (kind === 'crawl' ? 0.75 : 1.2); g.add(bar);
@@ -502,6 +504,7 @@ function spawnGiant(e) {
 // 웨이브 구성: 앞서 오는 무리가 띄엄띄엄 나오고, 조금 뒤에 작은 거인들이 한꺼번에 몰려와요. 5웨이브마다 대습격(세 번 몰아침), 보스는 호위를 데리고 옴.
 // 전체 체력과 금화는 그대로이고 나누는 방법만 달라요.
 function startWave() {
+  bossSoon();
   const w = S.wave, boss = isBoss(w), raid = !boss && w >= 5 && w % 5 === 0;
   const n = boss ? Math.min(8, 3 + (w / 20 | 0)) : Math.min(MAXG, Math.round((5 + w / 3) * (raid ? 1.4 : 1)));
   const all = waveHP(w) * (boss ? BOSS_K : 1), gold = waveGold(w) * (boss ? 4 : 1);
@@ -1064,6 +1067,7 @@ function step(dt) {
     const stp = Math.floor(t.ph / Math.PI);
     if (stp !== t.stepAt && t.lite) { t.stepAt = stp; if (d < 90) { liteNear++; if (Math.random() < 0.1) dust(t.g.position.x, t.g.position.z, t.h * 0.14); } }
     else if (stp !== t.stepAt) { t.stepAt = stp; const k = clamp(1 - d / 200, 0, 1) * (t.boss ? 1 : 0.4); dust(t.g.position.x + (stp % 2 ? 1 : -1) * t.h * 0.08, t.g.position.z, t.h * 0.12); if (k > 0.03) { shake = Math.max(shake, k * 0.55); if (!sfx('step', Math.min(1, k * 1.1), t.boss ? 0.7 : rnd(0.9, 1.2), 0.14)) boom(t.boss ? 42 : 70, k * 0.8); } }
+    if (t.bL) { t.bL.rotation.x = 0.45 + sw * 0.5; t.bR.rotation.x = 0.45 - sw * 0.5; t.fL.rotation.x = t.fR.rotation.x = 0.95 + Math.sin(t.ph * 0.7) * 0.15; }   // 네 팔 거인의 둘째 팔
     if (t.belly) t.belly.rotation.x = Math.sin(t.ph * 2 + 0.8) * 0.05;                       // 걸을 때 배가 출렁
     if (t.fl > 0) { t.fl -= dt; t.body.rotation.x += t.fl * 1.5; }                             // 맞으면 움찔
     t.dT = (t.dT || 0) - dt; if (t.acc > 0 && t.dT <= 0 && ftN < 14) { const p = scrOf(t, 1.08); if (p) floatText(p[0] + rnd(-14, 14), p[1], fmt(t.acc), '', 'dm'); t.dT = 0.45; t.acc = 0; }

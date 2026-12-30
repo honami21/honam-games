@@ -43,7 +43,7 @@ class Field:
         def smp(Q): i = np.clip(np.rint((Q - s.lo) / s.h).astype(int), 0, s.n - 1); return s.f[i[:, 0], i[:, 1], i[:, 2]]
         cav = np.zeros(len(P))
         for d in (3, 6, 10): cav += np.clip(1 - smp(P + N * d * s.h) / (d * s.h), 0, 1) / 3
-        C = np.ones((len(P), 4), np.float32); C[:, :3] = col(P, N, cav); at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', C.ravel()); me.materials.append(mat); return o
+        C = np.ones((len(P), 4), np.float32); cc = col(P, N, cav); C[:, :cc.shape[1]] = cc; at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', C.ravel()); me.materials.append(mat); return o
 def lin(h): c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]; return np.array([((v + .055) / 1.055) ** 2.4 if v > .04045 else v / 12.92 for v in c])
 def vmat(n, rough=.55, emit=None):
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value = rough
@@ -114,7 +114,8 @@ def build(kind, where):
     def col(P, N, cav):
         n = noise(P, 1.6, 4) * .5 + noise(P, 5, 5) * .35; c = skin[None] * (1 + n[:, None] * .5); c = mix(c, skin * nz((1.15, .72, .66)), sm(.1, .8, noise(P, 1.1, 9)) * .2); c = mix(c, lin('2a1a18'), np.clip(cav * 2.1 - .1, 0, .9)); c = mix(c, lin('3a2a26'), sm(1.2, .0, P[:, 2]) * .45)
         for q in CL: d = np.linalg.norm(P - nz(q[0]), axis=1); c = mix(c, lin('241614'), sm(.55, .1, d) * .6)
-        return np.clip(c, 0, 1)
+        return np.clip(K['paint'](P, N, cav, c) if 'paint' in K else c, 0, 1)
+    if 'carve' in K: K['carve'](F)
     made.append(F.mesh(kind + '_body', col, SK))
     # 머리(기준 크기 1)
     hh = .02 / RES; G = Field((-1.4, -1.5, -1.6), (1.4, 1.5, 1.5), hh); jw = 1.08 if b > 0 else .92 if b < 0 else 1
@@ -137,7 +138,8 @@ def build(kind, where):
     def hcol(P, N, cav):
         n = noise(P, 5, 7) * .5 + noise(P, 14, 8) * .3; c = skin[None] * (1.02 + n[:, None] * .22); c = mix(c, lin('2a1a18'), np.clip(cav * 1.9 - .15, 0, .9))
         d = np.min([np.sqrt((((P - nz(q)) @ M / (nz(r) * 1.0)) ** 2).sum(1)) for q, r, M in SO], axis=0); c = mix(c, lin('140b0b'), sm(1.75, 1.1, d) * .85); c = mix(c, lin('010000'), sm(1.25, 1.02, d))
-        d = np.min([np.linalg.norm((P - nz(q)) / nz((1, 1, op + .1)), axis=1) for q, _ in MO], axis=0); c = mix(c, lin('4a1a18'), sm(1.35, .95, d) * .75); inner = sm(-.02, .06, -(.0 + P[:, 1] * -1) + .74) * sm(1.0, .7, d); return np.clip(mix(c, lin('140303'), inner), 0, 1)
+        d = np.min([np.linalg.norm((P - nz(q)) / nz((1, 1, op + .1)), axis=1) for q, _ in MO], axis=0); c = mix(c, lin('4a1a18'), sm(1.35, .95, d) * .75); inner = sm(-.02, .06, -(.0 + P[:, 1] * -1) + .74) * sm(1.0, .7, d); c = np.clip(mix(c, lin('140303'), inner), 0, 1); return np.clip(K['hpaint'](P, N, cav, c), 0, 1) if 'hpaint' in K else c
+    if 'hcarve' in K: K['hcarve'](G)
     parts = [G.mesh(kind + '_head', hcol, SK)]
     U = Field((-1.1, -1.4, -1.3), (1.1, .4, .3), hh)   # 잇몸
     AN = np.linspace(-1.35, 1.35, 27); up = lambda a: arc(a, -.085) + nz((0, 0, op * (1 - .4 * (a / 1.35) ** 2) - .025)); dn = lambda a: arc(a, -.1) - nz((0, 0, op * (1 - .4 * (a / 1.35) ** 2) - .025))
@@ -160,14 +162,15 @@ def build(kind, where):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.034, location=(s * .31, -.78, .06), segments=16, ring_count=8); o = bpy.context.object; o.scale = (1.25, .7, .8); o.data.shade_smooth(); o.data.materials.append(vmat('eye' + kind, emit=lin(K['eye']))); parts.append(o)
     # 머리카락: 떡진 가닥
     if K['hair'] != 'bald':
-        X = Field((-1.7, -1.5, -2.3), (1.7, 2.1, 1.7), hh * 1.3); mane = K['hair'] == 'mane'; nst = 150 if mane else 34
+        X = Field((-1.7, -1.5, -2.3), (1.7, 2.1, 1.7), hh * 1.3); mane = K['hair'] == 'mane'; nst = K.get('nst', 150 if mane else 34)
         if mane: X.ell((0, .24, .38), (.84, .92, .78), .1); X.ell((0, -.85, -.12), (.8, .75, .8), .06, None, True)
         for i in range(nst):
-            az = rnd.uniform(-2.25, 2.25); el = rnd.uniform(.12, 1.35); d = nz((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))); p = nz((0, .14, .3)) + d * nz((.84, .97, .8)); L = rnd.uniform(.5, 1.0) if mane else rnd.uniform(.9, 1.9); P = [p]; v = d * nz((.9, .9, .5)) * (1 if mane else .45) + nz((0, .35 if mane else .15, .0))
+            az = rnd.uniform(-2.25, 2.25); el = rnd.uniform(.12, 1.35); d = nz((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))); p = nz((0, .14, .3)) + d * nz((.84, .97, .8)); L = (rnd.uniform(.5, 1.0) if mane else rnd.uniform(.9, 1.9)) * K.get('hl', 1); P = [p]; v = d * nz((.9, .9, .5)) * (1 if mane else .45) + nz((0, .35 if mane else .15, .0))
             for j in range(6): v = v + nz((0, 0, -.42 if mane else -.7)); v = v / np.linalg.norm(v); P.append(P[-1] + v * L / 6)
             r = rnd.uniform(.07, .12) if mane else rnd.uniform(.035, .06); X.path(P, [r, r, r * .95, r * .8, r * .6, r * .45, .024], .035)
-        parts.append(X.mesh(kind + '_hair', lambda P, N, cav: mix(np.repeat(lin('2b2320' if mane else '3a3632')[None], len(P), 0), lin('070505'), np.clip(cav * 1.7, 0, .9)), HAIR))
-    M = Matrix.Translation(V(hd)) @ Matrix.Rotation(math.radians(Q['nod']), 4, 'X') @ Matrix.Scale(K['head'] * 1.06, 4)
+        parts.append(X.mesh(kind + '_hair', lambda P, N, cav: mix(np.repeat(lin(K.get('hc', '2b2320' if mane else '3a3632'))[None], len(P), 0), lin('070505'), np.clip(cav * 1.7, 0, .9)), HAIR))
+    global HEADM
+    M = HEADM = Matrix.Translation(V(hd)) @ Matrix.Rotation(math.radians(Q['nod']), 4, 'X') @ Matrix.Scale(K['head'] * 1.06, 4)
     for o in parts: o.matrix_world = M @ o.matrix_world
     made += parts
     for p, d, r, l in CL: made.append(spike(p, d, r, l, 'claw', '3a2a22', '120c0a', TOOTH, .2))
@@ -193,7 +196,7 @@ def build(kind, where):
 import json, struct
 from mathutils.kdtree import KDTree
 from mathutils.bvhtree import BVHTree
-CL = []; TURN = {}; SPREAD, REST = .85, .1
+CL = []; TURN = {}; SPREAD, REST = .85, .1; ARM = 1; BELLY = 1
 def setup():
     global SK, GUM, TOOTH, HAIR, CLOTH
     bpy.ops.wm.read_factory_settings(use_empty=True); SK, GUM, TOOTH, HAIR, CLOTH = vmat('skin'), vmat('gum'), vmat('tooth'), vmat('hair'), vmat('cloth')
@@ -210,7 +213,7 @@ IX = {n: i for i, (n, _) in enumerate(BONES)}
 def raw(o):
     me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); M = np.array(o.matrix_world); n = len(me.vertices)
     P = np.empty(n * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; N = np.empty(n * 3); me.vertices.foreach_get('normal', N); N = N.reshape(-1, 3) @ M[:3, :3].T; N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
-    T = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', T); C = np.ones(n * 4, np.float32); me.color_attributes['Col'].data.foreach_get('color', C); return P, N, C.reshape(-1, 4)[:, :3], T.reshape(-1, 3)
+    T = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', T); C = np.ones(n * 4, np.float32); me.color_attributes['Col'].data.foreach_get('color', C); return P, N, C.reshape(-1, 4), T.reshape(-1, 3)
 def low(o, tris):
     P, N, C, T = raw(o)
     if len(T) <= tris: return P, N, C, T
@@ -223,8 +226,8 @@ def weights(P, F):
     i = np.clip(np.rint((P - F.lo) / F.h).astype(int), 0, F.n - 1); g = lambda k: np.minimum(F.sub[k].f[i[:, 0], i[:, 1], i[:, 2]], 3); dt, da, dl = g('torso'), g('arm'), g('leg'); wa = sm(-.55, .5, dt - da) * (P[:, 2] > 3.2) * (da < 1.2) ; wl = sm(-.55, .5, dt - dl) * (dl < 1.2) * (P[:, 2] < 6)
     claw = (dt > 2.9) & (da > 2.9) & (dl > 2.9); wa = np.where(claw, P[:, 2] > 2, wa); wl = np.where(claw, P[:, 2] <= 2, wl); wl = wl * (1 - wa); s = (P[:, 0] > 0).astype(int)
     for k, S in enumerate('LR'):
-        me_ = s == k; A0 = nz(BONES[IX['a' + S]][1]); t = (P - A0) @ d_((-1, 1)[k]); e = sm(1.95, 2.65, t); kn = sm(3.0, 2.2, P[:, 2]); W[:, IX['a' + S]] += me_ * wa * (1 - e); W[:, IX['e' + S]] += me_ * wa * e; side = sm(-.28, .28, P[:, 0] * (-1, 1)[k]); W[:, IX['l' + S]] += side * wl * (1 - kn); W[:, IX['k' + S]] += side * wl * kn
-    r = 1 - W.sum(1); hd = sm(8.15, 8.65, P[:, 2]) * (P[:, 1] < .3); b = np.exp(-((P[:, 2] - 5.55) / .85) ** 2) * sm(.1, -.9, P[:, 1]); W[:, IX['head']] = r * hd; W[:, IX['belly']] = r * (1 - hd) * b; W[:, IX['torso']] = r * (1 - hd) * (1 - b); return W
+        me_ = s == k; A0 = nz(BONES[IX['a' + S]][1]); t = (P - A0) @ d_((-1, 1)[k]); e = sm(1.95 * ARM, 2.65 * ARM, t); kn = sm(3.0, 2.2, P[:, 2]); W[:, IX['a' + S]] += me_ * wa * (1 - e); W[:, IX['e' + S]] += me_ * wa * e; side = sm(-.28, .28, P[:, 0] * (-1, 1)[k]); W[:, IX['l' + S]] += side * wl * (1 - kn); W[:, IX['k' + S]] += side * wl * kn
+    r = 1 - W.sum(1); hd = sm(8.15, 8.65, P[:, 2]) * (P[:, 1] < .3); b = np.exp(-((P[:, 2] - 5.55) / .85) ** 2) * sm(.1, -.9, P[:, 1]) * BELLY; W[:, IX['head']] = r * hd; W[:, IX['belly']] = r * (1 - hd) * b; W[:, IX['torso']] = r * (1 - hd) * (1 - b); return W
 def lower(P, N, W):   # 벌렸던 팔을 내린다(무게만큼 돌려서 어깨가 꺼지지 않게)
     P, N = P.copy(), N.copy()
     for i, s in enumerate((-1, 1)):
@@ -237,50 +240,55 @@ def pack(L):
     for p, n, c, w, t in L: P.append(p); N.append(n); C.append(c); W.append(w); T.append(t + o); o += len(p)
     return [np.concatenate(q) for q in (P, N, C, W, T)]
 OUTB, META = bytearray(), dict(bones=[], parts={})
-def put(name, P, N, C, W, T):
+def put(name, P, N, C, W, T, ch=3):
+    C = C[:, :ch]
     G = lambda v: np.stack([-v[:, 0], v[:, 2], v[:, 1]], 1)   # 게임 좌표: 앞 -z, 위 +y
     P, N = G(P), G(N); n = len(P); assert n < 65536; k = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, k, 1); w /= w.sum(1)[:, None]; wq = np.rint(w * 255).astype(int); wq[:, 0] += 255 - wq.sum(1); at = {}
     for key, a in (('p', np.rint(np.clip(P / 12, -1, 1) * 32767).astype('<i2')), ('n', np.rint(N * 127).astype('i1')), ('c', np.rint(np.clip(C, 0, 1) ** (1 / 2.2) * 255).astype('u1')), ('j', k.astype('u1')), ('w', wq.astype('u1')), ('i', T.astype('<u2'))):
         while len(OUTB) % 4: OUTB.append(0)
         at[key] = [len(OUTB), a.size]; OUTB.extend(a.tobytes())
     META['parts'][name] = at; print(name, n, len(T))
+def clothw(p, key):
+    w = np.zeros((len(p), len(BONES))); z = sm(4.7, 3.3, p[:, 2]) * .5 * (key == 'cloth'); s = sm(-.45, .45, p[:, 0]); w[:, IX['lR']] = z * s; w[:, IX['lL']] = z * (1 - s); b = np.exp(-((p[:, 2] - 5.55) / .85) ** 2) * sm(.1, -.9, p[:, 1]) * BELLY; w[:, IX['belly']] = (1 - z) * b; w[:, IX['torso']] = (1 - z) * (1 - b); return w
 ob = lambda *n: [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0] in n]
-for hi, hv in enumerate(HEADS):
-    setup(); CL.clear(); KIND['fat'].update(hv); build('fat', (0, 0, 0)); bpy.context.view_layer.update()
-    HW = lambda p: np.eye(len(BONES))[np.full(len(p), IX['head'])]
-    for o in ob('tooth', 'claw'): pass
-    for name, nh, ng, nr, nt in (('head', 3400, 700, 1500, 1), ('lhead', 420, 0, 160, .3)):
-        L = []
-        for key, cnt in (('fat_head', nh), ('fat_gum', ng), ('fat_hair', nr)):
-            for o in ob(key):
-                if cnt: p, n, c, t = low(o, cnt); L.append((p, n, c, HW(p), t))
-        for i, o in enumerate(ob('tooth')):
-            if nt < 1 and i % 2: continue
-            p, n, c, t = low(o, 22 if nt == 1 else 8); L.append((p, n, c, HW(p), t))
-        put(name + str(hi), *pack(L))
-    ey = [raw(o) for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Sphere')] if False else []
-    if hi == 0:
-        F = BODY; L = []; LT = []
-        p, n, c, t = low(ob('fat_body')[0], 4200); w = weights(p, F); q, m = lower(p, n, w); L.append((q, m, c, w, t))
-        for o in ob('claw'):
-            p, n, c, t = low(o, 14); w = weights(np.repeat(p.mean(0)[None], len(p), 0), F); q, m = lower(p, n, w); L.append((q, m, c, w, t))
-        for key, cnt in (('cloth', 620), ('rope', 420)):
-            for o in ob(key):
-                p, n, c, t = low(o, cnt); w = np.zeros((len(p), len(BONES))); z = sm(4.7, 3.3, p[:, 2]) * .5 * (key == 'cloth'); s = sm(-.45, .45, p[:, 0]); w[:, IX['lR']] = z * s; w[:, IX['lL']] = z * (1 - s); b = np.exp(-((p[:, 2] - 5.55) / .85) ** 2) * sm(.1, -.9, p[:, 1]); w[:, IX['belly']] = (1 - z) * b; w[:, IX['torso']] = (1 - z) * (1 - b); L.append((p, n, c, w, t)); LT.append(low(o, 90 if key == 'cloth' else 60))
-        put('body', *pack(L))
-        # 떼로 몰려오는 작은 거인: 몸통, 팔, 다리를 따로(휘지 않고 통째로 돎)
-        kd = KDTree(len(ob('fat_body')[0].data.vertices)); HP_, HN_, HC_, _ = raw(ob('fat_body')[0]); [kd.insert(v, i) for i, v in enumerate(HP_)]; kd.balance()
-        one = lambda p: np.eye(len(BONES))[np.zeros(len(p), int)]
-        for key, cnt in (('torso', 700), ('arm', 900), ('leg', 800)):
-            S_ = F.sub[key]; o = S_.mesh('sub_' + key, lambda P, N, cav: np.array([HC_[kd.find(v)[1]] for v in P]), SK); p, n, c, t = low(o, cnt); n = raw(o)[1][[0]].repeat(len(p), 0) if False else n
-            if key == 'torso': LL = [(p, n, c, one(p), t)] + [(a, b, c_, one(a), d) for a, b, c_, d in LT]; put('ltorso', *pack(LL)); continue
-            keep = p[t].mean(1)[:, 0] > 0; t = t[keep]; u, inv = np.unique(t, return_inverse=True); p, n, c, t = p[u], n[u], c[u], inv.reshape(-1, 3); w = np.zeros((len(p), len(BONES))); w[:, IX['aR' if key == 'arm' else 'lR']] = 1
-            if key == 'arm': p, n = lower(p, n, w)
-            put('l' + key, p, n, c, w, t)
-        for nme, pt in BONES:
-            s = 1 if nme.endswith('R') else -1
-            if pt is None: pt = unpt(POSE['fat']['el'][0 if s < 0 else 1], s)
-            META['bones'].append([nme, [-float(pt[0]), float(pt[2]), float(pt[1])]])
-        E_ = [o for o in bpy.data.objects if o.type == 'MESH' and any('eye' in (m.name if m else '') for m in o.data.materials)]; META['eyes'] = [[-float(o.matrix_world.translation.x), float(o.matrix_world.translation.z), float(o.matrix_world.translation.y)] for o in E_]
-j = json.dumps(META, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
-open(OUT, 'wb').write(struct.pack('<I', len(j)) + j + OUTB); print('@@JSON@@' + json.dumps(dict(ok=True, kb=(len(j) + len(OUTB)) // 1024, bones=META['bones'], eyes=META['eyes'])))
+def main():
+    for hi, hv in enumerate(HEADS):
+        setup(); CL.clear(); KIND['fat'].update(hv); build('fat', (0, 0, 0)); F = BODY; bpy.context.view_layer.update()
+        HW = lambda p: np.eye(len(BONES))[np.full(len(p), IX['head'])]
+        for o in ob('tooth', 'claw'): pass
+        for name, nh, ng, nr, nt in (('head', 3400, 700, 1500, 1), ('lhead', 420, 0, 160, .3)):
+            L = []
+            for key, cnt in (('fat_head', nh), ('fat_gum', ng), ('fat_hair', nr)):
+                for o in ob(key):
+                    if cnt: p, n, c, t = low(o, cnt); L.append((p, n, c, HW(p), t))
+            for i, o in enumerate(ob('tooth')):
+                if nt < 1 and i % 2: continue
+                p, n, c, t = low(o, 22 if nt == 1 else 8); L.append((p, n, c, HW(p), t))
+            put(name + str(hi), *pack(L))
+        ey = [raw(o) for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Sphere')] if False else []
+        if hi == 0:
+            L = []; LT = []
+            p, n, c, t = low(ob('fat_body')[0], 4200); w = weights(p, F); q, m = lower(p, n, w); L.append((q, m, c, w, t))
+            for o in ob('claw'):
+                p, n, c, t = low(o, 14); w = weights(np.repeat(p.mean(0)[None], len(p), 0), F); q, m = lower(p, n, w); L.append((q, m, c, w, t))
+            for key, cnt in (('cloth', 620), ('rope', 420)):
+                for o in ob(key):
+                    p, n, c, t = low(o, cnt); w = clothw(p, key); L.append((p, n, c, w, t)); LT.append(low(o, 90 if key == 'cloth' else 60))
+            put('body', *pack(L))
+            # 떼로 몰려오는 작은 거인: 몸통, 팔, 다리를 따로(휘지 않고 통째로 돎)
+            kd = KDTree(len(ob('fat_body')[0].data.vertices)); HP_, HN_, HC_, _ = raw(ob('fat_body')[0]); [kd.insert(v, i) for i, v in enumerate(HP_)]; kd.balance()
+            one = lambda p: np.eye(len(BONES))[np.zeros(len(p), int)]
+            for key, cnt in (('torso', 700), ('arm', 900), ('leg', 800)):
+                S_ = F.sub[key]; o = S_.mesh('sub_' + key, lambda P, N, cav: np.array([HC_[kd.find(v)[1]] for v in P]), SK); p, n, c, t = low(o, cnt); n = raw(o)[1][[0]].repeat(len(p), 0) if False else n
+                if key == 'torso': LL = [(p, n, c, one(p), t)] + [(a, b, c_, one(a), d) for a, b, c_, d in LT]; put('ltorso', *pack(LL)); continue
+                keep = p[t].mean(1)[:, 0] > 0; t = t[keep]; u, inv = np.unique(t, return_inverse=True); p, n, c, t = p[u], n[u], c[u], inv.reshape(-1, 3); w = np.zeros((len(p), len(BONES))); w[:, IX['aR' if key == 'arm' else 'lR']] = 1
+                if key == 'arm': p, n = lower(p, n, w)
+                put('l' + key, p, n, c, w, t)
+            for nme, pt in BONES:
+                s = 1 if nme.endswith('R') else -1
+                if pt is None: pt = unpt(POSE['fat']['el'][0 if s < 0 else 1], s)
+                META['bones'].append([nme, [-float(pt[0]), float(pt[2]), float(pt[1])]])
+            E_ = [o for o in bpy.data.objects if o.type == 'MESH' and any('eye' in (m.name if m else '') for m in o.data.materials)]; META['eyes'] = [[-float(o.matrix_world.translation.x), float(o.matrix_world.translation.z), float(o.matrix_world.translation.y)] for o in E_]
+    j = json.dumps(META, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+    open(OUT, 'wb').write(struct.pack('<I', len(j)) + j + OUTB); print('@@JSON@@' + json.dumps(dict(ok=True, kb=(len(j) + len(OUTB)) // 1024, bones=META['bones'], eyes=META['eyes'])))
+if __name__ == '__main__': main()
