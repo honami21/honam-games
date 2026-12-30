@@ -89,7 +89,7 @@ const PLATE_M = { r: lam(0xff7d86), g: lam(0xfdf6ea), warn: new THREE.MeshLamber
 function drawZone(key, R, type, seed) {
   if (ZGROUP[key]) { scene.remove(ZGROUP[key]); for (const q of ZGROUP[key].userData.own || []) q.dispose(); ZGROUP[key].traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); }
   const g = new THREE.Group(), M = buildMap(type, R); M.seed = seed; M.R = R; ZMAP[key] = M; ZGROUP[key] = g; scene.add(g);
-  if (NM.api && key === 'ffa' && type === 'lava') { NM.api.lavaRoom(g, M, R); return M; }   // 블렌더로 만든 모습 (newmap.js)
+  if (NM.api) { NM.api.rooms[type](g, M, R, key); return M; }   // 블렌더로 만든 모습 (newmap.js)
   M.boxes.forEach(b => addBox(g, b, b.y1 <= 0.01));
   if (M.lava) {
     const L = M.lava; M.plates = [];
@@ -104,9 +104,9 @@ function drawZone(key, R, type, seed) {
   return M;
 }
 const PS = { k: 0 };
-const NM = { want: !QS.has('oldmap'), api: null };   // 블렌더로 만든 광장과 용암 바닥 (newmap.js)
+const NM = { want: !QS.has('oldmap'), api: null };   // 블렌더로 만든 광장과 맵 (newmap.js)
 function drawPlates(nowS) {
-  for (const key in ZMAP) { const M = ZMAP[key]; if (M && M.draw) { M.draw(nowS); M.anim(nowS); } if (!M || !M.plates) continue;
+  for (const key in ZMAP) { const M = ZMAP[key]; if (M && M.draw) M.draw(nowS); if (M && M.anim) M.anim(nowS); if (!M || !M.plates) continue;
     for (let i = 0; i < M.plates.length; i++) { const o = M.plates[i], s = plateState(M.seed, i, nowS, PS);
       o.visible = s !== 3; if (s === 0) o.material = o.userData.base; else if (s === 1) o.material = PLATE_M.warn; else if (s === 2) o.material = PLATE_M.fade[Math.min(3, Math.floor(PS.k * 4))]; }
   }
@@ -217,9 +217,9 @@ function oldScenery() {
 async function nmLoad() {
   if (!NM.want) return oldScenery(); const late = setTimeout(oldScenery, 4000);
   try {
-    const api = await (await import('./newmap.js?v=2')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
+    const api = await (await import('./newmap.js?v=4')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
     if (oldG) { scene.remove(oldG); oldG = null; clouds.length = 0; }
-    api.scenery(clouds); NM.api = api; const M = ZMAP.ffa; if (M && M.type === 'lava') drawZone('ffa', FFA, 'lava', M.seed);
+    api.scenery(clouds); NM.api = api; for (const [key, R] of [['ffa', FFA], ...ARENAS.map((A, i) => [i, A])]) if (ZMAP[key]) drawZone(key, R, ZMAP[key].type, ZMAP[key].seed);
   } catch (e) { console.warn('새 맵을 불러오지 못해 예전 모습을 씁니다', e); oldScenery(); }
   clearTimeout(late);
 }
@@ -247,11 +247,32 @@ function pushOut(b, box) {
   if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (RAD - d) / d; b.x += dx * k; b.z += dz * k; }
   else { const l = b.x - box.x0, r = box.x1 - b.x, n = b.z - box.z0, s = box.z1 - b.z, m = Math.min(l, r, n, s); if (m === l) b.x = box.x0 - RAD; else if (m === r) b.x = box.x1 + RAD; else if (m === n) b.z = box.z0 - RAD; else b.z = box.z1 + RAD; }
 }
-function stepBody(b, dt, wx, wz, speed, jump) {
+// 캐릭터끼리 겹치지 않게: 움직이는 쪽이 비켜 가요. 가만히 있는 사람은 밀리지 않고(발판에서 밀어내거나 용암으로 떠밀지 못하게),
+// 둘 다 서 있는데 겹쳤으면 천천히 벌어져요. 둘 다 움직이면 상대 자리가 늦게 보이므로 미는 빠르기를 제한하고, 마주 달려오면 서로 오른쪽으로 비켜요
+const GAP = 0.9, NEAR = { x: 0, y: 0, z: 0, vx: 0, vz: 0, moving: false };
+function mateAt(p, mine) {      // 부딪힐 자리: 내 몸은 화면에 보이는 사람과, 연습 상대는 실제 몸끼리
+  if (!mine) { const q = bodyOf(p.id); return q && !q.down ? q : null; }
+  const o = others.get(p.id); if (!o || o.down || o.hide || o.fresh) return null; const a = o.a & 4 ? 0 : o.a; if (a & 24) return null;
+  NEAR.x = o.x; NEAR.y = o.y; NEAR.z = o.z; NEAR.vx = o.tx - o.x; NEAR.vz = o.tz - o.z; NEAR.moving = !!(a & 1) && Math.abs(NEAR.vx) + Math.abs(NEAR.vz) > 0.1; return NEAR;      // 벽에 막혀 제자리걸음이면 서 있는 것으로
+}
+function apart(b, id, dt) {
+  for (const p of S.st.players) {
+    if (p.id === id) continue; const q = mateAt(p, id === S.you); if (!q || Math.abs(q.y - b.y) > 1.3) continue;
+    let dx = b.x - q.x, dz = b.z - q.z, d = Math.hypot(dx, dz); if (d >= GAP * 2) continue;
+    if (b.moving && q.moving && b.vx * dx + b.vz * dz < 0 && q.vx * dx + q.vz * dz > 0) {      // 서로 다가오는 중
+      const v = Math.hypot(b.vx, b.vz), rx = -b.vz / v, rz = b.vx / v, off = dx * rx + dz * rz, way = off < -0.25 ? -1 : 1, k = Math.min(Math.max(0, GAP - off * way), 7 * dt); b.x += rx * way * k; b.z += rz * way * k; continue;
+    }
+    if (d >= GAP) continue; let s = (GAP - d) * (1 - Math.exp(-40 * dt));
+    if (!b.moving) s = q.moving ? 0 : s * 0.12; else if (q.moving) s = Math.min(s, 7 * dt);
+    if (d < 0.02) { dx = id < p.id ? 1 : -1; dz = dx * 0.4; d = 1.08; }      // 똑같은 자리면 서로 반대쪽으로
+    b.x += dx / d * s; b.z += dz / d * s;
+  }
+}
+function stepBody(b, dt, wx, wz, speed, jump, id) {
   const M0 = mapAt(b.x, b.z), I = M0.ice, slip = I && b.on && b.x > I.x0 && b.x < I.x1 && b.z > I.z0 && b.z < I.z1 && !M0.grip.some(g => b.x > g.x0 && b.x < g.x1 && b.z > g.z0 && b.z < g.z1);
   const acc = (slip ? 7.5 : b.on ? 70 : 22) * dt, tx = wx * speed, tz = wz * speed;   // 얼음 위에서는 미끄러져 방향을 바로 못 바꿔요
   b.vx += clamp(tx - b.vx, -acc, acc); b.vz += clamp(tz - b.vz, -acc, acc);
-  b.x += b.vx * dt; b.z += b.vz * dt;
+  b.x += b.vx * dt; b.z += b.vz * dt; if (id) apart(b, id, dt);
   let M = mapAt(b.x, b.z);
   for (const w of WALLS) pushOut(b, w);
   for (const o of M.boxes) pushOut(b, o);
@@ -714,7 +735,7 @@ function stepMe(dt) {
   let wx = ix * Math.cos(camYaw) + iz * Math.sin(camYaw), wz = -ix * Math.sin(camYaw) + iz * Math.cos(camYaw);
   if (me.down || me.frozen || paused()) { wx = wz = 0; jumpQ = false; }
   const wasZ = b.z;
-  stepBody(b, dt, wx, wz, bm ? SPEED_BOMB : SPEED, jumpQ); jumpQ = false;
+  stepBody(b, dt, wx, wz, bm ? SPEED_BOMB : SPEED, jumpQ, me.down ? '' : S.you); jumpQ = false;
   if (bm && me.zone === 'ffa' && b.z > FFA.z1 - 0.7 && wasZ <= FFA.z1 - 0.7 + 0.5) { b.z = FFA.z1 - 0.7; if (b.vz > 0) b.vz = 0; }   // 폭탄을 들고는 개인전 밖으로 못 나가요
   if (b.lava && !me.down) { me.down = true; me.hide = true; me.lavaAt = performance.now(); sendNet({ t: 'lava' }); puff(b.x, -0.4, b.z, 24, STEAM, 2.5, 5, 1); SFX.sizzle(1); }
   if (me.down && me.hide) { b.vx = b.vz = 0; b.y = Math.max(b.y, -1.2); if (b.y <= -1.2) b.vy = 0; }
@@ -805,7 +826,7 @@ function botStep(e, dt) {
     e.stuck += dt;
     if (e.stuck > 0.6) { if (Math.hypot(b.x - e.sx, b.z - e.sz) < 0.5 && (wx || wz)) { jump = true; e.da = (Math.random() < 0.5 ? -1 : 1) * 1.3; e.dodge = 0.8; } e.stuck = 0; e.sx = b.x; e.sz = b.z; }
   }
-  stepBody(b, dt, wx, wz, (bm ? SPEED_BOMB : SPEED) * 0.9, jump);
+  stepBody(b, dt, wx, wz, (bm ? SPEED_BOMB : SPEED) * 0.9, jump, e.down ? '' : e.id);
   if (e.down) { b.vx = b.vz = 0; }
   if (b.lava && !e.down) { e.down = true; e.hide = true; e.lavaAt = performance.now(); solo.core.msg(e.id, { t: 'lava' }); }
   if (e.down && e.hide) { b.y = Math.max(b.y, -1.2); if (b.y <= -1.2) b.vy = 0; }
@@ -920,7 +941,7 @@ function frame(tms) {
   if (gateM) gateM.opacity = 0.34 + Math.sin(tms * 0.004) * 0.1;
   for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 160) c.position.x = -160; }
   for (let i = blasts.length - 1; i >= 0; i--) { const o = blasts[i]; o.t += dt; const s = 0.5 + o.t * 14; o.o.scale.setScalar(s); o.o.material.opacity = Math.max(0, 0.9 - o.t * 2.6); if (o.t > 0.4) { scene.remove(o.o); o.o.material.dispose(); blasts.splice(i, 1); } }
-  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { NM.api.tick(NOW_S, camera, S.mode === 'play' ? me.b : null); if (ZMAP.ffa.see) ZMAP.ffa.see(camera.position); } if (BODY.api) BODY.api.tick(dt, camera); if (SHOP) SHOP.tick(dt);
+  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { const p = S.mode === 'play' ? me.b : null; NM.api.tick(NOW_S, camera, p); for (const k in ZMAP) if (ZMAP[k] && ZMAP[k].see) ZMAP[k].see(camera.position, p); } if (BODY.api) BODY.api.tick(dt, camera); if (SHOP) SHOP.tick(dt);
   renderer.render(scene, camera);
 }
 // 배경음악: 광장 plaza, 개인전 ffa, 단체전 duel (이 게임 전용 곡. 깨비샘 공용 음악은 쓰지 않음)

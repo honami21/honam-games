@@ -1,0 +1,14 @@
+// 방 서버(내 컴퓨터)로 세 명 접속: 모든 화면의 맵이 같은지, 1:1 대결에서 라운드마다 맵이 바뀌고 두 화면이 같은지
+const { chromium } = require('playwright');
+(async () => {
+  const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errs = []; const ok = (n, v, x) => console.log((v ? 'OK   ' : 'FAIL ') + n + (x === undefined ? '' : '  ' + JSON.stringify(x)));
+  const mk = async name => { const c = await br.newContext({ viewport: { width: 480, height: 300 } }), pg = await c.newPage(); pg.on('pageerror', e => errs.push(name + ' ' + e.message)); pg.on('console', m => /error/.test(m.type()) && errs.push(name + ' ' + m.text().slice(0, 200))); await pg.goto('http://localhost:8000/bomb/'); await pg.waitForFunction(() => window.__bomb && __bomb.SHOP && __bomb.NM.api, null, { timeout: 60000 }); await pg.waitForTimeout(400); await pg.fill('#nameInput', name); return pg; };
+  const [A, B, C] = await Promise.all(['가', '나', '다'].map(mk)); await A.click('#createBtn'); await A.waitForFunction(() => __bomb.S.mode === 'play', null, { timeout: 9000 }); const code = await A.evaluate(() => __bomb.S.code);
+  for (const p of [B, C]) { await p.fill('#codeInput', code); await p.click('#joinBtn'); } await C.waitForFunction(() => __bomb.S.st && __bomb.S.st.players.length === 3 && __bomb.others.size === 2, null, { timeout: 9000 }); await A.waitForTimeout(700);
+  const maps = p => p.evaluate(() => ['ffa', 0, 1, 2, 3, 4, 5].map(k => __bomb.ZMAP[k].type + ':' + __bomb.ZMAP[k].seed + (__bomb.ZMAP[k].see ? '+' : '-')).join(' ')); const m = await Promise.all([A, B, C].map(maps)); ok('세 화면의 맵 일곱 곳이 같고 모두 새 모습', m[0] === m[1] && m[1] === m[2] && !/-( |$)/.test(m[0]), m[0]);
+  for (const p of [A, B]) await p.evaluate(async t => { const M = await import('/bomb/shared.js'), q = M.padOf(M.ARENAS[2], t, 0); __bomb.place(__bomb.me, { x: q.x, z: q.z, r: 0 }, true); }, p === A ? 0 : 1);
+  await A.waitForFunction(() => __bomb.me.zone === 2 && __bomb.S.st.ar[2].phase === 'play', null, { timeout: 15000 });
+  const one = p => p.evaluate(() => { const a = __bomb.S.st.ar[2], M = __bomb.ZMAP[2]; return [a.score.join(':'), M.type, M.seed]; }), log = []; const end = Date.now() + 52000;
+  while (Date.now() < end) { const [a, b, c] = await Promise.all([A, B, C].map(one)); if (a[0] === b[0] && b[0] === c[0] && (!log.length || log[log.length - 1][0] !== a[0] || log[log.length - 1][1] !== a[1])) log.push([a[0], a[1], a[2] === b[2] && a[1] === b[1] && c[1] === a[1] && c[2] === a[2]]); await A.waitForTimeout(400); }
+  const rounds = [...new Map(log.map(l => [l[0], l])).values()]; ok('라운드마다 맵이 바뀌고 세 화면이 같음', rounds.length >= 3 && rounds.every((r, i) => r[2] && (!i || r[1] !== rounds[i - 1][1])), rounds); ok('오류 없음', !errs.length, errs); await br.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });
