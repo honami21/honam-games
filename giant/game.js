@@ -370,7 +370,7 @@ function dressHero(on) { const p = hero.g.position.clone(), r = hero.g.rotation.
 function addGems(n, why) { S.gems += n; $('hGem').textContent = S.gems; floatText(innerWidth / 2, innerHeight * 0.3, `보석 +${n}` + (why ? ' · ' + why : ''), '#8fe8ff'); }
 
 // ───────── 웨이브 ─────────
-let waveHpAll = 1, waveLeft = 1, waveState = 'rest', restT = 1.2, stuck = 0, waveEasy = false;
+let waveHpAll = 1, waveLeft = 1, waveState = 'rest', restT = 1.2, waveEasy = false;
 const spawnQ = []; let waveT = 0;
 const MAXG = TOUCH ? 12 : 20;                       // 한 웨이브에 나오는 (큰) 거인 수 한도
 const MAXS = QS.has('swarm') ? +QS.get('swarm') : TOUCH ? 40 : 120;  // 작은 거인 떼 한도
@@ -439,8 +439,8 @@ function stepDanger(dt, d) {
   if (k > 0.25) { hbT -= dt; if (hbT <= 0) { hbT = 0.95 - 0.55 * k; boom(52, 0.35 + 0.4 * k); } }
 }
 function endWave(win) {
-  if (win) { if (S.wave > S.best) addGems(2, '신기록'); S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; stuck = 0; }
-  else { clearGiants(); S.wave = Math.max(1, S.wave - 1); stuck++; }
+  if (win) { if (S.wave > S.best) addGems(2, '신기록'); S.best = Math.max(S.best, S.wave); S.runMax = Math.max(S.runMax, S.wave); S.wave++; }
+  else { clearGiants(); S.wave = Math.max(1, S.wave - 1); if (canRebirth()) S.fell = 1; }   /* 환생 단추 느낌표: 무너지면 켜지고 환생할 때까지 그대로(사용자 2026-12-30) */
   $('hBest').textContent = S.best; waveState = 'rest'; restT = win ? (waveEasy ? 0.12 : 0.5) : 1.4; save();
   if ($('rebirth').classList.contains('on')) fillRebirth();
 }
@@ -904,7 +904,7 @@ function step(dt) {
 
   // 웨이브
   if (waveState === 'break') stepBreak(dt);
-  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.title = cr ? `환생하면 금화 값 +${fmt2(rebirthGain())}` : `웨이브 ${S.gate}을 넘으면 환생할 수 있어요`;   /* 단추 글자는 원작처럼 '환생'만(사용자 요청 2026-12-25). 얻는 양은 환생 창에서 보여 줌 */ rb.classList.toggle('warn', cr && stuck >= 1);
+  const rb = $('rbBtn'), cr = canRebirth(); rb.disabled = !cr; rb.title = cr ? `환생하면 금화 값 +${fmt2(rebirthGain())}` : `웨이브 ${S.gate}을 넘으면 환생할 수 있어요`;   /* 단추 글자는 원작처럼 '환생'만(사용자 요청 2026-12-25). 얻는 양은 환생 창에서 보여 줌 */ rb.classList.toggle('warn', cr && !!S.fell);
   if (waveState === 'rest') { restT -= dt; if (restT <= 0) startWave(); }
   if (waveState === 'fight') { waveT += dt; while (spawnQ.length && spawnQ[0].at <= waveT) { const e = spawnQ.shift(); if (e.msg) say(e.msg, 'r');   /* 사용자 2026-12-26: 웨이브가 빨라져 나팔·울부짖음이 계속 울려 산만함 → 대습격·보스 시작에만 남김 */
     spawnGiant(e); } }
@@ -1099,7 +1099,7 @@ function doRebirth() {
   const rec = S.runMax > S.rbBest;
   S.gold += rebirthGold(); S.mult += rebirthGain(); S.rebirths++;
   if (rec) { S.rbBest = S.runMax; S.noRec = 0; } else S.noRec++;
-  clearGiants(); waveState = 'break'; stuck = 0;
+  clearGiants(); waveState = 'break'; S.fell = 0;
   breakTo = 1; S.wave = 1; S.runMax = 0; breakT = 0; S.gate = 20;
   if (!sfx('rebirth', 0.9)) { ping(520); boom(40, 0.8); } save();
   closeModal('rebirth');
