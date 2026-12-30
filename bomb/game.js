@@ -220,7 +220,7 @@ function oldScenery() {
 async function nmLoad() {
   if (!NM.want) return oldScenery(); const late = setTimeout(oldScenery, 4000);
   try {
-    const api = await (await import('./newmap.js?v=5')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
+    const api = await (await import('./newmap.js?v=6')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
     if (oldG) { scene.remove(oldG); oldG = null; clouds.length = 0; }
     api.scenery(clouds); NM.api = api; for (const [key, R] of [['ffa', FFA], ...ARENAS.map((A, i) => [i, A])]) if (ZMAP[key]) drawZone(key, R, ZMAP[key].type, ZMAP[key].seed);
   } catch (e) { console.warn('새 맵을 불러오지 못해 예전 모습을 씁니다', e); oldScenery(); }
@@ -993,10 +993,10 @@ function frame(tms) {
   if (tms - musicT > 400) { musicT = tms; music();
   }
   drawPlates(NOW_S);
-  if (gateM) gateM.opacity = 0.34 + Math.sin(tms * 0.004) * 0.1;
+  if (gateM) gateM.opacity = NM.gate ? 0.08 : 0.34 + Math.sin(tms * 0.004) * 0.1;
   for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 160) c.position.x = -160; }
   for (let i = blasts.length - 1; i >= 0; i--) { const o = blasts[i]; o.t += dt; const s = 0.5 + o.t * 14; o.o.scale.setScalar(s); o.o.material.opacity = Math.max(0, 0.9 - o.t * 2.6); if (o.t > 0.4) { scene.remove(o.o); o.o.material.dispose(); blasts.splice(i, 1); } }
-  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { const p = S.mode === 'play' ? me.b : null; NM.api.tick(NOW_S, camera, p); for (const k in ZMAP) if (ZMAP[k] && ZMAP[k].see) ZMAP[k].see(camera.position, p); } if (BODY.api) BODY.api.tick(dt, camera); if (SHOP) SHOP.tick(dt);
+  drawCamera(dt); tickParts(dt); seeSigns(); if (NM.api) { const p = S.mode === 'play' ? me.b : null; NM.gate = NM.api.tick(NOW_S, camera, p); for (const k in ZMAP) if (ZMAP[k] && ZMAP[k].see) ZMAP[k].see(camera.position, p); } if (BODY.api) BODY.api.tick(dt, camera); if (SHOP) SHOP.tick(dt);
   renderer.render(scene, camera);
 }
 // 배경음악: 광장 plaza, 개인전 ffa, 단체전 duel (이 게임 전용 곡. 깨비샘 공용 음악은 쓰지 않음)
