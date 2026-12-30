@@ -24,8 +24,8 @@ const MFR = `
     float r = hh(id + 1.7), r2 = hh(id + 5.1), gap = kd == 1. ? .035 : .05, j = smoothstep(gap + max(px, .02), gap * .35, e), bev = smoothstep(.0, kd == 1. ? .10 : .16, e);
     col *= (kd == 1. ? .80 : .66) + (kd == 1. ? .34 : .58) * r; col = mix(col, col * vec3(1.12, 1., .84), r2 * .7); col = mix(col, col * vec3(.82, .92, 1.1), step(.78, r2) * .6);
     col *= .74 + .52 * mix(.5, nB.g, .4 + .6 * near) + .2 * (nC.b - .5) * near;
-    float ck = smoothstep(.028, .0, abs(nB.r - .5)) * step(.62, r2) * near; col *= 1. - .5 * ck; j *= mix(.55, 1., clamp(near * 1.4, 0., 1.)); col = mix(col, vec3(.030, .026, .026), j * .86); col += diffuseColor.rgb * (bev - smoothstep(.1, .3, e)) * .22 * near;
-    H = bev * (kd == 1. ? .03 : .075) + r * .03 * bev + (nC.g - .5) * .02 - ck * .02;
+    float cv = abs(nB.r - .5), ck = smoothstep(.022 + fwidth(nB.r) * 1.5, .0, cv) * smoothstep(.62, .7, r2) * near * near; col *= 1. - .34 * ck; j *= mix(.55, 1., clamp(near * 1.4, 0., 1.)); col = mix(col, vec3(.030, .026, .026), j * .86); col += diffuseColor.rgb * (bev - smoothstep(.1, .3, e)) * .22 * near;
+    H = bev * (kd == 1. ? .03 : .075) + r * .03 * bev + (nC.g - .5) * .016;
     if (kd == 0.) { float hy = vP.y; float damp = smoothstep(3.4, .0, hy + (nA.r - .5) * 5.); col = mix(col, col * vec3(.46, .52, .44), damp * .9); float ms = smoothstep(.56, .72, nA.g + (nB.g - .5) * .5 + damp * .22); col = mix(col, vec3(.062, .080, .036) * (.7 + nC.g), ms * .75);
       float dr = texture2D(uN, vec2(U.x * .16, U.y * .012 + .3)).b; col *= 1. - .42 * smoothstep(.55, .75, dr) * vU.w; }
     else { float wet = smoothstep(.60, .70, nA.r); col *= 1. - .4 * wet; wt = wet * .55; H *= 1. - wet * .75; near *= 1.; float ms = smoothstep(.62, .75, nA.b) * smoothstep(.12, .0, e); col = mix(col, vec3(.06, .08, .036), ms * .8); }
@@ -229,3 +229,95 @@ export function buildField(PC, lite) {
   for (let j = 0; j < 20; j++) { const x = (H1(j + 0.1) - 0.5) * 50, z = -10 - H1(j + 0.7) * 95, a = H1(j) * 6; k.push(x, 0, z, 0.5 * Math.cos(a), a, 0.5 * Math.sin(a)); k.rod(C.wood, 0.05, [0, -0.2, 0], [0, 1.9, 0], 5); for (const t of [0, 1.57]) k.box(C.red, 0.3, 0.5, 0.03, 0, 1.75, 0, 0, t, 0, 0); k.pop(); }
   G.add(one(k)); const fl = [[-42, 0.6, -121, 2.2], [43, 0.6, -170, 2.2], [-40.5, 0.6, -197, 2]]; G.add(flames(fl)); return G;
 }
+
+// ───────── 광장 ───────── 자리마다 같은 문·울타리·가로등·의자(부딪히는 자리는 game.js plazaHit 와 같음)
+Mason.prototype.oct = function (col, r, h, y, x, z, top, rot = Math.PI / 8) {       // 팔각 단. y 는 윗면 높이
+  const c = this.col(col), at = k => [Math.sin(k * Math.PI / 4 + rot) * r, Math.cos(k * Math.PI / 4 + rot) * r], m = this.v(x, y, z, 0, 1, 0, x + 90, z + 60, top, 0, c);
+  for (let k = 0; k < 8; k++) { const [ax, az] = at(k), [bx, bz] = at(k + 1), a = (k + 0.5) * Math.PI / 4 + rot, s = Math.sin(a), o = Math.cos(a), L = Math.hypot(bx - ax, bz - az), q = [[ax, az, y - h, 0], [bx, bz, y - h, L], [bx, bz, y, L], [ax, az, y, 0]].map(([X, Z, Y, u]) => this.v(x + X, Y, z + Z, s, 0, o, u + 40, Y, 0, 1, c)); this.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    this.i.push(m, this.v(x + ax, y, z + az, 0, 1, 0, x + ax + 90, z + az + 60, top, 0, c), this.v(x + bx, y, z + bz, 0, 1, 0, x + bx + 90, z + bz + 60, top, 0, c)); } return this;
+};
+const lampPost = (k, fire, x, y, z) => { k.push(x, y, z); k.lathe(C.iron, [[0, 0.42], [0.18, 0.42], [0.26, 0.26], [0.55, 0.2], [0.62, 0.11], [3.5, 0.075], [3.56, 0.17], [3.66, 0.17], [3.7, 0.08], [3.95, 0.08], [4.0, 0.36], [4.08, 0.36]], 0, 0, 0, 8, 0, 0, 0); for (let j = 0; j < 4; j++) { const a = j * 1.5708 + 0.785, c = Math.cos(a), s = Math.sin(a); k.beam(C.iron, 0.05, 0.05, [c * 0.32, 4.05, s * 0.32], [c * 0.4, 4.85, s * 0.4]); k.tube(C.iron, 0.035, [[c * 0.08, 3.4, s * 0.08], [c * 0.42, 3.55, s * 0.42], [c * 0.36, 3.95, s * 0.36]], 6, 4); } k.lathe(C.iron, [[4.83, 0.5], [4.9, 0.52], [5.1, 0.3], [5.35, 0.09], [5.55, 0.05], [5.62, 0]], 0, 0, 0, 8, 0, 0, 0); k.pop(); fire.push([x, y + 4.35, z, 0.42]); };
+export const SEAT_C = [0x8c2a24, 0x24558c, 0x2e7a40, 0xa07c1c, 0x6c3a8c, 0xa85a26, 0x26807f, 0xa8486f];
+let PZ = null;
+function plazaParts(Y, PA) {
+  if (PZ) return PZ; const M = new Mason(), k = new Kit(0, PK), fire = [], W = 0x9d9487, F = 0x7f7a78, zc = 1.4;
+  for (const s of [-1, 1]) {
+    // 문 기둥
+    M.box(W, 1.5, 6.6, 1.5, s * 7, Y + 3.3, zc, -1); for (const [w, h, y] of [[2.1, 0.5, 0.25], [1.9, 0.28, 0.64], [1.95, 0.3, 5.5], [2.2, 0.36, 6.55]]) k.box(C.stoneL, w, h, w, s * 7, Y + y, zc, 0, 0, 0, 0.07); for (const a of [-1, 1]) for (const b of [-1, 1]) for (let j = 0; j < 5; j++) k.box(j % 2 ? C.stone : C.stoneL, j % 2 ? 0.56 : 0.4, 0.84, j % 2 ? 0.4 : 0.56, s * 7 + a * (0.79 - (j % 2 ? 0.28 : 0.2)), Y + 1.22 + j * 0.87, zc + b * (0.79 - (j % 2 ? 0.2 : 0.28)), 0, 0, 0, 0.04);
+    // 울타리: 낮은 돌담과 쇠창살
+    M.box(W, 32.2, 0.85, 0.6, s * 23.9, Y + 0.42, zc, -1); for (let j = 0; j < 16; j++) k.box(j % 3 ? C.stone : C.stoneL, 1.98, 0.22, 0.8, s * (8.85 + j * 2.0), Y + 0.95, zc, 0, 0, 0, 0.05); k.box(C.iron, 32.2, 0.09, 0.1, s * 23.9, Y + 1.95, zc, 0, 0, 0, 0); k.box(C.iron, 32.2, 0.09, 0.1, s * 23.9, Y + 1.3, zc, 0, 0, 0, 0);
+    for (let j = 0; j < 43; j++) { const x = s * (8.2 + j * 0.75), b = j % 7 === 3, h = b ? 2.55 : 2.25; k.rod(C.iron, b ? 0.06 : 0.035, [x, Y + 1.0, zc], [x, Y + h, zc], 5); k.gem(C.iron, b ? 0.11 : 0.075, x, Y + h + 0.13, zc, 2.4); }
+    // 모퉁이 작은 탑
+    { const x = s * 41.2, z = 1.2; M.box(W, 2.3, 4.2, 2.3, x, Y + 2.1, z, -1); k.box(C.stoneL, 2.8, 0.4, 2.8, x, Y + 0.2, z, 0, 0, 0, 0.07).box(C.stoneL, 2.8, 0.34, 2.8, x, Y + 4.3, z, 0, 0, 0, 0.07); M.hip(0x6d2f28, 3.1, 3.1, 2.6, x, Y + 4.45, z); k.lathe(C.gold, [[0, 0.14], [0.2, 0.18], [0.4, 0.07], [0.9, 0]], x, Y + 6.95, z, 7, 0, 0, 0); window_(k, x, Y + 2.6, z + 1.16, 0, 0.6, 1.1); }
+    lampPost(k, fire, s * 24, Y, 6); lampPost(k, fire, s * 12, Y + 0.1, 40);
+    k.push(s * 7, Y + 5.0, zc + 0.8); k.beam(C.iron, 0.1, 0.1, [0, 0.55, 0], [0, 0.55, 1.0]); k.tube(C.iron, 0.04, [[0, 0.0, 0], [0, 0.1, 0.5], [0, 0.5, 0.85]], 6, 4); k.lathe(C.iron, [[0.6, 0.1], [0.7, 0.28], [0.95, 0.36], [1.0, 0.36], [0.95, 0.28]], 0, 0, 0.9, 7, 0, 0, 0); k.pop(); fire.push([s * 7, Y + 6.05, zc + 1.7, 0.6]);
+  }
+  // 아치와 이름판 틀(이름판은 9.6 x 3, 높이 9.4)
+  for (let j = 0; j < 13; j++) { const a = Math.PI * (j + 0.5) / 13, c = Math.cos(a), s = Math.sin(a); k.push(c * 6.5, Y + 5.3 + s * 1.75, zc, 0, 0, Math.atan2(s * 6.5, c * 1.75) - Math.PI / 2); k.box(j === 6 ? C.gold : j % 2 ? C.stone : C.stoneL, j === 6 ? 1.0 : 1.5, 0.62, 1.4, 0, 0, 0, 0, 0, 0, 0.06); k.pop(); }
+  M.box(W, 16.2, 0.95, 1.5, 0, Y + 7.18, zc, -1); k.box(C.stoneL, 17.2, 0.26, 2.1, 0, Y + 7.72, zc, 0, 0, 0, 0.06); for (const s of [-1, 1]) { k.box(C.wood, 0.4, 3.9, 0.5, s * 5.05, Y + 9.5, zc).strap(C.iron, 0.4, 0.5, 0.2, s * 5.05, Y + 8.4, zc, 'y').strap(C.iron, 0.4, 0.5, 0.2, s * 5.05, Y + 10.6, zc, 'y'); k.lathe(C.gold, [[0, 0.2], [0.14, 0.26], [0.4, 0.1], [0.75, 0]], s * 5.05, Y + 11.4, zc, 7, 0, 0, 0); k.box(C.stone, 1.4, 1.0, 1.4, s * 7.2, Y + 8.35, zc, 0, 0, 0, 0.07).box(C.stoneL, 1.6, 0.2, 1.6, s * 7.2, Y + 8.94, zc, 0, 0, 0, 0.05); } k.box(C.wood, 10.6, 0.34, 0.46, 0, Y + 11.12, zc).box(C.wood, 10.6, 0.34, 0.46, 0, Y + 7.98, zc);
+  // 긴 의자
+  k.push(18, Y, 5); for (const s of [-1, 1]) { k.box(C.stone, 0.5, 0.62, 1.1, s * 1.9, 0.31, 0, 0, 0, 0, 0.06); k.beam(C.woodD, 0.14, 0.14, [s * 1.9, 0.6, -0.45], [s * 1.9, 1.65, -0.66]); } for (let j = 0; j < 3; j++) k.box(j % 2 ? C.wood : C.woodD, 5, 0.14, 0.34, 0, 0.72, -0.36 + j * 0.37); for (let j = 0; j < 2; j++) k.box(C.wood, 5, 0.3, 0.1, 0, 1.12 + j * 0.38, -0.5 - j * 0.07, -0.18, 0, 0); k.pop();
+  // 문에서 한가운데로 가는 길
+  const L = PA - 26; M.box(0x948b80, 6, 0.4, L, 0, Y + 0.02, L / 2 + 1, 1); const kn = Math.round(L / 2.2); for (const s of [-1, 1]) for (let j = 0; j < kn; j++) k.box(j % 3 ? C.stoneL : C.stone, 0.5, 0.5, L / kn - 0.04, s * 3.2, Y + 0.02, 1 + (j + 0.5) * L / kn, 0, 0, 0, 0.05);
+  const bar = new Mason().box(W, 84, 1.15, 0.8, 0, Y + 0.57, 0.35, -1).mesh(), bk = new Kit(0, PK); for (let j = 0; j < 34; j++) bk.box(j % 3 ? C.stone : C.stoneL, 84 / 34 - 0.03, 0.24, 1.05, -42 + (j + 0.5) * 84 / 34, Y + 1.24, 0.35, 0, 0, 0, 0.06);
+  const G = new THREE.Group(), B = new THREE.Group(); G.add(M.mesh(), one(k), flames(fire)); B.add(bar, one(bk)); return PZ = { seat: G, bar: B };
+}
+export const plazaSeat = (Y, PA) => plazaParts(Y, PA).seat.clone();
+export const plazaBar = (Y, PA) => plazaParts(Y, PA).bar.clone();
+export function plazaFlags(Y, col) {               // 문 기둥의 자리 색 깃발
+  const k = new Kit(0, PK), c = desc(col, 0), wv = (u, t) => 0.06 + Math.sin(u * 7 + t * 5) * 0.06 * t; for (const s of [-1, 1]) { k.push(s * 7, Y + 4.9, 2.2); k.rod(C.iron, 0.05, [-0.75, 0, 0.06], [0.75, 0, 0.06], 6); k.put(cloth(1.15, 3.2, 8, wv), c, new THREE.Matrix4()); for (const e of [-1, 1]) k.box(C.gold, 0.06, 3.1, 0.03, e * 0.5, -1.55, 0.13, 0, 0, 0, 0); k.gem(C.gold, 0.2, 0, -1.4, 0.13, 1.7); k.pop(); } return one(k);
+}
+export function plazaCenter(Y, PA, PC) {
+  const M = new Mason(), k = new Kit(0, PK), G = new THREE.Group(), fire = [], R = PA / Math.cos(Math.PI / 8), x = PC.x, z = PC.z;
+  M.oct(0x7f7a78, R, Y, Y, x, z, 1); M.oct(0x918879, R * 0.62, 0.12, Y + 0.12, x, z, 1); M.oct(0x6f6a6c, R * 0.6, 0.02, Y + 0.14, x, z, 1); M.oct(0xa0968a, R * 0.24, 0.12, Y + 0.24, x, z, 1); M.oct(0x77706c, R * 0.225, 0.02, Y + 0.26, x, z, 1);
+  M.oct(0x9d9487, 4.9, 0.5, Y + 0.7, x, z, 1).oct(0xa79d8f, 4.0, 0.5, Y + 1.15, x, z, 1).oct(0x9d9487, 2.5, 1.5, Y + 2.6, x, z, 1); M.round(0xa79d8f, [[Y + 2.6, 1.35], [Y + 8.4, 1.0]], x, z, 16);
+  for (const [y, r, h] of [[2.75, 1.75, 0.34], [3.1, 1.55, 0.3], [8.35, 1.35, 0.3], [8.65, 1.6, 0.3]]) k.lathe(C.stoneL, [[0, 0], [0, r], [h, r], [h, 0]], x, Y + y, z, 12, 0, 0, 0); for (const y of [4.2, 5.7, 7.2]) k.tor(C.gold, 1.36 - (y - 2.6) * 0.06, 0.1, x, Y + y, z, Math.PI / 2, 0, 0, 20);
+  for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, s = Math.sin(a), c = Math.cos(a); k.push(x, Y, z, 0, a, 0); k.box(C.stoneL, 0.44, 1.6, 0.5, 0.95, 1.9, 2.25, 0, 0, 0, 0.06); k.box(C.gold, 0.9, 0.9, 0.08, 0, 1.9, 2.33, 0, 0, Math.PI / 4, 0.02); k.tube(C.gold, 0.14, [[0, 8.8, 1.2], [0, 9.6, 1.75], [0, 10.6, 1.35]], 8, 6, [1.3, 1, 0.1]); if (j % 2) { k.lathe(C.iron, [[1.15, 0.36], [1.25, 0.3], [1.35, 0.12], [2.1, 0.1], [2.2, 0.26], [2.5, 0.5], [2.58, 0.5], [2.5, 0.4]], 0, 0, 3.45, 8, 0, 0, 0); fire.push([x + s * 3.45, Y + 2.62, z + c * 3.45, 1.0]); } k.pop(); }
+  const g = new Kit(0, PK); g.gem(desc(0xffc24a, 4, 0, 0.8), 0.95, 0, 0, 0, 1.75); const gem = one(g); gem.position.set(x, Y + 10.6, z); gem.castShadow = false; G.add(M.mesh(), one(k), flames(fire), gem); G.userData.gem = gem; return G;
+}
+let BDG = null;
+export function boardFrame() {                    // 게시판 틀(앞면은 +z, 바닥이 0)
+  if (!BDG) { const k = new Kit(0, PK); for (const s of [-1, 1]) { k.box(C.wood, 0.6, 5.9, 0.5, s * 4.25, 2.95, 0); k.box(C.stone, 1.0, 0.5, 0.9, s * 4.25, 0.25, 0, 0, 0, 0, 0.06); for (const y of [1.15, 5.35]) k.strap(C.iron, 0.6, 0.5, 0.22, s * 4.25, y, 0, 'y'); } k.box(C.wood, 8.1, 0.44, 0.42, 0, 5.42, 0).box(C.wood, 8.1, 0.4, 0.42, 0, 1.02, 0); for (let j = 0; j < 8; j++) k.box(j % 2 ? C.wood : C.woodD, 0.99, 4.1, 0.12, -3.47 + j * 0.99, 3.2, -0.09);
+    for (const s of [-1, 1]) for (let r = 0; r < 3; r++) k.box(r % 2 ? C.woodD : C.wood, 10, 0.1, 0.42, 0, 6.42 - r * 0.2, s * (0.2 + r * 0.3), s * 0.6, 0, 0); k.box(C.wood, 10.2, 0.16, 0.2, 0, 6.52, 0); for (const s of [-1, 1]) k.beam(C.woodD, 0.16, 0.16, [s * 4.25, 5.6, 0], [s * 4.25, 6.4, 0]); BDG = one(k); } return BDG.clone();
+}
+
+// ───────── 보물 상자와 금화 자리 ─────────
+const CP = { oak: desc(0x6e4424, 1), oak2: desc(0x855530, 1), dark: desc(0x3a2415, 1), iron: desc(0x4a4a54, 2, 0.35), gold: desc(0xe2ac34, 2, 0.95), red: desc(0x8a1d2a, 0), ruby: desc(0xff3040, 10, 0.4, 0.35), sap: desc(0x3a8cff, 10, 0.4, 0.3), sack: desc(0x8f7048, 0), coin: desc(0xffc23a, 2, 0.9, 0.08) };
+const kitM = k => merge(k.parts.head)[0];
+export function coinMesh() { const k = new Kit(0, PK); k.lathe(CP.coin, [[-0.06, 0], [-0.06, 0.29], [-0.075, 0.3], [-0.075, 0.35], [0.075, 0.35], [0.075, 0.3], [0.06, 0.29], [0.06, 0]], 0, 0, 0, 9, 0, 0, 0); k.gem(CP.coin, 0.13, 0, 0.06, 0, 0.35); return one(k); }
+export function chestParts() {                     // { base 받침, body 몸통, lid 뚜껑 } 자리는 예전 상자와 같음
+  const b = new Kit(0, PK), k = new Kit(0, PK), l = new Kit(0, PK);
+  for (let j = 0; j < 4; j++) for (const s of [-1, 1]) b.box((j + (s > 0)) % 3 ? C.stone : C.stoneL, 0.81, 0.18, 1.18, -1.24 + j * 0.826, 0.09, s * 0.6, 0, 0, 0, 0.035); b.box(C.stoneL, 2.9, 0.14, 2.0, 0, 0.24, 0, 0, 0, 0, 0.04); for (const s of [-1, 1]) for (const t of [-1, 1]) b.box(CP.gold, 0.34, 0.05, 0.34, s * 1.25, 0.32, t * 0.82, 0, 0, 0, 0.015);
+  for (let j = 0; j < 8; j++) { const a = j * 2.4 + 0.5; b.push([-1.3, 1.28, 1.12, -0.95, 0.35, -0.35, 1.45, -1.5][j], 0.34 + (j % 2) * 0.03, [0.84, 0.8, -0.8, 0.95, 0.98, 0.94, 0.4, 0.3][j], j % 3 ? 0.12 : 0.9, a, 0, 0.52); b.lathe(CP.coin, [[-0.06, 0], [-0.075, 0.35], [0.075, 0.35], [0.06, 0.29], [0.06, 0]], 0, 0, 0, 8, 0, 0, 0); b.pop(); }
+  // 몸통: 널빤지, 쇠테, 금 모서리
+  k.box(CP.dark, 2.28, 0.94, 1.38, 0, 0.5, 0, 0, 0, 0, 0); for (const s of [-1, 1]) { for (let j = 0; j < 4; j++) { k.box(j % 2 ? CP.oak : CP.oak2, 2.34, 0.245, 0.08, 0, 0.17 + j * 0.25, s * 0.72, 0, 0, 0, 0.02); k.box(j % 2 ? CP.oak2 : CP.oak, 0.08, 0.245, 1.4, s * 1.17, 0.17 + j * 0.25, 0, 0, 0, 0, 0.02); }
+    for (const x of [-0.72, 0.72]) { k.box(CP.iron, 0.2, 1.06, 0.06, x, 0.55, s * 0.775, 0, 0, 0, 0.012); for (const y of [0.2, 0.5, 0.8]) k.rivet(CP.gold, 0.045, x, y, s * 0.805, 0, 0, s); } k.tor(CP.iron, 0.19, 0.04, s * 1.27, 0.55, 0, 0, Math.PI / 2, 0, 12); k.box(CP.iron, 0.05, 0.16, 0.3, s * 1.22, 0.74, 0); }
+  for (const y of [0.06, 1.04]) { for (const s of [-1, 1]) { k.box(CP.iron, 2.5, 0.12, 0.1, 0, y, s * 0.75, 0, 0, 0, 0.015); k.box(CP.iron, 0.1, 0.12, 1.5, s * 1.2, y, 0, 0, 0, 0, 0.015); } } for (const s of [-1, 1]) for (const t of [-1, 1]) { for (const y of [0.16, 0.94]) k.box(CP.gold, 0.3, 0.3, 0.3, s * 1.13, y, t * 0.68, 0, 0, 0, 0.035); k.ball(CP.gold, 0.13, s * 1.12, -0.02, t * 0.66, 1, 0.7, 1, 9); }
+  for (let j = 0; j < 26; j++) { const a = j * 2.4, r = Math.sqrt((j + 0.5) / 26); k.push(Math.cos(a) * r * 0.95, 1.0 + (1 - r) * 0.14 + (j % 3) * 0.02, Math.sin(a) * r * 0.52, (H1(j) - 0.5) * 0.9, a, (H1(j + 9) - 0.5) * 0.9, 0.46); k.lathe(CP.coin, [[-0.06, 0], [-0.075, 0.35], [0.075, 0.35], [0.06, 0.29], [0.06, 0]], 0, 0, 0, 7, 0, 0, 0); k.pop(); } k.gem(CP.ruby, 0.12, 0.42, 1.18, 0.1, 1.2).gem(CP.sap, 0.11, -0.4, 1.17, 0.18, 1.2);
+  k.box(CP.gold, 0.5, 0.42, 0.08, 0, 0.83, 0.82, 0, 0, 0, 0.03); k.ball(CP.dark, 0.06, 0, 0.88, 0.86, 1, 1, 0.4, 9).box(CP.dark, 0.05, 0.15, 0.03, 0, 0.79, 0.86, 0, 0, 0, 0);
+  // 뚜껑: 둥근 지붕 널빤지 여덟 장. 축은 (y 0.02, z 0.75), 반지름 0.74
+  const on = (a, r, f) => { l.push(0, 0.02 + Math.sin(a) * r, 0.75 + Math.cos(a) * r, -a + Math.PI / 2, 0, 0); f(); l.pop(); }, N = 8; for (let j = 0; j < N; j++) { const a = Math.PI * (j + 0.5) / N; on(a, 0.7, () => l.box(j % 2 ? CP.oak : CP.oak2, 2.36, 0.09, 0.285, 0, 0, 0, 0, 0, 0, 0.02)); for (const x of [-0.72, 0.72]) on(a, 0.765, () => { l.box(CP.iron, 0.2, 0.05, 0.31, x, 0, 0, 0, 0, 0, 0.01); l.rivet(CP.gold, 0.045, x, 0.025, 0, 0, 1, 0); }); for (const s of [-1, 1]) on(a, 0.77, () => l.box(CP.gold, 0.12, 0.08, 0.32, s * 1.2, 0, 0, 0, 0, 0, 0.02)); }
+  for (const s of [-1, 1]) for (let j = 0; j < 4; j++) { const y = 0.02 + j * 0.165, w = Math.sqrt(Math.max(0, 0.68 ** 2 - (y + 0.08) ** 2)) * 2; l.box(j % 2 ? CP.oak : CP.oak2, 0.07, 0.16, Math.max(w, 0.36), s * 1.14, y + 0.1, 0.75, 0, 0, 0, 0.012); }
+  for (const z of [0.04, 1.46]) l.box(CP.iron, 2.44, 0.1, 0.1, 0, 0.05, z, 0, 0, 0, 0.012); l.box(CP.red, 2.2, 0.03, 1.36, 0, 0.0, 0.75, 0, 0, 0, 0); l.box(CP.gold, 0.4, 0.36, 0.09, 0, -0.02, 1.52, 0, 0, 0, 0.03); on(Math.PI / 2, 0.8, () => { l.lathe(CP.gold, [[-0.05, 0.24], [0.02, 0.26], [0.07, 0.18]], 0, 0, 0, 10, 0, 0, 0); l.gem(CP.ruby, 0.17, 0, 0.09, 0, 1.1); }); for (const x of [-0.36, 0.36]) on(0.75, 0.75, () => { l.lathe(CP.gold, [[-0.03, 0.13], [0.03, 0.15], [0.06, 0.1]], x, 0, 0, 8, 0, 0, 0); l.gem(CP.sap, 0.1, x, 0.06, 0, 1.1); });
+  return { base: kitM(b), body: kitM(k), lid: kitM(l) };
+}
+export function coinSpot() {                       // 금화 자리: 팔각 돌 테두리, 금 띠, 뒤에 돈 자루
+  const k = new Kit(0, PK); k.lathe(C.stoneD, [[0, 0], [0, 1.84], [0.13, 1.84], [0.13, 0]], 0, 0, 0, 13, 0, 0, 0); k.tor(CP.gold, 1.25, 0.035, 0, 0.13, 0, Math.PI / 2, 0, 0, 24);
+  for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, c = a + Math.PI / 8; k.push(Math.sin(a) * 1.78, 0, Math.cos(a) * 1.78, 0, a, 0); k.box(j % 2 ? C.stone : C.stoneL, 1.4, 0.48, 0.44, 0, 0.24, 0, 0, 0, 0, 0.06).box(CP.gold, 1.42, 0.07, 0.3, 0, 0.51, 0, 0, 0, 0, 0.015); k.pop(); k.lathe(C.stone, [[0, 0.27], [0.12, 0.27], [0.18, 0.2], [0.66, 0.18], [0.72, 0.25], [0.8, 0.25], [0.8, 0]], Math.sin(c) * 1.93, 0, Math.cos(c) * 1.93, 7, 0, 0, 0); k.lathe(CP.gold, [[0.8, 0.17], [0.86, 0.2], [0.98, 0.13], [1.2, 0]], Math.sin(c) * 1.93, 0, Math.cos(c) * 1.93, 7, 0, 0, 0); }
+  for (const [x, z, s, r] of [[-1.25, -2.75, 1, 0.3], [0.95, -2.85, 0.82, 1.4], [-0.1, -3.0, 0.66, 2.2]]) { k.push(x, 0, z, 0, r - 0.8, 0.04, s); k.lathe(CP.sack, [[0, 0], [0, 0.42], [0.1, 0.6], [0.34, 0.67], [0.62, 0.55], [0.84, 0.32], [0.95, 0.19], [1.02, 0.18], [1.14, 0.3], [1.24, 0.36], [1.2, 0.26], [1.08, 0.1]], 0, 0, 0, 11, 0, 0, 0); for (const y of [0.95, 1.0]) k.tor(C.rope, 0.2, 0.035, 0, y, 0, Math.PI / 2, 0, 0, 10); k.push(0, 0.42, 0.64, Math.PI / 2 - 0.1, 0, 0); k.lathe(CP.coin, [[-0.03, 0], [-0.03, 0.22], [0.04, 0.22], [0.04, 0.17], [0.02, 0.16], [0.02, 0]], 0, 0, 0, 9, 0, 0, 0); k.pop(); k.pop(); }
+  return kitM(k);
+}
+
+// ───────── 알갱이 ───────── 연기와 불티를 한 번에 그림(자리와 시간은 그래픽 카드가 셈)
+const FN = 1100, FD = new Float32Array(FN * 16); let FB = null, FI = 0;
+export function buildFx() {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = FN; for (let k = 0; k < FN; k++) FD[k * 16 + 3] = -1e3;
+  FB = new THREE.InstancedInterleavedBuffer(FD, 16); FB.setUsage(THREE.DynamicDrawUsage); ['aA', 'aV', 'aS', 'aK'].forEach((n, k) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(FB, 4, k * 4)));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uN: NOISE, uT },
+    vertexShader: 'attribute vec4 aA, aV, aS, aK; uniform float uT; varying vec2 p; varying vec4 k, s; varying float gy; void main(){ float t = uT - aA.w, f = t / max(aV.w, .01); p = position.xy; gy = 1.; k = aK; s = vec4(f, aS.zw, 0.); if (f < 0. || f >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; } float r = mix(aS.x, aS.y, aS.w > .5 ? 1. - (1. - f) * (1. - f) : f) * (aS.w > .5 ? 1.45 : 1.7); vec4 c = viewMatrix * vec4(aA.xyz + aV.xyz * t, 1.); float a = aS.z * 6.28 + (aS.w > .5 ? f * (aS.z - .5) * 1.6 : 0.); c.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * p * r; c.z += min(r * .5, -c.z * .3); gy = dot(viewMatrix[1].xyz, c.xyz - viewMatrix[3].xyz) / max(r * .7, .01); if (aA.y > 8.) gy = 1.; gl_Position = projectionMatrix * c; }',
+    fragmentShader: `varying vec2 p; varying vec4 k, s; varying float gy; uniform sampler2D uN; void main(){ float f = s.x, r = length(p), gf = smoothstep(.02, 1., gy); if (r > 1. || gf <= 0.) discard; vec2 q = p * .2 + s.y * vec2(7.1, 3.7); float n = texture2D(uN, q).g, m = texture2D(uN, q * 2.7 + f * .1).b;
+      if (s.z > .5) { float d = r + (n - .5) * .75 + (m - .5) * .3, a = smoothstep(.85, .25, d) * k.a * (1. - f) * smoothstep(0., .08, f) * gf; a *= .55 + .45 * smoothstep(f * .8, f * .8 + .3, n); vec3 c = k.rgb * (.50 + .55 * n + .25 * m); gl_FragColor = vec4(c, 1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n gl_FragColor = vec4(gl_FragColor.rgb * a, a); }
+      else { float e = smoothstep(f - .05, f + .4, 1.15 - r * .75 + (n - .5) * .9), g = exp(-r * r * 5.) * e, h = exp(-r * r * 22.); vec3 c = mix(k.rgb, vec3(1., .97, .88), h * .75 * (1. - f)) * (g * 1.15 + h * .5) * k.a * gf * (1. - f * f) * smoothstep(1., .75, r); gl_FragColor = vec4(c, g * .3 * k.a * gf * (1. - f)); } }` })); m.frustumCulled = false; m.renderOrder = 4; return m;
+}
+const fc = new THREE.Color();
+export function puff(x, y, z, col, s0, s1, life, vx, vy, vz, o, smoke) { const k = FI * 16; fc.set(col); FD.set([x, y, z, uT.value, vx, vy, vz, life, s0, s1, Math.random(), smoke ? 1 : 0, fc.r, fc.g, fc.b, o], k); FI = (FI + 1) % FN; if (FB) FB.needsUpdate = true; }
