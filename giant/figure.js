@@ -1,6 +1,6 @@
 // 거인의 습격의 예전 각진 사람 모형(새 몸을 못 받았을 때와 ?oldbody)과 걷기·춤 자세. 새 몸과 꾸미기 재료는 ../closet/ 에 있어요.
 import * as THREE from '../closet/three.module.min.js';
-import { makeKit } from '../closet/kit.js?v=1';
+import { makeKit } from '../closet/kit.js?v=2';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };

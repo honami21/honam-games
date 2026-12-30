@@ -103,6 +103,7 @@
   #reachBtn{right:120px;bottom:30px;width:66px;height:66px} #reachBtn img{width:42px;height:42px;pointer-events:none} @media (max-width:345px){#reachBtn{right:36px;bottom:128px}}
   #danceMenu{position:fixed;right:28px;bottom:130px;z-index:31;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
   #danceMenu button{height:36px;padding:0;border-radius:12px;border:2px solid #8fa3c4;background:var(--panel);color:var(--txt);font-family:'Do Hyeon',sans-serif;font-size:15px;touch-action:manipulation} #danceMenu button.on{border-color:var(--acc);color:var(--acc)}
+  #danceMenu.pc{z-index:44;left:50%;right:auto;bottom:96px;transform:translateX(-50%);width:min(640px,92vw);grid-template-columns:repeat(5,1fr);gap:8px;padding:12px;border-radius:18px;background:rgba(18,26,42,.82)} #danceMenu.pc button{height:44px;font-size:18px;cursor:pointer} #danceMenu.pc button:hover{border-color:var(--acc)}
 
   /* 꾸미기 창 */
   #shopModal .card{max-width:520px} #shopModal .game-btn{padding:0;border-width:0 10px}
@@ -294,7 +295,7 @@
     <div class="hpage hidden" data-p="4">
       <p>킬 하나에 <b>코인 30</b>, 팀 대결에서 이기면 <b>코인 100</b>을 받습니다. 혼자 연습은 10과 30입니다.</p>
       <p>코인은 이 게임의 <b>꾸미기</b>에서만 씁니다. 첫 화면과 광장(C 키)에서 열 수 있습니다.</p>
-      <p>산 춤은 숫자 <b>1~0</b> 키로 춥니다. 휴대폰은 <b>춤</b> 단추를 누릅니다.</p>
+      <p><b>G</b> 키를 누르고 산 춤을 고릅니다. 휴대폰은 <b>춤</b> 단추를 누릅니다.</p>
     </div>
     <div class="gap"></div>
     <button class="game-btn btn-primary" id="helpClose">닫기</button>
@@ -302,7 +303,7 @@
 </div>
 
 <div id="lookTip" class="hidden"></div>
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>F</b>팔 뻗기</span><span><b>마우스 끌기</b>둘러보기</span><span><b>Tab</b>순위표</span><span><b>C</b>꾸미기</span><span><b>Esc</b>설정</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>F</b>팔 뻗기</span><span><b>마우스 끌기</b>둘러보기</span><span><b>Tab</b>순위표</span><span><b>C</b>꾸미기</span><span><b>G</b>춤</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="jumpBtn" class="tbtn hidden" type="button" aria-label="점프"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
 <button id="reachBtn" class="tbtn hidden" type="button" aria-label="팔 뻗기"><img src="icon-push.png" alt=""></button>
@@ -313,7 +314,7 @@
 <script src="../roomkick.js"></script>
 <script src="../roomcode.js"></script>
 <script src="../audio/bgm.js"></script>
-<script type="module" src="game.js?v=12310100"></script>
+<script type="module" src="game.js?v=12310400"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>

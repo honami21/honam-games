@@ -3,8 +3,8 @@
 // 몸은 ../closet/newbody.js 를 이 게임 비율(shape: 'B')로 옮긴 것이에요.
 // 새 몸을 못 불러오거나 주소에 ?oldbody 를 붙이면 예전 각진 모형(figure.js + 이 파일의 hat·body·back)이 나와요. 예전 모형에는 없는 꾸미기도 있어요.
 import * as THREE from '../closet/three.module.min.js';
-import { SHOP, shopFor, OWN, DANCES, ALL, CATS as SK, CATS2, fromGiant } from '../closet/items.js?v=1';
-import { makeFigure, femFigure, KIT, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=12';
+import { SHOP, shopFor, OWN, DANCES, ALL, CATS as SK, CATS2, fromGiant } from '../closet/items.js?v=2';
+import { makeFigure, femFigure, KIT, COVX, bx, matOf, softGeo, coneGeo, cylGeo, ballGeo, GOLD, GOLDB, GOLDL, STEEL, HCOLS, HKEYS, HAIRFIX } from './figure.js?v=13';
 
 export const WSHOP = shopFor('gem');
 export const CATS = [...ALL, 'dance'], CAT_NAME = { dance: '춤', hat: '모자', body: '옷', back: '등', fx: '발자국', face: '얼굴', hair: '머리', pet: '펫', aura: '오라' };
@@ -94,7 +94,7 @@ export const onBody = fn => { NB.ready = fn; };
 export const bodyLoaded = () => !!NB.api;
 if (NB.wait) (async () => {
   const late = setTimeout(refig, 4000);   // 4초가 넘게 걸리면 우선 예전 모형을 보여 주고, 다 받으면 그때 바꿔요
-  try { const M = await import('../closet/closet.js?v=1'); NB.api = await M.load(Object.assign(Object.create(KIT), { shape: 'B', SHOP: Object.assign({}, SHOP, { hair: Object.assign({}, SHOP.hair, { basic: ['기본 머리', 0], basicf: ['기본 머리', 0] }) }), fail: nbFail })); refig(); } catch (e) { nbFail(e); }
+  try { const M = await import('../closet/closet.js?v=2'); NB.api = await M.load(Object.assign(Object.create(KIT), { shape: 'B', SHOP: Object.assign({}, SHOP, { hair: Object.assign({}, SHOP.hair, { basic: ['기본 머리', 0], basicf: ['기본 머리', 0] }) }), fail: nbFail })); refig(); } catch (e) { nbFail(e); }
   clearTimeout(late);
 })();
 

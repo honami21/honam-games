@@ -182,6 +182,7 @@
   #wdGen button,#wdTabs button,#wdList button,#wdClose,#danceMenu button{border:2px solid transparent;border-radius:0;background:var(--wood)}#wdGen button.on{background:var(--gold);color:var(--goldInk);border-color:transparent}
   #wdGen button:hover,#wdTabs button:not(.on):hover,#wdList button:hover,#wdClose:hover{background:var(--wood2)}#wdGen button.on:hover{background:#f6c452}#wdList button.sel{border-color:var(--gold);background:var(--wood)}#wdHair button{border-radius:0;border:0}#wdHair button.sel{box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--gold)}#wdHint{border-radius:0;background:var(--ink)}
   #winfo,#danceMenu{border:2px solid var(--stone);border-radius:0;background:var(--ink)}#skills button{border:2px solid var(--stone);border-radius:0;background:var(--ink)}#skills button.act{border-color:var(--gold);box-shadow:none}#jumpBtn,#danceBtn{border:2px solid var(--stone);background:rgba(30,23,17,.86)}
+  #danceBtn[hidden]{display:none!important}#danceMenu button.on{background:var(--gold);color:var(--goldInk)}#danceMenu:not(.pc){width:min(400px,92vw);grid-template-columns:repeat(4,1fr)}#danceMenu.on{display:grid}#danceMenu:not(.pc) button{padding:0;height:38px;white-space:nowrap}#danceMenu.pc{left:50%;right:auto;bottom:auto;top:84px;transform:translateX(-50%);width:min(640px,92vw);grid-template-columns:repeat(5,1fr);gap:8px;padding:12px}#danceMenu.pc button{height:44px;padding:0;font-size:18px;cursor:pointer}#danceMenu.pc button:hover{border-color:var(--gold)}
   body #wardBtn{display:none}   /* 첫 화면에서는 눌러도 아무 일이 없던 단추. 꾸미기는 왼쪽 묶음과 설정 창에서 */
   #rbMul i{border:0;box-shadow:none;background:url(icon-coin.png?v=1) center/contain no-repeat}
   button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -313,7 +314,7 @@
   d.addEventListener('fullscreenchange',function(){ t.textContent=d.fullscreenElement?'창 모드':'전체화면'; });
 })();
 </script>
-<script type="module" src="game.js?v=1231010000"></script>
+<script type="module" src="game.js?v=1231040000"></script>
 <script src="../audio/bgm.js"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js" data-spots="home"></script>

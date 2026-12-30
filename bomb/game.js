@@ -4,7 +4,7 @@
 import * as THREE from '../closet/three.module.min.js';
 import { BombCore } from './room.js';
 import { MAX_PLAYERS, BOMB_MS, LOCK_MS, BACK_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, ARENA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
-import { makeShop, readSave } from './shop.js?v=2';
+import { makeShop, readSave } from './shop.js?v=4';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -320,7 +320,7 @@ function bodyFail(e) { console.warn('새 몸을 쓰지 못해 도형 캐릭터�
 async function bodyLoad() {
   if (!BODY.wait) return; const show = () => { BODY.wait = false; refigure(); }, late = setTimeout(show, 4000);
   try {
-    const B = await import('./body.js?v=5');
+    const B = await import('./body.js?v=6');
     BODY.api = await B.load({ scene, terr: () => 0, puff: (x, y, z, n) => puff(x, y, z, n, FIRE, 0.5, 0.6, 0.5), colorOf: i => new THREE.Color().setHSL(hueOf(i), 0.72, 0.56), figLabel: nameTag, fail: bodyFail });
     SHOP = makeShop({ B: BODY.api, SAVE, save: saveNow, wear, col: () => me.col || 0, SFX, TOUCH, onOpen: on => { if (on) for (const k in keys) keys[k] = false; } }); BODY.skin = SHOP.skin();
   } catch (e) { console.warn('새 몸을 불러오지 못해 도형 캐릭터를 씁니다', e); BODY.api = null; }
@@ -644,7 +644,7 @@ function showBtns() {
   const hot = play && !!myBomb();
   $('reachBtn').classList.toggle('hidden', !hot || !TOUCH); $('danceBtn').classList.toggle('hidden', !play || !TOUCH || hot || !SHOP || !SHOP.dances().length); if (hot) danceMenu(false);      // 폭탄을 들면 춤 단추 자리에 팔 뻗기 단추
 }
-const openShop = () => { if (canShop() && !me.frozen) { modal('setModal', false); SHOP.open(true); } };
+const openShop = () => { if (canShop() && !me.frozen) { danceMenu(false); modal('setModal', false); SHOP.open(true); } };
 window.KCODE?.(() => S.mode === 'play' && !solo ? S.code : '');   // 화면 위 방 번호 (/roomcode.js)
 
 // =====================================================================
@@ -824,14 +824,15 @@ function drawAct() {
   if (k) el.innerHTML = exitT > 0 ? '나가는 중 <b>' + Math.ceil(exitT) + '</b>' : (k === 'in' ? '개인전 입장' : '광장으로 나가기') + (TOUCH ? '' : ' <b>E</b>');
 }
 function doAct() { const k = actNow(); if (!k) return; if (k === 'in') { place(me, ffaEntry(Math.floor(Math.random() * 9)), true); SFX.pad(); } else if (exitT <= 0) { exitT = 3; SFX.beep(); } drawAct(); }
-// ---- 춤: 산 춤을 숫자 1~0 키나 춤 단추로. 움직이거나 폭탄을 받으면 멈춰요 ----
+// ---- 춤: G 키나 춤 단추로 목록을 열어 산 춤을 골라요. 움직이거나 폭탄을 받으면 멈춰요 ----
 let dancing = '';
 function doDance(k) {
   if (!SHOP || !k || !SHOP.owns('dance', k) || S.mode !== 'play' || paused() || me.down || me.frozen || !me.b.on || myBomb()) return;
   dancing = dancing === k ? '' : k; if (SAVE.on.dance !== k) { SAVE.on.dance = k; saveNow(); }
 }
 function danceMenu(on) {
-  const L = SHOP ? SHOP.dances() : [], box = $('danceMenu'); if (on && L.length < 2) { doDance(L[0]); on = false; }
+  const L = SHOP ? SHOP.dances() : [], box = $('danceMenu'); if (on && !L.length) { toast('꾸미기에서 춤을 사면 출 수 있습니다', 2000); on = false; }
+  if (on && TOUCH && L.length < 2) { doDance(L[0]); on = false; }
   box.classList.toggle('hidden', !on); $('danceBtn').classList.toggle('on', on);
   if (on) box.innerHTML = L.map(k => '<button type="button" data-k="' + k + '" class="' + (dancing === k ? 'on' : '') + '">' + SHOP.SHOP.dance[k][0] + '</button>').join('');
 }
@@ -896,13 +897,15 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && (locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350)) return;   // 마우스를 꺼내는 Esc 는 설정을 열지 않아요
   if (isOpen('helpModal')) { if (e.code === 'Escape') modal('helpModal', false); return; }
   if (isOpen('shopModal')) { if (e.code === 'Escape' || (e.code === 'KeyC' && !e.repeat)) SHOP.open(false); return; }
+  if (e.code === 'Escape' && isOpen('danceMenu')) { danceMenu(false); return; }
   if (e.code === 'Escape' && S.mode !== 'menu') { modal('setModal', !isOpen('setModal')); return; }
   if (typing() || S.mode === 'menu') return;
   if (e.code === 'KeyE' || e.code === 'Enter') { if (!e.repeat) doAct(); return; }
   if (e.code === 'KeyF') { if (!e.repeat && !e.ctrlKey && !e.metaKey) doReach(me); return; }
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleBoard(); return; }
   if (e.code === 'KeyC') { if (!e.repeat) openShop(); return; }
-  { const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (d) { if (!e.repeat && SHOP) doDance(SHOP.DANCES[(+d[1] + 9) % 10]); return; } }
+  if (e.code === 'KeyG') { if (!e.repeat) { const on = !isOpen('danceMenu'); if (!on || !(paused() || me.down || me.frozen || myBomb())) danceMenu(on); } return; }
+  if (!e.repeat && isOpen('danceMenu') && /^(Key[WASD]|Arrow|Space)/.test(e.code)) danceMenu(false);      // 움직이면 목록을 닫아요
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpQ = true; }
   if (e.code.startsWith('Arrow')) e.preventDefault();
@@ -932,7 +935,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jumpQ = true; });
   $('reachBtn').addEventListener('pointerdown', e => { e.preventDefault(); doReach(me); });
   $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); danceMenu($('danceMenu').classList.contains('hidden')); });
-  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { danceMenu(false); doDance(k.dataset.k); } });
+  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { danceMenu(false); doDance(k.dataset.k); } }); $('danceMenu').classList.toggle('pc', !TOUCH);
   canvas.addEventListener('pointerdown', () => danceMenu(false));
 }
 // ---- 단추 ----

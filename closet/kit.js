@@ -2,8 +2,8 @@
 //  세 게임(재난, 거인, 폭탄)이 함께 쓰는 꾸미기 재료: 재질, 날개, 펫, 오라, 발자국 효과, 춤. 물건 목록과 값은 items.js
 // =====================================================================
 import * as THREE from './three.module.min.js';
-import { SHOP, CATS, CATS2, HAIRFIX } from './items.js?v=1';
-import { petList } from './pets.js?v=1';
+import { SHOP, CATS, CATS2, HAIRFIX } from './items.js?v=2';
+import { petList } from './pets.js?v=2';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hash2 = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
@@ -30,6 +30,14 @@ const FXG = (() => {
     planet: (() => { const b = new THREE.Shape(); b.absarc(0, 0, 0.27, 0, Math.PI * 2, false); const r = new THREE.Shape(); r.absellipse(0, 0, 0.55, 0.17, 0, Math.PI * 2, false, 0.35); const h = new THREE.Path(); h.absellipse(0, 0, 0.44, 0.1, 0, Math.PI * 2, true, 0.35); r.holes.push(h); return new THREE.ShapeGeometry([b, r], 10); })(),
     coin: (() => { const sh = new THREE.Shape(); sh.absarc(0, 0, 0.5, 0, Math.PI * 2, false); const h = new THREE.Path(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.12 : 0.29, a = Math.PI / 2 - i * Math.PI / 5; i ? h.lineTo(Math.cos(a) * r, Math.sin(a) * r) : h.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh.holes.push(h); return new THREE.ShapeGeometry(sh, 12); })(),
     zap: mk(sh => { const P = [[0.12, 0.6], [-0.3, -0.06], [-0.04, -0.06], [-0.16, -0.6], [0.3, 0.12], [0.03, 0.12], [0.26, 0.6]]; sh.moveTo(P[0][0], P[0][1]); for (const [x, y] of P.slice(1)) sh.lineTo(x, y); }),
+    plus: mk(sh => { const a = 0.13, b = 0.45; sh.moveTo(-a, b); for (const [x, y] of [[a, b], [a, a], [b, a], [b, -a], [a, -a], [a, -b], [-a, -b], [-a, -a], [-b, -a], [-b, a], [-a, a]]) sh.lineTo(x, y); }),
+    eq: (() => new THREE.ShapeGeometry([0.1, -0.3].map(y => { const s = new THREE.Shape(); s.moveTo(-0.4, y); s.lineTo(0.4, y); s.lineTo(0.4, y + 0.2); s.lineTo(-0.4, y + 0.2); return s; })))(),
+    div: (() => { const s = new THREE.Shape(); s.moveTo(-0.44, -0.08); s.lineTo(0.44, -0.08); s.lineTo(0.44, 0.08); s.lineTo(-0.44, 0.08); return new THREE.ShapeGeometry([s, ...[-0.31, 0.31].map(y => { const c = new THREE.Shape(); c.absarc(0, y, 0.115, 0, Math.PI * 2, false); return c; })], 8); })(),
+    bfly: mk(sh => { sh.moveTo(0, 0.2); sh.bezierCurveTo(0.12, 0.55, 0.6, 0.55, 0.52, 0.18); sh.quadraticCurveTo(0.46, -0.04, 0.2, -0.04); sh.bezierCurveTo(0.5, -0.14, 0.36, -0.52, 0.14, -0.42); sh.quadraticCurveTo(0.03, -0.34, 0, -0.2); sh.quadraticCurveTo(-0.03, -0.34, -0.14, -0.42); sh.bezierCurveTo(-0.36, -0.52, -0.5, -0.14, -0.2, -0.04); sh.quadraticCurveTo(-0.46, -0.04, -0.52, 0.18); sh.bezierCurveTo(-0.6, 0.55, -0.12, 0.55, 0, 0.2); }),
+    shield: mk(sh => { sh.moveTo(0, -0.5); sh.bezierCurveTo(0.4, -0.25, 0.42, 0.05, 0.4, 0.42); sh.quadraticCurveTo(0.18, 0.4, 0, 0.5); sh.quadraticCurveTo(-0.18, 0.4, -0.4, 0.42); sh.bezierCurveTo(-0.42, 0.05, -0.4, -0.25, 0, -0.5); }),
+    burst: mk(sh => starP(sh, 9, 0.52, 0.3)),
+    bomb: (() => { const b = new THREE.Shape(); b.absarc(-0.06, -0.1, 0.36, 0, Math.PI * 2, false); const n = new THREE.Shape([[0.1, 0.16], [0.24, 0.3], [0.32, 0.22], [0.2, 0.06]].map(p => new THREE.Vector2(...p))), f = new THREE.Shape([[0.25, 0.27], [0.36, 0.44], [0.5, 0.46], [0.5, 0.39], [0.4, 0.37], [0.31, 0.23]].map(p => new THREE.Vector2(...p))); return new THREE.ShapeGeometry([b, n, f], 10); })(),
+    foot: (() => { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(0.24, -0.5, 0.2, -0.24, 0.18, -0.12); s.bezierCurveTo(0.2, 0.04, 0.32, 0.22, 0.1, 0.24); s.bezierCurveTo(-0.1, 0.28, -0.3, 0.2, -0.24, 0); s.bezierCurveTo(-0.2, -0.16, -0.24, -0.5, 0, -0.5); return new THREE.ShapeGeometry([s, ...[[-0.24, 0.32, 0.11], [-0.07, 0.38, 0.078], [0.07, 0.37, 0.068], [0.18, 0.32, 0.06], [0.27, 0.24, 0.052]].map(([x, y, r]) => { const c = new THREE.Shape(); c.absarc(x, y, r, 0, Math.PI * 2, false); return c; })], 8); })(),
   };
   return G;
 })();
@@ -55,10 +63,14 @@ const FXK = {
   steam: [['puff'], ['#ffffff', '#eef2f5', '#dfe6ea'], 1.7, -0.9, 1.2, 0.36, 2],
   lava: [['rock', 'flame', 'puff'], ['#ff4a10', '#ffa020', '#3a2018', '#ff7a20'], 1.5, 1.4, 0.4, 0.29, 2],
   bolt: [['zap', 'zap', 'sparkle'], ['#ffe14d', '#8fe0ff', '#ffffff'], 1.6, 0.6, 0.4, 0.34, 2],
+  math: [['plus', 'eq', 'div', 'plus'], ['#ffffff', '#ffe27a', '#ff9ec4', '#8fd8ff'], 1.6, 1.1, 0.6, 0.25],
+  bfly: [['bfly'], ['#ff9f43', '#4fb3ff', '#ffe14d', '#ff7fb0', '#7fe0b0'], 1.5, -0.4, 2.6, 0.29],
+  gfoot: [['foot', 'foot', 'puff'], ['#7a5238', '#94694a', '#b08a64'], 1.1, 0.5, 0.5, 0.42, 2],
+  boom: [['burst', 'bomb', 'puff', 'burst'], ['#ff5a2a', '#ffc93c', '#3a3c48', '#ff8a2a'], 1.7, 0.7, 0.6, 0.34, 2],
   galaxy: [['sparkle', 'star5', 'planet', 'sparkle'], ['#b48cff', '#6fd8ff', '#ff8fe0', '#ffffff', '#7a6bff'], 1.5, -0.4, 1.8, 0.27, 3],
 };
 const FXN = 40, FXM = {}, FXC = new THREE.Color();
-for (const k in FXG) { const m = new THREE.InstancedMesh(FXG[k], new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), FXN); m.frustumCulled = false; m.renderOrder = 2; m.userData.p = Array.from({ length: FXN }, () => ({ life: 0 })); m.userData.i = 0; for (let i = 0; i < FXN; i++) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.setColorAt(i, FXC.set('#fff')); } m.visible = false; if (scene) scene.add(m); FXM[k] = m; }
+for (const k of new Set(Object.values(FXK).flatMap(q => q[0]))) { const m = new THREE.InstancedMesh(FXG[k], new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), FXN); m.frustumCulled = false; m.renderOrder = 2; m.userData.p = Array.from({ length: FXN }, () => ({ life: 0 })); m.userData.i = 0; for (let i = 0; i < FXN; i++) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.setColorAt(i, FXC.set('#fff')); } m.visible = false; if (scene) scene.add(m); FXM[k] = m; }
 const pick = a => a[(Math.random() * a.length) | 0];
 function fxPuff(kind, x, y, z) {
   const K = FXK[kind]; if (!K) return; const m = FXM[pick(K[0])], P = m.userData.p, i = m.userData.i; m.userData.i = (i + 1) % FXN;
@@ -293,6 +305,27 @@ function makeAura(f, k) {
     const L = []; for (let i = 0; i < 64; i++) { const u = (i >> 1) / 32, a = (i & 1) * 3.1416 + u * 4.6, r = 0.16 + u * 0.86 + (hash2(i, 5) - 0.5) * 0.1, s = 0.24 - u * 0.06 + 0.06 * hash2(i, 6); L.push([[0xfff3d0, 0xffa8ec, 0xb48cff, 0x6f9dff, 0x7fe3ff][Math.min(4, Math.floor(u * 5))], s, s, s, Math.sin(a) * r, (hash2(i, 8) - 0.5) * 0.05, Math.cos(a) * r, -HP, 0, hash2(i, 9) * 6, i % 4 ? FXG.sparkle : FXG.star5]); }
     const a = put(0, L), b = put(1, helix(14, 1.6, 0.66, 'sparkle', [0xffffff, 0xb48cff, 0x7fe3ff], 0.13, 0)), P = [[0.86, 0.075, 0xffb070, 1.1, 0.5], [0.74, 0.055, 0x6fd8ff, -1.5, 1.35]].map(([r, s, c, v, y], i) => { const G = put(2 + i, [[c, s, s, s, r, 0, 0, 0, 0, 0, ballGeo], ...(i ? [] : [[0xffe9b0, 0.12, 0.12, 0.12, r, 0, 0, 0.45, 0, 0.2, haloGeo]])]); G.position.y = y; return [G, v]; });
     a.position.y = 0.09; addAnim(f, t => { a.rotation.y = t * 0.9; b.rotation.y = t * 0.6; for (const [G, v] of P) G.rotation.y = t * v; });
+  } else if (k === 'study') {
+    // 칠판 색 고리와 분필로 쓴 기호, 몸 둘레를 도는 색연필
+    const C = [0xffffff, 0xffe27a, 0xff9ec4, 0x8fd8ff], L = Array.from({ length: 15 }, (_, i) => { const u = (i + 0.5) / 15, a = u * 9.4, s = 0.15 + 0.05 * hash2(i, 4); return [C[i % 4], s, s, s, Math.sin(a) * 0.7, 0.18 + u * 1.65, Math.cos(a) * 0.7, 0, a, (hash2(i, 2) - 0.5) * 0.7, FXG[['plus', 'eq', 'div', 'star5'][i % 4]]]; });
+    const a = put(0, L), g = put(1, [[0x2f8f62, 1, 1, 1, 0, 0, 0, 0, 0, 0, ringGeo(0.66, 0.022)], [0xffffff, 1, 1, 1, 0, 0.012, 0, 0, 0, 0, ringGeo(0.58, 0.009)]]), b = put(2, [0xffc93c, 0xff6a5e, 0x4fb3ff].flatMap((c, i) => { const q = i / 3 * 6.283, x = Math.sin(q) * 0.8, z = Math.cos(q) * 0.8, y = 0.9 + (i - 1) * 0.35; return [[c, 0.05, 0.24, 0.05, x, y, z, 0, 0, 0, cylGeo], [0xe9c08a, 0.052, 0.07, 0.052, x, y + 0.155, z, 0, 0, 0, coneGeo], [0xff8fa8, 0.054, 0.04, 0.054, x, y - 0.135, z, 0, 0, 0, cylGeo]]; }));
+    g.position.y = 0.05; addAnim(f, t => { a.rotation.y = t * 0.9; a.position.y = Math.sin(t * 1.4) * 0.06; b.rotation.y = -t * 1.3; b.position.y = Math.sin(t * 2) * 0.08; });
+  } else if (k === 'jungle') {
+    const a = put(0, helix(20, 1.7, 0.7, 'leaf', [0x5fa648, 0x86c85a, 0x3f8038], 0.2, 0)), g = put(1, [[0x4f9440, 1, 1, 1, 0, 0, 0, 0, 0, 0, ringGeo(0.64, 0.024)], ...Array.from({ length: 12 }, (_, i) => { const q = i / 12 * 6.283; return [i % 3 ? [0x5fa648, 0x86c85a][i % 2] : [0xff7fb0, 0xffd23c][i % 2], 0.2, 0.2, 0.2, Math.sin(q) * 0.66, 0.05, Math.cos(q) * 0.66, -0.9, q, i % 2 ? 0.6 : -0.6, FXG[i % 3 ? 'leaf' : 'star5']]; })]);
+    const B = [[0xff9f43, 0.78, 0.7, 1.5], [0x4fb3ff, 0.7, 1.25, -1.2], [0xffe14d, 0.76, 1.65, 1.1], [0xff7fb0, 0.8, 0.4, -1.6]].map(([c, r, y, v], i) => { const G = new THREE.Group(), W = [-1, 1].map(s => { const w = new THREE.Group(); G.add(w); addMerged(w, 'aura-jungle-w' + i + s, [[c, 0.11, 0.17, 1, s * 0.06, 0.025, 0, 0, 0, -s * 0.7, FXG.petal], [c, 0.075, 0.11, 1, s * 0.045, -0.055, 0, 0, 0, -s * 2.2, FXG.petal], [0xffffff, 0.035, 0.045, 1, s * 0.075, 0.04, 0.003, 0, 0, 0, FXG.sparkle]], VGLOW2, false); return w; }); A.add(G); addMerged(G, 'aura-jungle-b', [[0x3a2a22, 0.018, 0.12, 0.018, 0, 0, 0, 0, 0, 0, ballGeo]], VGLOW2, false); return [G, W, r, y, v, i * 1.7]; });
+    g.position.y = 0.04; addAnim(f, t => { a.rotation.y = t * 0.8; a.position.y = Math.sin(t * 1.2) * 0.07; g.rotation.y = -t * 0.4; for (const [G, W, r, y, v, p] of B) { const q = t * v + p; G.position.set(Math.sin(q) * r, y + Math.sin(t * 2.6 + p) * 0.12, Math.cos(q) * r); G.rotation.y = q + (v > 0 ? 1.1 : 2); const w = 0.75 * Math.sin(t * 14 + p); W[0].rotation.y = w; W[1].rotation.y = -w; } });
+  } else if (k === 'bomb') {
+    // 몸 둘레를 도는 폭탄 셋. 심지 불꽃이 튀고, 바닥에서 폭발 고리가 퍼져요
+    const B = [0, 1, 2].map(i => { const G = new THREE.Group(); A.add(G); const y = 0.55 + i * 0.5, r = 0.78, q = i / 3 * 6.283, x = Math.sin(q) * r, z = Math.cos(q) * r; addMerged(G, 'aura-bomb-b' + i, [[0x2a2c36, 0.12, 0.12, 0.12, x, y, z, 0, 0, 0, ballGeo], [0x8a919e, 0.095, 0.05, 0.095, x, y + 0.115, z, 0, 0, 0, cylGeo], [0xd9c08c, 0.022, 0.08, 0.022, x + 0.012, y + 0.165, z, 0, 0, -0.35, cylGeo], [0xffffff, 0.022, 0.03, 0.02, x * 1.12 - 0.035, y + 0.055, z * 1.12, 0, 0, 0.5, ballGeo]], VCOL, false); return [G, x + 0.03, y + 0.21, z, i * 2.1]; });
+    const S = B.map(([G, x, y, z, p]) => { const s = new THREE.Group(); s.position.set(x, y, z); G.add(s); addMerged(s, 'aura-bomb-s', [0, 1.57].flatMap(r => [[0xff6a2a, 0.17, 0.17, 0.17, 0, 0, 0, 0, r, 0, FXG.burst], [0xffe14d, 0.13, 0.13, 0.13, 0, 0, 0.006, 0, r, 0.4, FXG.sparkle]]), VGLOW2, false); return [s, p]; });
+    const R = [0, 1].map(i => put('r' + i, [[0xff6a2a, 1, 1, 1, 0, 0, 0, 0, 0, 0, ringGeo(0.8, 0.02)], [0xffc93c, 1, 1, 1, 0, 0.01, 0, 0, 0, 0, ringGeo(0.72, 0.014)]])), a = put('h', helix(12, 1.4, 0.62, 'burst', [0xff8a2a, 0xffe14d, 0xff4a2a], 0.12, 1));
+    addAnim(f, t => { for (const [G, , , , p] of B) { G.rotation.y = t * 1.3; G.position.y = Math.sin(t * 2.3 + p) * 0.08; } for (const [s, p] of S) s.scale.setScalar(0.8 + 0.4 * Math.abs(Math.sin(t * 15 + p))); R.forEach((G, i) => { const u = (t * 0.7 + i / 2) % 1; G.position.y = 0.05; const s = 0.35 + u * 0.95; G.scale.set(s, 1 - u, s); G.visible = u < 0.94; }); a.rotation.y = -t * 1.7; });
+  } else if (k === 'castle') {
+    // 발밑을 두른 작은 성벽과 횃불, 천천히 도는 방패
+    const n = 16, r = 0.74, W = []; for (let i = 0; i < n; i++) { const q = i / n * 6.283, x = Math.sin(q) * r, z = Math.cos(q) * r; W.push([i % 2 ? 0xa7a69d : 0x9a998f, 0.295, 0.16, 0.08, x, 0.08, z, 0, q, 0, figGeo], [0x86857d, 0.305, 0.028, 0.105, x, 0.165, z, 0, q, 0, figGeo]); for (const s of [-1, 1]) W.push([0xb4b3aa, 0.075, 0.07, 0.08, x + Math.cos(q) * s * 0.073, 0.21, z - Math.sin(q) * s * 0.073, 0, q, 0, figGeo]); if (i % 4 === 0) W.push([0x9a998f, 0.105, 0.34, 0.105, x, 0.17, z, 0, 0, 0, cylGeo], [0x86857d, 0.125, 0.045, 0.125, x, 0.35, z, 0, 0, 0, cylGeo]); }
+    const w = new THREE.Group(); A.add(w); addMerged(w, 'aura-castle-w', W, VCOL, false); const F = [0, 1, 2, 3].map(i => { const q = i / 4 * 6.283, g = new THREE.Group(); g.position.set(Math.sin(q) * r, 0.38, Math.cos(q) * r); w.add(g); flameAt(g); return g; });
+    const D = put('d', [0, 1, 2, 3].flatMap(i => { const q = i / 4 * 6.283 + 0.785, x = Math.sin(q), z = Math.cos(q), y = 1 + (i % 2 ? 0.25 : -0.2), P = (c, a, b, e, dy, sh) => [c, a, b, 1, x * (0.74 + e), y + dy, z * (0.74 + e), 0, q, 0, FXG[sh]]; return [P(0xffdf7a, 0.27, 0.32, 0, 0, 'shield'), P(i % 2 ? 0x2f5f9a : 0xb8352c, 0.215, 0.26, 0.008, 0, 'shield'), P(0xffdf7a, 0.12, 0.12, 0.016, 0.02, i % 2 ? 'star5' : 'plus')]; }));
+    addAnim(f, t => { w.rotation.y = t * 0.12; F.forEach((g, i) => { const s = 0.5 * (1 + 0.15 * Math.sin(t * 11 + i * 2)); g.scale.set(0.5, s, 0.5); }); D.rotation.y = -t * 0.8; D.position.y = Math.sin(t * 1.6) * 0.06; });
   }
 }
 
@@ -329,6 +362,26 @@ function poseDance(f, id, t) {
     const k = sm(Math.min(1, t / 0.5)), r = k * Math.PI, v = Math.max(0, t - 0.4);
     b.rotation.set(r, v * 9, 0); b.position.set(0, 0.95 * (1 - Math.cos(r)), -0.95 * S1(r));
     const o = 0.55 + 0.3 * S1(t * 3); lL.rotation.set(-0.35 * k, 0, -o * k); lR.rotation.set(0.35 * k, 0, o * k); arms(1.15 * k, 1.15 * k); }
+  else if (id === 'gym') {
+    // 맨손 체조: 팔 벌려 뛰기 네 번, 옆구리 굽히기 왼쪽과 오른쪽, 팔 돌리기
+    const u = t % 8, soft = (a, b) => sm(Math.min(1, Math.max(0, (u - a) * 3))) * (1 - sm(Math.min(1, Math.max(0, (u - b + 0.33) * 3))));
+    if (u < 3.2) { const k = 0.5 - 0.5 * Math.cos(u / 0.8 * 6.283), h = Math.abs(S1(u / 0.8 * 6.283)); arms(0.25 + 2.5 * k, 0.25 + 2.5 * k); lL.rotation.z = -0.38 * k; lR.rotation.z = 0.38 * k; b.position.y = h * 0.14; }
+    else if (u < 6.2) { const l = soft(3.2, 4.7), r = soft(4.7, 6.2), d = r - l, p = 0.06 * S1(t * 9) * (l + r); lL.rotation.z = -0.2; lR.rotation.z = 0.2; arms(0.3 + 2.55 * r + 0.35 * l, 0.3 + 2.55 * l + 0.35 * r); T.rotation.z = d * -(0.3 + p); H.rotation.z = d * -0.15; }
+    else { const v = (u - 6.2) / 1.8 * 6.283 * 2; aL.rotation.x = -v; aR.rotation.x = -v; arms(0.12, 0.12); lL.rotation.z = -0.12; lR.rotation.z = 0.12; b.position.y = 0.03 * Math.abs(S1(v)); } }
+  else if (id === 'monkey') {
+    // 두 팔을 번갈아 오르내리며 무릎으로 통통, 네 박자마다 머리와 옆구리를 긁적여요
+    const w = t * 8, s = S1(w), B = Math.floor(w / 6.283 / 2) % 3, h = Math.abs(S1(w)); b.position.y = h * 0.07; b.rotation.x = 0.12; H.rotation.x = -0.1 + 0.12 * S1(w * 2);
+    lL.rotation.set(-0.12 - Math.max(0, s) * 0.4, 0, -0.26); lR.rotation.set(-0.12 - Math.max(0, -s) * 0.4, 0, 0.26);
+    if (B < 2) { aL.rotation.set(-1.75 + 0.75 * s, 0, -0.12); aR.rotation.set(-1.75 - 0.75 * s, 0, 0.12); b.rotation.z = s * 0.07; H.rotation.z = -s * 0.12; }
+    else { const q = 0.13 * S1(w * 3); arms(2.65 + q, 0.85 + q); aR.rotation.x = 0.2; b.rotation.z = 0.12 * S1(w * 0.5); H.rotation.z = 0.16; } }
+  else if (id === 'hot') {
+    // 뜨거운 것을 두 손으로 번갈아 튕기며 발을 동동 구르다가, 하늘로 던지고 만세
+    const u = t % 3.4; if (u < 2.4) { const w = t * 15, s = S1(w), l = Math.max(0, s), r = Math.max(0, -s); aL.rotation.set(-1.25 - 0.55 * l, 0, -0.3); aR.rotation.set(-1.25 - 0.55 * r, 0, 0.3); lL.rotation.x = -0.75 * l; lR.rotation.x = -0.75 * r; b.position.y = Math.abs(s) * 0.07; b.rotation.y = 0.35 * S1(t * 2.6); b.rotation.z = s * 0.06; H.rotation.x = 0.16; H.rotation.z = s * 0.1; }
+    else { const k = (u - 2.4), d = sm(Math.min(1, k / 0.18)), e = sm(Math.min(1, Math.max(0, (k - 0.2) / 0.14))); const x = lerp(-1.4 + 0.9 * d, -2.95, e); aL.rotation.set(x, 0, 0.3 * e - 0.2 * (1 - e)); aR.rotation.set(x, 0, -0.3 * e + 0.2 * (1 - e)); arms(0.35 * e, 0.35 * e); b.position.y = k > 0.2 && k < 0.7 ? 0.3 * S1((k - 0.2) / 0.5 * Math.PI) : 0; lL.rotation.z = -0.25 * e; lR.rotation.z = 0.25 * e; H.rotation.x = -0.3 * e; } }
+  else if (id === 'stomp') {
+    // 거인처럼 두 팔을 벌리고 한 발씩 크게 들어 쿵쿵, 네 걸음 뒤 두 팔을 들고 포효해요
+    const u = (t * 1.25) % 6, q = u % 1, l = Math.floor(u) % 2 ? -1 : 1; if (u < 4) { const up = q < 0.72 ? S1(q / 0.72 * Math.PI / 2) : Math.max(0, 1 - (q - 0.72) / 0.1), hit = q > 0.82 ? S1((q - 0.82) / 0.18 * Math.PI) : 0, L = l > 0 ? lL : lR; L.rotation.set(-1.15 * up, 0, l > 0 ? -0.22 : 0.22); (l > 0 ? lR : lL).rotation.z = l > 0 ? 0.16 : -0.16; b.rotation.z = -l * 0.17 * up; b.position.y = 0.04 * hit; const a = 1.05 + 0.25 * up - 0.3 * hit; arms(a, a); aL.rotation.x = -0.45 - l * 0.35 * up; aR.rotation.x = -0.45 + l * 0.35 * up; T.rotation.x = 0.1; H.rotation.z = l * 0.12 * up; H.rotation.x = 0.1 + 0.12 * hit; }
+    else { const k = sm(Math.min(1, (u - 4) * 2.5)) * (1 - sm(Math.max(0, (u - 5.6) * 2.5))), z = k * 0.07 * S1(t * 38); arms(0.9 + 1.5 * k + z, 0.9 + 1.5 * k - z); T.rotation.x = -0.12 * k; H.rotation.x = -0.32 * k; H.rotation.y = z; lL.rotation.z = -0.2; lR.rotation.z = 0.2; b.position.y = 0.03 * k * Math.abs(S1(t * 19)); } }
   else if (id === 'flip') {
     const u = (t % 1.9) / 1.9; let y = 0, r = 0, a = 0.3;
     if (u < 0.18) { const k = S1(u / 0.18 * Math.PI); y = 0; lL.rotation.x = lR.rotation.x = 0; a = 0.3 + k * 0.3; aL.rotation.x = aR.rotation.x = k * 0.9; b.rotation.x = 0; }

@@ -1,8 +1,8 @@
 // 재난에서 살아남기 · 게임 본체
 // 재해는 "씨앗 + 난이도 + 흐른 시간"만으로 계산해요. 그래서 모든 화면에서 같은 장면이 나와요.
 import * as THREE from '../closet/three.module.min.js';
-import { shopFor, OWN, DANCES } from '../closet/items.js?v=1';
-import { makeKit } from '../closet/kit.js?v=1';
+import { shopFor, OWN, DANCES } from '../closet/items.js?v=2';
+import { makeKit } from '../closet/kit.js?v=2';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -2120,7 +2120,7 @@ const nbFail = e => { console.warn('새 몸을 만들지 못해 기본 모형을
 async function nbLoad() {
   const show = () => { NB.wait = false; refigure(); }, late = setTimeout(show, 4000);   // 4초가 넘게 걸리면 우선 각진 모형을 보여 주고, 다 받으면 그때 바꿔요
   try {
-    const M = await import('../closet/closet.js?v=1');
+    const M = await import('../closet/closet.js?v=2');
     // 재료(KIT)에 이 게임 장비의 재질을 더해 넘겨줘요
     NB.api = await M.load(Object.assign(Object.create(KIT), { SUITM, CHG, CHM, CHLM, CHR, CHY, fail: nbFail }));
     NB.sets = NB.api.sets; show();
@@ -2141,8 +2141,10 @@ function refigure() {
 // =====================================================================
 // 물건 목록과 구매 기록은 거인의 습격, 폭탄돌리기와 함께 써요(closet/items.js). 코인과 입은 모습은 이 게임 것(disaster-save)
 const SHOP = shopFor('coin');
-// 춤은 입지 않고, 산 것을 1~0 키로 바로 춰요. DANCES 의 순서가 곧 키 번호이고 서로에게 보내는 번호예요
-const danceKey = id => (DANCES.indexOf(id) + 1) % 10, ownDance = id => OWN.has('dance', id);
+// 춤은 입지 않고, G 키나 춤 단추로 목록을 열어 산 것을 골라 춰요. DANCES 의 순서가 서로에게 보내는 번호예요
+// 방 서버는 몸짓 번호를 17까지만 받아서 춤 자리가 열 개뿐이에요. 열한 번째 춤부터는 번호에서 10을 빼고, 대신 몸 방향에 한 바퀴(2π)를 더해 보내요
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), sendDance = (a, i) => i < 10 ? [4 + i, wrapA(a)] : [i - 6, Math.max(3.2, wrapA(a) + 6.283)];
+const ownDance = id => OWN.has('dance', id);
 const SAVE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('disaster-save')); } catch (e) {} s = s && typeof s === 'object' ? s : {}; return { coins: Math.max(0, s.coins | 0), own: Array.isArray(s.own) ? s.own.filter(k => typeof k === 'string') : [], on: Object.assign({ hat: '', body: '', back: '', fx: '', face: '', hair: '', pet: '', aura: '', dance: '' }, s.on || {}), paid: s.paid || '', paid2: s.paid2 || '', hc: typeof s.hc === 'string' && s.hc.length === 1 && HKEYS.includes(s.hc) ? s.hc : '', gen: s.gen === 'f' ? 'f' : '' }; })();
 // 미리보기 주소에서는 새 꾸미기를 바로 입어 볼 수 있게 코인을 넉넉히 줘요(정식 사이트는 그대로)
 if (/\.honam-games\.pages\.dev$/.test(location.hostname)) SAVE.coins = Math.max(SAVE.coins, 500000);
@@ -2437,7 +2439,7 @@ function drawShop() {
   $('shopCoins').innerHTML = '코인<b>' + coinTxt(SAVE.coins) + '</b>';
   document.querySelectorAll('#shopTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === shop.cat));
   const L = SHOP[shop.cat];
-  $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = !dn && SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + (dn && !TOUCH ? '<b>' + danceKey(k) + '</b>' : '') + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
+  $('shopGrid').innerHTML = Object.keys(L).sort((a, b) => L[a][1] - L[b][1]).map(k => { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = !dn && SAVE.on[shop.cat] === k; return '<button data-k="' + k + '" class="' + (shop.sel === k ? 'sel ' : '') + (on ? 'on' : own ? 'own' : '') + '"><span>' + L[k][0] + '</span><i>' + (on ? '착용 중' : own ? '보유' : coinTxt(L[k][1])) + '</i></button>'; }).join('');
   // 머리 색 고르기(무료): 머리 탭에서만 보여요
   const hk0 = shop.cat === 'hair' ? (shop.sel || SAVE.on.hair) : '', hk = HAIRFIX.includes(hk0) ? '' : hk0;
   $('shopModal').classList.toggle('hairTab', shop.cat === 'hair');
@@ -2445,10 +2447,10 @@ function drawShop() {
   document.querySelectorAll('#genSel button').forEach(b => b.classList.toggle('on', b.dataset.g === SAVE.gen));
   const a = $('shopAct'), k = shop.sel;
   if (!k) { a.textContent = '아이템을 고르세요'; a.disabled = true; }
-  else { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = own ? dn : SAVE.coins < price; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : danceKey(k) + ' 키로 추기') : on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
+  else { const own = OWN.has(shop.cat, k), dn = shop.cat === 'dance', on = SAVE.on[shop.cat] === k, price = L[k][1]; a.disabled = own ? dn : SAVE.coins < price; a.textContent = own && dn ? (TOUCH ? '춤 단추로 추기' : 'G 키로 추기') : on ? '벗기' : own ? '착용' : SAVE.coins < price ? '코인 부족 · ' + coinTxt(price) : '구매 · ' + coinTxt(price); }
   shopFigure();
 }
-function openShop(on) {
+function openShop(on) { danceMenu(false);
   shop.open = on; $('shopModal').classList.toggle('hidden', !on); if (!on) return;
   if (!shop.r) {
     const cv = $('shopView');
@@ -2913,9 +2915,10 @@ function doDance(id) {
   if (dancing === id) { dancing = ''; return; }
   dancing = id; if (SAVE.on.dance !== id) { SAVE.on.dance = id; saveNow(); }
 }
-// 휴대폰: "춤" 단추를 누르면 산 춤 이름이 떠요(하나뿐이면 바로 춰요)
+// G 키(휴대폰은 "춤" 단추)를 누르면 산 춤 이름이 떠요(휴대폰에서 하나뿐이면 바로 춰요). 목록이 떠 있는 동안에는 마우스가 풀려요
 function danceMenu(on) {
-  const L = DANCES.filter(ownDance), box = $('danceMenu'); if (on && L.length === 1) { doDance(L[0]); on = false; }
+  const L = DANCES.filter(ownDance), box = $('danceMenu'); if (on && !L.length) { toast('꾸미기에서 춤을 사면 출 수 있어요'); on = false; }
+  if (on && TOUCH && L.length === 1) { doDance(L[0]); on = false; }
   box.classList.toggle('hidden', !on); $('danceBtn').classList.toggle('on', on);
   if (on) box.innerHTML = L.map(k => '<button type="button" data-k="' + k + '" class="' + (dancing === k ? 'on' : '') + '">' + SHOP.dance[k][0] + '</button>').join('');
 }
@@ -4321,11 +4324,13 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && (locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350)) return;   // 마우스를 꺼내는 Esc 는 설정을 열지 않아요
   if (!$('helpModal').classList.contains('hidden')) { if (e.code === 'Escape') openHelp(false); return; }
   if (shop.open) { if (e.code === 'Escape') openShop(false); return; }
+  if (e.code === 'Escape' && danceOpen()) { danceMenu(false); return; }
   if (e.code === 'Escape' && S.mode !== 'menu') { openSet($('setModal').classList.contains('hidden')); return; }
   if (typing() || S.mode === 'menu') return;
+  if (e.code === 'KeyG') { if (!e.repeat) { const on = !danceOpen(); if (!on || S.mode === 'lobby' || (S.mode === 'play' && me.play && me.alive && !me.safe)) danceMenu(on); if (on) { if (locked() && danceOpen()) document.exitPointerLock(); } else lockNow(); } return; }
+  if (!e.repeat && danceOpen() && /^(Key[WASD]|Arrow|Space)/.test(e.code)) { danceMenu(false); lockNow(); }   // 움직이면 목록을 닫고 다시 시점으로
   keys[e.code] = true;
   if (e.code === 'KeyF' && !e.repeat) doPush();
-  const dk = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (dk && !e.repeat) doDance(DANCES[(+dk[1] + 9) % 10]);
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (S.mode === 'play' && !me.alive) nextWatch(); else jumpQ = true; } }
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -4334,7 +4339,8 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let lookId = null, lx = 0, ly = 0, lookMoved = 0;
 // 컴퓨터: 화면을 한 번 누르면 마우스가 묶여 마우스만 움직여도 시점이 돌아요. Esc 를 누르면 마우스가 다시 나와요 (한 번 더 누르면 설정)
 const locked = () => document.pointerLockElement === canvas;
-const lockOK = () => !TOUCH && S.mode !== 'menu' && !document.querySelector('.modal:not(.hidden):not(#resultModal)');   // 결과 창은 단추가 없어 묶인 채로 둬요
+const danceOpen = () => !$('danceMenu').classList.contains('hidden');
+const lockOK = () => !TOUCH && S.mode !== 'menu' && !danceOpen() && !document.querySelector('.modal:not(.hidden):not(#resultModal)');   // 결과 창은 단추가 없어 묶인 채로 둬요
 let unlockAt = 0, lockSeen = 0;   // 마우스를 꺼내는 Esc 가 설정 창까지 열지 않게 (브라우저마다 순서가 달라요)
 function lockNow() { if (!lockOK() || locked() || !canvas.requestPointerLock) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
 document.addEventListener('pointerlockchange', () => { if (!locked()) unlockAt = performance.now(); });
@@ -4360,8 +4366,8 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('jumpBtn').addEventListener(n, () => { jumpHold = false; });
   $('pushBtn').addEventListener('pointerdown', e => { e.preventDefault(); doPush(); });
   $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); danceMenu($('danceMenu').classList.contains('hidden')); });
-  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { doDance(k.dataset.k); danceMenu(false); } });
-  canvas.addEventListener('pointerdown', () => danceMenu(false));
+  $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { doDance(k.dataset.k); danceMenu(false); lockNow(); } }); $('danceMenu').classList.toggle('pc', !TOUCH);
+  canvas.addEventListener('pointerdown', () => { if (danceOpen()) { danceMenu(false); lockNow(); } });
 }
 
 // =====================================================================
@@ -4388,7 +4394,7 @@ function frame(tms) {
     me.fig.g.position.set(me.x, me.ry, me.z); me.fig.g.rotation.y = me.yaw; me.fig.sit = !!me.ride && me.alive; poseFigure(me.fig, me.moving, !me.on, S.mode === 'play' && !me.alive, dt, me.pushT, dancing); canopy(me.fig, me.chuteOn && me.alive, dt); if (show && (S.mode === 'lobby' || me.alive)) figFx(me.fig, me.x, me.ry, me.z, me.moving, !me.on, dt);
   }
   for (const o of others.values()) {
-    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || o.a > 15 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 ? DANCES[o.a - 4] : '';
+    const k = Math.min(1, dt * 12), pm = Math.hypot(o.tx - o.x, o.tz - o.z) > 0.04, oAir = o.a === 14 || o.a > 15 || (o.a < 4 && !!(o.a & 2)), oDance = o.a >= 4 && o.a < 14 ? DANCES[o.a - 4 + (o.tr > 3.17 ? 10 : 0)] || '' : '';
     o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
     // 햄스터를 탄 사람: 받은 자리는 조금 늦어서, 가장 가까운 햄스터의 등에 바로 앉혀요
     o.fig.sit = false; if (o.a === 15 && o.alive && S.mode === 'play') { const td = tdNow(); let b = null, bd = 1e9; for (const H of RD.hams) { if (td < H.d[0].t || td > H.e) continue; const h = hamAt(H, td), q = Math.hypot(h.x - o.tx, h.z - o.tz); if (q < bd) { bd = q; b = H; } } if (b && bd < 14) { const q = seatOf(b, o.col, td); o.x = q.x; o.y = q.y; o.z = q.z; o.r = q.yaw; o.fig.sit = true; } o.rode = true; } else if (o.rode) { o.rode = false; gearOff(o.fig, 'seed'); }
@@ -4396,7 +4402,7 @@ function frame(tms) {
     o.pushT = Math.max(0, (o.pushT || 0) - dt); o.fig.g.visible = !o.safe;
     o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r; poseFigure(o.fig, pm, oAir, !o.alive, dt, o.pushT, oDance); if (o.a === 14) o.chuted = true; else if (o.chuted && !oAir) { o.chuted = false; if (o.fig.canopy) o.fig.canUsed = true; } canopy(o.fig, o.a === 14 && o.alive, dt); if (o.alive && !o.safe) figFx(o.fig, o.x, o.y, o.z, pm, oAir, dt);
   }
-  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +me.yaw.toFixed(2), a: me.swing ? (me.swing.mon ? 17 : 16) : me.ride ? 15 : me.chuteOn ? 14 : dancing ? 4 + DANCES.indexOf(dancing) : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중, 15 는 햄스터를 탄 중
+  if ((S.mode === 'lobby' || S.mode === 'play') && tms - sendT > 100 && (S.mode === 'lobby' || (me.alive && !me.safe))) { sendT = tms; const da = dancing && !me.swing && !me.ride && !me.chuteOn ? sendDance(me.yaw, DANCES.indexOf(dancing)) : null; sendNet({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(da ? da[1] : wrapA(me.yaw)).toFixed(2), a: da ? da[0] : me.swing ? (me.swing.mon ? 17 : 16) : me.ride ? 15 : me.chuteOn ? 14 : (me.moving ? 1 : 0) | (me.on ? 0 : 2) }); }   // a: 4~13 은 춤 번호, 14 는 낙하산을 편 채 떨어지는 중, 15 는 햄스터를 탄 중
   // 판 안의 알림과 먼지
   if (S.mode === 'play' && S.phase === 'dis') {
     if (RD.fake && td >= 0.3 && !S.told.fake) { S.told.fake = true; toast('예보가 빗나갔습니다' + (RD.level < 2 ? ' · ' + NAME[RD.dis[0].k] : ''), 3200); blip(330, 220, 0.3, 0.09, 'square'); }
