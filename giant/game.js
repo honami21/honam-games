@@ -3,9 +3,9 @@ import * as THREE from './three.module.min.js';
 import { humanoid, humanoidLite, FACE_KEYS, HAIRS } from './giants.js?v=8';
 import { titan, titanLite, loadTitan, titanReady, titanBoss, loadBoss } from './titan.js?v=2';
 import { buildWeapon as buildW, shotMesh, SHOT, loadWeapons, wtime } from './weapons.js?v=6';
-import { buildWall, buildGround, buildSky, buildField, smokes, worldTime, plazaSeat, plazaBar, plazaFlags, plazaCenter, boardFrame, SEAT_C, chestParts, coinSpot, coinMesh, buildFx, puff } from './world.js?v=2';
+import { buildWall, buildGround, buildSky, buildField, smokes, worldTime, plazaSeat, plazaBar, plazaFlags, plazaCenter, boardFrame, SEAT_C, chestParts, coinSpot, coinMesh, buildFx, puff, luckPlate } from './world.js?v=3';
 import { poseFigure, figAnim, setGround } from './figure.js?v=11';
-import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=12';
+import { makeFig, WSHOP, CATS as WCATS, CAT_NAME, FXC, HCOLS, HKEYS, HAIRFIX, DANCES, GONE, skinStr as wSkin, onBody } from './wardrobe.js?v=13';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -598,7 +598,7 @@ function drawWard() {
     b.addEventListener('click', () => { on[c] = id; if (dn) { drawWard(); ping(own ? 700 : 520); return; } if (own) { S.wear.on[c] = id; save(); sendSkin(); } dressHero(on); drawWard(); ping(own ? 700 : 520); });
     L.appendChild(b);
   };
-  if (c !== 'dance') mk('', '없음', 0); for (const id in WSHOP[c]) mk(id, WSHOP[c][id][0], WSHOP[c][id][1]);
+  if (c !== 'dance') mk('', c === 'hair' ? '기본' : '없음', 0); for (const id in WSHOP[c]) mk(id, WSHOP[c][id][0], WSHOP[c][id][1]);
   // 머리 색(무료)
   const H = $('wdHair'); H.innerHTML = ''; H.style.display = c === 'hair' ? 'flex' : 'none';
   const hcOff = !on.hair || HAIRFIX.includes(on.hair); H.classList.toggle('off', hcOff);   // 색이 정해진 머리(무지개·불꽃·은하수)나 머리가 없을 때는 색을 못 고름
@@ -1188,7 +1188,7 @@ function dropOther(id) { const o = net.others.get(id); if (!o) return; scene.rem
 // 행운: 상자 왼쪽 바닥에 두 줄로 적음(아랫줄은 작게)(사용자 지정 2026-12-24: 위에 뜬 판은 거슬림, 바닥에 좌우로 길게)
 const luckCv = document.createElement('canvas'); luckCv.width = 1024; luckCv.height = 400;
 const luckSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(luckCv), transparent: true, depthWrite: false })); luckSign.material.map.colorSpace = THREE.SRGBColorSpace; luckSign.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-luckSign.position.set(BOX_POS.x - 6.3, WALL_H + 0.26, BOX_POS.z + 0.45); luckSign.rotation.x = -Math.PI / 2; scene.add(luckSign); { const bd = new THREE.Group(); bd.position.set(BOX_POS.x - 6.3, WALL_H + 0.2, BOX_POS.z + 0.45); scene.add(bd); box(bd, M(0x5a4634), 5.0, 0.08, 2.3, 0, 0.04, 0); for (const sx of [-1, 1]) box(bd, M(0x3a2a1e), 0.14, 0.1, 2.3, sx * 2.43, 0.05, 0); luckSign.position.y = WALL_H + 0.3; luckSign.renderOrder = 2; } /* 사용자 2026-12-25: 금화 자리에 있던 판자를 행운 글자 받침으로 */ let luckKey = '';
+luckSign.position.set(BOX_POS.x - 6.3, WALL_H + 0.26, BOX_POS.z + 0.45); luckSign.rotation.x = -Math.PI / 2; scene.add(luckSign); { const bd = new THREE.Group(); bd.position.set(BOX_POS.x - 6.3, WALL_H + 0.2, BOX_POS.z + 0.45); scene.add(bd); bd.add(luckPlate()); luckSign.position.y = WALL_H + 0.3; luckSign.renderOrder = 2; } /* 사용자 2026-12-25: 금화 자리에 있던 판자를 행운 글자 받침으로 */ let luckKey = '';
 function stepLuck() { const k = luckShow().toFixed(1) + '/' + luckNext(); if (k === luckKey) return; luckKey = k; const x = luckCv.getContext('2d'), a = `행운 ${luckShow().toFixed(1)}배`, b = `웨이브 ${luckNext()}에서 증가`;
   const draw = () => { x.clearRect(0, 0, 1024, 400); x.textBaseline = 'middle'; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,10,.75)'; x.lineWidth = 14;
     x.font = '210px "Do Hyeon", sans-serif'; x.strokeText(a, 512, 130, 990); x.fillStyle = '#ffd85a'; x.fillText(a, 512, 130, 990); x.font = '104px "Do Hyeon", sans-serif'; x.lineWidth = 10; x.strokeText(b, 512, 318, 990); x.fillStyle = '#e8dcc4'; x.fillText(b, 512, 318, 990); luckSign.material.map.needsUpdate = true; };

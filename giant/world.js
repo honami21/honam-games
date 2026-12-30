@@ -321,3 +321,9 @@ export function buildFx() {
 }
 const fc = new THREE.Color();
 export function puff(x, y, z, col, s0, s1, life, vx, vy, vz, o, smoke) { const k = FI * 16; fc.set(col); FD.set([x, y, z, uT.value, vx, vy, vz, life, s0, s1, Math.random(), smoke ? 1 : 0, fc.r, fc.g, fc.b, o], k); FI = (FI + 1) % FN; if (FB) FB.needsUpdate = true; }
+
+export function luckPlate() {                      // 행운 글자 받침: 돌 테두리에 낀 널빤지(윗면 y 0.085, 글자는 그 위)
+  const k = new Kit(0, PK); for (let j = 0; j < 4; j++) k.box(j % 2 ? CP.oak : CP.dark, 4.7, 0.07, 0.49, 0, 0.05, -0.75 + j * 0.5, 0, 0, 0, 0.012);
+  for (const s of [-1, 1]) { for (let j = 0; j < 5; j++) k.box(j % 2 ? C.stone : C.stoneL, 0.97, 0.16, 0.2, -1.96 + j * 0.98, 0.06, s * 1.1, 0, 0, 0, 0.03); for (let j = 0; j < 2; j++) k.box(j ? C.stone : C.stoneL, 0.2, 0.16, 0.98, s * 2.44, 0.06, -0.5 + j, 0, 0, 0, 0.03); for (const t of [-1, 1]) { k.box(CP.iron, 0.34, 0.2, 0.34, s * 2.44, 0.07, t * 1.1, 0, 0, 0, 0.03); k.rivet(CP.gold, 0.07, s * 2.44, 0.175, t * 1.1, 0, 1, 0); } }
+  return kitM(k);
+}

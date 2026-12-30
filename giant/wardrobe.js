@@ -110,13 +110,15 @@ export const onBody = fn => { NB.ready = fn; };
 export const bodyLoaded = () => !!NB.api;
 if (NB.wait) (async () => {
   const late = setTimeout(refig, 4000);   // 4초가 넘게 걸리면 우선 예전 모형을 보여 주고, 다 받으면 그때 바꿔요
-  try { const M = await import('./newbody.js?v=1'), A = await import('./medieval.js?v=1'); A.add(M.tools); NB.api = await M.load(Object.assign(bodyKit(), { SHOP: WSHOP, fail: nbFail })); refig(); } catch (e) { nbFail(e); }
+  try { const M = await import('./newbody.js?v=1'), A = await import('./medieval.js?v=1'); A.add(M.tools); NB.api = await M.load(Object.assign(bodyKit(), { SHOP: Object.assign({}, WSHOP, { hair: Object.assign({}, WSHOP.hair, { spiky: ['기본 머리', 0], pixie: ['기본 머리', 0] }) }), fail: nbFail })); refig(); } catch (e) { nbFail(e); }
   clearTimeout(late);
 })();
 
 // 사람 모형 만들기
+// 머리를 고르지 않았으면 기본 머리(남자 spiky, 여자 pixie: 상점에서 팔지 않는 것)를 씌움
+const withHair = skin => { const p = String(skin || '').split(','); if (WSHOP.hair[p[5]]) return p.join(','); while (p.length < 7) p.push(''); p[5] = p[9] === 'f' ? 'pixie' : 'spiky'; p[6] = ''; return p.join(','); };
 export function makeFig(col, name, skin, parent) {
-  if (NB.api) try { const f = NB.api.figure(col, name, skin, parent), id = String(skin || '').split(',')[3]; f.nbPose = NB.api.pose; f.gfx = FXC[id] ? id : ''; return f; } catch (e) { nbFail(e); }
+  if (NB.api) try { const f = NB.api.figure(col, name, withHair(skin), parent), id = String(skin || '').split(',')[3]; f.nbPose = NB.api.pose; f.gfx = FXC[id] ? id : ''; return f; } catch (e) { nbFail(e); }
   if (NB.wait) { NB.wait = false; const f = makeFig(col, name, '', parent); NB.wait = true; for (const c of f.g.children) if (c !== f.label) c.visible = false; return f; }   // 받는 동안은 이름표만
   const f = makeFigure(col, name, skin, parent), p = String(skin || '').split(',');
   if (WSHOP.hat[p[0]] && !BASE.hat[p[0]]) hat(f, p[0]);
