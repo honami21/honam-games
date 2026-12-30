@@ -3,7 +3,7 @@
 // 이 파일은 움직임·그림·소리·화면 글자를 맡아요. 캐릭터 모양은 body.js, 꾸미기 상점은 shop.js.
 import * as THREE from './three.module.min.js';
 import { BombCore } from './room.js';
-import { MAX_PLAYERS, BOMB_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, ARENA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
+import { MAX_PLAYERS, BOMB_MS, LOCK_MS, BACK_MS, DOWN_MS, WIN_SCORE, TOUCH_R, PLAZA, FFA, FFA_MAPS, ARENA_MAPS, MAP_NAME, ARENAS, inRect, padOf, spawnOf, exitOf, plazaSpawn, ffaFront, ffaEntry, nearGate, nearExit, plateState, buildMap, buildWalls, bombsFor } from './shared.js';
 import { makeShop, readSave } from './shop.js?v=1';
 
 const $ = id => document.getElementById(id);
@@ -18,6 +18,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SPEED = 8.2, SPEED_BOMB = 9.2, JUMP_V = 9.2, GRAV = 30, RAD = 0.42;
+// 팔 뻗기(F): 닿지 않아도 앞쪽 2.1m 안에 있는 사람에게 넘겨요. 닿으면 넘어가는 것은 그대로예요
+// T: 팔을 뻗고 있는 시간, HIT: 그동안 넘길 수 있는 시간, CD: 다시 쓸 때까지 쉬는 시간(초), HAND: 몸에서 뻗은 손끝까지(m)
+const REACH = 2.1, REACH_T = 0.32, REACH_HIT = 0.18, REACH_CD = 1, HAND = 0.9;
 
 // =====================================================================
 //  화면 준비
@@ -217,7 +220,7 @@ function oldScenery() {
 async function nmLoad() {
   if (!NM.want) return oldScenery(); const late = setTimeout(oldScenery, 4000);
   try {
-    const api = await (await import('./newmap.js?v=4')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
+    const api = await (await import('./newmap.js?v=5')).load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats: PLATE_M.fade, plateState });
     if (oldG) { scene.remove(oldG); oldG = null; clouds.length = 0; }
     api.scenery(clouds); NM.api = api; for (const [key, R] of [['ffa', FFA], ...ARENAS.map((A, i) => [i, A])]) if (ZMAP[key]) drawZone(key, R, ZMAP[key].type, ZMAP[key].seed);
   } catch (e) { console.warn('새 맵을 불러오지 못해 예전 모습을 씁니다', e); oldScenery(); }
@@ -253,14 +256,14 @@ const GAP = 0.9, NEAR = { x: 0, y: 0, z: 0, vx: 0, vz: 0, moving: false };
 function mateAt(p, mine) {      // 부딪힐 자리: 내 몸은 화면에 보이는 사람과, 연습 상대는 실제 몸끼리
   if (!mine) { const q = bodyOf(p.id); return q && !q.down ? q : null; }
   const o = others.get(p.id); if (!o || o.down || o.hide || o.fresh) return null; const a = o.a & 4 ? 0 : o.a; if (a & 24) return null;
-  NEAR.x = o.x; NEAR.y = o.y; NEAR.z = o.z; NEAR.vx = o.tx - o.x; NEAR.vz = o.tz - o.z; NEAR.moving = !!(a & 1) && Math.abs(NEAR.vx) + Math.abs(NEAR.vz) > 0.1; return NEAR;      // 벽에 막혀 제자리걸음이면 서 있는 것으로
+  NEAR.x = o.x; NEAR.y = o.y; NEAR.z = o.z; NEAR.vx = o.vx; NEAR.vz = o.vz; NEAR.moving = !!(a & 1) && Math.abs(o.vx) + Math.abs(o.vz) > 0.6; return NEAR;      // 벽에 막혀 제자리걸음이면 서 있는 것으로
 }
 function apart(b, id, dt) {
   for (const p of S.st.players) {
     if (p.id === id) continue; const q = mateAt(p, id === S.you); if (!q || Math.abs(q.y - b.y) > 1.3) continue;
     let dx = b.x - q.x, dz = b.z - q.z, d = Math.hypot(dx, dz); if (d >= GAP * 2) continue;
     if (b.moving && q.moving && b.vx * dx + b.vz * dz < 0 && q.vx * dx + q.vz * dz > 0) {      // 서로 다가오는 중
-      const v = Math.hypot(b.vx, b.vz), rx = -b.vz / v, rz = b.vx / v, off = dx * rx + dz * rz, way = off < -0.25 ? -1 : 1, k = Math.min(Math.max(0, GAP - off * way), 7 * dt); b.x += rx * way * k; b.z += rz * way * k; continue;
+      const v = Math.hypot(b.vx, b.vz), rx = -b.vz / v, rz = b.vx / v, off = dx * rx + dz * rz, way = off < -0.25 ? -1 : 1, k = Math.min(Math.max(0, GAP - off * way), 9.5 * dt); b.x += rx * way * k; b.z += rz * way * k; continue;      // 비키는 빠르기는 상대가 다가오는 빠르기보다 조금 빠르게
     }
     if (d >= GAP) continue; let s = (GAP - d) * (1 - Math.exp(-40 * dt));
     if (!b.moving) s = q.moving ? 0 : s * 0.12; else if (q.moving) s = Math.min(s, 7 * dt);
@@ -288,6 +291,22 @@ function stepBody(b, dt, wx, wz, speed, jump, id) {
   if (b.y < -30) { b.y = 2; b.vy = 0; b.x = 0; b.z = 24; }
 }
 const newBody = (x, z, yaw) => ({ x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw: yaw || 0, on: true, moving: false, lava: false });
+// 다른 사람의 자리는 0.1초마다 와요. 들은 자리만 따라가면 실제보다 2m 가까이 뒤에 보이므로, 들은 뒤 지난 시간만큼 달리던 쪽으로 이어서 그려요
+const AHEAD = 0.25;                    // 소식이 늦어도 이만큼(초)까지만 이어 그려요
+function heard(o, a) {
+  const T = performance.now(), H = o.log, l = H[H.length - 1]; if (l && Math.hypot(a[1] - l[1], a[3] - l[2]) > 4) H.length = 0;      // 문이나 발판에서 옮겨진 것
+  const q = H[H.length - 1]; H.push([T, a[1], a[3]]); if (H.length > 4) H.shift();
+  const f = H[0], w = (T - f[0]) / 1000, v = (a[5] & 5) === 1 && w > 0.05 ? Math.min(10, Math.hypot(a[1] - f[1], a[3] - f[2]) / w) : 0;      // 최근 0.3초 동안 실제로 움직인 빠르기(벽에 막혔으면 0)
+  let dx = Math.sin(a[4]), dz = Math.cos(a[4]);
+  if (q) { const mx = a[1] - q[1], mz = a[3] - q[2], m = Math.hypot(mx, mz); if (m > 0.2 && mx * dx + mz * dz > m * 0.6) { dx = mx / m; dz = mz / m; } }      // 벽을 따라 미끄러지면 몸이 보는 쪽이 아니라 간 쪽으로
+  o.tx = a[1]; o.ty = a[2]; o.tz = a[3]; o.tr = a[4]; o.a = a[5]; o.at = T; o.vx = dx * v; o.vz = dz * v;
+}
+function glide(o, dt) {
+  const age = Math.max(0, (performance.now() - o.at) / 1000), run = age < AHEAD ? dt : 0, g = Math.min(AHEAD, age) + (o.vx || o.vz ? 0.03 : 0), k = 1 - Math.exp(-10 * dt), x = o.tx + o.vx * g, z = o.tz + o.vz * g;
+  if (Math.abs(x - o.x) + Math.abs(z - o.z) + Math.abs(o.ty - o.y) > 9) { o.x = o.tx; o.y = o.ty; o.z = o.tz; return; }
+  o.x = lerp(o.x + o.vx * run, x, k); o.z = lerp(o.z + o.vz * run, z, k); o.y = lerp(o.y, o.ty, Math.min(1, dt * 13));
+  for (const w of WALLS) pushOut(o, w); for (const w of mapAt(o.x, o.z).boxes) pushOut(o, w);      // 이어 그리다가 벽이나 기둥 속으로 들어가지 않게
+}
 
 // =====================================================================
 //  캐릭터
@@ -301,7 +320,7 @@ function bodyFail(e) { console.warn('새 몸을 쓰지 못해 도형 캐릭터�
 async function bodyLoad() {
   if (!BODY.wait) return; const show = () => { BODY.wait = false; refigure(); }, late = setTimeout(show, 4000);
   try {
-    const B = await import('./body.js?v=3');
+    const B = await import('./body.js?v=4');
     BODY.api = await B.load({ scene, terr: () => 0, puff: (x, y, z, n) => puff(x, y, z, n, FIRE, 0.5, 0.6, 0.5), colorOf: i => new THREE.Color().setHSL(hueOf(i), 0.72, 0.56), figLabel: nameTag, fail: bodyFail });
     SHOP = makeShop({ B: BODY.api, SAVE, save: saveNow, wear, col: () => me.col || 0, SFX, TOUCH, onOpen: on => { if (on) for (const k in keys) keys[k] = false; } }); BODY.skin = SHOP.skin();
   } catch (e) { console.warn('새 몸을 불러오지 못해 도형 캐릭터를 씁니다', e); BODY.api = null; }
@@ -340,14 +359,15 @@ function makeFigure(col, name, wear) {
   scene.add(g); return f;
 }
 const BLACK = new THREE.Color(0x15171c);
-// a: 1 움직임, 2 공중, 8 쓰러짐. hold: 폭탄을 들고 있음, dance: 추는 춤
+// a: 1 움직임, 2 공중, 8 쓰러짐, 32 팔 뻗기. hold: 폭탄을 들고 있음, dance: 추는 춤
 function poseFigure(f, a, dt, hold, dance) {
+  f.reach = !!(a & 32) && !(a & 8);
   if (f.nb) { if (BODY.api) BODY.api.pose(f, !!(a & 1), !!(a & 2), !!(a & 8), dt, hold, dance); return; }
   const moving = a & 1, air = a & 2, down = a & 8;
   if (moving && !air) f.ph += dt * 14;
   const s = moving && !air && !down ? Math.sin(f.ph) : 0;
   f.lL.rotation.x = s * 0.95 - (air ? 0.5 : 0); f.lR.rotation.x = -s * 0.95 + (air ? 0.35 : 0);
-  f.aL.rotation.x = -s * 0.9; f.aR.rotation.x = hold ? -1.25 : s * 0.9;
+  f.aL.rotation.x = f.reach ? -1.6 : -s * 0.9; f.aR.rotation.x = f.reach ? -1.6 : hold ? -1.25 : s * 0.9;
   f.aL.rotation.z = air && !down ? -2.2 : down ? -1.2 : 0; f.aR.rotation.z = air && !down && !hold ? 2.2 : down ? 1.2 : hold ? -0.25 : 0;
   f.fall = lerp(f.fall, down ? 1 : 0, Math.min(1, dt * 12));
   f.b.rotation.x = -f.fall * 1.5 + (moving && !air ? 0.12 : 0); f.b.position.y = f.fall * 0.3 + (s ? Math.abs(s) * 0.05 : 0); f.b.position.z = -f.fall * 0.7;
@@ -409,6 +429,7 @@ function noise(vol, freq, dur, delay) {
 const SFX = {
   tick(v, mine, hot) { blip(mine ? 1250 : 980, mine ? 900 : 760, 0.05, v * (mine ? 0.5 : 0.28), 'square'); if (hot && mine) blip(420, 380, 0.05, v * 0.25, 'triangle'); },
   pass(v) { blip(520, 1150, 0.12, v * 0.4, 'triangle'); noise(v * 0.18, 3000, 0.12); },
+  reach(v) { noise(v * 0.3, 5200, 0.17); blip(250, 640, 0.13, v * 0.16, 'sine'); },
   got() { blip(880, 440, 0.16, 0.55, 'sawtooth'); blip(660, 330, 0.2, 0.45, 'sawtooth', 0.12); },
   boom(v) { noise(v * 1.1, 2400, 0.9); blip(140, 38, 0.7, v * 0.95, 'sine'); noise(v * 0.5, 600, 1.4, 0.05); },
   sizzle(v) { noise(v * 0.5, 5000, 0.7); blip(300, 90, 0.5, v * 0.3, 'sawtooth'); },
@@ -517,13 +538,14 @@ function onMsg(m) {
     case 'pong': { const rtt = Date.now() - m.k; if (rtt < S.rtt + 40) { S.rtt = Math.min(S.rtt, rtt); S.off = m.now + rtt / 2 - Date.now(); } break; }
     case 'st': onState(m); break;
     case 's':
-      for (const a of m.p) { if (a[0] === S.you) continue; const o = others.get(a[0]); if (!o) continue; o.tx = a[1]; o.ty = a[2]; o.tz = a[3]; o.tr = a[4]; o.a = a[5]; if (o.fresh) { o.fresh = false; o.x = o.tx; o.y = o.ty; o.z = o.tz; o.r = o.tr; } }
+      for (const a of m.p) { if (a[0] === S.you) continue; const o = others.get(a[0]); if (!o) continue; if (a[5] & 32 && !(o.a & 32)) SFX.reach(volAt(o) * 0.8); heard(o, a); if (o.fresh) { o.fresh = false; o.x = o.tx; o.y = o.ty; o.z = o.tz; o.r = o.tr; } }
       break;
     case 'bomb':
       if (m.to === S.you) toast('폭탄을 받았습니다', 1200);
       break;
     case 'pass': {
-      const p = posOf(m.to); SFX.pass(volAt(p));
+      const b = S.st && S.st.bombs.find(x => x.id === m.b), p = posOf(m.to); SFX.pass(volAt(p));
+      if (b) { b.holder = m.to; b.from = m.from; b.lock = now() + LOCK_MS; b.back = now() + BACK_MS; }      // 다음 소식(0.1초마다)을 기다리지 않고 바로 넘겨받은 것으로
       if (p) puff(p.x, p.y + 1.1, p.z, 10, FIRE, 3, 2, 0.4);
       break;
     }
@@ -542,7 +564,7 @@ function onState(m) {
   for (const p of m.players) {
     if (p.id === S.you) { if (!me.fig || me.col !== p.col || me.skin !== p.skin) { if (me.fig) dropFigure(me.fig); me.fig = makeFigure(p.col, p.name, p.skin); me.col = p.col; me.skin = p.skin; } continue; }
     let o = others.get(p.id);
-    if (!o) { o = { fig: makeFigure(p.col, p.name, p.skin), skin: p.skin, x: 0, y: 0, z: 0, r: 0, tx: 0, ty: 0, tz: 0, tr: 0, a: 0, fresh: true, down: false, hide: false, zone: p.zone }; others.set(p.id, o); }
+    if (!o) { o = { fig: makeFigure(p.col, p.name, p.skin), skin: p.skin, x: 0, y: 0, z: 0, r: 0, tx: 0, ty: 0, tz: 0, tr: 0, vx: 0, vz: 0, at: 0, log: [], a: 0, fresh: true, down: false, hide: false, zone: p.zone }; others.set(p.id, o); }
     if (o.skin !== p.skin) { o.skin = p.skin; dropFigure(o.fig); o.fig = makeFigure(p.col, p.name, p.skin); }
     if (o.zone !== p.zone) { if (p.zone !== 'out') { o.down = false; o.hide = false; } o.zone = p.zone; }
     if (typeof p.zone === 'number' && m.ar[p.zone].phase === 'ready') { o.down = false; o.hide = false; }
@@ -602,7 +624,7 @@ function leave() {
   if (ws) { const s = ws; ws = null; try { s.close(); } catch (e) {} }
   if (solo) { clearInterval(solo.timer); solo = null; }
   for (const o of others.values()) dropFigure(o.fig); others.clear();
-  for (const b of bombs.values()) scene.remove(b.g); bombs.clear();
+  for (const b of bombs.values()) { scene.remove(b.g); scene.remove(b.num); b.num.material.dispose(); } bombs.clear();
   if (me.fig) { dropFigure(me.fig); me.fig = null; }
   S.st = null; S.P = new Map(); S.you = ''; $('feed').innerHTML = '';
   setMode('menu');
@@ -619,7 +641,8 @@ function setMode(m) {
 const canShop = () => { if (!SHOP) return false; const my = S.P.get(S.you); return S.mode === 'menu' || !!(my && my.zone === 'plaza'); };
 function showBtns() {
   const play = S.mode === 'play'; $('shopBtn').disabled = !SHOP; $('shopBtn2').classList.toggle('hidden', !play || !canShop());
-  $('danceBtn').classList.toggle('hidden', !play || !TOUCH || !SHOP || !SHOP.dances().length);
+  const hot = play && !!myBomb();
+  $('reachBtn').classList.toggle('hidden', !hot || !TOUCH); $('danceBtn').classList.toggle('hidden', !play || !TOUCH || hot || !SHOP || !SHOP.dances().length); if (hot) danceMenu(false);      // 폭탄을 들면 춤 단추 자리에 팔 뻗기 단추
 }
 const openShop = () => { if (canShop() && !me.frozen) { modal('setModal', false); SHOP.open(true); } };
 window.KCODE?.(() => S.mode === 'play' && !solo ? S.code : '');   // 화면 위 방 번호 (/roomcode.js)
@@ -680,9 +703,9 @@ function drawHud() {
   if (key !== hudKey) { hudKey = key; $('zoneTag').innerHTML = zt; $('scoreTag').innerHTML = sc; $('scoreTag').classList.toggle('hidden', !sc); }
   // 내 폭탄
   const b = myBomb(), el = $('mine');
-  if (b) { const left = Math.max(0, b.endsAt - t), n = Math.ceil(left / 1000); if (mineSeen === -1) { SFX.got(); flash(0.18); } el.classList.remove('hidden'); if (n !== mineSeen) { mineSeen = n; $('mineNum').textContent = n; $('mineNum').classList.toggle('hot', n <= 3); }
-    $('mineTxt').textContent = t < b.back && b.from ? '준 사람에게는 잠시 뒤에' : '닿아서 넘기세요'; $('vig').style.opacity = 0.35 + 0.65 * (1 - left / BOMB_MS); }
-  else if (mineSeen !== -1) { mineSeen = -1; el.classList.add('hidden'); $('vig').style.opacity = 0; }
+  if (b) { const left = Math.max(0, b.endsAt - t), n = Math.ceil(left / 1000); if (mineSeen === -1) { SFX.got(); flash(0.18); showBtns(); } el.classList.remove('hidden'); if (n !== mineSeen) { mineSeen = n; $('mineNum').textContent = n; $('mineNum').classList.toggle('hot', n <= 3); }
+    $('mineTxt').textContent = me.rCd > 0 && me.rCd < REACH_CD - 0.45 ? '빗나갔습니다' : t < b.back && b.from ? '준 사람에게는 잠시 뒤에' : TOUCH ? '닿거나 팔을 뻗어 넘기세요' : '닿거나 F로 넘기세요'; $('reachBtn').classList.toggle('off', me.rCd > 0); $('vig').style.opacity = 0.35 + 0.65 * (1 - left / BOMB_MS); }
+  else if (mineSeen !== -1) { mineSeen = -1; el.classList.add('hidden'); $('vig').style.opacity = 0; showBtns(); }
   // 발판 안내
   const ai = z === 'plaza' ? arenaOf(S.you) : -1, tip = $('padTip');
   if (ai >= 0) { const a = st.ar[ai], c0 = a.slots[0].filter(Boolean).length, c1 = a.slots[1].filter(Boolean).length; tip.classList.remove('hidden');
@@ -703,7 +726,7 @@ function makeBomb() {
   mesh(cylGeo, bombBody, g, 0, 0.34, 0, 0.11, 0.1, 0.11); const f = mesh(cylGeo, fuseM, g, 0.05, 0.47, 0, 0.025, 0.2, 0.025); f.rotation.z = -0.4;
   const sp = mesh(sphGeo, sparkM, g, 0.1, 0.57, 0, 0.07, 0.07, 0.07);
   const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex[10], depthTest: false, transparent: true })); num.scale.set(1.5, 1.5, 1); num.renderOrder = 6; scene.add(num);
-  scene.add(g); return { g, sp, num, n: -1, tick: 0, trail: 0 };
+  scene.add(g); return { g, sp, num, n: -1, tick: 0, trail: 0, who: '', fly: 0, from: new THREE.Vector3() };
 }
 function drawBombs(dt, t) {
   const st = S.st, list = st ? st.bombs : [];
@@ -711,7 +734,10 @@ function drawBombs(dt, t) {
   for (const b of list) {
     let o = bombs.get(b.id); if (!o) { o = makeBomb(); bombs.set(b.id, o); }
     const p = posOf(b.holder); if (!p) { o.g.visible = o.num.visible = false; continue; }
-    const yaw = b.holder === S.you ? me.b.yaw : p.r, x = p.x + Math.sin(yaw) * 0.42 + Math.cos(yaw) * 0.36, z = p.z + Math.cos(yaw) * 0.42 - Math.sin(yaw) * 0.36, y = p.y + 1.02;
+    const mine = b.holder === S.you, yaw = mine ? yawOf(me) : p.r, f = mine ? me.fig : p.fig, rk = f && f.rk || 0, fw = 0.42 + rk * 0.55, sd = 0.36 - rk * 0.2;      // rk: 팔을 뻗은 만큼
+    let x = p.x + Math.sin(yaw) * fw + Math.cos(yaw) * sd, z = p.z + Math.cos(yaw) * fw - Math.sin(yaw) * sd, y = p.y + 1.02 + rk * 0.12;
+    if (o.who !== b.holder) { if (o.who && o.g.visible) { o.fly = 1; o.from.copy(o.g.position); } o.who = b.holder; }
+    if (o.fly > 0) { o.fly = Math.max(0, o.fly - dt / 0.17); const k = 1 - o.fly; x = lerp(o.from.x, x, k); z = lerp(o.from.z, z, k); y = lerp(o.from.y, y, k) + Math.sin(k * Math.PI) * 0.45; }      // 넘길 때 새 사람 손으로 날아가요
     o.g.visible = o.num.visible = true; o.g.position.set(x, y, z); o.g.rotation.y = yaw;
     const left = Math.max(0, b.endsAt - t), n = Math.ceil(left / 1000), hot = 1 - left / BOMB_MS;
     if (n !== o.n) { o.n = n; o.num.material.map = numTex[clamp(n, 0, 10)]; }
@@ -719,7 +745,7 @@ function drawBombs(dt, t) {
     o.sp.scale.setScalar(0.06 + Math.random() * 0.05); o.g.scale.setScalar(1 + Math.max(0, hot - 0.7) * Math.sin(t * 0.03) * 0.25);
     o.trail -= dt; if (o.trail <= 0) { o.trail = LOW ? 0.05 : 0.025; puff(x, y + 0.5, z, 1, FIRE, 0.5, 0.8, 0.55 + hot * 0.5); }
     o.tick -= dt * 1000;
-    if (o.tick <= 0) { o.tick = 140 + 360 * (left / BOMB_MS); const mine = b.holder === S.you; SFX.tick(mine ? 1 : volAt(p), mine, n <= 3); }
+    if (o.tick <= 0) { o.tick = 140 + 360 * (left / BOMB_MS); SFX.tick(mine ? 1 : volAt(p), mine, n <= 3); }
   }
 }
 
@@ -743,19 +769,44 @@ function stepMe(dt) {
     const z = me.zone; me.lavaAt = 0;
     if (typeof z === 'number') place(me, spawnOf(ARENAS[z], me.team0 || 0, me.slot0 || 0), false); else place(me, ffaFront(Math.floor(Math.random() * 21)), true);
   }
-  if (bm) tryTag(me, bm, dt);
+  tickReach(me, bm, dt); if (bm) tryTag(me, bm, dt);
 }
 // 내가 든 폭탄: 같은 곳에 있는 사람에게 닿으면 서버에 알려요 (서버가 한 번 더 확인)
 function tryTag(e, bm, dt) {
   e.tagT = (e.tagT || 0) - dt; const t = now(); if (t < bm.lock || e.tagT > 0 || e.down) return;
-  const duel = typeof bm.zone === 'number', myInfo = S.P.get(e.id);
-  for (const p of S.st.players) {
-    if (p.id === e.id || p.zone !== bm.zone || t < p.safe || (duel && p.team === myInfo.team)) continue;
-    if (S.st.bombs.some(x => x.holder === p.id) || (p.id === bm.from && t < bm.back)) continue;
-    const q = bodyOf(p.id); if (!q || q.down) continue;
-    if (Math.hypot(q.x - e.b.x, q.z - e.b.z) < TOUCH_R && Math.abs(q.y - e.b.y) < 1.5) { e.tagT = 0.15; const m = { t: 'tag', b: bm.id, id: p.id }; if (e === me) sendNet(m); else solo.core.msg(e.id, m); return; }
-  }
+  const id = tagAt(e, bm, t, e.rHit > 0 ? REACH : 0); if (!id) return;
+  const m = { t: 'tag', b: bm.id, id }, q = bodyOf(id), dx = q.x - e.b.x, dz = q.z - e.b.z, d = Math.hypot(dx, dz) || 1; e.tagT = 0.15; if (e.rHit > 0) e.rYaw = Math.atan2(dx, dz);      // 뻗은 팔은 받는 사람 쪽으로
+  if (e !== me) { solo.core.msg(e.id, m); return; }
+  // 서버는 두 사람의 자리로 거리를 다시 재요. 지금 자리부터 알리되, 팔을 뻗었으면 손끝에서 재고, 인터넷이 느리면 그동안 상대가 달아난 만큼 앞에서 재게 해요(바로 뒤에 원래 자리를 다시 알려서 남에게는 안 보여요)
+  const h = Math.min(d, (e.rHit > 0 ? HAND : 0) + (solo ? 0 : clamp((S.rtt - 40) * 0.008, 0, 0.9))) / d; sendPos(dx * h, dz * h); sendNet(m); if (h) sendPos(0, 0);
 }
+// 지금 넘길 수 있는 가장 가까운 사람: 몸이 닿은 사람. far 를 주면(팔을 뻗는 동안) 그 거리까지 앞쪽에 있는 사람도 (벽이나 기둥 너머는 안 돼요)
+function tagAt(e, bm, t, far) {
+  const duel = typeof bm.zone === 'number', my = S.P.get(e.id), fx = Math.sin(e.b.yaw), fz = Math.cos(e.b.yaw); let best = '', bd = far || TOUCH_R;
+  for (const p of S.st.players) {
+    if (p.id === e.id || p.zone !== bm.zone || t < p.safe || (duel && p.team === my.team)) continue;
+    if (S.st.bombs.some(x => x.holder === p.id) || (p.id === bm.from && t < bm.back)) continue;
+    const q = bodyOf(p.id); if (!q || q.down || Math.abs(q.y - e.b.y) >= 1.5) continue;
+    const dx = q.x - e.b.x, dz = q.z - e.b.z, d = Math.hypot(dx, dz);
+    if (d < bd && (d < TOUCH_R || (dx * fx + dz * fz > 0 && !walled(e.b, q)))) { best = p.id; bd = d; }
+  }
+  return best;
+}
+// 두 사람 사이를 벽이나 기둥이 막고 있는지 (어깨 높이에서. 낮은 담 위로는 팔이 넘어가요)
+function walled(a, b) {
+  const y = Math.max(a.y, b.y) + 1.2, D = [[a.x, b.x - a.x, 'x0', 'x1'], [a.z, b.z - a.z, 'z0', 'z1']];
+  const hit = o => { if (o.y0 > y || o.y1 < y) return false; let u = 0, v = 1; for (const [p, d, lo, hi] of D) { if (Math.abs(d) < 1e-6) { if (p < o[lo] || p > o[hi]) return false; continue; } const m = (o[lo] - p) / d, n = (o[hi] - p) / d; u = Math.max(u, Math.min(m, n)); v = Math.min(v, Math.max(m, n)); } return u < v; };
+  return WALLS.some(hit) || mapAt(a.x, a.z).boxes.some(hit);
+}
+// ---- 팔 뻗기 (F, 휴대폰은 손 단추): 폭탄을 들었을 때만 ----
+// e.rT: 팔을 뻗고 있는 남은 시간, rHit: 넘길 수 있는 남은 시간, rCd: 다시 쓸 때까지, rYaw: 받는 사람 쪽
+const yawOf = e => e.rT > 0 && e.rYaw != null ? e.rYaw : e.b.yaw;
+function doReach(e) {
+  const bm = S.st && S.st.bombs.find(x => x.holder === e.id), t = now(); if (!bm || e.down || e.frozen || e.rCd > 0 || t < bm.lock || (e === me && (S.mode !== 'play' || paused()))) return;
+  if (bm.from && t < bm.back && !tagAt(e, bm, t, REACH)) { const q = bodyOf(bm.from); if (q && Math.hypot(q.x - e.b.x, q.z - e.b.z) < REACH + 0.6) return; }      // 앞에 방금 준 사람뿐이면 헛손질로 치지 않아요
+  e.rT = REACH_T; e.rHit = REACH_HIT; e.rCd = REACH_CD; e.rYaw = null; if (e === me) { SFX.reach(1); sendT = 0; }
+}
+function tickReach(e, bm, dt) { e.rT = Math.max(0, (e.rT || 0) - dt); e.rHit = Math.max(0, (e.rHit || 0) - dt); e.rCd = bm ? Math.max(0, (e.rCd || 0) - dt) : 0; }
 // 개인전 문 앞: 입장 / 안쪽 문 앞: 나가기
 let actKind = '';
 function actNow() {
@@ -831,8 +882,9 @@ function botStep(e, dt) {
   if (b.lava && !e.down) { e.down = true; e.hide = true; e.lavaAt = performance.now(); solo.core.msg(e.id, { t: 'lava' }); }
   if (e.down && e.hide) { b.y = Math.max(b.y, -1.2); if (b.y <= -1.2) b.vy = 0; }
   if (e.lavaAt && performance.now() - e.lavaAt > DOWN_MS + 1500) { e.lavaAt = 0; if (typeof e.zone === 'number') place(e, spawnOf(ARENAS[e.zone], e.team0 || 0, 0)); else place(e, ffaFront(Math.floor(Math.random() * 21))); }
-  if (bm) tryTag(e, bm, dt);
-  e.sendT -= dt; if (e.sendT <= 0) { e.sendT = 0.09; solo.core.msg(e.id, { t: 'p', x: b.x, y: b.y, z: b.z, r: b.yaw, a: (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (e.down ? 8 : 0) | (e.hide ? 16 : 0) }); }
+  tickReach(e, bm, dt);
+  if (bm) { if (!(e.rCd > 0) && now() > bm.lock + 400 && Math.random() < dt * 2 && tagAt(e, bm, now(), 2.5)) doReach(e); tryTag(e, bm, dt); }      // 연습 상대도 가끔 팔을 뻗어요(빗나가기도 해요)
+  e.sendT -= dt; if (e.sendT <= 0) { e.sendT = 0.09; solo.core.msg(e.id, { t: 'p', x: b.x, y: b.y, z: b.z, r: yawOf(e), a: (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (e.down ? 8 : 0) | (e.hide ? 16 : 0) | (e.rT > 0 ? 32 : 0) }); }
 }
 
 // =====================================================================
@@ -847,6 +899,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && S.mode !== 'menu') { modal('setModal', !isOpen('setModal')); return; }
   if (typing() || S.mode === 'menu') return;
   if (e.code === 'KeyE' || e.code === 'Enter') { if (!e.repeat) doAct(); return; }
+  if (e.code === 'KeyF') { if (!e.repeat && !e.ctrlKey && !e.metaKey) doReach(me); return; }
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleBoard(); return; }
   if (e.code === 'KeyC') { if (!e.repeat) openShop(); return; }
   { const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (d) { if (!e.repeat && SHOP) doDance(SHOP.DANCES[(+d[1] + 9) % 10]); return; } }
@@ -877,6 +930,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
   const end = e => { if (e.pointerId !== id) return; id = null; joyX = joyZ = 0; knob.style.transform = ''; };
   joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jumpQ = true; });
+  $('reachBtn').addEventListener('pointerdown', e => { e.preventDefault(); doReach(me); });
   $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); danceMenu($('danceMenu').classList.contains('hidden')); });
   $('danceMenu').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { danceMenu(false); doDance(k.dataset.k); } });
   canvas.addEventListener('pointerdown', () => danceMenu(false));
@@ -910,6 +964,7 @@ function drawCamera(dt) {
   camera.lookAt(camT.x, camT.y + 0.5, camT.z);
   sun.position.set(camT.x + 22, camT.y + 46, camT.z - 16); sun.target.position.copy(camT);
 }
+const sendPos = (ox, oz) => { const b = me.b; sendNet({ t: 'p', x: +(b.x + ox).toFixed(2), y: +b.y.toFixed(2), z: +(b.z + oz).toFixed(2), r: +yawOf(me).toFixed(2), a: me.a }); };
 let last = performance.now(), sendT = 0, signT = 0, musicT = 0, lastDt = 0.016;
 function frame(tms) {
   requestAnimationFrame(frame);
@@ -919,18 +974,17 @@ function frame(tms) {
     const n = Math.max(1, Math.ceil(dt / 0.02)); for (let i = 0; i < n; i++) stepMe(dt / n);
     if (solo) for (const e of solo.bots) botStep(e, dt);
     const b = me.b; if (dancing && (b.moving || !b.on || me.down || me.frozen || myBomb())) dancing = '';
-    me.a = (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (me.down ? 8 : 0) | (me.hide ? 16 : 0);
-    if (me.fig) { me.fig.g.visible = !me.hide; me.fig.g.position.set(b.x, b.y, b.z); me.fig.g.rotation.y = b.yaw; poseFigure(me.fig, me.a, dt, !!myBomb(), dancing); }
+    me.a = (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (me.down ? 8 : 0) | (me.hide ? 16 : 0) | (me.rT > 0 ? 32 : 0);
+    if (me.fig) { me.fig.g.visible = !me.hide; me.fig.g.position.set(b.x, b.y, b.z); me.fig.g.rotation.y = yawOf(me); poseFigure(me.fig, me.a, dt, !!myBomb(), dancing); }
     if (dancing) me.a = danceA(dancing);
     for (const [id, o] of others) {
-      const k = Math.min(1, dt * 13);
-      if (Math.abs(o.tx - o.x) + Math.abs(o.tz - o.z) + Math.abs(o.ty - o.y) > 9) { o.x = o.tx; o.y = o.ty; o.z = o.tz; }
-      o.x = lerp(o.x, o.tx, k); o.y = lerp(o.y, o.ty, k); o.z = lerp(o.z, o.tz, k); let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * k;
+      const q = solo && solo.bots.find(x => x.id === id); if (q) { const v = q.b, mx = v.x - o.x, mz = v.z - o.z, w = Math.abs(mx) + Math.abs(mz) > 3 ? 0 : 1 / Math.max(dt, 0.001); o.vx = mx * w; o.vz = mz * w; o.x = v.x; o.y = v.y; o.z = v.z; o.tr = yawOf(q); } else glide(o, dt);      // 연습 상대는 실제 자리 그대로 보여요
+      let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * Math.min(1, dt * 13);
       const dance = danceOf(o.a), a = o.a & 4 ? 0 : o.a, hide = o.hide || (a & 16), down = o.down || (a & 8);
       o.fig.g.visible = !hide; o.fig.g.position.set(o.x, o.y, o.z); o.fig.g.rotation.y = o.r;
-      poseFigure(o.fig, (a & 3) | (down ? 8 : 0), dt, S.st.bombs.some(x => x.holder === id), dance);
+      poseFigure(o.fig, (a & 35) | (down ? 8 : 0), dt, S.st.bombs.some(x => x.holder === id), dance);
     }
-    if (tms - sendT > 90) { sendT = tms; sendNet({ t: 'p', x: +b.x.toFixed(2), y: +b.y.toFixed(2), z: +b.z.toFixed(2), r: +b.yaw.toFixed(2), a: me.a }); }
+    if (tms - sendT > 90) { sendT = tms; sendPos(0, 0); }
     drawBombs(dt, t); drawHud(); drawAct();
     for (const p of padMeshes) { const on = !!S.st.ar[p.a].slots[p.t][p.k]; p.m.emissiveIntensity = on ? 0.55 + Math.sin(tms * 0.01) * 0.2 : 0.15; p.bm.opacity = on ? 0.42 + Math.sin(tms * 0.01) * 0.1 : 0.14 + Math.sin(tms * 0.003 + p.a) * 0.04; }
     if (tms - signT > 500) { signT = tms; drawSigns(); }
@@ -965,4 +1019,4 @@ requestAnimationFrame(frame);
 setMode('menu');
 // 새 몸과 새 맵을 받는 동안은 가려 두었다가 걷어요 (느리면 4초까지만 기다려요)
 Promise.race([Promise.all([nmLoad(), bodyLoad()]), new Promise(r => setTimeout(r, 4100))]).then(() => { setTimeout(() => $('fade').classList.add('off'), 120); if (QS.has('solo')) { S.name = store('bomb-name') || '나'; setTimeout(startSolo, 200); } });
-if (LOCAL || (QS.has('debug') && /\.honam-games\.pages\.dev$/.test(location.hostname))) window.__bomb = { NM, BODY, SAVE, get SHOP() { return SHOP; }, doDance, get dancing() { return dancing; }, drawZone, FFA, renderer, scene, camera, S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, camInfo() { return [camYaw, camPitch]; }, set jump(v) { jumpQ = v; } };
+if (LOCAL || (QS.has('debug') && /\.honam-games\.pages\.dev$/.test(location.hostname))) window.__bomb = { NM, BODY, SAVE, get SHOP() { return SHOP; }, doDance, doReach, tagAt, walled, get dancing() { return dancing; }, drawZone, FFA, renderer, scene, camera, S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, camInfo() { return [camYaw, camPitch]; }, set jump(v) { jumpQ = v; } };

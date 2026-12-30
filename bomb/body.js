@@ -34,6 +34,7 @@ export async function load(opt) {
   // to: 붙일 장면(상점 미리 보기). 없으면 게임 장면
   function figure(col, name, skin, to) { const f = api.figure(col, name, unpack(skin), to); f.char = false; f.labelY = f.label ? f.label.position.y : 0; return f; }
   // 걷기, 점프, 쓰러지기, 춤은 재난의 poseFigure 와 같아요. hold: 폭탄을 오른손에 들고 앞으로 내밀어요, dance: 추는 춤, still: 상점 미리 보기
+  // f.reach: 팔 뻗기. f.rk(0~1)만큼 몸을 앞으로 숙이며 두 팔을 내밀어요
   function pose(f, moving, air, down, dt, hold, dance, still) {
     if (f.danced) { f.danced = false; f.b.position.set(0, 0, 0); f.b.rotation.set(0, 0, 0); for (const p of [f.head, f.torso, f.aL, f.aR, f.lL, f.lR]) p.rotation.set(0, 0, 0); f.aL.position.z = 0; f.aL.scale.y = 1; }
     f.fall = clamp(f.fall + (down ? dt * 5 : -dt * 6), 0, 1);
@@ -41,6 +42,8 @@ export async function load(opt) {
     const s = moving && !air && !down ? Math.sin(f.ph) * 0.8 : 0, a = air && !down ? 1 : 0, lk = f.legK || 1;
     f.lL.rotation.x = (s - a * 0.5) * lk; f.lR.rotation.x = (-s + a * 0.3) * lk; f.aL.rotation.x = -s * 0.8 - a * 2.4;
     f.aR.rotation.x = hold && !down ? -1.3 : s * 0.8 - a * 2.4;
+    const was = f.rk || 0; f.rk = clamp(was + (f.reach && !down ? dt * 12 : -dt * 7), 0, 1);
+    if (f.rk || was) { const k = f.rk; f.b.rotation.x = 0.26 * k; f.b.position.z = 0.24 * k; f.aR.rotation.x += (-1.85 - f.aR.rotation.x) * k; f.aL.rotation.x += (-1.7 - f.aL.rotation.x) * k; }
     if (!f.todo && f.char !== !!down) char(f, !!down);
     if (f.pet) f.pet.g.visible = !down; if (f.aura) f.aura.visible = !down;
     if (dance && !down && !moving && !air) { if (f.dance !== dance) { f.dance = dance; f.danceT = 0; } f.danced = true; f.danceT = (f.danceT || 0) + dt; K.poseDance(f, dance, f.danceT); } else f.danceT = 0;

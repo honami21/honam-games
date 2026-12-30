@@ -108,7 +108,7 @@ export async function load({ scene, LOW, PLAZA, FFA, ARENAS, fadeMats, plateStat
     inst(g, 'fence', F.flatMap(a => row(a[0], a[1], a[2], a[3], 2, a[4], 0, 0)), 1); inst(g, 'post', F.flatMap(a => posts(a[0], a[1], a[2], a[3], 4, a[4], 0)), 1);
     // 가로등, 풍선, 울타리 밑 꽃
     inst(g, 'lamp', [-1, 1].flatMap(s => [-12, 12, 33.6].map(z => [s * (PLAZA.x1 - 0.55), 0, z])), 1);   // 안내판 앞을 가리지 않게 경기장 사이에
-    const bal = []; for (const [x, z] of [[-12.3, 35.2], [12.3, 35.2], [-12.3, -35.2], [12.3, -35.2]]) for (let k = 0; k < 3; k++) bal.push([x + (k - 1) * 0.5, 0, z + (k % 2) * 0.35, k, [1, 0.86 + k * 0.1, 1], PASTEL[(k * 2 + bal.length) % 5]]); inst(g, 'balloon', bal, 1);
+    const bal = []; for (const [x, z] of [[-12.3, 35.2], [12.3, 35.2], [-12.3, -35.2], [12.3, -35.2]]) for (let k = 0; k < 3; k++) bal.push([x + (k - 1) * 0.5, 0, z + (k % 2) * 0.35, k, [1, 0.86 + k * 0.1, 1], PASTEL[(k * 2 + bal.length) % 5]]); shy(trees, inst(g, 'balloon', bal, 1), bal, () => 0.8);
     const fl = [], bed = (x, z) => fl.push([x, -0.02, z, rnd() * 6.28, 0.85 + rnd() * 0.45, PETAL[Math.floor(rnd() * 5)]]);
     for (const s of [-1, 1]) for (let z = -35; z <= 35; z += LOW ? 1.3 : 0.75) bed(s * (12.3 + rnd() * 0.35), z + rnd() * 0.4);
     for (let x = -10.5; x <= 10.5; x += LOW ? 1.4 : 0.8) bed(x + rnd() * 0.4, 35.2 + rnd() * 0.3);

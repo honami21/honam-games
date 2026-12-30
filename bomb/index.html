@@ -31,7 +31,7 @@
   .topbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
   #lookTip{position:fixed;left:50%;top:74%;transform:translate(-50%,-50%);z-index:35;pointer-events:none;font-size:17px;color:#fff;text-shadow:0 2px 4px #000c;white-space:nowrap}
-  #keys{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;pointer-events:none}
+  #keys{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
   #keys span{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:5px 12px;font-size:15px;white-space:nowrap}
   #keys b{font-family:Fredoka,sans-serif;font-weight:700;color:var(--acc);margin-right:5px}
 
@@ -100,6 +100,7 @@
   .tbtn.off{opacity:.3}
   #jumpBtn{right:28px;bottom:36px}
   #danceBtn{right:122px;bottom:42px;width:54px;height:54px;font-family:'Do Hyeon',sans-serif;font-size:20px} #danceBtn.on{border-color:var(--acc);color:var(--acc)}
+  #reachBtn{right:120px;bottom:30px;width:66px;height:66px} #reachBtn img{width:42px;height:42px;pointer-events:none} @media (max-width:345px){#reachBtn{right:36px;bottom:128px}}
   #danceMenu{position:fixed;right:28px;bottom:130px;z-index:31;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
   #danceMenu button{height:36px;padding:0;border-radius:12px;border:2px solid #8fa3c4;background:var(--panel);color:var(--txt);font-family:'Do Hyeon',sans-serif;font-size:15px;touch-action:manipulation} #danceMenu button.on{border-color:var(--acc);color:var(--acc)}
 
@@ -129,7 +130,7 @@
     #board{top:42px;right:6px;width:210px;font-size:13px;padding:6px 8px;max-height:calc(100vh - 56px)}
     .logo{font-size:48px;margin-bottom:12px}
   }
-  @media (max-width:620px){ html.kcode-on #hud{top:44px} html.kcode-on #feed{top:78px} }
+  @media (max-width:620px){ #hud{top:44px} #feed{top:78px} #board{top:80px;max-height:calc(100vh - 94px)} }
   @media (max-width:500px){
     .row3{grid-template-columns:1fr 1fr;gap:12px 8px} .row3 #soloBtn{grid-column:1/-1}
     #shopModal{padding:44px 10px 10px} #shopModal .card{--bw:20px;padding:8px 6px 6px}
@@ -207,7 +208,7 @@
 
 <div id="hud" class="hidden"><span class="pill" id="zoneTag"></span><span class="pill hidden" id="scoreTag"></span></div>
 <div id="feed"></div>
-<div id="mine" class="hidden"><div id="mineNum" style="display:none"></div><div id="mineTxt">닿아서 넘기세요</div></div>
+<div id="mine" class="hidden"><div id="mineNum" style="display:none"></div><div id="mineTxt"></div></div>
 <div id="count"></div>
 <div id="toast"></div>
 <div id="padTip" class="pill hidden"></div>
@@ -264,7 +265,7 @@
     <div class="tabs" id="helpTabs"><button data-t="0">폭탄</button><button data-t="1">개인전</button><button data-t="2">팀 대결</button><button data-t="3">조작</button><button data-t="4">꾸미기</button></div>
     <div class="hpage" data-p="0">
       <p>폭탄은 <b>10초</b> 뒤에 터집니다. 폭탄을 든 사람만 탈락합니다.</p>
-      <p>다른 사람에게 <b>몸이 닿으면</b> 폭탄이 넘어갑니다. 남은 시간은 그대로 이어집니다.</p>
+      <p>다른 사람에게 <b>몸이 닿거나</b> 앞으로 <b>팔을 뻗어</b> 닿으면 폭탄이 넘어갑니다. 남은 시간은 그대로 이어집니다.</p>
       <p>방금 나에게 준 사람에게는 <b>1.5초</b> 동안 되돌려 줄 수 없습니다. 다른 사람에게는 바로 넘길 수 있습니다.</p>
       <p>폭탄을 든 사람은 조금 더 빠릅니다.</p>
       <p>폭탄이 터지면, 그 폭탄을 넘겼던 사람이 <b>모두 킬 1</b>을 받습니다.</p>
@@ -286,6 +287,7 @@
     <div class="hpage hidden" data-p="3">
       <p><b>이동</b> WASD 또는 방향키 (휴대폰은 왼쪽 조이스틱)</p>
       <p><b>점프</b> Space</p>
+      <p><b>팔 뻗기</b> F (휴대폰은 손 단추). 폭탄을 들었을 때만 됩니다. 빗나가면 1초 쉽니다.</p>
       <p><b>둘러보기</b> 마우스 왼쪽이나 오른쪽 버튼을 누른 채 끌기. 휠로 멀리, 가까이.</p>
       <p><b>순위표</b> Tab</p>
     </div>
@@ -300,9 +302,10 @@
 </div>
 
 <div id="lookTip" class="hidden"></div>
-<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>마우스 끌기</b>둘러보기</span><span><b>Tab</b>순위표</span><span><b>C</b>꾸미기</span><span><b>Esc</b>설정</span></div>
+<div id="keys" class="hidden"><span><b>WASD</b>이동</span><span><b>Space</b>점프</span><span><b>F</b>팔 뻗기</span><span><b>마우스 끌기</b>둘러보기</span><span><b>Tab</b>순위표</span><span><b>C</b>꾸미기</span><span><b>Esc</b>설정</span></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <button id="jumpBtn" class="tbtn hidden" type="button" aria-label="점프"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
+<button id="reachBtn" class="tbtn hidden" type="button" aria-label="팔 뻗기"><img src="icon-push.png" alt=""></button>
 <button id="danceBtn" class="tbtn hidden" type="button" aria-label="춤">춤</button>
 <div id="danceMenu" class="hidden"></div>
 <div id="fade"></div>
@@ -310,7 +313,7 @@
 <script src="../roomkick.js"></script>
 <script src="../roomcode.js"></script>
 <script src="../audio/bgm.js"></script>
-<script type="module" src="game.js?v=12302355"></script>
+<script type="module" src="game.js?v=12310030"></script>
 <script src="../keynav.js"></script>
 <script src="../credit.js"></script>
 </body>
