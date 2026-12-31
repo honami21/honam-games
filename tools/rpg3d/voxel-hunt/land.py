@@ -8,7 +8,7 @@ def put(n, x, z, r=0., s=1.): S.setdefault(n, []).append([round(float(x), 3), ro
 BOX, ROUND, LAMP = [], [], []                       # LAMP: x, y, z, 세기, 넓이, 불꽃(없음/0 빛만/2 밤에만)
 WARM = [[-2.1, 1.5, -13.4, 1.1, .74], [0., 1.5, -12.7, 1.7, 1.12], [2.0, 1.5, -13.4, 1.1, .70]]                         # 집 안의 불빛이 새어 나오는 자리
 def pathx(z): return 1.5 * np.sin((z + 2) * .13) * np.clip((z - 1) / 9, 0, 1)
-def lane(x): return -9.65 + np.maximum(0, x - 3) ** 1.35 * .11 - .3 * np.sin(np.minimum(0, x) * .22)
+def lane(x): return -9.65 + np.maximum(0, x - 2.5) ** 1.5 * .195 + np.maximum(0, -x - 3.5) ** 1.4 * .07          # 그림처럼 양 끝이 앞으로 휜다
 def village():
     """그림 속 자리를 첫 화면의 카메라에서 거꾸로 재어 옮겼다(그림의 점 → eye() 로 땅에 닿는 곳)"""
     put('house', 0, -16.3); BOX.append([-3.15, 3.15, -18.4, -14.2]); put('shed', -8.68, -13.82); BOX.append([-10.1, -7.25, -14.83, -12.88])
@@ -19,10 +19,10 @@ def village():
     put('wall_end', -8.16, -5.41, np.pi); BOX[-2][0] = -8.77
     for s in (-1, 1): put('post', s * 1.585, -1.65); BOX.append([s * 1.585 - .34, s * 1.585 + .34, -2.23, -1.07]); LAMP.append([s * 1.585, 1.57, -1.30, 1., .62]); LAMP.append([s * 1.585, 1.57, -2.0, 1., .4])
     put('angry', -2.51, -.68, .03); put('gentle', 2.63, -.68, -.03); put('sotdae', 9.38, -.8); put('pagoda', 7.78, -1.57); LAMP.append([7.78, 1.36, -1.57, 1.3, .95, 2]); put('jar_open', 8.7, -.2); LAMP.append([8.7, .54, -.2, 1, .62, 2]); LAMP.append([-2.9, 1.5, .5, .55, .7, 0]); LAMP.append([3.0, 1.5, .5, .55, .7, 0]); ROUND.extend([[-2.51, -.68, .4], [2.63, -.68, .38], [9.38, -.8, .15], [7.78, -1.57, .78], [8.7, -.2, .28]])
-    put('rock_a', 10.6, -13.75, .4); put('rock_a', -7.83, .46, 0, .95); put('rock_a', -9.53, -2.78, 1.7, 1.2); put('rock_a', 7.85, 3.3, .2, .8); put('pine', -5.32, 8.68); put('maple', -8.22, 5.82, .3); put('persimmon', 5.44, 7.55, .15); put('maple', 9.12, 8.77, 1.2)
-def solid(name, x, z, s=1.): ROUND.append([round(x, 2), round(z, 2), round({'maple': .30, 'pine': .38, 'persimmon': .32, 'rock_a': .92, 'rock_b': .56}[name] * s, 2)])
+    put('rock_a', 10.6, -13.75, .4); put('rock_c', -7.83, .46); put('rock_a', -9.53, -2.78, 1.7, 1.2); put('rock_a', 7.85, 3.3, .2, .8); put('pine', -5.32, 8.68); put('maple', -8.22, 5.82, .3); put('persimmon', 5.44, 7.55, .15); put('maple', 9.12, 8.77, 1.2)
+def solid(name, x, z, s=1.): ROUND.append([round(x, 2), round(z, 2), round({'maple': .30, 'pine': .38, 'persimmon': .32, 'rock_a': .92, 'rock_b': .56, 'rock_c': .95}[name] * s, 2)])
 def edge(x, z): return (np.abs((x - CX) / RX) ** 3 + np.abs((z - CZ) / RZ) ** 3) ** (1 / 3)
-WOOD = ('pine', 'maple', 'persimmon', 'rock_a', 'rock_b')
+WOOD = ('pine', 'maple', 'persimmon', 'rock_a', 'rock_b', 'rock_c')
 def field():
     r = np.random.default_rng(21); near = lambda x, z, d, L: all(np.hypot(x - a, z - b) > d for a, b in L)
     for n, x, z in (('maple', 16.2, 3.4), ('maple', -12.5, 14.5), ('pine', 13.4, 17.5), ('persimmon', -13, 24), ('maple', 7.5, 27.5), ('pine', -4.5, 31), ('pine', 14.5, 32), ('rock_b', -6.4, 14.8), ('rock_b', 5.8, 18.6), ('rock_a', -15, 18.5), ('rock_b', 14.4, 24.5), ('rock_a', 2.2, 34)): put(n, x, z, r.random() * 6, .94 + r.random() * .16)
@@ -64,13 +64,13 @@ def eye():
     t = np.tan(np.radians(2.5)); T = np.array([0, .62, -10.5]); E = T + 5.4 / t * np.array([0, np.sin(.326), np.cos(.326)]); F = (T - E) / np.linalg.norm(T - E); R = np.cross(F, [0, 1, 0]); R /= np.linalg.norm(R); return E, F, R, np.cross(R, F), t
 def way(X, Z, n):
     """길까지의 거리(안쪽은 음수): 마을을 가로지르는 길, 대문으로 내려가는 길, 집 앞마당"""
-    down = np.maximum(np.abs(X - pathx(Z)) - 1.21 - .22 * np.clip((Z - 1) / 5, 0, 1) - .07 * n, -Z - 9.); across = np.abs(Z - lane(X)) - 1.62 - .14 * n; yard = (np.hypot(X / 1.7, (Z + 12.4) * 1.) - 2.1 - .16 * n) * .8; k = 1.1
+    down = np.maximum(np.abs(X - pathx(Z)) - 1.21 - .22 * np.clip((Z - 1) / 5, 0, 1) - .07 * n, -Z - 9.); across = np.abs(Z - lane(X)) / np.hypot(1, (lane(X + .1) - lane(X - .1)) / .2) - 1.62 - .14 * n; yard = (np.hypot(X / 1.7, (Z + 12.4) * 1.) - 2.1 - .16 * n) * .8; k = 1.1
     a = np.minimum(down, across); h = np.clip(.5 + .5 * (across - down) / k, 0, 1); a = across * (1 - h) + down * h - k * h * (1 - h) * .6; return np.minimum(a, yard)
 def ground():
     """[높이(턱 수), 바탕: 길까지의 거리, 낙엽이 덮인 정도, 밝기, 바퀴 자국]"""
     r = np.random.default_rng(2); x = X0 + (np.arange(NX) + .5) * C; z = Z0 + (np.arange(NZ) + .5) * C; X, Z = np.meshgrid(x, z, indexing='ij'); g = lambda s: (lambda a: (a - a.mean()) / a.std())(nd.gaussian_filter(r.random((NX, NZ)), s / C)); n1, n2, n4 = g(2.1), g(.8), g(4.8); e = edge(X, Z); d = way(X, Z, n2)
     leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (e - .90) * 3.0 + np.clip((-20.5 - Z) / 3, 0, 1.2) + np.clip((-X - 8.6) / 2, 0, .8) * (Z < -12) + np.clip((X - 9.5) / 3, 0, .8) * (Z < -17) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2
-    line = lambda v, *at: np.max([np.clip(1 - np.abs(v - a) / .15, 0, 1) for a in at], 0); wob = n1 * .07; low = np.clip((Z + 7.6) / 1.2, 0, 1); rut = np.maximum(line(X - pathx(Z) + wob, -.74, -.40, .38, .76) * low, line(Z - lane(X) + wob * 1.6 + np.exp(-(X / 3.2) ** 2) * .5, -1.05, -.62, .05, .62, 1.08) * np.clip((np.abs(X) - .5) / 2.5, 0, 1)) * np.clip(-d / .22, 0, 1) * np.clip(.86 + n2 * .22, 0, 1)
+    line = lambda v, *at: np.max([np.clip(1 - np.abs(v - a) / .15, 0, 1) for a in at], 0); wob = n1 * .07; low = np.clip((Z + 7.6) / 1.2, 0, 1); rut = np.maximum(line(X - pathx(Z) + wob, -.74, -.40, .38, .76) * low, line((Z - lane(X)) / np.hypot(1, (lane(X + .1) - lane(X - .1)) / .2) + wob * 1.6 + np.exp(-(X / 3.2) ** 2) * .5, -1.05, -.62, .05, .62, 1.08) * np.clip((np.abs(X) - .5) / 2.5, 0, 1)) * np.clip(-d / .22, 0, 1) * np.clip(.86 + n2 * .22, 0, 1)
     knoll = n1 * .55 + n4 * .95 + n2 * .10 - np.clip(1.6 - d, 0, 1.6) * 1.4; h = np.where(knoll > 1.0, 2., 0.) + np.where(knoll > 1.55, 2., 0.); up = np.clip(e - 1.04, 0, None); h += 4 * np.round(up * 13.5 + np.where(up > 0, np.maximum(0, n1 * .95 + n4 * .75 + n2 * .28), 0)); h = np.clip(h, 0, 96)
     vill = np.maximum.reduce([np.abs(X) - 12, -20.5 - Z, Z - 3.]); h = np.round(h * np.clip(vill / 3.4 + n2 * .06, 0, 1))
     for a, b, q, w in BOX: h[(X > a - .3) & (X < b + .3) & (Z > q - .3) & (Z < w + .3)] = 0

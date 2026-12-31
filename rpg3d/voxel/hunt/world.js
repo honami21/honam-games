@@ -94,7 +94,7 @@ export async function world(P, scene, phone) {
     if (W.night !== W.nightTo) { W.night = W.nightTo > W.night ? Math.min(1, W.night + dt / 1.6) : Math.max(0, W.night - dt / 1.6); W.paint(); } D.copy(dirDay).lerp(dirNight, W.night).normalize().multiplyScalar(34);
     const s = R * 2 / sun.shadow.mapSize.x * 4, ax = Math.round(me.x / s) * s, az = Math.round(me.z / s) * s; sun.target.position.set(ax, 0, az); sun.position.copy(D).add(sun.target.position); shared.uTime.value = t; shared.uMe.value.set(me.x, me.y, me.z);
     const lit = W.night * W.night * (3 - 2 * W.night); shared.uFire.value.copy(FIRE).multiplyScalar(lit * (4.1 + .2 * Math.sin(t * 11) + .12 * Math.sin(t * 17.3))); shared.uWarm.value.copy(WARM).multiplyScalar(lit * (3.1 + .09 * Math.sin(t * 7.1)));
-    L.lamp.forEach(([x, y, z, s, , when = 1], i) => { const f = .5 + .5 * Math.sin(t * 9 + i * 2) * Math.sin(t * 5.3 + i), k = (when === 1 ? 1 : when ? lit : 0) * s * (.82 + .1 * f); m4.compose(F.set(x, y, z), qt.setFromAxisAngle(up, Math.floor(t * 7 + i) * 1.57), D.set(k * (1 - .1 * f), k * (.9 + .32 * f), k * (1 - .1 * f))); fires.setMatrixAt(i, m4); }); fires.instanceMatrix.needsUpdate = true; drift(t, me);
+    L.lamp.forEach(([x, y, z, s, , when = 1], i) => { const f = .5 + .5 * Math.sin(t * 9 + i * 2) * Math.sin(t * 5.3 + i), k = (when === 1 ? 1 : when ? lit : 0) * s * (.82 + .1 * f); m4.compose(F.set(x, y, z), qt.setFromAxisAngle(up, Math.floor(t * 7 + i) * 1.57), D.set(k * (1 - .1 * f), k * (.74 + .26 * f), k * (1 - .1 * f))); fires.setMatrixAt(i, m4); }); fires.instanceMatrix.needsUpdate = true; drift(t, me);
   };
 
   /* ---- 부딪힘: 둘레, 네모(집, 담), 둥근 것(나무, 바위) */

@@ -112,8 +112,8 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=False):
         nn, a, b = map(np.array, (nn, a, b)); front = np.roll(occ, tuple(-nn), (0, 1, 2)); face = own & ~front; idx = np.argwhere(face)
         if not len(idx): continue
         at = lambda q: occ[tuple(np.clip(q, 0, n - 1).T)]
-        bits = np.zeros(len(idx), int); pocket = np.zeros((len(idx), 4))
-        for i, d in enumerate((-a, a, -b, b)): bits |= ((~at(idx + d)) & (~at(idx + d + nn))).astype(int) << i
+        bits = np.zeros(len(idx), int); stair = bits.copy(); pocket = np.zeros((len(idx), 4))
+        for i, d in enumerate((-a, a, -b, b)): lip = (~at(idx + d)) & (~at(idx + d + nn)); bits |= lip.astype(int) << i; stair |= (lip & at(idx + d - nn)).astype(int) << i          # stair: 한 칸짜리 턱. 둥근 면에서 줄줄이 생기므로 모서리 빛을 옅게 한다
         for j, (s, t) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
             q = idx + nn; A, B, D = at(q + a * s), at(q + b * t), at(q + a * s + b * t); near = np.where(A & B, 3, A * 1 + B * 1 + D * 1) / 3
             start = idx + .5 + nn * (1.3 if ease else .55) + (a * s + b * t) * .45; hit = np.zeros(len(idx)); tot = 0
@@ -127,7 +127,7 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=False):
             pocket[:, j] = np.clip((1 - hit / tot) ** 1.15 * (1 - near * (.10 if ease else .16)), 0, 1)
         g = -G[tuple(idx.T)]; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-6; src = tuple((idx - P).T)
         col = np.clip(np.round(v.c[src]), 0, 255); sh = np.round((1 - ao + ao * pocket) * 32) / 32; g = np.round(g * 8) / 8; cell = np.zeros((len(idx), 12), np.uint8)
-        cell[:, :3] = col; cell[:, 3] = bits | (np.round(np.clip(v.g[src], 0, 1) * 15).astype(int) << 4); cell[:, 4:8] = np.round(sh * 255); cell[:, 8:11] = np.round((g * .5 + .5) * 255); cell[:, 11] = np.round(np.clip(v.s[src], 0, 1) * 255)
+        cell[:, :3] = col; cell[:, 3] = bits | (np.round(np.clip(v.g[src], 0, 1) * 15).astype(int) << 4); cell[:, 4:8] = np.round(sh * 255); cell[:, 8:11] = np.round((g * .5 + .5) * 255); cell[:, 11] = stair | (np.round(np.clip(v.s[src], 0, 1) * 15).astype(int) << 4)
         # 같은 층의 면을 네모로 묶는다. 칸의 차례: 가로(A 쪽) 먼저
         ax, ia, ib = (int(np.argmax(np.abs(d))) for d in (nn, a, b)); num = np.full(own.shape, -1); num[tuple(idx.T)] = np.arange(len(idx)); F = np.moveaxis(face, (ax, ib, ia), (0, 1, 2)); N = np.moveaxis(num, (ax, ib, ia), (0, 1, 2))
         for z in np.flatnonzero(F.any((1, 2))):
