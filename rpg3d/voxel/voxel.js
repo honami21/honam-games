@@ -1,6 +1,8 @@
 // 복셀 도구와 모형: 작은 정육면체를 쌓아 부위를 만들고, 부위마다 관절에 달아 돌린다. 좌표: x 캐릭터 왼쪽, y 위, z 앞
 import * as T from '../../closet/three.module.min.js';
 const O = 256, key = (x, y, z) => (x + O) * 1048576 + (y + O) * 1024 + z + O, hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+/** 만든 순서대로 모은 조각. 블렌더로 다듬은 모형(voxel.bin)도 같은 순서 */
+export const PARTS = [];
 export const MAT = () => new T.MeshLambertMaterial({ vertexColors:true });
 /** 칸 묶음. b(x, y, z, w, h, d, 색) 로 덩어리를 쌓고, 색이 0 이면 지운다 */
 export class Vox {
@@ -15,10 +17,18 @@ export class Vox {
     for (const [x, y, z, c] of this.m.values()) { const j = 1 + (hash(x, y, z) - .5) * 2 * jitter; for (const n of F) { if (this.has(x + n[0], y + n[1], z + n[2])) continue; const a = n[0] ? [0, 1, 0] : n[1] ? [0, 0, 1] : [1, 0, 0], b = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]], o = P.length / 3, L = [];
       for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push((x + .5 + (n[0] + a[0] * s + b[0] * t) / 2) * u, (y + .5 + (n[1] + a[1] * s + b[1] * t) / 2) * u, (z + .5 + (n[2] + a[2] * s + b[2] * t) / 2) * u); N.push(...n); const q = (e, f) => this.has(x + n[0] + a[0] * e + b[0] * f, y + n[1] + a[1] * e + b[1] * f, z + n[2] + a[2] * e + b[2] * f), A = q(s, 0), B = q(0, t), v = 1 - .17 * (A && B ? 3 : A + B + q(s, t)); L.push(v); col.set(c).multiplyScalar(j * v); C.push(col.r, col.g, col.b); }
       L[0] + L[2] > L[1] + L[3] ? I.push(o, o + 1, o + 2, o, o + 2, o + 3) : I.push(o + 1, o + 2, o + 3, o + 1, o + 3, o); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; PARTS.push({ m, u, v:this.m }); return m;
   }
 }
 const U = .054, joint = (par, x, y, z, v, mat) => { const g = new T.Group(); g.rotation.order = 'YXZ'; g.position.set(x * U, y * U, z * U); if (v) g.add(v.mesh(U, mat)); par.add(g); return g; };
+/** 블렌더로 다듬은 모형을 읽어, 조각마다 바꿔 끼우는 함수를 돌려준다 */
+export async function polished(url, env) {
+  const b = await (await fetch(url)).arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), mats = new Map(); let o = 4 + n;
+  const take = (A, k) => { const a = new A(b.slice(o, o + k * A.BYTES_PER_ELEMENT)); o += k * A.BYTES_PER_ELEMENT; return a; };
+  J.forEach((h, i) => { const P = PARTS[i], g = new T.BufferGeometry(), p = take(Int16Array, h.v * 3), nn = take(Int8Array, h.v * 3), c = take(Uint8Array, h.v * 3), x = take(Uint32Array, h.i); g.setAttribute('position', new T.Float32BufferAttribute(Float32Array.from(p, a => a / 32767 * h.s), 3)); g.setAttribute('normal', new T.BufferAttribute(nn, 3, true)); g.setAttribute('color', new T.Float32BufferAttribute(Float32Array.from(c, a => (a / 255) ** 2.2), 3)); g.setIndex(new T.BufferAttribute(x, 1)); P.a = [P.m.geometry, P.m.material];
+    let m = P.m.material; if (m.isMeshLambertMaterial) { if (!mats.has(m)) { const q = new T.MeshStandardMaterial({ vertexColors:true, roughness:.5, side:m.side, envMap:env, envMapIntensity:.28 }); q.emissive = m.emissive; mats.set(m, q); } m = mats.get(m); } P.b = [g, m]; });
+  return on => { for (const P of PARTS) if (P.b) [P.m.geometry, P.m.material] = on ? P.b : P.a; };
+}
 /** 검사: 도깨비불 떠돌이 */
 export function hero() {
   const M = MAT(), H = { root:new T.Group(), mat:M, u:U, lu:7, ll:9 }, SK = 0xe0a070, SD = 0xc98a5e, HR = 0x26202c, HL = 0x3a3142, NV = 0x323a6e, ND = 0x272d57, YL = 0xf0b23a, PT = 0x4d4654, PD = 0x413b48, BT = 0x6a4433, BD = 0x4c3026, LN = 0xe9dcc8, CP = 0x2d2734, CL = 0x3a3342, BL = 0x5fd0ff;
@@ -39,7 +49,7 @@ export function hero() {
   H.cape = []; let p = H.body; for (let i = 0; i < 5; i++) { const w = 6 + (i > 1), c = new Vox().b(-w, -5, -1, w * 2, 5, 1, CP); for (let x = -w; x < w; x++) { if ((x + 90) % 4 === 0) c.b(x, -5, -1, 1, 5, 1, CL); if (i === 4) c.b(x, -5, -1, 1, Math.floor(hash(x, 8, 2) * 5), 1, 0); } H.cape.push(p = joint(p, 0, i ? -5 : 10, i ? 0 : -4, c, M)); }
   // 대검: 손잡이 가운데가 원점, 칼끝이 앞(z)
   const w = new Vox().b(-1, -1, -7, 2, 2, 12, 0xd8c6aa).b(-1, -1, -9, 2, 2, 2, BD); for (const z of [-5, -2, 1]) w.b(-1, -1, z, 2, 2, 1, 0xa98f70); w.b(-1, -4, 5, 2, 8, 3, 0x5b3f30); w.b(-1, -3, 8, 2, 3, 27, 0x5b3f30).b(-1, 0, 8, 2, 4, 27, 0xb9b7c4).b(-1, 3, 8, 2, 1, 27, 0xe9ebf5); w.b(-1, -3, 33, 2, 2, 2, 0).b(-1, -3, 34, 2, 4, 1, 0).b(-1, -2, 32, 2, 1, 3, 0); for (const z of [7, 10, 25]) w.b(-2, -4, z, 4, 8, 1, 0xd0a050); for (let z = 12; z < 24; z += 3) w.b(-1, 1, z, 2, 1, 2, BL);
-  H.sword = new T.Group(); H.sword.add(w.mesh(U, M)); H.hand = joint(H.foreR, 0, -6.5, 0); H.back = joint(H.body, 0, 6, -8.5); H.back.rotation.set(1.57, 0, 0); const bk = new T.Group(); bk.rotation.y = .62; bk.position.z = -14 * U; H.back.add(bk); H.bk = bk; H.back.rotation.order = 'XYZ'; H.hold = on => { (on ? H.hand : bk).add(H.sword); H.sword.rotation.z = on ? Math.PI : Math.PI / 2; H.on = on; }; H.hold(false); return H;
+  for (const n of ['foreL', 'foreR']) H[n].children[0].scale.set(1.06, 1, 1.06); H.sword = new T.Group(); H.sword.add(w.mesh(U, M)); H.hand = joint(H.foreR, 0, -6.5, 0); H.back = joint(H.body, 0, 6, -8.5); H.back.rotation.set(1.57, 0, 0); const bk = new T.Group(); bk.rotation.y = .62; bk.position.z = -14 * U; H.back.add(bk); H.bk = bk; H.back.rotation.order = 'XYZ'; H.hold = on => { (on ? H.hand : bk).add(H.sword); H.sword.rotation.z = on ? Math.PI : Math.PI / 2; H.on = on; }; H.hold(false); return H;
 }
 /** 방망이 든 빨간 도깨비 */
 export function goblin() {
@@ -47,7 +57,7 @@ export function goblin() {
   H.body = joint(H.hips, 0, 2, 0, new Vox().b(-6, 0, -5, 12, 8, 10, R).b(-4, 0, 5, 8, 6, 1, 0xe57a5c).p(0, 2, 5, RD).b(-7, 6, -4, 14, 3, 8, R), M);
   const h = new Vox().b(-7, 0, -6, 14, 11, 11, R).s(2, 5, 4, 4, 4, 1, IV).s(2, 6, 4, 2, 2, 1, 0x20151a).s(1, 9, 5, 5, 1, 1, HR).s(1, 8, 5, 1, 1, 1, HR).b(-2, 3, 5, 4, 3, 2, RD).b(-5, 0, 4, 10, 3, 1, 0x4a1a1c).s(3, 0, 5, 2, 3, 1, IV).b(-2, 2, 4, 4, 1, 1, IV).b(-7, 9, -7, 14, 4, 11, HR).b(-7, 2, -7, 14, 8, 3, HR).s(7, 4, -2, 2, 3, 2, R).s(9, 5, -2, 1, 2, 1, R); for (let i = 0; i < 40; i++) h.b(Math.floor(hash(i, 4, 1) * 15) - 8, 9 + Math.floor(hash(i, 5, 1) * 4), Math.floor(hash(i, 6, 1) * 11) - 8, 2, 2, 2, i % 3 ? HR : 0x54403a); h.b(-2, 13, 0, 4, 3, 4, IV).b(-1, 16, 1, 3, 2, 2, IV).b(0, 18, 1, 1, 2, 1, IV).b(-2, 14, 0, 4, 1, 4, 0xe0c48c); H.head = joint(H.body, 0, 8, 1, h, M);
   for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R'; H['arm' + n] = joint(H.body, s * 9, 6, 0, new Vox().b(-2, -5, -2, 5, 7, 5, R), M); H['fore' + n] = joint(H['arm' + n], 0, -5, 0, new Vox().b(-2, -6, -2, 5, 7, 5, RD).b(-3, -8, -3, 6, 3, 6, R), M); H['leg' + n] = joint(H.hips, s * 3.5, -1, 0, new Vox().b(-2, -4, -2, 5, 5, 5, R), M); H['knee' + n] = joint(H['leg' + n], 0, -4, 0, new Vox().b(-2, -3, -2, 5, 4, 5, RD).b(-3, -4, -3, 6, 2, 9, R), M); }
-  const c = new Vox().b(-1, -1, -4, 3, 3, 12, WD).b(-2, -2, 8, 5, 5, 12, WD).b(-3, -3, 11, 7, 7, 9, 0x8c6040); for (let z = 12; z < 20; z += 3) c.p(-4, 0, z, 0xc9cbd6).p(4, 0, z, 0xc9cbd6).p(0, -4, z, 0xc9cbd6).p(0, 4, z, 0xc9cbd6); H.hand = joint(H.foreR, 0, -7, 0); H.hand.add(c.mesh(U, M)); return H;
+  const c = new Vox().b(-1, -1, -4, 3, 3, 12, WD).b(-2, -2, 8, 5, 5, 12, WD).b(-3, -3, 11, 7, 7, 9, 0x8c6040); for (let z = 12; z < 20; z += 3) c.p(-4, 0, z, 0xc9cbd6).p(4, 0, z, 0xc9cbd6).p(0, -4, z, 0xc9cbd6).p(0, 4, z, 0xc9cbd6); for (const n of ['foreL', 'foreR']) H[n].children[0].scale.set(1.05, 1, 1.05); H.hand = joint(H.foreR, 0, -7, 0); H.hand.add(c.mesh(U, M)); return H;
 }
 /** 복셀 산골: 땅, 소나무와 단풍, 초가집, 장승, 초롱 */
 export function world(scene) {
