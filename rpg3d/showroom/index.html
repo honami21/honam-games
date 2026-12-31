@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <link rel="modulepreload" href="../../closet/three.module.min.js">
 <style>
+#en [data-n="7"]:not(.on){color:#8dffa0}#en [data-n="8"]:not(.on){color:#86c4ff}#en [data-n="9"]:not(.on){color:#ff9086}#en [data-n="10"]:not(.on){color:#ffd76a}
 :root{--ink:#2c2140;--cream:#fff3dc;--sun:#ffd25e;--glass:rgba(30,22,48,.66);--line:rgba(255,224,170,.34);--gap:10px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#2a2144}
@@ -19,6 +20,7 @@ body{font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:va
 #c.grab{cursor:grabbing}body.on #c{opacity:1}
 #wait{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;opacity:.8;transition:opacity .4s;pointer-events:none}body.on #wait{opacity:0}
 #ui{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:var(--gap);pointer-events:none;padding:0 12px}
+#top{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top,0px));display:flex;justify-content:center;gap:var(--gap);pointer-events:none;padding:0 12px}
 .seg{display:flex;pointer-events:auto;background:var(--glass);border:2px solid var(--line);border-radius:999px;padding:4px;gap:4px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .seg:empty{display:none}
 #act{flex-wrap:wrap;justify-content:center;border-radius:26px;max-width:100%}
@@ -34,6 +36,7 @@ body{font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:va
 <canvas id="c"></canvas>
 <div id="wait">불러오는 중</div>
 <div id="stick"><i></i></div>
+<div id="top"><div class="seg" id="en"><button data-n="0" class="on">강화 전</button><button data-n="7">+7</button><button data-n="8">+8</button><button data-n="9">+9</button><button data-n="10">+10</button></div></div>
 <div id="ui"><div class="seg" id="act"></div><div class="seg" id="view"><button data-v="front" class="on">앞</button><button data-v="side">옆</button><button data-v="back">뒤</button><button data-v="face">얼굴</button><button data-v="game">게임 시점</button></div></div>
 <script type="module">
 import * as T from '../../closet/three.module.min.js';
@@ -42,7 +45,7 @@ import { loadHero } from '../hero.js';
 import { loadMotion } from '../motion.js';
 import { Actor } from '../actor.js';
 import { HeroFx } from '../fx.js';
-const $ = s => document.querySelector(s), cv = $('#c'), ui = $('#ui'), bar = $('#act'), stick = $('#stick'), q = new URLSearchParams(location.search), PI = Math.PI;
+const $ = s => document.querySelector(s), cv = $('#c'), ui = $('#ui'), top_ = $('#top'), bar = $('#act'), stick = $('#stick'), q = new URLSearchParams(location.search), PI = Math.PI;
 const phone = matchMedia('(pointer:coarse)').matches, R = new T.WebGLRenderer({ canvas:cv, antialias:true, powerPreference:'high-performance' });
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
 const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 900), stage = buildStage(S, { shadow:phone ? 1024 : 2048 });
@@ -52,6 +55,7 @@ const now = { ...VIEW.front }, to = { ...VIEW.front }, at = { x:0, z:0 }; let W 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function pick(k) { const v = VIEW[k], base = k === 'game' && A ? A.yaw : 0; let a = v.a + base; a = now.a + wrap(a - now.a); Object.assign(to, v, { a }); mode = k; if (k !== 'game' && document.pointerLockElement) document.exitPointerLock(); if (A) { A.move.x = A.move.z = 0; A.auto = false; if (k === 'game') gait = 0; } for (const b of $('#view').children) b.classList.toggle('on', b.dataset.v === k); buttons(); }
 $('#view').onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.v); b.blur(); } };
+$('#en').onclick = e => { const b = e.target.closest('button'); if (!b || !fx) return; fx.level(+b.dataset.n); for (const k of $('#en').children) k.classList.toggle('on', k === b); b.blur(); };
 // 아래 버튼: 보기에서는 동작, 게임 시점에서는 조작
 const SK = ['힘껏 베기', '돌려 베기', '기합', '용기 폭발'], KEY = ['Q', 'E', 'R', 'F'];
 const DO = { stand:() => { gait = 0; A.auto = false; }, walk:() => { gait = 1; }, run:() => { gait = 2; }, draw:() => A.arm(!A.drawn), hit:() => A.hurt(Math.random() < .4), die:() => { gait = 0; A.dead ? A.rise() : A.die(); }, jump:() => A.jump(), attack:() => { if (mode === 'game') { A.auto = !A.auto; A.swing = Math.min(A.swing, 0); } else if (!A.busy) A.drawn ? A.attack() : A.arm(true, () => A.attack()); }, s1:() => A.skill(1), s2:() => A.skill(2), s3:() => A.skill(3), s4:() => A.skill(4) };
@@ -94,7 +98,7 @@ function tick(dt) {
   t += dt; size(); if (A) { drive(dt); A.update(dt); fx.update(dt, H * R.getPixelRatio() / (2 * Math.tan(cam.fov * PI / 360))); const dead = !!A.acts.find(a => a.stay && !a.out); if (dead !== !!A.dead) { A.dead = dead; buttons(); } if (A.drawn !== A.was) { A.was = A.drawn; buttons(); } const k = 1 - Math.exp(-dt * (mode === 'game' ? 16 : 7)); at.x += (A.pos.x - at.x) * k; at.z += (A.pos.z - at.z) * k; }
   const g = mode === 'game', k = 1 - Math.exp(-dt * 9), k2 = 1 - Math.exp(-dt * 28); for (const n in now) now[n] += (to[n] - now[n]) * (g && (n === 'a' || n === 'e') && document.pointerLockElement ? k2 : k);
   // 아래 버튼에 가리지 않는 자리의 가운데에 세운다. 좁은 화면은 칼까지 들어오게 물러난다
-  const far = Math.min(1, Math.max(0, now.d - 1.6)), pad = Math.min(.42, (H - ui.offsetTop + 6) / H) * far, d = now.d * (1 + (Math.max(1 / (1 - pad), 1.36 / (2.52 * cam.aspect)) - 1) * far * (g ? .4 : 1)), y = now.y - .06 * d / 4.7 - pad * .268 * d * (g ? .8 : 1), sh = fx ? fx.shake : 0, j = n => sh * Math.sin(t * n) * Math.cos(t * n * .63);
+  const far = Math.min(1, Math.max(0, now.d - 1.6)), pad = Math.min(.42, (H - ui.offsetTop + 6) / H) * far, up = (top_.offsetTop + top_.offsetHeight) / H * far * .95, d = now.d * (1 + (Math.max(1 / (1 - pad - up), 1.36 / (2.52 * cam.aspect)) - 1) * far * (g ? .4 : 1)), y = now.y - .06 * d / 4.7 - (pad - up) * .268 * d * (g ? .8 : 1), sh = fx ? fx.shake : 0, j = n => sh * Math.sin(t * n) * Math.cos(t * n * .63);
   cam.position.set(at.x + Math.sin(now.a) * Math.cos(now.e) * d + j(71), y + Math.sin(now.e) * d + j(83), at.z + Math.cos(now.a) * Math.cos(now.e) * d); if (cam.position.y < .12) cam.position.y = .12; cam.lookAt(at.x + j(67) * .6, y + j(79) * .6, at.z); stage.update(t, cam, A?.pos);
 }
 const [h, M] = await Promise.all([loadHero('../models/swordsman.glb?v=4'), loadMotion('../models/motion.bin?v=1')]); hero = h; S.add(hero.root); A = new Actor(hero, M); A.limit = stage.push; fx = new HeroFx(S, A); buttons(); if (q.get('view')) { pick(q.get('view')); Object.assign(now, to); }

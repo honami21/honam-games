@@ -37,13 +37,37 @@ export class Rings {
   put(p, color, size, dur, kind = 0) { const q = this.L[this.i = (this.i + 1) % this.L.length]; q.m.position.set(p.x, .10, p.z); q.m.scale.setScalar(size); q.u.c.value.copy(color); q.u.kind.value = kind; q.u.r.value = Math.random() * 40; q.t = 0; q.d = dur; q.m.visible = true; }
   update(dt) { for (const q of this.L) { if (!q.m.visible) continue; q.t += dt; q.u.k.value = Math.min(1, q.t / q.d); if (q.t >= q.d) q.m.visible = false; } }
 }
+// 강화 빛: +7 초록, +8 파랑, +9 빨강, +10 금
+export const GLOW = [0x4dff6e, 0x3f9dff, 0xff3b32, 0xffc52e].map(c => new T.Color(c));
+/** 무기를 감싸는 강화 빛. 칼몸 가운데를 지나는 띠를 늘 화면 쪽으로 세워, 칼 둘레로만 빛이 새어 나온다 */
+export class Aura {
+  constructor(H) {
+    this.H = H; this.n = 34; this.level = 0; const n = this.n, g = this.g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 12), 3)); g.setAttribute('k', new T.BufferAttribute(new Float32Array(n * 16), 4)); const ix = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j, b = a + 4; ix.push(a, b, a + 1, a + 1, b, b + 1); } g.setIndex(ix);
+    this.u = { c:{ value:new T.Color() }, t:{ value:0 }, h:{ value:.08 }, p:{ value:0 }, fire:{ value:0 }, hot:{ value:0 } };
+    // position: 칼 가운데(x, y, z), k: 옆 자리(-2 -1 1 2), 반 너비, 반 두께, 세기
+    this.mesh = new T.Mesh(g, add({ uniforms:this.u, vertexShader:`attribute vec4 k;uniform float h;varying vec4 q;varying float w;void main(){vec4 c=modelMatrix*vec4(position,1.);vec3 a=normalize(mat3(modelMatrix)*vec3(1.,0.,0.)),z=normalize(mat3(modelMatrix)*vec3(0.,0.,1.)),y=normalize(mat3(modelMatrix)*vec3(0.,1.,0.)),v=normalize(cameraPosition-c.xyz);vec3 s=cross(a,v);float l=length(s);s=l>.05?s/l:z;float p=abs(dot(z,s))*k.y+abs(dot(y,s))*k.z;float o=abs(k.x)>1.5?p+h:p*.92;q=vec4(position.x,abs(k.x)>1.5?1.:0.,sign(k.x),k.w);w=l;c.xyz+=s*sign(k.x)*o;gl_Position=projectionMatrix*viewMatrix*c;}`,
+      fragmentShader:NOISE + `uniform vec3 c;uniform float t,p,fire,hot;varying vec4 q;varying float w;void main(){float n=ns(vec2(q.x*7.-t*2.6,q.z*3.+t*.7))*.6+ns(vec2(q.x*17.-t*5.,q.z*7.-t))*.4;float e=q.y/mix(1.,.30+1.05*n,fire);float f=pow(max(0.,1.-e),2.1)*q.w;f*=mix(1.,.72+.5*n,fire);vec3 o=mix(c,vec3(1.),clamp(pow(max(0.,1.-e*2.2),2.)*hot,0.,.9));gl_FragColor=vec4(o*f*p*smoothstep(.02,.25,w),1.);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; H.sword.add(this.mesh); this.fit();
+    // 칼 자체의 빛: 무늬 색을 바꾸고, 높은 강화는 빛줄기가 칼을 타고 흐른다
+    this.m = { c:this.u.c, w:{ value:0 }, t:this.u.t, s:{ value:0 } }; for (const m of H.sword.children) if (m.material?.isMeshStandardMaterial) { m.material = m.material.clone(); m.material.onBeforeCompile = s => { Object.assign(s.uniforms, { gC:this.m.c, gW:this.m.w, gT:this.m.t, gS:this.m.s }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float gX;').replace('#include <begin_vertex>', '#include <begin_vertex>\ngX=position.x;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float gX;uniform vec3 gC;uniform float gW,gT,gS;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat gL=max(totalEmissiveRadiance.r,max(totalEmissiveRadiance.g,totalEmissiveRadiance.b));totalEmissiveRadiance=mix(totalEmissiveRadiance,(gC+.06)*gL*1.1,min(1.,gW*4.))+gC*gW*(.10+.5*pow(max(0.,1.-abs(dot(normalize(vNormal),normalize(vViewPosition)))),2.))*step(.06,gX)+mix(gC,vec3(1.),.4)*gS*smoothstep(.16,0.,abs(gX-mod(gT*1.1,3.4)+.2))*step(.06,gX);'); }; m.material.customProgramCacheKey = () => 'sword-glow'; m.material.needsUpdate = true; }
+  }
+  /** 칼 모양을 재서 띠를 맞춘다. 칼을 바꾸면 다시 부른다 */
+  fit() {
+    const n = this.n, B = Array.from({ length:n }, () => [9, -9, 9, -9]), P = this.g.attributes.position, K = this.g.attributes.k; let hi = 0; for (const m of this.H.sword.children) if (m.isMesh && m !== this.mesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) hi = Math.max(hi, p.getX(i)); } const lo = .07, L = hi - lo, S = n - 4; this.len = [lo, hi];
+    for (const m of this.H.sword.children) if (m.isMesh && m !== this.mesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (x < lo) continue; const b = B[Math.min(S, Math.round((x - lo) / L * S))]; b[0] = Math.min(b[0], p.getZ(i)); b[1] = Math.max(b[1], p.getZ(i)); b[2] = Math.min(b[2], p.getY(i)); b[3] = Math.max(b[3], p.getY(i)); } }
+    const f0 = B.findIndex(b => b[0] < b[1]); for (let i = 0; i < f0; i++) B[i] = [...B[f0]]; for (let i = 1; i <= S; i++) if (B[i][0] > B[i][1]) B[i] = [...B[i - 1]]; for (let i = 0; i < n; i++) { const b = B[Math.min(S, i)], over = Math.max(0, i - S) / 3, x = i <= S ? lo + L * i / S : hi + over * .09, zc = (b[0] + b[1]) / 2, yc = (b[2] + b[3]) / 2, hw = (b[1] - b[0]) / 2 * (over ? Math.max(0, .5 - over * .5) : 1), ht = (b[3] - b[2]) / 2 * (over ? 0 : 1), a = Math.min(1, i / 3) * (1 - over); for (const [j, k] of [-2, -1, 1, 2].entries()) { P.setXYZ(i * 4 + j, x, yc, zc); K.setXYZW(i * 4 + j, k, hw, ht, a); } } P.needsUpdate = K.needsUpdate = true;
+  }
+  set(level) { const i = Math.min(level, 10) - 7; this.level = level; this.mesh.visible = i >= 0; this.m.w.value = this.m.s.value = 0; if (i < 0) return; this.u.c.value.copy(GLOW[i]); this.u.h.value = [.075, .10, .125, .15][i]; this.u.p.value = [.55, .8, 1, 1.15][i]; this.u.fire.value = [.25, .7, .95, 1][i]; this.u.hot.value = [.2, .45, .6, .9][i]; this.m.w.value = [.35, .5, .65, .8][i]; this.m.s.value = [0, 0, .5, 1][i]; }
+}
 /** 캐릭터 하나의 효과를 묶는다 */
 export class HeroFx {
   constructor(scene, A) {
-    this.A = A; this.trail = new Trail(scene, A.H); this.sparks = new Sparks(scene); this.rings = new Rings(scene); this.light = new T.PointLight(0xffffff, 0, 9, 1.6); scene.add(this.light); this.flash = 0; this.shake = 0; this.buff = 0; this.acc = 0; this.tint = TINT[0];
-    A.on.play = a => { if (a.quiet) return; this.tint = TINT[a.skill || 0]; this.trail.u.c.value.copy(this.tint); this.trail.u.p.value = a.skill ? 1.5 : 1; this.trail.life = a.skill === 2 ? .30 : a.skill ? .26 : .20; };
+    this.A = A; this.trail = new Trail(scene, A.H); this.sparks = new Sparks(scene); this.rings = new Rings(scene); this.light = new T.PointLight(0xffffff, 0, 9, 1.6); scene.add(this.light); this.flash = 0; this.shake = 0; this.buff = 0; this.acc = 0; this.tint = TINT[0]; this.aura = new Aura(A.H); this.lamp = new T.PointLight(0xffffff, 0, 4.5, 1.8); scene.add(this.lamp); this.acc3 = 0;
+    A.on.play = a => { if (a.quiet) return; this.tint = a.skill ? TINT[a.skill] : this.base; this.trail.u.c.value.copy(this.tint); this.trail.u.p.value = a.skill ? 1.5 : 1; this.trail.life = a.skill === 2 ? .30 : a.skill ? .26 : .20; };
     A.on.hit = (a, left) => this.hit(a, left);
   }
+  get base() { const l = this.aura.level; return l >= 7 ? GLOW[Math.min(l, 10) - 7] : TINT[0]; }
+  /** 무기 강화 단계 */
+  level(n) { this.aura.set(n); this.trail.u.c.value.copy(this.tint = this.base); }
   front(d, y = 0) { const { pos, yaw } = this.A; return V(pos.x + Math.sin(yaw) * d, y, pos.z + Math.cos(yaw) * d); }
   burst(p, n, o) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(o.up?.[0] ?? .2, o.up?.[1] ?? 1), s = rnd(o.v[0], o.v[1]); this.sparks.put(V(p.x + Math.cos(a) * (o.r || 0) * Math.random(), p.y + rnd(0, o.h || .1), p.z + Math.sin(a) * (o.r || 0) * Math.random()), V(Math.cos(a) * s * (1 - u * .5), s * u, Math.sin(a) * s * (1 - u * .5)), { life:rnd(o.life[0], o.life[1]), size:rnd(o.size[0], o.size[1]), color:o.color, g:o.g ?? 5, drag:o.drag ?? 2, sway:o.sway }); } }
   glow(p, c, k) { this.light.position.copy(p); this.light.color.copy(c); this.flash = k; }
@@ -56,6 +80,8 @@ export class HeroFx {
   update(dt, h) {
     this.trail.update(dt); const A = this.A, act = A.act; if (this.buff > 0) { this.buff -= dt; this.acc += dt * 34; const H = A.H; while (this.acc > 1) { this.acc--; const b = ['Hips', 'Spine2', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'Head'][Math.random() * 7 | 0], p = H.bones[b].getWorldPosition(V()); p.x += rnd(-.16, .16); p.z += rnd(-.16, .16); this.sparks.put(p, V(0, rnd(.5, 1.3), 0), { life:rnd(.35, .8), size:rnd(.04, .11), color:TINT[3], g:-1, drag:1, sway:.5 }); } }
     if (act?.skill && this.trail.v > 9) { this.acc2 = (this.acc2 || 0) + dt * 90; const m = this.trail.m; while (this.acc2 > 1) { this.acc2--; const p = V(rnd(.6, 1.42), 0, -.04).applyMatrix4(m); this.sparks.put(p, V(rnd(-.5, .5), rnd(0, .9), rnd(-.5, .5)), { life:rnd(.2, .55), size:rnd(.03, .08), color:this.tint, g:-.8, drag:2 }); } }
+    // 강화 빛: +8 부터 불티가 피어오르고 +9 부터 둘레를 비춘다
+    const U = this.aura, lv = Math.min(U.level, 10); U.u.t.value += dt; if (lv >= 7) { U.H.sword.updateWorldMatrix(true, false); const m = U.H.sword.matrixWorld, [x0, x1] = U.len; this.lamp.position.set(x1 * .55, 0, 0).applyMatrix4(m); this.lamp.color.copy(this.base); this.lamp.intensity = [0, 0, 1.1, 1.9][lv - 7] * (.9 + .1 * Math.sin(U.u.t.value * 9)); this.acc3 += dt * [2, 12, 20, 30][lv - 7]; while (this.acc3 > 1) { this.acc3--; const p = V(rnd(x0, x1), rnd(-.03, .03), rnd(-.09, .09)).applyMatrix4(m); this.sparks.put(p, V(rnd(-.12, .12), rnd(.25, .8), rnd(-.12, .12)), { life:rnd(.35, .9), size:rnd(.018, lv > 9 ? .06 : .045), color:this.base, g:-.5, drag:1.2, sway:.35 }); } } else this.lamp.intensity = 0;
     this.flash *= Math.exp(-dt * 7); this.light.intensity = this.flash < .05 ? 0 : this.flash; this.shake *= Math.exp(-dt * 9); this.sparks.update(dt, h); this.rings.update(dt);
   }
 }
