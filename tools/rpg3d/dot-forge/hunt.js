@@ -137,24 +137,24 @@ const Game = (() => {
   function aimAt(f) { const dx = f.px - me.px, dy = f.py - me.py, d = Math.hypot(dx, dy) || 1; turn(me, dx, dy, true); return [dx / d, dy / d]; }
   function swing(f) { gap = ME.gap * (rush > 0 ? .7 : 1); act('cut', aimAt(f)); me.act.f = f; }
 
-  /* 스킬. 가까이 있는 도깨비를 고르지 않았으면 가장 가까운 도깨비에게 쓴다 */
+  /* 스킬. 돌려 베기도 몸은 돌지 않는다: 강타하는 몸짓에 둘레를 도는 빛만 나간다(2027-01-01 사용자). 가까이 있는 도깨비를 고르지 않았으면 가장 가까운 도깨비에게 쓴다 */
   function near(r) { if (alive(target) && apart(target, me) <= r) return target; let best = null, least = 1e9; for (const f of foes) if (alive(f) && apart(f, me) <= r) { const d = Math.hypot(f.px - me.px, f.py - me.py); if (d < least) { least = d; best = f; } } return best; }
   function skill(i) {
     const s = SKILLS[i], f = s.area || s.rush ? null : near(2); if (cool[s.k] > 0 || me.act?.busy) return; if (courage < s.cost || (!f && !s.area && !s.rush) || (s.area && !near(s.area))) { Ear.play('no'); shy(i); return; }
     courage -= s.cost; cool[s.k] = s.cd; calm = 0; gap = Math.max(gap, .3); const x = X(me), y = Y(me);
     if (s.rush) { rush = s.rush; act('shout', [0, 0]); me.act.busy = true; for (let n = 0; n < 10; n++) fx.push({ k: 'red', x: x + Math.cos(n * .628) * 30, y: y + Math.sin(n * .628) * 17 + 1, t: -(n % 5) * 2, long: 30, rise: 26 }); Ear.play('shout'); return; }
-    if (s.area) { act('spin', [0, 0]); me.act.busy = true; me.act.from = me.face; fx.push({ k: 'whirl', x, y, t: 0, long: 24 }); Ear.play('whirl'); const hit = foes.filter(q => alive(q) && apart(q, me) <= s.area); many_ = hit.length; for (const q of hit) strike(q, s.mult); many_ = 0; if (hit.length > 2) Ear.play('many'); return; }
-    const dir = aimAt(f); act(s.k === 'r' ? 'smash' : 'heavy', dir); Object.assign(me.act, { busy: true, f, s }); Ear.play(s.k === 'r' ? 'burst' : 'heavy', x);
+    const dir = aimAt(f || near(s.area)); act(s.k === 'r' ? 'smash' : 'heavy', dir); Object.assign(me.act, { busy: true, f, s }); Ear.play(s.k === 'r' ? 'burst' : 'heavy', x);
   }
   function land(a) {
+    if (a.s?.area) { const hit = foes.filter(q => alive(q) && apart(q, me) <= a.s.area); many_ = hit.length; for (const q of hit) strike(q, a.s.mult); many_ = 0; Ear.play(hit.length > 2 ? 'many' : 'hit', X(me)); return; }
     if (a.kind === 'cut') { if (alive(a.f) && apart(a.f, me) <= 2) { strike(a.f); Ear.play('hit', X(a.f)); } return; }
     const f = a.f, s = a.s; if (!f) return; const sx = Math.sign(f.x - me.x), sy = Math.sign(f.y - me.y); if (s.k === 'r') { fx.push({ k: 'burst', x: X(f), y: Y(f) + 2, t: 0, long: 35 }); freeze = 12; }
     strike(f, s.mult); if (s.k === 'q') for (const q of foes) if (q !== f && alive(q) && apart(q, me) <= 1 && Math.sign(q.x - me.x) * sx + Math.sign(q.y - me.y) * sy > 0) strike(q, s.mult); Ear.play('many');
   }
   function stepAct() {
-    const a = me.act; if (!a) return; a.t++; if (a.kind === 'spin') { me.face = (a.from + (a.t / 3 | 0)) & 7; if (a.t >= 24) { me.act = null; me.face = a.from; } return; } if (a.kind === 'shout') { if (a.t >= 22) me.act = null; return; }
+    const a = me.act; if (!a) return; a.t++; if (a.kind === 'shout') { if (a.t >= 22) me.act = null; return; }
     const move = a.kind === 'smash' ? SMASH : CUT, fast = a.kind === 'cut' && rush > 0 ? 1.4 : a.kind === 'heavy' ? .8 : 1, k = pose(move, a.t * fast); if (k < 0) { me.act = null; return; } a.k = k;
-    if (k >= move.hit - 1 && !a.cut) { a.cut = true; if (a.kind !== 'smash') fx.push({ k: a.kind === 'cut' ? 'slash' : 'heavy', x: X(me) + a.dir[0] * 6, y: Y(me) + (me.face > 4 ? -4 : 5), up: me.face > 4 ? 32 : 38, face: me.face, t: 0, long: a.kind === 'cut' ? 10 : 14 }); if (a.kind === 'cut') Ear.play('cut', X(me)); } if (k >= move.hit && !a.done) { a.done = true; land(a); }
+    if (k >= move.hit - 1 && !a.cut) { a.cut = true; if (a.s?.area) { fx.push({ k: 'whirl', x: X(me), y: Y(me), t: 0, long: 24 }); Ear.play('whirl'); } else if (a.kind !== 'smash') fx.push({ k: a.kind === 'cut' ? 'slash' : 'heavy', x: X(me) + a.dir[0] * 6, y: Y(me) + (me.face > 4 ? -4 : 5), up: me.face > 4 ? 32 : 38, face: me.face, t: 0, long: a.kind === 'cut' ? 10 : 14 }); if (a.kind === 'cut') Ear.play('cut', X(me)); } if (k >= move.hit && !a.done) { a.done = true; land(a); }
   }
 
   /* ---- 주인공이 할 일: 지금 게임의 playerThink */
@@ -244,7 +244,7 @@ const Game = (() => {
     const part = G.part, between = (a, b) => a + (b - a) * part, [vw, vh] = Draw.view, hx = between(me.ox, me.px) * CW, hy = between(me.oy, me.py) * CH, cx = between(cam.ox, cam.x), cy = between(cam.oy, cam.y), v = World.view(), t = [], w2 = vw / 2 + 70, h2 = vh / 2 + 30; v.x = cx; v.y = cy; if (me.going) { v.x += Math.round(hx) - hx; v.y += Math.round(hy) - hy; }
     /* 주인공 */
     const a = me.act, more = { id: 2, ...(sore > 35 ? { tint: [1, .52, .42, .34] } : rush > 0 ? { tint: [1, .42, .16, .13 + .07 * Math.sin(tick * .2)] } : {}) };
-    if (a && a.kind === 'spin') t.push(look('herocut', 'walk', me, 3, hx, hy, more)); else if (a && a.kind === 'shout') t.push(look('herocut', 'walk', me, 1, hx, hy, more)); else if (a) { const go = (a.kind === 'smash' ? SMASH : CUT).lunge[a.k]; t.push(look('herocut', 'walk', me, a.k, hx + a.dir[0] * go, hy + a.dir[1] * go * .7, more)); } else t.push(look('hero', me.going ? 'walk' : 'stand', me, me.going ? (me.gone / STRIDE.hero | 0) % 8 : still(me.rest), hx, hy, more)); v.ghost = 0;
+    if (a && a.kind === 'shout') t.push(look('herocut', 'walk', me, 1, hx, hy, more)); else if (a) { const go = (a.kind === 'smash' ? SMASH : CUT).lunge[a.k]; t.push(look('herocut', 'walk', me, a.k, hx + a.dir[0] * go, hy + a.dir[1] * go * .7, more)); } else t.push(look('hero', me.going ? 'walk' : 'stand', me, me.going ? (me.gone / STRIDE.hero | 0) % 8 : still(me.rest), hx, hy, more)); v.ghost = 0;
     /* 도깨비 */
     for (const f of foes) {
       if (!shown(f)) continue; const x = between(f.ox, f.px) * CW + f.push + f.aside[0], y = between(f.oy, f.py) * CH + f.aside[1]; if (Math.abs(x - cx) > w2 || y < cy - h2 || y > cy + h2 + 70) continue; const q = { id: f.lit }; if (f.tone) q.tint = f.tone; if (f.flash) q.tint = [1, .97, .88, f.pale * f.flash / 6];
