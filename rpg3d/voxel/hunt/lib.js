@@ -94,7 +94,7 @@ export function lit(s) {
           #ifdef MELT
             reflectedLight.directDiffuse += uMark * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.) * (min(diffuseColor.rgb * 5., vec3(.30)) + vec3(.055, .05, .115));          /* 에워싸이면 주인공의 테두리가 밝아져 떼 속에서도 바로 보인다 */
           #endif
-          if (halo > 0. && dot(softN, geometryViewDir) < .37 && dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) > .10) { reflectedLight.directDiffuse = uHalo; reflectedLight.indirectDiffuse = vec3(0.); }          /* 머리카락 둘레의 금빛 테두리 */
+          if (halo > 0. && dot(softN, geometryViewDir) < .28 && dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) > .10) { reflectedLight.directDiffuse = uHalo; reflectedLight.indirectDiffuse = vec3(0.); }          /* 머리카락 둘레의 금빛 테두리 */
         #endif
       #endif`);
 }
