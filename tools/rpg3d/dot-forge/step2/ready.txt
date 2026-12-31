@@ -1,0 +1,2 @@
+step2 1
+README.md 대로 한다. 받을 것은 README.md 의 1번에 있다.
