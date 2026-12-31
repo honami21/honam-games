@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image,ImageFilter
 from scipy import ndimage as nd
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import run_guide as G
+import run_guide as G, hands as HD
 from key import key
 from idle import ss,warp,img
 S=.70; CW,CH=448,512; PX,FY=250,488          # 공통 칸: 몸 가운데 x, 발바닥 y
@@ -76,12 +76,27 @@ def swap_head(fr,hd_cell):
     keep=np.zeros_like(m); keep[low-14:]=True                 # 목 아래(깃·브로치·어깨)는 그린 그림을 그대로 둔다
     core=nd.binary_erosion(m,iterations=2); er=near&~keep|core; a[er]=0
     return Image.alpha_composite(Image.fromarray(a.astype('uint8')),hd_cell)
+def wrists(i):
+    """밑그림 i 번의 두 손목 자리와 팔 방향(공통 칸)"""
+    p=i/16; l=math.radians(13+1.5*math.sin(4*math.pi*p)); hx,hy=GX,GY-G.hip_h(p); up=lambda d,s:(hx+d*math.sin(l)+s*math.cos(l),hy-d*math.cos(l)+s*math.sin(l)); o={}
+    for k,a,q in (('near',up(136,-6),p),('far',up(134,10),p+.5)):
+        u=math.radians(-15-44*math.cos(2*math.pi*(q-.02))); g=u+math.radians(82-9*math.cos(2*math.pi*(q-.10))); x,y=a[0]+60*math.sin(u)+(68-HD.BACK)*math.sin(g),a[1]+60*math.cos(u)+(68-HD.BACK)*math.cos(g); o[k]=((PX+(x-GX)*S,FY+(y-GY)*S),math.degrees(g))
+    return o
+def five(i,f,hd,H,rec=None):
+    """두 손을 다섯 손가락 손으로 바꿔 끼운다"""
+    a=HD.pm(f); w=wrists(i); cell=lambda skip: HD.pm(to_cell(G.frame(i/16,hd,skip=skip)))
+    for k,kind,mir in HD.kinds('run',i):
+        if k=='far': a,_,r=HD.swap(a,H,*w[k],kind,mir,cell('far')[...,3]); hid='near far' if r['see']<.25 else 'near'
+        else: a,_,r=HD.swap(a,H,*w[k],kind,mir,under=cell(hid))      # 먼 손이 다 가려졌으면 그것도 뺀 밑그림으로 메운다
+        rec is None or rec.append((i,k,kind,r))
+    return HD.un(a)
 def main():
     side,A,B,out=sys.argv[1:5]; lock='--no-head' not in sys.argv; os.makedirs(out,exist_ok=True); hd=G.head_layer(side); raw=cells(A)+cells(B); res=[]; want=palette([Image.open(side).convert('RGBA')],340)
     for i,c in enumerate(raw):
         ref=to_cell(guide_head(i,hd)); a=raw_cell(c); top=int(np.where(np.array(ref)[...,3].any(1))[0].max()); e,sc,dx,dy=align(a,ref,top); print(i,'오차 %.0f 크기 %.2f 이동 %d,%d'%(e,sc,dx,dy)); res.append(place(a,sc,dx,dy))
     for k in (0,8):
         have=palette(res[k:k+8],250); print('색 차이',[(w-h).round().astype(int).tolist() for h,w in zip(have,want)]); res[k:k+8]=[tone(f,have,want) for f in res[k:k+8]]
+    if '--no-hands' not in sys.argv: H=HD.load(os.path.dirname(side),os.path.dirname(A)); res=[five(i,f,hd,H) for i,f in enumerate(res)]
     for i,f in enumerate(res): (swap_head(f,to_cell(guide_head(i,hd,True))) if lock else f).save(f'{out}/run-{i:02d}.png')
     import json; json.dump(dict(view='side',fps=25,n=16,loop=0,stride=round(182/.36*S,1)),open(f'{out}/info.json','w'))      # stride: 한 바퀴에 땅이 지나가는 거리
 if __name__=='__main__': main()

@@ -160,15 +160,16 @@ def old(a,W,g,occ,behind,kind,mir):
     if n:
         size=np.bincount(lab.ravel(),minlength=n+1); ins=np.bincount(lab[disc],minlength=n+1); mv,mu=nd.mean(v,lab,range(n+1)),nd.mean(u,lab,range(n+1)); mine={int(lab[at(k)]) for k in (4,9,14,20) if occ is None or occ[at(k)]<.5}-{0}
         for j in range(1,n+1):
-            if ins[j] and (j in mine or ins[j]>.6*size[j] and mu[j]>8 and not (kind=='floor' and mv[j]>14)): M|=(lab==j)&disc
+            if ins[j] and j not in mine and ins[j]>.6*size[j] and mu[j]>8 and not (kind=='floor' and mv[j]>14): M|=(lab==j)&disc
             if j in mine: arm|=lab==j
+        near,_=nd.label(arm&disc); M|=np.isin(near,[int(near[at(k)]) for k in (-24,-17,-9,4,9,14) if near[at(k)] and (occ is None or occ[at(k)]<.5)])      # 어깨로 이어진 배와 가슴은 손이 아니다
     M=nd.binary_closing(M,nd.generate_binary_structure(2,1),iterations=3)&(M|(op_&disc)); M=nd.binary_fill_holes(M); arm=nd.binary_dilation(M,nd.generate_binary_structure(2,1),iterations=20,mask=(arm|M)&((np.abs(v)<24)|(u>-6))) if M.any() else M; F=None; air=(al<.985)&nd.binary_dilation(al<.3,iterations=3)
     if occ is not None:
         dark=c.max(-1)<62; grey=(c.max(-1)-c.min(-1)<16)&(c.max(-1)<120); f=op_&~arm&~dark&nd.binary_dilation(occ>.5,iterations=6); f&=~grey if behind else True; lab,n=nd.label(f); size=np.bincount(lab.ravel(),minlength=n+1); size[0]=0; f=size[lab]>12; q=nd.distance_transform_edt(~f); F=op_&~arm&(q<=5.4)&(u>-60); q=nd.gaussian_filter(q,1.)
     sky=nd.distance_transform_edt(al>.3)<5.5; other=op_&~arm&(c.max(-1)>84); lab,n=nd.label(other); size=np.bincount(lab.ravel(),minlength=n+1); size[0]=0; da=nd.distance_transform_edt(~arm); body=sky&(da>4.5)&(nd.distance_transform_edt(~(size[lab]>25))<da)
     def line(m):                                 # 살 둘레의 테두리(번진 가장자리까지). 줄무늬나 배처럼 색이 있는 곳은 건드리지 않는다
         d=nd.distance_transform_edt(~m); k=(c.max(-1)<84)&op_&(d<5.6); k=(nd.binary_dilation(k)&(d<6.6)|air&(d<9))&~body; return k&~F if F is not None else k
-    L=line(arm); thin=np.clip(nd.gaussian_filter(nd.distance_transform_edt(~arm),.8)-(6.4-2.2*smooth(-40,-17,u))+.5,0,1)*(L&(np.abs(v)<34)&(u>-40)&(u<=-17)); return (M|line(M))&(u>-17),thin,arm|L,F,u
+    L=line(arm); thin=np.clip(nd.gaussian_filter(nd.distance_transform_edt(~arm),.8)-(6.4-2.2*smooth(-40,-17,u))+.5,0,1)*(L&(np.abs(v)<34)&(u>-40)&(u<=-17)&~nd.binary_dilation(op_&(c.max(-1)<84)&~arm&~L,iterations=5)); return (M|line(M))&(u>-17),thin,arm|L,F,u
 def inpaint(a,hole,src,R=4,deep=16):
     """hole 을 둘레 src 의 색으로 바깥에서 안쪽으로 한 겹씩 메운다"""
     if not hole.any(): return a
@@ -182,7 +183,18 @@ def inpaint(a,hole,src,R=4,deep=16):
         z[i,j]=np.where((sw>1e-6)[:,None],s/sw[:,None],z[i,j])
     o=a.copy(); o[y0:y1,x0:x1]=np.where(hole[y0:y1,x0:x1,None],z,a[y0:y1,x0:x1]); return o
 HUES=np.array([(26,18,16),(255,194,150),(253,210,48),(27,46,92),(48,48,48),(245,245,245)],float)      # 밑그림에 쓴 색
-def behind_arm(a,ref,hole,no):
+def name(c,al): return np.where(al<.5,len(HUES),np.abs(c[...,None,:]-HUES).sum(-1).argmin(-1))
+def tidy(fill,a,hole,no,full):
+    """메운 곳에서 바깥 그림과 이어지지 않는 작은 색 조각을 둘레의 색으로 바꾼다"""
+    see=hole&(full<.9); y,x=np.where(see)
+    if not len(y): return fill
+    b=slice(max(0,y.min()-6),y.max()+7),slice(max(0,x.min()-6),x.max()+7); f,see,out,w=fill[b].copy(),see[b],~(hole|no)[b]&(full[b]<.5),a[b]; k,K=name(plain(f),f[...,3]),name(plain(w),w[...,3]); bad=np.zeros_like(see)
+    for q,most in ((1,120),(2,120),(3,120),(5,120),(6,30)):
+        lab,n=nd.label(see&(k==q),np.ones((3,3))); near=nd.binary_dilation(out&(K==q),np.ones((3,3)),iterations=2)
+        for j in range(1,n+1): m=lab==j; bad|=m if m.sum()<most and not (m&near).any() else False
+    if bad.any() and ((see&~bad)|out).any(): i=nd.distance_transform_edt(~((see&~bad)|out),return_indices=True)[1]; z=np.where(see[...,None],f,w); f[bad]=z[i[0],i[1]][bad]
+    o=fill.copy(); o[b]=f; return o
+def behind_arm(a,ref,hole,no,full,u):
     """팔을 뺀 밑그림 ref 를 손 둘레의 그림에 맞게 휘고 색도 맞춘다 → (메울 그림, 점마다 어긋난 정도)"""
     d=nd.distance_transform_edt(~hole); ok=~nd.binary_dilation(no,iterations=2); k=(d<26)&ok&((a[...,3]>.5)|(ref[...,3]>.5)); y,x=np.where(k); hy,hx=np.where(hole)
     if len(y)<150: return None,None
@@ -198,14 +210,20 @@ def behind_arm(a,ref,hole,no):
         if (w>.3).sum()<25: continue
         P.append((c,*best(w,g0,3,.004)))
     if not P: return None,None
-    Y,X=np.mgrid[0:CH,0:CW]; O=np.stack([np.exp(-((Y-c[0])**2+(X-c[1])**2)/(2*7.**2)) for c,_,_ in P])+1e-9; O/=O.sum(0); D=[sum(o*p[1][k] for o,p in zip(O,P)) for k in (0,1)]; E=sum(o*p[2] for o,p in zip(O,P)); z=np.stack([nd.map_coordinates(ref[...,c],[Y-D[1],X-D[0]],order=1) for c in range(4)],-1); c=plain(z); A=plain(a); near=(d<14)&ok; T=0; name=lambda c,al:np.where(al<.5,len(HUES),np.abs(c[...,None,:]-HUES).sum(-1).argmin(-1)); hue,have=name(c,z[...,3]),name(A,a[...,3])
-    same=lambda q:np.where(q==4,0,q); lab,n=nd.label(hole,np.ones((3,3))); E=np.full(hole.shape,9.)
-    for j in range(1,n+1):                       # 구멍마다: 바로 바깥의 그림과 밑그림이 같은 색이면 밑그림을 믿는다
-        m=lab==j; ring=nd.binary_dilation(m,iterations=4)&ok&~hole; E[m]=np.mean(same(hue[ring])!=same(have[ring])) if ring.sum()>7 else 9.
+    Y,X=np.mgrid[0:CH,0:CW]; O=np.stack([np.exp(-((Y-c[0])**2+(X-c[1])**2)/(2*7.**2)) for c,_,_ in P])+1e-9; O/=O.sum(0); D=[sum(o*p[1][k] for o,p in zip(O,P)) for k in (0,1)]; E=sum(o*p[2] for o,p in zip(O,P)); z=np.stack([nd.map_coordinates(ref[...,c],[Y-D[1],X-D[0]],order=1) for c in range(4)],-1); c=plain(z); A=plain(a); near=(d<14)&ok; T=0; have=name(A,a[...,3])
     for k,q in enumerate(HUES):
         m=near&(np.abs(c-q).max(-1)<14)&(have==k)&(np.abs(A-q).max(-1)<60)
         if m.sum()>12: T=T+np.exp(-((c-q)**2).sum(-1)/(2*30**2))[...,None]*(np.median(A[m],0)-q)
-    return np.concatenate([(c+T).clip(0,255)/255*z[...,3:],z[...,3:]],-1).astype(np.float32),E
+    z=np.concatenate([(c+T).clip(0,255)/255*z[...,3:],z[...,3:]],-1).astype(np.float32); o=z.copy(); same=lambda q:np.where(q==4,0,q); lab,n=nd.label(hole&(full<.9),np.ones((3,3))); E=np.full(hole.shape,9.)
+    for j in range(1,n+1):                       # 보이는 조각마다: 팔을 따라 9점씩 나누어 바로 바깥의 그림과 이어지게 한 번 더 옮기고, 그래도 색이 다르면 믿지 않는다
+        M=lab==j; B=[]; at=lambda y,x,dx,dy:np.stack([nd.map_coordinates(z[...,k],[y-dy,x-dx],order=1) for k in range(4)],-1); q0=u[M].min()
+        for q in np.unique((u[M]-q0)//9):
+            m=M&((u-q0)//9==q); ring=nd.binary_dilation(m,np.ones((3,3)),iterations=8)&ok&~hole; yy,xx=np.where(ring)
+            if len(yy)<12: continue
+            wt=np.exp(-nd.distance_transform_edt(~m)[ring]/2.5); wt/=wt.sum(); cost=lambda x,y:float((np.minimum(np.abs(at(yy,xx,x,y)-a[yy,xx]).mean(-1),.35)*wt).sum())+.0012*math.hypot(x,y); b=min((cost(x,y),x,y) for x in range(-5,6) for y in range(-5,6)); b=min((cost(b[1]+x,b[2]+y),b[1]+x,b[2]+y) for x in (-.5,0,.5) for y in (-.5,0,.5)); B.append((float(u[m].mean()),b[1],b[2]))
+            f=at(yy,xx,*b[1:]); p,q=same(name(plain(f),f[:,3])),same(have[ring]); t=(p>0)&(q>0); E[m]=np.mean(p[t]!=q[t]) if t.sum()>7 else 9.      # 테두리는 한두 점 어긋나기 쉬우니 빼고 본다
+        if B: my,mx=np.where(M); B=np.array(sorted(B)); o[my,mx]=at(my,mx,np.interp(u[M],B[:,0],B[:,1]),np.interp(u[M],B[:,0],B[:,2]))
+    return o,E
 def swap(a,H,W0,g0,kind,mir,occ=None,behind=False,head=None,under=None):
     """한 손을 바꾼다. occ 가 있으면 몸이나 다리에 가려지는 손, under 는 그 팔을 뺀 밑그림. → 바뀐 그림, 새 손만, 기록"""
     h=H[kind]; sc=WRIST/h['wrist']; vis=None if occ is None else 1-nd.binary_dilation(occ>.5,iterations=2).astype(np.float32); W,g,r=fit(a,h,W0,g0,mir,sc,vis)
@@ -214,10 +232,12 @@ def swap(a,H,W0,g0,kind,mir,occ=None,behind=False,head=None,under=None):
         low=lambda m:np.where(m.sum(1)>2)[0].max(); d=low(old(a,W,g,occ,behind,kind,mir)[0])-low(place(h,W,g,sc,mir)[1]>.5); W=(W[0]+d*math.tan(math.radians(g)),W[1]+d); r['floor']=float(d)
     tp=taper([a[...,k] for k in range(4)],h,W,g,sc,mir,vis); r['tp']=tp; X,cut,no,F,u=old(a,W,g,occ,behind,kind,mir); new,full=place(h,W,g,sc,mir,tp); hole=X&(full<.99)|(cut>0); fill=np.zeros_like(a); r['bg']=0.
     if occ is None or behind:                    # 옆모습의 먼 팔 뒤에는 아무것도 없다
-        fill=inpaint(a,hole,~nd.binary_dilation(no)&(True if F is None else ~F)); z,e=behind_arm(a,under,hole,no) if under is not None and hole.any() else (None,None)
-        if z is not None: gray=lambda q:(plain(q).max(-1)<110)&(np.ptp(plain(q),axis=-1)<22)&(q[...,3]>.5); w=np.where(gray(fill)&gray(z),0,(e<.42)&(u>-17))[...,None].astype(np.float32); w=np.maximum(nd.gaussian_filter(w,(.5,.5,0)),w); fill=z*w+fill*(1-w); r['bg']=float(np.minimum(e[hole],1).mean())
+        fill=inpaint(a,hole,~nd.binary_dilation(no)&(True if F is None else ~F)); z,e=behind_arm(a,under,hole,no,full,u) if under is not None and hole.any() else (None,None)
+        if z is not None: gray=lambda q:(plain(q).max(-1)<110)&(np.ptp(plain(q),axis=-1)<22)&(q[...,3]>.5); w=np.where(nd.binary_opening(gray(fill)&gray(z),disk(3)),0,(e<.42)&(u>-17))[...,None].astype(np.float32); w=np.maximum(nd.gaussian_filter(w,(.5,.5,0)),w); fill=z*w+fill*(1-w); r['bg']=float(np.minimum(e[hole],1).mean())
+        fill=tidy(fill,a,hole,no,full)
     if head is not None: fill=np.where((hole&(head[...,3]>.5))[...,None],head,fill)
-    cut=cut*((fill[...,3]<.5)|(plain(fill).max(-1)>110)); X&=full<.99; m=np.maximum(np.maximum(nd.gaussian_filter(X.astype(np.float32),.5)*(u>-17),X),cut)[...,None]; o=a*(1-m)+fill*m; o=new+o*(1-new[...,3:])
+    cut=cut*((fill[...,3]<.5)|(plain(fill).max(-1)>110)); lab,n=nd.label(cut>.05,np.ones((3,3))); cut=cut*(np.bincount(lab.ravel(),minlength=n+1)>7)[lab]; X&=full<.99; m=np.maximum(np.maximum(nd.gaussian_filter(X.astype(np.float32),.5)*(u>-17),X),cut)[...,None]; o=a*(1-m)+fill*m; o=new+o*(1-new[...,3:])
     if F is not None: f=nd.gaussian_filter(F.astype(np.float32),.5)[...,None]; o=o*(1-f)+a*f; new=new*(1-f)
+    z=nd.binary_dilation(X|(cut>0),iterations=2)&(new[...,3]<.05)&(F is None or ~F)&~nd.binary_dilation(nd.binary_opening(o[...,3]>.4,disk(1.5))); o[z]=0      # 하늘 쪽으로 삐져나온 가는 부스러기
     return o,new,dict(W=W,g=g,sc=sc,**r)
 if __name__=='__main__': guide(sys.argv[1]).save(sys.argv[2])

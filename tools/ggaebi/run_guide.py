@@ -137,14 +137,15 @@ def cape(f,N,A,p):
     f.poly(top+hem+bot[::-1],CAPE)
     for u in (.36,.66):
         f.line([(top[i][0]*(1-u)+bot[i][0]*u,top[i][1]*(1-u)+bot[i][1]*u) for i in range(3,n)],CAPE_D,4)
-def frame(p,head,W=620,H=760,gx=370,gy=728,show=None):
+def frame(p,head,W=620,H=760,gx=370,gy=728,skip=''):
+    """skip: 'far', 'near', 'near far' 를 주면 그 팔을 빼고 그린다(손을 바꿔 끼울 때 뒤를 메우려고)"""
     f=Fig(W,H); h=hip_h(p); hx,hy=gx,gy-h; lean=math.radians(13+1.5*math.sin(4*math.pi*p))
     up=lambda d,side=0:(hx+d*math.sin(lean)+side*math.cos(lean),hy-d*math.cos(lean)+side*math.sin(lean))
     N=up(170); Wst=up(38); Sh=up(136,-6); ShF=up(134,10)
     legs=[]
     for k,pp in ((1.,(p+.5)%1),(1.,p)):
         x,y,a,ll=leg(pp,p); kx,ky,ta=knee(x,y,ll); legs.append((k,(hx,hy),(hx+kx,hy+ky),(hx+x,hy+y),a,ta))
-    arm(f,ShF,(p+.5)%1,1.,False)
+    if 'far' not in skip: arm(f,ShF,(p+.5)%1,1.,False)
     def one(l,only=None):
         k,Hp,K,A,a,ta=l
         f.limb([Hp,K,A],[60,54,46],SKIN if k==1 else dark(SKIN,k)); shoe(f,A,a,k); f.limb([K,(A[0]*.8+K[0]*.2,A[1]*.8+K[1]*.2)],[54,47],SKIN if k==1 else dark(SKIN,k),0)
@@ -156,7 +157,7 @@ def frame(p,head,W=620,H=760,gx=370,gy=728,show=None):
     f.poly(cr(T,8),SKIN)
     one(legs[1])
     b=up(62,48); f.line([b,(b[0]+1,b[1]+5)],(190,96,60),4)
-    arm(f,Sh,p,1.,True)
+    if 'near' not in skip: arm(f,Sh,p,1.,True)
     # 망토 깃과 브로치
     C=[up(120,-60),up(150,-52),up(172,-30),up(178,4),up(166,36),up(146,44),up(140,26),up(143,2),up(128,-26),up(112,-46)]
     f.poly(cr(C,8),CAPE); B=up(151,46); f.circ(B[0],B[1],11,(245,245,245),4)
