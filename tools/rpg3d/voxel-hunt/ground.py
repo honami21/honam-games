@@ -53,9 +53,9 @@ def dirt():
 def litter():
     """낙엽 덮인 비탈: 어두운 흙 위에 붉은 무더기와 주황 무더기"""
     r = np.random.default_rng(5); t = smooth(r, 9, 6) * .6 + smooth(r, 2.6) * .42 + smooth(r, 1.) * .2; c = lay([0x553632, 0x5c3b36, 0x623f38, 0x69433b, 0x71473c], 2.3 + t * 1.05)
-    for x, z in scatter(r, 118, 34):
-        k = r.random() ** 1.3; a, b, q = 8 + 17 * k, 5 + 9 * k * (.6 + .6 * r.random()), (r.random() - .5) * 1.2
-        if r.random() < .66: pile(c, r, x, z, a, b, q, [0x974533, 0xa14a38, 0xab513a, 0xb3553c, 0xbb5b3f], (2.8, 4.2), (1.5, 2.2))
+    for x, z in scatter(r, 165, 29):
+        k = r.random() ** 1.1; a, b, q = 8 + 18 * k, 5 + 9 * k * (.6 + .6 * r.random()), (r.random() - .5) * 1.2
+        if r.random() < .55: pile(c, r, x, z, a, b, q, [0x974533, 0xa14a38, 0xab513a, 0xb3553c, 0xbb5b3f], (2.8, 4.2), (1.5, 2.2))
         else: pile(c, r, x, z, a * .9, b * .9, q, [0xa35a39, 0xae613b, 0xb7683d, 0xc07043], (2.8, 4.2), (1.5, 2.2))
     for x, z in scatter(r, 170, 20): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xab513a], [0xb8683d], [0x974533]][int(r.random() * 3)], (2.4, 3.6), (1.4, 2.), .1)
     return c
@@ -73,12 +73,12 @@ def road():
         for k in range(int(L)): c[int(x + k * np.cos(a)) % N, int(z + k * np.sin(a) + np.sin(k * .5)) % N] = rgb(0xb77c58)
     return c
 def rock(M=256):
-    """벼랑에 입히는 바위 결(도트 하나 2.5cm). 빨강: 옆면의 밝기(모난 면과 비스듬한 붓 자국, 금), 초록: 윗면의 밝기, 파랑: 윗면에 앉은 낙엽"""
-    global N; keep, N = N, M; r = np.random.default_rng(12); X, Y = np.meshgrid(np.arange(M), np.arange(M), indexing='ij'); near = np.full((M, M), 1e9); second = near.copy(); tone = np.zeros((M, M)); dx = np.zeros((M, M)); warp = smooth(r, 5) * 2.4
-    for i in range(46):
-        x, y, t = r.random() * M, r.random() * M, r.random(); a = (X - x + M / 2) % M - M / 2; b = (Y - y + M / 2) % M - M / 2; d = np.hypot((a - b * .28) * 1.55 + warp, b * .62 + warp * .4); m = d < near; second = np.where(m, near, np.minimum(second, d)); near = np.where(m, d, near); tone = np.where(m, t, tone); dx = np.where(m, a, dx)
-    n = r.random((M, M)); lean = np.stack([np.roll(n[:, j], int(j * .5)) for j in range(M)], 1); lean = nd.gaussian_filter(lean, (.9, 5.), mode='wrap'); lean = np.stack([np.roll(lean[:, j], -int(j * .5)) for j in range(M)], 1); lean = (lean - lean.mean()) / lean.std(); gap = second - near
-    v = (np.floor(tone * 4) / 3 - .5) * .26 + np.clip(np.round(lean * .8), -1, 1) * .055 - .22 * (gap < 1.5) + .12 * ((gap >= 1.5) & (gap < 3.6) & (dx < 0)); t = smooth(r, 4) * .6 + smooth(r, 1.4) * .5; u = np.clip(np.round(t), -1.5, 1.5) * .06; leaf = np.zeros((M, M, 3))
+    """벼랑에 입히는 바위 결(도트 하나 2.5cm). 빨강: 옆면의 밝기(오른쪽 위로 뻗는 넓은 붓 자국), 초록: 윗면의 밝기, 파랑: 윗면에 앉은 낙엽"""
+    global N; keep, N = N, M; r = np.random.default_rng(12); X, Y = np.meshgrid(np.arange(M), np.arange(M), indexing='ij'); near = np.full((M, M), 1e9); tone = np.zeros((M, M)); warp = smooth(r, 5) * 2.2 + smooth(r, 1.6) * 1.3
+    for i in range(80):                                                                         # 넓은 붓 자국: 모서리에 금을 긋지 않는다(그림에는 금이 없다)
+        x, y, t = r.random() * M, r.random() * M, r.random(); a = (X - x + M / 2) % M - M / 2; b = (Y - y + M / 2) % M - M / 2; d = np.hypot((a - b * .30) * 1.7 + warp, b * .52 + warp * .5); m = d < near; near = np.where(m, d, near); tone = np.where(m, t, tone)
+    n = r.random((M, M)); lean = np.stack([np.roll(n[:, j], int(j * .5)) for j in range(M)], 1); lean = nd.gaussian_filter(lean, (1.5, 7.), mode='wrap'); lean = np.stack([np.roll(lean[:, j], -int(j * .5)) for j in range(M)], 1); lean = (lean - lean.mean()) / lean.std()
+    v = (np.floor(tone * 5) / 4 - .5) * .20 + np.clip(np.round(lean * .9), -1, 1) * .045; t = smooth(r, 4) * .6 + smooth(r, 1.4) * .5; u = np.clip(np.round(t), -1.5, 1.5) * .06; leaf = np.zeros((M, M, 3))
     for x, z in scatter(r, 15, 44): patch(leaf, r, x, z, 5 + r.random() * 9, [0x000050, 0x000082, 0x0000b4, 0x0000e6], 0x000000, (3.4, 6.2))
     N = keep; return np.dstack([128 * (1 + v), 128 * (1 + u), np.sqrt(leaf[..., 2] / 255) * 255 if leaf.max() <= 1.5 else leaf[..., 2]]).clip(0, 255).astype(np.uint8)
 def tiles(): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(c, 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for c in (dirt(), litter(), road())])

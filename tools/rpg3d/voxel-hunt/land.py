@@ -5,7 +5,13 @@ import ground as paint
 C, UP = .1, .05; X0, X1, Z0, Z1 = -40., 40., -34., 50.; NX, NZ = round((X1 - X0) / C), round((Z1 - Z0) / C); CX, CZ, RX, RZ = 0., 9., 22., 28.          # 땅 한 칸 10cm, 턱 하나 5cm
 S = {}                                              # 이름 → [x, z, 돌림, 크기]
 def put(n, x, z, r=0., s=1.): S.setdefault(n, []).append([round(float(x), 3), round(float(z), 3), round(float(r), 2), round(float(s), 2)])
-BOX, ROUND, LAMP = [], [], []                       # LAMP: x, y, z, 세기, 넓이, 불꽃(없음 늘/0 빛만/2 밤에만/3 놀이를 시작한 뒤에만)
+BOX, ROUND, LAMP, PIC = [], [], [], []                      # LAMP: x, y, z, 세기, 넓이, 불꽃(없음 늘/0 빛만/2 밤에만/3 놀이를 시작한 뒤에만)
+LITTER = [((0, 580), (60, 570), (90, 470), (130, 330), (414, 303), (497, 290), (593, 259), (697, 259), (869, 252), (1281, 252), (1667, 320), (1760, 310), (1874, 269), (1943, 259), (2040, 238), (2109, 234), (2315, 245), (2398, 272), (2453, 279), (2562, 297)), ((0, 1133), (90, 1150), (240, 1200), (345, 1281), (380, 1340), (400, 1700), (2562, 1700))]          # 그림에서 낙엽 덮인 비탈이 끝나는 줄(위쪽), 앞줄 왼쪽의 낙엽이 시작하는 줄
+PICTURE = dict(                                     # 레퍼런스 그림(2562 x 1296)에서 풀 밑동이 선 점
+    reed='524,266 566,224 610,176 690,206 744,184 880,160 940,128 440,336 494,444 836,536 1646,184 1704,160 1736,292 1772,304 1822,300 1704,410 1752,424 1852,400 2370,252 2410,224 2440,336 2540,332 1684,828 1732,820 1712,1036 1834,1030 1900,968 808,946 260,1116 196,1060 30,1290 96,1300 1964,1280 2550,1280 2100,120 2480,190',
+    grass='366,201 236,240 624,288 803,301 862,301 847,356 599,403 521,506 452,557 690,528 783,545 76,477 17,441 14,414 79,655 186,662 403,655 421,469 1784,163 2195,109 2289,119 2182,148 2297,150 2174,181 2528,194 1986,192 2078,221 1922,257 2109,246 1909,297 2112,298 2215,301 2315,238 2040,320 2153,345 1910,370 1960,374 2326,379 1653,379 1653,462 1719,452 1871,452 2081,445 2319,461 2415,426 2493,472 2526,472 2215,502 1778,509 2484,538 2464,578 2305,576 1915,592 2384,607 2495,621 2084,626 2178,650 '
+          '83,692 1124,868 686,970 883,970 852,1022 683,1048 1010,1012 1003,1064 631,1062 638,1127 348,1043 352,1138 448,1116 379,1154 707,1211 62,1218 234,1218 324,1218 21,1254 110,1269 428,1255 369,1279 531,1274 924,1225 983,1226 870,1269 779,1212 852,1223 1062,1265 641,1292 703,1288 921,1292 1055,1178 1478,885 2215,943 2357,985 2178,1030 2153,1062 1684,1047 1840,1064 1933,1152 1984,1152 2112,1140 2074,1002 2115,1005 2329,1148 1712,1192 1467,1175 1495,1189 1443,1206 1467,1284 1833,1252 1898,1288 2229,1211 2402,1250 2516,695',
+    daisy='2300,300 2078,397 2219,394 2067,651 759,1123 1141,1034 1103,1264 652,1274 1688,1095 2447,1178 1698,1178 2215,1257', bush='359,172 276,252 814,248 290,1264')
 WARM = [[-2.1, 1.5, -13.4, 1.1, .74], [0., 1.5, -12.7, 1.7, 1.12], [2.0, 1.5, -13.4, 1.1, .70]]                         # 집 안의 불빛이 새어 나오는 자리
 def pathx(z): return 1.5 * np.sin((z + 2) * .13) * np.clip((z - 1) / 9, 0, 1)
 def lane(x): return -9.65 + np.maximum(0, x - 2.5) ** 1.5 * .195 + np.maximum(0, -x - 3.5) ** 1.4 * .07          # 그림처럼 양 끝이 앞으로 휜다
@@ -37,24 +43,26 @@ def field():
     n = 30                                          # 둘레의 벼랑
     for i in range(n):
         a = i / n * 6.283; x, z = CX + np.sin(a) * (RX + 9.5), CZ + np.cos(a) * (RZ + 9.5)
-        if z < -14: z = -28.6 + (i % 2) * .9 + np.cos(x * .2) * .8
-        put(('cliff_a', 'cliff_b')[i % 2], x, z, np.arctan2(CX - x, CZ - z if z > -14 else 40) + (r.random() - .5) * .2, 1.05 + r.random() * .45 * (1.3 if z < -14 else 1))
+        turn, s = np.arctan2(CX - x, CZ - z if z > -14 else 40) + (r.random() - .5) * .2, 1.05 + r.random() * .45 * (1.3 if z < -14 else 1)
+        if z < -14: z = np.interp(x, [-18.5, -12.8, -9, -6.5, 0, 6.5, 9.5, 12.8, 18.5], [-25.2, -23.9, -23.9, -24.0, -25., -25., -25.2, -24.2, -25.2]) - 1.85 * s          # 집 뒤 벼랑의 밑동은 그림에서 잰 줄에 맞춘다
+        put(('cliff_a', 'cliff_b')[i % 2], x, z, turn, s)
     for i in range(9): a = i / 9 * 6.283 + .2; put(('hill_a', 'hill_b')[i % 2], np.sin(a) * 105, 8 + np.cos(a) * 105, a + 3.1416, .8 + r.random() * .5)
     clump = nd.gaussian_filter(r.random((90, 90)), 2.2); clump = (clump - clump.min()) / np.ptp(clump); cl = lambda x, z: clump[int(np.clip((x + 45), 0, 89)), int(np.clip((z + 36), 0, 89))]
     tuft = nd.gaussian_filter(r.random((180, 180)), 1.7); tuft = (tuft - tuft.min()) / np.ptp(tuft); grove = lambda x, z: tuft[int(np.clip((x + 45) * 2, 0, 179)), int(np.clip((z + 36) * 2, 0, 179))]          # 풀은 무리 지어 난다
     def free(x, z): return way(np.array([x]), np.array([z]), 0)[0] > .22
     def boxed(x, z): return any(a - .16 < x < b + .16 and c - .16 < z < d + .16 for a, b, c, d in BOX) or any(np.hypot(x - a, z - b) < q + .1 for a, b, q in ROUND)
-    from_picture = '262,133 283,112 305,88 345,103 372,92 440,80 470,64 220,168 247,222 418,268 823,92 852,80 868,146 886,152 911,150 852,205 876,213 928,200 1185,126 1205,112 1220,168 1270,166 842,414 866,410 856,518 917,515 950,484 404,473 130,558 98,530 15,645 48,650 982,640 1275,640 1050,60 1240,95'          # 그림에서 억새가 선 자리(1281 x 648)
-    E, F, R3, U, t = eye()
-    for k, w in enumerate(from_picture.split()):
-        px, py = map(float, w.split(',')); d = F + R3 * ((px / 1281 * 2 - 1) * t * 1281 / 648) + U * ((1 - py / 324) * t); q = -E[1] / d[1]; x, z = E[0] + d[0] * q, E[2] + d[2] * q
-        if not boxed(x, z): put('reed_' + 'abc'[k % 3], x, z, (r.random() - .5) * .7, 1. + r.random() * .22)
+    E, F, R3, U, t = eye(); k = 0
+    def ray(px, py): return F + R3 * ((px / 2562 * 2 - 1) * t * 1281 / 648) + U * ((1 - py / 648) * t)
+    def framed(x, z): p = np.array([x, 0, z]) - E; q = p @ F * t; return abs(p @ R3 / q) < 1281 / 648 * 1.02 and -1.02 < p @ U / q          # 첫 화면에 드는 곳
+    for kind, marks in PICTURE.items():                                                         # 그림에서 풀이 선 자리 그대로
+        for w in marks.split():
+            d = ray(*map(float, w.split(','))); q = -E[1] / d[1]; x, z = E[0] + d[0] * q, E[2] + d[2] * q; k += 1; n = f"{kind}_{('ab' if kind in ('daisy', 'bush') else 'abc')[k % (2 if kind in ('daisy', 'bush') else 3)]}"; put(n, x, z, (r.random() - .5) * .7, 1. + r.random() * .22 if kind == 'reed' else .92 + r.random() * .2); PIC.append((n, S[n][-1], E, d))
     for kind, want, e0, gate in ((('grass_a', 'grass_b', 'grass_c'), 1000, 1.3, 0), (('reed_a', 'reed_b', 'reed_c'), 330, 1.28, .5), (('daisy_a', 'daisy_b'), 120, 1.05, .3), (('bush_a', 'bush_b'), 110, 1.28, .5), (('pebbles',), 38, 1.15, 0)):
         k = 0
         for i in range(60000):
             x, z = X0 + r.random() * (X1 - X0), Z0 + r.random() * (Z1 - Z0); e = edge(x, z)
             if e > e0 or cl(x, z) + r.random() * .25 < gate or not free(x, z) or boxed(x, z): continue
-            if z < 3 and abs(x) < 13 and r.random() < {'grass_a': .12, 'daisy_a': .4, 'bush_a': .8, 'pebbles': 1.}.get(kind[0], 0): continue          # 마을은 그림처럼 성기게
+            if kind[0] != 'pebbles' and framed(x, z) or z < 3 and abs(x) < 13 and r.random() < {'grass_a': .12, 'daisy_a': .4, 'bush_a': .8, 'pebbles': 1.}.get(kind[0], 0): continue          # 그림에 나온 데는 그림의 풀만 둔다
             if kind[0] == 'grass_a' and grove(x, z) + r.random() * .26 < .66: continue
             if kind[0] == 'reed_a' and (e < .8 and r.random() < .72 or z < 3 and abs(x) < 13): continue
             put(kind[k % len(kind)], x, z, r.random() * 6.283, (.80 + r.random() * .36) if kind[0] == 'grass_a' else .85 + r.random() * .4); k += 1
@@ -69,7 +77,7 @@ def way(X, Z, n):
 def ground():
     """[높이(턱 수), 바탕: 길까지의 거리, 낙엽이 덮인 정도, 밝기, 바퀴 자국]"""
     r = np.random.default_rng(2); x = X0 + (np.arange(NX) + .5) * C; z = Z0 + (np.arange(NZ) + .5) * C; X, Z = np.meshgrid(x, z, indexing='ij'); g = lambda s: (lambda a: (a - a.mean()) / a.std())(nd.gaussian_filter(r.random((NX, NZ)), s / C)); n1, n2, n4 = g(2.1), g(.8), g(4.8); e = edge(X, Z); d = way(X, Z, n2)
-    leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (np.where(Z < -12, e - .97, e - .90)) * 3.0 + np.clip((-22.9 - Z) / 2.2, 0, 1.4) + np.clip((-X - 8.6) / 2, 0, .8) * (Z < -12) + np.clip((X - 9.5) / 3, 0, .8) * (Z < -17) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2 - 1.7 * np.clip(1.5 - np.hypot((X + 6.6) / 6.5, (Z + 20.4) / 2.3) * 1.2, 0, 1)          # 끝의 항: 집 왼쪽 뒤는 그림처럼 맨흙
+    leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (np.where(Z < -12, e - .97, e - .90)) * 3.0 + np.clip((-22.9 - Z) / 2.2, 0, 1.4) + np.clip((-X - 8.6) / 2, 0, .8) * (Z < -12) + np.clip((X - 9.5) / 3, 0, .8) * (Z < -17) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2 
    
     to = lambda v, *at: np.min([np.abs(v - a) for a in at], 0); wob = n1 * .025 + n4 * .05; bend = np.hypot(1, (lane(X + .1) - lane(X - .1)) / .2); low = np.clip((Z + 7.9) / .9, 0, 1); side = np.clip((np.abs(X) - .4) / 2.2, 0, 1)          # 바퀴 자국: 가장 가까운 자국까지의 거리를 담아 두면 성긴 칸으로도 가는 줄이 또렷하다
     turn = lambda cx, cz, rx, rz, a0, a1: (lambda u, w: (lambda f, t: np.abs(f - 1) * f / np.maximum(np.hypot(u / rx, w / rz), 1e-3) + np.clip(np.maximum(a0 - t, t - a1) / .5, 0, 1))(np.hypot(u, w), np.arctan2(w, u)))((X - cx) / rx + wob * .4, (Z - cz) / rz)          # 타원을 따라 도는 자국. 각 a0~a1 밖은 옅어진다
@@ -85,6 +93,8 @@ def ground():
     s = 1 + n1 * .045 + n4 * .05                                                                  # 넓은 얼룩과 물건 둘레의 그늘
     for p, q, k in ROUND: s = np.minimum(s, 1 - np.clip(1 - (np.hypot(X - p, Z - q) - k) / .5, 0, 1) ** 1.4 * .5)
     for p, q, u, w in BOX: s = np.minimum(s, 1 - np.clip(1 - np.hypot(np.maximum(0, np.maximum(p - X, X - q)), np.maximum(0, np.maximum(u - Z, Z - w))) / .55, 0, 1) ** 1.4 * .5)
+    E, F, R3, U, t = eye(); P = np.stack([X, h * UP, Z], -1) - E; q = P @ F * t; px, py = (P @ R3 / q / (1281 / 648) + 1) * 1281, (1 - P @ U / q) * 648          # 그림에 나온 데는 낙엽과 맨흙의 경계를 그림대로
+    pic = np.maximum(np.interp(px, *zip(*LITTER[0])) - py, py - np.interp(px, *zip(*LITTER[1]))) / 34; w = np.clip(np.minimum(px + 160, 2722 - px) / 160, 0, 1) * np.clip((1460 - py) / 160, 0, 1); leaf = leaf * (1 - w) + w * (np.clip(pic, -1.7, 1.7) + n1 * .20 + n2 * .24)
     byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); return h.astype(np.uint8), np.stack([byte(128 + d * 80), byte(128 + leaf * 60), byte(s * 128), byte(rut * 255)])
 TILE, BLOCK = 20, 4                                 # 네모는 2m 를 넘지 않게 자르고, 8m 조각마다 모아 안 보이는 조각은 그리지 않는다
 def tops(h, i0, j0):
@@ -117,6 +127,12 @@ def quads(h):
             blocks.append([start, len(out) - start])
     return np.array(out, '<u2'), blocks
 def add(K):
-    village(); field(); h, f = ground(); q, blocks = quads(h); print('\n땅', q.shape, '물건', sum(map(len, S.values())))
+    village(); field(); h, f = ground()
+    for n, a, E, d in PIC:                          # 비탈에 선 풀은 비탈 높이까지 재어 그림의 그 점에 세운다
+        for k in np.linspace(.94, 1.03, 700) * (-E[1] / d[1]):
+            x, y, z = E + d * k
+            if y <= h[np.clip(int((x - X0) / C), 0, NX - 1), np.clip(int((z - Z0) / C), 0, NZ - 1)] * UP: a[0], a[1] = round(float(x), 3), round(float(z), 3); break
+        if any(p - .08 < a[0] < q + .08 and u - .08 < a[1] < w + .08 for p, q, u, w in BOX): S[n].remove(a)
+    q, blocks = quads(h); print('\n땅', q.shape, '물건', sum(map(len, S.values())))
     import io; from PIL import Image; T = paint.tiles(); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=paint.N, many=len(T)); b = io.BytesIO(); Image.fromarray(paint.rock().transpose(1, 0, 2)).save(b, 'PNG', optimize=True); K.raw('rock.png', np.frombuffer(b.getvalue(), np.uint8), size=256); K.raw('ground.quads', q); K.raw('ground.h', h.T.copy()); K.raw('ground.field', f.transpose(0, 2, 1).copy())
     K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, center=[CX, CZ], radius=[RX, RZ], put=S, box=[[round(float(v), 3) for v in b] for b in BOX], round=ROUND, lamp=LAMP, warm=WARM, blocks=blocks)
