@@ -63,7 +63,7 @@
     #overlay .section { max-width:640px; gap:8px; }
     .card { padding:10px 18px 14px; border-radius:22px; box-shadow:0 5px 0 var(--ink); }
     .logo { width:280px; margin-top:-2px; }
-    .result-ggobi { width:70px; margin-top:-40px; }
+    .result-ggobi { width:78px; margin-top:-40px; }
     .lead { font-size:16px; }
     .lead[style] { margin:6px 0 8px !important; }
     .hint { gap:8px; }
@@ -87,7 +87,8 @@
   #rotate-hint .phone { width:64px; height:104px; border:5px solid var(--ink); border-radius:14px; position:relative; animation:turn 2.4s ease-in-out infinite; }
   #rotate-hint .phone::after { content:''; position:absolute; left:50%; bottom:6px; width:14px; height:4px; margin-left:-7px; border-radius:2px; background:var(--ink); }
   @keyframes turn { 0%,25% { transform:rotate(0); } 55%,100% { transform:rotate(-90deg); } }
-  #rotate-hint img { width:110px; }
+  #rotate-hint canvas { width:120px; }
+  canvas.ggaebi-cv { height:auto; aspect-ratio:448/512; background:none; touch-action:auto; pointer-events:none; }
   #rotate-hint b { font-size:24px; font-weight:normal; color:var(--coral-d); }
   #rotate-hint p { font-size:17px; color:var(--ink2); line-height:1.5; }
   @media (pointer:coarse) and (orientation:portrait) and (max-width:600px) {
@@ -118,7 +119,7 @@
   .lead { font-size:clamp(17px,2.6vw,21px); line-height:1.5; color:var(--ink); }
   .lead b { color:var(--coral-d); font-weight:normal; }
   .lead-sub { font-size:.82em; color:var(--ink2); }
-  .result-ggobi { width:110px; display:block; margin:-60px auto 0; filter:drop-shadow(0 4px 0 rgba(44,41,80,.2)); }
+  .result-ggobi { width:140px; display:block; margin:-84px auto 0; filter:drop-shadow(0 4px 0 rgba(44,41,80,.2)); }
   .mini-block { display:inline-block; width:28px; height:28px; vertical-align:-7px; margin:0 3px; }
 
   .hint { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; text-align:left; }
@@ -221,7 +222,7 @@
   <div class="phone"></div>
   <b>휴대폰을 가로로 돌려 주세요</b>
   <p>이 게임은 가로 화면에서<br>더 크고 편하게 할 수 있어요.</p>
-  <img src="img/ggobi-stand.png" alt="">
+  <canvas class="ggaebi-cv" data-motion="hello"></canvas>
 </div>
 
 <div id="game-container">
@@ -265,7 +266,7 @@
               <div class="hint-title">게임 규칙</div>
               <div class="hint-row">❤️ 하트 5개로 시작</div>
               <div class="hint-row"><img src="img/wisp-bad.png" alt=""> 심술 도깨비불에 닿으면 하트 -1</div>
-              <div class="hint-row"><img src="img/star.png" alt=""> 정답 5개마다 방망이 별 +1</div>
+              <div class="hint-row"><img src="img/star.png" alt=""> 정답 5개마다 별 +1</div>
               <div class="hint-row">🏁 낱말 + 빈칸 문장, 모두 50문제!</div>
             </div>
           </div>
@@ -274,14 +275,14 @@
             <button id="view-ranking-btn" class="game-btn btn-info">🏆 랭킹 보기</button>
           </div>
         </div>
-        <img class="start-cat" src="img/ggobi-jump.png" alt="">
+        <canvas class="start-cat ggaebi-cv" data-motion="hello"></canvas>
       </div>
     </div>
 
     <!-- 결과 화면 -->
     <div id="gameover-section" class="section hidden">
       <div class="card">
-        <img id="end-ggobi" class="result-ggobi" src="img/ggobi-trophy.png" alt="">
+        <canvas id="end-ggobi" class="result-ggobi ggaebi-cv" data-motion="win"></canvas>
         <h1 id="end-title">결과</h1>
         <div class="result-card" style="margin-top:10px">
           <div class="result-row"><span class="label">📝 정답</span><span class="value" id="r-correct">0 / 50</span></div>
@@ -333,6 +334,7 @@
 </div>
 
 <script src="../audio/bgm.js"></script>
+<script src="../ggaebi/sprite.js?v=5"></script>
 <script type="module">
 // ============================================================
 //  FIREBASE SETUP
@@ -852,11 +854,14 @@ function buildQuestionList() {
   return shuffle(sents.concat(words));
 }
 
+// 미리보기 주소에서만 별 던지기를 바로 볼 수 있게 별 5개로 시작 (점수에는 넣지 않음)
+const PREVIEW_STARS = /\.honam-games\.pages\.dev$/.test(location.hostname) ? 5 : 0;
+
 function newGame() {
   return {
     state: 'playing',
     hearts: 5,
-    bullets: 0,
+    bullets: PREVIEW_STARS,
     correctSinceBullet: 0,
     totalCorrect: 0,
     totalAnswered: 0,
@@ -869,6 +874,7 @@ function newGame() {
       vx: 0, vy: 0,
       onGround: true,
       facing: 1,
+      dist: 0, land: 0, swing: 0,
       invul: 0,
     },
     blocks: [],
@@ -897,7 +903,19 @@ function setupBlocks() {
   ];
 }
 
-function startGame() {
+let starting = false;
+async function startGame() {
+  if (starting) return;
+  // 깨비샘 동작을 아직 받는 중이면 잠깐 기다림 (너무 느리면 그냥 시작)
+  if (!GAME_MOTIONS.every(GGAEBI.ok)) {
+    starting = true;
+    const btns = ['start-btn', 'rank-play-btn', 'retry-btn'].map(id => document.getElementById(id));
+    const texts = btns.map(b => b.textContent);
+    btns.forEach(b => { b.textContent = '불러오는 중'; });
+    await Promise.race([motionsReady.catch(() => {}), new Promise(ok => setTimeout(ok, 6000))]);
+    btns.forEach((b, i) => { b.textContent = texts[i]; });
+    starting = false;
+  }
   resize();
   jumpQueued = false;
   game = newGame();
@@ -912,7 +930,7 @@ function startGame() {
 function calculateScore() {
   const correctBonus = game.totalCorrect * 100;
   const heartBonus   = game.hearts * 100;
-  const bulletBonus  = game.bullets * 50;
+  const bulletBonus  = Math.max(0, game.bullets - PREVIEW_STARS) * 50;
   const timeBonus    = Math.max(0, Math.floor((300 - game.elapsedTime) * 2));
   return correctBonus + heartBonus + bulletBonus + timeBonus;
 }
@@ -964,7 +982,7 @@ function shoot() {
   if (game.bullets <= 0) return;
   game.bullets--;
   const p = game.player;
-  p.swing = 14;   // 방망이 휘두르는 그림
+  p.swing = SWING_FRAMES.length;   // 별을 던지는 그림(방망이 없이 swing 동작을 씀)
   game.projectiles.push({
     x: p.x + PLAYER_W / 2,
     y: p.y + PLAYER_H / 2,
@@ -1079,7 +1097,9 @@ function update() {
       p.onGround = true;
     }
   }
-  if (p.onGround && wasInAir) SFX.land();
+  if (p.onGround && wasInAir) { SFX.land(); p.land = LAND_TICKS; }
+  else if (p.land > 0) p.land--;
+  p.dist += Math.abs(p.vx);
 
   if (p.invul > 0) p.invul--;
   if (p.swing > 0) p.swing--;
@@ -1188,7 +1208,9 @@ function endGame(won) {
   // Populate result card
   document.getElementById('end-title').textContent = won ? '🎉 클리어!' : '😿 게임 오버';
   document.getElementById('end-title').classList.toggle('lose', !won);
-  document.getElementById('end-ggobi').src = won ? 'img/ggobi-trophy.png' : 'img/ggobi-cry.png';
+  const endCv = document.getElementById('end-ggobi');
+  endCv.dataset.motion = won ? 'win' : 'lose';
+  endCv.motionStart = performance.now() / 1000;
   document.getElementById('r-correct').textContent = `${game.totalCorrect} / ${TOTAL_QUESTIONS}`;
   document.getElementById('r-hearts').textContent  = `${game.hearts} / 5`;
   document.getElementById('r-bullets').textContent = `${game.bullets} 개`;
@@ -1428,13 +1450,38 @@ document.getElementById('input-name').addEventListener('keydown', (e) => {
 //  IMAGES (그림 파일)
 // ============================================================
 const IMG = {};
-['ggobi-stand', 'ggobi-walk', 'ggobi-jump', 'ggobi-swing', 'ggobi-hurt', 'wisp-bad', 'block', 'block-ok', 'block-bad', 'star'].forEach(n => {
+['ggobi-stand', 'wisp-bad', 'block', 'block-ok', 'block-bad', 'star'].forEach(n => {
   const im = new Image();
   im.src = `img/${n}.png`;
   IMG[n] = im;
 });
 IMG.bg = new Image();
 IMG.bg.src = 'img/bg.jpg';
+// 깨비샘 움직임 (공용 스프라이트 /ggaebi/). 첫 화면 인사 → 게임 동작 → 결과 화면 순서로 받는다
+const PLAYER_DRAW = 1.6;   // 그림 키 = PLAYER_H 의 몇 배
+const GAME_MOTIONS = ['idle', 'run', 'jump', 'swing', 'hurt'];
+const bigScreen = 52 * Math.max(0.7, Math.min(1.8, Math.min(innerWidth, innerHeight) / 600)) * PLAYER_DRAW * (window.devicePixelRatio || 1) > 235;
+const motionsReady = GGAEBI.load('../ggaebi/', { v: '?v=5', only: ['hello'], small: !bigScreen })
+  .then(() => GGAEBI.need(GAME_MOTIONS));
+motionsReady.then(() => GGAEBI.need(['win', 'lose'])).catch(e => console.warn('깨비샘 그림을 받지 못함', e));
+
+// 첫 화면·결과 화면의 깨비샘
+const ggaebiCanvases = [...document.querySelectorAll('.ggaebi-cv')];
+function drawGgaebiCanvases(now) {
+  for (const cv of ggaebiCanvases) {
+    const box = cv.getBoundingClientRect();
+    if (!box.width) continue;   // 숨어 있음
+    const k = cv.dataset.motion, dpr = window.devicePixelRatio || 1;
+    const w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, w, h);
+    if (!GGAEBI.ok(k)) continue;
+    if (!cv.motionStart) cv.motionStart = now;
+    const ch = GGAEBI.cell[1], py = GGAEBI.pivot[1];
+    GGAEBI.draw(g, k, now - cv.motionStart, w / 2, py / ch * h, GGAEBI.height / ch * h);
+  }
+}
 const BG_GROUND = 0.91;   // 배경 그림에서 캐릭터가 서는 풀밭 높이(비율)
 
 // 몬스터 색깔 바꾸기 (그림 한 장으로 여러 색)
@@ -1514,7 +1561,6 @@ function drawBackground() {
 }
 
 function draw() {
-  frame++;
   ctx.clearRect(0, 0, W, H);
   drawBackground();
 
@@ -1600,22 +1646,33 @@ function drawSprite(im, cx, bottom, h, flip) {
   ctx.restore();
 }
 
+// 지금 보여 줄 동작과 칸
+const SWING_FRAMES = [4, 4, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9];   // 별이 바로 나가므로 크게 젖히는 앞 칸은 건너뜀
+const HURT_TICKS = 30, LAND_TICKS = 9;
+function playerMotion(p, h) {
+  if (p.invul > 80 - HURT_TICKS) return { k: 'hurt', frame: Math.floor((80 - p.invul) / HURT_TICKS * 6) };
+  if (p.swing > 0) return { k: 'swing', frame: SWING_FRAMES[SWING_FRAMES.length - p.swing] };
+  if (!p.onGround) return { k: 'jump', frame: GGAEBI.ok('jump') ? GGAEBI.air(0.5 - p.vy / JUMP_V / 2) : 0 };
+  if (p.vx !== 0) {   // 발이 땅을 딛는 만큼 넘김 (작은 키에 빠른 속도라 보폭을 조금 넓게 침)
+    const stride = GGAEBI.ok('run') ? GGAEBI.stride(h) * 1.35 : 1;
+    return { k: 'run', frame: Math.floor(p.dist / stride * 16) % 16 };
+  }
+  if (p.land > 0) return { k: 'jump', frame: 15 - Math.floor((p.land - 1) / LAND_TICKS * 3) };
+  return { k: 'idle' };
+}
+
 function drawPlayer(p) {
   const blink = p.invul > 0 && (Math.floor(p.invul / 5) % 2 === 0);
   if (blink) ctx.globalAlpha = 0.45;
 
-  let im = IMG['ggobi-stand'];
-  if (p.invul > 50) im = IMG['ggobi-hurt'];
-  else if (p.swing > 0) im = IMG['ggobi-swing'];
-  else if (!p.onGround) im = IMG['ggobi-jump'];
-  else if (p.vx !== 0 && Math.floor(frame / 8) % 2 === 0) im = IMG['ggobi-walk'];
   const cx = p.x + PLAYER_W / 2;
   const bottom = p.y + PLAYER_H + 3 * scale;
-  if (ready(im)) {
-    drawSprite(im, cx, bottom, PLAYER_H * 1.6, p.facing === -1);
-  } else {
-    ctx.fillStyle = '#fbe9d2';
-    roundRect(ctx, p.x, p.y, PLAYER_W, PLAYER_H, 12); ctx.fill();
+  const h = PLAYER_H * PLAYER_DRAW, left = p.facing === -1;
+  const m = playerMotion(p, h);
+  if (GGAEBI.ok(m.k)) {
+    GGAEBI.draw(ctx, m.k, performance.now() / 1000, cx, bottom, h, { left, frame: m.frame });
+  } else if (ready(IMG['ggobi-stand'])) {
+    drawSprite(IMG['ggobi-stand'], cx, bottom, h, left);
   }
 
   // 별을 가지고 있으면 머리 위에 작은 별
@@ -1949,9 +2006,29 @@ function roundRect(ctx, x, y, w, h, r) {
 // ============================================================
 //  MAIN LOOP
 // ============================================================
-function loop() {
-  update();
+// 규칙은 어느 기기에서나 1초에 60번만 계산한다 (주사율 높은 화면에서 빨라지지 않게).
+// 화면은 주사율대로 그린다. 계산은 늘 지금보다 조금 앞서 해 두고(owed 가 0 이하),
+// 바로 앞 계산 자리(px)와 방금 계산한 자리(x) 사이에서 지금 시각에 맞는 곳에 그린다. 그래야 앞뒤로 떨리지 않는다.
+const STEP = 1000 / 60;
+const SMOOTH = ['x', 'y', 'dist'];
+let lastTime = 0, owed = 0;
+function movers() { return game ? [game.player, ...game.monsters, ...game.projectiles] : []; }
+function loop(now) {
+  now = now || performance.now();
+  owed += Math.min(100, Math.max(0, now - (lastTime || now)));   // 다른 창에 다녀와도 한꺼번에 몰아서 움직이지 않음
+  lastTime = now;
+  while (owed > 0.01) {
+    for (const o of movers()) o.prev = SMOOTH.map(f => o[f]);
+    update();
+    frame++;
+    owed -= STEP;
+  }
+  const k = Math.min(1, 1 + owed / STEP);   // 0(바로 앞 자리) ~ 1(방금 계산한 자리)
+  const list = movers(), real = list.map(o => SMOOTH.map(f => o[f]));
+  for (const o of list) if (o.prev) SMOOTH.forEach((f, i) => { if (o.prev[i] !== undefined) o[f] = o.prev[i] + (o[f] - o.prev[i]) * k; });
   draw();
+  list.forEach((o, i) => SMOOTH.forEach((f, j) => { if (real[i][j] !== undefined) o[f] = real[i][j]; }));
+  drawGgaebiCanvases(performance.now() / 1000);
   requestAnimationFrame(loop);
 }
 
