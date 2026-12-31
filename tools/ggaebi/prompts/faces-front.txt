@@ -1,0 +1,14 @@
+Image 1 is the finished character art. It owns the character design and the drawing style.
+Image 2 shows the same character's head six times, in a grid of 3 columns and 2 rows, on a flat green background.
+
+Redraw image 2 as finished art in exactly the drawing style of image 1. Landscape canvas, 3:2, the same 3 x 2 grid. Every head must lie exactly on top of the head in image 2: same place, same size, same hair silhouette, same ears, same face outline, same colours, same line weight. Change only the eyes, eyebrows and mouth, differently in each cell:
+
+Row 1, left: blinking halfway. Both upper eyelids cover the upper half of the eyes; the lower half of the big dark pupils is still visible. Eyebrows and small closed smile with two tiny fangs as in image 1.
+Row 1, middle: eyes gently closed. Each eye is one thick dark curve bending downwards like a hanging bowl. Eyebrows and closed smile as in image 1.
+Row 1, right: laughing with joy. Both eyes squeezed into thick arches bending upwards, eyebrows raised, a big open laughing mouth with a tongue and two small upper fangs.
+Row 2, left: sad, about to cry. Inner ends of the eyebrows raised, big wet eyes with extra highlights, one large light-blue tear at the lower edge of each eye, a small trembling frown.
+Row 2, middle: thinking. Eyes open, both pupils looking up to the right side of the picture, one eyebrow higher than the other, a small closed mouth pushed to one side.
+Row 2, right: a bright greeting. Eyes open exactly as in image 1 with the star highlights, eyebrows raised, a happy open mouth with a tongue and two small upper fangs.
+
+The features stay in the same places as in image 1: eyes on the same height, mouth centred at the same point. No blush marks, no sparkles, no symbols, no text, no neck, no body.
+Background: one flat pure green #00FF00 everywhere. No borders between the cells.

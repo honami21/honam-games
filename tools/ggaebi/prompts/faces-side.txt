@@ -1,0 +1,14 @@
+Image 1 is the finished character art. It owns the character design and the drawing style.
+Image 2 shows the same character's head six times in profile, facing right, in a grid of 3 columns and 2 rows, on a flat green background.
+
+Redraw image 2 as finished art in exactly the drawing style of image 1. Landscape canvas, 3:2, the same 3 x 2 grid. Every head must lie exactly on top of the head in image 2: same place, same size, same hair silhouette, same ear, same nose and chin outline, same colours, same line weight. Change only the eye, the eyebrow and the mouth, differently in each cell:
+
+Row 1, left: hit and in pain. The eye is squeezed shut into a thick dark sideways V shape pointing to the right, the eyebrow pushed down, the mouth open in a small cry with one fang.
+Row 1, middle: dizzy. The eye is a clean dark spiral on a white round eye, the eyebrow raised in worry, a small wavy open mouth.
+Row 1, right: gathering strength. The eye open and focused under a lowered, slanted eyebrow, the mouth closed tight with clenched teeth showing.
+Row 2, left: shouting with effort. The eye open and focused under a lowered, slanted eyebrow, the mouth wide open in a shout with one upper fang.
+Row 2, middle: happy. The eye open exactly as in image 1 with the star highlight, the eyebrow raised, a cheerful open mouth with one upper fang.
+Row 2, right: surprised. The eye wide open with a small pupil, the eyebrow high, a small round open mouth.
+
+The features stay in the same places as in image 1: the eye on the same height, the mouth at the same point near the front of the face. No blush marks, no sparkles, no stars around the head, no symbols, no text, no neck, no body.
+Background: one flat pure green #00FF00 everywhere. No borders between the cells.
