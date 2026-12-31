@@ -96,7 +96,9 @@ def goblin():
     hole = (v.Z > 2.4) & (np.abs(v.X) < 6.05) & (v.Y > .9) & (v.Y < 13.); hr = v.ell((0, 8.2, -1.6), (9.4, 8.6, 9.6), 2.4) | (v.ell((0, 11.4, .8), (8.8, 5.4, 8.9), 2.6) & (v.Y > 9)) | (v.ell((0, 2.4, 2.8), (8.2, 5., 7.4), 2.5) & (v.Y < 9)); r = np.random.default_rng(8)
     for i in range(34):                                                                    # 뻗친 머리칼과 수염
         t = r.random() * 6.283; y = -.5 + r.random() * 13; k = np.sqrt(max(.1, 1 - ((y - 7) / 11) ** 2)); hr |= v.ell((np.sin(t) * 9.2 * k, y, np.cos(t) * 9. * k - (1.4 if y > 5 else -.6)), (1.8, 1.8, 1.8))
-    hr |= v.lathe([(-3.2, 2.6, 2.4), (0, 5.4, 4.4)], c=(0, 5.2)); v.clay(hr & ~hole & ~((np.abs(v.X) < 6) & (v.Z > 7) & (v.Y > 1) & (v.Y < 13)), BRISTLE, blot=.2)
+    hr |= v.lathe([(-3.2, 2.6, 2.4), (0, 5.4, 4.4)], c=(0, 5.2)); hr &= ~hole & ~((np.abs(v.X) < 6) & (v.Z > 7) & (v.Y > 1) & (v.Y < 13)); v.clay(hr, BRISTLE + [0x4c3d39], bias=-.09, blot=.08, grain=.03); far = np.full(v.n, 9.); tone = np.zeros(v.n)          # 머리칼 뭉치마다 따로 빛을 받는다
+    for i in range(90): t = r.random() * 6.283; y = -2 + r.random() * 19; k = np.sqrt(max(.05, 1 - ((y - 8.2) / 9.) ** 2)); R = 2.3 + r.random() * .9; x, y, z = (v.X - np.sin(t) * 9.2 * k) / R, (v.Y - y) / R / 1.25, (v.Z + 1.6 - np.cos(t) * 9.4 * k) / R; d = np.sqrt(x * x + y * y + z * z); g = d < far; far[g] = d[g]; tone[g] = ((-.35 * x + .88 * y + .1 * z) / np.maximum(d, .3))[g]
+    v.nudge(hr, 0); v.off[hr] += (np.clip(tone * 1.25, -1.3, 1.3) + np.interp(v.Y, [0, 7, 13, 17], [-.7, -.2, .4, .5]))[hr]
     for s in (1, -1): v.clay(v.ell((s * 9.8, 7.4, -.4), (2., 2.9, 1.7)), TEAL, bias=.15); v.nudge(v.ell((s * 10.4, 7.2, .8), (1.2, 1.6, 1.)), -2)
     T, D, L, E, K, M, W = TEAL[2], TEAL[1], TEAL[4], 0xffe39a, 0x1a1218, 0x1e2f3c, 0xffeec4; B = BRISTLE[1]; t = TEAL[3]
     art = [(12, (B, B, t, t, t, T)), (11, (t, t, t, B, B, B)), (10, (t, t, B, B, B, T)), (9, (t, t, B, B, T, T)), (8, (t, t, E, E, E, T)), (7, (L, L, K, E, E, T)), (6, (L, L, E, E, E, T)), (5, (L, t, D, T, T, T)), (4, (D, D, T, T, T, T)), (3, (M, M, M, M, W, T)), (2, (t, t, T, T, T, D)), (1, (T, T, T, D, D, B))]
