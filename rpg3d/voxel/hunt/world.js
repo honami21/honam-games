@@ -73,13 +73,15 @@ export async function world(P, scene, phone, weak) {
   }
   const fr = new T.Frustum(), pm = new T.Matrix4(), ball = new T.Sphere(), seen = V(1e9), look = V(), was = V(), put = (m, k, i) => { m.instanceMatrix.array.set(i.m, k * 16); if (i.veil) m.geometry.attributes.aMood.array[k * 2] = Math.min(1, i.fade * m.crown); }, done = (m, k) => { if (m.many === undefined) { m.count = k; m.visible = k > 0; } else m.many = k; if (!k) return; const u = m.instanceMatrix; u.clearUpdateRanges(); u.addUpdateRange(0, k * 16); u.needsUpdate = true; if (m.geometry.attributes.aMood) m.geometry.attributes.aMood.needsUpdate = true; };
   /** 카메라와 주인공 사이를 가리는 나무와 기둥은 비쳐 보이게 한다 */
+  const trail = V();
   function veil(cam, me, dt) {
-    const c = cam.position, bx = me.x - c.x, bz = me.z - c.z, l2 = bx * bx + bz * bz || 1, soon = 1 - Math.exp(-dt * 9); let moved = false; for (const i of veils) {
+    const c = cam.position, bx = me.x - c.x, bz = me.z - c.z, l2 = bx * bx + bz * bz || 1, soon = 1 - Math.exp(-dt * (9 + clamp(c.distanceTo(trail) / Math.max(dt, .004) - 7, 0, 16) * 1.7)), late = 1 - Math.exp(-dt * 5); trail.copy(c); let moved = false;          /* 카메라가 빠르게 날아갈 때는 그만큼 얼른 비킨다 */
+    for (const i of veils) {
       if (i.hut) {          /* 집을 등지고 서면 카메라가 집 안으로 들어가므로, 당기지 않고 집을 비쳐 보이게 한다 */
         const m = i.fade > .3 ? .3 : 0, wide = 1.5 / Math.sqrt(l2); let want = 0; if (l2 < 400) { if (under(i, c.x, c.y, c.z, m + 1.2)) want = 1; else for (let o = -1; o < 2 && !want; o++) for (let k = 0; k < 1 && !want; k += .05) { const j = o * wide * (1 - k); if (under(i, lerp(me.x, c.x, k) + bz * j, lerp(me.y + 1.1, c.y, k), lerp(me.z, c.z, k) - bx * j, m - (o ? .4 : .1))) want = .86; } }
-        if (Math.abs(want - i.fade) > .004) { i.fade += (want - i.fade) * soon; if (Math.abs(want - i.fade) <= .004) i.fade = want; moved = true; } continue; }
+        if (Math.abs(want - i.fade) > .004) { i.fade += (want - i.fade) * (want > i.fade ? soon : late); if (Math.abs(want - i.fade) <= .004) i.fade = want; moved = true; } continue; }
       const px = i.x - c.x, pz = i.z - c.z, k = (px * bx + pz * bz) / l2, d0 = px * px + pz * pz; let want = 0; if (k > -.3 && k < .96 || d0 < 5) { const j = clamp(k, 0, 1), d = Math.hypot(px - bx * j, pz - bz * j), h = lerp(c.y, me.y + 1, j) - i.y, r = (h > i.veil[1] * i.s ? i.veil[2] : i.veil[0]) * i.s; if (h < i.high + .3 && d < r + .5) want = .84 * clamp((r + .5 - d) / .5, 0, 1); if (c.y < i.y + i.high + .5) want = Math.max(want, clamp((i.veil[2] * i.s + 1.5 - Math.sqrt(d0)) / .7, 0, 1)); }          /* 카메라가 잎 속에 들면 아예 감춘다 */
-      if (Math.abs(want - i.fade) > .004) { i.fade += (want - i.fade) * soon; if (Math.abs(want - i.fade) <= .004) i.fade = want; moved = true; } } return moved;
+      if (Math.abs(want - i.fade) > .004) { i.fade += (want - i.fade) * (want > i.fade ? soon : late); if (Math.abs(want - i.fade) <= .004) i.fade = want; moved = true; } } return moved;
   }
   let kept = 0; const eyeAt = V();
   W.gather = (cam, me, dt = 1, force) => {
