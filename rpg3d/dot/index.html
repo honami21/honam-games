@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>도깨비전 도트 예시</title>
+<link rel="icon" href="../../icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#4f8a46}
+body{font-family:'Jua','Malgun Gothic',sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;left:0;top:0;display:block;touch-action:none;image-rendering:pixelated;opacity:0;transition:opacity .35s}
+#c.on{opacity:1}
+#ui{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 12px}
+.seg{display:flex;pointer-events:auto;background:rgba(30,22,48,.72);border:2px solid rgba(255,224,170,.34);border-radius:999px;padding:4px;gap:4px}
+.seg button{font:inherit;font-size:17px;line-height:1;color:#fff3dc;background:none;border:0;border-radius:999px;padding:10px 17px;white-space:nowrap;cursor:pointer}
+.seg button.on{background:#ffd25e;color:#2c2140}
+@media(max-width:560px),(max-height:480px){.seg button{font-size:15px;padding:9px 12px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"><div class="seg" id="act"><button data-k="0" class="on">서 있기</button><button data-k="1">걷기</button><button data-k="2">달리기</button><button data-k="hit">베기</button></div><div class="seg" id="view"><button data-v="1">멀리</button><button data-v="2" class="on">보통</button><button data-v="4">가까이</button></div></div>
+<script type="module">
+const $ = s => document.querySelector(s), cv = $('#c'), x = cv.getContext('2d'), PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = '?v=1', img = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = n + V; });
+const [J, hero, gob, prop, gnd] = await Promise.all([fetch('dot.json' + V).then(r => r.json()), img('hero.png'), img('goblin.png'), img('prop.png'), img('ground.png')]), W = gnd.width, H = gnd.height, SQ = .72; // 위아래는 비스듬히 보여 짧다
+const white = (() => { const c = document.createElement('canvas'); c.width = gob.width; c.height = gob.height; const g = c.getContext('2d'); g.drawImage(gob, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff6e0'; g.fillRect(0, 0, c.width, c.height); return c; })();
+const at = {}; for (const w in J.act) { let o = 0; at[w] = {}; for (const a in J.act[w]) { at[w][a] = [o, J.act[w][a]]; o += J.act[w][a] * 8; } }
+const cell = (w, a, d, i) => J[w][at[w][a][0] + d * at[w][a][1] + i];
+const P = [[4, 330, 138], [0, 232, 128], [1, 432, 150], [3, 262, 104], [3, 398, 108], [2, 130, 170], [3, 90, 150], [1, 178, 338], [2, 118, 370], [0, 520, 180], [3, 560, 150], [2, 590, 330], [0, 480, 350], [3, 236, 386], [1, 390, 392], [3, 60, 300], [2, 40, 210], [3, 620, 220], [4, 520, 110], [5, 288, 182], [6, 372, 182], [7, 250, 206], [7, 418, 292], [8, 214, 300], [8, 446, 196], [9, 200, 186], [10, 404, 172], [9, 350, 330], [10, 268, 324], [9, 470, 270], [8, 150, 250], [9, 545, 280]], SOLID = [13, 13, 13, 13, 30, 9, 9, 6, 7, 0, 0];
+const Me = { x:308, y:236, f:0, d:0, v:0, ph:0, cut:null, n:0, go:null, foe:false, stop:0 }, Go = { x:346, y:240, hp:4, hit:0, dead:0, flash:0, d:6, sw:rnd(2, 4), born:1 }, dirOf = (dx, dy) => ((Math.round(Math.atan2(dx, dy / SQ) / (PI / 4)) % 8) + 8) % 8, bits = [], leaves = Array.from({ length:26 }, () => ({ x:rnd(0, W), y:rnd(0, H), p:rnd(0, 6), c:['#e8743e', '#f0b850', '#c8443a'][Math.random() * 3 | 0] })), CD = [.62, .62, .85], CH = [.27, .28, .42], keys = {}; let gait = 0, t = 0, shake = 0, zoom = 2, tap = null, S = 1, vw = 1, vh = 1, cx = 0, cy = 0;
+const marks = () => { for (const b of $('#act').children) b.classList.toggle('on', b.dataset.k === String(gait)); for (const b of $('#view').children) b.classList.toggle('on', +b.dataset.v === zoom); };
+const burst = (n, cols, k) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(12, 60) * k; bits.push({ x:Go.x + rnd(-9, 9) * k, y:Go.y + rnd(-3, 3), z:rnd(8, 34), vx:Math.cos(a) * v, vy:Math.sin(a) * v * SQ, vz:rnd(30, 110), l:rnd(.6, 1.2), s:Math.random() < .35 ? 2 : 1, c:cols[i % cols.length] }); } };
+function slash() { if (Me.cut && Me.cut.t < CH[Me.cut.k] + .14) return; const g = Math.hypot(Go.x - Me.x, (Go.y - Me.y) / SQ); if (!Go.dead && g < 60) Me.d = dirOf(Go.x - Me.x, Go.y - Me.y); Me.cut = { k:Me.n++ % 3, t:0, done:false }; Me.v = 0; }
+function strike() { const dx = Go.x - Me.x, dy = (Go.y - Me.y) / SQ; if (Go.dead || Math.hypot(dx, dy) > 50) return; if (Me.cut.k < 2 && Math.abs(wrap(Math.atan2(dx, dy) - Me.d * PI / 4)) > 1.2) return; Go.hp--; Go.flash = .09; Go.hit = .001; Me.stop = .07; shake = 2; const l = Math.hypot(dx, dy) || 1; Go.x += dx / l * 3; Go.y += dy / l * 3 * SQ; burst(12, ['#ffffff', '#ffcf5e', '#5cc8ff'], .8); if (Go.hp <= 0) { Go.dead = .001; Me.foe = false; shake = 3; burst(120, ['#d2463c', '#98283a', '#2f2840', '#e09a3a', '#fff4d8', '#6e4436', '#f0704a'], 1.1); } }
+const block = (o, r) => { for (const [k, a, b] of P) { const R = SOLID[k]; if (!R) continue; const dx = o.x - a, dy = (o.y - b + (k === 4 ? 2 : 0)) / (k === 4 ? .5 : SQ), d = Math.hypot(dx, dy) || 1; if (d < R + r) { o.x = a + dx / d * (R + r); o.y = b - (k === 4 ? 2 : 0) + dy / d * (R + r) * (k === 4 ? .5 : SQ); } } o.x = Math.max(24, Math.min(W - 24, o.x)); o.y = Math.max(60, Math.min(H - 20, o.y)); };
+function step(dt) {
+  t += dt; if (Me.stop > 0) { Me.stop -= dt; dt *= .1; } const k = (a, b) => (keys[a] || keys[b] ? 1 : 0); let dx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), dy = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp'), want = 0, slow = false;
+  if (dx || dy) { Me.go = null; Me.foe = false; if (gait) { gait = 0; marks(); } want = 96; } else if (Me.foe && !Go.dead) { dx = Go.x - Me.x; dy = (Go.y - Me.y) / SQ; Math.hypot(dx, dy) > 36 ? want = 96 : slash(); } else if (Me.go) { dx = Me.go[0] - Me.x; dy = (Me.go[1] - Me.y) / SQ; Math.hypot(dx, dy) > 3 ? want = 96 : Me.go = null; } else if (gait) { const a = Math.atan2(Me.x - 318, (Me.y - 246) / SQ), r = Math.hypot(Me.x - 318, (Me.y - 246) / SQ), g = a + PI / 2 - Math.max(-1, Math.min(1, (62 - r) * .04)); dx = Math.sin(g); dy = Math.cos(g); want = gait === 1 ? 34 : 96; }
+  if (Me.cut) want = 0; if (want) { const l = Math.hypot(dx, dy) || 1; Me.f = Math.atan2(dx, dy); const e = Math.round(Me.f / (PI / 4)), h = Me.d * PI / 4; if (Math.abs(wrap(Me.f - h)) > .5) Me.d = ((e % 8) + 8) % 8; Me.x += dx / l * want * dt; Me.y += dy / l * want * SQ * dt; } Me.v = want; Me.ph = (Me.ph + want * dt / (want > 60 ? 62 : 34)) % 1; block(Me, 5);
+  if (!Go.dead) { const a = Me.x - Go.x, b = (Me.y - Go.y) / SQ, d = Math.hypot(a, b) || 1; if (d < 24) { Me.x = Go.x + a / d * 24; Me.y = Go.y + b / d * 24 * SQ; } }
+  if (Me.cut) { const C = Me.cut; C.t += dt; if (!C.done && C.t >= CH[C.k]) { C.done = true; strike(); } if (C.t >= CD[C.k]) Me.cut = null; }
+  Go.flash -= dt; if (Go.dead) { Go.dead += dt; if (Go.dead > 2) { Object.assign(Go, { dead:0, hp:4, hit:0, born:0, x:rnd(270, 370), y:rnd(215, 275) }); } } else { Go.born = Math.min(1, Go.born + dt * 4); if (Go.hit) { Go.hit += dt; if (Go.hit > .3) Go.hit = 0; } Go.sw -= dt; if (Go.sw < -.75) Go.sw = rnd(2, 4); Go.d = dirOf(Me.x - Go.x, Me.y - Go.y); }
+  for (const b of bits) { b.l -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= 330 * dt; if (b.z < 0) { b.z = 0; b.vz *= -.4; b.vx *= .5; b.vy *= .5; } } for (let i = bits.length; i--;) if (bits[i].l <= 0) bits.splice(i, 1);
+  for (const l of leaves) { l.y += dt * 13; l.x += dt * (8 + 12 * Math.sin(t * 1.7 + l.p)); if (l.y > H) { l.y = 0; l.x = rnd(0, W); } if (l.x > W) l.x = 0; } shake *= Math.exp(-dt * 11);
+}
+// ---- 그리기: 작은 화면에 1:1 로 찍고, 화면 점의 정수 배로만 키운다
+function size() { const D = devicePixelRatio || 1, w = Math.round(innerWidth * D), h = Math.round(innerHeight * D), base = Math.max(1, Math.min(w / 200, h / 210)); S = Math.max(1, Math.round(base * zoom / 2.6)); S = Math.max(S, Math.ceil(w / W), Math.ceil(h / H)); vw = Math.ceil(w / S); vh = Math.ceil(h / S); if (cv.width !== vw || cv.height !== vh) { cv.width = vw; cv.height = vh; } cv.style.width = vw * S / D + 'px'; cv.style.height = vh * S / D + 'px'; }
+const put = (im, c, X, Y) => x.drawImage(im, c[0], c[1], c[2], c[3], Math.round(X) - c[4] - cx, Math.round(Y) - c[5] - cy, c[2], c[3]);
+const shade = (X, Y, a, b) => { x.fillStyle = 'rgba(24,28,60,.34)'; for (let j = -b; j <= b; j++) { const w = Math.round(a * Math.sqrt(1 - (j / (b + .5)) ** 2)); x.fillRect(Math.round(X) - w - cx, Math.round(Y) + j - cy, w * 2, 1); } };
+let lx = 320, ly = 226;
+function draw(dt) {
+  size(); const near = gait && !Me.cut ? 0 : .35, tx = Me.x + (Go.dead ? 0 : Math.max(-60, Math.min(60, Go.x - Me.x)) * near), ty = Me.y - 22 + 34 / (S * 210 / innerHeight / (devicePixelRatio || 1) + 1), k = dt ? 1 - Math.exp(-dt * 6) : 1; lx += (tx - lx) * k; ly += (ty - ly) * k; const q = Math.round(rnd(-shake, shake)), q2 = Math.round(rnd(-shake, shake)); cx = Math.max(0, Math.min(W - vw, Math.round(lx - vw / 2) + q)); cy = Math.max(0, Math.min(H - vh, Math.round(ly - vh / 2) + q2));
+  x.imageSmoothingEnabled = false; x.drawImage(gnd, -cx, -cy); for (const [i, X, Y] of P) { const w = [16, 16, 16, 14, 38, 7, 7, 4, 9, 11, 11][i]; shade(X + 3, Y + (i === 4 ? 4 : 0), w, i === 4 ? 9 : i < 4 ? 5 : 3); } shade(Me.x, Me.y, 11, 4); if (!Go.dead) shade(Go.x, Go.y, 13 * Go.born | 0, 5);
+  const L = P.map(([i, X, Y]) => [Y, () => put(prop, J.prop[i], X, Y)]); if (!Go.dead) L.push([Go.y, () => { const a = Go.hit ? 'hit' : Go.sw < 0 ? 'swing' : 'idle', n = J.act.goblin[a], i = a === 'hit' ? Math.min(n - 1, Go.hit / .3 * n | 0) : a === 'swing' ? Math.min(n - 1, -Go.sw / .75 * n | 0) : (t * 6 | 0) % n; put(Go.flash > 0 || Go.born < 1 ? white : gob, cell('goblin', a, Go.d, i), Go.x, Go.y - (1 - Go.born) * 26); }]);
+  L.push([Me.y, () => { let a, i; if (Me.cut) { a = 'cut' + Me.cut.k; const n = J.act.hero[a]; i = Math.min(n - 1, Math.round(Me.cut.t / CD[Me.cut.k] * (n - 1))); } else if (Me.v) { a = Me.v > 60 ? 'run' : 'walk'; i = Me.ph * 8 | 0; } else { a = 'idle'; i = (t * 5 | 0) % 6; } put(hero, cell('hero', a, Me.d, i), Me.x, Me.y); }]);
+  for (const b of bits) L.push([b.y, () => { x.fillStyle = b.c; x.fillRect(Math.round(b.x) - cx, Math.round(b.y - b.z) - cy, b.s, b.s); }]); L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
+  for (const l of leaves) { x.fillStyle = l.c; const f = Math.sin(t * 3 + l.p) > 0; x.fillRect(Math.round(l.x) - cx, Math.round(l.y) - cy, f ? 2 : 1, f ? 1 : 2); }
+  if (Me.go) { x.fillStyle = '#ffe08a'; const [a, b] = Me.go.map(Math.round), o = 3 + ((t * 8 | 0) % 2); for (const [u, v] of [[-o, 0], [o, 0], [0, -o + 1], [0, o - 1]]) x.fillRect(a + u - cx, b + v - cy, 1, 1); }
+  if (!Go.dead && Go.hp < 4) { const X = Math.round(Go.x) - 12 - cx, Y = Math.round(Go.y) - 58 - cy; x.fillStyle = '#1c1828'; x.fillRect(X, Y, 24, 4); x.fillStyle = '#5a1c28'; x.fillRect(X + 1, Y + 1, 22, 2); x.fillStyle = '#d2463c'; x.fillRect(X + 1, Y + 1, Math.round(22 * Go.hp / 4), 2); x.fillStyle = '#ffa070'; x.fillRect(X + 1, Y + 1, Math.round(22 * Go.hp / 4), 1); }
+}
+$('#act').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.blur(); Me.go = null; Me.foe = false; if (b.dataset.k === 'hit') { gait = 0; if (!Go.dead && Math.hypot(Go.x - Me.x, (Go.y - Me.y) / SQ) > 38) { const s = Go.x > Me.x ? -1 : 1; Me.x = Go.x + s * 34; Me.y = Go.y; } slash(); } else gait = +b.dataset.k; marks(); };
+$('#view').onclick = e => { const b = e.target.closest('button'); if (b) { zoom = +b.dataset.v; b.blur(); marks(); } };
+cv.onpointerdown = e => { const D = devicePixelRatio || 1, X = e.clientX * D / S + cx, Y = e.clientY * D / S + cy; gait = 0; marks(); if (!Go.dead && Math.abs(X - Go.x) < 17 && Y > Go.y - 56 && Y < Go.y + 7) { Me.foe = true; Me.go = null; } else { Me.foe = false; Me.go = [X, Y]; } };
+addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) slash(); } }); addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+window.DBG = { step, draw, slash, Me, Go, bits, set:g => { gait = g; marks(); }, zoom:z => { zoom = z; marks(); }, get S() { return S; }, view:() => [cx, cy, vw, vh] }; draw(0); cv.classList.add('on');
+let last = 0; if (!new URLSearchParams(location.search).has('still')) requestAnimationFrame(function f(n) { const dt = Math.min(.05, (n - last) / 1000 || 0); last = n; step(dt); draw(dt); requestAnimationFrame(f); });
+</script>
+</body>
+</html>
