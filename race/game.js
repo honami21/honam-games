@@ -70,6 +70,7 @@ function kit(W) {
     for (let c = 0; c <= 5; c++) { const x = -HALF + c * (DW + PW); box(x, x + PW, y, y + 3.9, z - 0.35, z + 0.35, C.post); }
     box(-HALF, HALF, y + 3.3, y + 3.9, z - 0.35, z + 0.35, C.post);
     for (let c = 0; c < 5; c++) { const x = -HALF + PW + c * (DW + PW); W.doors.push({ i: row * 5 + c, x0: x, x1: x + DW, y0: y, y1: y + 3.3, z0: z - 0.22, z1: z + 0.22, real: real.has(c), open: false, openAt: 0, mesh: null }); }
+    for (const s of [-1, 1]) box(s > 0 ? HALF : -HALF - 3, s > 0 ? HALF + 3 : -HALF, y - 2.2, y + 3.9, z - 1, z + 1, C.post, { tower: true });      // 문 줄 양 끝의 탑: 바닥 밖으로 뛰어 돌아가지 못하게
     rails(z - 4.5, z + 4.5, y);
   };
   const spin = (x, z, len, w, r, o) => W.spins.push({ x, z, y: 0, len, h: 0.45, br: 0.3, w, th0: r() * 6.28, arms: 2, high: false, acc: 0, wmax: 0, ...o });
@@ -668,7 +669,7 @@ function drawWorld(td, nowMs, t, dt) {
     }
     tileMesh.instanceMatrix.needsUpdate = true; tileMesh.instanceColor.needsUpdate = true;
   }
-  for (const o of decor.children) { if (o.userData.balloon) o.position.y = o.userData.y + Math.sin(t * 0.7 + o.userData.ph) * 1.2; else { o.position.x += o.userData.v * dt; if (o.position.x > 190) o.position.x = -190; } }
+  for (const o of decor.children) { if (o.userData.balloon) o.position.y = o.userData.y + Math.sin(t * 0.7 + o.userData.ph) * 1.2; else if (o.userData.x0 !== undefined) o.position.x = o.userData.x0 + Math.sin(t * 0.07 * o.userData.v + o.userData.ph) * 9; else { o.position.x += o.userData.v * dt; if (o.position.x > 190) o.position.x = -190; } }
 }
 
 // 발밑 찾기: (x, z) 에서 y 보다 높지 않은 가장 높은 바닥
@@ -1138,17 +1139,17 @@ function shopAct() {
 function tickShop(dt) {
   if (!shop.open || !shop.fig) return;
   shop.swT += dt;
-  if (shop.cat === 'face') { shop.fig.g.rotation.y = Math.sin(shop.swT * 1.2) * 0.6; shop.cam.position.set(0, 0.3, 2.6); shop.cam.lookAt(0, 0.2, 0); }
+  if (shop.cat === 'face') { shop.fig.g.rotation.y = Math.sin(shop.swT * 1.2) * 0.6; shop.cam.position.set(0, 0.3, BL.on ? 3 : 2.6); shop.cam.lookAt(0, BL.on ? 0.14 : 0.2, 0); }
   else { shop.fig.g.rotation.y += dt * 0.9; shop.cam.position.set(0, 0.5, 4.6); shop.cam.lookAt(0, 0.05, 0); }
   poseFigure(shop.fig, shop.fig.fx || shop.fig.spin ? 1 : 0, dt, 0);
   // 걸음 효과 미리 보기 (상점 화면 전용 알갱이)
-  if (!shop.pts) { shop.pts = []; for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ transparent: true })); m.visible = false; shop.scene.add(m); shop.pts.push({ m, life: 0, vx: 0, vy: 0, vz: 0 }); } shop.ptT = 0; shop.ptI = 0; }
+  if (!shop.pts) { shop.pts = []; for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(ballGeo, new (BL.on ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial)({ transparent: true })); m.visible = false; shop.scene.add(m); shop.pts.push({ m, life: 0, vx: 0, vy: 0, vz: 0 }); } shop.ptT = 0; shop.ptI = 0; }
   const fxk = shop.fig.fx; shop.ptT -= dt;
   if (fxk && shop.ptT <= 0) {
-    shop.ptT = 0.07; const q = shop.pts[shop.ptI = (shop.ptI + 1) % shop.pts.length], ck = fxk === 'bubble' ? 'conf1' : fxk === 'star' ? 'star' : fxk === 'heart' ? 'heart' : CONF[Math.floor(Math.random() * 5)];
-    q.life = 1; q.m.material.color.copy(PC[ck]); q.m.position.set((Math.random() - 0.5) * 1.3, -0.65, (Math.random() - 0.5) * 0.9); q.vx = (Math.random() - 0.5) * 0.7; q.vy = 1 + Math.random() * 0.9; q.vz = (Math.random() - 0.5) * 0.5; q.m.visible = true;
+    shop.ptT = 0.07; const q = shop.pts[shop.ptI = (shop.ptI + 1) % shop.pts.length], ck = fxk === 'bubble' ? (BL.on ? 'bub' : 'conf1') : fxk === 'star' ? 'star' : fxk === 'heart' ? 'heart' : CONF[Math.floor(Math.random() * 5)];
+    q.life = 1; if (BL.on) q.m.geometry = partGeo[SHAPE[ck] ?? 3]; q.m.material.color.copy(PC[ck]); q.m.position.set((Math.random() - 0.5) * 1.3, -0.65, (Math.random() - 0.5) * 0.9); q.vx = (Math.random() - 0.5) * 0.7; q.vy = 1 + Math.random() * 0.9; q.vz = (Math.random() - 0.5) * 0.5; q.m.visible = true;
   }
-  for (const q of shop.pts) { if (q.life <= 0) continue; q.life -= dt * 0.95; if (q.life <= 0) { q.m.visible = false; continue; } q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.scale.setScalar(0.1 * (0.5 + q.life * 0.6)); q.m.material.opacity = Math.min(1, q.life * 1.6); }
+  for (const q of shop.pts) { if (q.life <= 0) continue; q.life -= dt * 0.95; if (q.life <= 0) { q.m.visible = false; continue; } q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.scale.setScalar((BL.on ? 0.14 : 0.1) * (0.5 + q.life * 0.6)); if (BL.on) q.m.rotation.set(0, q.life * 5, q.life * 3); q.m.material.opacity = Math.min(1, q.life * 1.6); }
   shop.r.render(shop.scene, shop.cam);
 }
 // 판이 끝났을 때 코인
@@ -1431,7 +1432,7 @@ const lockOK = () => !TOUCH && S.mode !== 'menu' && !document.querySelector('.mo
 let unlockAt = 0, lockSeen = 0;   // 마우스를 꺼내는 Esc 가 설정 창까지 열지 않게 (브라우저마다 순서가 달라요)
 function lockNow() { if (!lockOK() || locked() || !canvas.requestPointerLock) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
 document.addEventListener('pointerlockchange', () => { if (!locked()) unlockAt = performance.now(); });
-setInterval(() => { if (locked()) lockSeen = performance.now(); if (locked() && !lockOK()) document.exitPointerLock(); $('lookTip').classList.toggle('hidden', !lockOK() || locked() || !$('resultModal').classList.contains('hidden')); }, 200);
+setInterval(() => { if (locked()) lockSeen = performance.now(); if (locked() && !lockOK()) document.exitPointerLock(); $('lookTip').classList.toggle('hidden', !lockOK() || locked() || !$('resultModal').classList.contains('hidden')); $('lookTip').classList.toggle('low', !$('lobby').classList.contains('hidden')); }, 200);
 document.addEventListener('mousemove', e => { if (!locked()) return; lockSeen = performance.now(); camYaw -= e.movementX * 0.003; camPitch = clamp(camPitch + e.movementY * 0.0022, 0.05, 1.25); });
 canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') { if (!locked()) lockNow(); else if (S.mode === 'play' && (!me.play || !me.alive)) nextWatch(); } });
 canvas.addEventListener('pointerdown', e => { if (!TOUCH && e.pointerType === 'mouse') return; if (lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; lookMoved = 0; canvas.setPointerCapture(e.pointerId); });

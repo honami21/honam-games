@@ -49,6 +49,12 @@ starP = lambda R, k=.5, r=.12, n=2: rounded([(math.sin(i*pi/5)*(R if i%2==0 else
 def heartP(R, n=30): n = n//2 if kit.LITE else n; return [(R*(16*math.sin(t)**3)/16.5, R*(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t)+2.2)/16.5) for t in [-2*pi*i/n for i in range(n)]]
 circP = lambda R, n=32: [(R*math.cos(2*pi*i/(n//2 if kit.LITE else n)), R*math.sin(2*pi*i/(n//2 if kit.LITE else n))) for i in range(n//2 if kit.LITE else n)]
 SOFT = ((1,0),(1,.42),(.965,.74),(.89,.93),(.76,1.0))
+def grow(pts, d):                                                 # 테두리를 바깥으로 d 만큼 고르게 넓힘
+    n = len(pts); o = []; sg = 1 if sum(pts[i-1][0]*pts[i][1]-pts[i][0]*pts[i-1][1] for i in range(n)) > 0 else -1
+    for i in range(n):
+        (x0,y0),(x,y),(x1,y1) = pts[i-1],pts[i],pts[(i+1)%n]; a = math.hypot(x-x0,y-y0) or 1; b = math.hypot(x1-x,y1-y) or 1
+        nx = (y-y0)/a+(y1-y)/b; ny = -(x-x0)/a-(x1-x)/b; k = sg*d*2/max(nx*nx+ny*ny,.8); o.append((x+nx*k,y+ny*k))
+    return o
 def puff(p, M, pts, h, m, prof=SOFT, both=False, dome=.06, side=None):   # 도톰한 그림: 테두리(XY)를 +Z 로 h 만큼 부풀림
     if kit.LITE and len(prof) > 3: prof = (prof[0],prof[2],prof[-1])
     bm = bmesh.new(); n = len(pts); cx = sum(q[0] for q in pts)/n; cy = sum(q[1] for q in pts)/n; mi = lambda f, k=m: idx(k(f.calc_center_median()) if callable(k) else k)
@@ -466,7 +472,7 @@ def props(put):
     q = Part('pad'); puff(q,T(0,-1,0)@UP,sq(2.29,.45),1.0,'P',((.93,0),(.985,.05),(1,.16),(1,.80),(.99,.92),(.965,.985),(.945,1.0)),dome=0); puff(q,T(0,-.02,0)@UP,sq(1.97,.42),.03,'WE',((1,0),(.995,.7),(.985,1.0)),dome=0); put(q)
     q = Part('padB'); q.lathe([(1.2,-3.0),(1.35,-2.9),(1.35,-2.6),(.95,-2.35),(.7,-1.6),(.7,-1.25),(1.0,-1.05),(1.0,-1.0),(0,-1.0)],'V',24); put(q)
     s_ = 1.34; SY = [circP(s_*.82,36), rounded([(0,s_*.92),(-s_*.96,-s_*.72),(s_*.96,-s_*.72)],s_*.30,6), rounded([(-s_*.76,-s_*.76),(s_*.76,-s_*.76),(s_*.76,s_*.76),(-s_*.76,s_*.76)],s_*.26,6), starP(s_*.98,.50,.15,3), heartP(s_*.92,40), rounded([(0,s_),(-s_*.76,0),(0,-s_),(s_*.76,0)],s_*.24,6)]
-    for i,pp in enumerate(SY): q = Part('sym%d'%i); puff(q,T(0,.008,0)@UP@SC(1.11,1.11,1),pp,.022,'TK',((1,0),(.99,.8),(.98,1.0)),dome=0); puff(q,T(0,.020,0)@UP,pp,.050,'q%d'%i,((1,0),(.985,.55),(.95,.86),(.88,1.0)),dome=.12); put(q)
+    for i,pp in enumerate(SY): q = Part('sym%d'%i); puff(q,T(0,.008,0)@UP,grow(pp,.10),.022,'TK',((1,0),(.99,.8),(.98,1.0)),dome=0); puff(q,T(0,.020,0)@UP,pp,.050,'q%d'%i,((1,0),(.985,.55),(.95,.86),(.88,1.0)),dome=.12); put(q)
     # 고리 (반지름 1.25, 축 Z)
     for nm, A, B in (('hoop','HB','HW'),('hoopG','HG','HGD')):
         q = Part(nm); surf(q, lambda u,v: ((1.25+.145*math.cos(2*pi*v))*math.cos(2*pi*u),(1.25+.145*math.cos(2*pi*v))*math.sin(2*pi*u),.145*math.sin(2*pi*v)), 48, 10, lambda u,v: A if int(u*12)%2 else B, True)

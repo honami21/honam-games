@@ -162,7 +162,7 @@ const tone = c => TONE[c] || c, PINK = '#ff4f8f', WHITE = '#ffffff', TRIM = '#6a
 let R = { each: [] };
 export function course(W, world, C, K) {
   const { HALF, GATE_Z } = K, fl = new Map(), ob = new Map(), at = (m, z) => { const k = Math.floor(z / 30); if (!m.has(k)) m.set(k, bag()); return m.get(k); }; R = { each: [], belts: [] }; L = [];
-  const edge = new Many('edge', true), skirt = new Many('skirt', false), pil = new Many('pillar', false, 48), stars = new Many('starP', false), badge = new Many('badge', false), hamF = new Many('hamF', true), knob = new Many('knob', true);
+  const edge = new Many('edge', true), skirt = new Many('skirt', false), pil = new Many('pillar', false, 48), stars = new Many('starP', false), badge = new Many('badge', false), hamF = new Many('hamF', true), knob = new Many('knob', true), tow = new Many('pillar', true, 40);
   const grp = (x, y, z, p) => { const g = new THREE.Group(); g.position.set(x, y, z); (p || world).add(g); return g; };
   const near = (g, k, d, col, sh) => lod(part(g, k, col, sh), k, g, d), pod = W.kind === 'podium';
   const FT = W.kind === 'spot' ? c => c === C.sun1 ? '#7f70ea' : '#9183f0' : W.kind === 'hoop' ? c => c === C.sun1 ? '#ae90fb' : '#c4adff' : tone, pillars = (x, y, z) => { for (let j = 0, q = Math.ceil((y - W.gooY + 2) / 2); j < q; j++) pil.add(x, y - 2 * (j + 1), z, 1, 1, 1, 0, 0, 0, j & 1 ? WHITE : '#ff6ea6'); };
@@ -179,6 +179,9 @@ export function course(W, world, C, K) {
       const n = Math.max(1, Math.round(lz / 2)), s = lz / n; for (let i = 0; i < n; i++) for (const d of [-1, 1]) skirt.add(d > 0 ? b.x1 - .12 : b.x0 + .12, (b.y0 + b.y1) / 2, b.z0 + s * (i + .5), s / 2, 1, 1, 0, d * Math.PI / 2, 0);
       const m = Math.max(1, Math.round(lx / 2)), t = lx / m; for (let i = 0; i < m; i++) for (const d of [-1, 1]) skirt.add(b.x0 + t * (i + .5), (b.y0 + b.y1) / 2, d > 0 ? b.z1 - .12 : b.z0 + .12, t / 2, 1, 1, 0, d > 0 ? 0 : Math.PI, 0);
       if (lz > 6) { const k = Math.max(1, Math.round(lz / 16)), px = Math.max(0, lx / 2 - 2.4); for (let i = 0; i < k; i++) for (const d of px > 1 ? [-1, 1] : [0]) pillars(xc + d * px, b.y0, b.z0 + lz * (i + .5) / k); }
+    } else if (b.tower) {                                 // 문 줄 양 끝의 줄무늬 탑
+      for (let i = 0, y = b.y1 - 2; y > W.gooY - 2.5; i++, y -= 2) tow.add(xc, y, zc, 1.66, 1, 1.66, 0, 0, 0, i & 1 ? WHITE : '#ff5a96');
+      knob.add(xc, b.y1 + .3, zc, .85, .85, .85, 0, 0, Math.PI / 2, '#ffc928');
     } else if (b.col === C.post) {
       stretch(at(ob, zc), b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, .13, '#6f5fe0');
       if (lx > 10) for (let i = 0; i < 9; i++) for (const d of [-1, 1]) stars.add(-HALF + 1 + i * 2, (b.y0 + b.y1) / 2, d > 0 ? b.z1 - .02 : b.z0 + .02, .24, .24, .3, 0, d > 0 ? 0 : Math.PI, 0, i & 1 ? WHITE : '#ffc928');      // 문 위 가로대
@@ -268,7 +271,7 @@ export function course(W, world, C, K) {
       float ring = smoothstep(.045 + e, .035, abs(d - .965)), ins = 1. - smoothstep(1. - e, 1. + e, d), ray = smoothstep(-.15, .15, sin(a * 6. + uT * .7)), out_ = exp(-max(d - 1., 0.) * 22.) * (1. - ins) * .5;
       vec3 c = mix(vec3(1., .88, .30), vec3(1., .97, .72), ray * .7 + .3 * (1. - d)); float al = ins * (.72 + .12 * ray) + out_; c = mix(c, vec3(1., .42, .13), ring); gl_FragColor = vec4(c, max(al, ring)); }` })));
     a.scale.setScalar(o.R); a.position.y = .035; a.userData.own = true; a.renderOrder = 1; g.add(a);
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(.24, 1, 1, low ? 20 : 40, 1, true).translate(0, .5, 0), beamM || (beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float h; void main(){ h = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float h; void main(){ gl_FragColor = vec4(1., .90, .55, (.03 + .24 * h * h)); }' })));
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(.24, 1, 1, low ? 20 : 40, 1, true).translate(0, .5, 0), beamM || (beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float h; varying vec3 n, e; void main(){ h = position.y; n = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position, 1.); e = p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float h; varying vec3 n, e; void main(){ gl_FragColor = vec4(1., .93, .58, (.07 + .33 * h * h) * smoothstep(.02, .8, abs(dot(normalize(n), normalize(e))))); }' })));
     b.scale.set(o.R * .96, 9.6, o.R * .96); b.userData.own = true; b.renderOrder = 3; g.add(b); const lm = part(g, 'lamp'); lm.scale.setScalar(1.15); R.each.push(t => { lm.position.y = 10 + Math.sin(t * 1.6 + o.pa) * .25; lm.rotation.y = Math.sin(t * .8 + o.pb) * .5; });
   }
   if (W.hoops) R.hoops = ['hoop', 'hoopG'].map(k => { const im = new THREE.InstancedMesh(geo(k), vinyl(), 48); im.count = 0; im.frustumCulled = false; world.add(shade(im)); return im; });
@@ -282,7 +285,7 @@ export function course(W, world, C, K) {
   if (W.tiles) { const im = R.tiles = new THREE.InstancedMesh(geo('hex'), vinyl(), W.tiles.length); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; world.add(shade(im)); }
   if (pod) { part(world, 'stage'); part(world, 'barch').position.set(0, 0, 4.6); }
   for (const b of fl.values()) solid(b, floorMat(), world); for (const b of ob.values()) solid(b, vinyl(), world);
-  for (const m of [edge, skirt, pil, stars, badge, hamF, knob]) m.put(world);
+  for (const m of [edge, skirt, pil, tow, stars, badge, hamF, knob]) m.put(world);
   return R;
 }
 // 돌아가는 원판과 둥근 경기장 바닥
@@ -322,9 +325,9 @@ export function near(f, d, mine) {                         // 가까이 있을 �
 // ---- 하늘: 구름, 풍선, 열기구 ----
 export function decor(decor, rnd) {
   const cm = patch(new THREE.MeshStandardMaterial({ fog: false, envMapIntensity: .6 }), 'cloud', { uP: WHT }, 'diffuseColor.rgb = vec3(1.); gR = .95; float dn = smoothstep(.45, -.75, vON.y); gE = mix(vec3(.34, .36, .42), vec3(.46, .33, .43), dn) * mix(.55, 1., vC.a);');
-  for (let i = 0; i < (low ? 12 : 24); i++) { const a = rnd() * 6.28, d = 62 + rnd() * 110, s = 1.5 + rnd() * 1.8, m = new THREE.Mesh(geo('cloud' + i % 3, d > 125), cm); m.scale.set(s, s * .9, s); rnd(); m.rotation.y = (rnd() - .5) * .8 + (rnd() < .5 ? Math.PI : 0); m.position.set(Math.cos(a) * d, -5 + rnd() * 46, 70 + Math.sin(a) * d); m.userData.v = .3 + rnd() * .6; decor.add(m); }
+  for (let i = 0; i < (low ? 12 : 24); i++) { const a = rnd() * 6.28, d = 62 + rnd() * 110, s = 1.5 + rnd() * 1.8, m = new THREE.Mesh(geo('cloud' + i % 3, d > 125), cm); m.scale.set(s, s * .9, s); rnd(); m.rotation.y = (rnd() - .5) * .8 + (rnd() < .5 ? Math.PI : 0); m.position.set(Math.cos(a) * (d - 10), -5 + rnd() * 46, 70 + Math.sin(a) * (d + 62)); m.userData = { v: .3 + rnd() * .6, x0: m.position.x, ph: rnd() * 6.28 }; decor.add(m); }      // 경기장을 둥글게 비워 두고 제자리에서만 흔들림
   const cols = [PINK, '#ffb31a', '#35bdf5', '#9a6bff', '#3fcf8e', '#ff8b45'];
-  for (let i = 0; i < (low ? 8 : 16); i++) { const m = new THREE.Mesh(geo('balloon', i > 7), vinyl(cols[i % 6])), s = 1.5 + rnd() * 1.3; m.scale.setScalar(s); m.position.set((i & 1 ? 1 : -1) * (24 + rnd() * 38), 3 + rnd() * 24, -40 + rnd() * 190); m.userData = { ph: rnd() * 6.28, y: m.position.y, balloon: true }; decor.add(m); }
+  for (let i = 0; i < (low ? 8 : 16); i++) { const m = new THREE.Mesh(geo('balloon', i > 7), vinyl(cols[i % 6])), s = 1.5 + rnd() * 1.3; m.scale.setScalar(s); m.position.set((i & 1 ? 1 : -1) * (31 + rnd() * 34), 3 + rnd() * 24, -40 + rnd() * 190); m.userData = { ph: rnd() * 6.28, y: m.position.y, balloon: true }; decor.add(m); }
   [[-46, 17, 38, 2.3], [52, 24, 92, 2.8], [-58, 30, 140, 3], [40, 13, 8, 1.8]].forEach(([x, y, z, s], i) => { const m = new THREE.Mesh(geo('hotair'), vinyl(cols[(i * 2 + i % 2) % 6])); m.scale.setScalar(s); m.position.set(x, y, z); m.rotation.y = i; m.userData = { ph: i * 2, y, balloon: true }; decor.add(m); });
 }
 // ---- 젤리 바다 ----
