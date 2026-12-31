@@ -3,8 +3,8 @@ import { T, skin, shared, crowd, thin, shadeOnly, lampMap, lit, softShadows, cub
 const lerp = (a, b, k) => a + (b - a) * k, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const DAY = { top: 0x5f7fc4, mid: 0xe9b58c, low: 0xf6d3a6, fog: 0xe2b494, sun: 0xffeace, sunK: 3.3, sky: 0xdfe5ff, earth: 0xb88468, hemi: 1.6, glow: .22, lift: .30, shade: 0x7a4f58, fogA: 34, fogB: 125, rim: 0xffcf94, rimK: .30, halo: 0xf7ae48 };
 const NIGHT = { top: 0x0c1230, mid: 0x1c2a58, low: 0x31447a, fog: 0x18234a, sun: 0x86a6f6, sunK: 1.0, sky: 0x586cbc, earth: 0x2e3050, hemi: 1.14, glow: 1.5, lift: .34, shade: 0x2c2f58, fogA: 20, fogB: 95, rim: 0x86b4ff, rimK: .42, halo: 0xd2b47c };
-export async function world(P, scene, phone) {
-  const L = P.head.land, W = { L, night: 0, nightTo: 0, detail: phone ? .5 : 1 }, hmap = P.raw('ground.h'), HX = L.nx, C = L.cell, UP = L.up; softShadows(!phone);
+export async function world(P, scene, phone, weak) {
+  const L = P.head.land, W = { L, night: 0, nightTo: 0, detail: phone ? .5 : 1 }, hmap = P.raw('ground.h'), HX = L.nx, C = L.cell, UP = L.up; softShadows(!phone && !weak);
   const cellH = (x, z) => { const i = Math.max(0, Math.min(HX - 1, Math.floor((x - L.x) / C))), j = Math.max(0, Math.min(L.nz - 1, Math.floor((z - L.z) / C))); return hmap[j * HX + i] * UP; };
   W.height = (x, z) => { let h = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) h += cellH(x + i * .16, z + j * .16); return h / 9; }; W.cellH = cellH;
 
@@ -24,7 +24,7 @@ export async function world(P, scene, phone) {
   const tile = new T.DataArrayTexture(tiles, TN, TN, G0.many); Object.assign(tile, { format: T.RGBAFormat, colorSpace: T.SRGBColorSpace, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: phone ? 2 : 8, needsUpdate: true });
   const raw = P.raw('ground.field'), nn = L.nx * L.nz, mixd = new Uint8Array(nn * 4); for (let k = 0; k < 4; k++) for (let i = 0; i < nn; i++) mixd[i * 4 + k] = raw[k * nn + i]; const field = new T.DataTexture(mixd, L.nx, L.nz, T.RGBAFormat, T.UnsignedByteType); field.magFilter = field.minFilter = T.LinearFilter; field.needsUpdate = true;
   const stair = new T.DataTexture(new Uint8Array(hmap), L.nx, L.nz, T.RedFormat, T.UnsignedByteType); stair.magFilter = stair.minFilter = T.NearestFilter; stair.unpackAlignment = 1; stair.needsUpdate = true;
-  const gm = new T.MeshLambertMaterial(); gm.defines = phone ? {} : { SOFT_SHADOW: '' }; gm.onBeforeCompile = s => {
+  const gm = new T.MeshLambertMaterial(); gm.defines = phone || weak ? {} : { SOFT_SHADOW: '' }; gm.onBeforeCompile = s => {
     lit(s); Object.assign(s.uniforms, { uTile: { value: tile }, uField: { value: field }, uStep: { value: stair }, uBox: { value: new T.Vector4(L.x, L.z, C, UP) }, uSize: { value: new T.Vector2(L.nx * C, L.nz * C) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vUp = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -60,7 +60,7 @@ export async function world(P, scene, phone) {
   /* ---- 늘어놓은 물건: 보이는 것만 골라, 가까우면 촘촘한 모형, 멀면 성긴 모형으로 담는다 */
   const mats = { hard: skin(), leaf: skin({ wind: .0012, soft: .5, leaf: .09 }), grass: skin({ wind: .10, bend: 1.1, soft: .6 }), far: skin({ soft: .5 }), rock: skin({ soft: .5, rock: true }) }, PARTS = { house: ['house', 'house_roof'], maple: ['maple', 'maple_leaf'], pine: ['pine', 'pine_leaf'] };
   /* 촘촘한 모형과 반으로 줄인 모형을 쓰는 거리(m), 작은 것은 어디까지 그릴지 */
-  const NEAR = { house: [15, 32], shed: [13, 28], maple: [10.5, 22], pine: [11, 23], persimmon: [12, 24], cliff_a: [17, 40], cliff_b: [17, 40], pebbles: [10, 99] }, SMALL = { pebbles: 34, basket: 40, mortar: 40, bucket: 40 }, PLANT = { grass: [11, 34], reed: [14, 52], daisy: [11, 27], bush: [12, 46] };
+  const NEAR = { house: [15, 32], shed: [13, 28], maple: [11, 31], pine: [11, 31], persimmon: [12, 30], cliff_a: [17, 40], cliff_b: [17, 40], pebbles: [10, 99] }, SMALL = { pebbles: 34, basket: 40, mortar: 40, bucket: 40 }, PLANT = { grass: [11, 34], reed: [14, 52], daisy: [11, 27], bush: [12, 46] };
   /* 앞을 가리면 비쳐 보일 것: [줄기나 몸통의 반지름, 잎이 시작되는 높이, 잎의 반지름] */
   const VEIL = { maple: [.36, 2.3, 1.6], pine: [.46, 2.9, 1.6], persimmon: [.34, 2.2, 1.4], angry: [.6, 0, .6], gentle: [.5, 0, .5], pagoda: [.85, 0, .6], sotdae: [.26, 0, .4], post: [.55, 0, .5], jars: [1.3, 0, 1.2], shed: [1.9, 0, 1.9], house: [3.7, 0, 3.7] };
   /* 지붕 있는 집은 둥근 통이 아니라 지붕 모양으로 따진다: [반폭, 반깊이, 처마 높이, 용마루 높이] */
