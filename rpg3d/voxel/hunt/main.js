@@ -13,7 +13,7 @@ const SKILLS = [{ k: 'KeyQ', key: 'Q', cls: 'q', name: '힘껏 베기', cost: 20
 
 const cv = $('#c'), R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; let sharp = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.75); R.setPixelRatio(sharp);
 const S = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .1, 260), bar = $('#progress');
-const P = await readPack('hunt/pack.bin?v=8', k => bar.style.width = k * 88 + '%'); await new Promise(r => setTimeout(r)); const W = await world(P, S, phone), H = new Hero(P, S), M = new Mobs(P, S, 100), F = new Fx(S, phone), K = new Marks(S); if (phone) M.near = 9; bar.style.width = '96%';
+const P = await readPack('hunt/pack.bin?v=9', k => bar.style.width = k * 88 + '%'); await new Promise(r => setTimeout(r)); const W = await world(P, S, phone), H = new Hero(P, S), M = new Mobs(P, S, 100), F = new Fx(S, phone), K = new Marks(S); if (phone) M.near = 9; bar.style.width = '96%';
 
 /* ---- 도깨비 */
 const me = { x: 0, y: 0, z: -10.5, yaw: 0, speed: 0, way: 0, gap: 0, act: null, combo: 0, rush: 0, sore: 0, foot: 0, down: 0, safe: 0, born: 0 }, foes = []; let want = 50, t = 0, freeze = 0, target = null, soft = null, attack = false, held = false, courage = 100, calm = 9, cool = SKILLS.map(() => 0), notes = [], fell = 0, begun = false, plan = 0, pain = 0, painAt = 0, hp = ME.hp, potions = ME.potions, rest = 0;

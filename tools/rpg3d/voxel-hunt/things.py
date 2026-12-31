@@ -7,7 +7,7 @@ from pic import art, pic, spread, balls
 from people import ROPE, HORN
 OAK = [0x4a2c28, 0x693d32, 0x8a5236, 0xab6539, 0xc98046, 0xe29a58]; STRAW = [0x8a5a2e, 0xa86c33, 0xc98435, 0xe29a3e, 0xf6b24a, 0xffcb66]; LID = [0x9c5d3f, 0xc47f4a, 0xda9557, 0xe5a262, 0xf0b56e]
 MOSS = [0x6b5f34, 0x86783a, 0xa08c40]; ROCK = [0x2c2f4a, 0x383b58, 0x4a4a68, 0x5e5b78, 0x777088]; TOP = [0x8c8290, 0xa09498, 0xb3a5a4, 0xc4b4ac]
-BARK = [0x452726, 0x653a32, 0x87533f, 0xad6a47, 0xc07c52]; MAPLE = [0x66222a, 0x78272c, 0x8a2e2e, 0x9f3a30, 0xb54832, 0xca5a38, 0xdc7240, 0xec9050]; PINE = [0x2a3535, 0x334039, 0x3f4e3c, 0x4e5b3f, 0x616a42, 0x797b49, 0x958c50, 0xb8a25e]
+BARK = [0x452726, 0x653a32, 0x87533f, 0xad6a47, 0xc07c52]; MAPLE = [0x66222a, 0x78272c, 0x8a2e2e, 0x9f3a30, 0xb1442f, 0xc65135, 0xd9643b, 0xe97f47]; PINE = [0x2a3535, 0x334039, 0x3f4e3c, 0x4e5b3f, 0x616a42, 0x797b49, 0x958c50, 0xb8a25e]
 lum = lambda A: A @ np.array([.3, .59, .11], np.float32)
 step = lambda x, xs, ys: np.interp(x, xs, ys).astype(np.float32)
 def look(v, A, x0, y0=0):
@@ -85,22 +85,23 @@ def lids(v, S, Q, k):
     """돌담의 윗면: 앞줄과 뒷줄의 넓적한 덮개돌. 앞면 그림의 이음새를 그대로 이어받고 두 줄은 서로 어긋나게 맞물린다"""
     x, z = v.X[k], v.Z[k]; seam = 1.4 * np.sin(x * .19) + .9 * np.sin(x * .43 + 2) - .3; out = np.zeros((k.sum(), 3)); soft = v.soft[k]
     for A, side in ((S, 1), (Q, -1)):
-        L = lum(A[:, 30:37]).mean(1); joint = L < np.median(L) - 17; run = np.cumsum(joint); base = np.array([np.median(A[(run == r) & ~joint, 34:37].reshape(-1, 3), 0) if ((run == r) & ~joint).any() else A[max(0, i - 1), 35] for i, r in enumerate(run)])
+        L = lum(A[:, 25:32]).mean(1); joint = L < np.median(L) - 17; run = np.cumsum(joint); base = np.array([np.median(A[(run == r) & ~joint, 29:32].reshape(-1, 3), 0) if ((run == r) & ~joint).any() else A[max(0, i - 1), 30] for i, r in enumerate(run)])
         m = (z - seam) * side > 0; i = np.clip((x[m] + 60 + 1.6 * np.sin(z[m] * .33 + run[np.clip((x[m] + 60).astype(int), 0, 119)] * 1.9)).astype(int), 0, 119); near = np.abs(z[m] - seam[m]); t = .92 + .16 * np.floor(soft[m] * 4) / 3 - .30 * joint[i] - .26 * (near < .9) + .05 * ((near > .9) & (near < 2)); out[m] = np.clip(base[i] * t[:, None], 0, 255)
     return out
 def wall(flip, wide=120):
-    A, on = pic('wall'); A = A[::-1] if flip else A; on = on[::-1] if flip else on; S = spread(A, on); v = Vox((-61, 0, -13), (61, 39, 13), 2); F = relief(S, on, 60, 6.6, 9.6); F[:, 29:] = np.where(lum(S)[:, 29:] > 88, 11.6, 10.2); F = np.where(on, F, 0); f = look(v, F, -60); back = look(v, np.roll(F[::-1], 37, 0), -60); inx = np.abs(v.X) < 60
-    m = inx & (v.Z < f[..., None]) & (v.Z > -back[..., None]); Q = np.roll(S[::-1], 37, 0); v.proj(m & (v.Z > 0), S, -60); v.proj(m & (v.Z < 0), Q, -60); k = m & (v.Y > 35) & (np.abs(v.Z) < 10.6); v.c[k] = lids(v, S, Q, k)
-    if wide < 120: w = Vox((-wide // 2 - 1, 0, -13), (wide // 2 + 1, 39, 13), 2); a = 1; w.on[1:-1], w.c[1:-1] = v.on[a:a + wide], v.c[a:a + wide]; return w
+    # 그림의 높이에는 윗면이 들어 있다. 윗면이 따로 있는 입체는 그만큼(5칸) 낮고 얇아야 첫 화면에서 같은 키로 보인다
+    A, on = pic('wall'); A, on = A[:, 5:], on[:, 5:]; A = A[::-1] if flip else A; on = on[::-1] if flip else on; S = spread(A, on); v = Vox((-61, 0, -11), (61, 34, 11), 2); F = relief(S, on, 60, 4.4, 7.2); F[:, 24:] = np.where(lum(S)[:, 24:] > 88, 9., 7.8); F = np.where(on, F, 0); f = look(v, F, -60); back = look(v, np.roll(F[::-1], 37, 0), -60); inx = np.abs(v.X) < 60
+    m = inx & (v.Z < f[..., None]) & (v.Z > -back[..., None]); Q = np.roll(S[::-1], 37, 0); v.proj(m & (v.Z > 0), S, -60); v.proj(m & (v.Z < 0), Q, -60); k = m & (v.Y > 30) & (np.abs(v.Z) < 8.2); v.c[k] = lids(v, S, Q, k)
+    if wide < 120: w = Vox((-wide // 2 - 1, 0, -11), (wide // 2 + 1, 34, 11), 2); a = 1; w.on[1:-1], w.c[1:-1] = v.on[a:a + wide], v.c[a:a + wide]; return w
     return v
 def post():
     A, on = pic('post'); S = spread(A, on); C, _ = pic('wall'); C = C[:, 29:38]                       # 항아리에 가린 자리는 돌담 윗돌로 메운다
     for j in range(44, 70):
         for i in range(4, 24):
             if lum(S)[i, j] < 100 or S[i, j, 0] > S[i, j, 2] * 1.35: n = (j - 44) // 9; S[i, j] = C[(i + 11 + n * 17) % 120, (j - 44) % 9]
-    v = Vox((-16, 0, -25), (16, 78, 25), 3); L = lum(S); F = relief(S, on, 58, 0, 2.6); f = look(v, F, -14); s = np.floor((v.Z + 23) * 28 / 46).astype(int); g = F[np.clip(s, 0, 27), np.clip(v.Y.astype(int), 0, 75)]; low = v.Y < 44; zz = np.where(low, 20.6, 3.6); m = (np.abs(v.Z) < zz + f[..., None]) & (np.abs(v.X) < 11.4 + g) & (v.Y < 76); m &= ~(low & (v.Y > 41)); side = np.abs(v.X) > 11.6 + (g > 1) * 1.
-    v.proj(m & ~side, S, -14, flip=v.Z < 0); k = m & side; v.on |= k; v.c[k] = S[np.clip(s[k], 0, 27), np.clip(v.Y[k].astype(int), 0, 75)]; k = m & (v.Y > 39) & low; v.c[k] = S[np.clip((v.X[k] + 14).astype(int), 0, 27), np.clip(43 - (np.abs(v.Z[k]) - 4) * .16, 40, 43).astype(int)]
-    for z in (-14, 14): pot(v, 0, z, 41, 17, 9.8, False)
+    S, on = S[:, 9:], on[:, 9:]; v = Vox((-16, 0, -25), (16, 69, 25), 3); L = lum(S); F = relief(S, on, 58, 0, 2.6); f = look(v, F, -14); s = np.floor((v.Z + 23) * 28 / 46).astype(int); g = F[np.clip(s, 0, 27), np.clip(v.Y.astype(int), 0, 66)]; low = v.Y < 35; zz = np.where(low, 20.6, 3.6); m = (np.abs(v.Z) < zz + f[..., None]) & (np.abs(v.X) < 11.4 + g) & (v.Y < 67); m &= ~(low & (v.Y > 32)); side = np.abs(v.X) > 11.6 + (g > 1) * 1.
+    v.proj(m & ~side, S, -14, flip=v.Z < 0); k = m & side; v.on |= k; v.c[k] = S[np.clip(s[k], 0, 27), np.clip(v.Y[k].astype(int), 0, 66)]; k = m & (v.Y > 30) & low; v.c[k] = S[np.clip((v.X[k] + 14).astype(int), 0, 27), np.clip(34 - (np.abs(v.Z[k]) - 4) * .16, 31, 34).astype(int)]
+    for z in (-14, 14): pot(v, 0, z, 32, 17, 9.8, False)
     return v
 def cone(v, A, on, dark, wide, high, deep, p=2.6):
     """앞모습의 겉선을 돌려 쌓은 돌무더기: 앞뒤와 옆에서 같은 그림이 보인다"""
@@ -230,9 +231,10 @@ PP = [(-7, 206, 0, 22, .72, 0, 7., .06), (-27, 194, 3, 21, .70, .12, 6.5, .05), 
 def pine_leaf(): return needles(Vox((-62, 116, -62), (62, 228, 62), 4), PP, PINE, 9)
 def pine(): return trunk('pine', 202, 5, [(180, -24, 193, 2, 2.4), (180, 14, 192, -2, 2.4), (182, -4, 194, -15, 2.2), (166, 28, 179, 1, 2.6), (152, -27, 166, 1, 2.6), (136, 17, 152, 4, 2.4), (134, 30, 144, -2, 2.), (122, -27, 132, 2, 2.2), (150, -4, 168, -23, 2.4), (150, 12, 170, 18, 2.2)])
 def persimmon():
-    A, on = pic('persimmon'); S = spread(A, on); h = balls(on); w = 110; v = Vox((-56, 0, -56), (56, 186, 56), 4); j = np.clip(v.Y.astype(int), 0, 184); i = np.clip((v.X + 55).astype(int), 0, w - 1); m = (np.abs(v.Z) < h[i, j]) & (np.abs(v.X) < 55) & (v.Y < 185)
+    A, on = pic('persimmon'); k = on & (A[..., 0] < A[..., 1] * 1.35) & (np.arange(A.shape[1]) > 94); G = lambda a: nd.gaussian_filter(a, 1.6); soft = np.stack([G(A[..., c] * k) for c in range(3)], -1) / np.maximum(G(k.astype(float)), 1e-3)[..., None]; A = np.where(k[..., None], A * .45 + soft * .55, A)          # 가지의 밝은 줄은 층진 겉면에서 토막나 보이므로 둘레와 섞는다
+    S = spread(A, on); h = balls(on); w = 110; v = Vox((-56, 0, -56), (56, 186, 56), 4); j = np.clip(v.Y.astype(int), 0, 184); i = np.clip((v.X + 55).astype(int), 0, w - 1); m = (np.abs(v.Z) < h[i, j]) & (np.abs(v.X) < 55) & (v.Y < 185)
     stem = nd.binary_opening(on & (S[..., 0] < 190), np.ones((7, 1))); mid = np.array([np.flatnonzero(stem[:, y]).mean() if stem[:, y].any() else np.nan for y in range(185)]) + .5 - 55; half = np.array([stem[:, y].sum() / 2 for y in range(185)], float); y = np.arange(185); ok = ~np.isnan(mid) & (y < 112) & (half > 4); half = np.where(y < 112, np.interp(y, y[ok], half[ok]), 0); mid = nd.gaussian_filter1d(np.interp(y, y[ok], mid[ok]), 2.); v.on |= m; v.c[m] = S[i, j][m]; k = m & (v.Y < 96) & (np.abs(v.X - mid[j]) < half[j] + 1); v.c[k] = around(v, S, mid, 0, half)[k]
-    red = (S[..., 0] > 190) & (S[..., 1] < 150) & (S[..., 0] > S[..., 1] * 1.45) & on; lab, n = nd.label(nd.binary_closing(red, iterations=1)); size = np.bincount(lab.ravel(), minlength=n + 1); r = np.random.default_rng(8); gone = np.isin(lab, [k for k in range(1, n + 1) if size[k] > 8 and r.random() < .5]); keep = on & ~nd.binary_dilation(gone, iterations=1); S2 = spread(A, keep); h2 = np.where(keep, h, 0)          # 둘째 판에는 열매를 반만
+    red = (S[..., 0] > 190) & (S[..., 1] < 150) & (S[..., 0] > S[..., 1] * 1.45) & on; lab, n = nd.label(nd.binary_closing(red, iterations=1)); size = np.bincount(lab.ravel(), minlength=n + 1); r = np.random.default_rng(8); gone = np.isin(lab, [k for k in range(1, n + 1) if size[k] > 8 and r.random() < .5]); keep = on & ~nd.binary_dilation(gone, iterations=1); S2 = spread(A, keep); h2 = np.where(keep, h * .74, 0)          # 둘째 판에는 열매를 반만, 가지는 조금 가늘게
     c, th = mid[108], 1.08; u, d = (v.X - c) * np.cos(th) - v.Z * np.sin(th), (v.X - c) * np.sin(th) + v.Z * np.cos(th); i = np.clip((u * 1.06 + 55 + c).astype(int), 0, w - 1); q = np.clip(((v.Y - 88) * 1.07 + 92).astype(int), 0, 184); m = (np.abs(d) < h2[i, q]) & (v.Y > 96) & (v.Y < 172) & (np.abs(u) < 50) & ~v.on; v.on |= m; v.c[m] = S2[i, q][m]; k = v.on & (v.c[..., 0] > 200) & (v.c[..., 1] < 150); v.s[k] = .4          # 둘째 가지 판은 비스듬히 세워 앞에서 봐도 한 줄로 겹치지 않게
     for t in range(5): a = t * 1.257; k = v.cap((mid[0] + np.sin(a) * 11, 0, np.cos(a) * 10), (mid[12] + np.sin(a) * 2, 14, np.cos(a) * 2), 1.8, 2.8) & ~v.on; v.clay(k, [0x393337, 0x534748, 0x6e5c57, 0x927a69])
     return v
@@ -294,5 +296,5 @@ ALL = dict(house=(house, .025), house_roof=(house_roof, .025), shed=(shed, .025)
 FAR = dict(house_roof=2, shed=2, wall_a=1, wall_b=1, wall_end=1, post=1, pagoda=1, jars=1, angry=1, gentle=1, maple=2, maple_leaf=2, pine=2, pine_leaf=2, persimmon=2, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, reed_a=1, reed_b=1, reed_c=1, bush_a=1, bush_b=1, logs=1, grass_a=1, grass_b=1, grass_c=1, daisy_a=1, daisy_b=1, pebbles=1, jar_big=1, jar_small=1, basket=1, mortar=1, bucket=1)          # 멀리용을 몇 단계 만들지
 EASE = dict(house_roof=1, shed=1, maple=1, maple_leaf=1, pine=1, pine_leaf=1, persimmon=1, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, pagoda=2, pebbles=2, jars=1, jar_big=2, jar_small=2, jar_open=2, angry=1, gentle=1, sotdae=1, logs=1, mortar=1, basket=1, bucket=1)          # 둥근 면을 얼마나 매끈하게 볼지(vox.mesh)
 _W, _J, _R, _C = (.92, .95, 1.10), (.83, .91, 1.12), (1.08, 1.07, 1.05), (1.07, 1.03, 1.01)
-TINT = dict(mortar=(.70, .68, .72), bucket=(.70, .69, .74), house_roof=(.93, .93, 1.04), shed=(.90, .89, .99), house=(1.04, 1.08, 1.24), wall_a=_W, wall_b=_W, wall_end=_W, post=(.93, .95, 1.06), jars=_J, jar_big=_J, jar_small=_J, jar_open=_J, pagoda=(.83, .85, .93), rock_a=_R, rock_b=_R, rock_c=_R, cliff_a=_C, cliff_b=_C, pine_leaf=(1.20, 1.10, 1.02), maple_leaf=(.92, .93, 1.02), angry=(1.05, 1.13, 1.26), gentle=(1.05, 1.13, 1.26))          # 빛을 받은 뒤의 빛깔이 그림과 같아지게 곱하는 값
+TINT = dict(mortar=(.70, .68, .72), bucket=(.70, .69, .74), house_roof=(.93, .93, 1.04), shed=(.90, .89, .99), house=(1.04, 1.08, 1.24), wall_a=_W, wall_b=_W, wall_end=_W, post=(.93, .95, 1.06), jars=_J, jar_big=_J, jar_small=_J, jar_open=_J, pagoda=(.83, .85, .93), rock_a=_R, rock_b=_R, rock_c=_R, cliff_a=_C, cliff_b=_C, pine_leaf=(1.10, 1.02, .97), maple_leaf=(.92, .93, 1.02), angry=(1.05, 1.13, 1.26), gentle=(1.05, 1.13, 1.26))          # 빛을 받은 뒤의 빛깔이 그림과 같아지게 곱하는 값
 SHADY = dict(cliff_a=.32, cliff_b=.32, maple_leaf=.6, pine_leaf=.66, shed=.66)          # 잎 사이의 그늘은 옅게
