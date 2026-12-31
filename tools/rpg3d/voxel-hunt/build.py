@@ -1,6 +1,6 @@
 """python build.py → rpg3d/voxel/hunt/pack.bin (모든 모형을 한 파일로)
 python build.py --people 폴더 → 사람만 담은 people.bin,  python build.py house pine 폴더 → 고른 물건만 담은 people.bin (보면서 고칠 때)"""
-import os, sys, time
+import hashlib, os, pickle, sys, tempfile, time
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 from multiprocessing import Pool
 import people
@@ -14,7 +14,12 @@ def thing(n):
     f, u = things.ALL[n]; v = f(); out = [(n, mesh(v, floor=True), u)]
     for tail in ('_far', '_low')[:things.FAR.get(n, 0)]: v = v.half(); u *= 2; out.append((n + tail, mesh(v, floor=True), u))
     return out
-def run(job): f, a = job; return globals()[f](a)
+def run(job):
+    """고치지 않은 파일의 모형은 지난번에 빚어 둔 것을 쓴다(임시 폴더)"""
+    f, a = job; src = b''.join(open(os.path.join(HERE, n), 'rb').read() for n in ('vox.py', 'pic.py', 'things.py' if f == 'thing' else 'people.py')); at = os.path.join(tempfile.gettempdir(), 'voxel-hunt'); os.makedirs(at, exist_ok=True)
+    keep = os.path.join(at, f'{f}-{a}-{hashlib.sha1(src).hexdigest()[:12]}.pkl')
+    if os.path.exists(keep): return pickle.load(open(keep, 'rb'))
+    made = globals()[f](a); pickle.dump(made, open(keep + '.part', 'wb')); os.replace(keep + '.part', keep); return made
 
 if __name__ == '__main__':
     t = time.time(); jobs = [('person', 'hero'), ('person', 'goblin'), ('crowd', 'goblin')]
