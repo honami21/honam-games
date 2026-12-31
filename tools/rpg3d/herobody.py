@@ -42,10 +42,20 @@ def straighten(b,V,side,tgt):
         elif n.startswith(side+'Hand'):
             for k in('head','tail'): J[n][k]=rot(np.asarray(J[n][k])[None],np.ones(1))[0]
     return V
+HS=1.30     # 손 크기: 원화(붕대 끝에서 손끝까지 101픽셀)에 맞춘 배율
+def bighand(b,V,side):
+    """손목부터 손끝까지를 손목 관절을 중심으로 키운다. 손목에서는 부드럽게 이어진다"""
+    J=b.J; ni={n:i for i,n in enumerate(b.names)}; H=J[side+'Hand']['head'].copy(); f=norm(J[side+'HandMiddle1']['head']-H); w=b.W[:,[i for n,i in ni.items() if n.startswith(side+'Hand') or n==side+'ForeArm']].sum(1); t=(V-H)@f; k=ss(-.012,.050,t)*ss(.3,.7,w)*(HS-1); V=H+(V-H)*(1+k)[:,None]
+    for n in b.names:
+        if n.startswith(side+'Hand'):
+            for q in('head','tail'):
+                p=np.asarray(J[n][q]); J[n][q]=H+(p-H)*(1+(HS-1)*float(ss(-.012,.050,(p-H)@f)))
+    return V
 def build():
     b=body.build(extra=MUS,mus=1.,wei=0.); V=b.V
     for s,x in (('Left',1),('Right',-1)): V=straighten(b,V,s,(.69*x,-.06,-.72))
     for s in('Left','Right'): V,i=fit_arm(b,V,s,ARM)
+    for s in('Left','Right'): V=bighand(b,V,s)
     V=fit_torso(b,V,TORSO); b.V=V; b.info=i; return b
 if __name__=='__main__':
     import view

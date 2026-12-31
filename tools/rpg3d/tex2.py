@@ -36,7 +36,8 @@ def handuv(p,side,J):
     H=J[side+'Hand']['head']; M=J[side+'HandMiddle1']['head']; I_=J[side+'HandIndex1']['head']; P_=J[side+'HandPinky1']['head']; f=norm(M-H); l=norm((I_-P_)-f*((I_-P_)@f)); n=np.cross(f,l); sg=1 if side=='Left' else -1
     # n 이 손바닥 쪽을 보게: 손바닥은 몸 안쪽·아래
     if n@np.array([-sg,0,-.4])<0: n=-n
-    nn=p.normals(); fnp=np.array([nn[g].mean(0)@n for g in p.F]); a=(p.V-H)@f/PX; b=(p.V-H)@l/PX; c=(p.V-H)@n/PX; V=[];U=[];F=[];src=[];memo={}
+    nn=p.normals(); fnp=np.array([nn[g].mean(0)@n for g in p.F]); from herobody import HS
+    a=(p.V-H)@f/PX/HS; b=(p.V-H)@l/PX/HS; c=(p.V-H)@n/PX/HS; V=[];U=[];F=[];src=[];memo={}
     for g,d in zip(p.F,fnp):
         k=int(d>0); r=[]
         for i in g:

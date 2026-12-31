@@ -8,8 +8,8 @@ const both = o => { const r = {}; for (const [k, v] of Object.entries(o)) { r['L
 export const POSE = {
   rest: { rot:{}, curl:.0 },
   // 오른발에 몸무게를 싣고 왼발을 조금 앞에. feet: 발목 자리(뼈대 자리에서 옮길 만큼 x, y, z)와 발끝 방향
-  stand: { hips:[-.030, -.022, .004], curl:1, feet:{ L:[-.012, 0, .115, 5], R:[.045, 0, -.030, 2] }, rot:{ Hips:[1, 9, -2.6], Spine:[1, -4, 1.8], Spine1:[-3, -4, 1.7], Spine2:[-4, -3, 1.2], Neck:[4, -5, -1.0], Head:[2, -8, -1.6],
-    ...both({ Shoulder:[0, 0, -3], Arm:[6, 4, -21], ForeArm:[-22, -16, -7], Hand:[-6, -24, 5] }), LeftArm:[2, 2, -18], LeftForeArm:[-27, -20, -9] } },
+  stand: { hips:[-.030, -.022, .004], curl:.5, feet:{ L:[-.012, 0, .115, 5], R:[.045, 0, -.030, 2] }, rot:{ Hips:[1, 9, -2.6], Spine:[1, -4, 1.8], Spine1:[-3, -4, 1.7], Spine2:[-4, -3, 1.2], Neck:[4, -5, -1.0], Head:[2, -8, -1.6],
+    ...both({ Shoulder:[0, 0, -3] }), LeftArm:[6.2, 3.7, -21.4], LeftForeArm:[.6, -23.5, -3.5], LeftHand:[10.2, -7.6, -9.4], RightArm:[7, -4.4, 19], RightForeArm:[.5, 28.2, 3], RightHand:[10.5, 10.2, 8] } },
 };
 export async function loadHero(url) {
   const g = await new GLTFLoader().loadAsync(url), H = { root:new T.Group(), body:g.scene, parts:{}, bones:{}, clips:{}, rest:{}, t:0 }; H.root.add(g.scene);
@@ -24,7 +24,7 @@ export async function loadHero(url) {
   // 손: 손가락이 굽는 축과 칼을 쥐는 자리
   H.finger = []; for (const s of ['Left', 'Right']) { const w = n => H.rest[s + n].wp, f = w('HandMiddle1').clone().sub(w('Hand')).normalize(), l = w('HandIndex1').clone().sub(w('HandPinky1')).normalize(), n = f.clone().cross(l).normalize(); if (s === 'Right') n.negate(); // n: 손바닥이 보는 쪽
     const sg = n.dot(V(s === 'Left' ? -1 : 1, -.4, 0)) < 0 ? -1 : 1; n.multiplyScalar(sg); for (const [i, k] of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].entries()) for (let j = 1; j < 4; j++) { const nm = s + 'Hand' + k + j; if (!H.bones[nm]) continue; const nx = H.rest[s + 'Hand' + k + (j + 1)], d = nx ? nx.wp.clone().sub(H.rest[nm].wp).normalize() : H.finger.at(-1).d; const ax = d.clone().cross(n).normalize(); const F0 = { n:nm, ax, d, i, j }; if (!i && j === 1) F0.ad = d.clone().cross(f).normalize(); H.finger.push(F0); }
-    if (s === 'Right') { const p = w('Hand').clone().addScaledVector(f, .088).addScaledVector(n, .030).addScaledVector(l, -.004); H.gripMatrix = basis(l.clone().addScaledVector(f, .22), f.clone().multiplyScalar(1).addScaledVector(l, -.22), p); } }
+    if (s === 'Right') { const g = w('HandMiddle1').distanceTo(w('Hand')) / .105, p = w('Hand').clone().addScaledVector(f, .088 * g).addScaledVector(n, .030 * g).addScaledVector(l, -.004 * g); H.gripMatrix = basis(l.clone().addScaledVector(f, .22), f.clone().multiplyScalar(1).addScaledVector(l, -.22), p); } }
   const CURL = [[12, 16, 16], [20, 27, 17], [26, 33, 20], [31, 37, 22], [35, 40, 24]], TH = 17, FIST = [[24, 28, 22], [66, 78, 48], [70, 82, 50], [72, 84, 50], [74, 86, 50]];
   H.setPose = (A, w = 1) => { for (const [n, b] of Object.entries(H.bones)) { const r = H.rest[n], a = A.rot[n]; if (/^(Cape|Tail)|Tassel/.test(n)) continue; b.position.copy(r.p); if (a) { Q.setFromEuler(E.set(a[0] * R, a[1] * R, a[2] * R, 'YXZ')); b.quaternion.copy(r.pq).invert().multiply(Q).multiply(r.wq); } else b.quaternion.copy(r.q); }
     if (A.hips) H.bones.Hips.position.add(V(...A.hips).applyQuaternion(H.rest.Hips.pq.clone().invert())); const c = A.curl ?? 1, fist = A.fist || {}; for (const f of H.finger) { const r = H.rest[f.n], k = fist[f.n.startsWith('Left') ? 'l' : 'r'] || 0, an = (CURL[f.i][f.j - 1] * c * (1 - k) + FIST[f.i][f.j - 1] * k) * R; Q.setFromAxisAngle(f.ax, an); if (f.ad) Q.multiply(Q1.setFromAxisAngle(f.ad, TH * c * (1 - k) * R)); H.bones[f.n].quaternion.copy(r.pq).invert().multiply(Q).multiply(r.wq); } };
@@ -46,7 +46,7 @@ export async function loadHero(url) {
   H.cloth = [new Cloth(H, cape, { keep:.13, wind:2.0, links:true, g:4.2, r:.03 }), new Cloth(H, tails, { keep:.09, wind:.8, g:6, r:.030, layer:[0, 0, .012, .024, .018] }), new Cloth(H, [['LeftTassel'], ['RightTassel']], { keep:.10, wind:.5, g:6, r:.004 })];
   const wp = n => H.bones[n].getWorldPosition(V()), cols = () => { const h = wp('Hips'), s = wp('Spine2'), L = wp('LeftUpLeg'), l = wp('LeftLeg'), M = wp('RightUpLeg'), m = wp('RightLeg'), f = wp('LeftFoot'), e = wp('RightFoot'); return [{ a:s, b:h, r:.115, r2:.135 }, { a:L, b:l, r:.135, r2:.168 }, { a:M, b:m, r:.135, r2:.168 }, { a:l, b:f, r:.165, r2:.08 }, { a:m, b:e, r:.165, r2:.08 }]; };
   H.mixer = new T.AnimationMixer(g.scene); for (const c of g.animations) H.clips[c.name] = c; H.hold('back');
-  H.update = dt => { H.t += dt; H.setPose(H.pose); idle(H.t); if (H.pose.feet) H.plant(H.pose.feet); H.root.updateMatrixWorld(true); const c = cols(); for (const x of H.cloth) x.update(dt, c); };
+  H.update = dt => { H.t += dt; H.setPose(H.pose); idle(H.t); if (H.pose.feet) H.plant(H.pose.feet); if (H.animate) H.animate(dt); H.root.updateMatrixWorld(true); const c = cols(); for (const x of H.cloth) x.update(dt, c); };
   return H;
 }
 // 망토 안쪽은 어둡게
