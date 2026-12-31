@@ -142,9 +142,9 @@ def frame(p,head,W=620,H=760,gx=370,gy=728,show=None):
     up=lambda d,side=0:(hx+d*math.sin(lean)+side*math.cos(lean),hy-d*math.cos(lean)+side*math.sin(lean))
     N=up(170); Wst=up(38); Sh=up(136,-6); ShF=up(134,10)
     legs=[]
-    for k,pp in ((.80,(p+.5)%1),(1.,p)):
+    for k,pp in ((1.,(p+.5)%1),(1.,p)):
         x,y,a,ll=leg(pp,p); kx,ky,ta=knee(x,y,ll); legs.append((k,(hx,hy),(hx+kx,hy+ky),(hx+x,hy+y),a,ta))
-    arm(f,ShF,(p+.5)%1,.82,False)
+    arm(f,ShF,(p+.5)%1,1.,False)
     def one(l,only=None):
         k,Hp,K,A,a,ta=l
         f.limb([Hp,K,A],[60,54,46],SKIN if k==1 else dark(SKIN,k)); shoe(f,A,a,k); f.limb([K,(A[0]*.8+K[0]*.2,A[1]*.8+K[1]*.2)],[54,47],SKIN if k==1 else dark(SKIN,k),0)
