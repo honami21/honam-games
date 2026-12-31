@@ -70,7 +70,7 @@ body.on #stage{opacity:1}
 const $ = s => document.querySelector(s), img = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 const NAME = { idle:'서 있기', run:'달리기', walk:'걷기', jump:'점프', swing:'휘두르기', hurt:'맞기', down:'쓰러지기', hello:'인사', think:'생각', wait:'기다리기', win:'이김', lose:'짐' };
 const OLD = {}, BG = {};
-await Promise.all([GGAEBI.load('../ggaebi/', '?v=1'), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 }), img('../typing/img/bg.jpg').then(i => BG.moon = { i, cut:918, foot:990, sky:540 })]);
+await Promise.all([GGAEBI.load('../ggaebi/', '?v=1'), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 }), img('../typing/img/bg.jpg').then(i => BG.moon = { i, cut:918, foot:990, sky:562 })]);
 const M = GGAEBI.motions, opt = { mo:'', art:'new', sp:1, sz:'big', bg:'sun' };
 for (const k in M) { const b = document.createElement('button'); b.dataset.v = k; b.textContent = (NAME[k] || k) + (M[k].draft ? ' (밑그림)' : ''); $('#mo').append(b); }
 if (matchMedia('(pointer:coarse)').matches) $('#mo button').textContent = '직접 움직이기';
