@@ -18,10 +18,10 @@ def hsh(*a):
 class Vox:
     def __init__(s, lo, hi, seed=1):
         s.lo = np.array(lo); n = np.array(hi) - s.lo; s.n = tuple(int(v) for v in n); s.seed = seed
-        s.on = np.zeros(s.n, bool); s.c = np.zeros(s.n + (3,), np.float32); s.g = np.zeros(s.n, np.float32); s.s = np.zeros(s.n, np.float32)          # 채움, 색, 빛, 반들거림
+        s.shut = None; s.on = np.zeros(s.n, bool); s.c = np.zeros(s.n + (3,), np.float32); s.g = np.zeros(s.n, np.float32); s.s = np.zeros(s.n, np.float32)          # 채움, 색, 빛, 반들거림
         s.kind = np.zeros(s.n, np.int16); s.clays = []                                                            # clay 로 칠한 칸이 어느 색 묶음인지
         s.X, s.Y, s.Z = np.meshgrid(*[(np.arange(a, b) + .5).astype(np.float32) for a, b in zip(lo, hi)], indexing='ij')
-        r = np.random.default_rng(seed); w = r.random(s.n, np.float32)
+        r = np.random.default_rng(int(seed)); w = r.random(s.n, np.float32)
         s.soft = nd.gaussian_filter(w, 1.6, mode='wrap'); s.soft = (s.soft - s.soft.min()) / (np.ptp(s.soft) + 1e-9); s.rough = w
     # ---- 모양
     def ell(s, c, r, p=2.): return (np.abs((s.X - c[0]) / r[0]) ** p + np.abs((s.Y - c[1]) / r[1]) ** p + np.abs((s.Z - c[2]) / r[2]) ** p) < 1
@@ -85,7 +85,7 @@ class Vox:
         s.finish(); lo = np.floor(s.lo / 2).astype(int); pad = s.lo - lo * 2; n = np.ceil((np.array(s.n) + pad) / 2).astype(int); v = Vox(lo, lo + n, s.seed); full = nd.binary_fill_holes(s.on)
         on = np.zeros(n * 2, bool); w = np.zeros(n * 2); sl = tuple(slice(p, p + q) for p, q in zip(pad, s.n)); on[sl] = full; w[sl] = s.on & ~nd.binary_erosion(full)
         f = lambda a: a.reshape(n[0], 2, n[1], 2, n[2], 2, *a.shape[3:]).sum((1, 3, 5)); big = lambda a: (lambda b: (b.__setitem__(sl, a), b)[1])(np.zeros(tuple(n * 2) + a.shape[3:])); k, e = f(on * 1.), f(w); E = np.maximum(e, 1)
-        v.on = k >= 3; v.c = f(big(s.c) * w[..., None]) / E[..., None]; v.g = f(big(s.g) * w) / E; v.s = f(big(s.s) * w) / E; v.on &= (e > 0) | (k >= 8); v.on = nd.binary_fill_holes(v.on); return v
+        v.on = k >= 3; v.c = f(big(s.c) * w[..., None]) / E[..., None]; v.g = f(big(s.g) * w) / E; v.s = f(big(s.s) * w) / E; v.on &= (e > 0) | (k >= 8); v.on = nd.binary_fill_holes(v.on); v.shut = f(big(s.shut * 1.)) >= 5 if s.shut is not None else None; return v
 
 AXES = [((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), ((0, -1, 0), (1, 0, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (0, 1, 0), (1, 0, 0))]
 RAYS = [v / np.linalg.norm(v) for v in np.random.default_rng(3).normal(size=(56, 3))]
@@ -107,6 +107,7 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=False):
     """ease: 한 칸짜리 턱의 그늘을 옅게 해 둥근 몸이 골지지 않게 한다. 겉면. 네모로 묶은 면의 목록(자리, 방향, 가로 세로 칸 수)과, 칸마다 색, 모서리와 빛, 구석 그늘 넷, 부드러운 방향과 반들거림"""
     v.finish(); body = nd.binary_fill_holes(v.on); P = reach + 2; own = np.pad(body, P); n = np.array(own.shape); field = nd.gaussian_filter(own.astype(np.float32), 2.2); G = np.stack(np.gradient(field), -1); occ = own.copy(); rects = []; cells = []
     if floor: occ[:, :max(0, P - v.lo[1]), :] = True                    # 땅에 닿는 물건: 땅도 빛을 가린다
+    if v.shut is not None: occ |= np.pad(v.shut, P)                      # 다른 모형에 묻힌 자리: 그쪽 면은 내지 않는다
     for k, (nn, a, b) in enumerate(AXES):
         nn, a, b = map(np.array, (nn, a, b)); front = np.roll(occ, tuple(-nn), (0, 1, 2)); face = own & ~front; idx = np.argwhere(face)
         if not len(idx): continue
@@ -125,7 +126,7 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=False):
                 hit += c * (1 - far) * blocked; tot += c
             pocket[:, j] = np.clip((1 - hit / tot) ** 1.15 * (1 - near * (.10 if ease else .16)), 0, 1)
         g = -G[tuple(idx.T)]; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-6; src = tuple((idx - P).T)
-        col = np.clip(v.c[src] * (1 + (hsh(*(idx.T * 1.)) - .5)[:, None] * .04), 0, 255); sh = 1 - ao + ao * pocket; cell = np.zeros((len(idx), 12), np.uint8)
+        col = np.clip(np.round(v.c[src]), 0, 255); sh = np.round((1 - ao + ao * pocket) * 32) / 32; g = np.round(g * 8) / 8; cell = np.zeros((len(idx), 12), np.uint8)
         cell[:, :3] = col; cell[:, 3] = bits | (np.round(np.clip(v.g[src], 0, 1) * 15).astype(int) << 4); cell[:, 4:8] = np.round(sh * 255); cell[:, 8:11] = np.round((g * .5 + .5) * 255); cell[:, 11] = np.round(np.clip(v.s[src], 0, 1) * 255)
         # 같은 층의 면을 네모로 묶는다. 칸의 차례: 가로(A 쪽) 먼저
         ax, ia, ib = (int(np.argmax(np.abs(d))) for d in (nn, a, b)); num = np.full(own.shape, -1); num[tuple(idx.T)] = np.arange(len(idx)); F = np.moveaxis(face, (ax, ib, ia), (0, 1, 2)); N = np.moveaxis(num, (ax, ib, ia), (0, 1, 2))

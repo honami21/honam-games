@@ -47,8 +47,8 @@ export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, m
 /* ---- 빛: 해와 하늘빛은 three 의 것, 도깨비불은 땅 위의 빛 지도에서, 기술의 빛은 한 점에서 */
 const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim;
 vec3 moreLight(vec3 n) {
-  vec4 l = texture2D(uLampMap, (vWorld.xz - uLampBox.xy) * uLampBox.zw); vec2 d = l.xy * 2. - 1.; float high = exp(-max(0., vWorld.y - 2.4) * 1.5);
-  vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - vWorld.y) * .5, d.y, 0.)).xyz)) * .75 + .25, 0.);
+  vec4 l = texture2D(uLampMap, (vWorld.xz - uLampBox.xy) * uLampBox.zw); vec2 d = l.xy * 2. - 1.; float high = exp(-max(0., vWorld.y - 2.1) * 2.2);
+  vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - vWorld.y) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
   vec3 v = uFxAt - vWorld; float q = dot(v, v); return sum + uFxCol * max(dot(n, normalize((viewMatrix * vec4(v, 0.)).xyz)) * .6 + .4, 0.) * max(0., 1. - q / 40.) / (1. + q * .4);
 }`;
 const SHADOW = `float getShadow(sampler2D map, vec2 size, float strong, float bias, float radius, vec4 at) {
@@ -115,7 +115,7 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       int kk = int(vRect.w + .5); vec3 vAxN = normalize(vTurn * NN[kk]), vAxA = normalize(vTurn * AA[kk]), vAxB = normalize(vTurn * BB[kk]);
       vec4 cellA = texelFetch(uCellA, tc, 0), cellB = texelFetch(uCellB, tc, 0), cellC = texelFetch(uCellC, tc, 0); int code = int(cellA.a * 255. + .5); float gloss = cellC.a, shine = float(code >> 4) / 15.; float lift = code >> 4 == 1 ? uLift : 0.; if (lift > 0.) shine = 0.; vec3 softN = normalize(vTurn * (cellC.xyz * 2. - 1.) + vAxN * .02);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 paint = cellA.rgb * cellA.rgb * (cellA.rgb * .3 + .7); vec2 px = fwidth(vST); float fine = 1. - smoothstep(.18, .6, max(px.x, px.y)); vec4 edge = vec4(cf.x, 1. - cf.x, cf.y, 1. - cf.y), open = vec4((code & 1) != 0, (code & 2) != 0, (code & 4) != 0, (code & 8) != 0), seam = (1. - smoothstep(vec4(.0), vec4(.09), edge)) * (1. - open);
+      vec3 paint = cellA.rgb * cellA.rgb * (cellA.rgb * .3 + .7) * (.975 + .05 * fract(sin(float(id & 4095) * 12.9898) * 43758.5453)); vec2 px = fwidth(vST); float fine = 1. - smoothstep(.18, .6, max(px.x, px.y)); vec4 edge = vec4(cf.x, 1. - cf.x, cf.y, 1. - cf.y), open = vec4((code & 1) != 0, (code & 2) != 0, (code & 4) != 0, (code & 8) != 0), seam = (1. - smoothstep(vec4(.0), vec4(.09), edge)) * (1. - open);
       vec4 lip = (1. - smoothstep(vec4(0.), vec4(.30), edge)) * open * fine; float pit = mix(mix(cellB.x, cellB.y, cf.x), mix(cellB.w, cellB.z, cf.x), cf.y);
       paint *= 1. - .16 * fine * max(max(seam.x, seam.y), max(seam.z, seam.w)); diffuseColor.rgb *= paint * mix(uShade, vec3(1.), smoothstep(.0, 1., pit)) * mix(.32, 1., pit) * (1. + .10 * max(max(lip.x, lip.y), max(lip.z, lip.w)));`)
       .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 normal = normalize(mix(vAxN, softN, SOFT) + (vAxA * (lip.y - lip.x) + vAxB * (lip.w - lip.z)) * LIP); vec3 nonPerturbedNormal = normal;`)
@@ -126,7 +126,7 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
 /** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 푸른 불의 세기, 집 불빛의 세기 */
 export function lampMap(L, lamps, warms) {
   const n = 256, a = new Uint8Array(n * n * 4), W = L.nx * L.cell, H = L.nz * L.cell; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0; for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1] of list) { const u = lx - x, v = lz - z, d = Math.hypot(u, v), g = k * Math.max(0, 1 - d / (7.5 * r)) / (1 + (d / (1.15 * r)) ** 2); if (warm) w += g; else f += g; const h = g / Math.max(.6, d); dx += u * h; dz += v * h; s += g; } const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s);
+    const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0; for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1] of list) { const u = lx - x, v = lz - z, d = Math.hypot(u, v), g = k * Math.max(0, 1 - (d / (4.3 * r)) ** 2) ** 2; if (warm) w += g; else f += g; const h = g / Math.max(.6, d); dx += u * h; dz += v * h; s += g; } const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s);
     a[o] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dx * q)); a[o + 1] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dz * q)); a[o + 2] = 255 * Math.min(1, Math.sqrt(f / 2)); a[o + 3] = 255 * Math.min(1, Math.sqrt(w / 2)); }
   shared.uLampMap.value = picture(a, n, n, T.LinearFilter); shared.uLampBox.value.set(L.x, L.z, 1 / W, 1 / H);
 }
