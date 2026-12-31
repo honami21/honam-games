@@ -135,7 +135,7 @@ const Game = (() => {
   /* ---- 때리고 맞기 */
   let many_ = 0;                                                                                            /* 한꺼번에 몇이 맞는지: 여럿이면 덜 번쩍인다 */
   function strike(f, mult = 1, colour = '#fff0b8') {
-    if (!alive(f)) return; const crit = rnd() < ME.crit, hard = Math.max(1, Math.floor(whole(...ME.dmg) * mult * (crit ? 1.5 : 1))); if (mult === 1) gain(crit ? COURAGE.crit : COURAGE.hit); f.hp -= hard; f.flash = 6; f.pale = many_ > 3 ? .5 : .8; f.show = 240; f.angry = true; f.push = (f.px < me.px ? -1 : 1) * 6;
+    if (!alive(f)) return; const crit = rnd() < ME.crit, hard = Math.max(1, Math.floor(whole(...ME.dmg) * mult * (crit ? 1.5 : 1))); if (mult === 1) gain(crit ? COURAGE.crit : COURAGE.hit); f.hp -= hard; f.flash = 6; f.pale = low(f) ? .4 : many_ > 3 ? .5 : .8; f.show = 240; f.angry = true; f.push = (f.px < me.px ? -1 : 1) * 6;
     note(f, hard, crit || mult > 1 ? '#ffd45e' : colour, crit || mult >= 2 ? 3 : 2, many_ > 3 ? Math.hypot(f.px - me.px, f.py - me.py) * 4 | 0 : 0); if (stars.length < 26) stars.push({ x: X(f) + (me.px - f.px) * 9, y: Y(f) + 3, z: 40, t: 0 }); freeze = Math.max(freeze, f.hp <= 0 ? 8 : crit ? 6 : 4);
     if (f.hp <= 0) { f.hp = 0; f.state = 'fall'; f.t = 0; f.line = f.step = null; f.going = false; occ[at(f.x, f.y)] = 0; G.fell = (G.fell || 0) + 1; Ear.play('fire', X(f)); }
   }
@@ -207,8 +207,8 @@ const Game = (() => {
   function pose(move, t) { for (let k = 0, all = 0; k < move.ticks.length; k++) { all += move.ticks[k]; if (t < all) return k; } return -1; }
   function burst(u, n) { for (let i = 0; i < n; i++) World.puff({ x: X(u) + rnd() * 34 - 17, y: Y(u) + rnd() * 6 - 1, z: 6 + rnd() * 54, r: 2 + rnd() * 3, c: rnd() < .5 ? [.38, .76, .98] : [.16, .44, .86], a: .7, life: 34, vz: .5 + rnd() * .6, grow: -.03, light: true }); }
   function dust(u, n) { const x = X(u), y = Y(u), g = World.under(x, y); for (let i = 0; i < n; i++) World.puff({ x: x + rnd() * 22 - 11, y: y + rnd() * 8 - 4, z: 1, r: 2, c: g.dust || [.7, .56, .4], a: .4, life: 26, vx: rnd() * .5 - .25, vz: .2, grow: .1 }); }
-  const low = u => u !== me && Math.abs(u.px - me.px) < .6 && u.py - me.py > .4 && u.py - me.py < 1.6 ? 42 : 0;   // 주인공 바로 앞에 선 도깨비의 숫자와 체력은 가슴께로 내려 주인공 얼굴을 가리지 않는다
-  function note(u, n, colour, big, late = 0) { if (notes.length > 60) notes.shift(); notes.push({ x: X(u) + (rnd() * 14 - 7), y: Y(u), z: (u === me ? 96 : 84) + rnd() * 5 + (big > 2 ? 4 : 0) - low(u), n: String(n), colour, big, t: -late }); }
+  const low = u => u !== me && Math.abs(u.px - me.px) < .6 && u.py - me.py > .4 && u.py - me.py < 1.6 ? 42 : 0;   // 주인공 바로 앞에 선 도깨비의 숫자와 체력은 아래로 내리고 덜 번쩍이게 해 주인공을 가리지 않는다
+  function note(u, n, colour, big, late = 0) { if (notes.length > 60) notes.shift(); notes.push({ x: X(u) + (rnd() * 14 - 7), y: Y(u), z: (u === me ? 96 : 84) + rnd() * 5 + (big > 2 ? 4 : 0) - low(u) * 1.45, n: String(n), colour, big, t: -late }); }
   function shy(i) { const b = i < 0 ? flask : slots[i]; b.classList.remove('shy'); void b.offsetWidth; b.classList.add('shy'); }
 
   /* ---- 누르기 */

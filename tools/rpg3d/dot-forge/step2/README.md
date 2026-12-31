@@ -45,3 +45,21 @@ Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Comman
 
    이것이 막히면 억지로 하지 말고 절전 값을 어떻게 두었는지 그대로 알린다.
 4. 알린 뒤에는 기다린다. 더 뽑거나 다른 파일을 만지지 않는다. `C:\Users\honam\ggaebi-sprites` 와 다른 연결은 건드리지 않는다.
+
+## 5. 가져온 뒤(클라우드에서)
+
+2027-01-01 에 한 차례 끝낸 일이다. 재료는 `/mnt/project-files/rpg-3d/dot/step2/` 에 있다(뽑은 원본은 공개 저장소에 넣지 않는다).
+
+1. 묶음을 새 폴더에 풀고, `state.json` 이 고른 번호의 `takes/이름-번호/read` 를 `읽은것/이름` 으로 잇는다.
+2. `python mend.py asks 읽은것 고친것` : 눈으로 보고 찾은 작은 흠을 점으로 고친다(고칠 곳은 mend.py 안에 적혀 있다).
+3. 제미나이 그림이 섞이면 `python soften.py 서있는폴더 달리기폴더 나올자리 읽은것 ...` 으로 테두리를 처음 세트에 맞춘다. 제미나이는 밑그림의 어두운 줄을 그대로 옮겨 옅은 외곽선이 생긴다.
+4. `eight_ways.py join --drawings 서기 달리기-* 베기-* 고친것/* --output-dir 세트`, 이어서 `sets.py 세트 인물폴더 hero=stand,run herocut=cut heroheavy=heavy herosmash=smash heroshout=shout herohurt=hurt herofall=fall`.
+5. `python unity.py 세트 그림.png` : 동작마다 테두리, 잔무늬, 외톨이 점을 처음 세트와 견준다. 테두리 평균이 .35 를 넘는 동작이 있으면 외곽선이 생긴 것이다.
+6. `trail.py 스킬폴더 빛폴더` 의 칼빛과 `trail.json` 을 마을작업폴더의 `fx/` 에 넣고, `field.py ... pack build` 로 시험판(`rpg3d/dot/hunt.html`)을, `room.py 세트 빛폴더 고리폴더 땅그림 나올파일` 로 동작 보기(`rpg3d/dot/hero.html`)를 만든다.
+7. 두 도구를 견주는 그림은 `compare.py`.
+
+### 알게 된 것
+
+- 제미나이 한도는 다섯 시간에 열두 장쯤이다. 한 동작 여덟 방향을 한 도구로 맞추려면 많은 장은 챗지피티로 뽑는 편이 낫다.
+- 챗지피티는 스물한 장을 한 번씩 뽑아 열 장에 흠이 있었고(망토 구멍, 빠진 허리띠, 칼 색), 흠을 적어 다시 뽑으면 모두 나아졌다.
+- 밑그림에서 몸이 망토를 뚫고 나온 자리는 그림에도 얼룩으로 남는다(smash 의 다섯째 자세, 뒤쪽 세 방향). 다음에는 자세를 만들 때 망토를 더 띄울 것.

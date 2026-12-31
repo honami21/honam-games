@@ -1,7 +1,7 @@
 """검사의 모든 동작을 여덟 방향으로 한눈에 보는 페이지를 만든다.
 
-    python room.py 세트폴더 빛폴더 땅그림 나올파일
-세트폴더: eight_ways.py join 의 결과. 빛폴더: trail.py 의 결과. 땅그림: 풀밭 한 자락(880 x 500, 마을 작업폴더의 grass.png)."""
+    python room.py 세트폴더 빛폴더 고리폴더 땅그림 나올파일
+세트폴더: eight_ways.py join 의 결과. 빛폴더: trail.py 의 결과. 고리폴더: fx.py 의 결과(whirl_back, whirl_front). 땅그림: 풀밭 한 자락(880 x 500, 마을 작업폴더의 grass.png)."""
 import base64
 import io
 import json
@@ -13,13 +13,13 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-SET, LIGHT, GROUND, OUT = (Path(word) for word in sys.argv[1:5])
+SET, LIGHT, RING, GROUND, OUT = (Path(word) for word in sys.argv[1:6])
 SIDES = ('s', 'se', 'e', 'ne', 'n', 'nw', 'w', 'sw')
 WAYS = {'s': 'front', 'se': 'front_side', 'e': 'side', 'ne': 'back_side', 'n': 'back', 'sw': 'front_side_left', 'w': 'side_left', 'nw': 'back_side_left'}
-NAMES = {'stand': '서기', 'run': '달리기', 'cut': '베기', 'heavy': '힘껏 베기', 'smash': '용기 폭발', 'shout': '기합', 'hurt': '맞기', 'fall': '쓰러지기'}
-LIGHTS = {'cut': 'cutlight', 'heavy': 'heavylight', 'smash': 'smashlight'}
+NAMES = {'stand': '서기', 'run': '달리기', 'cut': '베기', 'heavy': '힘껏 베기', 'whirl': '돌려 베기', 'shout': '기합', 'smash': '용기 폭발', 'hurt': '맞기', 'fall': '쓰러지기'}
+LIGHTS, SAME = {'cut': 'cutlight', 'heavy': 'heavylight', 'whirl': 'whirllight', 'smash': 'smashlight'}, {'whirl': 'heavy'}      # 돌려 베기는 힘껏 베는 몸짓 그대로, 빛만 다르다
 # 빛이 바뀌는 때와 사라지는 때, 맞기 몇 박자 전에 시작하는지(hunt.js 와 같게)
-MORE = {'cut': dict(shine=[2.5, 5, 7.5, 10], early=1, aim=True), 'heavy': dict(shine=[1, 5, 9, 13], early=1), 'smash': dict(shine=[2, 6, 10, 14], early=2)}
+MORE = {'cut': dict(shine=[2.5, 5, 7.5, 10], early=1, aim=True), 'heavy': dict(shine=[1, 5, 9, 13], early=1), 'whirl': dict(shine=[1, 5, 9, 13], early=1), 'smash': dict(shine=[2, 6, 10, 14], early=2)}
 
 
 def of_game() -> dict:
@@ -61,7 +61,7 @@ def uri(picture: Image.Image, colours: int = 0) -> str:
 
 def main() -> None:
     made, own, feet = json.loads((SET / 'set.json').read_text(encoding='utf-8')), of_game(), json.loads((LIGHT / 'trail.json').read_text(encoding='utf-8'))
-    pictures, spots, moves = [], [], []
+    pictures, spots, moves, drawn = [], [], [], {}
 
     def add(file: Path, foot) -> int:
         picture = Image.open(file).convert('RGBA')
@@ -70,12 +70,15 @@ def main() -> None:
         spots.append((box[0] - foot[0], box[1] - foot[1]))
         return len(pictures) - 1
     for name, words in NAMES.items():
-        entry, sides = made['moves'][name], {}
+        own_name = SAME.get(name, name)
+        entry, sides = made['moves'][own_name], drawn.setdefault(own_name, {})
         for side in SIDES:
-            files = [SET / 'frames' / f'{name}_{side}_{k}.png' for k in range(entry['columns'])]
-            if files[0].exists():
+            files = [SET / 'frames' / f'{own_name}_{side}_{k}.png' for k in range(entry['columns'])]
+            if files[0].exists() and own_name == name:
                 sides[side] = [add(file, made['anchor']) for file in files]
-        move = {'name': words, 'ticks': entry['ticks'], 'loop': bool(entry['loop']), 'hit': 0, 'rest': 46, 'sides': sides, **own.get(name, {})}
+        move = {'name': words, 'ticks': entry['ticks'], 'loop': bool(entry['loop']), 'hit': 0, 'rest': 46, 'sides': sides, **own.get(own_name, {})}
+        if name == 'whirl':                                                                        # 둘레를 도는 빛은 한 방향을 크게 볼 때만
+            move.update(rest=60, ring={half: [add(RING / f'whirl_{half}{k}.png', foot) for k in range(6)] for half, foot in (('back', (122, 128)), ('front', (122, 26)))})
         if name == 'fall':
             move.update(rest=100, hold=True)
         if name in LIGHTS:
@@ -83,7 +86,7 @@ def main() -> None:
         moves.append(move)
     page, places = packed(pictures)
     for move in moves:
-        for key in ('sides', 'light'):
+        for key in ('sides', 'light', 'ring'):
             if key in move:
                 move[key] = {side: [[*places[i], *spots[i]] for i in numbers] for side, numbers in move[key].items()}
     ground = Image.open(GROUND).convert('RGB').quantize(48, dither=Image.Dither.NONE).convert('RGB')
