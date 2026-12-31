@@ -959,9 +959,12 @@ function padAt(x, y) {
   if (cx < S.FIELD.x0 || cx > S.FIELD.x1 || cz < S.FIELD.z0 || cz > S.FIELD.z1) return null;
   return S.cellId(cx, cz);
 }
-const ptrs = new Map(); let dragging = false, pinch = 0, downX = 0, downY = 0;
+const ptrs = new Map(); let dragging = false, pinch = 0, downX = 0, downY = 0, leftDown = true;
+const cancelPick = () => { GS.kind = ''; GS.sel = null; };
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  // 짓기·고르기는 왼쪽 단추만. 윈도우는 contextmenu 가 단추를 뗀 뒤에 와서, 오른쪽 단추는 누르는 순간 취소해요
+  leftDown = e.button === 0; if (e.button === 2 && GS.st) cancelPick();
   if (ptrs.size === 1) { dragging = false; downX = e.clientX; downY = e.clientY; }
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); dragging = true; }
 });
@@ -983,7 +986,7 @@ canvas.addEventListener('pointermove', e => {
 });
 const pointerEnd = e => {
   if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
-  if (e.type === 'pointerup' && !dragging && !ptrs.size && GS.st) tap(e.clientX, e.clientY);
+  if (e.type === 'pointerup' && leftDown && !dragging && !ptrs.size && GS.st) tap(e.clientX, e.clientY);
   if (!ptrs.size) dragging = false;
 };
 canvas.addEventListener('pointerup', pointerEnd); canvas.addEventListener('pointercancel', pointerEnd);
@@ -1000,7 +1003,7 @@ function tap(x, y) {
   if (!PHONE || GS.sel === id) { place(id); return; }      // 컴퓨터는 한 번에, 휴대폰은 같은 칸을 한 번 더
   GS.sel = id;
 }
-addEventListener('contextmenu', e => { if (!GS.st || e.target.closest('input')) return; e.preventDefault(); GS.kind = ''; GS.sel = null; });
+addEventListener('contextmenu', e => { if (!GS.st || e.target.closest('input')) return; e.preventDefault(); cancelPick(); });
 addEventListener('keydown', e => {
   if (!GS.st || e.repeat) return;
   if (document.querySelector('.modal:not(.hidden)')) { if (e.key === 'Escape' && !$('setModal').classList.contains('hidden')) closeSet(); return; }
