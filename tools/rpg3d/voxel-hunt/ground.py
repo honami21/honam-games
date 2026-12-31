@@ -23,21 +23,44 @@ def scatter(r, count, gap):
         if all(min(abs(x - a), N - abs(x - a)) ** 2 + min(abs(z - b), N - abs(z - b)) ** 2 > gap * gap for a, b in out): out.append((x, z))
         if len(out) >= count: break
     return out
+def pile(c, r, x, z, a, b, turn, cols, L=(2.2, 3.3), W=(1.15, 1.75), thick=1.5, shade=.90):
+    """낙엽 무더기: 손톱만 한 잎을 길쭉한 자리 두세 곳에 겹쳐 뿌린다. 가운데는 빽빽하고 밝게, 가장자리는 성기고 흙빛에 가깝게"""
+    ct, st = np.cos(turn), np.sin(turn); on = {}; spots = [(0., 0., 1.)] + [((r.random() - .5) * 2.2, (r.random() - .5) * 1.7, .38 + .3 * r.random()) for _ in range(3 if a > 12 else 1 if a > 5 else 0)]; leaves = []
+    for ox, oz, f in spots:
+        n = max(1, int(a * b * f * f * thick * 4 / ((L[0] + L[1]) * (W[0] + W[1]))))
+        for u in r.random(n) ** .62: t = r.random() * 6.283; leaves.append((u, ox * a + u * np.cos(t) * a * f, oz * b + u * np.sin(t) * b * f))
+    for u, px, pz in sorted(leaves, reverse=True):
+        q = turn + (r.random() - .5) * 1.5; cq, sq = np.cos(q), np.sin(q); l = (L[0] + r.random() * (L[1] - L[0])) * (1.1 - .25 * u); w = W[0] + r.random() * (W[1] - W[0]); k = int(np.clip((1.06 - u) * len(cols) * .9 + (r.random() - .5) * 1.7, 0, len(cols) - 1)); cx, cz = x + px * ct - pz * st, z + px * st + pz * ct; m = int(l) + 2
+        for i in range(-m, m + 1):
+            for j in range(-m, m + 1):
+                X, Z = np.floor(cx) + i + .5 - cx, np.floor(cz) + j + .5 - cz; e = ((X * cq + Z * sq) / l) ** 2 + ((-X * sq + Z * cq) / w) ** 2
+                if e < 1: on[int(np.floor(cx) + i) % N, int(np.floor(cz) + j) % N] = k
+    for _ in range(2):          # 잎 사이로 흙이 점점이 보이지 않게 메운다
+        for i, j in {((i + d) % N, (j + e) % N) for i, j in on for d, e in ((1, 0), (-1, 0), (0, 1), (0, -1))} - set(on):
+            near = [on[q] for q in (((i + 1) % N, j), ((i - 1) % N, j), (i, (j + 1) % N), (i, (j - 1) % N)) if q in on]
+            if len(near) >= 3: on[i, j] = max(0, min(near) - 1)
+    for (i, j) in on:
+        for q in ((i + 1) % N, j), (i, (j + 1) % N): c[q] = c[q] * shade if q not in on else c[q]
+    for (i, j), k in on.items(): c[i, j] = rgb(cols[k])
 def dirt():
-    r = np.random.default_rng(3); t = smooth(r, 9) * .55 + smooth(r, 3.4) * .60 + smooth(r, 1.2) * .28; c = lay([0x8d5d46, 0x96664d, 0xa06b4f, 0xaa7152, 0xb37754, 0xbb7d57], 2.8 + t * 1.25)
-    for x, z in scatter(r, 92, 34): patch(c, r, x, z, 5 + r.random() * 8, [0xcf8d58, 0xd8965e, 0xe09b62, 0xe7a66c], 0x8f5d45)
-    for x, z in scatter(r, 26, 56): patch(c, r, x, z, 3 + r.random() * 5, [0x9a4030, 0xb15239, 0xc05a3e], 0x74402f)
-    for x, z in scatter(r, 70, 30): patch(c, r, x, z, 1.5, [0xb15239, 0xc9743f, 0x9a4030][int(r.random() * 3):][:1], 0x7c4a38, (2., 3.2))
+    """흙: 넓고 옅은 얼룩 위에, 그림처럼 옆으로 길쭉한 밝은 낙엽 무더기를 드문드문"""
+    r = np.random.default_rng(3); t = smooth(r, 13, 9) * .62 + smooth(r, 4.4, 3.) * .46 + smooth(r, 1.3) * .24; c = lay([0x8d5d46, 0x96664d, 0xa06b4f, 0xaa7152, 0xb37754, 0xbb7d57], 2.8 + t * 1.2)
+    for x, z in scatter(r, 76, 40): k = r.random() ** 1.3; pile(c, r, x, z, 8 + 17 * k, 4.4 + 8.5 * k * (.6 + .6 * r.random()), (r.random() - .5) * 1.1, [0xbf8053, 0xcb8956, 0xd6925b, 0xdf9b60, 0xe5a266])
+    for x, z in scatter(r, 9, 110): k = r.random(); pile(c, r, x, z, 6 + 7 * k, 3.6 + 3.5 * k, (r.random() - .5) * 1.4, [0x8f3b30, 0xa84635, 0xb9513a, 0xc25a3f], (2.8, 4.), (1.4, 2.), 1.15, .84)
+    for x, z in scatter(r, 150, 22): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xc88655], [0xd8955c], [0xb9824f]][int(r.random() * 3)], thick=.1, shade=.93)
+    for x, z in scatter(r, 60, 36): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xb15239], [0xc36a3d], [0x9a4030]][int(r.random() * 3)], (2.4, 3.4), (1.3, 1.9), .1, .88)
     return c
 def litter():
-    r = np.random.default_rng(5); t = smooth(r, 7) * .6 + smooth(r, 2.2) * .5 + smooth(r, 1.) * .25; c = lay([0x4c3230, 0x553834, 0x5d3c37, 0x673f38, 0x724438], 2.2 + t * 1.1)
-    for x, z in scatter(r, 330, 17):
-        if r.random() < .64: patch(c, r, x, z, 5 + r.random() * 8, [0x92402f, 0xa84a35, 0xb8553b, 0xc96243], 0x5c2c29, (4., 7.))
-        else: patch(c, r, x, z, 4 + r.random() * 6, [0xa3592f, 0xb8683a, 0xc77642, 0xd88a50], 0x6b3a2e, (4., 6.6))
-    for x, z in scatter(r, 260, 12): patch(c, r, x, z, 1.4, [0xb8553b, 0xd88a50, 0xc96243][int(r.random() * 3):][:1], 0x5c2c29, (2.4, 3.8))
+    """낙엽 덮인 비탈: 어두운 흙 위에 붉은 무더기와 주황 무더기"""
+    r = np.random.default_rng(5); t = smooth(r, 9, 6) * .6 + smooth(r, 2.6) * .42 + smooth(r, 1.) * .2; c = lay([0x553632, 0x5c3b36, 0x623f38, 0x69433b, 0x71473c], 2.3 + t * 1.05)
+    for x, z in scatter(r, 118, 34):
+        k = r.random() ** 1.3; a, b, q = 8 + 17 * k, 5 + 9 * k * (.6 + .6 * r.random()), (r.random() - .5) * 1.2
+        if r.random() < .66: pile(c, r, x, z, a, b, q, [0x974533, 0xa14a38, 0xab513a, 0xb3553c, 0xbb5b3f], (2.8, 4.2), (1.5, 2.2))
+        else: pile(c, r, x, z, a * .9, b * .9, q, [0xa35a39, 0xae613b, 0xb7683d, 0xc07043], (2.8, 4.2), (1.5, 2.2))
+    for x, z in scatter(r, 170, 20): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xab513a], [0xb8683d], [0x974533]][int(r.random() * 3)], (2.4, 3.6), (1.4, 2.), .1)
     return c
 def road():
-    r = np.random.default_rng(7); t = smooth(r, 14, 9) * .5 + smooth(r, 4, 2.2) * .55 + smooth(r, 1.) * .35; c = lay([0xc88a60, 0xd19468, 0xd99a6c, 0xdf9f70, 0xe2a473, 0xe8ae7d], 3.0 + t * .85)
+    r = np.random.default_rng(7); t = smooth(r, 14, 9) * .5 + smooth(r, 4, 2.2) * .55 + smooth(r, 1.) * .35; c = lay([0xbe845f, 0xc78d66, 0xce936a, 0xd4986e, 0xd79d71, 0xdca67b], 3.0 + t * .85)
     for x, z in scatter(r, 26, 60):                                       # 잔돌
         R = 1.6 + r.random() * 1.8
         for a in range(-4, 5):
@@ -47,7 +70,7 @@ def road():
                 elif d < 1.5 and a + b > 0: c[p] = c[p] * .82
     for x, z in scatter(r, 60, 36):                                       # 마른 흙이 갈라진 짧은 줄
         a = (r.random() - .5) * 1.; L = 4 + r.random() * 10
-        for k in range(int(L)): c[int(x + k * np.cos(a)) % N, int(z + k * np.sin(a) + np.sin(k * .5)) % N] = rgb(0xc18259)
+        for k in range(int(L)): c[int(x + k * np.cos(a)) % N, int(z + k * np.sin(a) + np.sin(k * .5)) % N] = rgb(0xb77c58)
     return c
 def rock(M=256):
     """벼랑에 입히는 바위 결(도트 하나 2.5cm). 빨강: 옆면의 밝기(모난 면과 비스듬한 붓 자국, 금), 초록: 윗면의 밝기, 파랑: 윗면에 앉은 낙엽"""

@@ -1,5 +1,5 @@
 // 복셀 몰이사냥: 규칙과 수치는 지금 게임과 도트 시험판(tools/rpg3d/dot-forge/hunt.js)의 것. 한 칸을 1.35m 로 옮겼다
-import { T, readPack, shared } from './lib.js';
+import { T, readPack, shared, softVeil } from './lib.js';
 import { world } from './world.js';
 import { Hero, MOVES } from './hero.js';
 import { Mobs } from './mob.js';
@@ -11,9 +11,9 @@ const Q = new URLSearchParams(location.search), phone = matchMedia('(pointer:coa
 const ME = { speed: TILE / .3, gap: .5, dmg: [18, 22], crit: .07, reach: 2.35, hp: 226, regen: 6, potion: 40, potions: 20, safe: 3 }, FOE = { hp: 55, speed: TILE / .675, every: 1.3, dmg: [4, 7], see: 4 * TILE, lose: 12 * TILE, hits: .6 }, COURAGE = { max: 100, hit: 5, crit: 10, hurt: 3, decay: 3 };
 const SKILLS = [{ k: 'KeyQ', key: 'Q', cls: 'q', name: '힘껏 베기', cost: 20, cd: 3, mult: 2, move: 'heavy' }, { k: 'KeyE', key: 'E', cls: 'w', name: '돌려 베기', cost: 40, cd: 5, mult: 1.2, area: 3.5, move: 'whirl' }, { k: 'KeyR', key: 'R', cls: 'e', name: '기합', cost: 10, cd: 30, rush: 15, move: 'shout' }, { k: 'KeyF', key: 'F', cls: 'r', name: '용기 폭발', cost: 80, cd: 20, mult: 4, move: 'smash' }];
 
-const cv = $('#c'), R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; let sharp = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.75); R.setPixelRatio(sharp);
+const cv = $('#c'), R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; let sharp = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.75); R.setPixelRatio(sharp); { const gl = R.getContext(); softVeil(gl.getParameter(gl.SAMPLES) >= 4); }
 const S = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .1, 260), bar = $('#progress');
-const P = await readPack('hunt/pack.bin?v=12', k => bar.style.width = k * 88 + '%'); await new Promise(r => setTimeout(r)); const W = await world(P, S, phone), H = new Hero(P, S), M = new Mobs(P, S, 100), F = new Fx(S, phone), K = new Marks(S); if (phone) M.near = 9; bar.style.width = '96%';
+const P = await readPack('hunt/pack.bin?v=13', k => bar.style.width = k * 88 + '%'); await new Promise(r => setTimeout(r)); const W = await world(P, S, phone), H = new Hero(P, S), M = new Mobs(P, S, 100), F = new Fx(S, phone), K = new Marks(S); if (phone) M.near = 9; bar.style.width = '96%';
 
 /* ---- 도깨비 */
 const me = { x: 0, y: 0, z: -10.5, yaw: 0, speed: 0, way: 0, gap: 0, act: null, combo: 0, rush: 0, sore: 0, foot: 0, down: 0, safe: 0, born: 0 }, foes = []; let want = 50, t = 0, freeze = 0, target = null, soft = null, attack = false, held = false, courage = 100, calm = 9, cool = SKILLS.map(() => 0), notes = [], fell = 0, begun = false, plan = 0, pain = 0, painAt = 0, hp = ME.hp, potions = ME.potions, rest = 0;

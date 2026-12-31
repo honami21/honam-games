@@ -67,7 +67,7 @@ const SHADOW = `float getShadow(sampler2D map, vec2 size, float strong, float bi
   #endif
   return mix(s, 1., smoothstep(.86, 1., rim));
 }`;
-const softly = { on: true }; export const softShadows = v => { softly.on = v; };
+const softly = { on: true, veil: false }; export const softShadows = v => { softly.on = v; }, softVeil = v => { softly.veil = v; };          /* veil: 한 점을 넷으로 나눠 그리는 화면이면, 비쳐 보이는 것을 점무늬 대신 고르게 옅어지게 한다 */
 /** three 의 재질에 우리 빛을 얹는다 */
 export function lit(s) {
   Object.assign(s.uniforms, shared); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;').replace('#include <project_vertex>', `#include <project_vertex>
@@ -103,7 +103,7 @@ const HEAD = `\n#ifdef ROCK\nvarying vec3 vLocal;\n#endif\n#ifdef MELT\nflat var
 /** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
  *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기 */
 export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false } = {}) {
-  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { MELT: '' } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}) };
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { MELT: '' } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines;
   m.onBeforeCompile = s => {
     lit(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uMe;\n' + HEAD).replace('#include <beginnormal_vertex>', `int code = int(aQuad.x + .5), kk = code >> 2; vec2 corner = vec2(float(code & 1), float((code >> 1) & 1)); vec3 objectNormal = NN[kk]; mat3 turn = mat3(1.);
       #ifdef USE_INSTANCING
@@ -140,9 +140,14 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       #endif
       float dot4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | ((a & 2)) | ((q.y & 2) >> 1)) + .5) / 16.; }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (vMood.x > .02 && vMood.x > dot4(gl_FragCoord.xy)) discard;
+      float veil = vMood.x, seen = 1.;
       #ifdef ROCK
-        { float close = 1. - smoothstep(2.6, 4.6, length(vViewPosition)); if (close > .02 && close > dot4(gl_FragCoord.xy)) discard; }          /* 카메라 코앞의 벼랑은 비쳐 보인다 */
+        veil = max(veil, 1. - smoothstep(2.6, 4.6, length(vViewPosition)));          /* 카메라 코앞의 벼랑은 비쳐 보인다 */
+      #endif
+      #ifdef SOFT_VEIL
+        if (veil > .02) { seen = 1. - veil + (dot4(gl_FragCoord.xy) - .5) * .25; if (seen < .125) discard; }
+      #else
+        if (veil > .02 && veil > dot4(gl_FragCoord.xy)) discard;
       #endif
       vec2 st = clamp(vST, vec2(.0005), vRect.yz - .0005); ivec2 ij = ivec2(st); vec2 cf = st - vec2(ij); int id = int(vRect.x + .5) + ij.x + ij.y * int(vRect.y + .5); ivec2 tc = ivec2(id & ${WIDE - 1}, id >> ${Math.log2(WIDE)});
       int kk = int(vRect.w + .5); vec3 vAxN = normalize(vTurn * NN[kk]), vAxA = normalize(vTurn * AA[kk]), vAxB = normalize(vTurn * BB[kk]);
@@ -170,7 +175,7 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
  #ifdef LEAF
  totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * LEAF * (.4 + .6 * max(0., -dot(normal, directionalLights[0].direction)));          /* 잎은 등 뒤에서 온 볕을 조금 비쳐 낸다 */
  #endif`)
-      .replace('#include <opaque_fragment>', `outgoingLight = outgoingLight * (1. + 1.5 * vMood.y) + vec3(1., .96, .88) * vMood.y * vMood.y * .42;\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `outgoingLight = outgoingLight * (1. + 1.5 * vMood.y) + vec3(1., .96, .88) * vMood.y * vMood.y * .42;\n#include <opaque_fragment>\n#ifdef SOFT_VEIL\n gl_FragColor.a = min(seen, 1.);\n#endif`);
   }; m.customProgramCacheKey = () => JSON.stringify(m.defines); return m;
 }
 /** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 푸른 불의 세기, 집 불빛의 세기 */
