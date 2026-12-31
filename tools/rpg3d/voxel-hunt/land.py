@@ -69,7 +69,8 @@ def way(X, Z, n):
 def ground():
     """[높이(턱 수), 바탕: 길까지의 거리, 낙엽이 덮인 정도, 밝기, 바퀴 자국]"""
     r = np.random.default_rng(2); x = X0 + (np.arange(NX) + .5) * C; z = Z0 + (np.arange(NZ) + .5) * C; X, Z = np.meshgrid(x, z, indexing='ij'); g = lambda s: (lambda a: (a - a.mean()) / a.std())(nd.gaussian_filter(r.random((NX, NZ)), s / C)); n1, n2, n4 = g(2.1), g(.8), g(4.8); e = edge(X, Z); d = way(X, Z, n2)
-    leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (e - .90) * 3.0 + np.clip((-20.5 - Z) / 3, 0, 1.2) + np.clip((-X - 8.6) / 2, 0, .8) * (Z < -12) + np.clip((X - 9.5) / 3, 0, .8) * (Z < -17) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2
+    leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (np.where(Z < -12, e - .97, e - .90)) * 3.0 + np.clip((-22.9 - Z) / 2.2, 0, 1.4) + np.clip((-X - 8.6) / 2, 0, .8) * (Z < -12) + np.clip((X - 9.5) / 3, 0, .8) * (Z < -17) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2 - 1.7 * np.clip(1.5 - np.hypot((X + 6.6) / 6.5, (Z + 20.4) / 2.3) * 1.2, 0, 1)          # 끝의 항: 집 왼쪽 뒤는 그림처럼 맨흙
+   
     to = lambda v, *at: np.min([np.abs(v - a) for a in at], 0); wob = n1 * .025 + n4 * .05; bend = np.hypot(1, (lane(X + .1) - lane(X - .1)) / .2); low = np.clip((Z + 7.9) / .9, 0, 1); side = np.clip((np.abs(X) - .4) / 2.2, 0, 1)          # 바퀴 자국: 가장 가까운 자국까지의 거리를 담아 두면 성긴 칸으로도 가는 줄이 또렷하다
     rut = np.minimum(to((X - pathx(Z)) / (1 + .42 * np.exp(-((Z + 7.6) / 2.2) ** 2)) + wob, -.80, -.44, .42, .80) + 1 - low, to((Z - lane(X)) / bend + wob * 1.5 + np.exp(-(X / 3.2) ** 2) * .5, -1.02, -.46, .34, .98) - .035 + 1 - side); rut = np.clip(1 - rut / .5, 0, 1) * np.clip(-d / .16, 0, 1) - .2 * np.clip(-n1 - 1.7, 0, 1)
     knoll = n1 * .55 + n4 * .95 + n2 * .10 - np.clip(1.6 - d, 0, 1.6) * 1.4; h = np.where(knoll > 1.0, 2., 0.) * (e > 1.) + np.where(knoll > 1.55, 2., 0.) * (e > 1.); up = np.clip(e - 1.04, 0, None); h += 4 * np.round(up * 13.5 + np.where(up > 0, np.maximum(0, (n1 * 1.25 + n4 * .85 + n2 * .75) * np.clip(up / .12, .35, 1)), 0)); h = np.clip(h, 0, 96)
