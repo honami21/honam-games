@@ -67,7 +67,7 @@ export async function world(P, scene, phone) {
   /** 카메라와 주인공 사이를 가리는 나무와 기둥은 비쳐 보이게 한다 */
   function veil(cam, me, dt) {
     const c = cam.position, bx = me.x - c.x, bz = me.z - c.z, l2 = bx * bx + bz * bz || 1, soon = 1 - Math.exp(-dt * 9); let moved = false; for (const i of veils) {
-      const px = i.x - c.x, pz = i.z - c.z, k = (px * bx + pz * bz) / l2, d0 = px * px + pz * pz; let want = 0; if (k > -.3 && k < .96 || d0 < 5) { const j = clamp(k, 0, 1), d = Math.hypot(px - bx * j, pz - bz * j), h = lerp(c.y, me.y + 1, j) - i.y, r = (h > i.veil[1] * i.s ? i.veil[2] : i.veil[0]) * i.s; if (h < i.high + .3 && d < r + .5) want = .84 * clamp((r + .5 - d) / .5, 0, 1); }
+      const px = i.x - c.x, pz = i.z - c.z, k = (px * bx + pz * bz) / l2, d0 = px * px + pz * pz; let want = 0; if (k > -.3 && k < .96 || d0 < 5) { const j = clamp(k, 0, 1), d = Math.hypot(px - bx * j, pz - bz * j), h = lerp(c.y, me.y + 1, j) - i.y, r = (h > i.veil[1] * i.s ? i.veil[2] : i.veil[0]) * i.s; if (h < i.high + .3 && d < r + .5) want = .84 * clamp((r + .5 - d) / .5, 0, 1); if (c.y < i.y + i.high + .5) want = Math.max(want, clamp((i.veil[2] * i.s + 1.5 - Math.sqrt(d0)) / .7, 0, 1)); }          /* 카메라가 잎 속에 들면 아예 감춘다 */
       if (Math.abs(want - i.fade) > .004) { i.fade += (want - i.fade) * soon; if (Math.abs(want - i.fade) <= .004) i.fade = want; moved = true; } } return moved;
   }
   let kept = 0;

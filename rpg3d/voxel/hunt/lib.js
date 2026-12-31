@@ -138,7 +138,7 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
  #ifdef LEAF
  totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * LEAF * (.4 + .6 * max(0., -dot(normal, directionalLights[0].direction)));          /* 잎은 등 뒤에서 온 볕을 조금 비쳐 낸다 */
  #endif`)
-      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(1., .97, .9), vMood.y);\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `outgoingLight = outgoingLight * (1. + 1.5 * vMood.y) + vec3(1., .96, .88) * vMood.y * vMood.y * .42;\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => JSON.stringify(m.defines); return m;
 }
 /** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 푸른 불의 세기, 집 불빛의 세기 */

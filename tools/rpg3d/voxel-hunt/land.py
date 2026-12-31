@@ -49,7 +49,7 @@ def field():
     for k, w in enumerate(from_picture.split()):
         px, py = map(float, w.split(',')); d = F + R3 * ((px / 1281 * 2 - 1) * t * 1281 / 648) + U * ((1 - py / 324) * t); q = -E[1] / d[1]; x, z = E[0] + d[0] * q, E[2] + d[2] * q
         if not boxed(x, z): put('reed_' + 'abc'[k % 3], x, z, (r.random() - .5) * .7, 1. + r.random() * .22)
-    for kind, want, e0, gate in ((('grass_a', 'grass_b', 'grass_c'), 1800, 1.3, 0), (('reed_a', 'reed_b', 'reed_c'), 330, 1.28, .5), (('daisy_a', 'daisy_b'), 190, 1.05, .3), (('bush_a', 'bush_b'), 110, 1.28, .5), (('pebbles',), 60, 1.15, 0)):
+    for kind, want, e0, gate in ((('grass_a', 'grass_b', 'grass_c'), 1800, 1.3, 0), (('reed_a', 'reed_b', 'reed_c'), 330, 1.28, .5), (('daisy_a', 'daisy_b'), 190, 1.05, .3), (('bush_a', 'bush_b'), 110, 1.28, .5), (('pebbles',), 38, 1.15, 0)):
         k = 0
         for i in range(60000):
             x, z = X0 + r.random() * (X1 - X0), Z0 + r.random() * (Z1 - Z0); e = edge(x, z)
