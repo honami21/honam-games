@@ -3,16 +3,20 @@ python build.py --people 폴더 → 사람만 담은 people.bin,  python build.p
 import hashlib, os, pickle, sys, tempfile, time
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 from multiprocessing import Pool
+import numpy as np
 import people
 from vox import Pack, mesh
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/pack.bin'); ONLY = '--people' in sys.argv
 
-def person(who): return [(who + '.' + n, mesh(v, ease=True), people.U) for n, v in getattr(people, who)().items()]
-def crowd(who): return [(who + '_far.' + n, mesh(v.half(), ease=True), people.U * 2) for n, v in getattr(people, who)().items()]
+def tint(v, t):
+    if t: v.finish(); v.c = np.clip(v.c * np.array(t, np.float32), 0, 255)
+    return v
+def person(who): return [(who + '.' + n, mesh(tint(v, people.TINT.get(who)), ease=1), people.U) for n, v in getattr(people, who)().items()]
+def crowd(who): return [(who + '_far.' + n, mesh(tint(v, people.TINT.get(who)).half(), ease=1), people.U * 2) for n, v in getattr(people, who)().items()]
 def thing(n):
     import things
-    f, u = things.ALL[n]; v = f(); out = [(n, mesh(v, floor=True), u)]
-    for tail in ('_far', '_low')[:things.FAR.get(n, 0)]: v = v.half(); u *= 2; out.append((n + tail, mesh(v, floor=True), u))
+    f, u = things.ALL[n]; v = tint(f(), things.TINT.get(n)); e = things.EASE.get(n, 0); out = [(n, mesh(v, floor=True, ease=e), u)]
+    for tail in ('_far', '_low')[:things.FAR.get(n, 0)]: v = v.half(); u *= 2; out.append((n + tail, mesh(v, floor=True, ease=e), u))
     return out
 def run(job):
     """고치지 않은 파일의 모형은 지난번에 빚어 둔 것을 쓴다(임시 폴더)"""

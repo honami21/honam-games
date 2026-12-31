@@ -103,31 +103,38 @@ def merge(mask):
             s[i:i + h, j:j + w] = False; out.append((i, j, h, w))
     return out
 
-def mesh(v, ao=.85, floor=False, reach=9, ease=False):
-    """ease: 한 칸짜리 턱의 그늘을 옅게 해 둥근 몸이 골지지 않게 한다. 겉면. 네모로 묶은 면의 목록(자리, 방향, 가로 세로 칸 수)과, 칸마다 색, 모서리와 빛, 구석 그늘 넷, 부드러운 방향과 반들거림"""
-    v.finish(); body = nd.binary_fill_holes(v.on); P = reach + 2; own = np.pad(body, P); n = np.array(own.shape); field = nd.gaussian_filter(own.astype(np.float32), 2.2); G = np.stack(np.gradient(field), -1); occ = own.copy(); rects = []; cells = []
+def mesh(v, ao=.85, floor=False, reach=9, ease=0):
+    """겉면. 네모로 묶은 면의 목록(자리, 방향, 가로 세로 칸 수)과, 칸마다 색, 모서리와 빛, 구석 그늘 넷, 부드러운 방향과 매끈함.
+    비스듬하거나 둥근 면은 한 칸짜리 턱이 줄줄이 이어져 골진 천처럼 보인다. 그런 자리를 찾아(sleek) 낱칸의 각 대신 큰 면의 방향으로 빛과 그늘을 받게 한다.
+    ease: 0 집과 돌담처럼 돋을새김을 살릴 것, 1 사람과 나무처럼 둥근 것, 2 바위처럼 낮은 비탈까지 매끈해야 하는 것"""
+    v.finish(); body = nd.binary_fill_holes(v.on); P = reach + 3; own = np.pad(body, P); n = np.array(own.shape); field = nd.gaussian_filter(own.astype(np.float32), 2.2); G = np.stack(np.gradient(field), -1); occ = own.copy(); rects = []; cells = []
     if floor: occ[:, :max(0, P - v.lo[1]), :] = True                    # 땅에 닿는 물건: 땅도 빛을 가린다
     if v.shut is not None: occ |= np.pad(v.shut, P)                      # 다른 모형에 묻힌 자리: 그쪽 면은 내지 않는다
-    for k, (nn, a, b) in enumerate(AXES):
-        nn, a, b = map(np.array, (nn, a, b)); front = np.roll(occ, tuple(-nn), (0, 1, 2)); face = own & ~front; idx = np.argwhere(face)
+    at = lambda q: occ[tuple(np.clip(q, 0, n - 1).T)]; faces = []; many, steps = np.zeros(own.shape, np.float32), np.zeros(own.shape, np.float32)
+    for nn, a, b in AXES:
+        nn, a, b = map(np.array, (nn, a, b)); face = own & ~np.roll(occ, tuple(-nn), (0, 1, 2)); idx = np.argwhere(face); faces.append((nn, a, b, face, idx)); one = np.zeros(len(idx), bool)
+        if len(idx):
+            for d in (-a, a, -b, b): side, over = at(idx + d), at(idx + d + nn); one |= (~side & ~over & at(idx + d - nn)) | (over & ~at(idx + d + 2 * nn))
+            t = tuple(idx.T); many[t] += 1; steps[t] += one
+    slope = nd.gaussian_filter(steps, 1.8) / np.maximum(nd.gaussian_filter(many, 1.8), 1e-3); smooth = lambda x, p, q: (lambda t: t * t * (3 - 2 * t))(np.clip((x - p) / (q - p), 0, 1))
+    for k, (nn, a, b, face, idx) in enumerate(faces):
         if not len(idx): continue
-        at = lambda q: occ[tuple(np.clip(q, 0, n - 1).T)]
-        bits = np.zeros(len(idx), int); stair = bits.copy(); pocket = np.zeros((len(idx), 4))
-        for i, d in enumerate((-a, a, -b, b)): lip = (~at(idx + d)) & (~at(idx + d + nn)); bits |= lip.astype(int) << i; stair |= (lip & at(idx + d - nn)).astype(int) << i          # stair: 한 칸짜리 턱. 둥근 면에서 줄줄이 생기므로 모서리 빛을 옅게 한다
+        bits = np.zeros(len(idx), int); stair = bits.copy(); pocket = np.zeros((len(idx), 4)); g = -G[tuple(idx.T)]; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-6
+        w = smooth(slope[tuple(idx.T)], .15, .5) * (1 if ease > 1 else smooth(g @ nn, .02, .34)); w = np.round(w * 3) / 3; h = nn * (1 - w[:, None]) + g * w[:, None]; h /= np.linalg.norm(h, axis=1, keepdims=True) + 1e-6
+        for i, d in enumerate((-a, a, -b, b)): lip = (~at(idx + d)) & (~at(idx + d + nn)); bits |= lip.astype(int) << i; stair |= (lip & at(idx + d - nn)).astype(int) << i          # stair: 한 칸짜리 턱. 모서리 빛을 옅게 한다
         for j, (s, t) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-            q = idx + nn; A, B, D = at(q + a * s), at(q + b * t), at(q + a * s + b * t); near = np.where(A & B, 3, A * 1 + B * 1 + D * 1) / 3
-            start = idx + .5 + nn * (1.3 if ease else .55) + (a * s + b * t) * .45; hit = np.zeros(len(idx)); tot = 0
+            q = idx + nn; A, B, D = at(q + a * s), at(q + b * t), at(q + a * s + b * t); near = np.where(A & B, 3, A * 1 + B * 1 + D * 1) / 3; q = q + nn; A, B, D = A & at(q + a * s), B & at(q + b * t), D & at(q + a * s + b * t); near = near * (1 - w) + w * np.where(A & B, 3, A * 1 + B * 1 + D * 1) / 3
+            start = idx + .5 + nn * (.55 + .75 * (ease > 0) * (1 - w[:, None])) + (a * s + b * t) * .45 + h * w[:, None] * 1.5; hit = np.zeros(len(idx)); tot = np.zeros(len(idx))
             for r in RAYS:
-                c = r @ nn
-                if c < .08: continue
-                blocked = np.zeros(len(idx), bool); far = np.full(len(idx), 1.)
-                for q in range(1, reach + 1):
-                    h = at(np.floor(start + r * q).astype(int)) & ~blocked; far[h] = (q - 1) / reach; blocked |= h
-                hit += c * (1 - far) * blocked; tot += c
+                c = h @ r; m = np.flatnonzero((c > .08) & (r @ nn > -.35))
+                if not len(m): continue
+                p0 = start[m]; blocked = np.zeros(len(m), bool); far = np.full(len(m), 1.)
+                for q in range(1, reach + 1): x = at(np.floor(p0 + r * q).astype(int)) & ~blocked; far[x] = (q - 1) / reach; blocked |= x
+                hit[m] += c[m] * (1 - far) * blocked; tot[m] += c[m]
             pocket[:, j] = np.clip((1 - hit / tot) ** 1.15 * (1 - near * (.10 if ease else .16)), 0, 1)
-        g = -G[tuple(idx.T)]; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-6; src = tuple((idx - P).T)
+        src = tuple((idx - P).T)
         col = np.clip(np.round(v.c[src]), 0, 255); sh = np.round((1 - ao + ao * pocket) * 32) / 32; g = np.round(g * 8) / 8; cell = np.zeros((len(idx), 12), np.uint8)
-        cell[:, :3] = col; cell[:, 3] = bits | (np.round(np.clip(v.g[src], 0, 1) * 15).astype(int) << 4); cell[:, 4:8] = np.round(sh * 255); cell[:, 8:11] = np.round((g * .5 + .5) * 255); cell[:, 11] = stair | (np.round(np.clip(v.s[src], 0, 1) * 15).astype(int) << 4)
+        cell[:, :3] = col; cell[:, 3] = bits | (np.round(np.clip(v.g[src], 0, 1) * 15).astype(int) << 4); cell[:, 4:8] = np.round(sh * 255); cell[:, 8:11] = np.round((g * .5 + .5) * 255); cell[:, 11] = stair | (np.round(w * 3).astype(int) << 4) | (np.round(np.clip(v.s[src], 0, 1) * 3).astype(int) << 6)
         # 같은 층의 면을 네모로 묶는다. 칸의 차례: 가로(A 쪽) 먼저
         ax, ia, ib = (int(np.argmax(np.abs(d))) for d in (nn, a, b)); num = np.full(own.shape, -1); num[tuple(idx.T)] = np.arange(len(idx)); F = np.moveaxis(face, (ax, ib, ia), (0, 1, 2)); N = np.moveaxis(num, (ax, ib, ia), (0, 1, 2))
         for z in np.flatnonzero(F.any((1, 2))):

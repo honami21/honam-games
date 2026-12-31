@@ -130,20 +130,20 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       if (vMood.x > .02 && vMood.x > dot4(gl_FragCoord.xy)) discard;
       vec2 st = clamp(vST, vec2(.0005), vRect.yz - .0005); ivec2 ij = ivec2(st); vec2 cf = st - vec2(ij); int id = int(vRect.x + .5) + ij.x + ij.y * int(vRect.y + .5); ivec2 tc = ivec2(id & ${WIDE - 1}, id >> ${Math.log2(WIDE)});
       int kk = int(vRect.w + .5); vec3 vAxN = normalize(vTurn * NN[kk]), vAxA = normalize(vTurn * AA[kk]), vAxB = normalize(vTurn * BB[kk]);
-      vec4 cellA = texelFetch(uCellA, tc, 0), cellB = texelFetch(uCellB, tc, 0), cellC = texelFetch(uCellC, tc, 0); int code = int(cellA.a * 255. + .5); int worn = int(cellC.a * 255. + .5); float gloss = float(worn >> 4) / 15., shine = float(code >> 4) / 15.; float lift = code >> 4 == 1 ? uLift : 0., halo = code >> 4 == 2 ? 1. : 0.; if (lift + halo > 0.) shine = 0.;
+      vec4 cellA = texelFetch(uCellA, tc, 0), cellB = texelFetch(uCellB, tc, 0), cellC = texelFetch(uCellC, tc, 0); int code = int(cellA.a * 255. + .5); int worn = int(cellC.a * 255. + .5); float gloss = float(worn >> 6) / 3., sleek = float((worn >> 4) & 3) / 3., shine = float(code >> 4) / 15.; float lift = code >> 4 == 1 ? uLift : 0., halo = code >> 4 == 2 ? 1. : 0.; if (lift + halo > 0.) shine = 0.;
       #ifdef MELT
         float ember = 0.; if (uMelt.x > 0.) { float v = lump(vWorld * 11.) * .50 + fract(sin(float(id & 4095) * 12.9898 + vSeed * 7.8233) * 43758.5453) * .14 + clamp((vWorld.y - uMelt.y) / 1.35, 0., 1.) * .36 + .02 - uMelt.x * 1.24; if (v < -.20) discard; ember = 1. - smoothstep(-.20, .10, v); }
       #endif
       vec3 softN = normalize(vTurn * (cellC.xyz * 2. - 1.) + vAxN * .02);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 paint = cellA.rgb * cellA.rgb * (cellA.rgb * .3 + .7) * (.975 + .05 * fract(sin(float(id & 4095) * 12.9898) * 43758.5453)); vec2 px = fwidth(vST); float fine = 1. - smoothstep(.18, .6, max(px.x, px.y)); vec4 edge = vec4(cf.x, 1. - cf.x, cf.y, 1. - cf.y), open = vec4((code & 1) != 0, (code & 2) != 0, (code & 4) != 0, (code & 8) != 0), seam = (1. - smoothstep(vec4(.0), vec4(.09), edge)) * (1. - open);
-      vec4 lip = (1. - smoothstep(vec4(0.), vec4(.30), edge)) * open * fine * (1. - STAIR * vec4((worn & 1) != 0, (worn & 2) != 0, (worn & 4) != 0, (worn & 8) != 0)); float pit = mix(mix(cellB.x, cellB.y, cf.x), mix(cellB.w, cellB.z, cf.x), cf.y);
+      vec4 lip = (1. - smoothstep(vec4(0.), vec4(.30), edge)) * open * fine * (1. - mix(STAIR, 1., sleek * .7) * vec4((worn & 1) != 0, (worn & 2) != 0, (worn & 4) != 0, (worn & 8) != 0)); float pit = mix(mix(cellB.x, cellB.y, cf.x), mix(cellB.w, cellB.z, cf.x), cf.y);
       #ifdef ROCK
         { vec2 q = kk == 2 || kk == 3 ? vLocal.xz : kk < 2 ? vLocal.zy : vLocal.xy, dx = dFdx(q) / 256., dy = dFdy(q) / 256., w = max(fwidth(q), 1e-4), fr = fract(q); vec3 k = textureGrad(uRock, (floor(q) + clamp(fr / w, 0., .5) + clamp((fr - 1.) / w + .5, 0., .5)) / 256., dx, dy).rgb; paint *= kk == 2 ? k.g * 2. : k.r * 2.;
           if (kk == 2) { int i = int(k.b * 5.1 - 1.); paint = mix(paint, i < 1 ? vec3(.288, .051, .028) : i < 2 ? vec3(.392, .069, .036) : i < 3 ? vec3(.584, .122, .056) : vec3(.687, .254, .080), smoothstep(.10, .24, k.b)); } }
       #endif
       paint *= 1. - SEAM * fine * max(max(seam.x, seam.y), max(seam.z, seam.w)); diffuseColor.rgb *= paint * mix(uShade, vec3(1.), smoothstep(.0, 1., pit)) * mix(.32, 1., pit) * (1. + .10 * max(max(lip.x, lip.y), max(lip.z, lip.w)));`)
-      .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 normal = normalize(mix(vAxN, softN, SOFT) + (vAxA * (lip.y - lip.x) + vAxB * (lip.w - lip.z)) * LIP); vec3 nonPerturbedNormal = normal;`)
+      .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 normal = normalize(mix(vAxN, softN, mix(SOFT, max(SOFT, .9), sleek)) + (vAxA * (lip.y - lip.x) + vAxB * (lip.w - lip.z)) * LIP); vec3 nonPerturbedNormal = normal;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += paint * shine * 2. * uGlow + paint * lift + diffuseColor.rgb * LIFT;
  #ifdef FLAME
  diffuseColor.rgb = vec3(0.); totalEmissiveRadiance = paint;

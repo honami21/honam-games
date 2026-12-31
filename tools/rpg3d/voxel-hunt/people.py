@@ -118,3 +118,4 @@ def goblin():
     v = Vox((-10, -25, -10), (10, 9, 10), 11); v.clay(v.rod(-10, 6, 2.3, 2.), CLUB, bias=-.1); v.clay(v.ell((0, 6, 0), (2.7, 1.7, 2.7)), CLUB); v.clay(v.rod(-7.4, -3.4, 3., 2.8), ROPE, bias=.05); v.nudge(np.abs((v.Y + 40 + v.X * .3) % 2.2 - 1.1) < .45, -1); m = v.cap((0, -9.4, 0), (0, -15., 0), 3.5, 5.3) | v.cap((0, -15., 0), (0, -17., 0), 5.3, 4.7)
     for i in range(8): t = i * 2.4; y = -11.2 - (i + .5) / 8 * 7.6; k = 3. + min(1, (-y - 10) / 5) * 1.3; m |= v.ell((np.sin(t) * k, y, np.cos(t) * k), (2.5, 2.4, 2.5))
     v.clay(m & (v.Y < -7), CLUB, bias=.02, blot=.2); P['club'] = v; return P
+TINT = dict(goblin=(.93, .94, 1.))          # 빛을 받은 뒤의 살빛이 그림과 같아지게
