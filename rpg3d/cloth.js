@@ -1,6 +1,8 @@
 // 망토·허리띠 자락·술의 흔들림: 뼈 줄마다 점을 달아 끈처럼 움직이고, 뼈가 그 점을 바라보게 한다
 import * as T from '../closet/three.module.min.js';
-const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), q = new T.Quaternion(), q2 = new T.Quaternion(), pq = new T.Quaternion(), m4 = new T.Matrix4(), one = new T.Vector3(1, 1, 1);
+const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), e = V(), q = new T.Quaternion(), q2 = new T.Quaternion(), pq = new T.Quaternion(), m4 = new T.Matrix4(), one = new T.Vector3(1, 1, 1);
+// 점이 몸(양끝 굵기가 다른 막대) 안으로 들어간 깊이. d 에 밀어낼 방향을 남긴다
+function hit(p, s, r) { b.copy(s.b).sub(s.a); const u = Math.max(0, Math.min(1, c.copy(p).sub(s.a).dot(b) / b.lengthSq())); c.copy(s.a).addScaledVector(b, u); d.copy(p).sub(c); const l = d.length() || 1e-6; d.multiplyScalar(1 / l); return s.r + (s.r2 - s.r) * u + r - l; }
 export class Cloth {
   /** chains: [[뼈 이름...]], opt: { keep: 원래 모양으로 돌아가려는 힘, wind, drag } , links: 옆 줄끼리 묶을지 */
   constructor(H, chains, opt = {}) {
@@ -19,8 +21,9 @@ export class Cloth {
     const o = this.o; this.t += h; const g = o.g * h * h, t = this.t;
     for (const C of this.N) for (const n of C) { if (!n.w) { n.p.copy(n.k); n.o.copy(n.k); continue; } a.copy(n.p).sub(n.o).multiplyScalar(o.drag); n.o.copy(n.p); n.p.add(a); n.p.y -= g; const f = n.j / C.length, w = o.wind * h * h * f; n.p.x += w * (Math.sin(t * 1.3 + n.i * .8 + n.j * .6) * 1.1 + Math.sin(t * 2.9 + n.i * 1.7) * .5); n.p.z += w * (Math.sin(t * 1.05 + n.i * .55 + n.j * .9) * 1.5 - .5); b.copy(n.k).sub(n.p); n.p.addScaledVector(b, o.keep * (1 - f * .55)); }
     for (let k = 0; k < 4; k++) {
-      for (const [x, y, l, soft] of this.C) { a.copy(y.p).sub(x.p); const e = a.length() || 1e-6; let r = (e - l) / e; if (soft && e < l) r *= .35; const s = x.w + y.w; if (!s) continue; a.multiplyScalar(r * (soft ? soft : 1) / s); if (x.w) x.p.addScaledVector(a, x.w); if (y.w) y.p.addScaledVector(a, -y.w); }
-      if (col) for (const C of this.N) for (const n of C) if (n.w) for (const s of col) { b.copy(s.b).sub(s.a); let u = c.copy(n.p).sub(s.a).dot(b) / b.lengthSq(); u = Math.max(0, Math.min(1, u)); c.copy(s.a).addScaledVector(b, u); d.copy(n.p).sub(c); const R = s.r + (s.r2 - s.r) * u + o.r, l = d.length(); if (l < R) n.p.addScaledVector(d, (R - l) / (l || 1e-6)); }
+      for (const [x, y, l, soft] of this.C) { a.copy(y.p).sub(x.p); const L = a.length() || 1e-6; let r = (L - l) / L; if (soft && L < l) r *= .35; const s = x.w + y.w; if (!s) continue; a.multiplyScalar(r * (soft ? soft : 1) / s); if (x.w) x.p.addScaledVector(a, x.w); if (y.w) y.p.addScaledVector(a, -y.w); }
+      if (col) for (const C of this.N) for (const n of C) if (n.w) for (const s of col) { // 마디 점과, 앞 마디와의 가운데 점을 몸 밖으로 민다
+        const r = o.r + (o.layer ? o.layer[n.i] : 0), R = hit(n.p, s, r); if (R > 0) n.p.addScaledVector(d, R); const m = C[n.j - 1]; if (!m) continue; e.copy(n.p).add(m.p).multiplyScalar(.5); const Q = hit(e, s, r); if (Q > 0) { const l = 2 * Q / (n.w + m.w); n.p.addScaledVector(d, l * n.w); m.p.addScaledVector(d, l * m.w); } }
     }
   }
   update(dt, col) {

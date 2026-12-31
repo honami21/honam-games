@@ -20,6 +20,13 @@ def side(D,y,o=0):
 def normal(P):
     w,b,f,c=shell(P[:,1]); h=np.where(P[:,2]<c,c-b,f-c); q=np.abs(P[:,2]-c)/h; k=np.abs(P[:,0])/w; m=np.maximum((q**PW+k**PW)**(1/PW),1e-6); n=np.stack([np.sign(P[:,0])*(k/m)**(PW-1)/w,0*q,np.sign(P[:,2]-c)*(q/m)**(PW-1)/h],1); n=norm(n)
     up=1-ss(200,300,P[:,1]); n[:,1]=-up*1.2; lo=ss(560,690,P[:,1]); n[:,1]+=lo*.35; return norm(n)
+_brow=[]
+def brow(x,y):
+    """이마 겉면의 깊이"""
+    if not _brow:
+        import headtex; from scipy.interpolate import LinearNDInterpolator
+        V=headtex.headpart().V; m=(V[:,2]>790)&(V[:,1]>228)&(V[:,1]<440); _brow.append(LinearNDInterpolator(V[m][:,:2],V[m][:,2]))
+    return float(_brow[0](x,y))
 LK=[]
 def add(P,w,n,t=.24,view='f',mir=False,dark=0.,o=None): LK.append(dict(o=o,P=np.array(P,float),w=np.array(w,float),n=(None if isinstance(n,str) else np.array(n,float)),t=t,view=view,mir=mir,dark=dark))
 arr=lambda o,n: np.broadcast_to(np.interp(np.linspace(0,1,n),np.linspace(0,1,len(o)),o) if np.ndim(o) else np.full(n,float(o)),n)
@@ -41,7 +48,8 @@ def locks():
     F([(206,318),(188,350),(173,385),(169,412),(176,433),(194,442)],[925,918,905,895,892,898],[44,48,42,33,18,0],(-.55,0,.85),t=.26)                                                # 눈썹 옆 가닥
     F([(168,335),(146,368),(139,402),(145,434),(157,466),(177,502)],[890,880,868,856,846,840],[44,48,44,37,26,0],(-.72,0,.7),t=.26)                                                 # 왼쪽 구레나룻
     F([(170,350),(160,395),(161,430),(168,460),(180,485)],[896,884,874,866,862],[10,24,26,17,0],(-.7,0,.7),t=.26)
-    for a,D,w in (([(284,292),(287,308),(291,324)],[930,936,939],22),([(270,290),(268,304),(271,317)],[930,936,938],20),([(306,288),(309,302),(306,316)],[930,935,937],20),([(326,284),(331,300),(341,315)],[928,932,930],24),([(344,286),(354,304),(369,322)],[922,922,912],26),([(358,292),(371,316),(383,342)],[910,905,893],26)): F(a,D,[w,w*.85,0],(0,-.1,1),t=.16,dark=.62)      # 이마 선의 잔머리
+    for (x0,y0),(x1,y1),w in (((262,292),(256,322),20),((275,291),(272,316),20),((288,290),(290,325),21),((302,290),(301,315),20),((315,290),(321,326),23),((330,290),(332,317),21),((343,291),(351,331),25),((357,292),(361,322),22),((369,296),(383,345),27),((226,302),(215,337),24),((212,306),(201,349),23)):       # 이마 선의 잔머리: 끝이 이마에 닿는다
+        k=np.linspace(0,1,4); xs=x0+(x1-x0)*k**1.3; ys=y0+(y1-y0)*k; d0,d1=float(front(np.array([x0-278.]),np.array([float(y0)]))[0])-3,brow(x1-278.,float(y1))+2.5; F(np.c_[xs,ys],d0+(d1-d0)*k+np.array([0,5,4.5,0]),[w*.9,w,w*.62,0],(0,-.1,1),t=.22,dark=.4)
     F([(332,262),(356,300),(384,336),(402,380),(407,424),(403,462),(387,502)],[915,922,905,880,858,846,840],[22,42,50,48,38,26,0],(.6,0,.8),t=.26)                                  # 오른쪽 옆머리
     F([(376,345),(392,385),(396,425),(393,455),(382,479)],[900,884,872,866,864],[24,30,28,18,0],(.7,0,.7),t=.26)
     Fs([(326,242),(344,222),(370,222),(398,238),(420,262),(427,310)],[-6,5,-8,-16,-2,3],[14,32,42,46,44,0],t=.22)                                                                       # 오른쪽 뿔 뒤
@@ -130,14 +138,14 @@ def scalp(n=36):
     """가닥 사이로 보이는 속머리 덩어리"""
     Y=np.array([196,206,220,240,262,290,318,345,375,405,440,475,510,550,590,630,655],float); q=np.linspace(-np.pi,np.pi,n+1); R=[]
     for y in Y:
-        w,b,f,c=[float(v) for v in shell(y)]; g=7 if y>230 else 3; w-=g; b+=g; f-=g; cc,s_=np.cos(q),np.sin(q); X=np.sign(s_)*np.abs(s_)**(2/PW)*w; D=np.where(cc>0,c+np.abs(cc)**(2/PW)*(f-c),c-np.abs(cc)**(2/PW)*(c-b))
+        w,b,f,c=[float(v) for v in shell(y)]; g=7 if y>230 else 3; w-=g; b+=g; f-=g+45*ss(290,314,y); cc,s_=np.cos(q),np.sin(q); X=np.sign(s_)*np.abs(s_)**(2/PW)*w; D=np.where(cc>0,c+np.abs(cc)**(2/PW)*(f-c),c-np.abs(cc)**(2/PW)*(c-b))
         e=earcut(D,y); lim=99+(803-D)*.70; X=np.sign(X)*(np.abs(X)*(1-e)+np.minimum(np.abs(X),lim)*e); R.append(np.stack([X,np.full_like(X,y),D],1))
     V=np.array(R); m=len(Y); F=grid(n,m-1); c=m*(n+1); V=np.r_[V.reshape(-1,3),[[0,191.5,781]],[[0,640,720]]]; F+=[[c,i+1,i] for i in range(n)]; l=(m-1)*(n+1); F+=[[c+1,l+i,l+i+1] for i in range(n)]
     p=Part('scalp',V,F,np.zeros((len(V),2)),'hair'); p.attr={'h':np.full(len(V),-.2),'along':np.full(len(V),.4),'across':np.zeros(len(V)),'dark':np.full(len(V),.5)}; p.view='x'; p.mir=False; return p
 def horn(seg=9,sides=10):
     C=np.array([(98,304,884),(109,272,898),(117,241,904),(118,214,901),(112,188,889),(101,168,873),(88,151,858)],float); a=np.array([27,27.5,24,19,13,7,0]); b=np.array([34,34,29.5,23,15.5,8,0])
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; S_=np.linspace(0,1,seg+1)**.95*s[-1]; P=CubicSpline(s,C)(S_); ra=np.interp(S_,s,a); rb=np.interp(S_,s,b); T=norm(np.gradient(P,axis=0)); Z=np.array([0,0,1.]); Z=norm(Z-T*(T@Z)[:,None]); X=np.cross(T,Z); q=np.linspace(0,2*np.pi,sides+1); V=P[:,None]+X[:,None]*np.cos(q)[None,:,None]*ra[:,None,None]+Z[:,None]*np.sin(q)[None,:,None]*rb[:,None,None]
-    U=np.stack(np.broadcast_arrays(np.linspace(0,1,sides+1)[None],(S_/s[-1])[:,None]),-1); p=Part('horn',V.reshape(-1,3),grid(sides,seg),U.reshape(-1,2),'horn'); p.attr={'along':np.repeat(S_/s[-1],sides+1)}; return p
+    U=np.stack(np.broadcast_arrays(np.linspace(0,1,sides+1)[None],(S_/s[-1])[:,None]),-1); p=Part('horn',V.reshape(-1,3),[f[::-1] for f in grid(sides,seg)],U.reshape(-1,2),'horn'); p.attr={'along':np.repeat(S_/s[-1],sides+1)}; return p
 def ear(m=8):
     """왼쪽 귀(+X). 앞면은 가장자리가 말리고 가운데가 패인 잎 모양"""
     top=np.array([(110,425,810),(118,422,803),(143,412,771),(164,406,742),(184,401,713),(203,397,685)],float); low=np.array([(104,505,808),(118,513,792),(140,501,767),(161,478,743),(184,440,713),(203,401,685)],float); s=np.linspace(0,1,m)**.94

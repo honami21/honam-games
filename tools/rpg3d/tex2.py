@@ -44,7 +44,7 @@ def handuv(p,side,J):
             r.append(memo[(k,i)])
         F.append(r)
     src=np.array(src); U=np.array(U); u=(U[:,2]+46)/92; v=1-(U[:,1]+14)/118; q=Part('hand',p.V[src],F,np.stack([u,v],1),'arm',{k:w[src] for k,w in p.W.items()}); q.attr={k:x[src] for k,x in p.attr.items()}; q.attr['ang']=np.zeros(len(src)); q.attr['kind']=1+U[:,0]; q.attr['ha']=a[src]; q.attr['hb']=b[src]; q.attr['hc']=c[src]; return q
-BAN=[(1.17,34.5,32.5),(1.315,33.2,31.5),(1.43,31.4,29.8),(1.555,28.6,27.2),(1.68,25.8,24.8),(1.80,23.6,23.0),(1.905,22.4,21.8),(2.0,21.6,21.0)]
+BAN=[(1.17,34.5,32.5),(1.315,33.2,31.5),(1.43,31.4,29.8),(1.555,28.6,27.2),(1.68,25.4,24.2),(1.80,22.6,21.8),(1.905,20.6,19.7),(2.0,18.8,17.8)]
 def bandage(side,n=16):
     import arms
     from garment import frames
@@ -53,7 +53,7 @@ def bandage(side,n=16):
     for i in range(len(BAN)-1):
         (s0,a0,b0),(s1,a1,b1)=BAN[i],BAN[i+1]; t=(-1)**i
         R+= [ring(s0,a0-.9,b0-.9,-t if i else 0),ring(s0+(s1-s0)*.5,(a0+a1)/2+1.5,(b0+b1)/2+1.5,0),ring(s1+.006,a1+1.6,b1+1.6,t if i<len(BAN)-2 else 0)]; S+=[s0,(s0+s1)/2,s1]
-    R=np.array([ring(BAN[0][0]+.02,24,24,0)]+R+[ring(BAN[-1][0]-.02,15,15,0)]); S=[S[0]-.004]+S+[S[-1]+.004]; m=len(R); F=grid(n,m-1); V=R.reshape(-1,3); S=np.array(S); U=np.stack(np.broadcast_arrays(np.linspace(0,1,n+1)[None],1-((S-S[0])/(S[-1]-S[0]))[:,None]),-1).reshape(-1,2); p=Part('bandage',V,F,U,'arm'); nn=p.normals(); cc=E+(H-E)*((np.repeat(S,n+1)-1)[:,None])
+    R=np.array([ring(BAN[0][0]+.02,24,24,0)]+R+[ring(BAN[-1][0]-.02,13,12.5,0)]); S=[S[0]-.004]+S+[S[-1]+.004]; m=len(R); F=grid(n,m-1); V=R.reshape(-1,3); S=np.array(S); U=np.stack(np.broadcast_arrays(np.linspace(0,1,n+1)[None],1-((S-S[0])/(S[-1]-S[0]))[:,None]),-1).reshape(-1,2); p=Part('bandage',V,F,U,'arm'); nn=p.normals(); cc=E+(H-E)*((np.repeat(S,n+1)-1)[:,None])
     if (nn*(V-cc)).sum()<0: p.F=[f[::-1] for f in p.F]
     p.attr={'S':np.repeat(S,n+1),'a':np.zeros(len(V)),'b':np.zeros(len(V)),'ang':np.tile(q,m),'kind':np.full(len(V),3.)}; k=ss(1.8,2.05,p.attr['S'])*.5; p.W={side+'ForeArm':1-k,side+'Hand':k}; return p
 ARECT=[(0,0,640,600),(650,0,370,475),(650,485,370,475),(0,610,640,410)]
@@ -89,13 +89,14 @@ def arms_atlas():
     # 도깨비불 무늬: 어깨 바깥 앞쪽
     x0,y0,w_,h_=ARECT[0]; X,Y=np.meshgrid(np.arange(w_),np.arange(h_)); u=(X+.5-1.5)/(w_-3)*1.06; S=(Y+.5-1.5)/(h_-3)*1.75-.45; an=u*2*np.pi-np.pi/2; R=31.; dx=(an-np.radians(27))*R; dy=(S-.36)*132; sc=80/880.; cx,cy=1111.,496.     # 그림 오른쪽 것이 왼팔
     # 왼팔을 바깥에서 보면 앞이 화면 왼쪽: 각도가 커질수록(앞으로) 화면 왼쪽
-    M=sample(mark,cx-dx/sc,cy+dy/sc); inside=(np.abs(dx/sc)<230)&(np.abs(dy/sc)<470); M=M*inside[...,None]; g=np.clip(lum(M)*1.6,0,1)[...,None]; a=im[y0:y0+h_,x0:x0+w_]; core=ss(.28,.5,lum(M))[...,None]; halo=nd.gaussian_filter(core[...,0],9)[...,None]; a[:]=a*(1-.35*halo*(1-core)); a[:]=a*(1-core)+np.array([.16,.42,.72])*core; em[y0:y0+h_,x0:x0+w_]=np.clip(core*np.array([.10,.46,.86])+halo*(1-core)*np.array([.02,.16,.46])*1.1,0,1)
+    M=sample(mark,cx-dx/sc,cy+dy/sc); inside=(np.abs(dx/sc)<230)&(np.abs(dy/sc)<470); M=M*inside[...,None]; g=np.clip(lum(M)*1.6,0,1)[...,None]; a=im[y0:y0+h_,x0:x0+w_]; core=ss(.28,.5,lum(M))[...,None]; halo=nd.gaussian_filter(core[...,0],9)[...,None]; a[:]=a*(1-.35*halo*(1-core)); d=nd.distance_transform_edt(core[...,0]>.5); inn=ss(1.5,7.5,nd.gaussian_filter(d,1.2))[...,None]; wide=nd.gaussian_filter(core[...,0],22)[...,None]; a[:]=a*(1-core)+(np.array([.10,.36,.66])*(1-inn)+np.array([.30,.62,.80])*inn)*core
+    em[y0:y0+h_,x0:x0+w_]=np.clip(core*(np.array([.05,.40,.86])*(1-inn)+np.array([.34,.80,1.0])*inn)+(1-core)*(halo*np.array([.02,.20,.52])*1.0+wide*np.array([.01,.10,.30])*.9),0,1)
     return im,em,L
 # ================================================================ 망토
-CS=1024; CR=[(0,0,690,1020),(700,0,320,1020)]
+CS=1024; CR=[(24,0,630,1020),(700,0,320,1020)]
 def cape_atlas():
     import cape
-    im=np.full((CS,CS,3),.18,np.float32); al=np.ones((CS,CS),np.float32); r=ref('cape'); bg=np.median(r[:8].reshape(-1,3),0); m=np.abs(r-bg).max(2)>.12; C=nd.binary_erosion(m,iterations=3); d,i=nd.distance_transform_edt(~C,return_indices=True); f=r[i[0],i[1]]; ms=nd.gaussian_filter(m.astype(np.float32),.8)
+    im=np.full((CS,CS,3),.18,np.float32); al=np.zeros((CS,CS),np.float32); al[:,684:]=1; r=ref('cape'); bg=np.median(r[:8].reshape(-1,3),0); m=np.abs(r-bg).max(2)>.12; C=nd.binary_erosion(m,iterations=3); d,i=nd.distance_transform_edt(~C,return_indices=True); f=r[i[0],i[1]]; ms=nd.gaussian_filter(m.astype(np.float32),.8)
     b=cape.body(); b.attr['sub']=np.zeros(len(b.V)); b.attr['v']=1-b.UV[:,1]; keep={}
     def pos(a):
         y=85+(a['Y']-147)*1.364; l=1050-(y-260)*.153; q=1421+(y-260)*.149; return (l+q)/2-a['u']*(q-l)/2*.995,y      # 뒤에서 보면 캐릭터 왼쪽이 화면 왼쪽
@@ -106,10 +107,12 @@ def cape_atlas():
     h=Image.new('L',(1536,1024),0); D=ImageDraw.Draw(h)
     for g in([(1077,716),(1087,690),(1100,673),(1097,703),(1085,733)],[(1387,622),(1398,636),(1407,656),(1405,676),(1392,656)],[(1215,752),(1222,735),(1241,718),(1262,737),(1262,800),(1240,800),(1215,800)]): D.polygon(g,fill=255)
     H=np.asarray(h).astype(np.float32)/255; A=A*(1-sample(H[...,None],x,y)[...,0]); wx,wy,wX,wY=b.win; al[wy:wY,wx:wX]=np.where(y<560,1,A)
+    # 떨어져 나온 점은 지운다
+    q=al[:,:672]>.4; lab,n=nd.label(q); sz=nd.sum(q,lab,range(1,n+1)); al[:,:672]*=nd.binary_dilation(lab==1+int(np.argmax(sz)),iterations=2)
     c=cape.cowl(); c.attr['sub']=np.zeros(len(c.V)); c.attr['uu']=c.UV[:,0].copy(); c.UV=np.stack([c.UV[:,1],c.UV[:,0]],1)
     def fc(a):
         r_=a['row']; e=np.cos(np.pi*r_); e=np.where((r_>.6)&(r_<7.6),-e,0); C=.75*swatch('cape',r_*70,a['uu']*900)+.25*np.array([.235,.200,.215]); C=C*(1+.34*np.clip(e,0,1)**2-.52*np.clip(-e,0,1)**1.5)[...,None]; C=C+np.array([.10,.075,.075])*(np.exp(-((r_-7.12)/.16)**2)*.9+np.exp(-((r_-5.05)/.13)**2)*.35+np.exp(-((r_-3.05)/.13)**2)*.35+np.exp(-((r_-1.05)/.13)**2)*.3)[...,None]; return C*(1-.45*ss(7.35,8,r_)-.35*(1-ss(0,.7,r_)))[...,None]*1.1
-    onto(im,c,[CR[1]],fc,('row','uu')); return np.dstack([im,al]),[b,c]
+    onto(im,c,[CR[1]],fc,('row','uu')); return np.dstack([im*np.array([.84,.86,.96],np.float32),al]),[b,c]
 def place_mask(R):
     x,y,w,h=R; return slice(y,y+h),slice(x,x+w)
 # ================================================================ 대검

@@ -10,7 +10,7 @@ def atlas(gain=1.0,gam=1.0):
     out=np.full((S,S,3),hair[keep].mean(0),np.float32)
     for x0,y0,w,h,u,v in VW.values():
         W,H=int(w*K),int(h*K); X,Y=np.meshgrid(x0+(np.arange(-3,W+3)+.5)/K,y0+(np.arange(-3,H+3)+.5)/K); out[v-3:v+H+3,u-3:u+W+3]=sample(hair,X-.5,Y-.5)
-    return np.clip(out,0,1)**gam*gain
+    return np.clip(out*np.array([.84,.82,.92],np.float32),0,1)**gam*gain
 def pix(view,V):
     return (278+V[:,0] if view=='f' else V[:,2] if view=='s' else 1261-V[:,0]),V[:,1]
 def uv(view,V):

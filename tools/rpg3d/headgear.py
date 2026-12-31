@@ -16,12 +16,12 @@ def ears(im):
         p=hair.ear(); p.UV=np.stack([np.clip((p.V[:,2]-x0)/(x1-x0),.01,.99),1-np.clip((p.V[:,1]-y0)/(y1-y0),.01,.99)],1); rect(p,4,w,h); d=p.attr['depth']; p.attr={'col':np.repeat(np.interp(d,[-14,-10.01,-10,0,5],[.62,.62,.90,.97,1.])[:,None],3,1)}; out.append(hair.world(p,m))
     return out
 def horns(im):
-    p=hair.horn(9,10); w,h=196,200; q=Part('horn',p.V,p.F,p.UV*[w/S,h/S]); n=p.normals()*-1; A,cov=raster(q,S,[p.V,n]); X,y,D=A[...,0],A[...,1],A[...,2]; nx,nd_=A[...,3],A[...,5]
+    p=hair.horn(9,10); w,h=196,200; q=Part('horn',p.V,p.F,p.UV*[w/S,h/S]); n=p.normals(); A,cov=raster(q,S,[p.V,n]); X,y,D=A[...,0],A[...,1],A[...,2]; nx,nd_=A[...,3],A[...,5]
     b=ref('head'); t=lambda a:(a@np.array([.3,.59,.11],np.float32)>.60)&(a[...,0]-a[...,2]>.06); f=fillskin(b,(120,150,210,305),t); s=fillskin(b,(835,150,925,305),t); k=fillskin(b,(1110,150,1200,305),t)
-    cf=sample(f,278-X-120,y-150); cs_=sample(s,D-835,y-150); ck=sample(k,1261-X-1110,y-150); wf=np.clip(nd_,0,1)**2; ws=nx**2; wk=np.clip(-nd_,0,1)**2; z=wf+ws+wk+1e-6; C=(cf*wf[...,None]+cs_*ws[...,None]+ck*wk[...,None])/z[...,None]; C=pad(C,cov,6); im[T0-2:T0+h+2,210:210+w+4]=C[S-h-2-0:S+2,0:w+4] if False else np.pad(C[S-h:S,0:w],((2,2),(2,2),(0,0)),'edge')
+    cf=sample(f,278-X-120,y-150); cs_=sample(s,D-835,y-150); ck=sample(k,1261-X-1110,y-150); wf=np.clip(nd_,0,1)**2; ws=nx**2; wk=np.clip(-nd_,0,1)**2; z=wf+ws+wk+1e-6; C=(cf*wf[...,None]+cs_*ws[...,None]+ck*wk[...,None])/z[...,None]; g_=np.clip((304-y)/150,0,1)[...,None]; C=np.clip(C*1.10,0,1)*.62+(np.array([.90,.78,.64])*(1-g_)+np.array([1.,.965,.89])*g_)*.40; C=pad(C,cov,6); im[T0-2:T0+h+2,210:210+w+4]=C[S-h-2-0:S+2,0:w+4] if False else np.pad(C[S-h:S,0:w],((2,2),(2,2),(0,0)),'edge')
     out=[]
     for m in (False,True):
-        q=p.copy(); rect(q,212,w,h); q.attr={'col':np.repeat(np.interp(p.attr['along'],[0,.12,.3,1],[.62,.86,1,1])[:,None],3,1)}; out.append(hair.world(q,m))
+        q=p.copy(); rect(q,212,w,h); q.attr={'col':np.repeat(np.interp(p.attr['along'],[0,.12,.3,1],[.72,.92,1,1])[:,None],3,1)}; out.append(hair.world(q,m))
     return out
 def eyes(im):
     w=196; r=head.ER; g=(np.arange(w)+.5)/w*2-1; X,Y=np.meshgrid(g*r,g*r); ix,iy=1.5,-3.0; R=np.hypot(X-ix,Y-iy); ri=15.5; aa=lambda e: np.clip(e*w/(2*r)+.5,0,1)

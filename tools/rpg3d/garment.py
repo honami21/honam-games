@@ -87,12 +87,12 @@ def rigid(p,W): p.W={k:np.full(len(p.V),float(v)) for k,v in W.items()}; return 
 # ---------------------------------------------------------------- 종아리 감은 천과 신발(왼쪽)
 CX=lambda y: np.interp(y,[755,870,990],[90,98,99]); CD=lambda y: np.interp(y,[755,800,870],[-10,-14,-20])
 def shin(n=18):
-    T=[(752,33,36),(759,38,41),(764,41,45),(776,40.5,45.5),(788,42,46),(798,41,44.5),(804,38,41),(807,33,38),(820,31.5,37.5),(836,29.5,35.5),(849,26,33.5),(850.5,28.5,35),(858,29,35.5),(870,28,35),(886,26,33)]
+    T=[(752,33,36),(759,38,41),(764,41,45),(776,40.5,45.5),(788,42,46),(798,41,44.5),(804,38,41),(807,33,38),(820,31.5,37.5),(836,29.5,35.5),(849,26,33.5),(850.5,28.5,35),(858,29,35.5),(867,26.5,33),(878,17,22)]
     q=np.linspace(0,2*np.pi,n+1); V=[]
     for y,hx,hd in T:
         c,s=sell(q+np.pi,2.2); V.append(P3(CX(y)+c*hx,CD(y)+s*hd,np.full(n+1,y)))      # 안쪽에서 이음새
     V=np.array(V); m=len(T); Y=np.array([t[0] for t in T]); U=np.stack(np.broadcast_arrays(np.linspace(0,1,n+1)[None],1-(Y[:,None]-Y[0])/(Y[-1]-Y[0])),-1).reshape(-1,2)
-    p=Part('shin',V.reshape(-1,3),grid(n,m-1),U); y=np.repeat(Y,n+1); k=ss(845,900,y)*.35; p.W={'LeftLeg':1-k,'LeftFoot':k}; return p
+    p=Part('shin',V.reshape(-1,3),grid(n,m-1),U); y=np.repeat(Y,n+1); p.W={'LeftLeg':np.ones(len(y))}; return p
 TOE=np.radians(18)
 def footP(f,s,y):
     """신발 자리: f 앞으로, s 바깥으로(픽셀), y 세로. 발끝이 바깥으로 벌어진 방향"""
@@ -106,9 +106,9 @@ def boot(n=18):
     V=np.array(V); m=len(R); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(V[:,n//2],axis=0),axis=1))]; U=np.stack(np.broadcast_arrays(np.linspace(0,1,n+1)[None],1-(d/d[-1])[:,None]),-1).reshape(-1,2); F=grid(n,m-1); V=V.reshape(-1,3)
     c=len(V); V=np.r_[V,[V[-(n+1):].mean(0)]]; U=np.r_[U,[[.5,0]]]; F+=[[c-n-1+i,c-n+i,c] for i in range(n)]
     # 목 안쪽(어두운 면)
-    top=V[:n+1]; ce=top.mean(0); a=ce+(top-ce)*.86+[0,0,-.004]; b_=ce+(top-ce)*.8+[0,0,-.06]; o=len(V); V=np.r_[V,a,b_]; uu=np.linspace(0,1,n+1); U=np.r_[U,np.c_[uu,np.full(n+1,.985)],np.c_[uu,np.full(n+1,.97)]]
+    top=V[:n+1]; ce=top.mean(0); a=ce+(top-ce)*.86+[0,0,-.004]; b_=ce+(top-ce)*.60+[0,0,-.048]; o=len(V); V=np.r_[V,a,b_]; uu=np.linspace(0,1,n+1); U=np.r_[U,np.c_[uu,np.full(n+1,.985)],np.c_[uu,np.full(n+1,.97)]]
     for i in range(n): F+= [[i+1,i,o+i,o+i+1],[o+i+1,o+i,o+n+1+i,o+n+2+i]]
-    p=Part('boot',V,F,U,'leather'); return bootw(p)
+    p=Part('boot',V,[f[::-1] for f in F],U,'leather'); return bootw(p)
 def bootw(p):
     y=990-p.V[:,2]/PX; x=p.V[:,0]/PX-CX(930); d=-p.V[:,1]/PX+20; f=x*np.sin(TOE)+d*np.cos(TOE); leg=1-ss(885,935,y); t=ss(58,92,f)*(1-leg); p.W={'LeftLeg':leg,'LeftToeBase':t,'LeftFoot':1-leg-t}; return p
 def sole():

@@ -1,5 +1,7 @@
 """검사 '도깨비불 떠돌이' 를 통째로 만들어 GLB 로 내보낸다.  /tmp/bl/bin/python build.py [--draft]"""
-import sys,os,time,numpy as np,bpy
+import os
+for k in('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS'): os.environ.setdefault(k,'1')      # 단계를 나란히 돌리므로 계산 줄기는 하나씩
+import sys,time,numpy as np,bpy
 from PIL import Image
 import kit,view,export,body,arms,head,headtex,headgear,hair,hairtex,outfit,cape,sword,garment,tex,tex2
 from kit import *; from body import PX,z; from garment import P3,mirror
