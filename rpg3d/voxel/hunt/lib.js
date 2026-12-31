@@ -20,7 +20,7 @@ export async function readPack(url, seen) {
   let blob = new Blob(bits); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
   const buf = await blob.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
   /* 칸의 값: 색과 모서리, 구석 그늘, 부드러운 방향. 그림 석 장에 나누어 담아 칸 번호로 꺼내 쓴다 */
-  const c = head.cells, N = c.count, tall = Math.ceil((N + 12) / WIDE), src = new Uint8Array(buf, base + c.at, c.bytes); ['uCellA', 'uCellB', 'uCellC'].forEach((k, i) => { const a = new Uint8Array(WIDE * tall * 4); for (let q = 0; q < 4; q++) { const from = (i * 4 + q) * N; for (let j = 0, o = q; j < N; j++, o += 4) a[o] = src[from + j]; } for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), 0], (N + f) * 4); shared[k].value = picture(a, WIDE, tall); }); WHITE = N;
+  const c = head.cells, N = c.count, tall = Math.ceil((N + 12) / WIDE), src = new Uint8Array(buf, base + c.at, c.bytes); ['uCellA', 'uCellB', 'uCellC'].forEach((k, i) => { const a = new Uint8Array(WIDE * tall * 4); for (let q = 0; q < 4; q++) { const from = (i * 4 + q) * N; for (let j = 0, o = q; j < N; j++, o += 4) a[o] = src[from + j]; } for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), f > 5 && f < 10 ? 15 : 0], (N + f) * 4); shared[k].value = picture(a, WIDE, tall); }); WHITE = N;
   const made = {}; return { head, raw(name) { const h = head[name]; return new Uint8Array(buf, base + h.at, h.bytes); }, geo(name) { return made[name] ||= geometry(dv, base, head[name], name); } };
 }
 function geometry(dv, start, h, name) {
@@ -155,7 +155,10 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       #ifdef MELT
         float ember = 0.; if (uMelt.x > 0.) { float v = lump(vWorld * 11.) * .50 + fract(sin(float(id & 4095) * 12.9898 + vSeed * 7.8233) * 43758.5453) * .14 + clamp((vWorld.y - uMelt.y) / 1.35, 0., 1.) * .36 + .02 - uMelt.x * 1.24; if (v < -.20) discard; ember = 1. - smoothstep(-.20, .10, v); }
       #endif
-      vec3 softN = normalize(vTurn * (cellC.xyz * 2. - 1.) + vAxN * .02);`)
+      vec3 softN = normalize(vTurn * (cellC.xyz * 2. - 1.) + vAxN * .02);
+      #ifdef MELT
+        if ((worn & 15) == 15 && (code & 15) == 0) { vec3 z = normalize(vTurn * vec3(0., 0., 1.)); vAxN = softN = dot(z, vViewPosition) < 0. ? -z : z; }          /* 천을 이룬 칸의 옆구리: 천의 겉면과 똑같이 빛을 받아 칸 사이가 실금으로 보이지 않게 */
+      #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 paint = cellA.rgb * cellA.rgb * (cellA.rgb * .3 + .7) * (.975 + .05 * fract(sin(float(id & 4095) * 12.9898) * 43758.5453)); vec2 px = fwidth(vST); float fine = 1. - smoothstep(.18, .6, max(px.x, px.y)); vec4 edge = vec4(cf.x, 1. - cf.x, cf.y, 1. - cf.y), open = vec4((code & 1) != 0, (code & 2) != 0, (code & 4) != 0, (code & 8) != 0), seam = (1. - smoothstep(vec4(.0), vec4(.09), edge)) * (1. - open);
       vec4 lip = (1. - smoothstep(vec4(0.), vec4(.30), edge)) * open * fine * (1. - mix(STAIR, 1., sleek * .7) * vec4((worn & 1) != 0, (worn & 2) != 0, (worn & 4) != 0, (worn & 8) != 0)); float pit = mix(mix(cellB.x, cellB.y, cf.x), mix(cellB.w, cellB.z, cf.x), cf.y);
