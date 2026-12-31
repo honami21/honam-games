@@ -1,0 +1,10 @@
+// 찍은 자리 표시, 커서를 올린 도깨비, 고른 도깨비, 다음 차례의 숫자 보기
+const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_y'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
+require(ff)('/rpg3d/voxel/hunt.html?still'+(process.argv[2]||''),async p=>{const W=1280,H=640;await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:40000});
+await p.evaluate(()=>{const D=DBG;window.go=n=>{D.mute=true;for(let i=0;i<n;i++){D.step(1/60);D.draw(1/60)}D.mute=false;D.draw(.0001)};window.at=(x,y,z)=>{const v=new D.T.Vector3(x,y,z).project(D.cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
+let s=5;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;D.start();D.view.k=1;Object.assign(D.me,{x:1,z:11,y:D.W.height(1,11),yaw:Math.PI,head:Math.PI});D.view.ta=0;go(60)});
+const shot=n=>p.screenshot({path:'/tmp/w/ry_'+n+'.png'});
+await p.mouse.move(W*.36,H*.42);await p.mouse.down();await p.mouse.up();await p.evaluate(()=>go(5));await shot(0);await p.evaluate(()=>go(30));await shot(1);await p.evaluate(()=>go(160));
+const q=await p.evaluate(()=>DBG.foes.filter(f=>f.state==='on').map(f=>{const [x,y]=at(f.x,f.y+.9,f.z);return [f.id,x,y,Math.hypot(f.x-DBG.me.x,f.z-DBG.me.z),DBG.under(x,y)?.id]}).filter(a=>a[1]>80&&a[1]<1200&&a[2]>90&&a[2]<480&&a[4]===a[0]).sort((a,b)=>a[3]-b[3]));
+await p.mouse.move(q[1][1],q[1][2]);await p.evaluate(()=>go(2));await shot(2);await p.mouse.move(q[0][1],q[0][2]);await p.mouse.down();await p.mouse.up();for(const i of [1,2,3]){await p.mouse.move(q[i][1],q[i][2]);await p.mouse.down({button:'right'});await p.mouse.up({button:'right'})}await p.evaluate(()=>go(3));console.log('차례',await p.evaluate(()=>[DBG.target?.id,DBG.later.map(f=>f.id)]));await shot(3);
+const r=[];for(let i=0;i<12;i++){await p.evaluate(()=>go(30));r.push(await p.evaluate(()=>[DBG.target?.id??null,DBG.later.length,DBG.fell,DBG.me.x.toFixed(1),DBG.me.z.toFixed(1)].join('/')))}console.log(r.join('  '));},{width:1280,height:640})
