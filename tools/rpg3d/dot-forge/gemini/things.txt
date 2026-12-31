@@ -1,0 +1,15 @@
+The attached picture is a piece of the screen of a pixel art game. Paint a sheet with four new things for the same game, by the same hand and in the same size of pixels, so that they could be set into that picture.
+
+The four things, all of the old Korean countryside:
+A. A lookout hut in the field: a small open platform of worn boards on four wooden stilts, a thatched roof of golden rice straw tied down with straw rope like the roof in the attached picture, a short ladder leaning at its front. 132 pixels high, about 104 wide. A man could walk under it.
+B. A scarecrow: a patched white Korean jacket with crossed collar on a pole with a cross-stick, stuffed with straw that sticks out of the sleeves, a wide old straw hat, no face to be seen. 84 pixels high.
+C. A round stack of rice sheaves set up against each other, tied at the top. 76 pixels high.
+D. A well: a low square rim of thick grey stones with some moss, a wooden dipper lying on it. 44 pixels high.
+
+Four single things, each alone and complete with wide empty space all round, none touching another or the edge: A alone in the left half; in the right half above B on the left and C on the right, below D.
+All are drawn at one scale: a grown man in this game is 72 pixels high.
+
+Proportions 3:2. The whole picture is one regular grid of exactly 312 x 208 equal square pixels. Every line and every edge is made of these squares and nothing is finer than one of them: no blur, no glow, no noise, no smooth gradients, no half-transparent pixels.
+Camera: straight, steep three-quarter view from above without any perspective, as in the attached picture: one sees the front of a thing at its full height and its top from above.
+The manner is that of the attached picture: pixel art without any outline, a thing ends where its tone ends; five or six clear tones for each material in clean clusters, straw drawn by its fall, boards by their grain, stones by their upper faces; light from the upper left.
+The background is one single flat colour, pure magenta (255, 0, 255), everywhere the same, with nothing on it: no ground, no shadow, no text, no numbers, no frame. No pink and no violet in the things themselves.

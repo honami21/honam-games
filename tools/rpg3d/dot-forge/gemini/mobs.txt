@@ -1,0 +1,15 @@
+The attached picture is a piece of the screen of a pixel art game. Paint a sheet with three new monsters of the same game, by the same hand and in the same size of pixels, so that they could be set into that picture.
+
+The three monsters, all from old Korean tales:
+A. The dust sprite: a small spirit that rises from swept-out dust. A round tuft of grey brown dust, lint and dry straw with two round pale eyes, two short legs, and a stub of an old broom standing up as its hair. 32 pixels high.
+B. The field mouse, as big as a cat: ochre brown fur, one dark stripe along the back, pale belly, round ears, a long thin tail, an ear of rice in its mouth. It goes on four legs. 32 pixels high.
+C. The Dust King: a huge round heap of the same dust and straw as the dust sprite, with short thick arms and legs and angry pale eyes, an old bamboo winnowing basket worn on the head like a crown, a long worn broom in his right fist. 92 pixels high with the basket.
+
+Six single figures in two rows, each alone and complete with wide empty space all round, none touching another or the edge:
+- upper row from left to right: A from the front, A from its side looking to the right, B from the front, B from its side looking to the right;
+- lower row: C from the front, C from his side looking to the right.
+All are drawn at one scale, seen a little from above like the people in the attached picture. The same monster is the same from both sides: the same colours and the same things in the same hand.
+
+Proportions 3:2. The whole picture is one regular grid of exactly 312 x 208 equal square pixels. Every line and every edge is made of these squares and nothing is finer than one of them: no blur, no glow, no noise, no smooth gradients, no half-transparent pixels.
+The manner is that of the attached picture: pixel art without any outline, a thing ends where its tone ends; three to five clear tones for each material in clean clusters, the light from the upper left, the last square on the lit side the lightest.
+The background is one single flat colour, pure magenta (255, 0, 255), everywhere the same, with nothing on it: no ground, no shadow, no text, no numbers, no frame, no lines between the figures. No pink and no violet in the figures themselves.
