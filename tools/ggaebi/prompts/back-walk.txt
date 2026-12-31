@@ -1,0 +1,22 @@
+Image 1 is the finished character art. It owns the character design and the drawing style.
+Image 2 is a rough puppet guide: eight poses of a calm walk straight away from the viewer, seen from behind: the feet are lifted one after the other and the arms swing a little, in a grid of 4 columns and 2 rows, on a flat green background. It owns the poses, sizes and positions.
+
+Redraw image 2 as finished sprite artwork in exactly the drawing style of image 1. Landscape canvas, 3:2, the same 4 x 2 grid.
+
+Keep from image 2, for every one of the eight figures:
+- its place in the grid, its size, and the height of its feet, so the finished figure would lie exactly on top of the guide figure;
+- the head: the same back of the head in all eight figures, identical size, tilt, hair silhouette and ears;
+- the pose: where each foot and hand is, how far each arm and leg bends, which foot is lifted or nearer, the tilt of the body;
+- the outline of the cape.
+Keep the small differences in the height of the feet.
+Do not swap, repeat, mirror or reorder poses.
+
+Improve only the drawing, because the guide is made of stiff puppet parts:
+- soft, natural shoulders, elbows, knees and legs with no visible joints or seams;
+- small relaxed hands, loosely curled, with a thumb and three fingers;
+- the black cape covering the back, with a few soft folds and the same soft dark grey shading as image 1, and the wide collar on top; the arms hang at both sides in front of the cape's outer edges, as in image 1;
+- the lower edge of the yellow and navy striped shorts just visible under the cape, as in image 1;
+- plain navy slip-on shoes seen from behind;
+- the same thick dark brown-black outline and the same soft cel shading as image 1 everywhere.
+
+Background: one flat pure green #00FF00 everywhere, also between the arms, legs and cape. No ground line, no shadow, no motion lines, no stars, no sparkles, no tears, no text, no numbers, no borders between the figures. Nothing touches or crosses into a neighbouring figure.

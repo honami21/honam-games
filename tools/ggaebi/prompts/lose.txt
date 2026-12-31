@@ -1,0 +1,23 @@
+Image 1 is the finished character art. It owns the character design and the drawing style.
+Image 2 is a rough puppet guide: eight poses of losing heart, seen from the front: the shoulders drop, the knees give way, and the figure sits down on the ground with both legs stretched towards the viewer, in a grid of 4 columns and 2 rows, on a flat green background. It owns the poses, sizes and positions.
+
+Redraw image 2 as finished sprite artwork in exactly the drawing style of image 1. Landscape canvas, 3:2, the same 4 x 2 grid.
+
+Keep from image 2, for every one of the eight figures:
+- its place in the grid, its size, and the height of its feet, so the finished figure would lie exactly on top of the guide figure;
+- the head: the same head in all eight figures, identical size, tilt, hair silhouette, ears, eyes and closed smile with two tiny fangs; do not change the expression;
+- the pose: where each foot and hand is, how far each arm and leg bends, which foot is lifted or nearer, the tilt of the body;
+- the outline of the cape.
+In poses 5 to 8 the figure sits low on the ground, both shoe soles face the viewer and both hands rest on the ground beside the hips; keep it that low. The soles are plain dark navy ovals.
+Do not swap, repeat, mirror or reorder poses.
+
+Improve only the drawing, because the guide is made of stiff puppet parts:
+- soft, natural shoulders, elbows, knees and legs with no visible joints or seams;
+- small relaxed hands with a thumb and three fingers;
+- striped shorts as one garment with two legs, five even horizontal bands from the waist down: yellow, navy, yellow, navy, yellow;
+- navy slip-on shoes with a yellow opening;
+- the black cape behind the body with a few soft folds and the same soft dark grey shading as image 1, joined to the collar with one round white brooch at the throat;
+- a bare chest, no shirt;
+- the same thick dark brown-black outline and the same soft cel shading as image 1 everywhere.
+
+Background: one flat pure green #00FF00 everywhere, also between the arms, legs and cape. No ground line, no shadow, no motion lines, no stars, no sparkles, no tears, no text, no numbers, no borders between the figures. Nothing touches or crosses into a neighbouring figure.
