@@ -38,13 +38,21 @@ def field():
     for i in range(4000):                           # 둘레의 숲
         a = r.random() * 6.283; e = 1.05 + r.random() * .42; x, z = CX + np.sin(a) * RX * e * 1.06, CZ + np.cos(a) * RZ * e * 1.06
         if z < -13 and abs(x) < 13 or not near(x, z, 3.1, trees) or edge(x, z) < 1.05: continue
-        trees.append((x, z)); put(['maple', 'pine', 'maple', 'pine', 'persimmon', 'maple'][k % 6], x, z, r.random() * 6, .92 + r.random() * .34); k += 1
+        spin, big = r.random() * 6, .92 + r.random() * .34; k += 1; trees.append((x, z))
+        if e < 1.19: put(['maple', 'pine', 'maple', 'pine', 'persimmon', 'maple'][k % 6], x, z, spin, big)          # 벼랑에 파묻혀 허공에 뜬 것처럼 보이는 나무는 심지 않는다
+        else: trees[-1] = (999, 999)
         if k > 72: break
+    r2 = np.random.default_rng(5)
+    for i in range(3000):                           # 벼랑 앞의 빈 데를 마저 채운다
+        a = r2.random() * 6.283; e = 1.06 + r2.random() * .13; x, z = CX + np.sin(a) * RX * e * 1.06, CZ + np.cos(a) * RZ * e * 1.06
+        if z < -13 and abs(x) < 13 or not near(x, z, 3.4, trees) or edge(x, z) < 1.05: continue
+        trees.append((x, z)); put(['maple', 'pine', 'pine', 'maple', 'persimmon', 'maple'][i % 6], x, z, r2.random() * 6, .92 + r2.random() * .34)
     n = 30                                          # 둘레의 벼랑
     for i in range(n):
         a = i / n * 6.283; x, z = CX + np.sin(a) * (RX + 9.5), CZ + np.cos(a) * (RZ + 9.5)
         turn, s = np.arctan2(CX - x, CZ - z if z > -14 else 40) + (r.random() - .5) * .2, 1.05 + r.random() * .45 * (1.3 if z < -14 else 1)
-        if z < -14: z = np.interp(x, [-18.5, -12.8, -9, -6.5, 0, 6.5, 9.5, 12.8, 18.5], [-25.2, -23.9, -23.9, -24.0, -25., -25., -25.2, -24.2, -25.2]) - 1.85 * s          # 집 뒤 벼랑의 밑동은 그림에서 잰 줄에 맞춘다
+        if z < -14: z = np.interp(x, [-18.5, -12.8, -9, -6.5, 0, 6.5, 9.5, 12.8, 18.5], [-25.2, -25.2, -24.6, -24.5, -25., -24.8, -24.8, -24.3, -25.2]) - 1.85 * s          # 집 뒤 벼랑의 밑동은 그림에서 잰 줄에 맞춘다
+        if z < -14 and -9 < x < -4: turn -= .36          # 왼쪽 끝의 큰 바위가 비탈 앞으로 튀어나오지 않게
         put(('cliff_a', 'cliff_b')[i % 2], x, z, turn, s)
     for i in range(9): a = i / 9 * 6.283 + .2; put(('hill_a', 'hill_b')[i % 2], np.sin(a) * 105, 8 + np.cos(a) * 105, a + 3.1416, .8 + r.random() * .5)
     clump = nd.gaussian_filter(r.random((90, 90)), 2.2); clump = (clump - clump.min()) / np.ptp(clump); cl = lambda x, z: clump[int(np.clip((x + 45), 0, 89)), int(np.clip((z + 36), 0, 89))]
@@ -77,7 +85,7 @@ def way(X, Z, n):
 def ground():
     """[높이(턱 수), 바탕: 길까지의 거리, 낙엽이 덮인 정도, 밝기, 바퀴 자국]"""
     r = np.random.default_rng(2); x = X0 + (np.arange(NX) + .5) * C; z = Z0 + (np.arange(NZ) + .5) * C; X, Z = np.meshgrid(x, z, indexing='ij'); g = lambda s: (lambda a: (a - a.mean()) / a.std())(nd.gaussian_filter(r.random((NX, NZ)), s / C)); n1, n2, n4 = g(2.1), g(.8), g(4.8); e = edge(X, Z); d = way(X, Z, n2)
-    leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (np.where(Z < -12, e - .97, e - .90)) * 3.0 + np.clip((-22.9 - Z) / 2.2, 0, 1.4) + np.clip((-X - 8.6) / 2, 0, .8) * (Z < -12) + np.clip((X - 9.5) / 3, 0, .8) * (Z < -17) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2 
+    leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (e - .90 - .07 * np.clip((-10 - Z) / 4, 0, 1)) * 3.0 + np.clip((-22.9 - Z) / 2.2, 0, 1.4) + np.clip((-X - 8.6) / 2, 0, .8) * np.clip((-10.5 - Z) / 3, 0, 1) + np.clip((X - 9.5) / 3, 0, .8) * np.clip((-15 - Z) / 4, 0, 1) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2 
    
     to = lambda v, *at: np.min([np.abs(v - a) for a in at], 0); wob = n1 * .025 + n4 * .05; bend = np.hypot(1, (lane(X + .1) - lane(X - .1)) / .2); low = np.clip((Z + 7.9) / .9, 0, 1); side = np.clip((np.abs(X) - .4) / 2.2, 0, 1)          # 바퀴 자국: 가장 가까운 자국까지의 거리를 담아 두면 성긴 칸으로도 가는 줄이 또렷하다
     turn = lambda cx, cz, rx, rz, a0, a1: (lambda u, w: (lambda f, t: np.abs(f - 1) * f / np.maximum(np.hypot(u / rx, w / rz), 1e-3) + np.clip(np.maximum(a0 - t, t - a1) / .5, 0, 1))(np.hypot(u, w), np.arctan2(w, u)))((X - cx) / rx + wob * .4, (Z - cz) / rz)          # 타원을 따라 도는 자국. 각 a0~a1 밖은 옅어진다
@@ -88,13 +96,16 @@ def ground():
     rut = np.clip(1 - rut / .5, 0, 1) * np.clip(-d / .16, 0, 1) - .2 * np.clip(-n1 - 1.7, 0, 1)
     knoll = n1 * .55 + n4 * .95 + n2 * .10 - np.clip(1.6 - d, 0, 1.6) * 1.4; h = np.where(knoll > 1.0, 2., 0.) * (e > 1.) + np.where(knoll > 1.55, 2., 0.) * (e > 1.); up = np.clip(e - 1.04, 0, None); h += 4 * np.round(up * 13.5 + np.where(up > 0, np.maximum(0, (n1 * 1.25 + n4 * .85 + n2 * .75) * np.clip(up / .12, .35, 1)), 0)); h = np.clip(h, 0, 96)
     vill = np.maximum.reduce([np.abs(X) - 12, -20.5 - Z, Z - 3.]); h = np.round(h * np.clip(vill / 3.4 + n2 * .06, 0, 1))
+    top = np.interp(X, [-14, -11, -9, -7.3, -6, -4, 4, 6.4, 7.7, 8.7, 9.3, 10.2, 13], [.6, .7, .92, 1.12, 1.3, 1.4, 1.35, 1.2, 1., .8, .65, .5, .5]); w = np.clip((14.5 - np.abs(X)) / 2, 0, 1) * (Z < -19)          # 집 뒤의 낙엽 비탈: 그림에서 벼랑 밑동이 보이는 높이까지 고르게 오른다
+    h = np.round(h * (1 - w) + w * (top * np.clip((-20.4 - Z) / 3.5, 0, 1) ** 1.15 + n2 * .012) / UP).clip(0, 96)
     for a, b, q, w in BOX: h[(X > a - .3) & (X < b + .3) & (Z > q - .3) & (Z < w + .3)] = 0
     for a, b, q in ROUND: m = np.hypot(X - a, Z - b) < q + .5; h[m] = np.median(h[m])
     s = 1 + n1 * .045 + n4 * .05                                                                  # 넓은 얼룩과 물건 둘레의 그늘
     for p, q, k in ROUND: s = np.minimum(s, 1 - np.clip(1 - (np.hypot(X - p, Z - q) - k) / .5, 0, 1) ** 1.4 * .5)
     for p, q, u, w in BOX: s = np.minimum(s, 1 - np.clip(1 - np.hypot(np.maximum(0, np.maximum(p - X, X - q)), np.maximum(0, np.maximum(u - Z, Z - w))) / .55, 0, 1) ** 1.4 * .5)
     E, F, R3, U, t = eye(); P = np.stack([X, h * UP, Z], -1) - E; q = P @ F * t; px, py = (P @ R3 / q / (1281 / 648) + 1) * 1281, (1 - P @ U / q) * 648          # 그림에 나온 데는 낙엽과 맨흙의 경계를 그림대로
-    pic = np.maximum(np.interp(px, *zip(*LITTER[0])) - py, py - np.interp(px, *zip(*LITTER[1]))) / 34; w = np.clip(np.minimum(px + 160, 2722 - px) / 160, 0, 1) * np.clip((1460 - py) / 160, 0, 1); leaf = leaf * (1 - w) + w * (np.clip(pic, -1.7, 1.7) + n1 * .20 + n2 * .24)
+    line = lambda L: (lambda f: (f(px) - py) / np.hypot(1, (f(px + 9) - f(px - 9)) / 18 * 3.15))(lambda v: np.interp(v, *zip(*L)))          # 줄까지의 거리(가로는 땅에서 세 배 짧다)
+    pic = np.maximum(line(LITTER[0]), -line(LITTER[1])) / 34; w = np.clip((np.minimum(px + 160, 2722 - px) + n1 * 60 + n2 * 50) / 220, 0, 1) * np.clip((1460 - py + n1 * 40) / 200, 0, 1); leaf = leaf * (1 - w) + w * (np.clip(pic, -1.7, 1.7) + n1 * .20 + n2 * .24)
     byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); return h.astype(np.uint8), np.stack([byte(128 + d * 80), byte(128 + leaf * 60), byte(s * 128), byte(rut * 255)])
 TILE, BLOCK = 20, 4                                 # 네모는 2m 를 넘지 않게 자르고, 8m 조각마다 모아 안 보이는 조각은 그리지 않는다
 def tops(h, i0, j0):
