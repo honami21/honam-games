@@ -85,7 +85,8 @@ def grey(im):
 def plug(o,y):
     """머리카락 끝과 옷깃 사이에 뚫린 바늘구멍을 메운다(y: 목 높이)"""
     al=o[...,3]; Y=np.mgrid[0:CH,0:CW][0]; h=nd.binary_fill_holes(al>.5)&(al<.97)&(np.abs(Y-y)<44); lab,n=nd.label(h,structure=np.ones((3,3)))
-    if n: size=np.bincount(lab.ravel()); h=np.isin(lab,[k for k in range(1,n+1) if size[k]<46]); j=nd.distance_transform_edt((al<.99)|h,return_indices=True)[1]; o=o.copy(); o[h]=o[j[0],j[1]][h]
+    size=np.bincount(lab.ravel(),minlength=n+1); h=(size<46)[lab]&(lab>0); gap,n=nd.label(nd.binary_fill_holes(al>.5)&(al<=.5)); size=np.bincount(gap.ravel(),minlength=n+1); low=np.array(nd.minimum(al,gap,range(n+1))); h|=(al<.97)&(nd.distance_transform_edt((al>.5)|(((size<46)&(low>.15))[gap]&(gap>0)))>2.5)      # 몸 안쪽에서 반쯤 비치는 곳도. 하늘이 다 보이는 틈은 그대로 둔다
+    if h.any(): j=nd.distance_transform_edt((al<.99)|h,return_indices=True)[1]; o=o.copy(); o[h]=o[j[0],j[1]][h]
     return o
 def bend(a,neck,top,foot):
     """목 위는 top 만큼, 발은 foot 만큼, 그 사이는 고르게 옮긴다(머리와 발이 모두 밑그림 자리에 오게)"""
