@@ -46,6 +46,7 @@ function subOf(m) {
 //  판 설계: 씨앗에서 코스가 모두 나와요. (모양이 아니라 숫자만)
 // =====================================================================
 const HALF = 9, GATE_Z = 11;
+const REACH = 10.2;            // 가로막는 회전 막대의 길이: 타일 끝(9.2)을 넘겨야 가장자리로 그냥 못 지나감
 const TILE_R = 1.45, TILE_SEC = 0.8, S3 = Math.sqrt(3);
 const C = { sky1: '#8fd8ff', sky2: '#a9e3ff', mint1: '#9be8c9', mint2: '#b6f0d8', sun1: '#ffe07a', sun2: '#ffeaa0', lav1: '#d9c8ff', lav2: '#e7dcff', peach1: '#ffc9a8', peach2: '#ffd9c0', white1: '#ffffff', white2: '#f3ecff', trim: '#6a5fc9', rail: '#ff8fbf', post: '#7a6ad8' };
 
@@ -78,32 +79,33 @@ function kit(W) {
   const ball = (x, zTop, zBot, yTop, yBot, v, T, off, rad) => W.balls.push({ x, zTop, zBot, yTop, yBot, v, T, off, r: rad || 1.4, mesh: null });
   const ham = (x, z, r, o) => W.hams.push({ x, z, y: 0, len: 5.2, py: 6.4, A: 1.05, w: 1.9, ph: r() * 6.28, r: 1.15, mesh: null, ...o });
   const bump = (x, z, rad, y) => W.bumps.push({ x, z, y: y || 0, r: rad || 0.9, hitAt: -9, mesh: null });
+  const post = (x, z, y) => box(x - 0.55, x + 0.55, y - 1, y + 2.7, z - 0.8, z + 0.8, C.post);      // 언덕 기둥
   // 옆에서 가로질러 굴러오는 공 (dir 1: 왼쪽에서 오른쪽)
   const side = (z, y, dir, v, T, off, rad) => W.balls.push({ ax: 1, x: 0, z, y: y || 0, dir, v, T, off, r: rad || 1.3, zTop: 0, zBot: 0, mesh: null });
   // 선풍기: 켜졌다 꺼졌다 하며 옆으로 밀어냄
   const fan = (z0, z1, dir, o) => W.fans.push({ z0, z1, y: 0, dir, F: 7.5, T: 4.4, duty: 0.55, ph: 0, mesh: null, ...o });
   // 돌아가는 큰 원판
   const turn = (x, z, rad, w, y, col) => W.discs.push({ x, z, r: rad, y: y || 0, w, col: col || C.sun1, mesh: null });
-  return { box, floor, rails, start, finish, ramp, doorRow, spin, hi, tilt, ball, ham, bump, side, fan, turn };
+  return { box, post, floor, rails, start, finish, ramp, doorRow, spin, hi, tilt, ball, ham, bump, side, fan, turn };
 }
 
 const BUILD = {
   // 가짜 문 + 회전 막대 + 흔들 발판
   mix(W, r) {
-    const K = kit(W); K.start(); K.floor(12, 50, C.mint1, C.mint2); K.floor(50, 90, C.sun1, C.sun2);
+    const K = kit(W); K.start(); K.floor(12, 50, C.mint1, C.mint2); K.floor(50, 96, C.sun1, C.sun2);
     [[20, 3], [31, 2], [42, 1]].forEach(([z, n]) => K.doorRow(z, n, r));
     const d = r() < 0.5 ? 1 : -1;
-    K.spin(0, 59, 7.5, 1.5 * d, r); K.spin(-4.5, 70, 4.2, 2.1, r, K.hi); K.spin(4.5, 70, 4.2, -2.1, r, K.hi); K.spin(0, 80, 7.5, -1.25 * d, r, { arms: 4 });
-    [95, 102.5, 110].forEach((z, row) => { for (let c = 0; c < 3; c++) K.tilt((c - 1) * 6, z, 2.5, 2.5, r, { axis: (row + c) & 1 ? 'x' : 'z' }); });
+    K.spin(0, 60, REACH, 1.5 * d, r); K.spin(-4.5, 72, 5.2, 2.1, r, K.hi); K.spin(4.5, 72, 5.2, -2.1, r, { ...K.hi, th0: Math.PI / 2 - W.spins[1].th0 }); K.spin(0, 83.5, REACH, -1.25 * d, r, { arms: 4 });   // 높은 막대 둘은 가운데서 엇갈려 돎
+    [101, 108.5, 116].forEach((z, row) => { for (let c = 0; c < 3; c++) K.tilt((c - 1) * 6, z, 2.5, 2.5, r, { axis: (row + c) & 1 ? 'x' : 'z' }); });
     // 선풍기가 부는 좁은 다리
-    K.floor(115, 122, C.mint1, C.mint2); K.floor(122, 150, C.lav1, C.lav2, 0, 3);
-    const fd = r() < 0.5 ? 1 : -1; K.fan(125, 132, fd, { ph: r() * 4 }); K.fan(133.5, 140.5, -fd, { ph: r() * 4 }); K.fan(142, 149, fd, { ph: r() * 4 });
+    K.floor(121, 128, C.mint1, C.mint2); K.floor(128, 156, C.lav1, C.lav2, 0, 3);
+    const fd = r() < 0.5 ? 1 : -1; K.fan(131, 138, fd, { ph: r() * 4 }); K.fan(139.5, 146.5, -fd, { ph: r() * 4 }); K.fan(148, 155, fd, { ph: r() * 4 });
     // 옆에서 굴러오는 공
-    K.floor(150, 190, C.peach1, C.peach2); K.rails(150, 153);
-    [158, 165, 172, 179].forEach((z, i) => K.side(z, 0, i & 1 ? -fd : fd, 9 + i, 3.1 + r() * 0.8, r() * 3, 1.35));
+    K.floor(156, 196, C.peach1, C.peach2); K.rails(156, 159);
+    [164, 171, 178, 185].forEach((z, i) => K.side(z, 0, i & 1 ? -fd : fd, 9 + i, 3.1 + r() * 0.8, r() * 3, 1.35));
     // 돌아가는 원판 두 개
-    K.turn(0, 197.2, 7.2, 1.0 * d, 0, C.sun1); K.turn(0, 211.6, 7.2, -1.25 * d, 0, C.mint1);
-    K.finish(226.8); W.cps = [[-99, 4, 0], [50, 50.6, 0], [88.4, 88.9, 0], [115.6, 117, 0], [150.6, 151.6, 0], [186, 186.5, 0]]; W.center = [0, 110];
+    K.turn(0, 203.2, 7.2, 1.0 * d, 0, C.sun1); K.turn(0, 217.6, 7.2, -1.25 * d, 0, C.mint1);
+    K.finish(232.8); W.cps = [[-99, 4, 0], [46.2, 47, 0], [94.4, 95, 0], [121.6, 123, 0], [156.6, 157.6, 0], [192, 192.5, 0]]; W.center = [0, 113];
   },
   // 문만 일곱 줄
   doors(W, r) {
@@ -121,13 +123,14 @@ const BUILD = {
   roll(W, r) {
     const K = kit(W); K.start(); K.floor(12, 14, C.sky1, C.sky2);
     K.ramp(14, 84, 0, 14, C.peach1, C.peach2);
-    for (let l = 0; l < 4; l++) { const x = -6.75 + l * 4.5, T = 7.4 + r() * 1.6, off = r() * T; K.ball(x, 84, 14.5, 14, 0.1, 9, T, off, 1.5); K.ball(x, 84, 14.5, 14, 0.1, 9, T, off + T / 2 + (r() - 0.5) * 1.5, 1.5); }
-    [[-4.5, 30], [4.5, 30], [0, 44], [-4.5, 58], [4.5, 58], [0, 72]].forEach(([x, z]) => { const y = (z - 14) * 0.2; K.box(x - 0.55, x + 0.55, y - 1, y + 2.6, z - 0.8, z + 0.8, C.post); });
+    // 공은 가장자리까지 닿고, 공 사이 틈에는 기둥이 있어요 (한 줄로 곧장 못 올라가게)
+    for (let l = 0; l < 4; l++) { const x = -7.2 + l * 4.8, T = 7.4 + r() * 1.6, off = r() * T; K.ball(x, 84, 14.5, 14, 0.1, 9, T, off, 1.7); K.ball(x, 84, 14.5, 14, 0.1, 9, T, off + T / 2 + (r() - 0.5) * 1.5, 1.7); }
+    [[-4.8, 30], [4.8, 30], [0, 44], [-4.8, 58], [4.8, 58], [0, 72]].forEach(([x, z]) => K.post(x, z, (z - 14) * 0.2));
     // 꼭대기 쉼터의 큰 회전 막대, 그리고 더 빠른 둘째 언덕
-    K.floor(84, 112, C.sun1, C.sun2, 14); K.spin(0, 98, 8, r() < 0.5 ? 1.5 : -1.5, r, { y: 14, arms: 4 });
+    K.floor(84, 112, C.sun1, C.sun2, 14); K.spin(0, 98, REACH, r() < 0.5 ? 1.5 : -1.5, r, { y: 14, arms: 4 });
     K.ramp(112, 172, 14, 26, C.lav1, C.lav2);
-    [-5.5, 0, 5.5].forEach(x => { const T = 5 + r() * 1.5; K.ball(x, 172, 112.5, 26, 14.1, 11, T, r() * T, 2.0); });
-    [[-2.75, 126], [2.75, 126], [-7, 140], [0, 140], [7, 140], [-2.75, 154], [2.75, 154]].forEach(([x, z]) => { const y = 14 + (z - 112) * 0.2; K.box(x - 0.55, x + 0.55, y - 1, y + 2.8, z - 0.8, z + 0.8, C.post); });
+    [-6.8, 0, 6.8].forEach(x => { const T = 5 + r() * 1.5; K.ball(x, 172, 112.5, 26, 14.1, 11, T, r() * T, 2.2); });
+    [[-3.4, 126], [3.4, 126], [-3.4, 140], [3.4, 140], [-3.4, 154], [3.4, 154]].forEach(([x, z]) => K.post(x, z, 14 + (z - 112) * 0.2));
     K.floor(172, 174, C.lav1, C.lav2, 26); K.finish(182, 26);
     W.cps = [[-99, 4, 0], [45.5, 45.5, 6.3], [84.5, 85.5, 14], [141.5, 141.5, 19.9], [172.4, 173, 26]]; W.center = [0, 95];
   },
@@ -178,19 +181,21 @@ const BUILD = {
   flag(W, r) {
     const K = kit(W); K.start(); K.floor(12, 14, C.sky1, C.sky2);
     K.ramp(14, 38, 0, 6, C.peach1, C.peach2);
-    [-5.5, 0, 5.5].forEach(x => { const T = 4.6 + r() * 1.4; K.ball(x, 38, 14.5, 6, 0.1, 8, T, r() * T, 1.3); });
-    K.floor(38, 60, C.sun1, C.sun2, 6); K.spin(0, 49, 7.5, r() < 0.5 ? 1.5 : -1.5, r, { y: 6, arms: 4 });
-    K.ramp(60, 80, 6, 11, C.lav1, C.lav2);
-    [-6.5, -2.2, 2.2, 6.5].forEach(x => { const T = 4 + r() * 1.4; K.ball(x, 80, 60.5, 11, 6.1, 8.5, T, r() * T, 1.25); });
-    K.floor(80, 96, C.white1, C.white2, 11); K.rails(80, 96, 11); K.box(-HALF, HALF, 11, 12.2, 95.4, 96, C.rail);
-    W.flag = { x: 0, y: 11, z: 89 }; W.finishZ = 0; W.cps = [[-99, 4, 0], [38.6, 39.6, 6], [80.6, 81.4, 11]]; W.center = [0, 48];
+    [-7.5, -2.5, 2.5, 7.5].forEach(x => { const T = 4.6 + r() * 1.4; K.ball(x, 38, 14.5, 6, 0.1, 8, T, r() * T, 1.4); });
+    [[-5, 22], [0, 27], [5, 32]].forEach(([x, z]) => K.post(x, z, (z - 14) * 0.25));
+    K.floor(38, 64, C.sun1, C.sun2, 6); K.spin(0, 51.5, REACH, r() < 0.5 ? 1.5 : -1.5, r, { y: 6, arms: 4 });
+    K.ramp(64, 84, 6, 11, C.lav1, C.lav2);
+    [-7.5, -2.5, 2.5, 7.5].forEach(x => { const T = 4 + r() * 1.4; K.ball(x, 84, 64.5, 11, 6.1, 8.5, T, r() * T, 1.4); });
+    [[5, 70], [0, 74], [-5, 78]].forEach(([x, z]) => K.post(x, z, 6 + (z - 64) * 0.25));
+    K.floor(84, 100, C.white1, C.white2, 11); K.rails(84, 100, 11); K.box(-HALF, HALF, 11, 12.2, 99.4, 100, C.rail);
+    W.flag = { x: 0, y: 11, z: 93 }; W.finishZ = 0; W.cps = [[-99, 4, 0], [38.6, 39.6, 6], [84.6, 85.4, 11]]; W.center = [0, 50];
   },
   // 버티기: 점점 빨라지는 막대를 뛰어넘기
   jump(W, r) {
     W.discs.push({ x: 0, z: 0, r: 9.5, y: 0, col: C.sun1 });
     const d = r() < 0.5 ? 1 : -1;
-    W.spins.push({ x: 0, z: 0, y: 0, len: 9.3, h: 0.45, br: 0.3, w: 1.15 * d, th0: r() * 6.28, arms: 2, high: false, acc: 0.024 * d, wmax: 3.5 });
-    W.spins.push({ x: 0, z: 0, y: 0, len: 9.3, h: 2.2, br: 0.25, w: -0.75 * d, th0: r() * 6.28, arms: 1, high: true, hubH: 2.65, acc: -0.013 * d, wmax: 2.3 });
+    W.spins.push({ x: 0, z: 0, y: 0, len: 10.4, h: 0.45, br: 0.3, w: 1.15 * d, th0: r() * 6.28, arms: 2, high: false, acc: 0.024 * d, wmax: 3.5 });
+    W.spins.push({ x: 0, z: 0, y: 0, len: 10.4, h: 2.2, br: 0.25, w: -0.75 * d, th0: r() * 6.28, arms: 1, high: true, hubH: 2.65, acc: -0.013 * d, wmax: 2.3 });
     arena(W, slot => { const a = slot / MAX_PLAYERS * Math.PI * 2, rad = 4.6 + (slot % 3) * 1.7; return [Math.cos(a) * rad, 0, Math.sin(a) * rad]; });
   },
   // 버티기: 바깥부터 무너지는 섬
@@ -200,7 +205,7 @@ const BUILD = {
       const ring = Math.max(Math.abs(q), Math.abs(rr), Math.abs(q + rr));
       W.tiles.push({ i: W.tiles.length, L: ring % 3, x: TILE_R * S3 * (q + rr / 2), z: TILE_R * 1.5 * rr, y: 0, at: W.t0 ? W.t0 + ((N - ring) * 10 + 4 + r() * 9 + (ring === 0 ? 8 : 0)) * 1000 : 0, gone: false, sent: true });
     }
-    W.spins.push({ x: 0, z: 0, y: 0, len: 5.5, h: 0.45, br: 0.3, w: r() < 0.5 ? 1.3 : -1.3, th0: r() * 6.28, arms: 2, high: false, acc: 0, wmax: 0, hub: 0.01 });
+    W.spins.push({ x: 0, z: 0, y: 0, len: 6.3, h: 0.45, br: 0.3, w: r() < 0.5 ? 1.3 : -1.3, th0: r() * 6.28, arms: 2, high: false, acc: 0, wmax: 0, hub: 0.01 });
     arena(W, slot => { const a = slot / MAX_PLAYERS * Math.PI * 2, rad = 6 + (slot % 4) * 2.2; return [Math.cos(a) * rad, 0, Math.sin(a) * rad]; });
   },
   // 버티기: 밀려오는 벽의 빈틈으로 빠져나가기
@@ -240,7 +245,7 @@ const BUILD = {
     const K = kit(W), d = r() < 0.5 ? 1 : -1;
     for (let i = 0; i < 5; i++) K.box(-HALF, HALF, -1.2, 0, -12.5 + i * 5, -7.5 + i * 5, i & 1 ? '#8f86e0' : '#7fb8f0', { conv: [(i & 1 ? -d : d) * (2.3 + r() * 1.2), 0], acc: 0.028, accMax: 2.6 });
     K.box(-HALF + 1.5, HALF - 1.5, -2.2, -1.2, -12.9, 12.9, C.trim);
-    W.spins.push({ x: 0, z: 0, y: 0, len: 8, h: 0.45, br: 0.3, w: 1.1 * d, th0: r() * 6.28, arms: 2, high: false, acc: 0, wmax: 0, hub: 0.01 });
+    W.spins.push({ x: 0, z: 0, y: 0, len: 15.4, h: 0.45, br: 0.3, w: 1.1 * d, th0: r() * 6.28, arms: 2, high: false, acc: 0, wmax: 0, hub: 0.01 });
     arena(W, slot => [((slot % 5) - 2) * 2.4, 0, (Math.floor(slot / 5) - 2) * 5]);
   },
   // 버티기: 둥근 얼음판 위를 굴러다니는 큰 눈덩이
@@ -324,7 +329,7 @@ function arena(W, spawn) {
   W.freeze = true; W.killY = -5; W.gooY = -7; W.center = [0, 0];
   W.spawn = slot => { const p = spawn(slot); return [p[0], p[1], p[2], Math.atan2(-p[0], -p[2])]; };
 }
-function makeWorld(kind, seed, t0) { const W = newWorld(kind, t0); W.seed = seed; BUILD[kind](W, mulberry(seed)); return W; }
+function makeWorld(kind, seed, t0) { const W = newWorld(kind, t0); W.seed = seed; BUILD[kind](W, mulberry(seed)); W.tops = W.boxes.filter(b => b.col !== C.trim); return W; }   // tops: 설 수 있는 상자 (바닥 밑 받침의 튀어나온 턱을 타고 못 가게 뺌)
 
 function spinAng(s, td) {
   if (!s.acc || td <= 0) return s.th0 + s.w * td;
@@ -662,7 +667,7 @@ const STEP_UP = 0.45, PR = 0.45, H_STAND = 1.35, H_LOW = 0.7;
 const G = { y: -1e9, kind: '', ref: null, sx: 0, sz: 0, cvx: 0, cvz: 0 };
 function groundAt(x, z, y, td, nowMs) {
   G.y = -1e9; G.kind = ''; G.ref = null; G.sx = G.sz = G.cvx = G.cvz = 0;
-  for (const s of W.boxes) if (x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2 && s.y1 <= y + STEP_UP + 0.01 && s.y1 > G.y) { G.y = s.y1; G.kind = 'box'; G.ref = s; }
+  for (const s of W.tops) if (x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2 && s.y1 <= y + STEP_UP + 0.01 && s.y1 > G.y) { G.y = s.y1; G.kind = 'box'; G.ref = s; }
   for (const r of W.ramps) { if (z < r.z0 - 0.05 || z > r.z1 + 0.05 || x < r.x0 - 0.2 || x > r.x1 + 0.2) continue; const h = lerp(r.y0, r.y1, clamp((z - r.z0) / (r.z1 - r.z0), 0, 1)); if (h <= y + 0.75 && h > G.y) { G.y = h; G.kind = 'ramp'; G.ref = r; } }
   for (const d of W.discs) { const dx = x - d.x, dz = z - d.z; if (dx * dx + dz * dz < (d.r + 0.15) ** 2 && d.y <= y + STEP_UP && d.y > G.y) { G.y = d.y; G.kind = 'disc'; G.ref = d; } }
   for (const t of W.tilts) {
