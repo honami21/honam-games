@@ -1,13 +1,14 @@
 """마을과 들판의 물건. 모양과 색은 레퍼런스 크기표(sizes.png)의 그림을 따른다: 도트 하나가 2.5cm.
 사람 곁에 있는 물건은 도트 하나를 한 칸으로(2.5cm), 나뭇잎과 바위는 5cm, 벼랑은 10cm 로 빚는다.
 그림이 있는 물건은 앞모습을 그림에서 그대로 비춰 칠하고(proj), 어두운 틈은 파고 기둥과 돌은 내밀어 입체로 만든다."""
+from scipy.spatial import cKDTree
 import numpy as np
 from vox import Vox, hsh, nd, rgb
 from pic import art, pic, spread, balls
 from people import ROPE, HORN
 OAK = [0x4a2c28, 0x693d32, 0x8a5236, 0xab6539, 0xc98046, 0xe29a58]; STRAW = [0x8a5a2e, 0xa86c33, 0xc98435, 0xe29a3e, 0xf6b24a, 0xffcb66]; LID = [0x9c5d3f, 0xc47f4a, 0xda9557, 0xe5a262, 0xf0b56e]
 MOSS = [0x6b5f34, 0x86783a, 0xa08c40]; ROCK = [0x2c2f4a, 0x383b58, 0x4a4a68, 0x5e5b78, 0x777088]; TOP = [0x8c8290, 0xa09498, 0xb3a5a4, 0xc4b4ac]
-BARK = [0x452726, 0x653a32, 0x87533f, 0xad6a47, 0xc07c52]; MAPLE = [0x66222a, 0x78272c, 0x8a2e2e, 0x9f3a30, 0xb1442f, 0xc65135, 0xd9643b, 0xe97f47]; PINE = [0x2a3535, 0x334039, 0x3f4e3c, 0x4e5b3f, 0x616a42, 0x797b49, 0x958c50, 0xb8a25e]
+BARK = [0x452726, 0x653a32, 0x87533f, 0xad6a47, 0xc07c52]; MAPLE = [0x66222a, 0x78272c, 0x8a2e2e, 0x9f3a30, 0xb1442f, 0xc65135, 0xd9643b, 0xe97f47]; PINE = [0x374644, 0x3a4a41, 0x3f4e3c, 0x4e5b3f, 0x616a42, 0x797b49, 0x958c50, 0xb8a25e]
 lum = lambda A: A @ np.array([.3, .59, .11], np.float32)
 step = lambda x, xs, ys: np.interp(x, xs, ys).astype(np.float32)
 def look(v, A, x0, y0=0):
@@ -195,40 +196,43 @@ def trunk(name, top, lean, limbs, roots=5):
     v.on |= body; v.c[body] = around(v, S, mid, zc, half)[body]; lim = m.copy(); X = np.arange(w)[:, None] + .5 - w / 2; lim &= np.abs(X - mid[None]) > half[None] * .8; lim = nd.binary_dilation(lim, iterations=1) & m; h = balls(lim); i = np.clip((v.X + w / 2).astype(int), 0, w - 1); b = (np.abs(v.Z - zc * .4) < np.minimum(h[i, j], 4)) & ~v.on; v.on |= b; v.c[b] = S[i, j][b]
     for (y0, x1, y1, z1, k) in limbs: c = mid[min(n - 1, int(y0))]; z0 = lean * np.sin(y0 * .045 + 1.) * min(1, y0 / 40); v.clay(v.line([(c, y0, z0), (c + (x1 - c) * .45, y0 + (y1 - y0) * .5, z0 + (z1 - z0) * .5), (x1, y1, z1)], k, k * .5) & ~v.on, BARK, bias=.02, blot=.3)
     return v
-def crown(v, P, cols, seed, a=(1.5, 3.8), thick=(1, 2), teeth=0, wob=.16, base=.20, rise=.62, more=1., bumps=4, mess=.22, side=0., star=0.):
-    """잎 뭉치: 납작한 뭉치마다 작은 잎 조각을 겹겹이 얹는다. 조각 하나는 한 빛깔이라 그림의 도트 뭉치처럼 보인다. P: [x y z, 반지름, 두께, 밝기]"""
-    r = np.random.default_rng(seed); tone = np.full(v.n, -9., np.float32); L = []; hang = r.integers(0, teeth + 1, (v.n[0] // 2 + 1, v.n[2] // 2 + 1)).repeat(2, 0).repeat(2, 1)[:v.n[0], :v.n[2]]; Q = []
-    for x, y, z, R, h, up in P:                                                            # 뭉치마다 작은 봉우리를 얹어 뭉게뭉게하게
-        Q.append((x, y, z, R, h * .8, up - .05)); t0 = r.random() * 6.283
-        for i in range(bumps): t = t0 + i * 6.283 / bumps + (r.random() - .5) * .8; d = R * (.42 + .16 * r.random()); k = .40 + .16 * r.random(); Q.append((x + np.sin(t) * d, y + h * (.10 + .30 * r.random()), z + np.cos(t) * d, R * k, h * .95, up + .02 + .06 * r.random()))
-        Q.append((x + (r.random() - .5) * R * .3, y + h * .55, z + (r.random() - .5) * R * .3, R * .46, h * .9, up + .07))
-    for x, y, z, R, h, up in Q:
-        f = r.random(3) * 6.283; rim = lambda t: R * (1 + wob * np.sin(t * 3 + f[0]) + wob * .7 * np.sin(t * 5 + f[1]) + wob * .6 * np.sin(t * 9 + f[2])); q = np.hypot(v.X - x, v.Z - z) / rim(np.arctan2(v.X - x, v.Z - z)) / .84; dome = np.sqrt(np.clip(1 - q * q, 0, 1)); lo = y - h * .45; core = (q < 1) & (v.Y < lo + h * .92 * dome) & (v.Y > lo - h * .16 * dome); tone[core] = np.maximum(tone[core], .06)
-        n = int(R * R * .30 * more) + 8
-        for i in range(n): t, k = r.random() * 6.283, np.sqrt(r.random()); d = rim(t) * k; q = np.sqrt(1 - k * k); py = lo + h * 1.02 * q + (r.random() - .35) * 1.8; L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, base + rise * (.30 + .70 * q) * (.55 + .45 * (py - lo) / h) + up - side * np.sin(t) * k + (r.random() - .5) * mess, t, k * k * .52))
-        for i in range(int(n * .45)): t, k = r.random() * 6.283, .84 + .28 * r.random(); d = rim(t) * k; py = lo + h * .22 - h * .34 * r.random(); L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, base - .04 + up + (r.random() - .5) * .16, t, .8))
-        for i in range(n // 3): t, k = r.random() * 6.283, np.sqrt(r.random()) * .94; d = rim(t) * k; py = lo - h * .10 - h * .14 * np.sqrt(1 - k * k) * r.random(); L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, .02 + r.random() * .12, t, .2))
-    for py, px, pz, T, way, tilt in sorted(L):
-        ax, az = a[0] + (a[1] - a[0]) * r.random(2) ** 1.3; cut = 1.05 + .55 * r.random(); th = r.integers(thick[0], thick[1] + 1); fall = tilt * ax if star else 0; wz = ax if star else az; lo = np.maximum(0, np.floor(np.array([px - ax - 1, py - th - teeth - 1 - fall, pz - wz - 1]) - v.lo).astype(int)); hi = np.ceil(np.array([px + ax + 1, py + 1 + fall, pz + wz + 1]) - v.lo).astype(int); s = tuple(slice(p, max(p, q)) for p, q in zip(lo, hi)); X, Y, Z = np.abs(v.X[s] - px), py - v.Y[s], np.abs(v.Z[s] - pz); m = (X < ax) & (Z < az) & (X / ax + Z / az < cut) if not star else np.hypot(v.X[s] - px, v.Z[s] - pz) < ax * (1 - star + star * np.abs(np.cos(2.5 * np.arctan2(v.Z[s] - pz, v.X[s] - px) + az * 9)) ** .8); Y = Y - ((v.X[s] - px) * np.sin(way) + (v.Z[s] - pz) * np.cos(way)) * tilt if star else Y; m = m & (Y > 0) & (Y < th + .6 * (tilt > .3) + hang[s[0], s[2]][:, None, :]); tone[s] = np.where(m, T - .10 * (Y > th), tone[s])
-    shade(v, tone > -5, cols, tone, grain=0); return v
 MP = [(-2, 191, 0, 21, 13, .08), (-18, 177, 8, 20, 10, .03), (18, 180, -4, 22, 10, .02), (0, 178, -21, 18, 9, 0), (-32, 150, 3, 20, 10, .02), (31, 154, -6, 20, 9, 0), (24, 131, 10, 19, 10, .02), (-31, 122, -5, 16, 9, -.02), (17, 111, 5, 9, 6, -.06), (-4, 152, -27, 15, 8, -.02)]
-def maple_leaf(): return crown(Vox((-64, 90, -64), (64, 216, 64), 1), MP, MAPLE, 3, a=(3.2, 5.6), thick=(1, 2), teeth=1, more=.56, base=.09, rise=.74, mess=.13, side=.17, star=.50)
+def clouds(P, seed, n=5, sq=.76):
+    """단풍의 잎 뭉치 하나마다 납작한 공 여럿을 겹쳐 뭉게뭉게하게. P: [x y z, 반지름, 두께, 밝기]"""
+    r = np.random.default_rng(seed); L = []
+    for x, y, z, R, h, up in P:
+        R, h = R * 1.05, h * 1.60; L.append((x, y - h * .08, z, R * 1.02, sq, r.random() * 3, h * .62, h * .36, up - .05)); t0 = r.random() * 6.283
+        for i in range(n): t = t0 + i * 6.283 / n + r.uniform(-.4, .4); d = R * r.uniform(.56, .72); L.append((x + np.sin(t) * d, y + h * r.uniform(-.24, .24), z + np.cos(t) * d, R * r.uniform(.44, .60), sq, r.random() * 3, h * r.uniform(.40, .56), h * .30, up + r.uniform(-.03, .06)))
+        for i in range(2): L.append((x + r.uniform(-.36, .36) * R, y + h * r.uniform(.34, .56), z + r.uniform(-.36, .36) * R, R * r.uniform(.38, .52), sq, r.random() * 3, h * .54, h * .34, up + .05))
+    return L
+def maple_leaf(): return leaves(Vox((-72, 90, -72), (72, 216, 72), 1), clouds(MP, 3), MAPLE, 3, leaf=(4.4, 1.7), edge=.26, wob=.16, side=.12, base=.0, rise=.94, bend=1.6, mess=.09, tip=.27)
 def maple(): return trunk('maple', 178, 3, [(118, 2, 156, 24, 3.2), (112, -8, 138, -26, 3.2), (106, 5, 122, -22, 2.4), (150, -10, 172, 8, 2.4), (150, 14, 168, -8, 2.4)])
-def needles(v, P, cols, seed):
-    """솔잎: 바닥이 판판한 구름 같은 층. 그림처럼 층마다 아래 테두리는 검푸르고 위로 갈수록 볕 받은 올리브빛이며, 띠의 가장자리는 물결치고 겉선은 세 칸씩 들쭉날쭉하다. P: [x y z, 긴 반지름, 짧은 비율, 긴 쪽 각도, 두께, 밝기]"""
-    r = np.random.default_rng(seed); n = v.n; X, Y, Z = v.X[:, :1, :], v.Y, v.Z[:, :1, :]; tone = np.full(n, -9., np.float32)
-    def cells(k, lo, hi): return r.uniform(lo, hi, (n[0] // k + 1, n[2] // k + 1)).repeat(k, 0).repeat(k, 1)[:n[0], :n[2]][:, None, :]
-    def wave(size, lo, hi): a = nd.gaussian_filter(r.normal(size=(n[0], n[2])), size); a = (a - a.min()) / (a.max() - a.min()); return (lo + (hi - lo) * a)[::2, ::2].repeat(2, 0).repeat(2, 1)[:n[0], :n[2]][:, None, :]
+def leaves(v, L, cols, seed, leaf=(4., 2.), edge=.10, mess=.07, under=.08, side=.12, wob=.10, base=.02, rise=.74, bend=1.25, small=60, tip=.34):
+    """잎 한 장 한 장. 점을 엇갈리게 흩어 놓고 칸마다 가장 가까운 점(가로로 긴 마름모 거리)에 붙이면, 점마다 끝이 뾰족한 잎 조각 하나를 차지한다. 점이 뭉치 안에 들면 그 잎이 통째로 생기므로
+    겉선도 잎 모양으로 들쭉날쭉하고, 잎 하나는 한 빛깔이다. L: 납작한 공 [x y z, 긴 반지름, 짧은 비율, 긴 쪽 각도, 위로 두께, 아래로 두께, 밝기]"""
+    r = np.random.default_rng(seed); w, t = leaf; lo = v.lo.astype(float); hi = lo + np.array(v.n); pts = []
+    for k, y in enumerate(np.arange(lo[1], hi[1], t)):
+        g = [np.arange(lo[q] - w * (1 - k % 2), hi[q] + w, 2 * w) for q in (0, 2)]; X, Z = (a.ravel() for a in np.meshgrid(*g, indexing='ij')); n = X.size; pts.append(np.stack([X + r.uniform(-.45, .45, n) * w, y + r.uniform(-.4, .4, n) * t, Z + r.uniform(-.45, .45, n) * w], 1))
+    pts = np.concatenate(pts); best = np.full(len(pts), 9.); tone = np.zeros(len(pts)); rough = r.uniform(-edge, edge, len(pts))
+    for x, y, z, R, sq, az, hu, hd, up in L:
+        ca, sa = np.cos(az), np.sin(az); dx, dy, dz = pts[:, 0] - x, pts[:, 1] - y, pts[:, 2] - z; a, b = (dx * ca + dz * sa) / R, (dz * ca - dx * sa) / (R * sq); th = np.arctan2(b, a); f = r.random(2) * 6.283
+        q = np.hypot(a, b) / (1 + wob * np.sin(th * 3 + f[0]) + wob * .7 * np.sin(th * 5 + f[1])); e = dy / np.where(dy > 0, hu, hd); d = np.hypot(q, e) + rough; m = d < best; best[m] = d[m]; tone[m] = (base + rise * np.clip((dy + hd) / (hu + hd), 0, 1.1) ** bend - side * dx / R + up)[m]
+    tone += r.uniform(-mess, mess, len(pts)); keep = best < 1; tree = cKDTree(pts / [w, t, w])
+    c = np.zeros(v.n, bool); ij = np.clip(np.floor(pts[keep] - lo).astype(int), 0, np.array(v.n) - 1); c[tuple(ij.T)] = True; c = nd.binary_dilation(c, np.ones((2 * int(w) + 3, 2 * int(t) + 3, 2 * int(w) + 3), bool)); at = np.argwhere(c); xyz = at + lo + .5
+    _, who = tree.query(xyz / [w, t, w], p=1, workers=-1); on = keep[who]; at, who, xyz = at[on], who[on], xyz[on]; T = np.full(v.n, -9., np.float32); T[tuple(at.T)] = tone[who]; low = at[((xyz[:, 1] - pts[who, 1]) < -t * .40) & (at[:, 1] < v.n[1] - 1)]; low = low[T[low[:, 0], low[:, 1] + 1, low[:, 2]] > -5]; T[tuple(low.T)] -= under          # 잎마다 아랫줄은 위 잎의 그늘
+    for _ in range(1):          # 한 칸짜리 돌기와 구멍을 고르게
+        on = T > -5; f = nd.uniform_filter(on.astype(np.float32), 3); T[on & (f < tip)] = -9; add = ~on & (f > .55); T[add] = nd.maximum_filter(T, 3)[add]
+    lab, k = nd.label(T > -5); big = np.bincount(lab.ravel()); T[big[lab] < small] = -9; shade(v, T > -5, cols, np.clip(T, 0, .999), grain=.02); return v          # 떨어져 나온 부스러기는 지운다
+def pads(P, seed, hd=2.6):
+    """소나무의 층 하나마다 그 위에 얹힌 작은 뭉치들. P: [x y z, 긴 반지름, 짧은 비율, 긴 쪽 각도, 두께, 밝기]"""
+    r = np.random.default_rng(seed); L = []
     for x, y, z, R, sq, az, h, up in P:
-        ca, sa = np.cos(az), np.sin(az); a, b = (X - x) * ca + (Z - z) * sa, (Z - z) * ca - (X - x) * sa; a, b = np.floor(a / 2) * 2 + 1, np.floor(b / 2) * 2 + 1; rough = cells(3, -.17, .17); top = np.full(X.shape, -99.); wide = np.zeros(X.shape)
-        L = [(0, 0, 1., .42)] + [(s * (.46 + .16 * r.random()) * R, (r.random() - .5) * R * sq * .7, .36 + .12 * r.random(), .58 + .34 * r.random()) for s in (-1, 1)] + [((r.random() - .5) * R * .7, s * R * sq * .46, .36 + .1 * r.random(), .70 + .34 * r.random()) for s in (-1, 1)] + [(s * (.08 + .2 * r.random()) * R, (r.random() - .5) * R * .3, .32 + .08 * r.random(), 1.06 + .24 * r.random()) for s in (-1, 1)]
-        for da, db, k, hk in L:
-            u, w = (a - da) / (R * k), (b - db) / (R * k * (sq if k == 1 else (1 + sq) / 2)); t = np.arctan2(w, u); f = r.random(2) * 6.283; q = np.hypot(u, w) / (1 + .08 * np.sin(t * 4 + f[0]) + .06 * np.sin(t * 7 + f[1])) + rough; dome = np.sqrt(np.clip(1 - q * q, 0, 1)); top = np.where(q < 1, np.maximum(top, y + h * hk * dome ** .7), top); wide = np.maximum(wide, dome)
-        top = top + np.round(cells(3, -1.5, 1.7)) * (wide > .12); low = y - .6 - 1.2 * wide - np.round(cells(3, 0, 4.4)) * (wide > .1); m = (Y < top) & (Y > low) & (wide > 0); rel = np.clip((Y - y + 1.6) / (h + 1.8), 0, 1.05)
-        t = .0 + .70 * rel ** 1.2 + wave(3.6, -.13, .13) + cells(3, -.07, .07) - .20 * (X - x) / R + up; tone = np.where(m, np.maximum(t, tone), tone).astype(np.float32)
-    lab, k = nd.label(tone > -5); big = np.bincount(lab.ravel()); tone[big[lab] < 60] = -9; shade(v, tone > -5, cols, np.clip(tone, 0, .999), grain=.03); return v          # 떨어져 나온 부스러기는 지운다
+        ca, sa = np.cos(az), np.sin(az); L.append((x, y, z, R, sq, az, h * .55, hd, up - .04))
+        for da, db, k, hk in [(s * (.50 + .14 * r.random()), (r.random() - .5) * .6, .42 + .10 * r.random(), .62 + .30 * r.random()) for s in (-1, 1)] + [((r.random() - .5) * .7, s * .46, .40 + .1 * r.random(), .74 + .3 * r.random()) for s in (-1, 1)] + [(s * (.08 + .2 * r.random()), (r.random() - .5) * .3, .38 + .08 * r.random(), 1.05 + .25 * r.random()) for s in (-1, 1)]:
+            a, b = da * R, db * R * sq; L.append((x + a * ca - b * sa, y + .6, z + a * sa + b * ca, R * k, (1 + sq) / 2, az, h * hk, hd + .5, up + .03))
+    return L
 PP = [(-7, 206, 0, 22, .72, 0, 7., .06), (-27, 194, 3, 21, .70, .12, 6.5, .05), (14, 193, -2, 25, .66, -.08, 7.5, .03), (-4, 194, -19, 20, .72, .2, 6.5, 0), (31, 180, 1, 24, .68, .08, 6.5, 0), (-31, 167, 1, 25, .68, -.06, 7, .04), (17, 153, 5, 18, .74, .12, 6., .01), (33, 145, -2, 15, .74, -.15, 5.5, -.02), (-31, 133, 2, 16, .76, .08, 5.5, .03), (-3, 169, -28, 18, .8, 1.3, 6.5, -.01), (13, 171, 22, 14, .8, 1.3, 5.5, 0), (4, 184, 24, 13, .8, 1.3, 5, .02)]
-def pine_leaf(): return needles(Vox((-62, 116, -62), (62, 228, 62), 4), PP, PINE, 9)
+def pine_leaf(): return leaves(Vox((-62, 116, -62), (62, 228, 62), 4), pads(PP, 9), PINE, 9, leaf=(3.2, 1.7), rise=.70)
 def pine(): return trunk('pine', 202, 5, [(180, -24, 193, 2, 2.4), (180, 14, 192, -2, 2.4), (182, -4, 194, -15, 2.2), (166, 28, 179, 1, 2.6), (152, -27, 166, 1, 2.6), (136, 17, 152, 4, 2.4), (134, 30, 144, -2, 2.), (122, -27, 132, 2, 2.2), (150, -4, 168, -23, 2.4), (150, 12, 170, 18, 2.2)])
 def persimmon():
     A, on = pic('persimmon'); k = on & (A[..., 0] < A[..., 1] * 1.35) & (np.arange(A.shape[1]) > 94); G = lambda a: nd.gaussian_filter(a, 1.6); soft = np.stack([G(A[..., c] * k) for c in range(3)], -1) / np.maximum(G(k.astype(float)), 1e-3)[..., None]; A = np.where(k[..., None], A * .45 + soft * .55, A)          # 가지의 밝은 줄은 층진 겉면에서 토막나 보이므로 둘레와 섞는다
@@ -259,7 +263,8 @@ def cliff(seed, W=148, H=140, D=56):
         for i in range(n):
             x, q, k, h, sx = (i - (n - 1) / 2) * W / n * 1.02 + (r.random() - .5) * 7 + (row % 2) * 6, z * D + (r.random() - .5) * 6, R * (.80 + r.random() * .38), H * (lo + (hi - lo) * r.random()), 1.05 + .6 * r.random(); L.append((x, q, k, h, .3 + r.random() * 1.2, sx))
             if row and r.random() < .6: L.append((x + (r.random() - .5) * k * 1.4, q + k * .60, k * (.50 + .2 * r.random()), h * (.50 + r.random() * .38), .3 + r.random() * 1.2, 1 + .4 * r.random()))              # 허리에 걸친 작은 턱
-    on, t, top = boulders(v, L, 2., 1.1); t = t + np.where(top, (v.soft - .5) * .10, (v.soft - .5) * .07) - np.clip(1 - v.Y / 14, 0, 1) * .05; shade(v, on, CLIFF, t, grain=.03); return v
+    on, t, top = boulders(v, L, 2., 1.1); t = t + np.where(top, (v.soft - .5) * .10, (v.soft - .5) * .07) - np.clip(1 - v.Y / 48, 0, 1) * np.where(top, .30, .10)          # 그림처럼 밑으로 갈수록 어둡게
+    shade(v, on, CLIFF, t, grain=.03); return v
 def rock(k, mirror=False, deep=.8, slab=False, seed=1):
     """그림의 바위: 평평한 윗면과 비스듬히 깎인 옆면 여럿. 옆면마다 그림의 빗금 진 앞면을 펴 바르고, 밝은 줄은 조금 내민다"""
     A, on = art('slab') if slab else pic('rock_a'); A = A[::-1] if mirror else A; on = on[::-1] if mirror else on; w, h = on.shape; rim = 19 if slab else 36; S = spread(A, on & ~((A[..., 0] > A[..., 2] * 1.2) & (np.arange(h) < 12)))          # 밑동에 그려진 풀은 지운다
@@ -283,7 +288,7 @@ def hill(seed):
 
 # ---- 풀: 빛깔과 크기는 그림에서, 모양은 잎 하나하나가 사방으로 휘어 나오게. k=2 는 멀리용(칸이 두 배)
 GRASS = [0x5f5560, 0x6e5a56, 0x93694c, 0xaf7f46, 0xd69747, 0xeca54f, 0xf1ab51, 0xfab45a, 0xfbac5e, 0xfaa361]; DRY = [0x5f5560, 0x6a5a5e, 0x7e5e52, 0x93694c, 0xbb8547, 0xd69747, 0xe29e4c, 0xf1965c]
-LEAF = [0x6a5f6a, 0x6a5f68, 0x776658, 0x94754b, 0xc88e47, 0xe29e4c, 0xeca54f, 0xeca54f, 0xf1965c]; DIM = [0x665c68, 0x6a6070, 0x716468, 0x7d6a5e, 0x776551, 0x94754b, 0xbb8547, 0xe09050]; STALK = [0x6a5f68, 0x7a6468, 0xa27948, 0xc88e47, 0xbb8547, 0x75595b]; PLUME = [0xeeb986, 0xf5c695, 0xfcdab0, 0xfddebb, 0xfde3c0]
+LEAF = [0x6a5f6a, 0x6a5f68, 0x776658, 0x94754b, 0xc88e47, 0xe29e4c, 0xeca54f, 0xeca54f, 0xf1965c]; DIM = [0x665c68, 0x6a6070, 0x716468, 0x7d6a5e, 0x776551, 0x94754b, 0xbb8547, 0xe09050]; STALK = [0x6a5f68, 0x7a6468, 0xa27948, 0xc88e47, 0xbb8547, 0x75595b]; PLUME = [0xcf9678, 0xdfae8e, 0xeec6a6, 0xf3d2b5, 0xf5dabf]
 RED = [0x5e3440, 0x873b46, 0xa53e43, 0xc24741, 0xe15a45, 0xef684d, 0xf5795a]; TWIG = [0x574147, 0x683f47, 0x774247]; STEM = [0x5f5560, 0x665c66, 0x73615e, 0x7f6c56, 0x816a4d, 0xaf7f46]
 class Sprig:
     """풀 한 포기: 뿌리에서 나온 가지 하나를 path(t) 로 따라가며 칸을 채운다"""
@@ -319,9 +324,9 @@ def reed(seed, plumes=5, lean=0.):
         g = Sprig(21, 40, k, seed); r = g.r; m = 15 if k == 1 else 7
         for i in range(m):
             q = i / m; a = i * 2.39996 + r.random() * .5; g.blade(a, 4.5 + 7.5 * q ** .7 * (.8 + .4 * r.random()), 17.5 - 9.5 * q + 2 * r.random(), LEAF if r.random() < .6 else DIM, root=.5 + 2.6 * q, bend=1.08, droop=.35 + .55 * q)
-        for i in range(plumes):
-            q = i / max(1, plumes - 1); a = i * 2.39996 + .9 + r.random() * .4; side = 1 + lean * np.cos(a); high = 33.5 - 12. * q + 1.5 * r.random() - 2.5 * max(0, side - 1); out = (3.4 + 10.5 * q ** .7) * side; at = g.blade(a, out, high, STALK, root=.6, bend=2.2, droop=.2 + .75 * q + .5 * max(0, side - 1), t1=.62); size = (1. - .2 * q)
-            for t in np.linspace(.58, 1., 18 if k == 1 else 8): w = np.sin(np.pi * np.clip((t - .53) / .49, 0, 1)) ** .8; g.ball(at(t), np.array([.62 + 1.1 * w * size, .7 + 1. * w * size, .62 + 1.1 * w * size]), PLUME, up=.42, rag=.42 if k == 1 else 0)
+        for i in range(plumes):          # 이삭: 배가 부르고 끝이 뾰족한 깃털. 가운데 것은 곧게, 바깥 것은 비스듬히 눕는다
+            q = i / max(1, plumes - 1); a = i * 2.39996 + .9 + r.random() * .4; side = 1 + lean * np.cos(a); high = 34.5 - 11.5 * q + 1.5 * r.random() - 2.5 * max(0, side - 1); out = (1.8 + 9.6 * q ** .8) * side; at = g.blade(a, out, high, STALK, root=.6, bend=1.7, droop=.10 + .42 * q + .4 * max(0, side - 1), t1=.60); size = 1.06 - .2 * q
+            for t in np.linspace(.54, 1., 26 if k == 1 else 10): x = (t - .54) / .46; w = 1.75 * x ** .5 * (1 - x) ** .62; g.ball(at(t), np.array([.35 + 1.45 * w * size, .6 + 1. * w * size, .35 + 1.45 * w * size]), PLUME, up=.55)
         return g.v
     return both_sizes(make)
 def bush(seed, high=17., rows=((5, 8.6, .30), (4, 6., .60), (1, 0., .98))):
@@ -360,7 +365,7 @@ ALL = dict(house=(house, .025), house_roof=(house_roof, .025), shed=(shed, .025)
     maple=(maple, .025), maple_leaf=(maple_leaf, .025), pine=(pine, .025), pine_leaf=(pine_leaf, .025), persimmon=(persimmon, .025), rock_a=(lambda: rock(1.), .025), rock_b=(lambda: rock(.62, True, .9, seed=4), .025), rock_c=(lambda: rock(1., False, .66, True, 6), .025), cliff_a=(lambda: cliff(1), .05), cliff_b=(lambda: cliff(5), .05),
     grass_a=(lambda: tuft(3), .025), grass_b=(lambda: tuft(8, .8, 14), .025), grass_c=(lambda: tuft(21, .3, 18), .025), reed_a=(lambda: reed(5), .025), reed_b=(lambda: reed(9, 4, .5), .025), reed_c=(lambda: reed(14, 7), .025), bush_a=(lambda: bush(4), .025), bush_b=(lambda: bush(11, 14.5, ((6, 9.4, .30), (4, 5.6, .66), (1, 1., 1.))), .025), daisy_a=(lambda: daisy(6), .025), daisy_b=(lambda: daisy(13, 2, 3), .025), pebbles=(pebbles, .025), hill_a=(lambda: hill(1), 1.), hill_b=(lambda: hill(4), 1.))
 FAR = dict(house_roof=2, shed=2, wall_a=1, wall_b=1, wall_end=1, post=1, pagoda=1, jars=1, angry=1, gentle=1, maple=2, maple_leaf=2, pine=2, pine_leaf=2, persimmon=2, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, reed_a=1, reed_b=1, reed_c=1, bush_a=1, bush_b=1, logs=1, grass_a=1, grass_b=1, grass_c=1, daisy_a=1, daisy_b=1, pebbles=1, jar_big=1, jar_small=1, basket=1, mortar=1, bucket=1)          # 멀리용을 몇 단계 만들지
-EASE = dict(house_roof=1, shed=1, maple=1, maple_leaf=1, pine=1, pine_leaf=1, persimmon=1, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, pagoda=2, pebbles=2, jars=1, jar_big=2, jar_small=2, jar_open=2, angry=1, gentle=1, sotdae=1, logs=1, mortar=1, basket=1, bucket=1)          # 둥근 면을 얼마나 매끈하게 볼지(vox.mesh)
+EASE = dict(house_roof=1, shed=1, maple=1, maple_leaf=2, pine=1, pine_leaf=2, persimmon=1, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, pagoda=2, pebbles=2, jars=1, jar_big=2, jar_small=2, jar_open=2, angry=1, gentle=1, sotdae=1, logs=1, mortar=1, basket=1, bucket=1)          # 둥근 면을 얼마나 매끈하게 볼지(vox.mesh)
 _W, _J, _R, _C = (.92, .95, 1.10), (.83, .91, 1.12), (1.08, 1.07, 1.05), (1.07, 1.03, 1.01)
 TINT = dict(mortar=(.70, .68, .72), bucket=(.70, .69, .74), house_roof=(.93, .93, 1.04), shed=(.90, .89, .99), house=(1.04, 1.08, 1.24), wall_a=_W, wall_b=_W, wall_end=_W, post=(.93, .95, 1.06), jars=_J, jar_big=_J, jar_small=_J, jar_open=_J, pagoda=(.83, .85, .93), rock_a=_R, rock_b=_R, rock_c=_R, cliff_a=_C, cliff_b=_C, pine_leaf=(1.10, 1.02, .97), maple_leaf=(.92, .93, 1.02), angry=(1.05, 1.13, 1.26), gentle=(1.05, 1.13, 1.26))          # 빛을 받은 뒤의 빛깔이 그림과 같아지게 곱하는 값
 SHADY = dict(grass_a=.45, grass_b=.45, grass_c=.45, daisy_a=.5, daisy_b=.5, reed_a=.42, reed_b=.42, reed_c=.42, bush_a=.7, bush_b=.7, cliff_a=.32, cliff_b=.32, maple_leaf=.6, pine_leaf=.66, shed=.66)          # 잎 사이의 그늘은 옅게
