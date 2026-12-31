@@ -1,6 +1,6 @@
 # 한 번에 다 만들기: 원본(raw/)과 밑그림(guide/)에서 게임용 그림(../../ggaebi/)까지.
 # 쓰는 법: python3 all.py [동작 ...]     동작 이름을 주면 그것만 다시 만든다. 중간 결과는 /tmp/ggaebi-build (GGAEBI_WORK 로 바꿀 수 있음), 내놓을 곳은 --out=
-# 원본 그림(ChatGPT 가 그린 초록 배경 19장, 손은 hands.png)은 저장소에 다 넣지 않았다. 프로젝트 파일 ggaebi-sprites/raw/ 에 있다(다른 곳에 있으면 --raw=폴더)
+# 원본 그림(ChatGPT 가 그린 초록 배경 21장, 손은 hands.png)은 저장소에 다 넣지 않았다. 프로젝트 파일 ggaebi-sprites/raw/ 에 있다(다른 곳에 있으면 --raw=폴더)
 import sys,os,subprocess as sp
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D); sys.dont_write_bytecode=True

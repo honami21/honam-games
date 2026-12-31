@@ -95,6 +95,7 @@ def kinds(tag,i):
     if n in ('run','jump','swing'): return [('far','palm',0),('near','fist',0)]
     if tag=='hurt': return [('far','relaxed',0),('near','relaxed',0)] if i<4 else [('near','relaxed',0)] if i==7 else []
     if tag=='front-walk': return [('L','relaxed',0),('R','relaxed',1)]
+    if tag=='front-run': return [('L','fist',0),('R','fist',1)]
     if tag=='hello': return [('L','relaxed',0),('R','open',0)]
     if tag=='think': return [('L','fist',0),('R','fist',1)] if i<2 else [('L','relaxed',0),('R','think' if i<4 else 'relaxed',1)]
     if tag=='win': return [('L','fist',0),('R','fist',1)] if i<2 else [('L','palm',1),('R','palm',0)]

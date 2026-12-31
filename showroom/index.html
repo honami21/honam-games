@@ -71,17 +71,18 @@ body.on #stage{opacity:1}
   <div class="row" id="step"><button class="b" id="pv" aria-label="이전 장"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>이전 장</span></button><input type="range" id="bar" min="0" value="0" step="1" aria-label="장 고르기"><span id="num"></span><button class="b" id="nx" aria-label="다음 장"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg><span>다음 장</span></button><button class="b" id="play" aria-label="멈추기"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>멈추기</span></button><button class="b" id="open" aria-label="모두 펼쳐 보기"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>모두 펼쳐 보기</span></button></div>
 </div>
 <div id="all"><div></div></div>
-<script src="../ggaebi/sprite.js?v=5"></script>
+<script src="../ggaebi/sprite.js?v=6"></script>
 <script>
 (async () => {
 const $ = s => document.querySelector(s), img = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
-const NAME = { idle:'서 있기', run:'달리기', walk:'걷기', jump:'점프', swing:'휘두르기', hurt:'맞기', down:'쓰러지기', 'front-idle':'서 있기', 'front-walk':'걷기', 'back-idle':'서 있기', 'back-walk':'걷기', hello:'인사', think:'생각', wait:'기다리기', win:'이김', lose:'짐' };
-const OLDS = { idle:['idle'], run:['run','run3','run2','run4'], hurt:['hurt'], 'front-idle':['idle-down'], 'front-walk':['down1','idle-down','down2','idle-down'], win:['levelup'], lose:['gameover'], 'back-idle':['idle-up'], 'back-walk':['up1','idle-up','up2','idle-up'] };
+const NAME = { idle:'서 있기', run:'달리기', walk:'걷기', jump:'점프', swing:'휘두르기', hurt:'맞기', down:'쓰러지기', 'front-idle':'서 있기', 'front-walk':'걷기', 'back-idle':'서 있기', 'back-walk':'걷기', 'front-run':'달리기', 'back-run':'달리기', hello:'인사', think:'생각', wait:'기다리기', win:'이김', lose:'짐' };
+const OLDS = { idle:['idle'], run:['run','run3','run2','run4'], hurt:['hurt'], 'front-idle':['idle-down'], 'front-walk':['down1','idle-down','down2','idle-down'], win:['levelup'], lose:['gameover'], 'back-idle':['idle-up'], 'back-walk':['up1','idle-up','up2','idle-up'] }; OLDS['front-run'] = OLDS['front-walk']; OLDS['back-run'] = OLDS['back-walk'];
 const OLD = {}, BG = {}; let CLUB;
-await Promise.all([GGAEBI.load('../ggaebi/', { v:'?v=5', only:['idle','run'] }), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 })]);
+await Promise.all([GGAEBI.load('../ggaebi/', { v:'?v=6', only:['idle','run'] }), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 })]);
 const M = GGAEBI.motions, has = k => !!M[k], opt = { tab:'play', mo:'', art:'new', sp:1, sz:'big', bg:'sun', gait:'run', club:true };
 const P = { x:0, v:0, z:0, dir:1, t:0, mode:'idle', y:0, vy:0, cam:0, frame:0 }, key = { l:0, r:0, u:0, d:0, slow:0 };
 let paused = false, target = null, rest = 0;
+const GROUND = k => M[k].stride && M[k].view === 'side', RUN = /^(front-|back-)?run$/, half = (k, d) => k === 'run' && d < 0;   // 달리다 방향을 바꾸면 다리가 이어진다. 왼쪽으로 달릴 때는 뒤집은 그림이라 반 바퀴 어긋난다
 const SOLO = k => M[k] && M[k].loop === undefined, FACE = ['hello','think','wait','win','lose','down'];
 // ---- 단추 ----
 const mark = (id, v) => { for (const b of $('#' + id).children) b.classList.toggle('on', b.dataset.v === String(v)); };
@@ -102,7 +103,7 @@ function act(k) { if (later(k, () => act(k))) return; if (paused) pause(false); 
 function pause(v) { paused = v; const b = $('#play'), t = v ? '이어서 움직이기' : '멈추기'; b.setAttribute('aria-label', t); b.lastChild.textContent = t; b.querySelector('path').setAttribute('d', v ? 'M7 4.5 19 12 7 19.5z' : 'M8 5v14M16 5v14'); }
 function go(f) { pause(true); const m = M[P.mode], b = m.blink, n = GGAEBI.cells(P.mode); P.frame = (f + n) % n; P.t = ((P.frame < m.n ? P.frame : (b.every - 1) * (m.n - m.loop) + b.at + P.frame - m.n) + .01) / m.fps; if (P.mode === 'jump') P.y = high(P.t); }
 $('#pv').onclick = () => go(P.frame - 1); $('#nx').onclick = () => go(P.frame + 1); $('#bar').oninput = e => go(+e.target.value); $('#play').onclick = () => pause(!paused);
-const rested = () => { const w = M[P.mode].view, k = P.mode.endsWith('-walk') || P.mode.endsWith('-idle') ? w + '-idle' : 'idle'; return has(k) ? k : 'idle'; };   // 앞이나 뒤로 걷다 멈추면 그쪽을 보고 선다
+const rested = () => { const w = M[P.mode].view, k = /-(walk|run|idle)$/.test(P.mode) ? w + '-idle' : 'idle'; return has(k) ? k : 'idle'; };   // 앞이나 뒤로 가다 멈추면 그쪽을 보고 선다
 const drive = () => { if (opt.tab !== 'play') { opt.tab = 'play'; opt.mo = ''; mark('tab', 'play'); P.mode = 'idle'; P.t = 0; fill(); } else if (FACE.includes(P.mode)) { P.mode = 'idle'; P.t = 0; } if (paused) pause(false); };
 const K = { ArrowLeft:'l', a:'l', 'ㅁ':'l', ArrowRight:'r', d:'r', 'ㅇ':'r', ArrowUp:'u', w:'u', 'ㅈ':'u', ArrowDown:'d', s:'d', 'ㄴ':'d', Shift:'slow' }, DO = { ' ':'jump', x:'swing', 'ㅌ':'swing', z:'swing', 'ㅋ':'swing' };
 addEventListener('keydown', e => { if (e.target === $('#bar') && e.key.startsWith('Arrow')) $('#bar').blur(); const q = e.key.length === 1 ? e.key.toLowerCase() : e.key, k = K[q], a = DO[q]; if (k) { e.preventDefault(); if (!key[k] && k !== 'slow') drive(); key[k] = 1; if (k !== 'slow') target = null; } if (a && has(a)) { e.preventDefault(); if (!e.repeat) { drive(); act(a); } } if (e.key === 'Escape') $('#all').classList.remove('on'); });
@@ -128,7 +129,7 @@ function back() {
 function oldDraw(mode, t, x, y, h, left) { const L = OLDS[mode], s = h / 74, run = L.length > 1, im = OLD[L[Math.floor(t / (mode === 'run' ? .09 : .13)) % L.length]]; if (!im) return; const bob = (run ? Math.abs(Math.sin(t * 12)) * 4 : Math.sin(t * 3)) * s, k = h / 420, w = im.width * k * (mode === 'run' || mode === 'idle' ? 1 : 420 / 420), q = run ? 1 + Math.sin(t * 24) * .03 : 1; g.save(); g.translate(x, y - bob); g.scale(left ? -q : q, 2 - q); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -im.height * k, w, im.height * k); g.restore(); }
 for (const n of new Set(Object.values(OLDS).flat())) if (!OLD[n]) img('../survivor/img/ggobi-' + n + '.png').then(i => OLD[n] = i).catch(() => {});
 img('../typing/img/bg.jpg').then(i => BG.moon = { i, cut:918, foot:990, sky:562 }); img('../survivor/img/fx-club.png').then(i => CLUB = i);
-GGAEBI.need((matchMedia('(pointer:coarse)').matches ? ['walk','jump','swing','front-idle','front-walk','back-idle','back-walk'] : Object.keys(M)).filter(has));
+GGAEBI.need((matchMedia('(pointer:coarse)').matches ? ['jump','swing','front-idle','front-run','back-idle','back-run'] : Object.keys(M)).filter(has));
 // 점프: 앞 칸은 땅에서 움츠리기, 가운데 칸은 공중, 뒤 칸은 내려앉기
 const AIR = () => { const m = M.jump, [a, b] = m.air; return [a / m.fps, b / m.fps]; };
 const high = t => { const [a, b] = AIR(), u = (t - a) / (b - a); return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u); };
@@ -138,23 +139,23 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0) * opt.sp; last = now; size();
   if (W && H) {
     const h = opt.sz === 'game' ? 74 : Math.min(H * (H < 430 ? .66 : .60), 380), speed = k => GGAEBI.stride(h, k) * M[k].fps / (M[k].n - M[k].loop), gait = has('walk') && (opt.gait === 'walk') !== !!key.slow ? 'walk' : 'run';
-    let want = key.r - key.l, deep = has('front-walk') ? key.d - key.u : 0; if (!want && hold && st._e && !deep) target = toWorld(st._e);
+    let want = key.r - key.l, deep = key.d - key.u; if (!want && hold && st._e && !deep) target = toWorld(st._e);
     if (!want && target !== null) { const d = target - P.x; if (Math.abs(d) > Math.max(6, speed(gait) * .05)) want = Math.sign(d); else target = null; }
     if (!paused) {
       if (opt.mo) {                                                        // 한 동작 보기
         if (SOLO(P.mode) && GGAEBI.done(P.mode, P.t)) { rest += dt; if (rest > .55) { rest = 0; P.t = 0; } } else P.t += dt * rate();
-        P.v = M[P.mode].stride ? P.dir * speed(P.mode) : 0; P.x += P.v * dt; P.y = P.mode === 'jump' ? high(P.t) : 0;
+        P.v = GROUND(P.mode) ? P.dir * speed(P.mode) : 0; P.x += P.v * dt; P.y = P.mode === 'jump' ? high(P.t) : 0;
       } else {                                                             // 직접 움직이기
         const solo = SOLO(P.mode) && !GGAEBI.done(P.mode, P.t), pose = FACE.includes(P.mode); let next = P.mode;
-        if (solo) { if (P.mode === 'jump') { if (want) P.dir = want; } else want = 0; } else if (want) next = gait; else if (deep) next = deep > 0 ? 'front-walk' : 'back-walk'; else if (!pose) next = rested();
-        if (next !== P.mode && !later(next, () => {})) { P.mode = next; P.t = 0; }
+        if (solo) { if (P.mode === 'jump') { if (want) P.dir = want; } else want = 0; } else if (want) next = gait; else if (deep) next = (deep > 0 ? 'front-' : 'back-') + gait; else if (!pose) next = rested();
+        if (next !== P.mode && !later(next, () => {})) { P.t = RUN.test(next) && RUN.test(P.mode) ? P.t + (half(next, want || P.dir) !== half(P.mode, P.dir) ? GGAEBI.time('run') / 2 : 0) : 0; P.mode = next; }
         if (want) P.dir = want; const top = speed(gait), goal = want * top * (P.mode === 'jump' ? .9 : 1); P.v += (goal - P.v) * Math.min(1, dt * (P.mode === 'jump' ? 6 : 18)); if (!want && Math.abs(P.v) < 4) P.v = 0;
         if (P.mode === 'hurt') P.v = -P.dir * h * .9 * Math.max(0, 1 - P.t * 4);
-        P.x += P.v * dt; if (P.mode === 'front-walk' || P.mode === 'back-walk') P.z = Math.max(-1, Math.min(1, P.z + deep * dt * 1.1));
-        P.t += dt * (M[P.mode].stride ? Math.max(.55, Math.abs(P.v) / speed(P.mode)) : rate()); P.y = P.mode === 'jump' ? high(P.t) : 0;
+        P.x += P.v * dt; if (/-(walk|run)$/.test(P.mode)) P.z = Math.max(-1, Math.min(1, P.z + deep * dt * (gait === 'run' ? 2.2 : 1.1)));
+        P.t += dt * (GROUND(P.mode) ? Math.max(.55, Math.abs(P.v) / speed(P.mode)) : rate()); P.y = P.mode === 'jump' ? high(P.t) : 0;
       }
     }
-    const lead = opt.mo && M[P.mode].stride ? 0 : P.dir * Math.min(W * .1, 120); P.cam += (P.x + (opt.mo ? 0 : lead) - P.cam) * Math.min(1, dt * (opt.mo ? 9 : 3.2));
+    const lead = P.dir * Math.min(W * .1, 120); P.cam += (P.x + (opt.mo ? 0 : lead) - P.cam) * Math.min(1, dt * (opt.mo ? 9 : 3.2));
     g.setTransform(D, 0, 0, D, 0, 0); const base = back(), y = base + P.z * Math.min(26, (H - base) * .45), x = P.x - P.cam + W / 2, up = P.y * h * .52, sh = 1 - P.y * .45;
     g.fillStyle = 'rgba(30,20,50,.26)'; g.beginPath(); g.ellipse(x, y + h * .008, h * .19 * sh, h * .032 * sh, 0, 0, 7); g.fill();
     if (!paused) P.frame = GGAEBI.frame(P.mode, P.t); const left = M[P.mode].view === 'side' && P.dir < 0;

@@ -111,6 +111,7 @@ def lose():
     n=30; up={5,6,10,11,15,16}; return [F('lose',i,'sad') for i in (0,0,1,1,2,3,4,5,5)]+[F('lose',7 if k in up else 6,'sad',roll=1.2*s1(k,n),br=.6*br(k,n)) for k in range(n)]
 def down():
     n=24; return [F('hurt',3,'pain'),F('hurt',4,'pain'),F('hurt',5,'pain'),F('hurt',6,'pain'),F('hurt',6,'dizzy'),F('hurt',7,'dizzy')]+[F('hurt',7,'dizzy',roll=6*s1(k,n),dx=3.4*s1(k,n),dy=1.2*s1(k,n/2,.25)) for k in range(n)]
+RUN=round((G.FX0-G.FX1)/G.TO*S,1)      # 달리기 한 바퀴에 땅이 지나가는 거리(build_run.py 와 같은 값)
 MOTION={
  'walk':dict(view='side',fps=20,loop=0,stride=round((SG.WX0-SG.WX1)/SG.WT*S,1),steps=[F('walk-a',i) for i in range(8)]+[F('walk-b',i) for i in range(8)]),
  'jump':dict(view='side',fps=24,air=[5,12],steps=[F('jump-a' if i<8 else 'jump-b',i%8,'happy' if 5<=i<=12 else 'base') for i in range(16)]),
@@ -120,6 +121,9 @@ MOTION={
  'front-walk':dict(view='front',fps=20,loop=0,steps=[F('front-walk',i) for i in range(8)]+[F('front-walk',i,mir=True) for i in range(8)]),
  # 뒷모습 걷기: 그림에서 뒤꿈치를 든 발(0~2번)이 밑그림과 반대쪽이라 뒤집어 넣고, 발이 한 번만 올라갔다 내려오게 순서를 다시 잡았다
  'back-walk':dict(view='back',fps=20,loop=0,steps=[F('back-walk',i,mir=(i<3)^(h>0),to=(k,h>0)) for h in (0,1) for k,i in enumerate((2,0,1,4,5,6,7,3))]),
+ # 앞·뒤로 달리기는 옆모습 달리기와 한 바퀴의 칸 수, 빠르기, 발 순서가 같다
+ 'front-run':dict(view='front',fps=25,loop=0,stride=RUN,steps=[F('front-run',i) for i in range(8)]+[F('front-run',i,mir=True) for i in range(8)]),
+ 'back-run':dict(view='back',fps=25,loop=0,stride=RUN,steps=[F('back-run',i) for i in range(8)]+[F('back-run',i,mir=True) for i in range(8)]),
  'hello':dict(view='front',fps=16,loop=3,steps=[F('hello',i,'greet') for i in (0,1,2)]+[F('hello',i,'greet',roll=1.4*s1(k,10,.1)) for k,i in enumerate((5,6,7,7,6,5,4,3,3,4))]),
  'think':dict(view='front',fps=12,loop=3,steps=think()),'wait':dict(view='front',fps=12,loop=2,steps=wait()),
  'win':dict(view='front',fps=16,loop=3,steps=[F('win',i,'greet') for i in (0,1,1)]+[F('win',i,'laugh',roll=2.2*s1(k,14,.25)) for k,i in enumerate((2,3,4,4,5,6,6,7,7,7,7,7,6,6))]),
@@ -143,9 +147,10 @@ def sheet(tag,hands=True,rec=None):
         t=lambda y:np.clip((y-neck[1]-8)/(FY-44-neck[1]-8),0,1); hd0=put(hd,neck,nod,view,top); P_=SHEET[tag][1][i]; tops=[]
         for k,kind,mir in HD.kinds(tag,i) if hands else ():          # 손을 다섯 손가락 손으로 바꿔 끼운다
             (x,y),deg=g['arms'][k]; q=top+(foot-top)*t(y); oc=g['occ'][k]; un_=g['under'][k]; mv=lambda z:nd.shift(z,(-q[1],-q[0])+(0,)*(z.ndim-2),order=1) if z is not None else None; ontop=view!='side' and P_['a'+k].get('at')=='top' or view=='side' and k=='near' and g['top'] is not None
-            a,new,r=HD.swap(a,_G['hands'],(x-q[0],y-q[1]),deg,kind,mir,mv(oc),view!='side',hd0 if ontop else None,mv(un_)); rec.append((tag,i,k,kind,r))
+            a,new,r=HD.swap(a,_G['hands'],(x-q[0],y-q[1]),deg,kind,mir,mv(oc),view!='side',hd0 if ontop else None,mv(un_)); a=AP.fold(a,new,tag,i,k,r); rec.append((tag,i,k,kind,r))
             if view=='side' and k=='near': z=math.radians(r['g']); f=23*r['sc']*S; g['hand']=(r['W'][0]+q[0]+f*math.sin(z),r['W'][1]+q[1]+f*math.cos(z))      # 무기를 놓을 주먹 가운데
             if ontop: arm=np.maximum(arm,nd.shift(new[...,3],(top[1],top[0]),order=1)); u,v=HD.local(r['W'],r['g'],1.); tops.append(((u>-13)&(u<100)&(np.abs(v)<80),new))
+        a=AP.dots(a,tag,i) if hands else a
         b,fr=split(a,hd0,nd.shift(arm,(-top[1],-top[0]),order=1) if arm is not None else None,(neck[0]-top[0],neck[1]-top[1]),nd.shift(np.asarray(layer(g['body'],g['gx']))[...,3]/255.,(-top[1],-top[0]),order=1)); n0=(neck[0]-top[0],neck[1]-top[1])
         if tops: bare=nd.binary_dilation(nd.shift(np.asarray(layer(g['bare'],g['gx']))[...,3]/255.,(-top[1],-top[0]),order=1)>.5,iterations=4)
         for z,new in tops: fr=np.where(z[...,None],new,fr); b=np.where((z&~bare)[...,None],0,b)      # 머리 앞에 있는 손은 새 손만 남긴다(머리는 따로 움직이므로 둘레에 묻은 귀와 머리카락 조각은 버린다)

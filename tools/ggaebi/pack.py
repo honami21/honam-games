@@ -4,7 +4,7 @@ import sys,os,json,glob
 from multiprocessing import Pool
 from PIL import Image
 CW,CH=448,512; COLS=8; PIVOT=(250,488)
-ORDER=['idle','walk','run','jump','swing','hurt','down','front-idle','front-walk','hello','think','wait','win','lose','back-idle','back-walk']
+ORDER=['idle','walk','run','jump','swing','hurt','down','front-idle','front-walk','front-run','hello','think','wait','win','lose','back-idle','back-walk','back-run']
 def one(a):
     out,name,d=a; fr=sorted(glob.glob(d+'/*.png')); info=json.load(open(d+'/info.json')); assert len(fr)==info['n']+info.get('blink',{}).get('n',0),(name,len(fr),info['n'])
     o=Image.new('RGBA',(CW*COLS,CH*((len(fr)+COLS-1)//COLS)),(0,0,0,0))

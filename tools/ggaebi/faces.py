@@ -1,6 +1,6 @@
 # 표정 그림을 부탁할 밑그림: 원본 머리를 3칸x2줄로 똑같이 늘어놓는다. ChatGPT 는 얼굴만 바꿔 그리고, 우리는 그 얼굴만 원본 머리에 옮긴다.
 # 쓰는 법: python3 faces.py guide폴더 out/   → out/faces-front.png, out/faces-side.png
-import sys,os
+import sys,os,io
 import numpy as np
 from PIL import Image,ImageDraw
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -47,7 +47,7 @@ def load(d,raw,cache=None):
         for n,(z,q,e) in zip(NAMES[v],R): H[v][n]=z; print(f'표정 {v} {n}: 크기 {q[0]/LAY[v][0]:.3f} {q[1]/LAY[v][0]:.3f} 차이 {e:.4f}')
     side=Image.open(f'{d}/side.png').convert('RGBA')
     for n in ('half','closed'):
-        if os.path.exists(f'{raw}/eye-{n}.png'): blink.patch(side,Image.open(f'{raw}/eye-{n}.png')).save(f'/tmp/_eye.png'); H['side'][n]=G.head_layer('/tmp/_eye.png')
+        if os.path.exists(f'{raw}/eye-{n}.png'): b=io.BytesIO(); blink.patch(side,Image.open(f'{raw}/eye-{n}.png')).save(b,'PNG'); H['side'][n]=G.head_layer(b)
     if cache:
         os.makedirs(cache,exist_ok=True)
         for v in H:
