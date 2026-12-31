@@ -18,7 +18,7 @@ def hsh(*a):
 class Vox:
     def __init__(s, lo, hi, seed=1):
         s.lo = np.array(lo); n = np.array(hi) - s.lo; s.n = tuple(int(v) for v in n); s.seed = seed
-        s.shut = None; s.on = np.zeros(s.n, bool); s.c = np.zeros(s.n + (3,), np.float32); s.g = np.zeros(s.n, np.float32); s.s = np.zeros(s.n, np.float32)          # 채움, 색, 빛, 반들거림
+        s.shut = s.more = None; s.on = np.zeros(s.n, bool); s.c = np.zeros(s.n + (3,), np.float32); s.g = np.zeros(s.n, np.float32); s.s = np.zeros(s.n, np.float32)          # 채움, 색, 빛, 반들거림
         s.kind = np.zeros(s.n, np.int16); s.clays = []                                                            # clay 로 칠한 칸이 어느 색 묶음인지
         s.X, s.Y, s.Z = np.meshgrid(*[(np.arange(a, b) + .5).astype(np.float32) for a, b in zip(lo, hi)], indexing='ij')
         r = np.random.default_rng(int(seed)); w = r.random(s.n, np.float32)
@@ -61,7 +61,7 @@ class Vox:
         s.off[m] += d; return s
     def finish(s, light=(-.42, .74, .52), blur=1.7):
         if s.clays and not getattr(s, 'done', False):
-            P = 5; f = nd.gaussian_filter(np.pad(s.on, P).astype(np.float32), getattr(s, 'blur', blur)); G = -np.stack(np.gradient(f), -1)[P:-P, P:-P, P:-P]; G /= np.linalg.norm(G, axis=-1, keepdims=True) + 1e-6; L = np.array(light) / np.linalg.norm(light); key = G @ L
+            P = 5; f = nd.gaussian_filter(np.pad(s.on if s.more is None else s.on | s.more, P).astype(np.float32), getattr(s, 'blur', blur)); G = -np.stack(np.gradient(f), -1)[P:-P, P:-P, P:-P]; G /= np.linalg.norm(G, axis=-1, keepdims=True) + 1e-6; L = np.array(light) / np.linalg.norm(light); key = G @ L
             for i, (C, bias, deep, blot, grain) in enumerate(s.clays, 1):
                 m = s.kind == i; t = .5 + bias + .46 * deep * key[m] + (s.soft[m] - .5) * blot + (s.rough[m] - .5) * grain; k = np.clip(np.floor(t * len(C)) + (np.round(s.off[m]) if hasattr(s, 'off') else 0), 0, len(C) - 1).astype(int); s.c[m] = C[k]
             s.done = True
@@ -85,7 +85,7 @@ class Vox:
         s.finish(); lo = np.floor(s.lo / 2).astype(int); pad = s.lo - lo * 2; n = np.ceil((np.array(s.n) + pad) / 2).astype(int); v = Vox(lo, lo + n, s.seed); full = nd.binary_fill_holes(s.on)
         on = np.zeros(n * 2, bool); w = np.zeros(n * 2); sl = tuple(slice(p, p + q) for p, q in zip(pad, s.n)); on[sl] = full; w[sl] = s.on & ~nd.binary_erosion(full)
         f = lambda a: a.reshape(n[0], 2, n[1], 2, n[2], 2, *a.shape[3:]).sum((1, 3, 5)); big = lambda a: (lambda b: (b.__setitem__(sl, a), b)[1])(np.zeros(tuple(n * 2) + a.shape[3:])); k, e = f(on * 1.), f(w); E = np.maximum(e, 1)
-        v.on = k >= 3; v.c = f(big(s.c) * w[..., None]) / E[..., None]; v.g = f(big(s.g) * w) / E; v.s = f(big(s.s) * w) / E; v.on &= (e > 0) | (k >= 8); v.on = nd.binary_fill_holes(v.on); v.shut = f(big(s.shut * 1.)) >= 5 if s.shut is not None else None; return v
+        v.on = k >= 3; v.c = f(big(s.c) * w[..., None]) / E[..., None]; v.g = f(big(s.g) * w) / E; v.s = f(big(s.s) * w) / E; v.on &= (e > 0) | (k >= 8); v.on = nd.binary_fill_holes(v.on); v.shut = f(big(s.shut * 1.)) >= 5 if s.shut is not None else None; v.more = f(big(s.more * 1.)) >= 4 if s.more is not None else None; return v
 
 AXES = [((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), ((0, -1, 0), (1, 0, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (0, 1, 0), (1, 0, 0))]
 RAYS = [v / np.linalg.norm(v) for v in np.random.default_rng(3).normal(size=(56, 3))]
@@ -106,8 +106,9 @@ def merge(mask):
 def mesh(v, ao=.85, floor=False, reach=9, ease=0):
     """겉면. 네모로 묶은 면의 목록(자리, 방향, 가로 세로 칸 수)과, 칸마다 색, 모서리와 빛, 구석 그늘 넷, 부드러운 방향과 매끈함.
     비스듬하거나 둥근 면은 한 칸짜리 턱이 줄줄이 이어져 골진 천처럼 보인다. 그런 자리를 찾아(sleek) 낱칸의 각 대신 큰 면의 방향으로 빛과 그늘을 받게 한다.
+    more: 이어지는 다른 부위가 있는 자리(팔뚝 위의 위팔). 겉면은 내지 않고 면의 방향을 셈할 때만 채워진 것으로 본다. 마디마다 윗면이 밝아 구슬을 꿴 것처럼 보이지 않게.
     ease: 0 집과 돌담처럼 돋을새김을 살릴 것, 1 사람과 나무처럼 둥근 것, 2 바위처럼 낮은 비탈까지 매끈해야 하는 것"""
-    v.finish(); body = nd.binary_fill_holes(v.on); P = reach + 3; own = np.pad(body, P); n = np.array(own.shape); field = nd.gaussian_filter(own.astype(np.float32), 2.2); G = np.stack(np.gradient(field), -1); occ = own.copy(); rects = []; cells = []
+    v.finish(); body = nd.binary_fill_holes(v.on); P = reach + 3; own = np.pad(body, P); n = np.array(own.shape); field = nd.gaussian_filter((own if v.more is None else own | np.pad(v.more, P)).astype(np.float32), 2.2); G = np.stack(np.gradient(field), -1); occ = own.copy(); rects = []; cells = []
     if floor: occ[:, :max(0, P - v.lo[1]), :] = True                    # 땅에 닿는 물건: 땅도 빛을 가린다
     if v.shut is not None: occ |= np.pad(v.shut, P)                      # 다른 모형에 묻힌 자리: 그쪽 면은 내지 않는다
     at = lambda q: occ[tuple(np.clip(q, 0, n - 1).T)]; faces = []; many, steps = np.zeros(own.shape, np.float32), np.zeros(own.shape, np.float32)

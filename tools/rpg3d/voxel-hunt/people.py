@@ -12,7 +12,7 @@ TEAL = [0x2b5a66, 0x3d7b83, 0x529594, 0x6db0a9, 0x94cdbb]; HEMP = [0x94694a, 0xb
 def mirror(v):
     v.finish(); m = Vox((-(v.lo[0] + v.n[0]), v.lo[1], v.lo[2]), (-v.lo[0], v.lo[1] + v.n[1], v.lo[2] + v.n[2]), v.seed); m.done = True
     for k in ('on', 'c', 'g', 's'): setattr(m, k, getattr(v, k)[::-1].copy())
-    m.ease = getattr(v, 'ease', 1)
+    m.ease = getattr(v, 'ease', 1); m.more = None if v.more is None else v.more[::-1].copy()
     return m
 def both(P, name, v): P[name + 'L'] = v; P[name + 'R'] = mirror(v)
 def folds(v, m, dirx=.7, step=6., amp=1, sharp=.80):
@@ -138,8 +138,9 @@ def goblin():
     v.clay(v.ell((0, 10., 7.4), (2.1, 1.9, 2.8)) | v.ell((0, 9.7, 9.2), (1.6, 1.4, 1.5)), TEAL[1:], bias=.18, blot=0, grain=0, lift=True)
     v.clay(v.ell((.8, 20.3, -2.4), (3.7, 3.2, 3.6)) | v.rod(14, 18.6, 3.4, 2.8, c=(.8, -2.4)), BRISTLE, bias=.05, blot=.1); v.clay(v.rod(17.4, 19.4, 4.1, 3.8, c=(.8, -2.4)), ROPE, bias=.15); v.clay(v.line([(3.8, 18.4, -1), (6.6, 20., .4), (8.2, 19.8, 1.2)], 1.3, .8) | v.line([(4., 18., -1.4), (6.8, 17.8, -.4)], 1.2, .7), ROPE, bias=.2); v.ease, v.small = 1, face_small; P['head'] = v
     # 팔 (원점: 어깨, 땅에서 41.5칸 / 팔꿈치 -11). 둥근 어깨와 알통, 팔뚝은 위가 굵다
-    v = Vox((-10, -17, -10), (10, 8, 10), 6); v.clay(v.ell((0, -.9, 0), (6., 5.6, 6.3), 2.15) | v.ell((.3, -6.2, .7), (5.6, 5.6, 5.9), 2.1) | v.cap((0, -5, 0), (0, -10.8, 0), 4.9, 4.5), TEAL, bias=-.02, blot=0, grain=0); v.blur, v.ease = 2.8, 2; v.nudge(np.abs(v.Y + 4.4 + v.X * .22 + np.abs(v.Z) * .12) < .6, -1); v.nudge(v.ell((3.4, 1.6, 1.4), (4., 3.2, 4.)), 1); both(P, 'arm', v)
-    v = Vox((-9, -20, -9), (9, 7, 9), 7); v.clay(v.ell((.2, -4.4, .1), (5.4, 5.4, 5.5), 2.15) | v.cap((0, -1, 0), (0, -9, 0), 3.4, 3.9), TEAL, bias=-.02, blot=0, grain=0); v.blur, v.ease = 2.6, 2; v.clay(v.ell((0, -11.8, .4), (4.8, 4.5, 5.3), 2.6), TEAL, bias=.03, blot=0, grain=0); v.nudge((v.Y < -12) & (np.abs((v.Z + 40.3) % 2.8 - 1.4) < .5), -2); v.nudge(np.abs(v.Y + 7.9) < .6, -1); v.nudge(v.ell((3., -1.6, 1.6), (3.2, 3., 3.2)), 1); both(P, 'fore', v)
+    v = Vox((-10, -17, -10), (10, 8, 10), 6); v.clay(v.ell((0, -.9, 0), (6., 5.6, 6.3), 2.15) | v.ell((.3, -6.2, .7), (5.6, 5.6, 5.9), 2.1) | v.cap((0, -5, 0), (0, -10.8, 0), 4.9, 4.5), TEAL, bias=-.02, blot=0, grain=0); v.blur, v.ease = 2.8, 2; v.nudge(np.abs(v.Y + 4.4 + v.X * .22 + np.abs(v.Z) * .12) < .6, -1); v.nudge(v.ell((3.4, 1.6, 1.4), (4., 3.2, 4.)), 1)
+    v.more = v.cap((0, -9, 0), (-2.5, -17, 1.9), 4.8, 5.2); both(P, 'arm', v)
+    v = Vox((-9, -20, -9), (9, 7, 9), 7); v.clay(v.lathe([(-10., 4., 4.3), (-8., 4.15, 4.5, .1), (-5.4, 5.1, 5.2, .1), (-3., 5.4, 5.5, .1), (-1., 5.1, 5.2), (.8, 4.4, 4.5), (2.6, 2.8, 2.9)]), TEAL, bias=-.02, blot=0, grain=0); v.blur, v.ease = 2.6, 2; v.clay(v.ell((0, -11.8, .4), (4.7, 4.5, 5.2), 2.6), TEAL, bias=.0, blot=0, grain=0); v.nudge((v.Y < -12.4) & (np.abs((v.Z + 40.3) % 2.8 - 1.4) < .5), -2); v.nudge(np.abs(v.Y + 8.1 - v.X * .14) < .55, -1); v.nudge(v.ell((3., -2.6, 1.6), (3.2, 3.4, 3.2)) | v.ell((2.4, -10.6, 2.6), (3., 1.7, 3.)), 1); v.more = v.cap((0, 0, 0), (-4., 13., 3.4), 4.9, 5.4); both(P, 'fore', v)
     # 다리 (원점: 골반 옆 / 무릎 -8.5). 기운 잠방이, 짚신
     v = Vox((-11, -17, -10), (11, 6, 10), 9); m = v.lathe([(-14.4, 6.5, 6.6), (-9, 7., 7.2), (-4, 6.9, 7.4), (0, 6.6, 7.4), (4, 5.4, 6.6)], c=(.6, 0), p=2.4); v.on |= m; v.cut(v.lathe([(-15, 5.2, 5.3), (-11, 5.2, 5.3)], c=(.6, 0), p=2.4)); m = v.on.copy(); both(P, 'thigh', v)
     for k, side in (('thighL', 1), ('thighR', -1)): q = P[k]; dress(q, q.on.copy(), (side * 6.8, 22, 0), cloth if side < 0 else hemp, (6, 21.5), edge=12.4, lit=1.2)          # 오른 허벅지의 남색 헝겊은 그림의 옆모습에도 있다
