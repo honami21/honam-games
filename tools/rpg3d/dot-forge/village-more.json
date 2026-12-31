@@ -1,0 +1,144 @@
+{
+ "light": {
+  "sun": {
+   "colour": "#ffe6c0",
+   "power": 1.0,
+   "shadow": [
+    0.45,
+    0.18
+   ]
+  },
+  "sky": {
+   "colour": "#c4c0e4",
+   "power": 1.0
+  },
+  "clouds": 0.1,
+  "haze": {
+   "colour": "#ffd9a0",
+   "air": 0.0,
+   "beams": 0.07
+  }
+ },
+ "wind": {
+  "strength": 0.7,
+  "speed": 0.9,
+  "to": "right"
+ },
+ "look": {
+  "corners": 0.12,
+  "round": 0.55,
+  "foot": 0.8,
+  "soft": 0.5
+ },
+ "air": [
+  {
+   "colours": [
+    "#c8562e",
+    "#e08a3c",
+    "#a8402c",
+    "#d8a850"
+   ],
+   "frames": [
+    [
+     "##",
+     ".#"
+    ],
+    [
+     "##"
+    ],
+    [
+     "#.",
+     "##"
+    ],
+    [
+     "#",
+     "#"
+    ]
+   ],
+   "count": 22,
+   "fall": 0.16,
+   "drift": 1.0,
+   "swing": 0.24,
+   "lies": 150,
+   "high": 120
+  }
+ ],
+ "lamps": [],
+ "game": {
+  "night": {
+   "sun": {
+    "colour": "#8fb0ff",
+    "power": 0.62
+   },
+   "sky": {
+    "colour": "#5668b8",
+    "power": 0.62
+   },
+   "clouds": 0.0,
+   "haze": {
+    "colour": "#5a86d8",
+    "air": 0.05,
+    "beams": 0.05
+   },
+   "glow": 1.0
+  },
+  "windows": [
+   "farm"
+  ],
+  "foes": [
+   [
+    806,
+    384,
+    "left"
+   ],
+   [
+    300,
+    470,
+    "right"
+   ],
+   [
+    640,
+    486,
+    "front_left"
+   ]
+  ],
+  "lit": [
+   [
+    "jangdok",
+    -44,
+    30,
+    1
+   ],
+   [
+    "jangdok",
+    0,
+    40,
+    1
+   ],
+   [
+    "jangdok",
+    42,
+    28,
+    0
+   ],
+   [
+    "jar",
+    0,
+    36,
+    1
+   ],
+   [
+    "jarmid",
+    0,
+    26,
+    0
+   ],
+   [
+    "cairn",
+    0,
+    52,
+    0
+   ]
+  ]
+ }
+}
