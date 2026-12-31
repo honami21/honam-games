@@ -78,6 +78,8 @@ def korean(page: Path) -> None:
     # 세운 휴대폰: 아래에 단추를 두는 대신 그림을 화면 높이까지
     text = swap(text, "h = tall ? Math.min(H * .66, W * 1.3) : Math.min(H, W / 1.25)", "h = tall ? Math.min(H - 64, W * 1.65) : Math.min(H, W / 1.25)")
     text = swap(text, "narrow = Math.round(view * 32 / 27)", "narrow = Math.round(view * .94)")
+    # 늘 정수 배로 키운다: 보이는 칸이 조금 늘거나 줄어도 도트가 또렷한 쪽이 낫다(village.js 의 rows)
+    text = swap(text, "view = World.map?.view || 270", "view = Game.rows(Math.min(H, W / 1.25) * (devicePixelRatio || 1), H > W * 1.05)")
     page.write_text(text, encoding="utf-8")
 
 

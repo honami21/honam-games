@@ -4,8 +4,8 @@ const Game = (() => {
   const G = { events: [] }, body = document.body, WAYS = ['right', 'front_right', 'front', 'front_left', 'left', 'back_left', 'back', 'back_right'];
   /* 벨 때와 휘두를 때 그림 한 장이 보이는 시간(1/60초)과 맞는 순간의 그림 번호, 그때 몸이 앞으로 나가는 칸 */
   const CUT = { ticks: [5, 7, 2, 3, 8, 6], hit: 3, lunge: [-1, -3, 3, 8, 8, 3], rest: 9 }, SWING = { ticks: [8, 10, 3, 9, 7], hit: 3, lunge: [-2, -4, 3, 6, 2], rest: 46 };
-  const REACH = [60, 36], LIFE = 40, ZOOM = { near: 270, mid: 360, far: 540 };
-  let hero, foes = [], way = null, aim = null, act = null, wait = 0, held = null, sore = 0, tick = 0, nightTo = 0, night = 0, day, dark, marks = [], stars = [], notes = [], wisps = [], fires = [], windows = [], eye = null, drew = false, shake = 0;
+  const REACH = [60, 36], LIFE = 40;
+  let zoom = 'mid', hero, foes = [], way = null, aim = null, act = null, wait = 0, held = null, sore = 0, tick = 0, nightTo = 0, night = 0, day, dark, marks = [], stars = [], notes = [], wisps = [], fires = [], windows = [], eye = null, drew = false, shake = 0, stop = 0;
   const rnd = World.rnd, mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : a.map((v, i) => mix(v, b[i], k)), near = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y; if ((dx / REACH[0]) ** 2 + (dy / REACH[1]) ** 2 > 1) return false; const n = Math.ceil(Math.hypot(dx, dy) / 5); for (let i = 1; i < n; i++) { const x = a.x + dx * i / n, y = a.y + dy * i / n; if (apart(x, y, a) && apart(x, y, b) && !World.stand(x, y)) return false; } return true; };
   const apart = (x, y, b) => Math.abs(x - b.x) > 17 || Math.abs(y - b.y) > 13;                                /* 몸이 서 있는 자리는 빼고 본다 */
   const facing = (a, b) => WAYS[Math.round(Math.atan2((b.y - a.y) * 1.25, b.x - a.x) / (Math.PI / 4)) & 7];
@@ -49,7 +49,7 @@ const Game = (() => {
   }
   function go(b, f) { const [dx, dy] = f.way ? World.toward(b, f.way) : [0, 0]; World.go(b, dx, dy); if (!dx && !dy) f.way = null; }
   function strike(f) {
-    const hard = 9 + (rnd() * 7 | 0), b = f.b; f.life -= hard; f.flash = 7; f.show = 240; f.angry = 1; f.push = (b.x < hero.x ? -1 : 1) * 5; note(b, hard, 'foe'); stars.push({ x: b.x + (hero.x - b.x) * .25, y: b.y + 2, z: 40, t: 0 }); Ear.play('hit', b.x); shake = 3;
+    const hard = 9 + (rnd() * 7 | 0), b = f.b; f.life -= hard; f.flash = 7; f.show = 240; f.angry = 1; f.push = (b.x < hero.x ? -1 : 1) * 5; note(b, hard, 'foe'); stars.push({ x: b.x + (hero.x - b.x) * .25, y: b.y + 2, z: 40, t: 0 }); Ear.play('hit', b.x); shake = 3; stop = 4;
     if (f.life <= 0) { f.life = 0; f.state = 'fall'; f.t = 0; f.way = null; b.open = true; if (aim === f) aim = null; Ear.play('fire', b.x); }
   }
 
@@ -77,7 +77,7 @@ const Game = (() => {
 
   /* ---- 위쪽 단추: 보는 크기, 낮과 밤, 소리 */
   function press_(b) {
-    const [what, value] = [b.parentNode.dataset.what, b.value]; Ear.play('tick'); if (what === 'zoom') { World.map.view = ZOOM[value]; Main.fit(); World.settle(); } if (what === 'time') { nightTo = value === 'night' ? 1 : 0; Ear.play(nightTo ? 'dark' : 'light'); }
+    const [what, value] = [b.parentNode.dataset.what, b.value]; Ear.play('tick'); if (what === 'zoom') { zoom = value; Main.fit(); World.settle(); } if (what === 'time') { nightTo = value === 'night' ? 1 : 0; Ear.play(nightTo ? 'dark' : 'light'); }
     if (what === 'ear') { Ear.on = !Ear.on; b.classList.toggle('on', Ear.on); return; } for (const o of b.parentNode.children) o.classList.toggle('on', o === b);
   }
   const bar = document.createElement('nav'); bar.id = 'bar';
@@ -90,11 +90,15 @@ const Game = (() => {
     for (const l of World.map.lamps) l.power = l.full * Math.max(0, k * 1.25 - .25); for (const s of windows) s.a[27] = 1 - k; return k;
   }
 
+  /* 화면에 보일 칸의 줄 수: 보통은 360줄에 가장 가까운 정수 배, 가까이는 한 배 더, 멀리는 한 배 덜 */
+  function rows(high, tall) { if (tall) return { near: 270, mid: 360, far: 480 }[zoom]; const want = high / 360; let k = Math.max(1, Math.floor(want)); if (want / k > Math.sqrt((k + 1) / k)) k++; return high / (zoom === 'near' ? k + 1 : zoom === 'far' ? (k > 2 ? k - 1 : k * .75) : k); }
+
   function begin() {
     const map = World.enter(Main.files.maps.first); hero = World.hero; const own = map.game || {}; foes = (own.foes || []).map(f => foe(...f)); World.people = foes.map(f => f.b); day = {}; dark = own.night || {}; for (const n in dark) day[n] = structuredClone(map.light[n]); for (const l of map.lamps) l.full = l.power ?? 1;
     fires = own.fires || []; windows = Draw.still.filter(s => (own.windows || []).includes(s.t.s)); way = aim = act = null; marks = []; stars = []; notes = []; wisps = []; if (/[#&]night/.test(location.hash)) { night = nightTo = 1; for (const o of bar.querySelectorAll('[data-what=time] button')) o.classList.toggle('on', o.value === 'night'); } light();
   }
   function step() {
+    if (stop) { stop--; G.events = []; for (const f of foes) if (f.flash) f.flash = Math.max(3, f.flash); return; }                    /* 맞는 순간 아주 잠깐 멈춘다 */
     tick++; const h = World.held, keys = h.left || h.right || h.up || h.down; if (keys) { way = null; aim = null; World.stick = null; begun(); }
     if (held && ++held.t % 12 === 0 && held.t > 14) run(...place(held.e), false); if (wait) wait--; if (sore) sore--; if (shake) shake--;
     if (act) {
@@ -122,7 +126,9 @@ const Game = (() => {
     const lit = Math.max(0, night * 1.4 - .4); if (lit > .02) fires.forEach(([x, y, z, big], i) => { if (lit > (i % 5) * .16) t.push({ s: `${big ? 'fxfire' : 'fxember'}.stand_front.${((tick / 7 | 0) + i * 2) % 6}`, x, y, up: z, noshade: true }); });
     if (night > .02) v.lamps.unshift({ x: hero.x, y: hero.y + 6, z: 40, r: 150, c: [.62, .80, 1], k: .62 * night });
     for (const w of wisps) { t.push({ s: `fxfire.stand_front.${(tick / 6 | 0) % 6}`, x: w.x, y: w.y, up: w.z, noshade: true }); v.lamps.unshift({ x: w.x, y: w.y, z: w.z, r: 80, c: [.35, .7, 1], k: .5 + night }); }
-    if (shake) { v.x += (tick % 2 ? 1 : -1) * Math.min(2, shake / 2); } v.things = t; eye = { x: v.x, y: v.y }; const f = face(v); if (f !== undefined) v.face = f; return v;
+    if (shake) { v.x += (tick % 2 ? 1 : -1) * Math.min(2, shake / 2); } v.things = t;
+    const [vw, vh] = Draw.view, k = Draw.gl.canvas.height / vh; if (Math.abs(k - Math.round(k)) < .02) { v.x = Math.round((v.x - vw / 2) * k) / k + vw / 2; v.y = Math.round((v.y - vh / 2) * k) / k + vh / 2; }           /* 화면의 점에 맞춰 멈추니, 걸을 때도 도트가 번지지 않는다 */
+    eye = { x: v.x, y: v.y }; const f = face(v); if (f !== undefined) v.face = f; return v;
   }
 
   /* 숫자와 남은 힘은 칸 크기 그대로 화면 위에 */
@@ -136,5 +142,5 @@ const Game = (() => {
   }
   /* 스페이스: 가까운 도깨비를 고른다 */
   function press(key) { begun(); Ear.wake(); if (key !== 'act' && key !== 'tool') return; let best = null, d = 260; for (const f of foes) if (f.life > 0 && !['gone', 'fall'].includes(f.state)) { const q = Math.hypot(f.b.x - hero.x, f.b.y - hero.y); if (q < d) { d = q; best = f; } } if (best) { aim = best; best.show = 240; way = null; } }
-  return { G, begin, step, view, press, buttons: [], hint: false, get leaving() { return false; }, get foes() { return foes; }, get state() { return { way, aim: aim && foes.indexOf(aim), act: act && act.k, night, tick }; }, set time(v) { nightTo = v; } };
+  return { G, begin, step, view, press, rows, buttons: [], hint: false, get leaving() { return false; }, get foes() { return foes; }, get state() { return { way, aim: aim && foes.indexOf(aim), act: act && act.k, night, tick }; }, set time(v) { nightTo = v; } };
 })();
