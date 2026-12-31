@@ -1,0 +1,21 @@
+Image 1 is the finished character art. It owns the character design and the drawing style.
+Image 2 is a rough puppet guide: eight poses of a fast run straight away from the viewer, seen from behind, in a grid of 4 columns and 2 rows, on a flat green background. It owns the poses, sizes and positions.
+
+Redraw image 2 as finished sprite artwork in exactly the drawing style of image 1. Landscape canvas, 3:2, the same 4 x 2 grid.
+
+Keep from image 2, for every one of the eight figures:
+- its place in the grid, its size, and the height of its feet, so the finished figure would lie exactly on top of the guide figure;
+- the head: the same back of the head in all eight figures, identical size, tilt, hair silhouette and ears;
+- the legs: a foot that is kicked up behind comes towards the viewer, so the navy sole of its shoe is seen as an upright oval with a few thin tread lines, in front of its shin. The other leg is stretched down: a bare calf and the back of a plain navy shoe. Keep which foot is kicked up, how much of each sole is visible and the height of each shoe exactly as in image 2;
+- the arms: bent at the elbow. Only the upper arms and elbows are seen at both sides of the cape, and the elbow that swings back sticks out further. The forearms and hands are in front of the body and cannot be seen;
+- the outline of the cape: it covers the back and flares out to both sides, flying, and its lower edge is lifted so that the lower part of the striped shorts and the legs stay visible.
+Do not swap, repeat, mirror or reorder poses. Paint both arms and both legs in exactly the same light skin colour and both shoes in the same navy; never darken, shade or tint the limb that is further away.
+
+Improve only the drawing, because the guide is made of stiff puppet parts:
+- soft, natural shoulders, elbows, knees and calves with no visible joints or seams;
+- the black cape with a few soft folds and the same soft dark grey shading as image 1, and the wide collar on top;
+- the lower part of the yellow and navy striped shorts under the cape, one garment with two legs, the bands curving around each thigh;
+- plain navy slip-on shoes, with a slightly lighter navy sole;
+- the same thick dark brown-black outline and the same soft cel shading as image 1 everywhere.
+
+Background: one flat pure green #00FF00 everywhere, also between the arms, legs and cape. No ground line, no shadow, no motion lines, no dust, no stars, no sparkles, no text, no numbers, no borders between the figures. Nothing touches or crosses into a neighbouring figure.
