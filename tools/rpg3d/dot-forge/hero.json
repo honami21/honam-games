@@ -1,0 +1,1201 @@
+{
+ "name": "hero",
+ "size": [
+  68,
+  72,
+  62
+ ],
+ "look": "a goblin swordsman of Korean folk tales: two small ivory horns, big black curly hair, pointed ears, amber eyes, sleeveless navy jacket with a pale crossed collar, wide sash striped gold and navy with a hanging end, torn black cape fastened with a white round brooch, glowing blue flame tattoo on both bare upper arms, white bandages on forearms and shins, wide dark grey trousers, sturdy brown boots, a broad great sword, one half dark wood bound with rope and small blue flames, the other half a chipped steel edge, in the right hand",
+ "joints": {
+  "body": {
+   "at": [
+    34.0,
+    30.0,
+    18.4
+   ]
+  },
+  "head": {
+   "at": [
+    34.0,
+    30.0,
+    35.4
+   ]
+  },
+  "arm": {
+   "at": [
+    41.6,
+    30.0,
+    32.0
+   ],
+   "pair": true,
+   "swings": 20
+  },
+  "hand": {
+   "at": [
+    42.8,
+    30.0,
+    25.3
+   ],
+   "on": "arm",
+   "pair": true,
+   "swings": 8
+  },
+  "right sword": {
+   "at": [
+    24.4,
+    29.6,
+    18.4
+   ],
+   "on": "right hand"
+  },
+  "cape": {
+   "at": [
+    34.0,
+    34.5,
+    32.5
+   ],
+   "hangs": 12
+  },
+  "sash": {
+   "at": [
+    37.1,
+    25.5,
+    21.3
+   ],
+   "hangs": 6
+  },
+  "leg": {
+   "hip": [
+    37.7,
+    30.0,
+    18.4
+   ],
+   "knee": [
+    37.7,
+    30.0,
+    10.5
+   ],
+   "ankle": [
+    37.7,
+    30.0,
+    3.8
+   ],
+   "pair": true
+  }
+ },
+ "parts": [
+  {
+   "name": "trousers",
+   "color": "#554c62",
+   "rod": [
+    [
+     37.7,
+     30.0,
+     18.4
+    ],
+    [
+     37.7,
+     30.0,
+     11.6
+    ]
+   ],
+   "radius": [
+    4.0,
+    4.7
+   ],
+   "of": "leg thigh"
+  },
+  {
+   "name": "trousers",
+   "color": "#554c62",
+   "rod": [
+    [
+     37.7,
+     30.0,
+     10.5
+    ],
+    [
+     37.7,
+     30.0,
+     7.6
+    ]
+   ],
+   "radius": [
+    4.6,
+    3.7
+   ],
+   "of": "leg shin"
+  },
+  {
+   "name": "leg wraps",
+   "color": "#e6d8be",
+   "rod": [
+    [
+     37.7,
+     30.0,
+     6.9
+    ],
+    [
+     37.7,
+     30.0,
+     5.4
+    ]
+   ],
+   "radius": [
+    2.9,
+    2.9
+   ],
+   "of": "leg shin"
+  },
+  {
+   "name": "boots",
+   "color": "#7c4a38",
+   "rod": [
+    [
+     37.7,
+     30.4,
+     4.9
+    ],
+    [
+     37.7,
+     30.2,
+     2.9
+    ]
+   ],
+   "radius": [
+    3.1,
+    3.1
+   ],
+   "of": "leg foot"
+  },
+  {
+   "name": "boots",
+   "color": "#7c4a38",
+   "rod": [
+    [
+     37.7,
+     30.7,
+     2.5
+    ],
+    [
+     37.7,
+     26.0,
+     2.2
+    ]
+   ],
+   "radius": [
+    2.9,
+    2.6
+   ],
+   "of": "leg foot"
+  },
+  {
+   "name": "tunic",
+   "color": "#34438a",
+   "ball": [
+    34.0,
+    30.0,
+    19.0
+   ],
+   "radius": [
+    6.9,
+    4.3,
+    4.0
+   ],
+   "of": "body"
+  },
+  {
+   "name": "tunic",
+   "color": "#34438a",
+   "ball": [
+    34.0,
+    30.0,
+    26.3
+   ],
+   "radius": [
+    7.2,
+    4.5,
+    7.3
+   ],
+   "of": "body"
+  },
+  {
+   "name": "neck",
+   "color": "#d98a5a",
+   "rod": [
+    [
+     34.0,
+     30.0,
+     32.5
+    ],
+    [
+     34.0,
+     30.0,
+     35.8
+    ]
+   ],
+   "radius": [
+    2.7,
+    2.7
+   ],
+   "of": "body"
+  },
+  {
+   "name": "sash gold",
+   "color": "#e8a43a",
+   "ball": [
+    34.0,
+    30.0,
+    21.1
+   ],
+   "radius": [
+    7.4,
+    4.8,
+    1.1
+   ],
+   "of": "body"
+  },
+  {
+   "name": "sash navy",
+   "color": "#26306a",
+   "ball": [
+    34.0,
+    30.0,
+    23.1
+   ],
+   "radius": [
+    7.4,
+    4.8,
+    1.1
+   ],
+   "of": "body"
+  },
+  {
+   "name": "sash gold",
+   "color": "#e8a43a",
+   "ball": [
+    34.0,
+    30.0,
+    24.9
+   ],
+   "radius": [
+    7.4,
+    4.8,
+    1.1
+   ],
+   "of": "body"
+  },
+  {
+   "name": "sash gold",
+   "color": "#e8a43a",
+   "rod": [
+    [
+     37.1,
+     25.5,
+     21.3
+    ],
+    [
+     37.8,
+     24.6,
+     11.6
+    ]
+   ],
+   "radius": [
+    1.7,
+    2.1
+   ],
+   "of": "sash"
+  },
+  {
+   "name": "bare arms",
+   "color": "#d98a5a",
+   "rod": [
+    [
+     41.6,
+     30.0,
+     32.0
+    ],
+    [
+     42.7,
+     30.0,
+     26.2
+    ]
+   ],
+   "radius": [
+    3.0,
+    2.6
+   ],
+   "of": "arm"
+  },
+  {
+   "name": "blue flame marks",
+   "color": "#5cc8ff",
+   "ball": [
+    44.0,
+    29.1,
+    29.1
+   ],
+   "radius": [
+    1.8,
+    1.7,
+    2.2
+   ],
+   "of": "arm",
+   "mark": true
+  },
+  {
+   "name": "arm wraps",
+   "color": "#e6d8be",
+   "rod": [
+    [
+     42.8,
+     30.0,
+     25.1
+    ],
+    [
+     43.4,
+     29.7,
+     20.8
+    ]
+   ],
+   "radius": [
+    2.6,
+    2.5
+   ],
+   "of": "hand"
+  },
+  {
+   "name": "fists",
+   "color": "#d98a5a",
+   "ball": [
+    43.5,
+    29.6,
+    18.6
+   ],
+   "radius": 2.9,
+   "of": "hand"
+  },
+  {
+   "name": "hood of the cape",
+   "color": "#332c44",
+   "ball": [
+    34.0,
+    30.6,
+    32.9
+   ],
+   "radius": [
+    8.3,
+    5.6,
+    2.8
+   ],
+   "of": "body"
+  },
+  {
+   "name": "white brooch",
+   "color": "#f4e6c4",
+   "ball": [
+    34.0,
+    25.1,
+    31.4
+   ],
+   "radius": 1.7,
+   "of": "body"
+  },
+  {
+   "name": "torn cape",
+   "color": "#332c44",
+   "prism": [
+    [
+     26.8,
+     33.0
+    ],
+    [
+     41.2,
+     33.0
+    ],
+    [
+     43.6,
+     9.5
+    ],
+    [
+     40.3,
+     12.1
+    ],
+    [
+     37.8,
+     8.5
+    ],
+    [
+     34.4,
+     11.6
+    ],
+    [
+     31.1,
+     8.3
+    ],
+    [
+     28.0,
+     11.9
+    ],
+    [
+     24.4,
+     9.4
+    ]
+   ],
+   "along": "y",
+   "from": 34.0,
+   "to": 36.3,
+   "of": "cape"
+  },
+  {
+   "name": "face",
+   "color": "#d98a5a",
+   "ball": [
+    34.0,
+    29.3,
+    42.8
+   ],
+   "radius": [
+    7.2,
+    6.7,
+    6.9
+   ],
+   "of": "head"
+  },
+  {
+   "name": "ears",
+   "color": "#d98a5a",
+   "rod": [
+    [
+     40.5,
+     30.0,
+     42.3
+    ],
+    [
+     45.2,
+     30.9,
+     44.4
+    ]
+   ],
+   "radius": [
+    1.8,
+    0.9
+   ],
+   "of": "head",
+   "mirror": "x"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    34.0,
+    32.7,
+    46.4
+   ],
+   "radius": 7.8,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    34.0,
+    34.5,
+    42.1
+   ],
+   "radius": 7.2,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    39.2,
+    31.1,
+    48.2
+   ],
+   "radius": 4.5,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    28.8,
+    31.1,
+    48.2
+   ],
+   "radius": 4.5,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    41.4,
+    32.2,
+    45.9
+   ],
+   "radius": 3.6,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    26.6,
+    32.2,
+    45.9
+   ],
+   "radius": 3.6,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    40.9,
+    34.0,
+    38.8
+   ],
+   "radius": 3.2,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    27.1,
+    34.0,
+    38.8
+   ],
+   "radius": 3.2,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    37.8,
+    27.3,
+    50.8
+   ],
+   "radius": 2.8,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    30.2,
+    27.3,
+    50.8
+   ],
+   "radius": 2.8,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    34.0,
+    26.4,
+    50.6
+   ],
+   "radius": 2.9,
+   "of": "head"
+  },
+  {
+   "name": "curly hair",
+   "color": "#2f2840",
+   "ball": [
+    34.0,
+    31.6,
+    52.0
+   ],
+   "radius": 4.5,
+   "of": "head"
+  },
+  {
+   "name": "small ivory horns",
+   "color": "#f4e6c4",
+   "rod": [
+    [
+     38.1,
+     26.0,
+     51.5
+    ],
+    [
+     39.5,
+     25.6,
+     54.4
+    ]
+   ],
+   "radius": [
+    1.9,
+    1.6
+   ],
+   "of": "head",
+   "mirror": "x"
+  },
+  {
+   "name": "small ivory horns",
+   "color": "#f4e6c4",
+   "rod": [
+    [
+     39.5,
+     25.6,
+     54.4
+    ],
+    [
+     38.9,
+     25.4,
+     57.6
+    ]
+   ],
+   "radius": [
+    1.5,
+    0.8
+   ],
+   "of": "head",
+   "mirror": "x"
+  },
+  {
+   "name": "eyes",
+   "color": "#2a1526",
+   "ball": [
+    36.9,
+    23.1,
+    43.2
+   ],
+   "radius": [
+    1.1,
+    1.8,
+    1.5
+   ],
+   "of": "head",
+   "mark": true
+  },
+  {
+   "name": "eyes",
+   "color": "#2a1526",
+   "ball": [
+    31.1,
+    23.1,
+    43.2
+   ],
+   "radius": [
+    1.1,
+    1.8,
+    1.5
+   ],
+   "of": "head",
+   "mark": true
+  },
+  {
+   "name": "sword grip",
+   "color": "#e6d8be",
+   "rod": [
+    [
+     25.1,
+     33.7,
+     20.0
+    ],
+    [
+     23.7,
+     25.4,
+     16.8
+    ]
+   ],
+   "radius": [
+    1.3,
+    1.3
+   ],
+   "of": "right sword"
+  },
+  {
+   "name": "sword wood back",
+   "color": "#6e4436",
+   "rod": [
+    [
+     23.5,
+     24.4,
+     17.8
+    ],
+    [
+     19.7,
+     2.4,
+     8.9
+    ]
+   ],
+   "radius": [
+    1.9,
+    1.7
+   ],
+   "of": "right sword"
+  },
+  {
+   "name": "sword steel edge",
+   "color": "#b4bad0",
+   "rod": [
+    [
+     23.6,
+     25.5,
+     15.0
+    ],
+    [
+     19.6,
+     2.2,
+     6.4
+    ]
+   ],
+   "radius": [
+    1.9,
+    1.1
+   ],
+   "of": "right sword"
+  },
+  {
+   "name": "sword rope",
+   "color": "#cc9c58",
+   "rod": [
+    [
+     23.3,
+     23.4,
+     16.0
+    ],
+    [
+     23.0,
+     21.9,
+     15.4
+    ]
+   ],
+   "radius": [
+    3.2,
+    3.2
+   ],
+   "of": "right sword"
+  },
+  {
+   "name": "blue flame marks",
+   "color": "#5cc8ff",
+   "rod": [
+    [
+     22.2,
+     16.7,
+     14.8
+    ],
+    [
+     21.9,
+     15.1,
+     14.1
+    ]
+   ],
+   "radius": [
+    2.2,
+    2.2
+   ],
+   "of": "right sword",
+   "mark": true
+  },
+  {
+   "name": "blue flame marks",
+   "color": "#5cc8ff",
+   "rod": [
+    [
+     21.4,
+     12.6,
+     13.2
+    ],
+    [
+     21.1,
+     10.9,
+     12.5
+    ]
+   ],
+   "radius": [
+    2.2,
+    2.2
+   ],
+   "of": "right sword",
+   "mark": true
+  },
+  {
+   "name": "blue flame marks",
+   "color": "#5cc8ff",
+   "rod": [
+    [
+     20.7,
+     8.5,
+     11.6
+    ],
+    [
+     20.4,
+     6.8,
+     10.9
+    ]
+   ],
+   "radius": [
+    2.2,
+    2.2
+   ],
+   "of": "right sword",
+   "mark": true
+  }
+ ],
+ "mirror": true,
+ "moves": {
+  "stand": {},
+  "walk": {
+   "step": 3,
+   "beat": 5,
+   "lift": 3
+  },
+  "cut": {
+   "poses": [
+    {
+     "body": [
+      -4,
+      0,
+      -16
+     ],
+     "head": [
+      2,
+      0,
+      12
+     ],
+     "right arm": [
+      -95,
+      0,
+      -8
+     ],
+     "right hand": [
+      -40,
+      0,
+      0
+     ],
+     "right sword": [
+      10,
+      0,
+      0
+     ],
+     "left arm": [
+      -30,
+      0,
+      0
+     ],
+     "left hand": [
+      -40,
+      0,
+      0
+     ],
+     "cape": [
+      6,
+      0,
+      0
+     ],
+     "feet": {
+      "left leg": [
+       2,
+       0,
+       0
+      ],
+      "right leg": [
+       -4,
+       0,
+       0
+      ]
+     },
+     "hip": 0
+    },
+    {
+     "body": [
+      -10,
+      0,
+      -20
+     ],
+     "head": [
+      4,
+      0,
+      16
+     ],
+     "right arm": [
+      -172,
+      0,
+      -6
+     ],
+     "right hand": [
+      -34,
+      0,
+      0
+     ],
+     "right sword": [
+      0,
+      0,
+      0
+     ],
+     "left arm": [
+      -120,
+      0,
+      16
+     ],
+     "left hand": [
+      -50,
+      0,
+      0
+     ],
+     "cape": [
+      2,
+      0,
+      0
+     ],
+     "feet": {
+      "left leg": [
+       2,
+       0,
+       0
+      ],
+      "right leg": [
+       -4,
+       0,
+       0
+      ]
+     },
+     "hip": 1
+    },
+    {
+     "body": [
+      10,
+      0,
+      4
+     ],
+     "head": [
+      -4,
+      0,
+      0
+     ],
+     "right arm": [
+      -120,
+      0,
+      6
+     ],
+     "right hand": [
+      -6,
+      0,
+      0
+     ],
+     "right sword": [
+      48,
+      0,
+      0
+     ],
+     "left arm": [
+      -90,
+      0,
+      24
+     ],
+     "left hand": [
+      -30,
+      0,
+      0
+     ],
+     "cape": [
+      30,
+      0,
+      0
+     ],
+     "feet": {
+      "left leg": [
+       5,
+       0,
+       0
+      ],
+      "right leg": [
+       -4,
+       0,
+       0
+      ]
+     },
+     "hip": -1
+    },
+    {
+     "body": [
+      22,
+      0,
+      14
+     ],
+     "head": [
+      -14,
+      0,
+      -8
+     ],
+     "right arm": [
+      -62,
+      0,
+      10
+     ],
+     "right hand": [
+      -4,
+      0,
+      0
+     ],
+     "right sword": [
+      62,
+      0,
+      0
+     ],
+     "left arm": [
+      -50,
+      0,
+      30
+     ],
+     "left hand": [
+      -26,
+      0,
+      0
+     ],
+     "cape": [
+      38,
+      0,
+      0
+     ],
+     "feet": {
+      "left leg": [
+       5,
+       0,
+       0
+      ],
+      "right leg": [
+       -4,
+       0,
+       0
+      ]
+     },
+     "hip": -2
+    },
+    {
+     "body": [
+      24,
+      0,
+      18
+     ],
+     "head": [
+      -14,
+      0,
+      -10
+     ],
+     "right arm": [
+      -44,
+      0,
+      12
+     ],
+     "right hand": [
+      -6,
+      0,
+      0
+     ],
+     "right sword": [
+      56,
+      0,
+      0
+     ],
+     "left arm": [
+      -36,
+      0,
+      26
+     ],
+     "left hand": [
+      -30,
+      0,
+      0
+     ],
+     "cape": [
+      24,
+      0,
+      0
+     ],
+     "feet": {
+      "left leg": [
+       5,
+       0,
+       0
+      ],
+      "right leg": [
+       -4,
+       0,
+       0
+      ]
+     },
+     "hip": -2
+    },
+    {
+     "body": [
+      10,
+      0,
+      6
+     ],
+     "head": [
+      -6,
+      0,
+      -4
+     ],
+     "right arm": [
+      -30,
+      0,
+      4
+     ],
+     "right hand": [
+      -24,
+      0,
+      0
+     ],
+     "right sword": [
+      20,
+      0,
+      0
+     ],
+     "left arm": [
+      -16,
+      0,
+      8
+     ],
+     "left hand": [
+      -24,
+      0,
+      0
+     ],
+     "cape": [
+      12,
+      0,
+      0
+     ],
+     "feet": {
+      "left leg": [
+       2,
+       0,
+       0
+      ],
+      "right leg": [
+       -4,
+       0,
+       0
+      ]
+     },
+     "hip": -1
+    }
+   ],
+   "ticks": [
+    5,
+    7,
+    2,
+    3,
+    7,
+    6
+   ],
+   "loop": false,
+   "events": {
+    "3": "hit"
+   }
+  }
+ }
+}
