@@ -21,14 +21,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(30,26,80,.15),rgba(30,26,80,0) 40%,rgba(30,26,80,.25)),url(img/bg.jpg) center top/cover no-repeat}
 /* 휴대폰 세로 화면은 세로 배경 */
 @media (orientation:portrait) and (max-width:820px){body::before{background:linear-gradient(180deg,rgba(30,26,80,.15),rgba(30,26,80,0) 40%,rgba(30,26,80,.25)),url(img/bg-mobile.jpg) center center/cover no-repeat}}
-.page{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr) 230px;grid-template-areas:"head head head" "char cards .";column-gap:12px;align-items:end;position:relative}
-header{grid-area:head;text-align:center;position:relative;padding:40px 0 30px}
+.page{max-width:1500px;margin:0 auto;position:relative}
+header{text-align:center;position:relative;padding:40px 0 30px}
 .logo{display:block;width:min(820px,92%);height:auto;margin:0 auto;filter:drop-shadow(0 6px 0 rgba(20,16,60,.35))}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sub{color:#fff;font-size:22px;margin-top:10px;text-shadow:0 2px 0 rgba(20,16,60,.6),0 0 12px rgba(20,16,60,.6);letter-spacing:.5px}
-.char{grid-area:char;align-self:end;width:100%;height:auto;margin-bottom:-6px;transform-origin:50% 100%;animation:wave 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(10,8,40,.45))}
-@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-2.5deg) translateY(-4px)}}
-.grid{grid-area:cards;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;max-width:1000px;width:100%;justify-self:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;max-width:1000px;width:100%;margin:0 auto}
 .game,.soon{position:relative;display:flex;flex-direction:column;background:var(--cream);border:3px solid var(--line);border-radius:28px;padding:14px 14px 16px;
   box-shadow:0 6px 0 rgba(58,43,51,.55),0 14px 28px rgba(10,8,40,.35);text-decoration:none;color:inherit}
 .game{transition:transform .15s}
@@ -55,7 +53,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .wisp{position:absolute;width:44px;height:auto;pointer-events:none;opacity:.95;filter:drop-shadow(0 0 14px rgba(255,220,110,.85));animation:float 5s ease-in-out infinite}
 .w1{left:6%;top:18%}.w2{right:8%;top:6%;width:36px;animation-delay:-1.6s}.w3{right:2%;top:62%;width:30px;animation-delay:-3s}.w4{left:16%;top:70%;width:26px;animation-delay:-2.2s}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-@media (prefers-reduced-motion:reduce){.char,.wisp,.soon img{animation:none}}
+@media (prefers-reduced-motion:reduce){.wisp,.soon img{animation:none}}
 /* ====== TOP BAR (전체화면) ====== */
 .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;justify-content:flex-end;pointer-events:none}
 .topbar a,.topbar button{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;border:3px solid var(--line);border-radius:999px;padding:6px 16px;
@@ -63,18 +61,13 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .topbar a:hover,.topbar button:hover{filter:brightness(1.05)}
 .topbar .kbgm-btn{margin-right:8px}
 .topbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-/* 태블릿: 캐릭터 조금 작게 */
-@media (max-width:1300px){.page{grid-template-columns:180px minmax(0,1fr) 120px}}
-@media (max-width:1000px){.page{grid-template-columns:160px minmax(0,1fr) 0}}
-/* 휴대폰: 캐릭터는 제목 옆, 카드는 한 줄씩 */
+/* 휴대폰: 카드는 한 줄씩 */
 @media (max-width:760px){
   body{padding:16px 16px 36px}
   body::before{background-position:center,30% top}
-  .page{grid-template-columns:96px 1fr;grid-template-areas:"char head" "cards cards";column-gap:6px;align-items:center}
   header{padding:30px 0 18px}
   .logo{width:100%}
   .sub{font-size:15px;margin-top:6px}
-  .char{align-self:center;margin:24px 0 14px}
   .grid{grid-template-columns:1fr;gap:18px}
   .soon{min-height:190px}
   .soon img{width:70px}
@@ -215,7 +208,6 @@ body.adm-edit .adm-num{display:flex}
     <img class="logo" src="img/logo.png" alt="깨비샘과 쉬는 시간" width="1100" height="303">
     <p class="sub">쉬는 시간에 친구들과 즐겨 보세요!</p>
   </header>
-  <img class="char" src="img/ggobi-wave.png" alt="손을 흔드는 깨비샘" width="400" height="642">
   <div class="grid">
     <a class="game" href="tetris/">
       <span class="adm-num"></span>
