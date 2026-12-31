@@ -175,7 +175,7 @@
 
   /* 레벨업 카드 */
   #levelup .panel { width:min(620px,100%); }
-  #levelup .ggobi { height:96px; margin:-6px auto 0; display:block; }
+  #levelup .ggobi { width:60px; height:96px; margin:-6px auto 0; display:block; }
   .cards { display:flex; flex-direction:column; gap:9px; margin-top:8px; }
   .card { display:flex; align-items:center; gap:12px; text-align:left; background:#fff; border:3px solid var(--edge); border-radius:18px; padding:10px 12px; cursor:pointer;
     font-family:'Jua',sans-serif; color:var(--ink); width:100%; transition:transform .08s, border-color .1s; position:relative; }
@@ -223,7 +223,8 @@
   .tabs button.on { background:var(--ink); color:#fff; }
 
   /* 결과 / 랭킹 */
-  #end .ggobi { height:130px; display:block; margin:0 auto 4px; }
+  #end .ggobi { width:84px; height:130px; display:block; margin:0 auto 4px; }
+  #end.lose .ggobi { margin-top:-6px; }
   .result { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; font-size:16px; margin:8px auto; max-width:380px; text-align:left; }
   .result b { font-weight:normal; color:var(--coral-d); float:right; }
   .total { font-family:'Fredoka','Jua',sans-serif; font-size:36px; color:var(--ink); margin:4px 0; }
@@ -429,7 +430,7 @@
 <!-- 레벨업 -->
 <div class="ov hidden" id="levelup">
   <div class="panel">
-    <img class="ggobi hidden" id="lv-img" src="img/ggobi-levelup.png?v=2" alt="">
+    <canvas class="ggobi hidden" id="lv-hero"></canvas>
     <h2>레벨 업! <span id="lv-num"></span></h2>
     <p class="sub">하나를 골라요</p>
     <div class="cards" id="lv-cards"></div>
@@ -464,6 +465,8 @@
       <button class="game-btn white" id="sound-btn" type="button">🔊 효과음 켬</button>
       <button class="game-btn sun hidden" id="dev-btn" type="button">🔧 무기 바꾸기</button>
       <button class="game-btn white" id="giveup-btn" type="button">그만하기</button>
+      <button class="game-btn white small hidden" id="see-lose" type="button">쓰러진 모습 보기</button>
+      <button class="game-btn white small hidden" id="see-win" type="button">이긴 모습 보기</button>
     </div>
   </div>
 </div>
@@ -471,7 +474,7 @@
 <!-- 결과 -->
 <div class="ov hidden clear-bg" id="end">
   <div class="panel">
-    <img class="ggobi hidden" id="end-img" alt="">
+    <canvas class="ggobi hidden" id="end-hero"></canvas>
     <h2 id="end-title">쓰러졌어요...</h2>
     <p class="sub" id="end-sub"></p>
     <div class="total"><span id="end-score">0</span>점</div>
@@ -835,7 +838,7 @@ const MAPS = {
 
 /* ---- 그림 (img 폴더에 넣으면 자동으로 바뀌어요. 없으면 임시 그림) ---- */
 const IMG_NAMES = [
-  'ggobi-run','ggobi-levelup','ggobi-gameover','ggobi-clear','logo','ground',
+  'logo','ground',
   'w-club','w-wisp','w-top','w-shoe','w-fan','w-drum','w-brush','w-kite','w-yut','w-gourd','w-mallet','w-mask',
   'e-club','e-wisp','e-top','e-shoe','e-fan','e-drum','e-brush','e-kite','e-yut','e-gourd','e-mallet','e-mask',
   'p-tooth','p-lamp','p-beans','p-straw','p-cloth','p-sundial','p-book','p-feather','p-pouch','p-yeot','p-ginseng','p-lid',
@@ -843,13 +846,14 @@ const IMG_NAMES = [
   'b-gumiho','b-eodum','b-imugi-head','b-imugi-body',
   'gem-blue','gem-green','gem-red','coin','coin-bundle',
   ...['might','armor','maxhp','regen','cd','area','pspd','dur','amount','speed','magnet','luck','growth','greed','revive','reroll'].map(k => 'up-' + k), 'icon-shop','icon-dice','ricecake','bokjori','chest','lantern',
-  'ggobi-run2','ggobi-run3','ggobi-run4','ggobi-down1','ggobi-down2','ggobi-idle-down','ggobi-up1','ggobi-up2','ggobi-idle-up','ggobi-idle','ggobi-hurt','fx-slash','fx-ring','fx-bolt','fx-gust','fx-vortex','fx-crack','fx-poof','fx-sparkle','chest-open',
+  'fx-slash','fx-ring','fx-bolt','fx-gust','fx-vortex','fx-crack','fx-poof','fx-sparkle','chest-open',
   'fx-wisp','fx-ewisp','fx-ink','fx-straw','fx-foxfire','fx-dark','fx-tornado','fx-magpie','fx-dart','fx-fireball',
   'd-tree','d-pine','d-rock','d-jar','d-tower','d-grass','d-flower','d-mush',
   'm-rat','m-tteok','m-eggman','m-yeot','m-chorong','m-ppeong','m-gwangdae','m-jar','m-jar-hide','m-bull','b-bro1','b-bro2','b-halmeom','b-daewang',
   'fx-tteok','fx-egg','fx-ember','fx-weight','fx-cart','fx-club','stall-1','stall-2','stall-3','stall-crate','market-ground','map-market','m-tadpole','m-dfly','m-snail','m-snake','m-otter','m-catfish','m-clam','m-fog','m-mulgwi','m-crab','m-carp','m-turtle','b-zara','b-zara-shell','b-gwisin','b-dragon','fx-bubble','fx-hand','bridge-deck','bridge-water','bridge-post','map-forest','map-bridge',
 ];
 </script>
+<script src="../ggaebi/sprite.js?v=5"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -869,19 +873,20 @@ function loadImg(name, src) {
   im.onload = () => { IMG[name] = im; if (im.decode) im.decode().catch(() => {}); if (name === 'logo') { $('title-logo').classList.remove('hidden'); $('title-text').classList.add('hidden'); } if (name === 'ground') groundPattern = null; clearTimeout(loadImg.t); loadImg.t = setTimeout(() => { if (typeof modal !== 'undefined' && modal === 'start') buildPick(); }, 120); };
   im.src = src;
 }
-IMG_NAMES.forEach(n => loadImg(n, 'img/' + n + (n === 'ground' || n === 'bridge-deck' || n === 'bridge-water' || n === 'market-ground' ? '.jpg' : '.png') + (n.startsWith('ggobi-') ? '?v=2' : '')));
-loadImg('_ggobi', '../img/ggobi-wave.png');   // 깨비샘 그림이 오기 전 임시
+// 깨비샘 움직임 그림을 다른 그림보다 먼저 받아요 (쓰는 곳은 heroReady)
+const HERO_V = '?v=5', heroPre = ['idle', 'run'].map(k => { const im = new Image(); im.fetchPriority = 'high'; im.src = '../ggaebi/ggaebi-' + k + '-s.webp' + HERO_V; return im; });
+IMG_NAMES.forEach(n => loadImg(n, 'img/' + n + (n === 'ground' || n === 'bridge-deck' || n === 'bridge-water' || n === 'market-ground' ? '.jpg' : '.png')));
 
 function iconKey(kind, id) { return (kind === 'p' ? 'p-' : kind === 'e' ? 'e-' : 'w-') + id; }
 // 글 사이에 들어가는 작은 그림 (그림이 없으면 이모지)
 function mini(kind, id) {
   const key = iconKey(kind, id), em = kind === 'p' ? PASSIVES[id].emoji : kind === 'e' ? WEAPONS[id].evoEmoji : WEAPONS[id].emoji;
-  return IMG[key] ? `<img class="mini" src="img/${key}.png${key.startsWith('ggobi-') ? '?v=2' : ''}" alt="">` : em;
+  return IMG[key] ? `<img class="mini" src="img/${key}.png" alt="">` : em;
 }
 function iconHTML(kind, id, small) {
   const key = iconKey(kind, id);
   const em = kind === 'p' ? PASSIVES[id].emoji : kind === 'e' ? WEAPONS[id].evoEmoji : WEAPONS[id].emoji;
-  const inner = IMG[key] ? `<img src="img/${key}.png${key.startsWith('ggobi-') ? '?v=2' : ''}" alt="">` : em;
+  const inner = IMG[key] ? `<img src="img/${key}.png" alt="">` : em;
   return `<div class="ic ${kind === 'p' ? 'p' : kind === 'e' ? 'e' : ''} ${small ? 's' : ''}">${inner}</div>`;
 }
 
@@ -891,7 +896,7 @@ function resize() {
   W = window.innerWidth; H = window.innerHeight;
   // 큰 화면에서는 그리는 점 개수를 줄여서 느려지지 않게 해요
   DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2600000 / Math.max(1, W * H))));
-  try { groundPattern = null; SPRC.clear(); TXC.clear(); } catch (e) {}
+  try { groundPattern = null; SPRC.clear(); TXC.clear(); HEROC.clear(); } catch (e) {}
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   // 짧은 쪽 기준으로 보이는 넓이를 맞춰요 (휴대폰은 조금 더 멀리 보이게)
   SCALE = Math.min(W, H) / (isTouch ? 600 : 720);
@@ -901,7 +906,7 @@ function resize() {
 window.addEventListener('resize', resize); resize();
 // 화면을 잠시 떠났다 오거나(멈춤) 그래픽 메모리가 모자라면 브라우저가 그림판을 비울 수 있어요. 그때 미리 만들어 둔 무늬를 모두 다시 만들어요
 function resetGfx() {
-  try { groundPattern = null; SPRC.clear(); TXC.clear(); for (const k in PXP) delete PXP[k]; BR.deck = BR.water = BR.edgeT = BR.edgeB = null; BR.deckImg = BR.waterImg = undefined; MKD.pat = null; MKD.img = undefined; } catch (e) {}
+  try { groundPattern = null; SPRC.clear(); TXC.clear(); HEROC.clear(); for (const k in PXP) delete PXP[k]; BR.deck = BR.water = BR.edgeT = BR.edgeB = null; BR.deckImg = BR.waterImg = undefined; MKD.pat = null; MKD.img = undefined; } catch (e) {}
 }
 cv.addEventListener('contextrestored', () => resetGfx());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resetGfx(); });
@@ -1043,7 +1048,7 @@ const UPS = [
   { id:'luck',   name:'행운',          max:3, base:120,  fb:'p-pouch',    each:'행운이 단계마다 10% 올라요.',             now:r => '+' + r * 10 + '%' },
   { id:'growth', name:'경험치',        max:5, base:90,   fb:'p-book',     each:'경험치가 단계마다 3% 더 들어와요.',       now:r => '+' + r * 3 + '%' },
   { id:'greed',  name:'엽전 욕심',     max:5, base:60,   fb:'coin',       each:'줍는 엽전이 단계마다 10% 늘어요.',        now:r => '+' + r * 10 + '%' },
-  { id:'revive', name:'부활',          max:1, base:3000, fb:'ggobi-levelup', each:'쓰러지면 한 번, 체력 절반으로 다시 일어나요.', now:r => r + '번' },
+  { id:'revive', name:'부활',          max:1, base:3000, fb:'p-ginseng', each:'쓰러지면 한 번, 체력 절반으로 다시 일어나요.', now:r => r + '번' },
   { id:'reroll', name:'다시 뽑기',     max:2, base:150,  fb:'icon-dice',  each:'레벨 업 다시 뽑기가 단계마다 1번 늘어요.', now:r => '+' + r + '번' },
 ];
 // 강화를 다 끝낸 뒤에도 엽전을 쓸 수 있게 단계를 늘렸어요. 늘어난 단계(m0 뒤)는 값이 3배예요.
@@ -1098,7 +1103,7 @@ function newGame(startWeapon, map) {
   G = {
     map: MAPS[map] ? map : 'forest', haz: [], walls: [], broken: new Set(), stallProps: new Map(), noStalls: false, stallT: 0,
     t: 0, over: false, cleared: false, nextId: 1,
-    p: { x: 0, y: 0, r: 15, hp: 100, face: 1, fx: 1, fy: 0, inv: 0, lv: 1, xp: 0, need: 5, moving: false, hurtT: 0 },
+    p: { x: 0, y: 0, r: 15, hp: 100, face: 1, fx: 1, fy: 0, inv: 0, lv: 1, xp: 0, need: 5, moving: false, hurtT: 0, step: 0, still: 0, vert: 0 },
     weapons: [], passives: {}, passiveOrder: [],
     enemies: [], projs: [], eb: [], gems: [], picks: [], areas: [], fx: [], texts: [], later: [],
     kills: 0, coins: 0, bossBonus: 0, evIdx: 0, spawnAcc: 0, rerolls: 2 + upRank('reroll'), revives: upRank('revive'), pendingLv: 0, chestQ: 0,
@@ -2298,6 +2303,7 @@ function update(dt) {
   const sp = 165 * S.speed * (p.slowT > G.t ? (p.slowK || .6) : 1);
   if (!(p.slowT > G.t)) p.slowK = .6;
   p.x += ix * sp * dt; p.y += iy * sp * dt;
+  heroStep(p, p.moving ? sp * Math.hypot(ix, iy) : 0, dt);
   pushOut(p, 14, 10);
   if (isStrip()) p.y = clamp(p.y, -BRIDGE_HALF + 8, BRIDGE_HALF - 26);
   if (isMarket()) updateMarket(dt);
@@ -2582,30 +2588,82 @@ function drawDragon(e) {
   if (e.st === 1) { ctx.globalCompositeOperation = 'lighter'; const gl = glowSprite('_gd', 'rgba(255,170,60,.9)', 'rgba(255,80,20,0)'), R = 40 + (1.35 - e.stT) * 40; ctx.drawImage(gl, e.x + (e.face || 1) * e.r - R, e.y - R, R * 2, R * 2); ctx.globalCompositeOperation = 'source-over'; }
   if (e.flash > 0) { ctx.globalAlpha = .45; circle(e.x, e.y, e.r, '#fff'); ctx.globalAlpha = 1; }
 }
+/* ---------- 깨비샘 (여러 게임이 함께 쓰는 움직임 /ggaebi/) ---------- */
+const HERO_H = 74;   // 깨비샘 키
+const HERO_FIRST = ['idle', 'run', 'front-walk', 'back-walk', 'hurt'], HERO_LATER = ['win', 'front-idle', 'back-idle', 'down', 'lose'];
+const heroOk = k => !!window.GGAEBI && GGAEBI.ok(k);
+// 판에서 바로 쓰는 동작을 먼저 받고 나머지는 뒤에 받아요. 화면에서 키가 230px을 넘지 않아 절반 크기(small)면 충분해요
+const heroReady = (window.GGAEBI ? GGAEBI.load('../ggaebi/', { v: HERO_V, small: true, only: HERO_FIRST }) : Promise.reject(new Error('sprite.js')))
+  .catch(e => console.warn('깨비샘 그림을 받지 못했어요', e));
+heroReady.then(() => { HERO_FIRST.forEach(heroWarm); HERO_LATER.forEach(k => { if (window.GGAEBI && GGAEBI.motions[k]) GGAEBI.need(k).then(() => heroWarm(k), () => {}); }); });
+
+// 한 칸을 화면에 보일 크기(키 h 픽셀)로 미리 그려 둬요. 발 자리(px, py)가 픽셀에 딱 맞아서 번지지 않아요
+const HEROC = new Map();
+function heroCell(k, f, h) {
+  const key = k + f + '|' + h; let c = HEROC.get(key); if (c) return c;
+  const make = q => { const s = q / GGAEBI.height, [cw, ch] = GGAEBI.cell, [px, py] = GGAEBI.pivot, o = document.createElement('canvas'); o.px = Math.ceil(px * s); o.py = Math.ceil(py * s); o.width = o.px + Math.ceil((cw - px) * s); o.height = o.py + Math.ceil((ch - py) * s); o.h = q; return o; };
+  const big = GGAEBI.height / 2;   // 받아 둔 그림(small)의 키
+  c = make(h > big ? h : big); GGAEBI.draw(c.getContext('2d'), k, 0, c.px, c.py, c.h, { frame: f });
+  while (c.h > h) {                // 여러 번 줄이면 흐려지고 한 번에 많이 줄이면 거칠어져서, 많이 줄일 때만 절반을 거쳐요
+    const a = c, r = h / a.h < .4 ? .5 : h / a.h; c = make(r === .5 ? a.h / 2 : h);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(a, c.px - a.px * r, c.py - a.py * r, a.width * r, a.height * r);
+  }
+  if (HEROC.size > 500) HEROC.clear();
+  HEROC.set(key, c); return c;
+}
+function heroWarm(k) { if (heroOk(k)) for (let i = 0; i < GGAEBI.cells(k); i++) heroCell(k, i, Math.round(HERO_H * DPR * SCALE)); }   // 처음 쓸 때 멈칫하지 않게
+
+// 규칙을 계산할 때마다: 발걸음(0~1이 두 걸음)과 보는 쪽. v 는 지금 빠르기
+function heroStep(p, v, dt) {
+  if (!v) { p.still += dt; return; }
+  p.still = 0;
+  // 위아래 모습과 옆모습이 바뀌는 각도를 서로 다르게 둬서, 비스듬히 갈 때 왔다 갔다 하지 않아요
+  p.vert = Math.abs(p.fy) > Math.abs(p.fx) * (p.vert ? 1.3 : 1.7) ? Math.sign(p.fy) : 0;
+  // 발이 땅에서 미끄러지지 않는 만큼 다리를 움직이고, 기본 빠르기(165)를 넘으면 다리는 조금만 더 빨라져요
+  const n = Math.min(v, 165 * Math.pow(v / 165, .35)) / (heroOk('run') ? GGAEBI.stride(HERO_H) : 57);
+  p.step = (p.step + n * (p.vert ? .85 : 1) * dt) % 1;
+}
+// 지금 보여 줄 동작과 칸
+function heroPose(p) {
+  let k, f, t = p.still;
+  if (G.over && (p.hp <= 0 || !G.ended || G.cleared)) {   // 판이 끝나면 G.t 가 멈춰서 시간을 따로 재요
+    k = p.hp <= 0 ? 'down' : 'win'; t = (performance.now() - (p.endT = p.endT || performance.now())) / 1000;
+  } else if (p.hurtT > 0) { k = 'hurt'; f = clamp(Math.floor((1 - p.hurtT / .25) * 6), 0, 5); }
+  else {
+    const v = p.vert > 0 ? 'front-' : p.vert < 0 ? 'back-' : '';
+    if (p.moving) { k = v ? v + 'walk' : 'run'; f = Math.floor(p.step * 16); } else k = v + 'idle';
+  }
+  if (heroOk(k)) return { k, f: f === undefined ? GGAEBI.frame(k, t) : f };
+  k = [k.replace('idle', 'walk'), 'idle', 'run'].find(heroOk);   // 아직 받는 중이면 비슷한 동작으로
+  return k ? { k, f: 7 } : null;
+}
 function drawPlayer() {
-  const p = G.p;
-  if (G.t < p.inv && !(p.shieldT > G.t) && Math.floor(G.t * 20) % 2) return;
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 22, 16, 6, 0, 0, TAU); ctx.fill();
-  const bob = p.moving ? Math.abs(Math.sin(G.t * 12)) * 4 : Math.sin(G.t * 3) * 1;
-  let im = IMG['ggobi-run'] ? 'ggobi-run' : '_ggobi', ph = 70;
-  const vert = Math.abs(p.fy) > Math.abs(p.fx) * 1.5 ? (p.fy > 0 ? 'down' : 'up') : '';
-  let pick = null;
-  if (p.hurtT > 0) pick = ['ggobi-hurt', 70];
-  else if (p.moving) {
-    if (vert) pick = ['ggobi-' + vert + (Math.floor(G.t / .14) % 2 + 1), 74];
-    else pick = [['ggobi-run', 74], ['ggobi-run3', 74], ['ggobi-run2', 74], ['ggobi-run4', 74]][Math.floor(G.t / .09) % 4];
-  } else pick = vert ? ['ggobi-idle-' + vert, 74] : ['ggobi-idle', 74];
-  if (pick && !IMG[pick[0]] && p.moving && IMG['ggobi-run2'] && Math.floor(G.t / .13) % 2) pick = ['ggobi-run2', 72];
-  if (pick && IMG[pick[0]]) { im = pick[0]; ph = pick[1]; }
-  ctx.save(); ctx.translate(p.x, p.y + 22 - bob);
-  const sq = p.moving ? 1 + Math.sin(G.t * 24) * .03 : 1;
-  ctx.scale(sq, 2 - sq);
-  if (!spr(im, 0, -ph / 2, ph, p.face < 0 && !(vert && im.indexOf('-' + vert) > 0))) { circle(0, -24, 16, '#f0a868'); eyes(0, -26, 5, p.fx, p.fy); }
-  ctx.restore();
-  if (p.hurtT > 0) { ctx.globalAlpha = p.hurtT * 2; circle(p.x, p.y, 26, 'rgba(255,60,60,.5)'); ctx.globalAlpha = 1; }
+  const p = G.p, k = KPX, m = heroPose(p);
+  // 카메라가 깨비샘을 따라가므로 화면 픽셀에 딱 맞춰 그려요. 반 픽셀씩 어긋나면 달릴 때 몸이 떨려서 겹쳐 보여요
+  const sx = Math.round(cv.width / 2 + (p.x - CAM.x) * k), sy = Math.round(cv.height / 2 + (p.y - CAM.y) * k);
+  ctx.save(); ctx.setTransform(k, 0, 0, k, sx, sy);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 22, 16, 6, 0, 0, TAU); ctx.fill();
+  if (!G.over && G.t < p.inv && !(p.shieldT > G.t) && Math.floor(G.t * 20) % 2) ctx.globalAlpha = .4;   // 잠깐 무적일 때 깜박임
+  if (m) {
+    const c = heroCell(m.k, m.f, Math.round(HERO_H * k));
+    ctx.setTransform(p.face < 0 && GGAEBI.motions[m.k].view === 'side' ? -1 : 1, 0, 0, 1, sx, sy + Math.round(22 * k));
+    ctx.drawImage(c, -c.px, -c.py); ctx.setTransform(k, 0, 0, k, sx, sy);
+  } else { circle(0, -2, 16, '#f0a868'); eyes(0, -4, 5, p.fx, p.fy); }
+  ctx.globalAlpha = 1;
+  if (p.hurtT > 0 && !G.over) { ctx.globalAlpha = p.hurtT * 2; circle(0, 0, 26, 'rgba(255,60,60,.5)'); ctx.globalAlpha = 1; }
   const w = 40, f = p.hp / S.maxHp;
-  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(p.x - w / 2 - 1, p.y + 30, w + 2, 6);
-  ctx.fillStyle = f > .5 ? '#6fe08a' : f > .25 ? '#ffd25e' : '#ff5a6a'; ctx.fillRect(p.x - w / 2, p.y + 31, w * f, 4);
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(-w / 2 - 1, 30, w + 2, 6);
+  ctx.fillStyle = f > .5 ? '#6fe08a' : f > .25 ? '#ffd25e' : '#ff5a6a'; ctx.fillRect(-w / 2, 31, w * f, 4);
+  ctx.restore();
+}
+// 레벨업·결과 창에 나오는 깨비샘
+function heroPanel(id, k, restart) {
+  const c = $(id); if (restart) { c.t0 = performance.now(); c.classList.toggle('hidden', !heroOk(k)); }
+  const d = window.devicePixelRatio || 1, w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || !heroOk(k)) return;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const top = k === 'win' ? 484 : 446, u = h / (top + 6);   // 머리끝(이길 때는 폴짝 뛴 높이)부터 발밑까지
+  const o = heroCell(k, GGAEBI.frame(k, (performance.now() - c.t0) / 1000), Math.round(GGAEBI.height * u)), g = c.getContext('2d');
+  g.clearRect(0, 0, w, h); g.drawImage(o, Math.round(w / 2) - o.px, Math.round(top * u) - o.py);
 }
 
 function drawWisp(x, y, r, evo) {
@@ -3080,12 +3138,12 @@ function refreshSlots() {
   const pcls = id => pc[id] ? ` pair${pc[id].done ? ' done' : ''}" style="--pc:${pc[id].c}` : '';
   for (const w of G.weapons) {
     const key = iconKey(w.evo ? 'e' : 'w', w.id), em = w.evo ? WEAPONS[w.id].evoEmoji : WEAPONS[w.id].emoji;
-    h += `<div class="slot ${w.evo ? 'e' : 'w'} ${canEvolve(w) ? 'ready' : ''}${pcls(w.id)}" title="${esc(w.evo ? WEAPONS[w.id].evoName : WEAPONS[w.id].name)}">${IMG[key] ? `<img src="img/${key}.png${key.startsWith('ggobi-') ? '?v=2' : ''}" alt="">` : em}<i>${w.evo ? '★' : w.lv}</i></div>`;
+    h += `<div class="slot ${w.evo ? 'e' : 'w'} ${canEvolve(w) ? 'ready' : ''}${pcls(w.id)}" title="${esc(w.evo ? WEAPONS[w.id].evoName : WEAPONS[w.id].name)}">${IMG[key] ? `<img src="img/${key}.png" alt="">` : em}<i>${w.evo ? '★' : w.lv}</i></div>`;
   }
   $('slots-w').innerHTML = h; h = '';
   for (const id of G.passiveOrder) {
     const key = 'p-' + id;
-    h += `<div class="slot p${pcls(id)}" title="${esc(PASSIVES[id].name)}">${IMG[key] ? `<img src="img/${key}.png${key.startsWith('ggobi-') ? '?v=2' : ''}" alt="">` : PASSIVES[id].emoji}<i>${G.passives[id]}</i></div>`;
+    h += `<div class="slot p${pcls(id)}" title="${esc(PASSIVES[id].name)}">${IMG[key] ? `<img src="img/${key}.png" alt="">` : PASSIVES[id].emoji}<i>${G.passives[id]}</i></div>`;
   }
   $('slots-p').innerHTML = h;
 }
@@ -3154,9 +3212,8 @@ function openLevelUp() {
   G.pendingLv--;
   sfx('level');
   $('lv-num').textContent = 'Lv ' + (G.p.lv - G.pendingLv);
-  $('lv-img').classList.toggle('hidden', !IMG['ggobi-levelup']);
   renderChoices(makeChoices());
-  show('levelup');
+  show('levelup'); heroPanel('lv-hero', 'win', true);
 }
 function renderChoices(ch) {
   currentChoices = ch;
@@ -3287,6 +3344,7 @@ function openPause() {
   $('tab-bag').innerHTML = bagHTML(); $('tab-combo').innerHTML = comboTable(); $('tab-stat').innerHTML = statHTML();
   $('resume-btn').textContent = '계속하기'; $('giveup-btn').classList.remove('hidden'); $('giveup-btn').textContent = '그만하기'; $('giveup-btn').dataset.sure = '';
   $('dev-btn').classList.toggle('hidden', !G.dev);
+  ['see-lose', 'see-win'].forEach(id => $(id).classList.toggle('hidden', !IS_PREVIEW));
   setTab('bag'); updateSoundBtn(); show('pause');
 }
 function openComboFromMenu() {
@@ -3294,10 +3352,13 @@ function openComboFromMenu() {
   $('pause-title').innerHTML = '<img class="ico" src="img/icon-book.png" alt="">조합표';
   document.querySelector('#pause .tabs').classList.add('hidden');
   $('tab-combo').innerHTML = comboTable(); setTab('combo');
-  $('resume-btn').textContent = '닫기'; $('giveup-btn').classList.add('hidden'); $('dev-btn').classList.add('hidden'); updateSoundBtn(); show('pause');
+  $('resume-btn').textContent = '닫기'; $('giveup-btn').classList.add('hidden'); ['dev-btn', 'see-lose', 'see-win'].forEach(id => $(id).classList.add('hidden')); updateSoundBtn(); show('pause');
 }
 function closePause() { hide('pause'); modal = null; if (pauseFromMenu) { modal = null; } last = performance.now(); }
 $('resume-btn').addEventListener('click', closePause);
+// 미리보기 주소에서만: 끝난 모습을 바로 확인해요 (개발자 모드로 바뀌어 기록과 엽전은 저장되지 않아요)
+function seeEnd(win) { closePause(); G.dev = true; G.over = true; if (!win) { G.p.hp = 0; sfx('over'); } setTimeout(() => endGame(win), win ? 1800 : 900); }
+$('see-lose').addEventListener('click', () => seeEnd(false)); $('see-win').addEventListener('click', () => seeEnd(true));
 $('pause-btn').addEventListener('click', () => { if (!modal) openPause(); });
 $('giveup-btn').addEventListener('click', () => {
   const b = $('giveup-btn');
@@ -3323,8 +3384,6 @@ function endGame(cleared, gaveUp) {
   lastResult = G.dev ? null : { score, kills: G.kills, time: sec, level: G.p.lv, cleared, boss: G.bossBonus, map: G.map };
   $('end-title').textContent = cleared ? MAP().win[0] : gaveUp ? '여기까지 했어요' : '쓰러졌어요...';
   $('end-sub').textContent = G.unlocked ? '새 맵 "' + G.unlocked + '"가 열렸어요!' : cleared ? MAP().win[1] : sec >= 600 ? '정말 오래 버텼어요! 조합 무기를 노려 봐요.' : '무기를 8레벨까지 키우고 짝꿍 강화를 모아 조합해 봐요!';
-  const im = cleared ? 'ggobi-clear' : 'ggobi-gameover';
-  const ei = $('end-img'); if (IMG[im]) { ei.src = 'img/' + im + '.png?v=2'; ei.classList.remove('hidden'); } else ei.classList.add('hidden');
   $('end-score').textContent = score.toLocaleString();
   $('end-mul').textContent = MAP().score ? ' (' + MAP().name + ' ' + MAP().score + '배)' : '';
   $('r-time').textContent = fmtTime(sec); $('r-kills').textContent = G.kills.toLocaleString(); $('r-level').textContent = G.p.lv; $('r-boss').textContent = G.bossBonus.toLocaleString();
@@ -3337,7 +3396,7 @@ function endGame(cleared, gaveUp) {
   $('r-coins').textContent = '+' + got.toLocaleString();
   modal = 'end';
   if (cleared) sfx('win');
-  show('end');
+  $('end').classList.toggle('lose', !cleared); show('end'); heroPanel('end-hero', cleared ? 'win' : 'lose', true);
 }
 $('again-btn').addEventListener('click', () => { hide('end'); G = null; modal = null; showStart(); });
 
@@ -3532,16 +3591,26 @@ function showStart() { buildPick(); show('start'); hide('hud'); document.body.cl
 // 포인트: 맞춤법·영어 타자·국기·블록 쌓기를 끝까지 하면 1점씩 모이고, 생존기 한 판에 KPOINT.COST점을 써요
 function ptLine(warn) {
   const el = $('pt-line'); if (!window.KPOINT) { el.textContent = ''; return; }
-  const k = KPOINT.info(), low = k.pts < KPOINT.COST;
+  const k = KPOINT.info(), low = k.pts < KPOINT.COST && !IS_PREVIEW;
   el.classList.toggle('low', low); $('start-btn').classList.toggle('low', low);
   el.innerHTML = '<img src="../img/point.png" alt="" onerror="this.remove()"><span>' + (low && warn
     ? '포인트가 모자라요. 맞춤법, 영어 타자, 국기, 블록 쌓기를 끝까지 하면 1점씩 모여요. (오늘 ' + k.earned + '/' + k.cap + ')'
-    : '내 포인트 <b>' + k.pts + '점</b> · 한 판에 ' + KPOINT.COST + '점') + '</span>';
+    : IS_PREVIEW ? '미리보기에서는 포인트 없이 시작돼요' : '내 포인트 <b>' + k.pts + '점</b> · 한 판에 ' + KPOINT.COST + '점') + '</span>';
   if (warn) { el.animate && el.animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], { duration: 260, iterations: 2 }); }
 }
-function startGame() {
-  if (window.KPOINT && !KPOINT.spend(KPOINT.COST)) { ptLine(true); return; }
+let starting = false;
+async function startGame() {
+  const shown = () => !$('start').classList.contains('hidden');
+  if (starting || !shown()) return;
+  const free = IS_PREVIEW || !window.KPOINT;   // 미리보기 주소에서는 포인트 없이 시작해요
+  if (!free && KPOINT.info().pts < KPOINT.COST) { ptLine(true); return; }
   ensureAudio();
+  if (!HERO_FIRST.every(heroOk)) {   // 깨비샘 그림을 아직 받는 중이면 잠깐 기다려요 (너무 느리면 그냥 시작)
+    const b = $('start-btn'), t = b.textContent; starting = true; b.textContent = '불러오는 중';
+    await Promise.race([heroReady, new Promise(ok => setTimeout(ok, 6000))]);
+    b.textContent = t; starting = false; if (!shown()) return;
+  }
+  if (!free && !KPOINT.spend(KPOINT.COST)) { ptLine(true); return; }
   hide('start'); modal = null; hudCache = {};
   newGame(pickedWeapon, pickedMap);
   show('hud'); hide('bossbar'); document.body.classList.add('playing');
@@ -3738,7 +3807,7 @@ function loop(now) {
   try { padTick(dt); } catch (e) {}
   if (G && !modal && !G.ended) {
     if (!G.over) update(dt);
-    else { G.t += 0; for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life); }
+    else { for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.life); G.shake = Math.max(0, G.shake - dt * 2.5); G.hurtFlash = Math.max(0, G.hurtFlash - dt); }   // 끝나는 동안에도 흔들림과 붉은 화면은 가라앉아요
     if (!G.over) {
       if (G.pendingLv > 0) openLevelUp();
       else if (G.chestQ > 0) openChest();
@@ -3751,6 +3820,7 @@ function loop(now) {
     try { ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e2) {}
     if (renderFail++ < 3) resetGfx();
   }
+  if (modal === 'levelup') heroPanel('lv-hero', 'win'); else if (G && G.ended) heroPanel('end-hero', G.cleared ? 'win' : 'lose');
   requestAnimationFrame(loop);
 }
 showTitle();
