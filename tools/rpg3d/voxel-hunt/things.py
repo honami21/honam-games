@@ -82,17 +82,22 @@ def shed():
     roof(v, T0, W1, D1, ([80, 104, 123], [35, 28.5, 22]), (104.5, 123.), 38, 9, lambda q: hem[np.clip((q + 66).astype(int), 0, 132)]); return v
 
 # ---- 돌
-def lids(v, S, Q, k):
-    """돌담의 윗면: 앞줄과 뒷줄의 넓적한 덮개돌. 앞면 그림의 이음새를 그대로 이어받고 두 줄은 서로 어긋나게 맞물린다"""
-    x, z = v.X[k], v.Z[k]; seam = 1.4 * np.sin(x * .19) + .9 * np.sin(x * .43 + 2) - .3; out = np.zeros((k.sum(), 3)); soft = v.soft[k]
-    for A, side in ((S, 1), (Q, -1)):
-        L = lum(A[:, 25:32]).mean(1); joint = L < np.median(L) - 17; run = np.cumsum(joint); base = np.array([np.median(A[(run == r) & ~joint, 29:32].reshape(-1, 3), 0) if ((run == r) & ~joint).any() else A[max(0, i - 1), 30] for i, r in enumerate(run)])
-        m = (z - seam) * side > 0; i = np.clip((x[m] + 60 + 1.6 * np.sin(z[m] * .33 + run[np.clip((x[m] + 60).astype(int), 0, 119)] * 1.9)).astype(int), 0, 119); near = np.abs(z[m] - seam[m]); t = .92 + .16 * np.floor(soft[m] * 4) / 3 - .30 * joint[i] - .26 * (near < .9) + .05 * ((near > .9) & (near < 2)); out[m] = np.clip(base[i] * t[:, None], 0, 255)
-    return out
+def lids(v, S, Q, seed):
+    """돌담의 덮개돌: 그림처럼 모서리가 둥근 넓적한 돌을 한 줄로 얹는다. 빛깔은 그림의 윗줄에서 높이마다 잰 것"""
+    r = np.random.default_rng(seed); wide = 11.5 + 7 * r.random(8); cut = np.round(np.cumsum(wide) / wide.sum() * 120).astype(int) - 60; row = np.stack([np.median(S[:, y][lum(S)[:, y] > np.percentile(lum(S)[:, y], 35)], 0) for y in range(24, 33)])
+    v.on &= v.Y < 24; mott = np.floor(v.soft * 5) / 5 - .4; x0 = -60
+    for x1 in cut:
+        top, front, back, k, c = 32.6 + r.uniform(-.9, .6), 9.2 + r.uniform(-.7, .7), 9.2 + r.uniform(-.7, .7), r.uniform(-.05, .05), 2.8
+        dx = np.abs(v.X - (x0 + x1) / 2) - ((x1 - x0) / 2 - .45 - c); dz = np.where(v.Z > 0, v.Z - front, -v.Z - back) + c; dy = np.where(v.Y > 28, v.Y - (top - c), (23.4 + c * .6) - v.Y); q = np.sqrt(np.maximum(dx, 0) ** 2 + np.maximum(dz, 0) ** 2 + np.maximum(dy, 0) ** 2) < c
+        m = q & (v.Y > 23.5) & (v.X > x0) & (v.X < x1); h = np.clip((v.Y[m] - 24) / 8.6, 0, 1) * (len(row) - 1); a = np.floor(h).astype(int); f = (h - a)[:, None]; col = row[a] * (1 - f) + row[np.minimum(a + 1, len(row) - 1)] * f
+        v.on |= m; v.c[m] = np.clip(col * (1.0 + k + mott[m] * .22)[:, None], 0, 255); x0 = x1
+    for A, side in ((S, 1), (Q, -1)):          # 앞면 그림의 이끼는 그대로
+        i, j = np.clip((v.X + 60).astype(int), 0, 119), np.clip(v.Y.astype(int), 0, 32); C = A[i, j]; m = v.on & (v.Y > 24) & (v.Y < 28) & (v.Z * side > 5.5) & (C[..., 0] > C[..., 2] * 1.35) & (C[..., 1] > C[..., 2] * 1.25); v.c[m] = C[m]
+    gap = (v.Y > 23) & (v.Y < 28.5) & (np.abs(v.Z) < 6.6) & (np.abs(v.X) < 57.5) & ~v.on; v.on |= gap; v.c[gap] = rgb(0x2f2c3e)          # 돌 사이의 어두운 틈
 def wall(flip, wide=120):
     # 그림의 높이에는 윗면이 들어 있다. 윗면이 따로 있는 입체는 그만큼(5칸) 낮고 얇아야 첫 화면에서 같은 키로 보인다
     A, on = pic('wall'); A, on = A[:, 5:], on[:, 5:]; A = A[::-1] if flip else A; on = on[::-1] if flip else on; S = spread(A, on); v = Vox((-61, 0, -11), (61, 34, 11), 2); F = relief(S, on, 60, 4.4, 7.2); F[:, 24:] = np.where(lum(S)[:, 24:] > 88, 9., 7.8); F = np.where(on, F, 0); f = look(v, F, -60); back = look(v, np.roll(F[::-1], 37, 0), -60); inx = np.abs(v.X) < 60
-    m = inx & (v.Z < f[..., None]) & (v.Z > -back[..., None]); Q = np.roll(S[::-1], 37, 0); v.proj(m & (v.Z > 0), S, -60); v.proj(m & (v.Z < 0), Q, -60); k = m & (v.Y > 30) & (np.abs(v.Z) < 8.2); v.c[k] = lids(v, S, Q, k)
+    m = inx & (v.Z < f[..., None]) & (v.Z > -back[..., None]); Q = np.roll(S[::-1], 37, 0); v.proj(m & (v.Z > 0), S, -60); v.proj(m & (v.Z < 0), Q, -60); lids(v, S, Q, 5 + flip)
     if wide < 120: w = Vox((-wide // 2 - 1, 0, -11), (wide // 2 + 1, 34, 11), 2); a = 1; w.on[1:-1], w.c[1:-1] = v.on[a:a + wide], v.c[a:a + wide]; return w
     return v
 def post():
@@ -238,8 +243,23 @@ def persimmon():
     A, on = pic('persimmon'); k = on & (A[..., 0] < A[..., 1] * 1.35) & (np.arange(A.shape[1]) > 94); G = lambda a: nd.gaussian_filter(a, 1.6); soft = np.stack([G(A[..., c] * k) for c in range(3)], -1) / np.maximum(G(k.astype(float)), 1e-3)[..., None]; A = np.where(k[..., None], A * .45 + soft * .55, A)          # 가지의 밝은 줄은 층진 겉면에서 토막나 보이므로 둘레와 섞는다
     S = spread(A, on); h = balls(on); w = 110; v = Vox((-56, 0, -56), (56, 186, 56), 4); j = np.clip(v.Y.astype(int), 0, 184); i = np.clip((v.X + 55).astype(int), 0, w - 1); m = (np.abs(v.Z) < h[i, j]) & (np.abs(v.X) < 55) & (v.Y < 185)
     stem = nd.binary_opening(on & (S[..., 0] < 190), np.ones((7, 1))); mid = np.array([np.flatnonzero(stem[:, y]).mean() if stem[:, y].any() else np.nan for y in range(185)]) + .5 - 55; half = np.array([stem[:, y].sum() / 2 for y in range(185)], float); y = np.arange(185); ok = ~np.isnan(mid) & (y < 112) & (half > 4); half = np.where(y < 112, np.interp(y, y[ok], half[ok]), 0); mid = nd.gaussian_filter1d(np.interp(y, y[ok], mid[ok]), 2.); v.on |= m; v.c[m] = S[i, j][m]; k = m & (v.Y < 96) & (np.abs(v.X - mid[j]) < half[j] + 1); v.c[k] = around(v, S, mid, 0, half)[k]
-    red = (S[..., 0] > 190) & (S[..., 1] < 150) & (S[..., 0] > S[..., 1] * 1.45) & on; lab, n = nd.label(nd.binary_closing(red, iterations=1)); size = np.bincount(lab.ravel(), minlength=n + 1); r = np.random.default_rng(8); gone = np.isin(lab, [k for k in range(1, n + 1) if size[k] > 8 and r.random() < .5]); keep = on & ~nd.binary_dilation(gone, iterations=1); S2 = spread(A, keep); h2 = np.where(keep, h * .74, 0)          # 둘째 판에는 열매를 반만, 가지는 조금 가늘게
-    c, th = mid[108], 1.08; u, d = (v.X - c) * np.cos(th) - v.Z * np.sin(th), (v.X - c) * np.sin(th) + v.Z * np.cos(th); i = np.clip((u * 1.06 + 55 + c).astype(int), 0, w - 1); q = np.clip(((v.Y - 88) * 1.07 + 92).astype(int), 0, 184); m = (np.abs(d) < h2[i, q]) & (v.Y > 96) & (v.Y < 172) & (np.abs(u) < 50) & ~v.on; v.on |= m; v.c[m] = S2[i, q][m]; k = v.on & (v.c[..., 0] > 200) & (v.c[..., 1] < 150); v.s[k] = .4          # 둘째 가지 판은 비스듬히 세워 앞에서 봐도 한 줄로 겹치지 않게
+    # 가지: 그림에서 줄기를 걷어 내면 가지마다 한 덩이로 떨어진다. 가지마다 앞이나 뒤로 기울여 뻗게 하고, 앞뒤로 뻗는 가지는 다른 가지를 줄기 둘레로 돌려 붙인다
+    xs = np.interp(y, [0, 60, 73, 80, 87, 95, 104, 112, 118, 126, 135, 143, 148], [mid[0], mid[60], mid[73], 53 - 55, 53 - 55, 52 - 55, 51 - 55, 51 - 55, 54 - 55, 57 - 55, 56 - 55, 60 - 55, 61 - 55]); fat = np.interp(y, [60, 90, 104, 118, 135, 148], [6, 5, 5, 4., 3.4, 2.6]); II, JJ = np.ogrid[:w, :185]; core = on & (np.abs(II + .5 - 55 - xs[JJ]) < fat[JJ]) & (JJ < 149) | on & (JJ < 96) & (np.abs(II + .5 - 55 - mid[JJ]) < 10)
+    up = on & ~core & (JJ > 66); lab, n = nd.label(up, np.ones((3, 3))); big = np.bincount(lab.ravel(), minlength=n + 1); lab = np.where(big[lab] > 60, lab, 0); near = nd.distance_transform_edt(lab == 0, return_distances=False, return_indices=True); lab = np.where(up, lab[near[0], near[1]], 0); edge = nd.binary_dilation(core, np.ones((3, 3)), iterations=2)
+    red = (S[..., 0] > 190) & (S[..., 1] < 150) & (S[..., 0] > S[..., 1] * 1.45) & on; fruit, many = nd.label(nd.binary_opening(red, np.ones((3, 3)))); limbs = {}
+    for t in np.unique(lab[lab > 0]):
+        a = np.argwhere((lab == t) & (JJ < 183)); root = a[edge[a[:, 0], a[:, 1]]]; limbs[t] = (a, (root if len(root) else a).mean(0))
+    v.on[...] &= ~((v.Y > 66) & ~core[i, j]); r = np.random.default_rng(8); order = sorted(limbs, key=lambda t: limbs[t][1][1])
+    def grow(t, lean, turn=0., size=1., lift=0.):
+        a, (rx, ry) = limbs[t]; ca, sa = np.cos(turn), np.sin(turn); d = np.maximum(0, np.hypot(a[:, 0] - rx, a[:, 1] - ry) - 3); f = fruit[a[:, 0], a[:, 1]]
+        for q in np.unique(f[f > 0]): d[f == q] = d[f == q].mean()          # 열매는 기울이지 않고 통째로 옮긴다
+        zc = lean * d * (1.12 - .12 * d / 40); hh = np.maximum(h[a[:, 0], a[:, 1]], .8); bx = xs[int(ry)]
+        for u0 in (.25, .75):
+            for w0 in (.25, .75):
+                for e in np.linspace(-1, 1, 13): uu, ww = (a[:, 0] + u0 - 55 - bx) * size, (zc + e * (hh - .3)) * size; P = np.stack([bx + uu * ca - ww * sa, ry + (a[:, 1] + w0 - ry) * size + lift, uu * sa + ww * ca], 1); q = np.floor(P).astype(int) - v.lo; ok = ((q >= 0) & (q < v.n)).all(1); q = q[ok]; free = ~v.on[tuple(q.T)]; q = q[free]; v.on[tuple(q.T)] = True; v.c[tuple(q.T)] = S[a[ok][free, 0], a[ok][free, 1]]
+    for t, lean in zip(order, (-.55, .50, .42, -.45, .32, -.50, .3, -.3)): grow(t, lean)
+    grow(order[0], .10, 1.20, .88, 12); grow(order[1], .10, 1.85, .84, 8)          # 하나는 앞으로, 하나는 뒤로
+    k = v.on & (v.c[..., 0] > 200) & (v.c[..., 1] < 150); v.s[k] = .4
     for t in range(5): a = t * 1.257; k = v.cap((mid[0] + np.sin(a) * 11, 0, np.cos(a) * 10), (mid[12] + np.sin(a) * 2, 14, np.cos(a) * 2), 1.8, 2.8) & ~v.on; v.clay(k, [0x393337, 0x534748, 0x6e5c57, 0x927a69])
     return v
 
