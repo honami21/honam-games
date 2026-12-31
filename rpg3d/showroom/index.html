@@ -36,7 +36,7 @@ body{font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:va
 <canvas id="c"></canvas>
 <div id="wait">불러오는 중</div>
 <div id="stick"><i></i></div>
-<div id="top"><div class="seg" id="en"><button data-n="0" class="on">강화 전</button><button data-n="7">+7</button><button data-n="8">+8</button><button data-n="9">+9</button><button data-n="10">+10</button></div></div>
+<div id="top"><div class="seg" id="gear"><button data-g="helm:wander">짚 삿갓</button></div><div class="seg" id="en"><button data-n="0" class="on">강화 전</button><button data-n="7">+7</button><button data-n="8">+8</button><button data-n="9">+9</button><button data-n="10">+10</button></div></div>
 <div id="ui"><div class="seg" id="act"></div><div class="seg" id="view"><button data-v="front" class="on">앞</button><button data-v="side">옆</button><button data-v="back">뒤</button><button data-v="face">얼굴</button><button data-v="game">게임 시점</button></div></div>
 <script type="module">
 import * as T from '../../closet/three.module.min.js';
@@ -45,17 +45,21 @@ import { loadHero } from '../hero.js';
 import { loadMotion } from '../motion.js';
 import { Actor } from '../actor.js';
 import { HeroFx } from '../fx.js';
+import { Wardrobe } from '../gear.js';
 const $ = s => document.querySelector(s), cv = $('#c'), ui = $('#ui'), top_ = $('#top'), bar = $('#act'), stick = $('#stick'), q = new URLSearchParams(location.search), PI = Math.PI;
 const phone = matchMedia('(pointer:coarse)').matches, R = new T.WebGLRenderer({ canvas:cv, antialias:true, powerPreference:'high-performance' });
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
 const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 900), stage = buildStage(S, { shadow:phone ? 1024 : 2048 });
 // 시점: 캐릭터(x, z)의 y 높이를 바라보며 a 만큼 돌고 e 만큼 올라가 d 만큼 떨어진다
 const VIEW = { front:{ a:-.32, e:.06, d:4.7, y:1.0 }, side:{ a:-PI / 2, e:.04, d:4.7, y:1.0 }, back:{ a:PI, e:.08, d:4.7, y:1.0 }, face:{ a:-.38, e:.02, d:1.25, y:1.76 }, game:{ a:PI, e:.2, d:6.4, y:1.5 } };
-const now = { ...VIEW.front }, to = { ...VIEW.front }, at = { x:0, z:0 }; let W = 0, H = 0, t = 0, last = 0, hero, A, fx, mode = 'front', gait = 0, rest = 0;
+const now = { ...VIEW.front }, to = { ...VIEW.front }, at = { x:0, z:0 }; let W = 0, H = 0, t = 0, last = 0, hero, A, fx, wd, mode = 'front', gait = 0, rest = 0;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function pick(k) { const v = VIEW[k], base = k === 'game' && A ? A.yaw : 0; let a = v.a + base; a = now.a + wrap(a - now.a); Object.assign(to, v, { a }); mode = k; if (k !== 'game' && document.pointerLockElement) document.exitPointerLock(); if (A) { A.move.x = A.move.z = 0; A.auto = false; if (k === 'game') gait = 0; } for (const b of $('#view').children) b.classList.toggle('on', b.dataset.v === k); buttons(); }
 $('#view').onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.v); b.blur(); } };
 $('#en').onclick = e => { const b = e.target.closest('button'); if (!b || !fx) return; fx.level(+b.dataset.n); for (const k of $('#en').children) k.classList.toggle('on', k === b); b.blur(); };
+// 장비: 누르면 입고 다시 누르면 벗는다
+const GEAR = { wander:['../models/gear-wander.glb?v=1', { helm:{ sling:.10, cap:{ c:[0, 1.80, 0], r:[.118, .140, .135], y0:1.81, k:-.14 } } }] };
+$('#gear').onclick = async e => { const b = e.target.closest('button'); if (!b || !wd) return; b.blur(); const [slot, n] = b.dataset.g.split(':'), off = wd.on[slot] === n; if (!wd.sets[n]) { wd.sets[n] ||= null; await wd.load(n, ...GEAR[n]); } wd.wear(slot, off ? null : n); for (const k of $('#gear').children) { const [s, m] = k.dataset.g.split(':'); k.classList.toggle('on', wd.on[s] === m); } };
 // 아래 버튼: 보기에서는 동작, 게임 시점에서는 조작
 const SK = ['힘껏 베기', '돌려 베기', '기합', '용기 폭발'], KEY = ['Q', 'E', 'R', 'F'];
 const DO = { stand:() => { gait = 0; A.auto = false; }, walk:() => { gait = 1; }, run:() => { gait = 2; }, draw:() => A.arm(!A.drawn), hit:() => A.hurt(Math.random() < .4), die:() => { gait = 0; A.dead ? A.rise() : A.die(); }, jump:() => A.jump(), attack:() => { if (mode === 'game') { A.auto = !A.auto; A.swing = Math.min(A.swing, 0); } else if (!A.busy) A.drawn ? A.attack() : A.arm(true, () => A.attack()); }, s1:() => A.skill(1), s2:() => A.skill(2), s3:() => A.skill(3), s4:() => A.skill(4) };
@@ -101,8 +105,8 @@ function tick(dt) {
   const far = Math.min(1, Math.max(0, now.d - 1.6)), pad = Math.min(.42, (H - ui.offsetTop + 6) / H) * far, up = (top_.offsetTop + top_.offsetHeight) / H * far * .95, d = now.d * (1 + (Math.max(1 / (1 - pad - up), 1.36 / (2.52 * cam.aspect)) - 1) * far * (g ? .4 : 1)), y = now.y - .06 * d / 4.7 - (pad - up) * .268 * d * (g ? .8 : 1), sh = fx ? fx.shake : 0, j = n => sh * Math.sin(t * n) * Math.cos(t * n * .63);
   cam.position.set(at.x + Math.sin(now.a) * Math.cos(now.e) * d + j(71), y + Math.sin(now.e) * d + j(83), at.z + Math.cos(now.a) * Math.cos(now.e) * d); if (cam.position.y < .12) cam.position.y = .12; cam.lookAt(at.x + j(67) * .6, y + j(79) * .6, at.z); stage.update(t, cam, A?.pos);
 }
-const [h, M] = await Promise.all([loadHero('../models/swordsman.glb?v=4'), loadMotion('../models/motion.bin?v=1')]); hero = h; S.add(hero.root); A = new Actor(hero, M); A.limit = stage.push; fx = new HeroFx(S, A); buttons(); if (q.get('view')) { pick(q.get('view')); Object.assign(now, to); }
-size(); tick(.016); R.compile(S, cam); requestAnimationFrame(frame); document.body.classList.add('on'); window.DBG = { T, S, cam, R, hero, stage, now, to, pick, A, fx, act, tick, at, M, set gait(v) { gait = v; } };
+const [h, M] = await Promise.all([loadHero('../models/swordsman.glb?v=5'), loadMotion('../models/motion.bin?v=1')]); hero = h; S.add(hero.root); A = new Actor(hero, M); A.limit = stage.push; fx = new HeroFx(S, A); wd = new Wardrobe(hero, () => fx.aura.fit()); buttons(); if (q.get('view')) { pick(q.get('view')); Object.assign(now, to); }
+size(); tick(.016); R.compile(S, cam); requestAnimationFrame(frame); document.body.classList.add('on'); window.DBG = { T, S, cam, R, hero, stage, now, to, pick, A, fx, wd, act, tick, at, M, set gait(v) { gait = v; } };
 </script>
 </body>
 </html>

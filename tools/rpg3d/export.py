@@ -43,7 +43,7 @@ def mesh(p,mat,arm=None,maxw=4):
     uv=me.uv_layers.new(name='UVMap'); li=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',li); uv.uv.foreach_set('vector',p.UV[li].astype(np.float32).ravel())
     if 'col' in p.attr:
         c=me.color_attributes.new('Color','FLOAT_COLOR','POINT'); x=np.c_[srgb2lin(np.clip(p.attr['col'],0,1)),np.ones(len(p.V))]; c.data.foreach_set('color',x.astype(np.float32).ravel())
-    me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.normals_split_custom_set_from_vertices(p.normals().astype(np.float32).tolist())
+    me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.normals_split_custom_set_from_vertices((p.N if getattr(p,'N',None) is not None else p.normals()).astype(np.float32).tolist())
     o=bpy.data.objects.new(p.name,me); bpy.context.collection.objects.link(o); me.materials.append(mat)
     if arm:
         names=list(p.W); W=np.stack([p.W[n] for n in names],1); k=min(maxw,W.shape[1]); idx=np.argsort(-W,1)[:,:k]; w=np.take_along_axis(W,idx,1); w/=np.maximum(w.sum(1,keepdims=True),1e-9)

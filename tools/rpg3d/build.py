@@ -14,6 +14,9 @@ def img(a,n,q=90):
 def headw(p,V):
     """머리 그림 좌표 V 로 Head/Neck/Spine2 를 나눈다"""
     X,y,D=V.T; s=y-.35*(D-798); h=1-ss(592,694,s); c=ss(694,768,y); p.W={'Head':h*(1-c),'Neck':(1-h)*(1-c),'Spine2':c}; return p
+def subset(p,m,name):
+    """꼭짓점 m 만 남긴 조각. 갈아 끼우는 부위를 따로 떼어 낸다"""
+    i=np.where(m)[0]; q=np.full(len(m),-1); q[i]=np.arange(len(i)); r=Part(name,p.V[i],[[q[v] for v in f] for f in p.F if min(q[v] for v in f)>=0],p.UV[i],p.mat,{k:w[i] for k,w in p.W.items()}); r.attr={k:x[i] for k,x in p.attr.items()}; r.N=p.normals()[i]; return r
 def tail_bones(T_):
     J={}
     for i,p in enumerate(T_):
@@ -21,7 +24,11 @@ def tail_bones(T_):
         for j in range(3): J[f'Tail{i}{j}']=dict(head=at(K[j]),tail=at(K[j+1]),parent=(f'Tail{i}{j-1}' if j else 'Hips'))
         w=[1-ss(.22,.40,al),ss(.22,.40,al)*(1-ss(.56,.74,al)),ss(.56,.74,al)]; p.W={f'Tail{i}{j}':w[j] for j in range(3)}
     return J
-def flame_socket(J): return J
+def joints(tails=None):
+    """몸, 망토, 허리띠 자락, 술의 뼈. 장비(gear.py)도 같은 뼈를 쓴다"""
+    b=arms.hero(); J={n:dict(head=np.array(j['head']),tail=np.array(j['tail']),parent=j['parent']) for n,j in b.J.items()}; J.update(cape.bones()); J.update(tails or {})
+    for s,n in ((1,'LeftTassel'),(-1,'RightTassel')): J[n]=dict(head=P3(s*15,75,222),tail=P3(s*22.5,76,252),parent='Spine2')
+    return J
 def s_head(): h=headtex.headpart(); im=headtex.paint(h); return im,h,headgear.build(im)
 def s_hair(): return hairtex.atlas(),hair.world(join('hair',[hairtex.assign(q) for q in hair.parts()]))
 def s_sword(): im,em,P,R=tex2.sword_atlas(); return im,em,P,R,tex2.rope_tile()[0]
@@ -43,16 +50,14 @@ def main(draft=False):
     R=stages(); im,h,gear=R['head']; hatlas,H=R['hair']; oim,O=R['outfit']; aim,aem,A=R['arms']; cim,C=R['cape']; sim,sem,S,SR,rt=R['sword']; say('stages')
     headw(h,h.V); h.V=head.H2W(h.V); h.attr={'col':np.ones((len(h.V),3))}
     for g in gear: g.attr={k:v for k,v in g.attr.items() if k=='col'}; rigid(g,{'Head':1})
-    G['skin']=join('head',[h]+gear,'skin'); rigid(H,{'Head':1}); G['hair']=H; tails=[p for p in O if p.name.startswith('tail_')]; TB=tail_bones(tails); G['outfit']=join('outfit',O,'outfit'); G['arms']=join('arms',A,'arm'); G['cape']=join('cape',C,'cape')
-    rl=garment.ropes(); c=cape.all_()[2:]; ro=[rl,mirror(rl)]+[q for q in c if q.name in('rope','tassel')]; G['rope']=join('rope',ro,'rope'); br=join('brooch',[q for q in c if q.name in('brooch','rim')],'brooch'); br.attr={}; G['brooch']=br; SW=join('sword',S,'sword')
+    G['skin']=join('head',[h]+gear,'skin'); rigid(H,{'Head':1}); G['hair']=H; tails=[p for p in O if p.name.startswith('tail_')]; TB=tail_bones(tails); FT=('shin','boot','sole'); G['outfit']=join('outfit',[p for p in O if p.name not in FT],'outfit'); G['boots']=join('boots',[p for p in O if p.name in FT],'outfit'); A=join('arms',A,'arm'); k=A.attr['kind']; G['arms']=subset(A,k<.5,'arms'); G['hands']=subset(A,k>.5,'hands'); G['cape']=join('cape',C,'cape')
+    rl=garment.ropes(); c=cape.all_()[2:]; G['rope_leg']=join('rope_leg',[rl,mirror(rl)],'rope'); G['rope_neck']=join('rope_neck',[q for q in c if q.name in('rope','tassel')],'rope'); br=join('brooch',[q for q in c if q.name in('brooch','rim')],'brooch'); br.attr={}; G['brooch']=br; SW=join('sword',S,'sword')
     # ---- 그림 저장
     P=dict(skin=img(im,'t_skin.png'),hair=img(hatlas,'t_hair.png'),outfit=img(oim,'t_outfit.png'),arm=img(aim,'t_arm.png'),arm_e=img(aem,'t_arm_e.png'),cape=img(cim,'t_cape.png'),sword=img(sim,'t_sword.png'),sword_e=img(sem,'t_sword_e.png'),rope=img(rt,'t_rope.png'))
     # ---- 뼈대
-    b=arms.hero(); J={n:dict(head=np.array(j['head']),tail=np.array(j['tail']),parent=j['parent']) for n,j in b.J.items()}; J.update(cape.bones()); J.update(TB)
-    for s,n in ((1,'LeftTassel'),(-1,'RightTassel')): J[n]=dict(head=P3(s*15,75,222),tail=P3(s*22.5,76,252),parent='Spine2')
-    view.reset(); arm=export.armature(J,'swordsman')
+    J=joints(TB); view.reset(); arm=export.armature(J,'swordsman')
     M=dict(skin=export.material('skin',tex=P['skin'],rough=.74,vcol=True),hair=export.material('hair',tex=P['hair'],rough=.58,vcol=True),outfit=export.material('outfit',tex=P['outfit'],rough=.86,double=True,vcol=True),arms=export.material('arms',tex=P['arm'],rough=.74,emit=P['arm_e'],emit_k=1.,vcol=True),cape=export.material('cape',tex=P['cape'],rough=.92,double=True,alpha=True,vcol=True),rope=export.material('rope',tex=P['rope'],rough=.85,vcol=True),brooch=export.material('brooch',color=(.84,.80,.78),rough=.36,vcol=True),sword=export.material('sword',tex=P['sword'],rough=.7,double=True,alpha=True,emit=P['sword_e'],emit_k=1.,vcol=True))
-    objs={}; tri=0
+    M.update(boots=M['outfit'],hands=M['arms'],rope_leg=M['rope'],rope_neck=M['rope']); objs={}; tri=0
     for k,p in G.items():
         col=p.attr.get('col'); p.attr={'col':np.ones((len(p.V),3)) if col is None else col}; miss=[n for n in p.W if n not in J]; assert not miss,miss; p.name=k; objs[k]=export.mesh(p,M[k],arm); n=len(p.tris()); tri+=n; say(k,'verts',len(p.V),'tris',n)
     R=np.array([[0,0,1.],[0,1,0],[-1,0,0]]).T; off=np.array([1.6,0,1.2]); SW.attr={'col':np.ones((len(SW.V),3))}; SR.attr={'col':np.ones((len(SR.V),3))}
