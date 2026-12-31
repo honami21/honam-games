@@ -12,7 +12,7 @@
 python3 build.py                      # 모두 (30초쯤, 고치지 않은 파일의 모형은 지난번 것을 쓴다)
 python3 build.py rock_a pine /폴더     # 고른 물건만 /폴더/people.bin 으로
 ```
-필요한 것: numpy, scipy, pillow. 레퍼런스 그림은 저장소가 공개라 넣지 않았다. `VOXEL_REF`(크기표 sizes.png)와 `VOXEL_ART`(도트판 마을 재료 묶음 work.zip)로 자리를 알려 준다.
+필요한 것: numpy, scipy, pillow. 레퍼런스 그림은 저장소가 공개라 넣지 않았다. `VOXEL_REF`(크기표 sizes.png), `VOXEL_ART`(도트판 마을 재료 묶음 work.zip), `VOXEL_HERO`(도트판 검사 그림 묶음 figures.zip, 머리칼을 여기서 꺼낸다)로 자리를 알려 준다.
 
 | 파일 | 하는 일 |
 | --- | --- |

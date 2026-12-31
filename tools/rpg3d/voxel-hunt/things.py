@@ -36,8 +36,14 @@ W0 = [[95, 104, 110, 116, 122, 128, 134, 140, 146, 152, 158, 164, 170, 173, 176]
 def thatch(A, on, y, dark):
     """지붕 자리만 남기고, 처마 밑의 검은 틈은 곁의 짚 색으로 메운다"""
     k = on & (np.arange(A.shape[1]) >= y) & (lum(A) > dark); return spread(A, k)
+def hemline(A, on, lo, hi):
+    """지붕에서 아래로 내려오며 짚 빛깔이 이어지는 데까지가 처마 끝이다"""
+    S = spread(A, on); k = (S[..., 0] > S[..., 2] * 1.55) & (lum(S) > 50); out = np.full(len(A), hi)
+    for x in range(len(A)):
+        while out[x] > lo and k[x, out[x] - 1]: out[x] -= 1
+    return out
 def house_roof():
-    A, on = pic('house'); S = spread(A, on); hem = np.array([next((y for y in range(88, 110) if on[x, y] and lum(S)[x, y] > 88), 100) for x in range(276)]); A = thatch(A, on, 90, 84); v = Vox((-140, 95, -110), (140, 166, 110), 4); v.Y *= TALL
+    A, on = pic('house'); hem = hemline(A, on, 88, 108); A = thatch(A, on, 90, 60); v = Vox((-140, 95, -110), (140, 166, 110), 4); v.Y *= TALL
     T = roof(v, A, W0, D0, ([95, 132, 164], [35, 30.3, 24.4]), (132.5, 164.5), 80, 10, lambda q: hem[np.clip((q + 138).astype(int), 0, 275)]); fill = (np.abs(v.X) < 124) & (np.abs(v.Z) < 88) & ~v.on & (v.Y < T - 7) & (v.Y > 97); v.put(fill, [0x201b22, 0x2a2024]); v.shut = (v.Y < 97) & (np.abs(v.X) < 120) & (v.Z > -79) & (v.Z < 76); return v
 def house():
     A, on = pic('house'); A = spread(A, on); v = Vox((-124, 0, -84), (124, 105, 96), 4); v.Y *= TALL; L = lum(A); r, g, b = A[..., 0], A[..., 1], A[..., 2]; x = np.arange(276) - 138 + .5; y = np.arange(176) + .5; X, Y = np.meshgrid(x, y, indexing='ij'); R = lambda a, c, d, e: (X > a) & (X < c) & (Y > d) & (Y < e)
@@ -46,11 +52,12 @@ def house():
     F[R(-125, 125, 83, 89)] = 81; F[R(-125, 125, 89, 99)] = 77
     for a, c, d, e in ((-85, -48, 43, 75), (46, 83, 43, 75)): F[R(a, c, d, e)] = 77
     F[R(-27, 25, 0, 81)] = 77.5; paper = (L > 196) & (R(-84, -49, 44, 74) | R(-25, 22, 22, 79) | R(47, 82, 44, 74)); near = nd.binary_dilation(paper, iterations=2) & ~paper & (R(-84, -50, 45, 73) | R(-24, -5, 23, 78) | R(2, 21, 23, 78) | R(48, 81, 45, 72)); F[paper] = 74.5; F[near] = 75.5; F[R(-24, -4, 4, 19) | R(3, 22, 4, 19)] = 76
-    for a in (-120, -80, -43, -3, 34, 73, 112): F[R(a, a + 7, 87, 93.5)] = 92
     stone = (Y < 16) & (b > g * .86) & ~R(-28, 27, 0, 16); F[stone] = np.where(nd.gaussian_filter(L, .6)[stone] > 58, 82.5, 81)
     for a, d in ((-108, 75), (-108, 67.5), (-108, 61), (-108, 54.5)): e = ((X - a) / 3.6) ** 2 + ((Y - d) / 3.3) ** 2; F = np.where(e < 1, 78 + 3.4 * np.sqrt(np.maximum(0, 1 - e)), F)
     for a, d, p, q in ((-100.4, 68.5, 2.9, 8), (-94.6, 68.5, 2.9, 8), (-97.6, 79, 3.4, 4)): e = ((X - a) / p) ** 2 + ((Y - d) / q) ** 2; F = np.where(e < 1, 78 + 2.8 * np.sqrt(np.maximum(0, 1 - e)), F)
-    F = look(v, F, -138); m = (v.X > -122) & (v.X < 120) & (v.Z < F[..., None]) & (v.Z > -80); front = m & (v.Z > 70); v.proj(front, A, -138); lid = front & look(v, stone, -138)[..., None] & ~np.roll(m, -1, 1); v.c[lid] *= .84
+    F = look(v, F, -138); m = (v.X > -122) & (v.X < 120) & (v.Z < F[..., None]) & (v.Z > -80); front = m & (v.Z > 70); v.proj(front, A, -138); band = front & (v.Y > 89) & (v.c.max(-1) > 62); v.c[band] = np.where(v.Y[band] > 95, 1., .0)[:, None] * np.array([30, 27, 34]) + np.where(v.Y[band] > 95, .0, 1.)[:, None] * np.array([40, 30, 37]); lid = front & look(v, stone, -138)[..., None] & ~np.roll(m, -1, 1); v.c[lid] *= .84
+    for a in (-120, -80, -43, -3, 34, 73, 112):                                                 # 처마 밑 서까래 끝: 나온 만큼 올려 그림과 같은 줄에 보이게
+        e = (v.X > a) & (v.X < a + 7) & (v.Y > 89) & (v.Y < 95.4) & (v.Z > 70) & (v.Z < 85); v.on |= e; m |= e; front |= e; v.c[e] = A[np.clip((v.X[e] + 138).astype(int), 0, 275), np.clip((v.Y[e] - 2).astype(int), 0, 175)]; q = e & (v.Z < 84); v.c[q] = [46, 33, 36]
     # 옆과 뒤: 흙벽에 기둥 셋, 아래는 앞과 같은 돌
     s = m & ~front; mud = nd.gaussian_filter(v.rough, 5); mud = (mud - mud.mean()) / mud.std(); shade(v, s, [0xa9642e, 0xb96f34, 0xc97835, 0xcb7c36, 0xd3873b], mud * .13 + .56 - np.maximum(0, v.Y - 76) * .03, grain=.03); q = np.where(np.abs(v.X) > 118, v.Z, v.X); post = np.zeros(v.n, bool)
     for a in (-80, -28, 22, 70): post |= (np.abs(v.X) > 118) & (v.Z > a) & (v.Z < a + 9)
@@ -59,7 +66,7 @@ def house():
     v.g[front & look(v, paper, -138)[..., None]] = .46; v.shut = (v.Y > 97) & (np.abs(v.X) < 124) & (np.abs(v.Z) < 88); v.on &= ~v.shut; return v
 W1 = [[80, 85, 91, 97, 103, 109, 115, 121, 125, 127.5], [66, 66, 64, 61, 59.5, 55.5, 52, 49, 42, 0]]; D1 = [[80, 84, 91, 99.5, 108, 117, 127.5], [52, 50.5, 45, 36, 26, 14, 0]]
 def shed():
-    A, on = pic('shed'); T0 = thatch(A, on, 76, 92); A = spread(A, on); v = Vox((-69, 0, -54), (69, 130, 54), 6); v.Y *= TALL; hem = np.array([next((y for y in range(74, 96) if on[x, y] and lum(A)[x, y] > 105), 84) for x in range(133)])
+    A, on = pic('shed'); T0 = thatch(A, on, 76, 60); v = Vox((-69, 0, -54), (69, 130, 54), 6); v.Y *= TALL; hem = hemline(A, on, 74, 94); A = spread(A, on)
     B = np.minimum(255, A[13:20, :80] * 1.22)                                                                           # 기둥 그림
     for sx in (-1, 1):
         for z in (-34, 34): m = v.rod(0, 90, 4.4, 3.9, c=(sx * 50, z)); v.on |= m; v.c[m] = B[np.clip((v.X[m] - sx * 50 + 3.5).astype(int), 0, 6), np.clip(v.Y[m].astype(int), 0, 79)]; k = (np.hypot(v.X - sx * 50, v.Z - z) < 5.4) & (v.Y > 61) & (v.Y < 66.5); shade(v, k, STRAW[2:], .3 + (v.Y - 61) / 7 + .2 * np.sin(v.Y * 2.2))
