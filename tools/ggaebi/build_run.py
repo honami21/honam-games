@@ -83,4 +83,5 @@ def main():
     for k in (0,8):
         have=palette(res[k:k+8],250); print('색 차이',[(w-h).round().astype(int).tolist() for h,w in zip(have,want)]); res[k:k+8]=[tone(f,have,want) for f in res[k:k+8]]
     for i,f in enumerate(res): (swap_head(f,to_cell(guide_head(i,hd,True))) if lock else f).save(f'{out}/run-{i:02d}.png')
+    import json; json.dump(dict(view='side',fps=25,n=16,loop=0,stride=round(182/.36*S,1)),open(f'{out}/info.json','w'))      # stride: 한 바퀴에 땅이 지나가는 거리
 if __name__=='__main__': main()

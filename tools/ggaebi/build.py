@@ -87,7 +87,7 @@ def down():
 MOTION={
  'walk':dict(view='side',fps=20,loop=0,stride=round((SG.WX0-SG.WX1)/SG.WT*S,1),steps=[F('walk-a',i) for i in range(8)]+[F('walk-b',i) for i in range(8)]),
  'jump':dict(view='side',fps=24,air=[5,12],steps=[F('jump-a' if i<8 else 'jump-b',i%8,'happy' if 5<=i<=12 else 'base') for i in range(16)]),
- 'swing':dict(view='side',fps=20,hit=6,steps=[F('swing',i,f) for i,f in ((0,'base'),(1,'effort'),(2,'effort'),(3,'effort'),(3,'effort'),(4,'shout'),(5,'shout'),(6,'shout'),(6,'shout'),(7,'base'))]),
+ 'swing':dict(view='side',fps=20,hit=6,grip=[150,238,272,287,292,140,82,52,47,70],steps=[F('swing',i,f) for i,f in ((0,'base'),(1,'effort'),(2,'effort'),(3,'effort'),(3,'effort'),(4,'shout'),(5,'shout'),(6,'shout'),(6,'shout'),(7,'base'))]),
  'hurt':dict(view='side',fps=14,steps=[F('hurt',i,'pain') for i in (0,1,1,2,2)]+[F('hurt',2,'half')]),
  'down':dict(view='side',fps=14,loop=6,steps=down()),
  'front-walk':dict(view='front',fps=20,loop=0,steps=[F('front-walk',i) for i in range(8)]+[F('front-walk',i,mir=True) for i in range(8)]),
@@ -125,7 +125,7 @@ def motion(name,out):
         h=hd.get(s['face'],hd['base'])
         if s['eyes'] and s['eyes'] in hd: h=FA.eyes_of(h,hd[s['eyes']],view)
         top=swap(b,put_head(swayed(h,view,*sw[k]),view,*pose[k],OFF[view]),view,arm=arm); un(top).save(f'{out}/{name}-{k:02d}.png')
-        if view=='side': hands.append([round(g['hand'][0]-PX,1),round(g['hand'][1]-FY,1),round(g['deg'],1)])
+        if view=='side': hands.append([round(g['hand'][0]-PX,1),round(g['hand'][1]-FY,1),m['grip'][k] if 'grip' in m else round(g['deg'],1)])
     info={q:m[q] for q in ('view','fps','loop','stride','air','hit') if q in m}; info['n']=len(m['steps'])
     if name=='swing': info['hand']=hands
     json.dump(info,open(f'{out}/info.json','w')); return name

@@ -1,7 +1,7 @@
 # 깨비샘 서 있기: 원본 그림 한 장을 숨쉬기·머리카락·망토 흔들림으로 부드럽게 움직인다. 그림은 새로 그리지 않고 원본을 휘기만 한다.
 # 쓰는 법: python3 idle.py side.png out/ [장수] [--view=front|back] [--blink=20:반쯤감은그림:감은그림]   (결과는 공통 칸 448x512)
 # --blink: 20번째 장부터 네 장을 눈만 바꿔 한 벌 더 만든다(반쯤, 감음, 감음, 반쯤). 뒤에 이어 붙는다.
-import sys,math,os
+import sys,math,os,json
 import numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates
@@ -58,6 +58,8 @@ def one(j): a,t,f,v=j; img(cell(render(a,t,v),ax=VIEW[v][0])).save(f)
 if __name__=='__main__':
     from multiprocessing import Pool
     arg=[x for x in sys.argv[1:] if not x.startswith('--')]; src,out=arg[:2]; n=int(arg[2]) if len(arg)>2 else 32; os.makedirs(out,exist_ok=True); a=load(src); view=([x[7:] for x in sys.argv if x.startswith('--view=')]+['side'])[0]; job=[(a,i/n,f'{out}/idle-{i:02d}.png',view) for i in range(n)]
+    info=dict(view=view,fps=16,n=n,loop=0)
     for x in sys.argv[1:]:
-        if x.startswith('--blink='): at,h,c=x[8:].split(':'); h,c=load(h),load(c); job+=[(e,(int(at)+k)/n,f'{out}/idle-{n+k:02d}.png',view) for k,e in enumerate((h,c,c,h))]
+        if x.startswith('--blink='): at,h,c=x[8:].split(':'); h,c=load(h),load(c); job+=[(e,(int(at)+k)/n,f'{out}/idle-{n+k:02d}.png',view) for k,e in enumerate((h,c,c,h))]; info['blink']=dict(at=int(at),n=4,every=2)
+    json.dump(info,open(f'{out}/info.json','w'))
     with Pool(min(4,os.cpu_count() or 1)) as p: p.map(one,job)
