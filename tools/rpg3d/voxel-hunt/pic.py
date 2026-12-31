@@ -24,3 +24,8 @@ def balls(on):
     for i, j in np.argwhere(ridge):
         r = d[i, j] - .15; n = int(np.ceil(r)); a, b = max(0, i - n), max(0, j - n); s = (slice(a, i + n + 1), slice(b, j + n + 1)); x, y = np.ogrid[a:min(P.shape[0], i + n + 1), b:min(P.shape[1], j + n + 1)]; h[s] = np.maximum(h[s], np.sqrt(np.maximum(0, r * r - (x - i) ** 2 - (y - j) ** 2)))
     return np.where(on, np.maximum(h[1:-1, 1:-1], .5), 0)
+
+def art(name):
+    """마을 재료 묶음(work.zip)의 투명한 그림 한 장: [색 (x, 땅에서부터 y, 3), 그림이 있는 자리]"""
+    import zipfile, io; from PIL import Image
+    z = zipfile.ZipFile(os.environ.get('VOXEL_ART', '/mnt/project-files/rpg-3d/dot/village/work.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'things/{name}.png'))).convert('RGBA'))[::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127

@@ -40,6 +40,8 @@ export function cube(u, cloth = false) {
 }
 /** 같은 모형을 쓰되 마리마다 다른 값(비침, 번쩍임)을 따로 갖는 묶음 */
 export function crowd(geo, max) { const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aMood', new T.InstancedBufferAttribute(new Float32Array(max * 2), 2)); return g; }
+/** 겉면을 d 만큼 안으로 들인 모형: 성긴 모형으로 그림자를 질 때 제 앞면이 제 그림자에 묻히지 않게 한다 */
+export function thin(geo, d) { const g = new T.BufferGeometry(), p = geo.attributes.position, q = geo.attributes.aQuad, a = new Float32Array(p.array); for (let i = 0; i < p.count; i++) { const n = AX[q.getX(i) >> 2][0]; for (let k = 0; k < 3; k++) a[i * 3 + k] -= n[k] * d; } g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; return g; }
 /** 그림자만 지는 묶음: 화면에는 그리지 않는다 */
 const DARK = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.many = 0; m.onBeforeShadow = () => { m.count = m.many; }; m.onAfterShadow = () => { m.count = 0; }; return m; }
@@ -47,7 +49,7 @@ export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, m
 /* ---- 빛: 해와 하늘빛은 three 의 것, 도깨비불은 땅 위의 빛 지도에서, 기술의 빛은 한 점에서 */
 const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim;
 vec3 moreLight(vec3 n) {
-  vec4 l = texture2D(uLampMap, (vWorld.xz - uLampBox.xy) * uLampBox.zw); vec2 d = l.xy * 2. - 1.; float high = exp(-max(0., vWorld.y - 2.1) * 2.2);
+  vec4 l = texture2D(uLampMap, (vWorld.xz - uLampBox.xy) * uLampBox.zw); vec2 d = l.xy * 2. - 1.; float high = 1. - smoothstep(2.05, 2.75, vWorld.y);
   vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - vWorld.y) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
   vec3 v = uFxAt - vWorld; float q = dot(v, v); return sum + uFxCol * max(dot(n, normalize((viewMatrix * vec4(v, 0.)).xyz)) * .6 + .4, 0.) * max(0., 1. - q / 40.) / (1. + q * .4);
 }`;
@@ -126,7 +128,7 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
 /** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 푸른 불의 세기, 집 불빛의 세기 */
 export function lampMap(L, lamps, warms) {
   const n = 256, a = new Uint8Array(n * n * 4), W = L.nx * L.cell, H = L.nz * L.cell; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0; for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1] of list) { const u = lx - x, v = lz - z, d = Math.hypot(u, v), g = k * Math.max(0, 1 - (d / (4.3 * r)) ** 2) ** 2; if (warm) w += g; else f += g; const h = g / Math.max(.6, d); dx += u * h; dz += v * h; s += g; } const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s);
+    const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0; for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1] of list) { const u = lx - x, v = lz - z, d = Math.hypot(u, v), g = k * Math.max(0, 1 - (d / (4.3 * r)) ** 2) ** 2; if (warm) w += g; else f = Math.max(f, g); const h = g / Math.max(.6, d); dx += u * h; dz += v * h; s += g; } const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s);
     a[o] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dx * q)); a[o + 1] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dz * q)); a[o + 2] = 255 * Math.min(1, Math.sqrt(f / 2)); a[o + 3] = 255 * Math.min(1, Math.sqrt(w / 2)); }
   shared.uLampMap.value = picture(a, n, n, T.LinearFilter); shared.uLampBox.value.set(L.x, L.z, 1 / W, 1 / H);
 }
