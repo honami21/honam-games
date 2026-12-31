@@ -1,0 +1,81 @@
+{
+  "schema": "generate2dsprite.eight_ways.v1",
+  "tool": {
+    "name": "eight_ways",
+    "version": "1.2.1"
+  },
+  "name": "goblin",
+  "frameSize": [
+    72,
+    62
+  ],
+  "anchor": [
+    36,
+    56
+  ],
+  "height": 56,
+  "ground": 0.36,
+  "mirrored": true,
+  "moves": {
+    "stand": {
+      "flat": "stand.png",
+      "normal": "stand_normal.png",
+      "columns": 4,
+      "rows": [
+        "s",
+        "se",
+        "e",
+        "ne",
+        "n",
+        "nw",
+        "w",
+        "sw"
+      ],
+      "ticks": [
+        34,
+        5,
+        30,
+        5
+      ],
+      "loop": true
+    },
+    "swing": {
+      "flat": "swing.png",
+      "normal": "swing_normal.png",
+      "columns": 5,
+      "rows": [
+        "s",
+        "se",
+        "e",
+        "ne",
+        "n",
+        "nw",
+        "w",
+        "sw"
+      ],
+      "ticks": [
+        6,
+        9,
+        2,
+        7,
+        7
+      ],
+      "loop": false,
+      "events": {
+        "3": "hit"
+      }
+    }
+  },
+  "palette": 41,
+  "sides": "rows of a sheet: the figure looks to s (toward us), se, e (to our right), ne, n, nw, w, sw",
+  "advance": "dots of the picture [right, down] the figure goes in one drawing so that a standing foot does not slide",
+  "normals": "red = right, green = up, blue = toward the viewer",
+  "qa": {
+    "status": "pass",
+    "warnings": [],
+    "notProven": [
+      "That the figure looks good and is the same one from every side: look at every drawing enlarged, at hands, faces and both legs above all.",
+      "That it walks well on the game's own ground: walk about in the page (index.html) and look at the feet."
+    ]
+  }
+}

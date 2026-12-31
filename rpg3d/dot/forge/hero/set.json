@@ -1,0 +1,143 @@
+{
+  "schema": "generate2dsprite.eight_ways.v1",
+  "tool": {
+    "name": "eight_ways",
+    "version": "1.2.1"
+  },
+  "name": "hero",
+  "frameSize": [
+    98,
+    98
+  ],
+  "anchor": [
+    49,
+    75
+  ],
+  "height": 64,
+  "ground": 0.36,
+  "mirrored": true,
+  "moves": {
+    "stand": {
+      "flat": "stand.png",
+      "normal": "stand_normal.png",
+      "columns": 4,
+      "rows": [
+        "s",
+        "se",
+        "e",
+        "ne",
+        "n",
+        "nw",
+        "w",
+        "sw"
+      ],
+      "ticks": [
+        34,
+        5,
+        30,
+        5
+      ],
+      "loop": true
+    },
+    "walk": {
+      "flat": "walk.png",
+      "normal": "walk_normal.png",
+      "columns": 8,
+      "rows": [
+        "s",
+        "se",
+        "e",
+        "ne",
+        "n",
+        "nw",
+        "w",
+        "sw"
+      ],
+      "ticks": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "loop": true,
+      "advance": {
+        "s": [
+          0.0,
+          1.08
+        ],
+        "se": [
+          2.121,
+          0.764
+        ],
+        "e": [
+          3.0,
+          0.0
+        ],
+        "ne": [
+          2.121,
+          -0.764
+        ],
+        "n": [
+          0.0,
+          -1.08
+        ],
+        "nw": [
+          -2.121,
+          -0.764
+        ],
+        "w": [
+          -3.0,
+          -0.0
+        ],
+        "sw": [
+          -2.121,
+          0.764
+        ]
+      },
+      "step": 3
+    },
+    "cut": {
+      "flat": "cut.png",
+      "normal": "cut_normal.png",
+      "columns": 6,
+      "rows": [
+        "s",
+        "se",
+        "e",
+        "ne",
+        "n",
+        "nw",
+        "w",
+        "sw"
+      ],
+      "ticks": [
+        5,
+        7,
+        2,
+        3,
+        7,
+        6
+      ],
+      "loop": false,
+      "events": {
+        "3": "hit"
+      }
+    }
+  },
+  "palette": 41,
+  "sides": "rows of a sheet: the figure looks to s (toward us), se, e (to our right), ne, n, nw, w, sw",
+  "advance": "dots of the picture [right, down] the figure goes in one drawing so that a standing foot does not slide",
+  "normals": "red = right, green = up, blue = toward the viewer",
+  "qa": {
+    "status": "pass",
+    "warnings": [],
+    "notProven": [
+      "That the figure looks good and is the same one from every side: look at every drawing enlarged, at hands, faces and both legs above all.",
+      "That it walks well on the game's own ground: walk about in the page (index.html) and look at the feet."
+    ]
+  }
+}
