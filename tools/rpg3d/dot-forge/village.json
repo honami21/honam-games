@@ -7,7 +7,7 @@
  ],
  "start": [
   470,
-  296
+  304
  ],
  "face": "front",
  "seed": 11,
@@ -24,19 +24,19 @@
  "kinds": {
   "slope": {
    "plan": "#b08a58",
-   "words": "dry brown autumn ground at the foot of a mountain, short withered grass lying flat, large calm areas, only here and there a small patch of fallen rust red leaves",
+   "words": "light warm brown autumn ground at the foot of a mountain, about (172, 116, 82), with flat patches of pale straw coloured withered grass, large calm areas, only here and there a small patch of fallen rust red leaves",
    "step": "grass",
    "dust": "#b8935f"
   },
   "wood": {
    "plan": "#6b4a34",
-   "words": "darker ground under trees, closely covered with fallen leaves in rust, brown and dull ochre, all lying flat",
+   "words": "dark brown ground under trees, about (92, 60, 54), closely covered with flat patches of fallen leaves in rust red and dull orange",
    "step": "grass",
    "dust": "#94603c"
   },
   "way": {
    "plan": "#dcae78",
-   "words": "trodden dry earth, bare and even, lighter than the ground beside it, long shallow cart ruts along the way, a few single flat stones sunk in it",
+   "words": "trodden dry earth, bare and even, about (214, 154, 108), lighter than the ground beside it, long shallow cart ruts along the way, a few single small flat stones sunk in it",
    "step": "earth",
    "dust": "#d8ae7c"
   },
@@ -44,11 +44,11 @@
    "plan": "#f0d8a8",
    "words": "the swept pale earth of a farm yard, very even, faint curved marks of a broom, nothing on it",
    "step": "earth",
-   "dust": "#e0c090"
+   "dust": "#d8ae7c"
   },
   "rock": {
    "plan": "#7c8a9c",
-   "words": "a steep face of blue grey slate in long slanting layers with a light upper edge and deep shade at its foot",
+   "words": "a steep rock face of blue grey slate, built like the rocks of the second attached picture: big upright blocks stand side by side, broad ones and narrow ones, some a little in front of others, each with a pale upper face, slanting layers below it and a dark gap to its neighbour; deep shade all along its foot. No even stripes, no rope, no water",
    "walk": false,
    "step": "stone"
   }
@@ -351,7 +351,9 @@
    "key": "magenta",
    "high": {
     "farm": 178
-   }
+   },
+   "painting": "gen/farm-2/generated.png",
+   "cell": 5
   },
   "shed": {
    "what": "For the sizes: a grown man is 70 cells high from the sole to the top of his head. One small open barn alone, seen from straight ahead. A crooked straw roof on four rough posts, the back closed by a wall of woven twigs, inside bundles of rice straw stacked up to a man's head, a wooden A-shaped carrying frame leaning at the right post. Sizes: the opening 82 cells high, the whole barn 130 high and 158 wide.",
@@ -381,7 +383,7 @@
    "what": "For the sizes: a grown man is 70 cells high from the sole to the top of his head. Four things in one row, far apart. A Korean village guardian post (jangseung) carved from one pine trunk: a fierce and a little comic face with big round bulging eyes, a broad lumpy nose, a wide mouth with large square teeth, on its head a carved official's hat with two short wings, a thick straw rope tied round its middle with three dried red peppers and small tufts of pine needles tucked into it; 106 cells high and 30 wide. Its companion, a slimmer trunk with a woman's face, a plain round head, narrow laughing eyes, red painted cheeks and a crooked smile, the same straw rope; 96 high. A bare slender crooked pole with a carved wooden duck sitting on its top; 128 high. A cairn of rough field stones piled up to a cone; 54 high and 62 wide.",
    "names": "guardian lady duckpole cairn",
    "rows": 1,
-   "px": 5,
+   "px": 7,
    "size": "1536x1024",
    "key": "magenta",
    "high": {
@@ -389,51 +391,41 @@
     "lady": 96,
     "duckpole": 128,
     "cairn": 54
-   }
-  },
-  "jars": {
-   "what": "For the sizes: a grown man is 70 cells high from the sole to the top of his head. Seven things in two rows, far apart. Upper row: a low platform of flat field stones on which seven brown earthenware jars of different sizes stand close together, five with flat lids, two open with a dark mouth, no flame; the platform 118 cells wide, the largest jar on it up to a man's hip, the whole 62 high. A single big round jar with a flat lid, 38 high. A middle jar with a lid, 28 high. Lower row: a wooden mortar with a long wooden pestle standing in it, 40 high. A neat stack of split firewood, 32 high and 56 wide. A round straw basket full of orange persimmons, 17 high. A pair of straw shoes beside a wooden water bucket, 18 high.",
-   "names": "jangdok jar jarmid mortar firewood basket bucket",
-   "rows": 2,
-   "px": 5,
-   "size": "1536x1024",
-   "key": "magenta",
-   "high": {
-    "jangdok": 62,
-    "jar": 38,
-    "jarmid": 28,
-    "mortar": 40,
-    "firewood": 32,
-    "basket": 17
-   }
+   },
+   "painting": "gen/posts-2/generated.png",
+   "cell": 4
   },
   "walls": {
-   "what": "For the sizes: a grown man is 70 cells high from the sole to the top of his head. Four things in two rows, far apart. Upper row: a long straight piece of a low wall of stacked grey field stones with moss in a few joints, seen from the front, both ends plain so that pieces can stand side by side, 38 cells high and 116 wide; a short piece of the same wall, 38 high and 58 wide. Lower row: the same wall running straight away from us, seen from its narrow near end and from above along its top, 74 high and 26 wide; a gate of two rough posts with a door of woven twigs standing open, 82 high and 68 wide.",
-   "names": "wall wallshort wallside gate",
+   "what": "Five things in two rows. Upper row: a long straight piece of a low wall of stacked grey field stones with a little moss in a few joints, seen from the front, both ends plain and upright so that pieces can stand side by side; a short piece of the same wall. Lower row, from left to right: the same wall running straight away from us, seen from its narrow near end (the lower darker part of the plan) and from above along its top (the upper lighter part), just as broad at its far end as at its near end; a low platform of flat field stones on which seven brown earthenware jars of different sizes stand close together, five with flat lids, two open with a dark empty mouth; a gate of two rough posts joined by a rough beam on top, a door of woven twigs hanging at the left post and standing open.",
+   "names": "wall wallshort wallside jangdok gate",
    "rows": 2,
-   "px": 5,
+   "px": 6,
    "size": "1536x1024",
    "key": "magenta",
    "high": {
     "wall": 38,
     "wallshort": 38,
     "wallside": 74,
+    "jangdok": 62,
     "gate": 82
-   }
+   },
+   "painting": "gen/walls-2/generated.png",
+   "cell": 4
   },
   "rocks": {
    "what": "For the sizes: a grown man is 70 cells high from the sole to the top of his head. Four rocks in two rows, far apart, all of blue grey slate in long slanting layers, with light upper faces and a little moss and dry grass at the foot: a big ledge as high as a man and half again, 92 cells high and 128 wide; a boulder up to a man's chest, 58 high and 74 wide; a low slab, 40 high and 82 wide; three small stones close together, 20 high and 40 wide.",
-   "names": "ledge boulder slab stones",
+   "names": "ledge boulder stones slab",
    "rows": 2,
-   "px": 5,
+   "px": 7,
    "size": "1536x1024",
    "key": "magenta",
    "high": {
     "ledge": 92,
     "boulder": 58,
-    "slab": 40,
-    "stones": 20
-   }
+    "stones": 20,
+    "slab": 34
+   },
+   "painting": "gen/rocks-2/generated.png"
   },
   "plants": {
    "what": "For the sizes: a grown man is 70 cells high from the sole to the top of his head. Eighteen single small plants in three rows, far apart, each growing from one foot. First row: six different clumps of silver plume grass, 44 cells high. Second row: six different tufts of dry golden grass, 20 high. Third row: three clumps of small white and pale yellow wild asters, 16 high, and three low bushes with rust red leaves, 36 high.",
@@ -447,11 +439,38 @@
  "things": {
   "farm": {
    "kind": "still",
-   "deep": 64
+   "deep": 38,
+   "file": "small/farm.png",
+   "glowIn": [
+    [
+     54,
+     100,
+     90,
+     131
+    ],
+    [
+     113,
+     96,
+     133,
+     153
+    ],
+    [
+     139,
+     96,
+     160,
+     153
+    ],
+    [
+     185,
+     101,
+     220,
+     131
+    ]
+   ]
   },
   "shed": {
    "kind": "still",
-   "deep": 40
+   "deep": 24
   },
   "pine": {
    "kind": "tree"
@@ -460,7 +479,8 @@
    "kind": "tree"
   },
   "persimmon": {
-   "kind": "tree"
+   "kind": "tree",
+   "file": "small/persimmon.png"
   },
   "plume*": {
    "kind": "tuft"
@@ -473,6 +493,43 @@
   },
   "bush*": {
    "kind": "bush"
+  },
+  "jar": {
+   "file": "small/jar.png"
+  },
+  "jarmid": {
+   "file": "small/jarmid.png"
+  },
+  "mortar": {
+   "file": "small/mortar.png"
+  },
+  "firewood": {
+   "file": "small/firewood.png"
+  },
+  "basket": {
+   "file": "small/basket.png"
+  },
+  "bucket": {
+   "file": "small/bucket.png"
+  },
+  "shoes": {
+   "file": "small/shoes.png",
+   "kind": "flat"
+  },
+  "potlow": {
+   "file": "small/pot.png"
+  },
+  "wallleft": {
+   "file": "small/wallleft.png",
+   "tone": 0.4
+  },
+  "wallright": {
+   "file": "small/wallright.png",
+   "tone": 0.4
+  },
+  "gatepost": {
+   "file": "small/gatepost.png",
+   "tone": 0.5
   }
  },
  "put": [
@@ -502,6 +559,11 @@
    268
   ],
   [
+   "shoes",
+   452,
+   256
+  ],
+  [
    "shed",
    128,
    270
@@ -522,60 +584,19 @@
    280
   ],
   [
-   "wall",
-   344,
-   374
-  ],
-  [
-   "wall",
-   228,
-   376,
-   {
-    "turned": true
-   }
-  ],
-  [
-   "wallshort",
-   142,
-   380
-  ],
-  [
-   "wallside",
-   404,
-   432
-  ],
-  [
-   "wall",
-   600,
-   374
-  ],
-  [
-   "wall",
-   716,
-   376,
-   {
-    "turned": true
-   }
-  ],
-  [
-   "wallside",
-   540,
-   432
-  ],
-  [
    "guardian",
-   364,
-   440
+   362,
+   442
   ],
   [
    "lady",
-   582,
-   440
+   584,
+   442
   ],
   [
    "duckpole",
-   846,
-   312
+   874,
+   440
   ],
   [
    "cairn",
@@ -594,8 +615,8 @@
   ],
   [
    "persimmon",
-   812,
-   292
+   796,
+   286
   ],
   [
    "pine",
@@ -614,13 +635,13 @@
   ],
   [
    "pine",
-   262,
-   566
+   214,
+   568
   ],
   [
    "persimmon",
-   668,
-   556
+   724,
+   566
   ],
   [
    "maple",
@@ -639,23 +660,23 @@
   ],
   [
    "slab",
-   176,
+   120,
    470
   ],
   [
    "stones",
-   320,
-   520
+   150,
+   560
   ],
   [
    "boulder",
-   742,
-   500
+   812,
+   520
   ],
   [
    "stones",
-   610,
-   520
+   604,
+   560
   ],
   [
    "ledge",
@@ -666,6 +687,46 @@
    "slab",
    560,
    596
+  ],
+  [
+   "potlow",
+   196,
+   296
+  ],
+  [
+   "potlow",
+   412,
+   556
+  ],
+  [
+   "potlow",
+   528,
+   556
+  ],
+  [
+   "potlow",
+   848,
+   452
+  ],
+  [
+   "wallleft",
+   254,
+   374
+  ],
+  [
+   "wallright",
+   660,
+   374
+  ],
+  [
+   "gatepost",
+   404,
+   432
+  ],
+  [
+   "gatepost",
+   540,
+   432
   ]
  ],
  "fields": [
@@ -673,37 +734,51 @@
    "of": "bush*",
    "on": "wood",
    "step": [
-    64,
-    44
+    70,
+    46
    ],
-   "share": 0.4
+   "share": 0.34
   },
   {
    "of": "plume*",
    "on": "wood",
    "step": [
-    19,
-    12
+    20,
+    13
    ],
-   "share": 0.5,
-   "jitter": 0.8
+   "share": 0.6,
+   "jitter": 0.8,
+   "patches": 0.34,
+   "patch": 30
   },
   {
    "of": "plume*",
    "on": "slope",
    "step": [
-    40,
-    26
+    30,
+    20
    ],
-   "share": 0.22,
+   "share": 0.5,
+   "jitter": 0.9,
+   "patches": 0.2,
+   "patch": 30
+  },
+  {
+   "of": "tuft*",
+   "on": "wood",
+   "step": [
+    26,
+    17
+   ],
+   "share": 0.42,
    "jitter": 0.9
   },
   {
    "of": "tuft*",
    "on": "slope",
    "step": [
-    28,
-    18
+    26,
+    17
    ],
    "share": 0.42,
    "jitter": 0.9

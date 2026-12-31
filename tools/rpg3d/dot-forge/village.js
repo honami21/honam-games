@@ -5,7 +5,7 @@ const Game = (() => {
   /* 벨 때와 휘두를 때 그림 한 장이 보이는 시간(1/60초)과 맞는 순간의 그림 번호, 그때 몸이 앞으로 나가는 칸 */
   const CUT = { ticks: [5, 7, 2, 3, 8, 6], hit: 3, lunge: [-1, -3, 3, 8, 8, 3], rest: 9 }, SWING = { ticks: [8, 10, 3, 9, 7], hit: 3, lunge: [-2, -4, 3, 6, 2], rest: 46 };
   const REACH = [60, 36], LIFE = 40;
-  let zoom = 'mid', hero, foes = [], way = null, aim = null, act = null, wait = 0, held = null, sore = 0, tick = 0, nightTo = 0, night = 0, day, dark, marks = [], stars = [], notes = [], wisps = [], fires = [], windows = [], eye = null, drew = false, shake = 0, stop = 0;
+  let zoom = 'mid', hero, foes = [], way = null, aim = null, act = null, wait = 0, held = null, sore = 0, tick = 0, nightTo = 0, night = 0, day, dark, marks = [], stars = [], notes = [], wisps = [], fires = [], windows = [], eye = null, drew = false, shake = 0, stop = 0, was = [0, 0, 0];
   const rnd = World.rnd, mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : a.map((v, i) => mix(v, b[i], k)), near = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y; if ((dx / REACH[0]) ** 2 + (dy / REACH[1]) ** 2 > 1) return false; const n = Math.ceil(Math.hypot(dx, dy) / 5); for (let i = 1; i < n; i++) { const x = a.x + dx * i / n, y = a.y + dy * i / n; if (apart(x, y, a) && apart(x, y, b) && !World.stand(x, y)) return false; } return true; };
   const apart = (x, y, b) => Math.abs(x - b.x) > 17 || Math.abs(y - b.y) > 13;                                /* 몸이 서 있는 자리는 빼고 본다 */
   const facing = (a, b) => WAYS[Math.round(Math.atan2((b.y - a.y) * 1.25, b.x - a.x) / (Math.PI / 4)) & 7];
@@ -27,6 +27,13 @@ const Game = (() => {
 
   /* ---- 도깨비 */
   function foe(x, y, face) { const b = World.body('goblin', x, y, face); b.rest = rnd() * 90 | 0; return { b, home: [x, y], life: LIFE, state: 'idle', t: rnd() * 200 | 0, way: null, flash: 0, push: 0, angry: 0, wait: 0, show: 0, grown: 0 }; }
+  /* 가는 길. 곧장 갈 수 있는 모퉁이는 건너뛴다(칸 가운데로 되돌아가느라 첫걸음에 뒤를 돌아보지 않게) */
+  function route(b, x, y) {
+    const way = World.path(b.x, b.y, x, y); if (!way) return way;
+    const v = Main.files.maps.figures[b.figure].speed / 60, tight = v * .72, open = ([tx, ty]) => {                             /* 엔진과 똑같이 한 축씩 디뎌 본다 */
+      let px = b.x, py = b.y; for (let n = 0; n < 700; n++) { const dx = Math.abs(tx - px) < tight ? 0 : Math.sign(tx - px), dy = Math.abs(ty - py) < tight ? 0 : Math.sign(ty - py), go = dx && dy ? v * 2 / 3 : v; if (!dx && !dy) return true; if (dx) { if (!World.stand(px + dx * go, py)) return false; px += dx * go; } if (dy) { if (!World.stand(px, py + dy * go)) return false; py += dy * go; } } return false; };
+    while (way.length > 1 && open(way[1])) way.shift(); return way;
+  }
   /* 상대의 옆자리: 온 쪽이 먼저, 막혔으면 반대쪽, 앞, 뒤 */
   function beside(me, you, far = 46) { const s = me.x < you.x ? -1 : 1; for (const [x, y] of [[s * far, 0], [s * far * .8, 14], [s * far * .8, -14], [-s * far, 0], [0, 28], [0, -28]]) if (World.stand(you.x + x, you.y + y)) return [you.x + x, you.y + y]; return [you.x, you.y]; }
   function stepFoe(f) {
@@ -42,10 +49,10 @@ const Game = (() => {
     if (f.angry && Math.hypot(hero.x - b.x, hero.y - b.y) > 330) { f.angry = 0; f.way = null; }
     if (f.angry) {
       if (near(b, hero)) { f.way = null; World.go(b, 0, 0); if (!f.wait) { World.look(b, facing(b, hero)); const d = Math.hypot(hero.x - b.x, hero.y - b.y) || 1; f.dir = [(hero.x - b.x) / d, (hero.y - b.y) / d]; f.state = 'swing'; f.t = 0; f.done = false; Ear.play('swing', b.x); } return; }
-      if (!f.way || f.t % 40 === 0) f.way = World.path(b.x, b.y, ...beside(b, hero, 44)); go(b, f); return;
+      if (!f.way || f.t % 40 === 0) f.way = route(b, ...beside(b, hero, 44)); go(b, f); return;
     }
     if (f.way) { go(b, f); return; } World.go(b, 0, 0);
-    if (f.t > 260 + f.home[0] % 120) { f.t = 0; const a = rnd() * 6.283, r = 20 + rnd() * 40, x = f.home[0] + Math.cos(a) * r, y = f.home[1] + Math.sin(a) * r * .7; if (World.stand(x, y)) f.way = World.path(b.x, b.y, x, y); }
+    if (f.t > 260 + f.home[0] % 120) { f.t = 0; const a = rnd() * 6.283, r = 20 + rnd() * 40, x = f.home[0] + Math.cos(a) * r, y = f.home[1] + Math.sin(a) * r * .7; if (World.stand(x, y)) f.way = route(b, x, y); }
   }
   function go(b, f) { const [dx, dy] = f.way ? World.toward(b, f.way) : [0, 0]; World.go(b, dx, dy); if (!dx && !dy) f.way = null; }
   function strike(f) {
@@ -65,7 +72,7 @@ const Game = (() => {
   function run(x, y, told) {
     const [w, h] = World.map.size; x = Math.max(10, Math.min(w - 10, x)); y = Math.max(20, Math.min(h - 6, y)); aim = null;
     if (!World.stand(x, y)) find: for (let r = 6; r < 130; r += 6) for (let i = 0; i < 16; i++) { const a = i / 8 * Math.PI + 1.571, p = x + Math.cos(a) * r, q = y + Math.sin(a) * r; if (World.stand(p, q)) { x = p; y = q; break find; } }
-    way = World.path(hero.x, hero.y, x, y); if (told && way) { marks = [{ x, y, t: 0 }]; Ear.play('tick'); }
+    way = route(hero, x, y); if (told && way) { marks = [{ x, y, t: 0 }]; Ear.play('tick'); }
   }
   function begun() { body.classList.add('begun'); }
   addEventListener('pointerdown', e => {
@@ -87,15 +94,18 @@ const Game = (() => {
   /* ---- 낮과 밤 */
   function light() {
     if (night !== nightTo) night = nightTo > night ? Math.min(1, night + 1 / 110) : Math.max(0, night - 1 / 110); const k = night * night * (3 - 2 * night), L = World.map.light; for (const n in dark) L[n] = mix(day[n], dark[n], k);
-    for (const l of World.map.lamps) l.power = l.full * Math.max(0, k * 1.25 - .25); for (const s of windows) s.a[27] = 1 - k; return k;
+    for (const l of World.map.lamps) l.power = l.full * Math.max(l.day ? .2 : 0, k * 1.25 - .25); for (const s of windows) s.a[27] = .45 * (1 - k); return k;
   }
 
-  /* 화면에 보일 칸의 줄 수: 보통은 360줄에 가장 가까운 정수 배, 가까이는 한 배 더, 멀리는 한 배 덜 */
-  function rows(high, tall) { if (tall) return { near: 270, mid: 360, far: 480 }[zoom]; const want = high / 360; let k = Math.max(1, Math.floor(want)); if (want / k > Math.sqrt((k + 1) / k)) k++; return high / (zoom === 'near' ? k + 1 : zoom === 'far' ? (k > 2 ? k - 1 : k * .75) : k); }
+  /* 화면에 보일 칸의 수(가로로 넓으면 줄, 세로로 길면 폭): 보통은 360줄에 가장 가까운 정수 배, 가까이는 한 배 더, 멀리는 한 배 덜 */
+  function cells(W, H, dev, tall) {
+    if (tall) { let k = Math.max(1, Math.round(W * dev / 330)); while (H - World.map.size[1] * k / dev > 64) k++; return W * dev / (zoom === 'near' ? k + 1 : zoom === 'far' ? Math.max(1, k - 1) : k); }      /* 세운 휴대폰: 폭에 맞는 정수 배로, 화면 높이를 다 채운다 */
+    const high = Math.min(H, W / 1.25) * dev, want = high / 360; let k = Math.max(1, Math.floor(want)); if (want / k > Math.sqrt((k + 1) / k)) k++; return high / (zoom === 'near' ? k + 1 : zoom === 'far' ? (k > 2 ? k - 1 : k * .75) : k);
+  }
 
   function begin() {
     const map = World.enter(Main.files.maps.first); hero = World.hero; const own = map.game || {}; foes = (own.foes || []).map(f => foe(...f)); World.people = foes.map(f => f.b); day = {}; dark = own.night || {}; for (const n in dark) day[n] = structuredClone(map.light[n]); for (const l of map.lamps) l.full = l.power ?? 1;
-    fires = own.fires || []; windows = Draw.still.filter(s => (own.windows || []).includes(s.t.s)); way = aim = act = null; marks = []; stars = []; notes = []; wisps = []; if (/[#&]night/.test(location.hash)) { night = nightTo = 1; for (const o of bar.querySelectorAll('[data-what=time] button')) o.classList.toggle('on', o.value === 'night'); } light();
+    fires = own.fires || []; for (const l of map.lamps) l.day = fires.some(f => f[4] && Math.abs(f[0] - l.x) < 2 && Math.abs(f[1] - l.y) < 8); windows = Draw.still.filter(s => (own.windows || []).includes(s.t.s)); way = aim = act = null; marks = []; stars = []; notes = []; wisps = []; if (/[#&]night/.test(location.hash)) { night = nightTo = 1; for (const o of bar.querySelectorAll('[data-what=time] button')) o.classList.toggle('on', o.value === 'night'); } light();
   }
   function step() {
     if (stop) { stop--; G.events = []; for (const f of foes) if (f.flash) f.flash = Math.max(3, f.flash); return; }                    /* 맞는 순간 아주 잠깐 멈춘다 */
@@ -105,8 +115,9 @@ const Game = (() => {
       const k = pose(CUT, ++act.t); if (k < 0) { act = null; hero.hidden = false; wait = CUT.rest; } else { if (k >= 2 && act.slash < 0) { act.slash = 0; Ear.play('cut', hero.x); } else if (act.slash >= 0) act.slash++; if (k === CUT.hit && !act.done) { act.done = true; if (act.foe.life > 0 && near(hero, act.foe.b)) strike(act.foe); } act.k = k; }
     } else if (aim && !keys) {
       const b = aim.b; if (near(hero, b)) { way = null; World.stick = null; if (!wait) { const face = facing(hero, b), d = Math.hypot(b.x - hero.x, b.y - hero.y) || 1; World.look(hero, face); act = { t: 0, k: 0, foe: aim, slash: -1, done: false, dir: [(b.x - hero.x) / d, (b.y - hero.y) / d] }; hero.hidden = true; } }
-      else if (!way || tick % 24 === 0) { way = World.path(hero.x, hero.y, ...beside(hero, b)); if (!way) aim = null; }
+      else if (!way || tick % 24 === 0) { way = route(hero, ...beside(hero, b)); if (!way) aim = null; }
     }
+    if (way && !act) { if (Math.hypot(hero.x - was[0], hero.y - was[1]) > .2) was = [hero.x, hero.y, 0]; else if (++was[2] === 10) way = World.path(hero.x, hero.y, ...way[way.length - 1]); else if (was[2] > 24) { way = null; was[2] = 0; } }                                /* 걸려서 못 가면 길을 다시 찾고, 그래도 안 되면 선다 */
     if (!keys) { const [dx, dy] = way && !act ? World.toward(hero, way) : [0, 0]; World.stick = dx || dy ? [dx, dy] : null; if (way && !dx && !dy) way = null; }
     G.events = World.step({ held: !!act }); for (const e of G.events) if (e[1].startsWith('step')) Ear.play(e[1].slice(5) || 'earth', hero.x); for (const f of foes) stepFoe(f);
     for (const m of marks) m.t++; marks = marks.filter(m => m.t < 20); for (const s of stars) s.t++; stars = stars.filter(s => s.t < 12); for (const n of notes) n.t++; notes = notes.filter(n => n.t < 46);
@@ -123,7 +134,7 @@ const Game = (() => {
       if (f.state === 'swing') { t.push(swing('goblincut', b, Math.max(0, pose(SWING, f.t)), f.dir, SWING.lunge[Math.max(0, pose(SWING, f.t))], more)); } else { const s = World.picture(b); t.push({ s, x: b.x + (f.flash > 4 ? (f.flash % 2 ? 1 : -1) : 0), y: b.y, flip: b.flip && !s.includes('_left.'), wet: true, bend: 0, extra: 0, ...more }); }
     }
     for (const m of marks) t.push({ s: `fxmark.stand_front.${Math.min(3, m.t / 5 | 0)}`, x: m.x, y: m.y, noshade: true }); if (aim) t.push({ s: `fxring.stand_front.${(tick >> 4) & 1}`, x: aim.b.x, y: aim.b.y + 3, noshade: true }); for (const s of stars) t.push({ s: `fxspark.stand_front.${s.t / 4 | 0}`, x: s.x, y: s.y + 6, up: s.z, noshade: true });
-    const lit = Math.max(0, night * 1.4 - .4); if (lit > .02) fires.forEach(([x, y, z, big], i) => { if (lit > (i % 5) * .16) t.push({ s: `${big ? 'fxfire' : 'fxember'}.stand_front.${((tick / 7 | 0) + i * 2) % 6}`, x, y, up: z, noshade: true }); });
+    const lit = Math.max(0, night * 1.4 - .4); fires.forEach(([x, y, z, big, day], i) => { if (day || lit > .02 + (i % 5) * .16) t.push({ s: `${big ? 'fxfire' : 'fxember'}.stand_front.${((tick / 7 | 0) + i * 2) % 6}`, x, y, up: z, noshade: true }); });
     if (night > .02) v.lamps.unshift({ x: hero.x, y: hero.y + 6, z: 40, r: 150, c: [.62, .80, 1], k: .62 * night });
     for (const w of wisps) { t.push({ s: `fxfire.stand_front.${(tick / 6 | 0) % 6}`, x: w.x, y: w.y, up: w.z, noshade: true }); v.lamps.unshift({ x: w.x, y: w.y, z: w.z, r: 80, c: [.35, .7, 1], k: .5 + night }); }
     if (shake) { v.x += (tick % 2 ? 1 : -1) * Math.min(2, shake / 2); } v.things = t;
@@ -142,5 +153,5 @@ const Game = (() => {
   }
   /* 스페이스: 가까운 도깨비를 고른다 */
   function press(key) { begun(); Ear.wake(); if (key !== 'act' && key !== 'tool') return; let best = null, d = 260; for (const f of foes) if (f.life > 0 && !['gone', 'fall'].includes(f.state)) { const q = Math.hypot(f.b.x - hero.x, f.b.y - hero.y); if (q < d) { d = q; best = f; } } if (best) { aim = best; best.show = 240; way = null; } }
-  return { G, begin, step, view, press, rows, buttons: [], hint: false, get leaving() { return false; }, get foes() { return foes; }, get state() { return { way, aim: aim && foes.indexOf(aim), act: act && act.k, night, tick }; }, set time(v) { nightTo = v; } };
+  return { G, begin, step, view, press, cells, buttons: [], hint: false, get leaving() { return false; }, get foes() { return foes; }, get state() { return { way, aim: aim && foes.indexOf(aim), act: act && act.k, night, tick }; }, set time(v) { nightTo = v; } };
 })();
