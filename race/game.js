@@ -825,7 +825,8 @@ function poseFigure(f, a, dt, vy) {
 function placeFigure(f, x, y, z, yaw, show, td, nowMs, a, dt) {
   f.g.visible = show; f.blob.visible = false; if (!show) return;
   f.g.position.set(x, y, z); f.g.rotation.y = yaw; if (f.body) BM.near(f, camera.position.distanceTo(f.g.position), f === me.fig || champs.length > 0);
-  const gy = groundAt(x, z, y + 0.3, td, nowMs);
+  // 동그라미 그림자는 진짜 그림자가 없을 때만 (휴대폰, 느린 컴퓨터, 햇빛 그림자 범위 밖의 먼 캐릭터)
+  const gy = sun.castShadow && f.g.position.distanceToSquared(sun.target.position) < 625 ? -1e9 : groundAt(x, z, y + 0.3, td, nowMs);
   if (gy > -1e8 && y - gy < 14) { const k = clamp(1 - (y - gy) / 7, 0.3, 1); f.blob.visible = true; f.blob.position.set(x, gy + 0.03, z); f.blob.scale.set(0.55 * k, 1, 0.55 * k); }
   if (f.fx && (a & 1) && !(a & 2)) { f.fxT -= dt; if (f.fxT <= 0) { f.fxT = 0.09; const c = f.fx === 'bubble' ? 'bub' : f.fx === 'star' ? 'star' : f.fx === 'heart' ? 'heart' : CONF[Math.floor(Math.random() * 5)]; puff(x, y + 0.2, z, 2, c, 0.8, 2.6, 0.17, 3); } }
 }
