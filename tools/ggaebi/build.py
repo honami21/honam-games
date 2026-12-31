@@ -4,13 +4,13 @@
 import sys,os,math,json,shutil
 import numpy as np
 from PIL import Image
-from scipy import ndimage as nd
+from scipy import ndimage as nd, optimize as op
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import run_guide as G, side_guide as SG, front_guide as FG, faces as FA
 from key import key
 from idle import ss,warp
 from build_run import palette,tone
-S=.70; CW,CH=448,512; PX,FY=250,488; K=549/384
+S=.70; CW,CH=448,512; PX,FY=250,488; K=549/384; WORK=os.environ.get('GGAEBI_WORK','/tmp/ggaebi-build')      # 중간 결과를 두는 곳
 SRC={'side':(G.NECK,212),'front':((214,322),214),'back':((210,322),210)}
 SHEET={'walk-a':('side',[('walk',i) for i in range(8)]),'walk-b':('side',[('walk',i) for i in range(8,16)]),'jump-a':('side',[('jump',i) for i in range(8)]),'jump-b':('side',[('jump',i) for i in range(8,16)]),'swing':('side',[('swing',i) for i in range(8)]),'hurt':('side',[('hurt',i) for i in range(8)])}
 for t,v,f in FG.SHEETS: SHEET[t]=(v,f)
@@ -34,7 +34,7 @@ def guides(tag,hs):
         info=[]
         if view=='side': im=SG.side(M[q[0]][q[1]],hs['side'],info); x0,y0=SG.window(im); gx=SG.GX
         else: im=FG.figure(q,hs[view],view,info); x0,y0=FG.window(im); gx=FG.GX
-        d=info[0]; to=lambda p:(PX+(p[0]-gx)*S,FY+(p[1]-728)*S); d['neck']=to(d['neck']); h=d['hand']; d['hand']=to(h) if view=='side' else {k:to(v) for k,v in h.items()}; d['x0'],d['y0'],d['gx']=x0,y0,gx; d['im']=im; o.append(d)
+        d=info[0]; to=lambda p:(PX+(p[0]-gx)*S,FY+(p[1]-728)*S); d['neck']=to(d['neck']); h=d['hand']; d['hand']=to(h) if view=='side' else {k:to(v) for k,v in h.items()}; d['x0'],d['y0'],d['gx']=x0,y0,gx; d['im']=im; none=Image.new('RGBA',hs[view].size,(0,0,0,0)); d['body']=SG.side(M[q[0]][q[1]],none) if view=='side' else FG.figure(q,none,view); o.append(d)
     return view,o
 def to_cell(c,d,dx=0,dy=0):
     """원본 칸 → 공통 칸. 크기가 같아서 옮기기만 한다"""
@@ -55,15 +55,34 @@ def put_head(a,view,neck,nod,off=1.0):
     """머리(원본 크기)를 공통 칸의 목 자리에 돌려 놓는다. 두 배로 그린 뒤 줄여 매끈하게"""
     n=SRC[view][0]; Q=2; Y,X=np.mgrid[0:CH*Q,0:CW*Q].astype(np.float32); x=((X+.5)/Q-.5-neck[0])/S; y=((Y+.5)/Q-.5-neck[1]-off)/S; c,s=math.cos(math.radians(nod)),math.sin(math.radians(nod)); u=c*x+s*y+n[0]+HP; v=-s*x+c*y+n[1]+HP
     o=np.stack([nd.map_coordinates(a[...,k],[v,u],order=1,mode='constant') for k in range(4)],-1); return o.reshape(CH,Q,CW,Q,4).mean((1,3))
-def swap(body,head,view,drawn=None,arm=None):
-    """그려진 머리를 지우고 원본 머리를 얹는다. arm: 머리 앞으로 올라온 팔 자리"""
-    a=body.copy(); m=head[...,3]>.5; near=nd.binary_dilation(m,iterations=15); low=np.where(m.any(1))[0].max(); keep=np.zeros_like(m); keep[low-(14 if view=='side' else 5):]=True
-    if view!='side':                             # 귀와 머리카락 아래로 처진 부분은 옷깃보다 위에서만 지운다
-        cx=np.where(m[low-3:low+1].any(0))[0].mean(); 
-    a[(near&~keep)|nd.binary_erosion(m,iterations=2)]=0; o=over(a,head)
-    if arm is not None:
-        z=nd.binary_dilation(arm>.3,iterations=9); w=nd.gaussian_filter(z.astype(np.float32),2.5); d=np.abs(body-o).max(-1); q=nd.binary_closing(d>.10,iterations=2)&z; q=nd.gaussian_filter(nd.binary_dilation(q,iterations=1).astype(np.float32),.7)*np.clip(w*1.6,0,1); o=o*(1-q[...,None])+body*q[...,None]
+def put(im,neck,nod,view,shift=(0,0)): return put_head(im,view,(neck[0]-shift[0],neck[1]-shift[1]),nod,OFF[view])
+def locate(a,ref,mask,rng=8):
+    """a 를 얼마나 옮기면 ref 에 맞는지(소수점까지)와 그때의 차이"""
+    y,x=np.where(mask); k=max(1,len(y)//5000); y,x=y[::k].astype(float),x[::k].astype(float); R=ref[y.astype(int),x.astype(int)]; A=[nd.gaussian_filter(a[...,c],.7) for c in range(4)]
+    f=lambda v:np.abs(np.stack([nd.map_coordinates(q,[y-v[1],x-v[0]],order=1) for q in A],-1)-R).mean(); g=min(((f((dx,dy)),(dx,dy)) for dx in range(-rng,rng+1,2) for dy in range(-rng,rng+1,2)),key=lambda q:q[0])[1]
+    r=op.minimize(f,g,method='Nelder-Mead',options=dict(initial_simplex=[g,(g[0]+1.2,g[1]),(g[0],g[1]+1.2)],xatol=.05,fatol=1e-6)); return r.x,float(r.fun)
+DISK=np.hypot(*np.mgrid[-2:3,-2:3])<2.3
+def split(a,ref,arm,neck,gb):
+    """그림 한 칸을 몸과 '머리 앞에 있는 팔'로 나눈다. ref: 그려진 머리 자리에 놓은 원본 머리, gb: 밑그림에서 머리를 뺀 몸 자리"""
+    al=a[...,3]; m=ref[...,3]>.5; cut=nd.binary_dilation(m,iterations=2); near=nd.binary_dilation(m,iterations=12); Y=np.mgrid[0:CH,0:CW][0]
+    small=nd.binary_fill_holes(al>.5)&(al<.95)&near; lab,n=nd.label(small); size=np.bincount(lab.ravel()); small=np.isin(lab,[k for k in range(1,n+1) if size[k]<40])      # 머리카락과 옷깃 사이에 낀 바늘구멍은 메운다
+    if small.any(): j=nd.distance_transform_edt((al<.99)|small,return_indices=True)[1]; a=a.copy(); a[small]=a[j[0],j[1]][small]; al=a[...,3]
+    rest=(al>.5)&~cut&(~near|nd.binary_dilation(gb>.5,iterations=5)); core=np.where(near,nd.binary_opening(rest,DISK),rest); lab,n=nd.label(core); big=np.bincount(lab[(Y>neck[1]+26)&(lab>0)],minlength=n+1)>150; big[0]=False; K=big[lab]
+    d,(iy,ix)=nd.distance_transform_edt(~K,return_indices=True); fill=cut&(d<10)&(al>.5)&nd.binary_dilation(gb>.5,iterations=5); M=K|fill; M=np.where(near,nd.binary_opening(M,DISK),M)       # 머리에 가려 있던 옷깃과 망토를 조금 늘려 둔다(머리가 움직여도 틈이 안 보이게)
+    src=nd.distance_transform_edt(~(K&(nd.binary_erosion(K,iterations=1)|~near)),return_indices=True)[1]; b=np.where((cut&M)[...,None],a[src[0],src[1]],a); edge=near&(nd.distance_transform_edt(~cut)<3); soft=np.where(edge,nd.gaussian_filter(M.astype(np.float32),.8),nd.binary_dilation(M,iterations=2)&~(cut&~M)); b=b*soft[...,None].clip(0,1)
+    if arm is None: return b,None
+    z=nd.binary_dilation(arm>.3,iterations=9); q=nd.binary_closing(np.abs(a-ref).max(-1)>.10,iterations=2)&z; q=nd.binary_fill_holes(q|(K&nd.binary_dilation(z,iterations=3)))&z&(al>.12); q=nd.binary_opening(q,iterations=2); lab,n=nd.label(q); size=np.bincount(lab.ravel()); q=np.isin(lab,[k for k in range(1,n+1) if size[k]>250]); w=np.clip(nd.gaussian_filter(nd.binary_dilation(q,iterations=1).astype(np.float32),.7),0,1); return b,a*w[...,None]
+def grey(im):
+    """초록 배경에서 묻어 온 초록 기운을 망토와 테두리 같은 어두운 무채색에서 뺀다(남색과 갈색은 그대로)"""
+    a=np.array(im).astype(np.float32); c=a[...,:3]; e=c[...,1]-(c[...,0]+c[...,2])/2; w=(1-ss(12,26,np.abs(c[...,0]-c[...,2])))*(1-ss(110,150,c.max(-1))); e=np.clip(e,0,None)*w; c[...,1]-=e*2/3; c[...,0]+=e/3; c[...,2]+=e/3; a[...,:3]=c; return Image.fromarray((a+.5).clip(0,255).astype('uint8'))
+def plug(o,y):
+    """머리카락 끝과 옷깃 사이에 뚫린 바늘구멍을 메운다(y: 목 높이)"""
+    al=o[...,3]; Y=np.mgrid[0:CH,0:CW][0]; h=nd.binary_fill_holes(al>.5)&(al<.97)&(np.abs(Y-y)<44); lab,n=nd.label(h,structure=np.ones((3,3)))
+    if n: size=np.bincount(lab.ravel()); h=np.isin(lab,[k for k in range(1,n+1) if size[k]<46]); j=nd.distance_transform_edt((al<.99)|h,return_indices=True)[1]; o=o.copy(); o[h]=o[j[0],j[1]][h]
     return o
+def bend(a,neck,top,foot):
+    """목 위는 top 만큼, 발은 foot 만큼, 그 사이는 고르게 옮긴다(머리와 발이 모두 밑그림 자리에 오게)"""
+    Y=np.mgrid[0:CH,0:CW][0].astype(np.float32); t=np.clip((Y-neck[1]-8)/(FY-44-neck[1]-8),0,1); return warp(a,top[0]+(foot[0]-top[0])*t,top[1]+(foot[1]-top[1])*t).astype(np.float32)
 def spring(neck,nod,view,fps,loop,start=0,k=17.,c=.32,g=1.0):
     """목이 움직이는 대로 머리카락 끝이 늦게 따라오는 정도(원본 크기 px)"""
     n=len(neck); P=np.array(neck,float)/S; A=np.radians(np.array(nod,float)); tip=P+np.stack([np.sin(A)*200,-np.cos(A)*200],-1); idx=list(range(n))+(list(range(start,n))*3 if loop else []); pos=np.zeros(2); vel=np.zeros(2); T=[tip[i] for i in idx]; out={}; last=T[0]; lv=np.zeros(2)
@@ -73,7 +92,7 @@ def spring(neck,nod,view,fps,loop,start=0,k=17.,c=.32,g=1.0):
         out[i]=np.clip(pos*.55,-11,11)
     return [out[i] for i in range(n)]
 # ---- 동작 구성 ----
-def F(tag,i,face='base',roll=0,dx=0,dy=0,br=0,mir=False,eyes=None): return dict(tag=tag,i=i,face=face,roll=roll,dx=dx,dy=dy,br=br,mir=mir,eyes=eyes)
+def F(tag,i,face='base',roll=0,dx=0,dy=0,br=0,mir=False,eyes=None,to=None): return dict(tag=tag,i=i,face=face,roll=roll,dx=dx,dy=dy,br=br,mir=mir,eyes=eyes,to=to)      # to: 몸은 i 번 그림, 머리 자리는 to=(칸, 뒤집기) 번 밑그림
 s1=lambda k,n,ph=0:math.sin(2*math.pi*(k/n+ph))
 def br(k,n): t=k/n%1; return .5-.5*math.cos(math.pi*t/.42) if t<.42 else .5+.5*math.cos(math.pi*(t-.42)/.58)
 def think():
@@ -88,43 +107,51 @@ MOTION={
  'walk':dict(view='side',fps=20,loop=0,stride=round((SG.WX0-SG.WX1)/SG.WT*S,1),steps=[F('walk-a',i) for i in range(8)]+[F('walk-b',i) for i in range(8)]),
  'jump':dict(view='side',fps=24,air=[5,12],steps=[F('jump-a' if i<8 else 'jump-b',i%8,'happy' if 5<=i<=12 else 'base') for i in range(16)]),
  'swing':dict(view='side',fps=20,hit=6,grip=[150,238,272,287,292,140,82,52,47,70],steps=[F('swing',i,f) for i,f in ((0,'base'),(1,'effort'),(2,'effort'),(3,'effort'),(3,'effort'),(4,'shout'),(5,'shout'),(6,'shout'),(6,'shout'),(7,'base'))]),
- 'hurt':dict(view='side',fps=14,steps=[F('hurt',i,'pain') for i in (0,1,1,2,2)]+[F('hurt',2,'half')]),
+ 'hurt':dict(view='side',fps=14,steps=[F('hurt',i,'pain') for i in (0,1,1,2,2)]+[F('hurt',2)]),
  'down':dict(view='side',fps=14,loop=6,steps=down()),
  'front-walk':dict(view='front',fps=20,loop=0,steps=[F('front-walk',i) for i in range(8)]+[F('front-walk',i,mir=True) for i in range(8)]),
- 'back-walk':dict(view='back',fps=20,loop=0,steps=[F('back-walk',i) for i in range(8)]+[F('back-walk',i,mir=True) for i in range(8)]),
+ # 뒷모습 걷기: 그림에서 뒤꿈치를 든 발(0~2번)이 밑그림과 반대쪽이라 뒤집어 넣고, 발이 한 번만 올라갔다 내려오게 순서를 다시 잡았다
+ 'back-walk':dict(view='back',fps=20,loop=0,steps=[F('back-walk',i,mir=(i<3)^(h>0),to=(k,h>0)) for h in (0,1) for k,i in enumerate((2,0,1,4,5,6,7,3))]),
  'hello':dict(view='front',fps=16,loop=3,steps=[F('hello',i,'greet') for i in (0,1,2)]+[F('hello',i,'greet',roll=1.4*s1(k,10,.1)) for k,i in enumerate((5,6,7,7,6,5,4,3,3,4))]),
  'think':dict(view='front',fps=12,loop=3,steps=think()),'wait':dict(view='front',fps=12,loop=2,steps=wait()),
- 'win':dict(view='front',fps=16,loop=0,steps=[F('win',i,'greet' if k<3 or k>10 else 'laugh') for k,i in enumerate((0,1,1,2,3,4,4,5,6,6,7,7,7,7))]),
+ 'win':dict(view='front',fps=16,loop=3,steps=[F('win',i,'greet') for i in (0,1,1)]+[F('win',i,'laugh',roll=2.2*s1(k,14,.25)) for k,i in enumerate((2,3,4,4,5,6,6,7,7,7,7,7,6,6))]),
  'lose':dict(view='front',fps=12,loop=9,steps=lose()),
 }
 _G={}
 def init(d,raw): 
     global _G
-    H=FA.load(d,raw,os.path.join(raw,'_faces')); _G=dict(H=H,d=d,raw=raw,want=palette([Image.open(f'{d}/side.png').convert('RGBA')],340))
+    H=FA.load(d,raw,WORK+'/_faces'); _G=dict(H=H,d=d,raw=raw,back=FG.cut(Image.open(f'{d}/back.png'),FG.CUT_B),want=palette([Image.open(f'{d}/side.png').convert('RGBA')],340))
 def sheet(tag):
-    """원본 한 장 → 공통 칸에 맞춘 몸 여덟 개와 밑그림 정보"""
-    hs={'side':_G['H']['side']['base'],'front':_G['H']['front']['base'],'back':FG.cut(Image.open(f"{_G['d']}/back.png"),FG.CUT_B)}; view,gs=guides(tag,hs); from build_run import align,place; o=[]; note=[]
-    for c,g in zip(cells(f"{_G['raw']}/{tag}.png"),gs):
-        a=to_cell(c,g); ref=put_head(swayed(hs[view],view,0,0),view,g['neck'],g['nod'],OFF[view]); r=un(ref); low=int(np.where(ref[...,3].max(1)>.5)[0].max()); e,sc,dx,dy=align(a,r,low)
-        if abs(sc-1)>.001 or abs(dx)+abs(dy)>=2: a=place(a,sc,dx,dy)
-        note.append((round(float(e)),round(float(sc),2),int(dx),int(dy))); o.append(a)
-    have=palette(o,300); o=[tone(a,have,_G['want']) for a in o]; print(tag,'맞춤(차이,크기,이동):',note,'색',[(w-h).round().astype(int).tolist() for h,w in zip(have,_G['want'])]); return view,[pm(a) for a in o],[dict(neck=g['neck'],nod=g['nod'],hand=g['hand'],deg=g.get('hand_deg'),top=(np.asarray(layer(g['top'],g['gx']))[...,3]/255. if g['top'] is not None else None)) for g in gs]
+    """원본 한 장 → 머리를 뺀 몸 여덟 개(공통 칸)와 밑그림 정보"""
+    hs={'side':_G['H']['side']['base'],'front':_G['H']['front']['base'],'back':_G['back']}; view,gs=guides(tag,hs); raw=[to_cell(c,g) for c,g in zip(cells(f"{_G['raw']}/{tag}.png"),gs)]; have=palette(raw,300); raw=[pm(grey(tone(a,have,_G['want']))) for a in raw]; hd=swayed(hs[view],view,0,0); o=[]; note=[]
+    for i,(a,g) in enumerate(zip(raw,gs)):
+        neck,nod=g['neck'],g['nod']; arm=np.asarray(layer(g['top'],g['gx']))[...,3]/255. if g['top'] is not None else None; ref=put(hd,neck,nod,view); m=nd.binary_dilation(ref[...,3]>.5,iterations=3); m[np.where(m.any(1))[0].max()-12:]=0
+        if arm is not None: m&=~nd.binary_dilation(arm>.1,iterations=10)
+        top,e=locate(a,ref,m); gd=pm(layer(g['im'],g['gx'])); al=gd[...,3]>.5; f=nd.binary_dilation(al,iterations=4); f[:np.where(al.any(1))[0].max()-34]=0
+        if tag[:4]=='walk':                      # 걷기는 땅을 딛고 있는 발로 잰다
+            w=SG.walk(SHEET[tag][1][i][1]); x=PX+(w['near' if (SHEET[tag][1][i][1]/16-.05)%1<.5 else 'far'][0]+8)*S; f[:,:int(x-34)]=0; f[:,int(x+34):]=0
+        foot,e2=locate(a,gd,f)
+        if e2>.095 or np.hypot(*(foot-top))>9: foot=top                  # 공중에 떴거나 앉은 자세
+        b,fr=split(a,put(hd,neck,nod,view,top),nd.shift(arm,(-top[1],-top[0]),order=1) if arm is not None else None,(neck[0]-top[0],neck[1]-top[1]),nd.shift(np.asarray(layer(g['body'],g['gx']))[...,3]/255.,(-top[1],-top[0]),order=1)); n0=(neck[0]-top[0],neck[1]-top[1])
+        o.append((bend(b,n0,top,foot),bend(fr,n0,top,foot) if fr is not None else None)); note.append(f"{top[0]:+.1f},{top[1]:+.1f}/{foot[0]:+.1f},{foot[1]:+.1f}")
+    print(tag,'머리/발을 옮긴 만큼:',' '.join(note),flush=True); return view,o,[dict(neck=g['neck'],nod=g['nod'],hand=g['hand'],deg=g.get('hand_deg')) for g in gs]
 OFF={'side':4*S,'front':0.,'back':0.}      # 밑그림에서 머리를 목보다 살짝 내려 놓은 만큼
 def flip(a): z=np.zeros_like(a); f=a[:,::-1]; q=2*PX-(CW-1); z[:,q:]=f[:,:CW-q]; return z
 def motion(name,out):
-    m=MOTION[name]; view=m['view']; os.makedirs(out,exist_ok=True); SH={t:sheet(t) for t in dict.fromkeys(s['tag'] for s in m['steps'])}; hd=_G['H'][view] if view!='back' else {'base':FG.cut(Image.open(f"{_G['d']}/back.png"),FG.CUT_B)}; pose=[]
+    m=MOTION[name]; view=m['view']; os.makedirs(out,exist_ok=True); SH={t:sheet(t) for t in dict.fromkeys(s['tag'] for s in m['steps'])}; hd=_G['H'][view] if view!='back' else {'base':_G['back']}; pose=[]
     for s in m['steps']:
-        _,B,I=SH[s['tag']]; g=I[s['i']]; n=g['neck']; nod=g['nod']
-        if s['mir']: n=(2*PX-n[0],n[1]); nod=-nod
+        i,mir=s['to'] or (s['i'],s['mir']); g=SH[s['tag']][2][i]; n=g['neck']; nod=g['nod']
+        if mir: n=(2*PX-n[0],n[1]); nod=-nod
         pose.append(((n[0]+s['dx'],n[1]+s['dy']-3.2*s['br']),nod+s['roll']))
     sw=spring([p[0] for p in pose],[p[1] for p in pose],view,m['fps'],'loop' in m,m.get('loop',0)); hands=[]
     for k,s in enumerate(m['steps']):
-        _,B,I=SH[s['tag']]; g=I[s['i']]; b=B[s['i']]; arm=g['top']
-        if s['mir']: b=flip(b)
-        if s['br']: Y,X=np.mgrid[0:CH,0:CW].astype(np.float32); w=1-ss(g['neck'][1]+34,FY-58,Y); b=warp(b,np.zeros_like(w),-3.2*s['br']*w).astype(np.float32); arm=nd.shift(arm,(-3.2*s['br'],0),order=1) if arm is not None else None
+        _,B,I=SH[s['tag']]; g=I[s['i']]; L=B[s['i']]
+        if s['mir']: L=[flip(b) if b is not None else None for b in L]
+        if s['to']: n0=g['neck']; n0=(2*PX-n0[0],n0[1]) if s['mir'] else n0; L=[bend(b,n0,(pose[k][0][0]-n0[0],pose[k][0][1]-n0[1]),(0,0)) if b is not None else None for b in L]
+        if s['br']: Y=np.mgrid[0:CH,0:CW][0].astype(np.float32); w=1-ss(g['neck'][1]+34,FY-58,Y); L=[warp(b,np.zeros_like(w),-3.2*s['br']*w).astype(np.float32) if b is not None else None for b in L]
         h=hd.get(s['face'],hd['base'])
         if s['eyes'] and s['eyes'] in hd: h=FA.eyes_of(h,hd[s['eyes']],view)
-        top=swap(b,put_head(swayed(h,view,*sw[k]),view,*pose[k],OFF[view]),view,arm=arm); un(top).save(f'{out}/{name}-{k:02d}.png')
+        o=over(L[0],put(swayed(h,view,*sw[k]),*pose[k],view)); o=over(o,L[1]) if L[1] is not None else o; un(plug(o,pose[k][0][1])).save(f'{out}/{name}-{k:02d}.png')
         if view=='side': hands.append([round(g['hand'][0]-PX,1),round(g['hand'][1]-FY,1),m['grip'][k] if 'grip' in m else round(g['deg'],1)])
     info={q:m[q] for q in ('view','fps','loop','stride','air','hit') if q in m}; info['n']=len(m['steps'])
     if name=='swing': info['hand']=hands

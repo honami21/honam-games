@@ -1,32 +1,18 @@
-{
- "cell": [
-  448,
-  512
- ],
- "pivot": [
-  250,
-  488
- ],
- "cols": 8,
- "height": 456,
- "motions": {
-  "idle": {
-   "file": "ggaebi-idle.webp",
-   "frames": 32,
-   "fps": 16.0,
-   "loop": true,
-   "blink": {
-    "at": 20,
-    "n": 4,
-    "every": 2
-   }
-  },
-  "run": {
-   "file": "ggaebi-run.webp",
-   "frames": 16,
-   "fps": 25.0,
-   "loop": true,
-   "stride": 353.9
-  }
- }
-}
+{"cell": [448, 512], "pivot": [250, 488], "cols": 8, "height": 456,"motions":{
+"idle":{"file":"ggaebi-idle.webp","view":"side","fps":16,"n":32,"loop":0,"blink":{"at":20,"n":4,"every":2}},
+"walk":{"file":"ggaebi-walk.webp","view":"side","fps":20,"loop":0,"stride":137.7,"n":16},
+"run":{"file":"ggaebi-run.webp","view":"side","fps":25,"n":16,"loop":0,"stride":353.9},
+"jump":{"file":"ggaebi-jump.webp","view":"side","fps":24,"air":[5,12],"n":16},
+"swing":{"file":"ggaebi-swing.webp","view":"side","fps":20,"hit":6,"n":10,"hand":[[58.7,-157.0,150],[-68.3,-284.0,238],[-98.5,-255.4,272],[-112.9,-235.1,287],[-112.9,-235.1,292],[101.1,-206.1,140],[117.0,-146.2,82],[89.9,-111.0,52],[89.9,-111.0,47],[71.0,-131.9,70]]},
+"hurt":{"file":"ggaebi-hurt.webp","view":"side","fps":14,"n":6},
+"down":{"file":"ggaebi-down.webp","view":"side","fps":14,"loop":6,"n":30},
+"front-idle":{"file":"ggaebi-front-idle.webp","view":"front","fps":16,"n":32,"loop":0,"blink":{"at":20,"n":4,"every":2}},
+"front-walk":{"file":"ggaebi-front-walk.webp","view":"front","fps":20,"loop":0,"n":16},
+"hello":{"file":"ggaebi-hello.webp","view":"front","fps":16,"loop":3,"n":13},
+"think":{"file":"ggaebi-think.webp","view":"front","fps":12,"loop":3,"n":39},
+"wait":{"file":"ggaebi-wait.webp","view":"front","fps":12,"loop":2,"n":42},
+"win":{"file":"ggaebi-win.webp","view":"front","fps":16,"loop":3,"n":17},
+"lose":{"file":"ggaebi-lose.webp","view":"front","fps":12,"loop":9,"n":39},
+"back-idle":{"file":"ggaebi-back-idle.webp","view":"back","fps":16,"n":32,"loop":0},
+"back-walk":{"file":"ggaebi-back-walk.webp","view":"back","fps":20,"loop":0,"n":16}
+}}

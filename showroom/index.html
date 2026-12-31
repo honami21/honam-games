@@ -19,11 +19,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 body.on #stage{opacity:1}
 #home{position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;font-size:16px;line-height:1;color:var(--ink);background:rgba(255,248,238,.94);box-shadow:0 3px 0 var(--edge);text-decoration:none}
 #home svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-#touch{position:absolute;left:0;right:0;bottom:14px;padding:0 16px;display:none;justify-content:space-between;pointer-events:none}
-#touch button{pointer-events:auto;touch-action:none;width:66px;height:66px;border-radius:22px;border:3px solid var(--ink);background:rgba(255,248,238,.92);box-shadow:0 5px 0 var(--ink);display:grid;place-items:center}
-#touch button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
-#touch svg{width:28px;height:28px;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-@media(pointer:coarse){#touch{display:flex}}
+#touch{position:absolute;left:0;right:0;bottom:12px;padding:0 14px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#touch button{pointer-events:auto;touch-action:none;border-radius:18px;border:3px solid var(--ink);background:rgba(255,248,238,.92);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;font-size:16px;line-height:1;white-space:nowrap}
+#touch button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+#touch svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#dp{display:grid;grid-template:"a u b" 48px "l d r" 48px/54px 54px 54px;gap:8px}#ab{display:flex;gap:10px}#ab button{width:76px;height:76px}
+@media(pointer:coarse){#touch{display:flex}#act.play [data-v=jump],#act.play [data-v=swing]{display:none}}
+@media(pointer:coarse) and (orientation:portrait){#stage{height:calc(100% - 132px)!important}#touch{bottom:0;height:132px;align-items:center;background:var(--cream);border-top:3px solid var(--ink);padding:0 22px}}
 #panel{flex:none;background:var(--cream);border-top:3px solid var(--ink);padding:var(--gap) var(--gap) calc(var(--gap) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:var(--gap)}
 .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--gap)}
 .seg{display:flex;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
@@ -32,61 +34,83 @@ body.on #stage{opacity:1}
 .seg button.on{background:var(--sun)}
 .b{border:3px solid var(--ink);border-radius:999px;background:#fff}
 .b:active{background:var(--sun)}
+.seg button:disabled{opacity:.35;cursor:default}
+#act{gap:8px;min-height:44px}#act .b{padding:9px 14px}#act .b.on{background:var(--sun)}
 #step{gap:10px}
-#bar{appearance:none;-webkit-appearance:none;width:min(340px,40vw);height:12px;border-radius:9px;border:3px solid var(--ink);background:#fff;outline:none;cursor:pointer}
+#bar{appearance:none;-webkit-appearance:none;width:min(340px,30vw);height:12px;border-radius:9px;border:3px solid var(--ink);background:#fff;outline:none;cursor:pointer}
 #bar::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;border:3px solid var(--ink);background:var(--sun)}
 #bar::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink);background:var(--sun)}
 #num{min-width:68px;text-align:center;font-size:17px}
 #all{position:fixed;inset:0;background:rgba(30,20,70,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 #all.on{display:flex}
-#all>div{background:var(--cream);border:3px solid var(--ink);border-radius:26px;padding:14px;max-width:1240px;max-height:100%;overflow:auto;display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
-#all button{border:0;background:none;border-radius:12px;padding:0;display:block}
+#all>div{background:var(--cream);border:3px solid var(--ink);border-radius:26px;padding:14px;max-width:1240px;max-height:100%;overflow:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#all button{border:0;background:none;border-radius:12px;padding:0;display:block;width:calc((100% - 43px)/8)}
 #all button:hover{background:var(--cream2)}
 #all canvas{width:100%;display:block}
-@media(max-width:700px){:root{--gap:9px}.seg button,.b{font-size:15px;padding:9px 11px}#all>div{grid-template-columns:repeat(4,1fr)}#home .t{display:none}#home{padding:0 10px}#num{min-width:56px;font-size:15px}#bar{width:34vw}}
-@media(max-height:520px){:root{--gap:7px}.seg button,.b{font-size:14px;padding:7px 10px}}
+.b svg{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+/* 작은 화면: 보기 단추는 누를 때마다 다음 것으로, 나머지는 그림 단추로 */
+@media(max-width:700px),(max-height:520px){:root{--gap:9px}.seg button,.b{font-size:15px;padding:9px 12px}#act{gap:7px;min-height:0}#act .b{padding:8px 11px}.pick button:not(.on){display:none}.pick button.on{background:#fff;border:0}.b svg{display:block}.b span{display:none}.b:has(svg){padding:6px 11px}#step{flex-wrap:nowrap;gap:8px;width:100%;max-width:560px}#num{min-width:54px;font-size:15px}#bar{width:0;flex:1 1 0;min-width:40px}#home .t{display:none}#home{padding:0 10px}}
+@media(max-width:700px){#all button{width:calc((100% - 19px)/4)}}
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="stage"></canvas>
   <a href="../" id="home" title="깨비샘과 쉬는 시간으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t">쉬는 시간</span></a>
-  <div id="touch"><button id="tl" aria-label="왼쪽"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="tr" aria-label="오른쪽"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+  <div id="touch"><div id="dp"><button id="tu" style="grid-area:u" aria-label="뒤로 가기"><svg viewBox="0 0 24 24"><path d="m4 15 8-8 8 8"/></svg></button><button id="tl" style="grid-area:l" aria-label="왼쪽"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="td" style="grid-area:d" aria-label="앞으로 오기"><svg viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></svg></button><button id="tr" style="grid-area:r" aria-label="오른쪽"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div><div id="ab"><button id="ts">휘두르기</button><button id="tj">점프</button></div></div>
 </div>
 <div id="panel">
   <div class="row">
-    <div class="seg" id="mo"><button data-v="" class="on">방향키로 움직이기</button></div>
-    <div class="seg" id="art"><button data-v="new" class="on">새 그림</button><button data-v="old">지금 그림</button></div>
-    <div class="seg" id="sp"><button data-v=".3">느리게</button><button data-v="1" class="on">보통</button><button data-v="1.5">빠르게</button></div>
-    <div class="seg" id="sz"><button data-v="game">게임 크기</button><button data-v="big" class="on">크게</button></div>
-    <div class="seg" id="bg"><button data-v="sun" class="on">노을</button><button data-v="moon">달밤</button><button data-v="white">흰색</button></div>
+    <div class="seg" id="tab"><button data-v="play" class="on">직접 움직이기</button><button data-v="side">옆모습</button><button data-v="front">앞모습</button><button data-v="back">뒷모습</button></div>
+    <div class="seg pick" id="art"><button data-v="new" class="on">새 그림</button><button data-v="old">지금 그림</button></div>
+    <div class="seg pick" id="sp"><button data-v=".3">느리게</button><button data-v="1" class="on">보통</button><button data-v="1.5">빠르게</button></div>
+    <div class="seg pick" id="sz"><button data-v="game">게임 크기</button><button data-v="big" class="on">크게</button></div>
+    <div class="seg pick" id="bg"><button data-v="sun" class="on">노을</button><button data-v="moon">달밤</button><button data-v="white">흰색</button></div>
   </div>
-  <div class="row" id="step"><button class="b" id="pv">이전 장</button><input type="range" id="bar" min="0" value="0" step="1" aria-label="장 고르기"><span id="num"></span><button class="b" id="nx">다음 장</button><button class="b" id="play">멈추기</button><button class="b" id="open">모두 펼쳐 보기</button></div>
+  <div class="row" id="act"></div>
+  <div class="row" id="step"><button class="b" id="pv" aria-label="이전 장"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>이전 장</span></button><input type="range" id="bar" min="0" value="0" step="1" aria-label="장 고르기"><span id="num"></span><button class="b" id="nx" aria-label="다음 장"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg><span>다음 장</span></button><button class="b" id="play" aria-label="멈추기"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>멈추기</span></button><button class="b" id="open" aria-label="모두 펼쳐 보기"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>모두 펼쳐 보기</span></button></div>
 </div>
 <div id="all"><div></div></div>
-<script src="../ggaebi/sprite.js?v=2"></script>
+<script src="../ggaebi/sprite.js?v=3"></script>
 <script>
 (async () => {
 const $ = s => document.querySelector(s), img = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
-const NAME = { idle:'서 있기', run:'달리기', walk:'걷기', jump:'점프', swing:'휘두르기', hurt:'맞기', down:'쓰러지기', hello:'인사', think:'생각', wait:'기다리기', win:'이김', lose:'짐' };
-const OLD = {}, BG = {};
-await Promise.all([GGAEBI.load('../ggaebi/', '?v=2'), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 }), img('../typing/img/bg.jpg').then(i => BG.moon = { i, cut:918, foot:990, sky:562 })]);
-const M = GGAEBI.motions, opt = { mo:'', art:'new', sp:1, sz:'big', bg:'sun' };
-for (const k in M) { const b = document.createElement('button'); b.dataset.v = k; b.textContent = (NAME[k] || k) + (M[k].draft ? ' (밑그림)' : ''); $('#mo').append(b); }
-if (matchMedia('(pointer:coarse)').matches) $('#mo button').textContent = '직접 움직이기';
-const P = { x:0, v:0, dir:1, t:0, mode:'idle', cam:0, frame:0 }, key = { l:0, r:0 };
-let paused = false, target = null;
-const pick = (id, v) => { opt[id] = id === 'sp' ? +v : v; for (const b of $('#' + id).children) b.classList.toggle('on', b.dataset.v === String(v)); };
-for (const id of ['mo','art','sp','sz','bg']) $('#' + id).onclick = e => { const b = e.target.closest('button'); if (!b) return; pick(id, b.dataset.v); if (id === 'mo') { pause(false); P.t = 0; } b.blur(); };
-function pause(v) { paused = v; $('#play').textContent = v ? '이어서 움직이기' : '멈추기'; }
-function go(f) { pause(true); const m = M[P.mode], b = m.blink, n = GGAEBI.cells(P.mode); P.frame = (f + n) % n; P.t = ((P.frame < m.frames ? P.frame : (b.every - 1) * m.frames + b.at + P.frame - m.frames) + .01) / m.fps; }
+const NAME = { idle:'서 있기', run:'달리기', walk:'걷기', jump:'점프', swing:'휘두르기', hurt:'맞기', down:'쓰러지기', 'front-idle':'서 있기', 'front-walk':'걷기', 'back-idle':'서 있기', 'back-walk':'걷기', hello:'인사', think:'생각', wait:'기다리기', win:'이김', lose:'짐' };
+const OLDS = { idle:['idle'], run:['run','run3','run2','run4'], hurt:['hurt'], 'front-idle':['idle-down'], 'front-walk':['down1','idle-down','down2','idle-down'], win:['levelup'], lose:['gameover'], 'back-idle':['idle-up'], 'back-walk':['up1','idle-up','up2','idle-up'] };
+const OLD = {}, BG = {}; let CLUB;
+await Promise.all([GGAEBI.load('../ggaebi/', { v:'?v=3', only:['idle','run'] }), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 })]);
+const M = GGAEBI.motions, has = k => !!M[k], opt = { tab:'play', mo:'', art:'new', sp:1, sz:'big', bg:'sun', gait:'run', club:true };
+const P = { x:0, v:0, z:0, dir:1, t:0, mode:'idle', y:0, vy:0, cam:0, frame:0 }, key = { l:0, r:0, u:0, d:0, slow:0 };
+let paused = false, target = null, rest = 0;
+const SOLO = k => M[k] && M[k].loop === undefined, FACE = ['hello','think','wait','win','lose','down'];
+// ---- 단추 ----
+const mark = (id, v) => { for (const b of $('#' + id).children) b.classList.toggle('on', b.dataset.v === String(v)); };
+for (const id of ['art','sp','sz','bg']) $('#' + id).onclick = e => { let b = e.target.closest('button'); if (!b || b.disabled) return; const all = [...b.parentNode.children]; if (b.classList.contains('on') && all.some(q => !q.offsetWidth)) b = all.slice(all.indexOf(b) + 1).concat(all).find(q => !q.disabled); opt[id] = id === 'sp' ? +b.dataset.v : b.dataset.v; mark(id, b.dataset.v); b.blur(); };
+$('#tab').onclick = e => { const b = e.target.closest('button'); if (!b) return; opt.tab = b.dataset.v; mark('tab', opt.tab); b.blur(); fill(); play(opt.tab === 'play' ? 'idle' : Object.keys(M).find(k => M[k].view === opt.tab), true); };
+for (const b of [...$('#tab').children]) if (b.dataset.v !== 'play' && !Object.values(M).some(m => m.view === b.dataset.v)) b.remove();
+function fill() {
+  const box = $('#act'); box.textContent = ''; box.classList.toggle('play', opt.tab === 'play');
+  const add = (v, t, f) => { const b = document.createElement('button'); b.className = 'b'; b.dataset.v = v; b.textContent = t; b.onclick = () => { f(); b.blur(); }; box.append(b); };
+  if (opt.tab === 'play') { if (has('walk')) { const q = document.createElement('div'); q.className = 'seg'; for (const k of ['walk','run']) { const b = document.createElement('button'); b.dataset.g = k; b.textContent = NAME[k]; b.onclick = () => { opt.gait = k; light(); b.blur(); }; q.append(b); } box.append(q); } for (const k of ['jump','swing','hurt','down','hello','think','wait','win','lose']) if (has(k)) add(k, NAME[k], () => act(k)); if (has('swing')) add('club', '방망이', () => { opt.club = !opt.club; light(); }); }
+  else for (const k in M) if (M[k].view === opt.tab) add(k, NAME[k] || k, () => play(k, true));
+  light();
+}
+function light() { for (const b of document.querySelectorAll('#act button')) { const v = b.dataset.v; b.classList.toggle('on', b.dataset.g ? b.dataset.g === opt.gait : v === 'club' ? opt.club : v === P.mode); } const o = OLDS[P.mode], b = $('#art').children[1]; b.disabled = !o; }
+const later = (k, f) => { if (GGAEBI.ok(k)) return false; GGAEBI.need(k).then(f); return true; };   // 아직 못 받은 그림이면 받은 뒤에 바꾼다
+function play(k, hold) { if (!has(k) || later(k, () => play(k, hold))) return; pause(false); opt.mo = hold && opt.tab !== 'play' ? k : ''; P.mode = k; P.t = 0; P.y = P.vy = 0; if (opt.mo) { P.v = 0; P.z = 0; } rest = 0; light(); }
+function act(k) { if (later(k, () => act(k))) return; if (paused) pause(false); target = null; if (k === 'jump' && P.mode === 'jump') return; P.mode = k; P.t = 0; if (k !== 'jump') P.y = P.vy = 0; light(); }
+function pause(v) { paused = v; const b = $('#play'), t = v ? '이어서 움직이기' : '멈추기'; b.setAttribute('aria-label', t); b.lastChild.textContent = t; b.querySelector('path').setAttribute('d', v ? 'M7 4.5 19 12 7 19.5z' : 'M8 5v14M16 5v14'); }
+function go(f) { pause(true); const m = M[P.mode], b = m.blink, n = GGAEBI.cells(P.mode); P.frame = (f + n) % n; P.t = ((P.frame < m.n ? P.frame : (b.every - 1) * (m.n - m.loop) + b.at + P.frame - m.n) + .01) / m.fps; if (P.mode === 'jump') P.y = high(P.t); }
 $('#pv').onclick = () => go(P.frame - 1); $('#nx').onclick = () => go(P.frame + 1); $('#bar').oninput = e => go(+e.target.value); $('#play').onclick = () => pause(!paused);
-const drive = () => { if (opt.mo) pick('mo', ''); if (paused) pause(false); };
-const K = { ArrowLeft:'l', a:'l', A:'l', 'ㅁ':'l', ArrowRight:'r', d:'r', D:'r', 'ㅇ':'r' };
-addEventListener('keydown', e => { if (e.target === $('#bar') && e.key.startsWith('Arrow')) $('#bar').blur(); const k = K[e.key]; if (k) { e.preventDefault(); if (!key[k]) drive(); key[k] = 1; target = null; } if (e.key === 'Escape') $('#all').classList.remove('on'); });
-addEventListener('keyup', e => { const k = K[e.key]; if (k) key[k] = 0; });
-addEventListener('blur', () => { key.l = key.r = 0; });
-for (const [id, k] of [['#tl','l'],['#tr','r']]) { const b = $(id); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); drive(); key[k] = 1; target = null; }; b.onpointerup = b.onpointercancel = () => { key[k] = 0; }; b.oncontextmenu = e => e.preventDefault(); }
+const rested = () => { const w = M[P.mode].view, k = P.mode.endsWith('-walk') || P.mode.endsWith('-idle') ? w + '-idle' : 'idle'; return has(k) ? k : 'idle'; };   // 앞이나 뒤로 걷다 멈추면 그쪽을 보고 선다
+const drive = () => { if (opt.tab !== 'play') { opt.tab = 'play'; opt.mo = ''; mark('tab', 'play'); P.mode = 'idle'; P.t = 0; fill(); } else if (FACE.includes(P.mode)) { P.mode = 'idle'; P.t = 0; } if (paused) pause(false); };
+const K = { ArrowLeft:'l', a:'l', 'ㅁ':'l', ArrowRight:'r', d:'r', 'ㅇ':'r', ArrowUp:'u', w:'u', 'ㅈ':'u', ArrowDown:'d', s:'d', 'ㄴ':'d', Shift:'slow' }, DO = { ' ':'jump', x:'swing', 'ㅌ':'swing', z:'swing', 'ㅋ':'swing' };
+addEventListener('keydown', e => { if (e.target === $('#bar') && e.key.startsWith('Arrow')) $('#bar').blur(); const q = e.key.length === 1 ? e.key.toLowerCase() : e.key, k = K[q], a = DO[q]; if (k) { e.preventDefault(); if (!key[k] && k !== 'slow') drive(); key[k] = 1; if (k !== 'slow') target = null; } if (a && has(a)) { e.preventDefault(); if (!e.repeat) { drive(); act(a); } } if (e.key === 'Escape') $('#all').classList.remove('on'); });
+addEventListener('keyup', e => { const k = K[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k) key[k] = 0; });
+addEventListener('blur', () => { for (const k in key) key[k] = 0; });
+for (const [id, k] of [['#tl','l'],['#tr','r'],['#tu','u'],['#td','d']]) { const b = $(id); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); drive(); key[k] = 1; target = null; }; b.onpointerup = b.onpointercancel = () => { key[k] = 0; }; b.oncontextmenu = e => e.preventDefault(); }
+for (const [id, k] of [['#tj','jump'],['#ts','swing']]) { const b = $(id); if (!has(k)) b.remove(); else { b.onpointerdown = () => { drive(); act(k); }; b.oncontextmenu = e => e.preventDefault(); } }
+// ---- 무대 ----
 const st = $('#stage'), g = st.getContext('2d'); let W = 0, H = 0, D = 1, hold = false;
 const toWorld = e => (e.clientX - st.getBoundingClientRect().left) - W / 2 + P.cam;
 st.onpointerdown = e => { hold = true; st.setPointerCapture(e.pointerId); drive(); target = toWorld(e); st._e = e; }; st.onpointermove = e => { if (hold) st._e = e; }; st.onpointerup = st.onpointercancel = () => { hold = false; };
@@ -100,34 +124,55 @@ function back() {
   const mid = b.i.width * k / 2;   // 처음에는 배경 그림 한가운데가 보이게
   tile(b.i, sky, b.cut - sky, top + sky * k, (b.cut - sky) * k + 1, mid + P.cam * .35, k); tile(b.i, b.cut, b.i.height - b.cut, top + b.cut * k, (b.i.height - b.cut) * k, mid + P.cam, k); return top + b.foot * k;
 }
-function oldDraw(run, t, x, y, h, left) { const s = h / 74, im = run ? [OLD.run, OLD.run3, OLD.run2, OLD.run4][Math.floor(t / .09) % 4] : OLD.idle, bob = (run ? Math.abs(Math.sin(t * 12)) * 4 : Math.sin(t * 3)) * s, w = h * im.width / im.height, q = run ? 1 + Math.sin(t * 24) * .03 : 1; g.save(); g.translate(x, y - bob); g.scale(left ? -q : q, 2 - q); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -h, w, h); g.restore(); }
-let last = 0, shown = -1, shownMode = '';
+// 지금 생존기에 들어 있는 움직임
+function oldDraw(mode, t, x, y, h, left) { const L = OLDS[mode], s = h / 74, run = L.length > 1, im = OLD[L[Math.floor(t / (mode === 'run' ? .09 : .13)) % L.length]]; if (!im) return; const bob = (run ? Math.abs(Math.sin(t * 12)) * 4 : Math.sin(t * 3)) * s, k = h / 420, w = im.width * k * (mode === 'run' || mode === 'idle' ? 1 : 420 / 420), q = run ? 1 + Math.sin(t * 24) * .03 : 1; g.save(); g.translate(x, y - bob); g.scale(left ? -q : q, 2 - q); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -im.height * k, w, im.height * k); g.restore(); }
+for (const n of new Set(Object.values(OLDS).flat())) if (!OLD[n]) img('../survivor/img/ggobi-' + n + '.png').then(i => OLD[n] = i).catch(() => {});
+img('../typing/img/bg.jpg').then(i => BG.moon = { i, cut:918, foot:990, sky:562 }); img('../survivor/img/fx-club.png').then(i => CLUB = i);
+GGAEBI.need((matchMedia('(pointer:coarse)').matches ? ['walk','jump','swing','front-idle','front-walk','back-idle','back-walk'] : Object.keys(M)).filter(has));
+// 점프: 앞 칸은 땅에서 움츠리기, 가운데 칸은 공중, 뒤 칸은 내려앉기
+const AIR = () => { const m = M.jump, [a, b] = m.air; return [a / m.fps, b / m.fps]; };
+const high = t => { const [a, b] = AIR(), u = (t - a) / (b - a); return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u); };
+const rate = () => { if (P.mode !== 'jump') return 1; const [a, b] = AIR(); return P.t < a ? 1.6 : P.t < b ? .62 : 1; };   // 움츠리기는 짧게, 공중은 느긋하게
+let last = 0, shown = -1, shownMode = '', lit = '';
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0) * opt.sp; last = now; size();
   if (W && H) {
-    const h = opt.sz === 'game' ? 74 : Math.min(H * .62, 380), run = M.run, top = GGAEBI.stride(h) * run.fps / run.frames; let want = key.r - key.l;
-    if (!want && hold && st._e) target = toWorld(st._e);
-    if (!want && target !== null) { const d = target - P.x; if (Math.abs(d) > Math.max(6, top * .05)) want = Math.sign(d); else target = null; }
-    let mode = opt.mo; if (!mode) mode = want ? 'run' : 'idle'; else want = mode === 'run' ? P.dir : 0;
+    const h = opt.sz === 'game' ? 74 : Math.min(H * (H < 430 ? .66 : .60), 380), speed = k => GGAEBI.stride(h, k) * M[k].fps / (M[k].n - M[k].loop), gait = has('walk') && (opt.gait === 'walk') !== !!key.slow ? 'walk' : 'run';
+    let want = key.r - key.l, deep = has('front-walk') ? key.d - key.u : 0; if (!want && hold && st._e && !deep) target = toWorld(st._e);
+    if (!want && target !== null) { const d = target - P.x; if (Math.abs(d) > Math.max(6, speed(gait) * .05)) want = Math.sign(d); else target = null; }
     if (!paused) {
-      if (mode !== P.mode) { P.mode = mode; P.t = 0; }
-      if (want) P.dir = want; const goal = want * top; P.v += (goal - P.v) * Math.min(1, dt * 18); if (!want && Math.abs(P.v) < 4) P.v = 0;
-      P.x += P.v * dt; P.t += dt * (P.mode === 'run' ? Math.max(.55, Math.abs(P.v) / top) : 1); if (!M[P.mode].loop && P.t > M[P.mode].frames / M[P.mode].fps + .5) P.t = 0;
+      if (opt.mo) {                                                        // 한 동작 보기
+        if (SOLO(P.mode) && GGAEBI.done(P.mode, P.t)) { rest += dt; if (rest > .55) { rest = 0; P.t = 0; } } else P.t += dt * rate();
+        P.v = M[P.mode].stride ? P.dir * speed(P.mode) : 0; P.x += P.v * dt; P.y = P.mode === 'jump' ? high(P.t) : 0;
+      } else {                                                             // 직접 움직이기
+        const solo = SOLO(P.mode) && !GGAEBI.done(P.mode, P.t), pose = FACE.includes(P.mode); let next = P.mode;
+        if (solo) { if (P.mode === 'jump') { if (want) P.dir = want; } else want = 0; } else if (want) next = gait; else if (deep) next = deep > 0 ? 'front-walk' : 'back-walk'; else if (!pose) next = rested();
+        if (next !== P.mode && !later(next, () => {})) { P.mode = next; P.t = 0; }
+        if (want) P.dir = want; const top = speed(gait), goal = want * top * (P.mode === 'jump' ? .9 : 1); P.v += (goal - P.v) * Math.min(1, dt * (P.mode === 'jump' ? 6 : 18)); if (!want && Math.abs(P.v) < 4) P.v = 0;
+        if (P.mode === 'hurt') P.v = -P.dir * h * .9 * Math.max(0, 1 - P.t * 4);
+        P.x += P.v * dt; if (P.mode === 'front-walk' || P.mode === 'back-walk') P.z = Math.max(-1, Math.min(1, P.z + deep * dt * 1.1));
+        P.t += dt * (M[P.mode].stride ? Math.max(.55, Math.abs(P.v) / speed(P.mode)) : rate()); P.y = P.mode === 'jump' ? high(P.t) : 0;
+      }
     }
-    const lead = opt.mo === 'run' ? 0 : P.dir * Math.min(W * .1, 120); P.cam += (P.x + lead - P.cam) * Math.min(1, dt * 3.2);
-    g.setTransform(D, 0, 0, D, 0, 0); const y = back(), x = P.x - P.cam + W / 2;
-    g.fillStyle = 'rgba(30,20,50,.26)'; g.beginPath(); g.ellipse(x, y + h * .008, h * .19, h * .032, 0, 0, 7); g.fill();
-    P.frame = GGAEBI.frame(P.mode, P.t);
-    if (opt.art === 'old') oldDraw(P.mode === 'run', P.t, x, y, h, P.dir < 0); else GGAEBI.draw(g, P.mode, P.t, x, y, h, { left:P.dir < 0, frame:P.frame });
-    const m = M[P.mode], n = GGAEBI.cells(P.mode), pos = !paused && P.frame >= m.frames ? m.blink.at + P.frame - m.frames : P.frame;   // 움직이는 동안에는 눈 깜박임도 제자리로 센다
+    const lead = opt.mo && M[P.mode].stride ? 0 : P.dir * Math.min(W * .1, 120); P.cam += (P.x + (opt.mo ? 0 : lead) - P.cam) * Math.min(1, dt * (opt.mo ? 9 : 3.2));
+    g.setTransform(D, 0, 0, D, 0, 0); const base = back(), y = base + P.z * Math.min(26, (H - base) * .45), x = P.x - P.cam + W / 2, up = P.y * h * .52, sh = 1 - P.y * .45;
+    g.fillStyle = 'rgba(30,20,50,.26)'; g.beginPath(); g.ellipse(x, y + h * .008, h * .19 * sh, h * .032 * sh, 0, 0, 7); g.fill();
+    if (!paused) P.frame = GGAEBI.frame(P.mode, P.t); const left = M[P.mode].view === 'side' && P.dir < 0;
+    if (opt.art === 'old' && OLDS[P.mode]) oldDraw(P.mode, P.t, x, y - up, h, left);
+    else {
+      const a = opt.club && CLUB && GGAEBI.hand(P.mode, P.frame, h, left); if (a) { const L = h * .60; g.save(); g.translate(x + a.x, y - up + a.y); g.rotate(a.a); if (left) g.scale(1, -1); g.imageSmoothingQuality = 'high'; g.drawImage(CLUB, -L * .17, -L * .164, L, L * .328); g.restore(); }
+      GGAEBI.draw(g, P.mode, P.t, x, y - up, h, { left, frame:P.frame });
+    }
+    if (lit !== P.mode) { lit = P.mode; light(); }
+    const m = M[P.mode], n = GGAEBI.cells(P.mode), pos = !paused && P.frame >= m.n ? m.blink.at + P.frame - m.n : P.frame;   // 움직이는 동안에는 눈 깜박임도 제자리로 센다
     if (shownMode !== P.mode) { shownMode = P.mode; $('#bar').max = n - 1; shown = -1; }
     if (shown !== pos) { shown = pos; $('#bar').value = pos; $('#num').textContent = (pos + 1) + ' / ' + n; }
   }
   requestAnimationFrame(loop);
 }
-$('#open').onclick = () => { const box = $('#all>div'), k = P.mode, [cw, ch] = GGAEBI.cell; box.textContent = ''; for (let i = 0; i < GGAEBI.cells(k); i++) { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = cw / 2; c.height = ch / 2; GGAEBI.draw(c.getContext('2d'), k, 0, GGAEBI.pivot[0] / 2, GGAEBI.pivot[1] / 2, GGAEBI.height / 2, { frame:i }); b.append(c); b.onclick = () => { go(i); $('#all').classList.remove('on'); }; box.append(b); } $('#all').classList.add('on'); };
+$('#open').onclick = async () => { const box = $('#all>div'), k = P.mode, [cw, ch] = GGAEBI.cell; await GGAEBI.need(k); box.textContent = ''; for (let i = 0; i < GGAEBI.cells(k); i++) { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = cw / 2; c.height = ch / 2; GGAEBI.draw(c.getContext('2d'), k, 0, GGAEBI.pivot[0] / 2, GGAEBI.pivot[1] / 2, GGAEBI.height / 2, { frame:i }); b.append(c); b.onclick = () => { P.mode = k; go(i); $('#all').classList.remove('on'); }; box.append(b); } $('#all').classList.add('on'); };
 $('#all').onclick = e => { if (e.target === $('#all')) $('#all').classList.remove('on'); };
-document.body.classList.add('on'); requestAnimationFrame(loop); window.SHOW = { P, key, opt, M };
+fill(); document.body.classList.add('on'); requestAnimationFrame(loop); window.SHOW = { P, key, opt, M, act, go };
 })();
 </script>
 </body>

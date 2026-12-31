@@ -56,6 +56,9 @@ def load(d,raw,cache=None):
 def eyes_of(a,b,view):
     """a 의 얼굴에서 눈만 b 의 눈으로(눈 깜박일 때 입이 바뀌지 않게)"""
     W,H=a.size; y=np.arange(H)[:,None]; cut_=264 if view=='front' else 262; m=(np.clip((cut_-y)/5+.5,0,1)[...,None]*255).astype('uint8'); m=Image.fromarray(np.repeat(m[...,0],W,1)); return Image.composite(b,a,m)
+def eyes_on(full,base,h):
+    """온몸 그림에 표정 머리(h)의 눈만 옮긴다(앞모습 눈 깜박임)"""
+    a=np.array(full.convert('RGBA')); b=np.array(base); h=np.array(eyes_of(base,h,'front')); d=np.abs(h.astype(int)-b.astype(int)).max(-1)>2; a[d]=h[d]; return Image.fromarray(a)
 if __name__=='__main__':
     d,out=sys.argv[1:3]; os.makedirs(out,exist_ok=True)
     for v in ('front','side'):
