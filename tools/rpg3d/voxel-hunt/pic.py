@@ -29,3 +29,8 @@ def art(name):
     """마을 재료 묶음(work.zip)의 투명한 그림 한 장: [색 (x, 땅에서부터 y, 3), 그림이 있는 자리]"""
     import zipfile, io; from PIL import Image
     z = zipfile.ZipFile(os.environ.get('VOXEL_ART', '/mnt/project-files/rpg-3d/dot/village/work.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'things/{name}.png'))).convert('RGBA'))[::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
+
+def stand(d):
+    """도트 검사가 서 있는 그림(d: s n e w 쪽을 본 모습): [색 (가로, 땅에서부터 높이, 3), 그림이 있는 자리]. 눈높이를 맞춰 네 방향의 높이가 같다"""
+    import zipfile, io
+    z = zipfile.ZipFile(os.environ.get('VOXEL_HERO', '/mnt/project-files/rpg-3d/dot/step2/figures.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'figures/hero/frames/stand_{d}_0.png'))).convert('RGBA'))[:94 if d == 'n' else 95][::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127

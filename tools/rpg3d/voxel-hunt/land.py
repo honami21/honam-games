@@ -5,7 +5,7 @@ import ground as paint
 C, UP = .1, .05; X0, X1, Z0, Z1 = -40., 40., -34., 50.; NX, NZ = round((X1 - X0) / C), round((Z1 - Z0) / C); CX, CZ, RX, RZ = 0., 9., 22., 28.          # 땅 한 칸 10cm, 턱 하나 5cm
 S = {}                                              # 이름 → [x, z, 돌림, 크기]
 def put(n, x, z, r=0., s=1.): S.setdefault(n, []).append([round(float(x), 3), round(float(z), 3), round(float(r), 2), round(float(s), 2)])
-BOX, ROUND, LAMP = [], [], []                       # LAMP: x, y, z, 세기, 넓이, 불꽃(없음/0 빛만/2 밤에만)
+BOX, ROUND, LAMP = [], [], []                       # LAMP: x, y, z, 세기, 넓이, 불꽃(없음 늘/0 빛만/2 밤에만/3 놀이를 시작한 뒤에만)
 WARM = [[-2.1, 1.5, -13.4, 1.1, .74], [0., 1.5, -12.7, 1.7, 1.12], [2.0, 1.5, -13.4, 1.1, .70]]                         # 집 안의 불빛이 새어 나오는 자리
 def pathx(z): return 1.5 * np.sin((z + 2) * .13) * np.clip((z - 1) / 9, 0, 1)
 def lane(x): return -9.65 + np.maximum(0, x - 2.5) ** 1.5 * .195 + np.maximum(0, -x - 3.5) ** 1.4 * .07          # 그림처럼 양 끝이 앞으로 휜다
@@ -17,7 +17,7 @@ def village():
     put('mortar', -2.48, -12.3, .3); put('basket', -1.58, -13.47); put('bucket', 1.70, -13.47, .2); ROUND.extend([[-2.48, -12.3, .33], [-1.58, -13.47, .33], [1.70, -13.47, .28]]); LAMP.append([3.89, 1.2, -12.30, 1.3, .8]); LAMP.append([4.22, .77, -11.85, 1., .7])
     for s, a, b in ((-1, 'wall_b', 'wall_a'), (1, 'wall_a', 'wall_b')): put(a, s * 3.06, -5.41); put(b, s * 6.06, -5.41); BOX.append(sorted([s * 1.55, s * 7.57]) + [-5.68, -5.14])
     put('wall_end', -8.16, -5.41, np.pi); BOX[-2][0] = -8.77
-    for s in (-1, 1): put('post', s * 1.585, -1.65); BOX.append([s * 1.585 - .34, s * 1.585 + .34, -2.23, -1.07]); LAMP.append([s * 1.585, 1.57, -1.30, 1., .62]); LAMP.append([s * 1.585, 1.57, -2.0, 1., .4])
+    for s in (-1, 1): put('post', s * 1.585, -1.65); BOX.append([s * 1.585 - .34, s * 1.585 + .34, -2.23, -1.07]); LAMP.append([s * 1.585, 1.57, -1.30, 1., .62]); LAMP.append([s * 1.585, 1.57, -2.0, 1., .4, 3])
     put('angry', -2.51, -.68, .03); put('gentle', 2.63, -.68, -.03); put('sotdae', 9.38, -.8); put('pagoda', 7.78, -1.57); LAMP.append([7.78, 1.36, -1.57, 1.3, .95, 2]); put('jar_open', 8.7, -.2); LAMP.append([8.7, .54, -.2, 1, .62, 2]); LAMP.append([-2.9, 1.5, .5, .55, .7, 0]); LAMP.append([3.0, 1.5, .5, .55, .7, 0]); LAMP.extend([[-1.585, .9, -.62, .95, .42, 0], [1.585, .9, -.62, .95, .42, 0], [7.78, .7, -.62, .8, .55, 0], [3.85, .6, -11.15, .7, .62, 0]]); ROUND.extend([[-2.51, -.68, .4], [2.63, -.68, .38], [9.38, -.8, .15], [7.78, -1.57, .78], [8.7, -.2, .28]])
     put('rock_a', 10.6, -13.75, .4); put('rock_c', -7.83, .46); put('rock_a', -9.53, -2.78, 1.7, 1.2); put('rock_a', 7.85, 3.3, .2, .8); put('pine', -5.32, 8.68); put('maple', -8.22, 5.82, .3); put('persimmon', 5.44, 7.55, .15); put('maple', 9.12, 8.77, 1.2)
 def solid(name, x, z, s=1.): ROUND.append([round(x, 2), round(z, 2), round({'maple': .30, 'pine': .38, 'persimmon': .32, 'rock_a': .92, 'rock_b': .56, 'rock_c': .95}[name] * s, 2)])

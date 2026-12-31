@@ -8,7 +8,7 @@ const picture = (data, w, h, filter = T.NearestFilter) => { const t = new T.Data
 export const shared = {
   uTime: { value: 0 }, uGlow: { value: 1 }, uLift: { value: .3 }, uShade: { value: new T.Color(.46, .30, .36) }, uMe: { value: new T.Vector3(0, -99, 0) },
   uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
-  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uFill: { value: 0 },
+  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uFill: { value: new T.Vector2() },
   uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null }, uRock: { value: null },
 };
 
@@ -47,7 +47,7 @@ const DARK = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.many = 0; m.onBeforeShadow = () => { m.count = m.many; }; m.onAfterShadow = () => { m.count = 0; }; return m; }
 
 /* ---- 빛: 해와 하늘빛은 three 의 것, 도깨비불은 땅 위의 빛 지도에서, 기술의 빛은 한 점에서 */
-const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim, uHalo; uniform float uFill;
+const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim, uHalo; uniform vec2 uFill;
 vec3 moreLight(vec3 n) {
   vec4 l = texture2D(uLampMap, (vWorld.xz - uLampBox.xy) * uLampBox.zw); vec2 d = l.xy * 2. - 1.; float high = 1. - smoothstep(2.05, 2.75, vWorld.y);
   vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - vWorld.y) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
@@ -61,6 +61,9 @@ const SHADOW = `float getShadow(sampler2D map, vec2 size, float strong, float bi
     for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) s += texture2DCompare(map, b + vec2(float(i) - 1., float(j) - 1.) * t, c.z) * wx[i] * wy[j]; s /= 9.;
   #else
     float s = mix(mix(texture2DCompare(map, b, c.z), texture2DCompare(map, b + vec2(t.x, 0.), c.z), f.x), mix(texture2DCompare(map, b + vec2(0., t.y), c.z), texture2DCompare(map, b + t, c.z), f.x), f.y);
+  #endif
+  #ifdef RIM
+    s = mix(.30, 1., s);          /* 인물에 지는 그늘은 옅게: 망토 그늘에 다리가 까맣게 묻히지 않게 */
   #endif
   return mix(s, 1., smoothstep(.86, 1., rim));
 }`;
@@ -79,7 +82,11 @@ export function lit(s) {
       #ifdef CELLS
         reflectedLight.directDiffuse += directLight.color * pow(max(dot(normal, normalize(directLight.direction + geometryViewDir)), 0.), 28.) * gloss * .55;
         #ifdef RIM
-          reflectedLight.directDiffuse += uFill * diffuseColor.rgb * max(dot(normal, geometryViewDir), 0.);          /* 해를 등진 쪽을 볼 때 인물이 까맣게 묻히지 않게 */
+          reflectedLight.directDiffuse *= .93; reflectedLight.directDiffuse += (uFill.x
+          #ifdef MELT
+            + uFill.y
+          #endif
+            ) * diffuseColor.rgb * max(dot(normal, geometryViewDir), 0.);          /* x: 해를 등진 쪽을 볼 때 인물이 까맣게 묻히지 않게, y: 밤에 주인공만 더 밝게 */
           reflectedLight.directDiffuse += uRim * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.6) * smoothstep(-.25, .75, dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * (.12 + diffuseColor.rgb);
           if (halo > 0. && dot(softN, geometryViewDir) < .37 && dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) > .10) { reflectedLight.directDiffuse = uHalo; reflectedLight.indirectDiffuse = vec3(0.); }          /* 머리카락 둘레의 금빛 테두리 */
         #endif
