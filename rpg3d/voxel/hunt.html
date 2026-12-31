@@ -7,7 +7,7 @@
 <link rel="icon" href="../../icons/icon-192.png"><title>복셀 몰이사냥 시험</title>
 <style>
 html, body { margin: 0; height: 100%; background: #1a1420; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; } #over { pointer-events: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 :root { --dot: 2px; --face: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
 #bar { position: fixed; z-index: 3; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); display: flex; gap: 10px; }
 #bar span { display: flex; padding: 4px; border-radius: 12px; background: #17131fd9; box-shadow: 0 0 0 1px #ffffff1c; }
@@ -35,13 +35,13 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><canvas id="over"></canvas>
+<canvas id="c"></canvas>
 <nav id="bar"><span data-what="many"><button type="button" value="20">20마리</button><button type="button" value="50" class="on">50마리</button><button type="button" value="100">100마리</button></span><span data-what="call"><button type="button">모두 부르기</button></span><span data-what="time"><button type="button" value="day" class="on">낮</button><button type="button" value="night">밤</button></span><span data-what="ear"><button type="button" class="on">소리</button></span></nav>
 <p id="speed"></p><div id="aim"></div><div id="knob"><i></i></div>
 <div id="dock"><div id="courage" title="용기"><i></i></div><div id="skills"></div></div><button type="button" id="fight" aria-label="공격"><i></i></button>
 <p id="tip"></p>
 <div id="loading"><i><b id="progress"></b></i></div>
 <script>document.getElementById('tip').textContent = matchMedia('(pointer:coarse)').matches ? '왼쪽은 달리기, 오른쪽은 둘러보기' : '화면을 누르고 WASD 로 달리기, 왼쪽 클릭으로 공격, Esc 로 마우스 꺼내기';</script>
-<script type="module" src="hunt/main.js?v=1"></script>
+<script type="module" src="hunt/main.js?v=2"></script>
 </body>
 </html>

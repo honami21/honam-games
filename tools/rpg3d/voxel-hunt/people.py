@@ -1,108 +1,110 @@
-"""주인공(도깨비불 떠돌이)과 푸른 도깨비. 크기표(sizes.png)의 도트 하나 = 0.83칸, 한 칸 = 3cm.
+"""주인공(도깨비불 떠돌이)과 푸른 도깨비. 레퍼런스 크기표(sizes.png)의 도트 하나가 복셀 하나(2.5cm)다: 주인공 72칸, 도깨비 67칸.
 부위마다 관절이 원점이고 팔다리는 아래(-y)로 늘어뜨린 모습. 왼쪽을 빚고 뒤집어 오른쪽을 얻는다."""
 import numpy as np
 from vox import Vox, hsh, nd
-NAVY = [0x1f2140, 0x2a2d52, 0x353a66, 0x424a7c]; GOLD = [0xc47e22, 0xe39a30, 0xf6b645, 0xffcc62]; SKIN = [0xe39460, 0xf8ae78, 0xffc794]; WRAP = [0xc9b09c, 0xe8d6c4, 0xfcf0e2]
-HAIR = [0x12111c, 0x1b1a2b, 0x28283f, 0x383a5c]; BOOT = [0x45261f, 0x5c342a, 0x774636]; SOLE = [0x2f1a18, 0x3b2220]; BLUE = [0x3fa6f0, 0x6fd0ff]; HORN = [0xe8cfae, 0xfbeed6, 0xfffaf0]
-TEAL = [0x2f6c78, 0x3f8a90, 0x53a3a2, 0x74bdb2]; HEMP = [0xb08a62, 0xcaa67a, 0xdfbf92]; ROPE = [0xb87f30, 0xd89e44, 0xf0c069]; BRISTLE = [0x17120f, 0x241c19, 0x352a26]; CLUB = [0x4f2219, 0x6d3123, 0x86412e, 0xa0563b]; PATCH = [0x23253c, 0x303450]
+U = .025
+NAVY = [0x1f1c33, 0x292643, 0x353257, 0x44416c]; GOLD = [0xbd6c2c, 0xdb8a36, 0xf3a642, 0xfcbe54, 0xffd37a]; SKIN = [0xc96f3c, 0xe58d56, 0xf8a86f, 0xfdb983, 0xffcb9c]; WRAP = [0xc3a18a, 0xddbfa6, 0xf3dbc2, 0xfdeedc]
+HAIR = [0x14111e, 0x1e1b2c, 0x2b2842, 0x3b385a]; BOOT = [0x3a2430, 0x542f2c, 0x6d3d34, 0x87503e]; SOLE = [0x2a1a22]; BLUE = [0x3fa6f0, 0x6fd0ff]; HORN = [0xd8b698, 0xf0d6b6, 0xfae8cc, 0xfff6e6]; CAPE = [0x33203a, 0x47294b, 0x5e395f, 0x764b76]
+WOOD = [0x3b2228, 0x552e2a, 0x6f3e35, 0x885040]; STEEL = [0x8f8595, 0xb3aab8, 0xd2cad4, 0xece6ec]
+TEAL = [0x2b5a66, 0x3d7b83, 0x529594, 0x6db0a9, 0x94cdbb]; HEMP = [0x94694a, 0xb58963, 0xd0aa7e, 0xe3c496, 0xf0d9ae]; ROPE = [0x8a5426, 0xb87632, 0xdb9a45, 0xf0b85e]; BRISTLE = [0x1b1315, 0x292022, 0x393030, 0x4b3f3d]; CLUB = [0x45211f, 0x632f27, 0x843f2d, 0xa1543a, 0xb8674a]; PATCH = [0x2a2838, 0x3a384e, 0x4b4964]; MEND = [0x5a3b30, 0x734e3b, 0x86604a]; GOURD = [0x8a4f22, 0xb36f2c, 0xd0913f, 0xe6b05a]
 
 def mirror(v):
-    m = Vox((-(v.lo[0] + v.n[0]), v.lo[1], v.lo[2]), (-v.lo[0], v.lo[1] + v.n[1], v.lo[2] + v.n[2]), v.seed); m.on = v.on[::-1].copy(); m.c = v.c[::-1].copy(); m.g = v.g[::-1].copy(); return m
+    v.finish(); m = Vox((-(v.lo[0] + v.n[0]), v.lo[1], v.lo[2]), (-v.lo[0], v.lo[1] + v.n[1], v.lo[2] + v.n[2]), v.seed); m.done = True
+    for k in ('on', 'c', 'g', 's'): setattr(m, k, getattr(v, k)[::-1].copy())
+    return m
 def both(P, name, v): P[name + 'L'] = v; P[name + 'R'] = mirror(v)
-def folds(v, m, cols, dirx=.9, step=4.2, amp=1.):
-    """천의 접힌 결"""
-    w = np.sin((v.Y * .55 + np.abs(v.X) * dirx + v.soft * 7) * 6.283 / step); v.tint(m & (w > .72), cols[-1:]); v.tint(m & (w < -.74), cols[:1])
+def folds(v, m, dirx=.7, step=6., amp=1, sharp=.80):
+    """천의 접힌 결: 골은 한 층 어둡게, 마루는 한 층 밝게"""
+    w = np.sin((v.Y * .5 + np.abs(v.X) * dirx + np.abs(v.Z) * .35 + v.soft * 6) * 6.283 / step); v.nudge(m & (w > sharp), amp); v.nudge(m & (w < -sharp), -amp)
+def out(m, k=1): return nd.binary_dilation(m, iterations=k) & ~m
 
 def hero():
-    P = {}; r = np.random.default_rng(5)
-    # 골반: 저고리 자락과 바지 허리 (원점: 골반, 땅에서 21칸)
-    v = Vox((-12, -8, -9), (12, 10, 10)); m = v.ell((0, 0, 0), (7.4, 5.2, 5.6), 2.6); v.put(m, NAVY); folds(v, m, NAVY)
-    m = v.rod(4, 9, 7.2, 6.8, p=2.6, rz=.78); v.put(m, GOLD, grain=.2); v.tint(m & (np.abs(v.Y - 6.5) < .6), GOLD[:1]); v.put(v.ell((1.2, 6.2, 5.6), (2.4, 2.2, 1.6)), GOLD[1:]); P['hips'] = v
-    # 가슴 (원점: 허리, 땅에서 29칸)
-    v = Vox((-13, -3, -9), (13, 15, 10)); m = v.rod(-1.5, 8, 6.2, 7.6, p=2.5, rz=.72) | v.ell((0, 7.4, 0), (8., 4.6, 5.4), 2.5); v.put(m, NAVY); folds(v, m, NAVY, .6, 5.4)
-    out = m & ~nd.binary_erosion(m); vneck = (v.Y > 8.4 + np.abs(v.X + .4) * 1.05) & (v.Z > 0) & m; v.tint(vneck, SKIN)
-    band = (v.Z > 0) & out & (np.abs((v.Y - 7.6) - (v.X + .6) * 1.05) < 1.25) & (v.X > -7.5) & (v.X < 5.2); band |= (v.Z > 0) & out & (np.abs((v.Y - 7.6) + (v.X - .2) * 1.05) < 1.25) & (v.X < 1.) & (v.X > -5.2); v.tint(band, WRAP[1:], grain=.6)
-    v.put(v.rod(10.5, 15, 3.4, 3.0, c=(0, .2)), SKIN[:2]); v.put(v.rod(10.4, 12.2, 5., 4.2, c=(0, -.6)) & (v.Z < 1.4), WRAP[1:]); P['chest'] = v
-    # 어깨에 두른 망토 깃: 가슴과 함께 움직이고, 아래의 천은 따로 흔들린다
-    v = Vox((-14, -2, -12), (14, 9, 10)); a = v.ell((0, 0, -1.6), (10.6, 4.4, 7.4), 2.3) & ~v.ell((0, -1.2, -.6), (8.6, 3.6, 5.9), 2.3) & (v.Y > -1.6 + np.maximum(0, v.Z + 1) * .8) & (v.Z < 4.8 - np.abs(v.X) * .12) & ~((np.abs(v.X) < 3.4) & (v.Z > 2)) & ~v.rod(2, 9, 4.8, 4.6, c=(0, -.2)); v.put(a, CAPE); folds(v, a, CAPE, .8, 4.6)
-    h = v.ell((0, 1.4, -6.6), (5.6, 2.4, 2.6)) & ~v.ell((0, 3.2, -5), (4., 2., 2.2)); v.put(h, CAPE, up=.4); P['mantle'] = v
-    # 머리 (원점: 목, 땅에서 40.5칸)
-    v = Vox((-14, -2, -13), (14, 23, 13)); f = v.ell((0, 6.4, .6), (5.8, 6.4, 5.7), 2.7); v.put(f, SKIN[1:], grain=.15); v.tint(v.Y < 1.6, SKIN[:1])
-    for s in (1, -1): v.put(v.line([(s * 5, 5.4, -.4), (s * 7.6, 6.2, -.9), (s * 10.6, 7.8, -1.8)], 1.9, .7), SKIN[1:]); v.tint(v.line([(s * 7, 6, .7), (s * 8.6, 6.8, .2)], .8, .6), SKIN[:1])
-    hair = v.ell((0, 10.2, -1.2), (7.7, 6.5, 7.6), 2.2) | v.ell((0, 5.2, -4.4), (6.2, 4.6, 4.2)); fringe = 9.2 + 1.2 * np.sin(v.X * 1.45 + 1.) + .1 * np.abs(v.X); face = (v.Z > .6) & (np.abs(v.X) < 6.4) & (v.Y < fringe); hair &= ~face; v.put(hair, HAIR, up=.35)
-    for i in range(150):                                                                 # 곱슬 덩이
-        t = r.random() * 6.283; y = r.random() ** .8 * 15.5 + 1.2; k = np.sqrt(max(0, 1 - ((y - 9.4) / 8.2) ** 2)); x, z = np.sin(t) * 7.9 * k, np.cos(t) * 7.7 * k - 1.2
-        if z > -.5 and y < 11: continue
-        if abs(x) > 4.6 and z > -4.5 and y < 10.6: continue
-        R = 1.5 + r.random() * .9; b = v.ell((x, y, z), (R, R, R)) & ~(face & (v.Z > 1)); lit = np.clip((y + 1) / 18 + (r.random() - .5) * .4, 0, .99); k = int(lit * 3); v.put(b, HAIR[k:k + 2], up=.7)
-    for x, y in ((-5., 8.6), (-2.6, 8.2), (.2, 9.), (2.8, 8.2), (5.2, 8.8)): v.put(v.line([(x, y + 3.4, 5.6), (x + .4, y + 1.2, 6.6), (x - .3, y, 6.3)], 1.5, .7), HAIR[1:3], up=.5)
-    for s in (1, -1):
-        v.put(v.line([(s * 6.2, 9, 2.6), (s * 6.4, 6.4, 2.8), (s * 6., 4.8, 3.)], 1.1, .6), HAIR[:2])
-        v.put(v.line([(s * 4.6, 14.6, 3), (s * 5.6, 17.4, 3.2), (s * 5.4, 20.6, 3.8), (s * 4.8, 22., 4.2)], 1.9, .7), HORN, up=.9)
-    skinfront = v.on & ~hair; z0 = 5.9                                                    # 얼굴: 앞쪽 겉칸에 바로 그린다
-    def draw(x0, x1, y0, y1, c, push=False):
-        for x in np.arange(x0, x1) + .5:
-            for y in np.arange(y0, y1) + .5:
-                i, j = int(x - v.lo[0]), int(y - v.lo[1]); k = np.nonzero(v.on[i, j])[0]
-                if len(k): k = k.max() + (1 if push else 0); v.on[i, j, k] = True; v.c[i, j, k] = [(c >> 16) & 255, (c >> 8) & 255, c & 255]
-    for s in (1, -1):
-        a = lambda p, q: (min(s * p, s * q), max(s * p, s * q))
-        draw(*a(2, 5), 4, 7, 0xfff4e4); draw(*a(2, 4), 4, 7, 0x1b1626); draw(*a(2, 3), 5, 6, 0xf0a63a); draw(*a(2, 6), 8, 9, 0x1b1626)
-    draw(-1, 1, 3, 4, 0xd07a4c, True); draw(-2, 2, 1, 2, 0x9a4a3a); draw(1, 2, 1, 2, 0xfff8ee); draw(-5, -4, 2, 4, 0xf58e68); draw(4, 5, 2, 4, 0xf58e68); P['head'] = v
-    # 팔 (원점: 어깨, 팔꿈치 -7.5)
-    v = Vox((-5, -11, -5), (6, 5, 5)); m = v.cap((0, 0, 0), (0, -7.6, 0), 2.9, 2.3); v.put(m, SKIN); v.put(v.ell((-.6, .8, 0), (3.4, 2.7, 3.3)), NAVY[1:])
-    for x, y, z in ((2, -2, 0), (2, -3, 1), (2, -3, 0), (2, -4, -1), (2, -4, 0), (2, -5, 0), (2, -5, -1), (1, -3, 2), (1, -4, 1), (2, -2, -1), (2, -6, 0), (1, -5, -2), (1, -4, -2)):
-        e = v.on & (np.abs(v.Y - y - .5) < .6) & (np.abs(v.Z - z - .5) < .6) & (v.X > 0); e &= ~np.roll(v.on, -1, 0); v.put(e, BLUE, glow=.75)
-    both(P, 'arm', v)
-    v = Vox((-5, -9, -5), (5, 4, 5)); m = v.cap((0, 0, 0), (0, -6.4, 0), 2.5, 2.2); v.put(m, WRAP); v.tint((v.Y + v.X * .3).astype(int) % 3 == 0, WRAP[:1]); v.tint(v.Y > .6, SKIN); both(P, 'fore', v)
-    v = Vox((-4, -6, -4), (4, 2, 4)); m = v.ell((0, -1.8, 0), (1.9, 2.6, 2.3), 2.6); v.put(m, SKIN); v.put(v.ell((-1.4, -1.4, 1.6), (1., 1.4, 1.1)), SKIN[1:]); v.tint((np.abs(v.Z - .5) < .5) & (v.Y < -2.4), SKIN[:1]); both(P, 'hand', v)
-    # 다리 (원점: 골반 옆, 무릎 -9.5)
-    v = Vox((-8, -14, -8), (8, 5, 8)); m = v.cap((0, 0, 0), (.4, -8, .2), 4.2, 5.0); v.put(m, NAVY); folds(v, m, NAVY, .5, 5.); both(P, 'thigh', v)
-    v = Vox((-8, -13, -8), (8, 5, 9)); m = v.ell((.2, -.6, 0), (4.9, 3.6, 4.9), 2.3); v.put(m, NAVY, up=.4); folds(v, m, NAVY, .7, 3.6); m = v.rod(-9, -2.6, 2.5, 3.1); v.put(m & ~v.ell((.2, -.6, 0), (4.9, 3.6, 4.9), 2.3), WRAP); v.tint((v.Y < -3.4) & ((v.Y - v.X * .3).astype(int) % 2 == 0), WRAP[:2])
-    foot = (v.ell((0, -9.6, 1.2), (3.2, 2.5, 4.6), 2.6) | v.rod(-9.5, -7, 3.2, 3.1)) & (v.Y > -11.5); v.put(foot, BOOT, up=.6); v.tint(v.Y < -10.5, SOLE); both(P, 'shin', v)
-    # 대검: 손잡이가 원점, 칼끝이 위(+y). 날은 앞(+z)
-    v = Vox((-4, -9, -7), (4, 45, 9)); v.put(v.rod(-7, 5, 1.2, 1.25), WRAP, up=.2); v.tint((v.Y < 5) & ((v.Y + v.Z * .5).astype(int) % 3 == 0), [0x8d6f58]); v.put(v.ell((0, -7.4, 0), (1.9, 1.6, 1.9)), BOOT)
-    back = lambda y: -2.6 - .02 * y; tip = 41; e = np.where(v.Y < 29, 4.6, 4.6 - (np.maximum(v.Y - 29, 0) / 12) ** 1.7 * 7.4)
-    blade = (np.abs(v.X) < 1.1) & (v.Y > 7) & (v.Y < tip) & (v.Z > back(v.Y)) & (v.Z < e); v.put(blade, [0xa79dac, 0xc9c0cc, 0xe6dfe6], grain=.4); v.tint(blade & (v.Z > e - 1.2), [0xffffff, 0xf4eef6]); v.cut(blade & (v.Z > e - 1.) & (hsh(np.floor(v.Y), 3.) > .86))
-    w = (np.abs(v.X) < 1.9) & (v.Y > 6) & (v.Y < 36) & (v.Z > back(v.Y) - 1.2) & (v.Z < 1.2 + .7 * np.sin(v.Y * .5) - np.maximum(0, v.Y - 30) * .5); v.put(w, [0x4a2723, 0x5e332b, 0x744237], grain=.25); v.tint(w & ((v.Z * 1.3 + np.sin(v.Y * .3)).astype(int) % 2 == 0), [0x3f211f])
-    for y in (12, 18, 24, 30): v.tint(w & (np.abs(v.Y - y) + np.abs(v.Z + .6) * 1.5 < 2.1), BLUE, glow=1)
-    v.put(v.box(-2.4, 2.4, 5, 8, -4.6, 5.6), NAVY[:2]); 
-    for y in (9.5, 21): v.put((np.abs(v.X) < 2.6) & (np.abs(v.Y - y - v.Z * .35) < .9) & (v.Z > back(v.Y) - 2) & (v.Z < 4.9), ROPE)
-    P['sword'] = v; return P
-
-CAPE = [0x37203f, 0x4a2b50, 0x5b3660, 0x6d4470]
+    P = {}
+    # 골반 (원점: 땅에서 25칸). 허리띠는 땅에서 34~37칸
+    v = Vox((-13, -9, -10), (13, 14, 11), 5); m = v.lathe([(-6, 6.4, 5.4), (-2, 8.2, 6.4), (4, 7.8, 6.2), (9.4, 6.7, 5.3)], p=2.4); v.clay(m, NAVY, blot=.2); folds(v, m)
+    b = v.lathe([(8.6, 7.4, 6.), (12.4, 7.2, 5.8)], p=2.4); v.clay(b, GOLD, bias=.08); v.nudge(v.shell(b) & (np.abs(v.Y - 10.4) < .6), -1)
+    v.clay(v.ell((.6, 10.6, 6.2), (2.6, 2.4, 1.7), 2.6), GOLD, bias=.12); P['hips'] = v
+    # 가슴 (원점: 허리띠 위, 땅에서 34.5칸). 소매 없는 저고리
+    v = Vox((-13, -4, -9), (13, 19, 10), 7); m = v.lathe([(-3, 6.4, 5.), (3, 6.3, 5.), (8, 7.3, 5.4), (11, 7.7, 5.2), (13.2, 6.4, 4.6), (14.8, 3.8, 3.6)], p=2.5); v.clay(m, NAVY, blot=.22); folds(v, m, .5, 7)
+    v.clay(v.rod(11, 18, 2.9, 2.7, c=(0, .3)), SKIN, bias=-.2); v.clay(m & (v.Z > 1) & (v.Y > 11 + np.abs(v.X + .2) * 1.25), SKIN, bias=-.12)
+    A = lambda x0, y0, x1, y1, w: np.abs(((v.X - x0) * (y1 - y0) - (v.Y - y0) * (x1 - x0)) / np.hypot(x1 - x0, y1 - y0)) < w; skin = out(m) & (v.Z > .5)       # 동정과 섶: 한 칸 도드라진다
+    v.clay(skin & A(-5.6, 14.2, .6, 9.4, 1.6) & (v.Y > 9.6), WRAP, bias=.05); v.clay(skin & A(5.4, 14.4, -5.8, 1.6, 1.75) & (v.Y > .4), WRAP, bias=.12); v.clay(v.rod(13.6, 16.4, 4.4, 3.9, c=(0, -.5)) & (v.Z < 1.4), WRAP); P['chest'] = v
+    # 어깨에 두른 망토 깃 (원점: 땅에서 46.5칸). 가슴과 함께 움직이고, 아래의 천은 따로 흔들린다
+    v = Vox((-15, -7, -14), (15, 8, 11), 9); C = lambda d: v.lathe([(-6, 12.6 - d, 9.4 - d, -1.4), (-2.4, 11.8 - d, 8.8 - d, -1.3), (.6, 9.6 - d, 7.4 - d, -1.), (2.4, 6.8 - d, 6.2 - d, -.7), (3.4 - d * .5, 5.8 - d, 5.4 - d, -.5)], p=2.2)
+    a = C(0) & ~C(1.9) & (v.Y > -4.6 + np.maximum(0, v.Z + 2) * .62 - (v.X > 3) * 1.4 + (v.X < -3) * 1.6) & ~((np.abs(v.X + .5) < 3.6 + np.maximum(0, -v.Y) * .9) & (v.Z > .6)); v.clay(a, CAPE, bias=.05, blot=.25); folds(v, a, .42, 6.4)
+    v.clay(v.ell((0, 2.8, -5.8), (7., 2.3, 3.)) & ~v.ell((0, 4.6, -4.4), (5., 2.4, 3.)), CAPE, bias=.14); v.clay(v.ell((-7.8, -.6, 5.2), (1.7, 1.7, 1.5)), GOLD, bias=.15, gloss=.6); P['mantle'] = v
+    # 머리 (원점: 턱 아래, 땅에서 50칸). 얼굴은 레퍼런스의 도트를 그대로 옮긴다
+    v = Vox((-15, -3, -14), (15, 25, 14), 3); f = v.ell((0, 6.4, .2), (5.6, 6.9, 7.), 3.6) & (np.abs(v.X) < 3.2 + np.maximum(0, v.Y) * 1.05); v.clay(f, SKIN, bias=.20, deep=.42, blot=.03, grain=0, lift=True)
+    for s in (1, -1): v.clay(v.line([(s * 5.2, 5.2, 1.4), (s * 7.8, 5.9, 1.4), (s * 10.8, 8.2, .8)], 2.1, .6) & (np.abs(v.Z - 1.2) < 1.3), SKIN, bias=.14); v.nudge(v.line([(s * 6.8, 5.3, 2.4), (s * 9., 6.7, 2.2)], .9, .6), -2)
+    face = (v.Z > .4) & (np.abs(v.X) < 5.6 + (v.Y < 5) * .4) & (v.Y < 8.2); H = v.ell((0, 10.7, -1.1), (9.2, 7.6, 8.2), 2.3) | v.ell((.4, 17.4, -.8), (4.4, 3., 4.2)) | v.ell((0, 4.4, -4.2), (7.2, 5., 5.), 2.3); r = np.random.default_rng(11); tips = []
+    for y, n, a0 in ((17.4, 4, .4), (14.2, 8, .1), (10.4, 11, .28), (6.4, 9, .7), (2.8, 6, 1.2)):                                             # 곱슬 덩이: 층마다 둘러 앉힌다
+        k = np.sqrt(max(0, 1 - ((y - 10.2) / 9.2) ** 2))
+        for i in range(n):
+            t = a0 + i * 6.283 / n; x, z = np.sin(t) * 9.2 * k, np.cos(t) * 8.4 * k - 1.1
+            if y < 12 and z > 1.6 and abs(x) < 7.4: continue
+            if y < 8 and abs(x) > 5.5 and z > -4.2: continue
+            R = 2.8 + r.random() * .7; H |= v.ell((x * .92, y + (r.random() - .5) * 1.4, z * .92 - .1), (R, R * .92, R))
+            if y < 15: d = np.array([np.sin(t), -.6 - r.random() * .4, np.cos(t)]); p = np.array([x, y - .4, z]); H |= v.cap(tuple(p * [.88, 1, .88]), tuple(p + d * (1.9 + r.random() * 1.)), 1.9, .5)
+    for s in (1, -1): H |= v.line([(s * 7.2, 11, 3.), (s * 7.2, 7.6, 3.6), (s * 6.6, 4.8, 3.9)], 1.6, .7) | v.line([(s * 8.4, 7, -3), (s * 8., 3.6, -2.6), (s * 5.8, 1., -1.4)], 2.4, 1.2)
+    H &= ~(face & ~((np.abs(v.X) > 5) & (v.Z < 5)))
+    for s in (1, -1): H &= ~((v.line([(s * 6.4, 5.4, 1.6), (s * 8.2, 6.2, 1.6), (s * 12.5, 9.2, 1.)], 2.6, 1.9) | v.line([(s * 6.8, 5.4, 5.), (s * 12.5, 9., 4.)], 2.8, 2.2)) & (v.Z > -.2) & (s * v.X > 6.2))
+    for x, y, w in ((-6., 6.2, 1.5), (-4.4, 7.4, 1.5), (-1.4, 7.6, 1.9), (.6, 8.6, 1.4), (3.6, 7.2, 1.8), (6., 6., 1.5)): H |= v.line([(x * .8, y + 6, 6.6), (x * 1.02, y + 2.6, 7.9), (x, y + .3, 7.4)], w, .7)
+    v.clay(H, HAIR, bias=-.02, blot=.16)
+    for s in (1, -1): v.clay(v.line([(s * 5., 15.4, 3.6), (s * 6., 17.6, 4.2), (s * 6.8, 19.6, 4.5), (s * 6.6, 21.6, 4.3)], 2.5, 1.) & (v.Y > 14.4), HORN, bias=.18, deep=.8, gloss=.3)
+    for x, y, c in [(x, y, 0x2c2442 if y == 4 else 0x15111d) for x in (-4, -3, 2, 3) for y in (4, 5, 6)] + [(x, y, 0xfff2e2) for x in (-5, 4) for y in (5, 6)] + [(0, 4, 0xf0945c), (-1, 2, 0xc4683a), (0, 2, 0xc4683a)]: v.front(x + .5, y + .5, c, glow=1 / 15)
+    P['head'] = v
+    # 팔 (원점: 어깨, 땅에서 45.7칸 / 팔꿈치 -9 / 손목 -17.2)
+    v = Vox((-6, -13, -6), (7, 6, 6), 4); v.clay(v.cap((0, 0, 0), (0, -9.2, 0), 2.9, 2.5) | v.ell((.2, -.2, 0), (3.3, 3.5, 3.4)), SKIN, bias=.06, deep=.8, blot=.03)
+    w = v.shell(v.on) & (v.X > -.2); v.put(w & (np.abs(v.Z) / 2.0 + np.abs(v.Y + 4.) / 3.1 < 1), BLUE, glow=.38); both(P, 'arm', v)
+    v = Vox((-6, -11, -6), (6, 4, 6), 6); v.clay(v.cap((0, .4, 0), (0, -7.6, 0), 2.9, 2.5), WRAP, bias=.10, deep=.8); q = v.Y + v.X * .22; v.nudge(np.abs((q + 40) % 2.9 - 1.45) < .5, -1); v.clay(v.on & (v.Y > .9), SKIN, only=True); both(P, 'fore', v)
+    v = Vox((-5, -8, -5), (5, 3, 6), 8); v.clay(v.ell((0, -2.5, .2), (2.7, 3.3, 3.2), 2.7), SKIN, bias=.08, deep=.9); v.clay(v.ell((-1.9, -1.9, 2.3), (1.3, 1.9, 1.4)), SKIN, bias=.16); v.nudge((v.Y < -3.2) & (np.abs((v.Z + 20.2) % 1.9 - .95) < .4), -1); both(P, 'hand', v)
+    # 다리 (원점: 골반 옆 / 무릎 -11.6). 부푼 바지, 행전, 가죽신
+    v = Vox((-10, -17, -9), (10, 6, 9), 12); m = v.lathe([(-14.6, 5.6, 5.8, .1), (-9, 6., 6.2, .2), (-3, 5.6, 6., .1), (4.6, 4.4, 5.2)], c=(.5, 0), p=2.3); v.clay(m, NAVY, blot=.22); folds(v, m, .45, 7); both(P, 'thigh', v)
+    v = Vox((-9, -15, -9), (9, 8, 11), 14); m = v.ell((.5, 2., .1), (6.2, 4.2, 6.3), 2.4) & (v.Y > -1.9); L = v.lathe([(-9.4, 2.9, 3.1), (-1, 3.2, 3.4)]); v.clay(L & ~m, WRAP, bias=.06); q = v.Y - v.X * .2; v.nudge(L & ~m & (np.abs((q + 40) % 2.6 - 1.3) < .45), -1); v.clay(m, NAVY, blot=.22); folds(v, m, .6, 5.2)
+    ft = (v.ell((.2, -11.2, 1.5), (4.1, 3.6, 6.1), 2.7) | v.rod(-11.4, -7.5, 3.9, 3.6, c=(.1, -.2), p=2.5)) & (v.Y > -13.4); v.clay(ft, BOOT, bias=.10); v.put(ft & (v.Y < -12.3), SOLE); both(P, 'shin', v)
+    # 대검: 손잡이가 원점, 칼끝이 위(+y), 날은 앞(+z). 등은 나무, 날은 쇠. 나무에 도깨비불이 박혀 있다
+    v = Vox((-4, -10, -7), (4, 40, 8), 2); v.clay(v.rod(-7.6, 5.6, 1.45, 1.45), WRAP, bias=-.10); v.nudge(np.abs((v.Y + v.Z * .5 + 40) % 2.6 - 1.3) < .5, -1); v.clay(v.ell((0, -8, 0), (2.1, 1.9, 2.1)), GOLD, gloss=.5)
+    e = np.where(v.Y < 27, 4.7, 4.7 - (np.maximum(v.Y - 27, 0) / 10.) ** 1.7 * 8.6); blade = (np.abs(v.X) < 1.05) & (v.Y > 7) & (v.Y < 38) & (v.Z > -4.) & (v.Z < e); v.put(blade, STEEL[1:3], grain=.25, gloss=.8); v.put(blade & (v.Z > e - 1.5), STEEL[3:], gloss=1.); v.cut(blade & (v.Z > e - 1.) & ((np.abs(v.Y - 13.5) < .6) | (np.abs(v.Y - 20.) < 1.1) | (np.abs(v.Y - 25.5) < .6)))
+    rim = .6 + .8 * np.sin(v.Y * .42) - np.maximum(0, v.Y - 27) * .55; w = (np.abs(v.X) < 1.95) & (v.Y > 6) & (v.Y < 34) & (v.Z > -5.) & (v.Z < rim); v.clay(w, WOOD, bias=.05, blot=.3); v.nudge(w & (np.abs((v.Z * 1.4 + np.sin(v.Y * .22) * 1.4 + 40) % 3.2 - 1.6) < .5), -1)
+    for y in (12, 18, 24): v.put(w & (np.abs(v.Y - y) < 1.05) & (np.abs(v.Z + 2.2) < 1.05), BLUE, glow=1)
+    v.clay(v.box(-2., 2., 5., 8., -5.2, 5.2), NAVY, bias=.2); v.clay(v.box(-2., 2., 5., 6., -6.2, 6.2), GOLD, gloss=.5); P['sword'] = v; return P
 
 def goblin():
-    P = {}; r = np.random.default_rng(8)
-    # 골반 (원점: 땅에서 19칸)
-    v = Vox((-14, -9, -12), (14, 6, 12)); m = v.ell((0, -1.5, 0), (10., 5.2, 7.8), 2.5); v.put(m, HEMP); folds(v, m, HEMP, .4, 5); m = v.rod(1.6, 4.6, 11.4, 11.6, p=2.4, rz=.86); v.put(m, ROPE); v.tint(m & ((v.Y * 1. + np.arctan2(v.X, v.Z) * 7).astype(int) % 3 == 0), ROPE[:1])
-    v.put(v.ell((6.4, -.6, 8.8), (2.6, 2.6, 2.2)) | v.ell((6.4, 2., 9), (1.3, 1.6, 1.3)), [0x9a6420, 0xb97f2b, 0xd39a3e]); v.put(v.ell((0, 2, -10), (2, 1.8, 1.4)) | v.cap((-1, 1, -10.4), (-2.4, -4, -10.6), 1., .9) | v.cap((1, 1, -10.4), (2.6, -3.4, -10.6), 1., .9), ROPE); P['hips'] = v
-    # 몸통 (원점: 허리, 땅에서 22칸)
-    v = Vox((-17, -3, -13), (17, 22, 15)); body = v.ell((0, 5., 2.4), (11.4, 8.4, 11.2), 2.1) | v.ell((0, 13.6, -.2), (12.8, 6.6, 8.8), 2.3) | v.rod(-1, 6, 10.6, 11.2, rz=.86); v.put(body, TEAL, grain=.18, up=.25); front = v.Z > 0; skin = body & ~nd.binary_erosion(body)
-    v.tint(skin & front & (np.abs(v.Y - 11.2 - .05 * v.X ** 2 * .3) < .7) & (np.abs(v.X) < 7), TEAL[:1]); v.tint(skin & front & (np.abs(v.X) < .7) & (v.Y > 11.4) & (v.Y < 17), TEAL[:1]); v.tint(skin & front & (np.abs(v.X) < 1.2) & (np.abs(v.Y - 4.) < .9), TEAL[:1]); v.tint(skin & front & (np.hypot(np.abs(v.X) - 4.4, v.Y - 14.6) < 2.2), TEAL[2:]); v.tint(skin & front & (np.hypot(v.X + 2, v.Y - 8) < 3), TEAL[2:])
-    shell = nd.binary_dilation(body) & ~body & (v.Y > -.5) & (v.Y < 20) & ~((v.Z > 1) & (np.abs(v.X) < 7.6 - .12 * v.Y)) & ~((np.abs(v.X) > 9.4) & (v.Y > 9.5) & (v.Y < 18) & (np.abs(v.Z) < 5)); v.put(shell, HEMP); folds(v, shell, HEMP, .35, 7)
-    b = shell & (v.Z < 0); v.tint(b & (np.abs(v.X) < (v.Y - 8) * .55) & (v.Y < 19), HEMP[:1] + [0xa07c58]); v.tint(b & (np.abs(v.X + 5) < 2.6) & (np.abs(v.Y - 5) < 2.4), [0x7a5a44, 0x6a4c3a]); v.tint(shell & (v.Z > 0) & (np.abs(np.abs(v.X) - 8 + .12 * v.Y) < .8), HEMP[-1:]); P['chest'] = v
-    # 머리 (원점: 목, 땅에서 37칸, 앞으로 내민다)
-    v = Vox((-13, -4, -12), (13, 22, 15)); f = v.ell((0, 6.4, 1.), (7.4, 7., 7.2), 2.7); v.put(f, TEAL, grain=.15, up=.3)
-    hr = (v.ell((0, 7.4, -1.4), (8.6, 8.2, 8.2), 2.4) & ~((v.Z > 1.5) & (np.abs(v.X) < 6.3) & (v.Y < 11.6))) | (v.ell((0, 2., 3.2), (7.4, 4.4, 6.6), 2.4) & ~((v.Y > 1.6) & (np.abs(v.X) < 5.6) & (v.Z > 1))); v.put(hr, BRISTLE); sp = nd.binary_dilation(hr) & (v.rough > .72) & ~((v.Z > 2) & (np.abs(v.X) < 5.6) & (v.Y > 1.) & (v.Y < 11.4)); v.put(sp, BRISTLE)
-    for s in (1, -1):
-        v.put(v.ell((s * 9, 6.4, -.4), (2, 2.7, 1.4)), TEAL[1:]); v.tint(v.ell((s * 9.6, 6.4, .6), (1, 1.5, .8)), TEAL[:1])
-        x = lambda a, b: (min(s * a, s * b), max(s * a, s * b)); v.put(v.box(*x(1, 6), 6, 9, 7, 9), [0xfff0b8, 0xffe89a]); v.put(v.box(*x(2, 4), 6, 8, 8, 9), 0x16131a); v.put(v.line([(s * 1., 9.6, 8.6), (s * 3.6, 10.6, 8.4), (s * 6.4, 11.8, 7.2)], 1.15, 1.), BRISTLE[:2]); v.put(v.box(*x(3, 4), 1, 4, 7, 9.6), HORN)
-    v.put(v.ell((0, 5.2, 8.6), (2.7, 2., 2.4)), TEAL[2:], up=.5); v.put(v.box(-5, 5, 1, 3, 6, 8.2), [0x32161c]); v.put(v.box(-5, 5, .4, 1.2, 6, 8.6), TEAL[:2]); v.put(v.box(-5, 5, 3, 4, 6, 8.6), TEAL[1:3])
-    for s in (1, -1): v.put(v.box(min(s * 3, s * 4), max(s * 3, s * 4), 1, 4, 7, 9.6), HORN)
-    v.put(v.ell((.6, 16.6, -2.6), (3.4, 2.7, 3.2)), BRISTLE); v.put(v.rod(13.6, 15.2, 3.4, 3.2, c=(.4, -2.6)), ROPE); v.put(v.line([(1.4, 15, 0), (4.6, 16.6, 1.6)], .9, .7) | v.line([(-.6, 15, .4), (-3.6, 16, 2)], .9, .7), ROPE[1:]); P['head'] = v
-    # 팔 (원점: 어깨, 팔꿈치 -10)
-    v = Vox((-8, -15, -8), (9, 7, 8)); v.put(v.ell((.2, -.6, 0), (5.6, 5.4, 5.6), 2.2) | v.ell((.8, -5.6, .6), (4.7, 5., 5.), 2.2) | v.cap((0, -4, 0), (.4, -10, 0), 3.9, 3.5), TEAL, grain=.18, up=.45); v.tint(np.hypot(v.Y + 1, v.Z - 1.6) < 2.8, TEAL[2:]); both(P, 'arm', v)
-    v = Vox((-8, -17, -8), (8, 6, 8)); v.put(v.ell((.3, -2.6, 0), (4.9, 4.6, 4.9), 2.2) | v.cap((0, 0, 0), (0, -8, 0), 3.7, 3.2), TEAL, grain=.18, up=.45); v.put(v.ell((0, -11.4, .2), (4.2, 3.9, 4.4), 2.6), TEAL[1:], up=.4); v.tint((v.Y < -11.6) & (np.abs((v.Z + 40) % 2.6 - 1.3) < .5), TEAL[:1]); both(P, 'fore', v)
-    # 다리 (원점: 골반 옆, 무릎 -7.5)
-    v = Vox((-9, -13, -8), (9, 5, 8)); m = v.cap((0, 0, 0), (.6, -6.6, 0), 5.6, 5.2); v.put(m, HEMP); folds(v, m, HEMP, .4, 5); L = v; both(P, 'thigh', L)
-    P['thighR'].tint((P['thighR'].Y < -3) & (P['thighR'].Y > -7.4), PATCH); q = P['thighL']; q.tint((np.abs(q.X - 1) < 2.2) & (np.abs(q.Y + 4) < 2) & (q.Z > 0), [0x7a5a44, 0x6a4c3a])
-    v = Vox((-8, -13, -8), (8, 5, 10)); v.put(v.ell((.4, -.6, 0), (5.4, 3.4, 5.2), 2.4), HEMP[1:]); v.put(v.rod(-9.6, -2.6, 3.4, 3.8), TEAL[1:]); sh = v.ell((.2, -9.4, 1.4), (4, 2.3, 5.8), 2.6) & (v.Y > -11.4); v.put(sh, ROPE); v.tint(sh & ((v.Z + 20).astype(int) % 2 == 0), ROPE[:2]); v.tint(sh & (v.Y > -8.6) & (v.Z > 0), TEAL[1:3]); both(P, 'shin', v)
-    # 방망이: 손잡이가 원점, 굵은 끝이 아래(-y)
-    v = Vox((-9, -30, -9), (9, 8, 9)); v.put(v.rod(-10, 6, 1.9, 1.7), CLUB[:2]); v.put(v.rod(-4, 3, 2.3, 2.3), ROPE); v.tint((v.Y > -4) & (v.Y < 3) & (v.Y.astype(int) % 2 == 0), ROPE[:1]); m = v.cap((0, -11, 0), (0, -22, 0), 3.2, 5.6); v.put(m, CLUB, up=.3)
-    for i in range(13): t = r.random() * 6.283; y = -12 - r.random() * 13; k = 3.4 + (-y - 11) * .2; v.put(v.ell((np.sin(t) * k, y, np.cos(t) * k), (1.9, 1.9, 1.9)), CLUB[1:], up=.8)
-    P['club'] = v; return P
-
-if __name__ == '__main__':
-    for n, f in (('hero', hero), ('goblin', goblin)):
-        from vox import Pack; k = Pack(); print(n, {a: k.add(a, b, .03) for a, b in f().items()})
+    P = {}
+    # 골반 (원점: 땅에서 22.8칸). 짧은 베잠방이, 새끼 허리띠, 호리병
+    v = Vox((-17, -11, -14), (17, 6, 14), 8); m = v.lathe([(-7, 8.4, 7.6), (-4, 12., 9.4), (0, 13.3, 10.2), (2, 13.4, 10.2)], p=2.5); v.clay(m, HEMP, blot=.16); folds(v, m, .35, 8)
+    m = v.lathe([(-.4, 14.2, 11.), (3.4, 14.4, 11.2)], p=2.5); v.clay(m, ROPE, bias=.05); a = np.arctan2(v.X, v.Z) * 12.6 + v.Y * 1.5; v.nudge(m & ((a + 200) % 4.4 < 1.3), -1); v.nudge(m & ((a + 200) % 4.4 > 3.4), 1)
+    v.clay(v.ell((9.6, -3.4, 9.2), (3.5, 3.8, 3.1)) | v.ell((9.6, .6, 9.8), (2., 2.2, 1.9)), GOURD, bias=.05, gloss=.35); v.clay(v.ell((0, 1.6, -11.6), (2.8, 2.4, 1.9)) | v.cap((-1.2, .4, -12.2), (-3.4, -6., -12.), 1.4, 1.2) | v.cap((1.2, .4, -12.2), (3.6, -5.4, -12.), 1.4, 1.2), ROPE, bias=.12); P['hips'] = v
+    # 몸통 (원점: 허리, 땅에서 26.4칸). 푸른 살, 배는 둥글고 앞섶을 연 베조끼
+    v = Vox((-18, -4, -14), (18, 22, 18), 3); body = v.lathe([(-1.6, 12.6, 9.6, .6), (4, 13.4, 10.6, .8), (9, 13.6, 10.4, .4), (13.4, 13.8, 9.6, -.4), (16.8, 12.4, 8.2, -1.), (19, 8.6, 6.2, -1.2), (20.2, 5., 4.6, -1.2)], p=2.35)
+    skin = body | v.ell((0, 5.4, 3.6), (10.4, 9., 10.4), 2.25);
+    for s in (1, -1): skin |= v.ell((s * 4.7, 13.6, 5.2), (5.4, 4.2, 5.), 2.3)
+    v.clay(skin, TEAL, bias=.06, blot=.08); f = v.Z > 0; v.nudge(skin & f & (np.abs(v.Y - 9.9 - .045 * v.X ** 2) < .75) & (np.abs(v.X) < 8.6), -2); v.nudge(skin & f & (np.abs(v.X) < .9) & (v.Y > 10.6) & (v.Y < 16.4), -1); v.nudge(skin & f & (np.abs(v.X) < 1.1) & (np.abs(v.Y - 3.4) < .6), -2); v.nudge(skin & f & (np.hypot(v.X + 3.2, v.Y - 8) < 2.6), 1)
+    wide = 8.4 - .012 * (v.Y - 4) ** 2; vest = out(nd.binary_closing(skin, iterations=2) | skin) & (v.Y > -.6) & (v.Y < 19.6) & ~(f & (np.abs(v.X) < wide)) & ~(v.ell((np.sign(1) * 15.4, 12.4, -.2), (5.4, 6.4, 5.6)) | v.ell((-15.4, 12.4, -.2), (5.4, 6.4, 5.6))); v.clay(vest, HEMP, bias=.05, blot=.14); folds(v, vest, .28, 10, sharp=.88); v.nudge(vest & f & (np.abs(v.X) < wide + 1.6), 1)
+    b = vest & (v.Z < 0); v.clay(b & (np.abs(v.X) < (v.Y - 10.) * .66), [0x7d573c, 0x986e4c, 0xab805b], bias=0); v.put(b & (np.abs(v.X + 5.6 + .5 * hsh(np.floor(v.Y), 3)) < 3.4) & (np.abs(v.Y - 7.6) < 3.3 - (v.X < -8) * 1.), MEND, grain=.2); P['chest'] = v
+    # 머리 (원점: 턱 아래, 땅에서 44칸, 앞으로 내민다). 얼굴은 레퍼런스의 도트를 그대로 옮긴다
+    v = Vox((-14, -5, -13), (14, 24, 16), 5); f = v.ell((0, 7.6, .8), (8., 8.4, 8.4), 2.9) & (v.Y < 13.6); v.clay(f, TEAL, bias=.12, deep=.5, blot=.05, grain=.02)
+    hole = (v.Z > 2.4) & (np.abs(v.X) < 6.05) & (v.Y > .9) & (v.Y < 13.); hr = v.ell((0, 8.2, -1.6), (9.4, 8.6, 9.6), 2.4) | (v.ell((0, 11.4, .8), (8.8, 5.4, 8.9), 2.6) & (v.Y > 9)) | (v.ell((0, 2.4, 2.8), (8.2, 5., 7.4), 2.5) & (v.Y < 9)); r = np.random.default_rng(8)
+    for i in range(34):                                                                    # 뻗친 머리칼과 수염
+        t = r.random() * 6.283; y = -.5 + r.random() * 13; k = np.sqrt(max(.1, 1 - ((y - 7) / 11) ** 2)); hr |= v.ell((np.sin(t) * 9.2 * k, y, np.cos(t) * 9. * k - (1.4 if y > 5 else -.6)), (1.8, 1.8, 1.8))
+    hr |= v.lathe([(-3.2, 2.6, 2.4), (0, 5.4, 4.4)], c=(0, 5.2)); v.clay(hr & ~hole & ~((np.abs(v.X) < 6) & (v.Z > 7) & (v.Y > 1) & (v.Y < 13)), BRISTLE, blot=.2)
+    for s in (1, -1): v.clay(v.ell((s * 9.8, 7.4, -.4), (2., 2.9, 1.7)), TEAL, bias=.15); v.nudge(v.ell((s * 10.4, 7.2, .8), (1.2, 1.6, 1.)), -2)
+    T, D, L, E, K, M, W = TEAL[2], TEAL[1], TEAL[4], 0xffe39a, 0x1a1218, 0x1e2f3c, 0xffeec4; B = BRISTLE[1]; t = TEAL[3]
+    art = [(12, (B, B, t, t, t, T)), (11, (t, t, t, B, B, B)), (10, (t, t, B, B, B, T)), (9, (t, t, B, B, T, T)), (8, (t, t, E, E, E, T)), (7, (L, L, K, E, E, T)), (6, (L, L, E, E, E, T)), (5, (L, t, D, T, T, T)), (4, (D, D, T, T, T, T)), (3, (M, M, M, M, W, T)), (2, (t, t, T, T, T, D)), (1, (T, T, T, D, D, B))]
+    for y, row in art:
+        for i, c in enumerate(row):
+            for x in (i, -1 - i): v.front(x + .5, y + .5, c, push=c in (B, W) or (y == 2 and i < 5), glow=.18 if c == E else 0)
+    v.clay(v.ell((0, 5.9, 9.8), (2.5, 2.1, 3.)) | v.ell((0, 6.4, 12.), (1.7, 1.4, 1.8)), TEAL[1:], bias=.18, blot=.04)
+    v.clay(v.ell((.6, 18.6, -2.4), (3.9, 3.4, 3.6)) | v.rod(14, 17, 3.4, 2.8, c=(.6, -2.4)), BRISTLE, bias=.05, blot=.2); v.clay(v.rod(15.2, 17.4, 3.9, 3.7, c=(.6, -2.4)), ROPE, bias=.15); v.clay(v.line([(3.6, 16.4, -1), (6.4, 18.2, .4), (8.2, 18, 1.2)], 1.3, .8) | v.line([(3.8, 16, -1.6), (6.6, 15.8, -.6)], 1.2, .7), ROPE, bias=.2); P['head'] = v
+    # 팔 (원점: 어깨, 땅에서 43.4칸 / 팔꿈치 -11.5)
+    v = Vox((-10, -18, -9), (11, 8, 10), 6); v.clay(v.ell((.4, -1.2, 0), (6.3, 6., 6.4), 2.3) | v.ell((1., -6.8, .8), (5.4, 6., 5.8), 2.3) | v.cap((0, -4, 0), (.4, -12, 0), 4.7, 4.3), TEAL, bias=.07, blot=.06); v.nudge(np.hypot(v.X - 1, v.Y - 2.4) < 3.2, 1); v.nudge(np.abs(v.Y + 5.6 + v.X * .2) < .6, -1); both(P, 'arm', v)
+    v = Vox((-9, -21, -9), (9, 7, 9), 7); v.clay(v.ell((.4, -3.6, 0), (5.7, 5.8, 5.7), 2.3) | v.cap((0, 0, 0), (0, -10, 0), 4.4, 3.9), TEAL, bias=.07, blot=.06); v.clay(v.ell((0, -13.6, .3), (4.8, 4.6, 5.2), 2.7), TEAL, bias=.12, blot=.04); v.nudge((v.Y < -13.4) & (np.abs((v.Z + 40.3) % 2.8 - 1.4) < .5), -2); v.nudge(np.abs(v.Y + 9.6) < .6, -1); both(P, 'fore', v)
+    # 다리 (원점: 골반 옆 / 무릎 -8.5). 기운 잠방이, 짚신
+    v = Vox((-11, -17, -10), (11, 6, 10), 9); m = v.lathe([(-14.4, 6.5, 6.6), (-9, 7., 7.2), (-4, 6.9, 7.4), (0, 6.6, 7.4), (4, 5.4, 6.6)], c=(.6, 0), p=2.4); v.clay(m, HEMP, blot=.16); folds(v, m, .4, 8); v.nudge(m & (np.abs(v.Y + 12.2) < .6), 1); v.nudge(m & (np.abs(v.Y + 13.8) < .8), -1); v.cut(v.lathe([(-15, 5.2, 5.3), (-11, 5.2, 5.3)], c=(.6, 0), p=2.4)); both(P, 'thigh', v)
+    q = P['thighR']; q.put(q.on & (np.abs(q.Y + 7.4 + q.X * .30) < 3.1), PATCH, grain=.2); q = P['thighL']; q.put(q.on & (np.abs(q.X - 1.2) < 3.1) & (np.abs(q.Y + 8.2) < 2.2) & (q.Z > 0), MEND, grain=.2)
+    v = Vox((-10, -15, -9), (10, 6, 12), 10); L = v.lathe([(-11.6, 4.2, 4.2), (-6, 4.7, 4.7), (0, 4.4, 4.4), (3, 3.4, 3.4)], c=(.3, 0)); v.clay(L, TEAL, bias=.02)
+    sh = v.ell((.3, -11.8, 1.5), (4.9, 3., 6.9), 2.7) & (v.Y > -14.); v.clay(sh, ROPE, bias=.05); v.nudge(sh & ((np.floor(v.Z + 20) + np.floor(v.Y + 20)) % 2 == 0), -1); v.clay(sh & (v.Y > -10.6) & (v.Z > -1) & (v.Z < 5.4), TEAL); v.put(sh & (v.Y < -13.2), [0x6e4422]); both(P, 'shin', v)
+    # 방망이: 손잡이가 원점, 굵은 끝이 아래(-y). 옹이가 울퉁불퉁하다
+    v = Vox((-11, -36, -11), (11, 9, 11), 11); r = np.random.default_rng(4); v.clay(v.rod(-12, 7, 2.3, 2.), CLUB, bias=-.1); v.clay(v.ell((0, 7, 0), (2.7, 1.7, 2.7)), CLUB); v.clay(v.rod(-6, 3.4, 2.8, 2.7), ROPE, bias=.05); v.nudge(np.abs((v.Y + 40 + v.X * .3) % 2.6 - 1.3) < .5, -1); m = v.cap((0, -12, 0), (0, -25, 0), 3.8, 6.6) | v.cap((0, -25, 0), (0, -28, 0), 6.6, 5.4)
+    for i in range(9): t = i * 2.4; y = -15 - (i + .5) / 9 * 12; k = 3.6 + (-y - 13) * .2; m |= v.ell((np.sin(t) * k, y, np.cos(t) * k), (3.1, 3.1, 3.1))
+    v.clay(m, CLUB, bias=.06, blot=.2); P['club'] = v; return P

@@ -1,9 +1,9 @@
 // 주인공: 뼈마디, 손발이 닿을 자리를 먼저 정하고 팔다리를 맞추는 동작(IK), 한 칸씩 흔들리는 망토와 허리끈
-import { T, skin } from './lib.js';
-const U = .03, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = Math.PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+import { T, skin, cube } from './lib.js';
+const U = .025, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = Math.PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 /* 칼의 자세: g 손의 자리(가슴 기준, 미터), d 칼끝 쪽, e 날 쪽, yaw 가슴 돌림, lean 숙임, two 왼손이 함께 쥐는 정도 */
 const P = (g, d, e, yaw = 0, lean = 0, two = 1, hip = 0, low = 0) => ({ g, d, e, yaw, lean, two, hip, low });
-const REST = P([-.34, -.17, .10], [-.34, -.52, .78], [0, .8, .55], -4, 0, 0), CARRY = P([-.235, .135, .20], [-.10, .60, -.79], [.1, .78, .6], -4, 0, 0), GUARD = P([-.11, -.05, .29], [.16, .80, .44], [0, -.4, .9], -20, 6, 1, -8, .05);
+const REST = P([-.315, -.20, .06], [-.42, -.62, .60], [0, -.8, -.4], -4, 0, 0), CARRY = P([-.235, .135, .20], [-.10, .60, -.79], [.1, .78, .6], -4, 0, 0), GUARD = P([-.11, -.05, .29], [.16, .80, .44], [0, -.4, .9], -20, 6, 1, -8, .05);
 export const MOVES = {
   a: { long: .46, hit: .19, trail: [.12, .27], keys: [[.10, P([-.24, .33, .02], [-.25, .62, -.74], [0, .7, .6], -34, -6, 1, -12)], [.19, P([.02, .04, .36], [.22, .06, .97], [.3, -.95, 0], 14, 16, 1, 8, .07)], [.27, P([.20, -.18, .26], [.70, -.62, .34], [.5, -.4, -.7], 34, 20, .8, 14, .08)], [.36, P([.20, -.16, .24], [.72, -.55, .30], [.5, -.4, -.7], 32, 16, .6, 12, .06)]] },
   b: { long: .46, hit: .19, trail: [.12, .28], keys: [[.10, P([.21, .06, .24], [.86, .16, -.46], [.5, 0, .86], 38, 4, .9, 12)], [.19, P([-.02, .08, .37], [.05, .05, 1], [-1, 0, 0], 0, 12, 1, 0, .06)], [.28, P([-.33, .04, .24], [-.93, .06, .16], [-.2, 0, -.95], -38, 10, .4, -14, .07)], [.36, P([-.34, .02, .22], [-.92, -.05, .1], [-.2, 0, -.95], -36, 8, .3, -12, .05)]] },
@@ -19,11 +19,11 @@ const blend = (o, a, b, k) => { o.g.copy(a.g).lerp(b.g, k); const w = Math.acos(
 for (const m of Object.values(MOVES)) m.pose = m.keys.map(([t, p]) => [t, copy(fresh(), p)]);
 
 export class Hero {
-  constructor(pack, scene, cheap) {
-    this.root = new T.Group(); scene.add(this.root); const mat = this.mat = skin({ cheap }), J = this.J = {}, joint = (n, par, x, y, z, s = 1) => { const g = new T.Group(); g.position.set(x * U, y * U, z * U); if (pack.head['hero.' + n]) { const m = new T.Mesh(pack.geo('hero.' + n), mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(s); g.add(m); } par.add(g); return J[n] = g; };
-    joint('hips', this.root, 0, 21, 0); joint('chest', J.hips, 0, 8, 0, 1.02); joint('mantle', J.chest, 0, 9.7, 0); joint('head', J.chest, 0, 13.3, .2, .99); for (const [s, n] of [[1, 'L'], [-1, 'R']]) { joint('arm' + n, J.chest, s * 9.2, 8.8, .2); joint('fore' + n, J['arm' + n], 0, -7.5, 0, 1.03); joint('hand' + n, J['fore' + n], 0, -6.6, 0, 1.06); joint('thigh' + n, J.hips, s * 4.4, 0, 0); joint('shin' + n, J['thigh' + n], 0, -9.7, 0, 1.02); } joint('sword', this.root, 0, 0, 0, .9);
+  constructor(pack, scene) {
+    this.root = new T.Group(); scene.add(this.root); const mat = this.mat = skin({ soft: .62, lip: .7, rim: true }), J = this.J = {}, joint = (n, par, x, y, z, s = 1) => { const g = new T.Group(); g.position.set(x * U, y * U, z * U); if (pack.head['hero.' + n]) { const m = new T.Mesh(pack.geo('hero.' + n), mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(s); g.add(m); } par.add(g); return J[n] = g; };
+    joint('hips', this.root, 0, 25, 0); joint('chest', J.hips, 0, 9.5, 0, 1.012); joint('mantle', J.chest, 0, 12, 0, 1.01); joint('head', J.chest, 0, 15.5, .2); for (const [s, n] of [[1, 'L'], [-1, 'R']]) { joint('arm' + n, J.chest, s * 9.6, 11.2, 0, 1.006); joint('fore' + n, J['arm' + n], 0, -9, 0, 1.03); joint('hand' + n, J['fore' + n], 0, -8.2, 0, 1.04); joint('thigh' + n, J.hips, s * 5.2, 0, 0); joint('shin' + n, J['thigh' + n], 0, -11.6, 0, 1.02); } joint('sword', this.root, 0, 0, 0);
     this.now = copy(fresh(), CARRY); this.from = fresh(); this.aim = fresh(); this.a = copy(fresh(), CARRY); this.b = copy(fresh(), GUARD); this.r = copy(fresh(), REST); this.ph = 0; this.run = 0; this.v = V(); this.dir = V(0, 0, 1); this.t = 0; this.ready = 0; this.cut = null; this.tip = V(); this.mid = V(); this.lean = 0; this.sway = 0;
-    this.cape = new Sheet(scene, mat, { w: 24, h: 31, cols: 9, rows: 11, spread: 1.55, paint: capePaint, cheap }); this.tailA = new Sheet(scene, mat, { w: 3, h: 13, cols: 2, rows: 6, spread: 1.15, paint: sashPaint(0), cheap }); this.tailB = new Sheet(scene, mat, { w: 3, h: 10, cols: 2, rows: 5, spread: 1.2, paint: sashPaint(4), cheap });
+    this.cape = new Sheet(scene, mat, { w: 29, h: 37, cols: 9, rows: 11, spread: 1.55, paint: capePaint }); this.tailA = new Sheet(scene, mat, { w: 4, h: 14, cols: 2, rows: 6, spread: 1.12, paint: sashPaint(0) }); this.tailB = new Sheet(scene, mat, { w: 4, h: 12, cols: 2, rows: 5, spread: 1.16, paint: sashPaint(4) });
   }
   act(name) { this.cut = { m: MOVES[name], name, t: 0 }; Object.assign(this.from, { yaw: this.now.yaw, lean: this.now.lean, two: this.now.two, hip: this.now.hip, low: this.now.low }); this.from.g.copy(this.now.g); this.from.d.copy(this.now.d); this.from.e.copy(this.now.e); this.ready = 2.6; }
   /** speed: 땅 위의 빠르기, way: 몸에서 본 나아가는 쪽(라디안) */
@@ -34,7 +34,7 @@ export class Hero {
     if (!this.cut) { const k = 1 - Math.exp(-dt * 11); blend(this.now, this.now, T0, k); }
     const N = this.now, q = this.ph = (this.ph + speed * dt / (1.35 + .85 * run)) % 1, w2 = q * Math.PI * 4, br = Math.sin(t * 2.2);
     /* 몸통: 딛을 때 가라앉고 뜰 때 솟는다. 골반과 가슴은 서로 반대로 돈다 */
-    const s1 = Math.sin(q * 6.283), bob = -.055 * run + .042 * run * Math.cos(w2 - 1.0), yawP = 9 * run * s1; this.lean += ((15 * run) - this.lean) * (1 - Math.exp(-dt * 9)); J.hips.position.set(0, 21 * U - .012 - N.low * (1 - run * .5) - .010 * idle + bob + .004 * br * idle, 0); J.hips.rotation.set((this.lean * .35 + N.lean * .25) * D, (N.hip + yawP * (this.cut ? .3 : 1)) * D, 2.6 * run * Math.sin(q * 6.283 + .6) * D);
+    const s1 = Math.sin(q * 6.283), bob = -.055 * run + .042 * run * Math.cos(w2 - 1.0), yawP = 9 * run * s1; this.lean += ((15 * run) - this.lean) * (1 - Math.exp(-dt * 9)); J.hips.position.set(0, 25 * U - .012 - N.low * (1 - run * .5) - .010 * idle + bob + .004 * br * idle, 0); J.hips.rotation.set((this.lean * .35 + N.lean * .25) * D, (N.hip + yawP * (this.cut ? .3 : 1)) * D, 2.6 * run * Math.sin(q * 6.283 + .6) * D);
     J.chest.rotation.set((this.lean * .65 + N.lean * .75 + 1.4 * br * idle + 2 * run * Math.cos(w2)) * D, (N.yaw - N.hip - yawP * (this.cut ? .4 : 2.1)) * D, -2.2 * run * Math.sin(q * 6.283 + .6) * D); J.head.rotation.set((-this.lean * .8 - N.lean * .7 - 1.2 * br * idle) * D, (-N.yaw * .82 + yawP * 1.05 + (calm * idle ? 9 * Math.sin(t * .55) : 0)) * D, 0); J.mantle.rotation.set(1.2 * br * idle * D, 0, 0); this.root.updateMatrixWorld(true);
     /* 다리 */
     const sw = Math.sin(way), cw = Math.cos(way);
@@ -43,19 +43,19 @@ export class Hero {
       const wide = s * (.132 * (1 - run * .35) + .035 * idle * (1 - calm)), st = this.cut || !calm ? (s > 0 ? .16 : -.17) * idle : (s > 0 ? .02 : -.02) * idle; const target = A1.set(wide + z * sw, y, z * cw + st).applyMatrix4(this.root.matrixWorld); leg(J.hips, J['thigh' + n], J['shin' + n], target, s, run, this.root);
     }
     /* 칼과 두 팔: 가슴 기준의 자리로 칼을 먼저 놓고 손이 따라간다 */
-    const ch = J.chest, g = A1.copy(N.g); g.y += run * .012 * Math.cos(w2 + .8) + .006 * br * idle; const sh = J.armR.position, far = A2.copy(g).sub(sh), L = far.length(); if (L > .452) g.copy(sh).add(far.multiplyScalar(.452 / L)); const d = A3.copy(N.d), e = A4.copy(N.e); d.applyQuaternion(ch.getWorldQuaternion(Q1)); e.applyQuaternion(Q1); const gw = A5.copy(g).applyMatrix4(ch.matrixWorld);
-    if (d.y < 0) { const reach = 1.12, need = (gw.y - this.root.position.y - .05) / reach; if (-d.y > need) { d.y = -Math.max(.02, need); const h = Math.hypot(d.x, d.z) || 1, k = Math.sqrt(1 - d.y * d.y) / h; d.x *= k; d.z *= k; } }                       /* 칼끝이 땅을 파고들지 않게 */
+    const ch = J.chest, g = A1.copy(N.g); g.y += run * .012 * Math.cos(w2 + .8) + .006 * br * idle; const sh = J.armR.position, far = A2.copy(g).sub(sh), L = far.length(); if (L > .474) g.copy(sh).add(far.multiplyScalar(.474 / L)); const d = A3.copy(N.d), e = A4.copy(N.e); d.applyQuaternion(ch.getWorldQuaternion(Q1)); e.applyQuaternion(Q1); const gw = A5.copy(g).applyMatrix4(ch.matrixWorld);
+    if (d.y < 0) { const reach = .98, need = (gw.y - this.root.position.y - .05) / reach; if (-d.y > need) { d.y = -Math.max(.02, need); const h = Math.hypot(d.x, d.z) || 1, k = Math.sqrt(1 - d.y * d.y) / h; d.x *= k; d.z *= k; } }                       /* 칼끝이 땅을 파고들지 않게 */
     e.addScaledVector(d, -e.dot(d)).normalize(); X1.crossVectors(d, e); M1.makeBasis(X1, d, e); Q2.setFromRotationMatrix(M1); this.root.getWorldQuaternion(Q3).invert(); J.sword.quaternion.copy(Q3).multiply(Q2); J.sword.position.copy(gw).applyMatrix4(M2.copy(this.root.matrixWorld).invert());
-    arm(ch, J.armR, J.foreR, J.handR, gw, -1, N.d, this.cut ? .2 : .75); const left = A6.copy(gw).addScaledVector(d, -.13), swing = Math.sin(q * 6.283 + 3.1416 + .25), free = A7.set(.33 - .10 * run - .04 * Math.abs(swing) * run, -.155 + run * (.10 + .10 * swing), .05 + run * (.13 + .27 * swing)); if (idle && this.cut) free.set(.40, -.04, .10); free.applyMatrix4(ch.matrixWorld); left.lerp(free, 1 - ss(0, 1, N.two)); arm(ch, J.armL, J.foreL, J.handL, left, 1, N.d, .4);
-    this.root.updateMatrixWorld(true); this.tip.set(0, 1.08, .03).applyMatrix4(J.sword.matrixWorld); this.mid.set(0, .42, .06).applyMatrix4(J.sword.matrixWorld); this.cloth(dt, speed);
+    arm(ch, J.armR, J.foreR, J.handR, gw, -1, N.d, this.cut ? .2 : .75); const left = A6.copy(gw).addScaledVector(d, -.13), swing = Math.sin(q * 6.283 + 3.1416 + .25), free = A7.set(.318 - .09 * run - .04 * Math.abs(swing) * run, -.203 + run * (.145 + .10 * swing), .045 + run * (.13 + .27 * swing)); if (idle && this.cut) free.set(.40, -.04, .10); free.applyMatrix4(ch.matrixWorld); left.lerp(free, 1 - ss(0, 1, N.two)); arm(ch, J.armL, J.foreL, J.handL, left, 1, N.d, .4);
+    this.root.updateMatrixWorld(true); this.tip.set(0, .94, .0).applyMatrix4(J.sword.matrixWorld); this.mid.set(0, .34, .06).applyMatrix4(J.sword.matrixWorld); this.cloth(dt, speed);
   }
   /** 부딪히는 몸: [가운데, 반지름] 공들. 손과 팔꿈치도 넣어 망토를 뚫지 않게 한다 */
   cloth(dt, speed) {
     const J = this.J, at = (j, x, y, z, r) => { const b = BALLS[bn++] ||= { p: V(), r: 0 }; b.p.set(x * U, y * U, z * U).applyMatrix4(J[j].matrixWorld); b.r = r * U; }; bn = 0;
-    at('chest', -3.6, 6, -.6, 7.2); at('chest', 3.6, 6, -.6, 7.2); at('chest', -2, 1, 0, 7); at('chest', 2, 1, 0, 7); at('hips', -3, 1, 0, 7); at('hips', 3, 1, 0, 7); for (const n of ['L', 'R']) { at('thigh' + n, 0, -4, 0, 6.6); at('thigh' + n, 0, -8.6, 0, 6.6); at('shin' + n, 0, -5, 0, 5); at('arm' + n, 0, -1, 0, 4.6); at('arm' + n, 0, -5, 0, 4.2); at('fore' + n, 0, -1, 0, 4.2); at('fore' + n, 0, -4.5, 0, 4); at('hand' + n, 0, -1.6, 0, 4.2); }
+    at('chest', -4.2, 7, -.7, 8.4); at('chest', 4.2, 7, -.7, 8.4); at('chest', -2.4, 1, 0, 8.2); at('chest', 2.4, 1, 0, 8.2); at('hips', -3.6, 1, 0, 8.4); at('hips', 3.6, 1, 0, 8.4); for (const n of ['L', 'R']) { at('thigh' + n, 0, -5, 0, 7.8); at('thigh' + n, 0, -10.4, 0, 7.8); at('shin' + n, 0, -6, 0, 6); at('arm' + n, 0, -1, 0, 5.2); at('arm' + n, 0, -6, 0, 4.8); at('fore' + n, 0, -1, 0, 4.8); at('fore' + n, 0, -5.4, 0, 4.6); at('hand' + n, 0, -2.4, 0, 5); }
     const wind = W1.set(Math.sin(this.t * 1.3) * .5 + .3, .05, Math.cos(this.t * .9) * .5), M = J.mantle.matrixWorld, back = W2.set(0, 0, -1).transformDirection(J.chest.matrixWorld);
-    this.cape.step(dt, (u, o) => { const a = (u - .5) * 2.35; o.set(Math.sin(a) * 9.6 * U, (-1.0 + .5 * Math.cos(a)) * U, (-1.6 - Math.cos(a) * 6.6) * U).applyMatrix4(M); }, BALLS, bn, wind, back, this.root.position.y + .03, .35 + speed * .10);
-    const K = J.hips.matrixWorld, strap = (x, z) => (u, o) => o.set((x + (u - .5) * 3) * U, 5.4 * U, z * U).applyMatrix4(K), fwd = W3.copy(back).negate(); this.tailA.step(dt, strap(.2, 7.6), BALLS, bn, wind, fwd, this.root.position.y + .03, .25); this.tailB.step(dt, strap(3.4, 7.2), BALLS, bn, wind, fwd, this.root.position.y + .03, .25);
+    this.cape.step(dt, (u, o) => { const a = (u - .5) * 2.35; o.set(Math.sin(a) * 11.2 * U, (-3.4 + .6 * Math.cos(a)) * U, (-1.6 - Math.cos(a) * 8.) * U).applyMatrix4(M); }, BALLS, bn, wind, back, this.root.position.y + .03, .35 + speed * .10);
+    const K = J.hips.matrixWorld, strap = (x, z) => (u, o) => o.set((x + (u - .5) * 2.9) * U, 9.4 * U, z * U).applyMatrix4(K), fwd = W3.copy(back).negate(); this.tailA.step(dt, strap(-1.7, 8.2), BALLS, bn, wind, fwd, this.root.position.y + .03, .25); this.tailB.step(dt, strap(3.3, 7.8), BALLS, bn, wind, fwd, this.root.position.y + .03, .25);
   }
   reset() { this.cape.live = this.tailA.live = this.tailB.live = false; }
 }
@@ -68,16 +68,17 @@ function bend(par, up, low, target, la, lb, pole, front) {
 /* -y 가 a 를 보고 +z 가 되도록 f 를 보게 */
 function base(q, a, f) { const y = X1.copy(a).negate(), z = S5.copy(f).addScaledVector(y, -f.dot(y)).normalize(); W3.crossVectors(y, z); M1.makeBasis(W3, y, z); q.setFromRotationMatrix(M1); }
 const FW = V(), PL = V();
-function leg(hips, th, sh, target, s, run, root) { FW.set(s * .10, 0, 1); PL.set(s * .14, 0, 1); bend(hips, th, sh, target, 9.7 * U, 11.4 * U, PL, FW); }
-function arm(ch, up, fo, ha, target, s, d, out) { PL.set(s * out, -.75, -.5); FW.set(-s * .2, .3, 1); bend(ch, up, fo, target, 7.5 * U, 8.3 * U, PL, FW); ha.rotation.set(-.15, 0, 0); }
+function leg(hips, th, sh, target, s, run, root) { FW.set(s * .10, 0, 1); PL.set(s * .14, 0, 1); bend(hips, th, sh, target, 11.6 * U, 13.4 * U, PL, FW); }
+function arm(ch, up, fo, ha, target, s, d, out) { PL.set(s * out, -.75, -.5); FW.set(-s * .2, .3, 1); bend(ch, up, fo, target, 9 * U, 10.7 * U, PL, FW); ha.rotation.set(-.15, 0, 0); }
 
-const capePaint = (i, j, w, h, r) => { const hem = h - 1 - Math.floor(4.4 * Math.abs(Math.sin(i * 1.7) * .6 + Math.sin(i * .63 + 1) * .5) + r() * 2.2); if (j > hem) return null; if (j > h - 9 && ((i === 6 && j > h - 9 && j < h - 5) || (i === 17 && j > h - 8 && j < h - 5))) return null; const f = Math.sin(i * .95 + j * .06) * .6 + Math.sin(i * .37 + 2 + j * .1) * .4 + (r() - .5) * .5, k = j / h; return f > .45 ? 0x754a78 : f > -.1 ? 0x603a65 : f > -.62 ? 0x4d2e54 : k > .8 ? 0x3c2436 : 0x3f2647; };
-const sashPaint = cut => (i, j, w, h, r) => j > h - 2 && i === cut % 3 ? null : [0xd08a28, 0xeaa336, 0xf9ba4c][Math.min(2, Math.floor((i / w + r() * .5) * 2.4))];
+/* 망토: 레퍼런스처럼 넓은 주름이 비스듬히 흐르고 밑단은 찢겨 있다 */
+const capePaint = (i, j, w, h, r) => { const hem = h - 1 - Math.floor(6.4 * Math.max(0, Math.sin(i * 1.05 + .6) * .55 + Math.sin(i * .43 + 1.9) * .6) + r() * 1.6); if (j > hem) return null; if ((i === 7 || i === 8) && j > h - 11 && j < h - 6 || i === 20 && j > h - 10 && j < h - 5) return null; const f = Math.sin(i * .62 + j * .085) * .62 + Math.sin(i * .27 + 2.2 - j * .05) * .46 + (r() - .5) * .16; return f > .42 ? 0x7a4e7a : f > -.12 ? 0x633d64 : f > -.62 ? 0x4b2c4f : 0x382340; };
+const sashPaint = cut => (i, j, w, h, r) => j > h - 2 && (i + cut) % 4 === 0 ? null : i === 0 ? 0xd58732 : i === w - 1 ? 0xe6973a : r() > .12 ? 0xf6aa46 : 0xffc05a;
 /** 한 칸씩 이어 붙인 천. 성긴 그물로 흔들림을 셈하고, 칸은 그 위에 놓인다 */
 class Sheet {
   constructor(scene, mat, o) {
     Object.assign(this, o); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, list = []; for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) { const c = o.paint(i, j, o.w, o.h, r); if (c !== null) list.push([i, j, c]); }
-    const g = cube(), n = list.length, tint = new Float32Array(n * 3), c = new T.Color(); list.forEach(([, , h], k) => { c.set(h).multiplyScalar(.95 + r() * .1).toArray(tint, k * 3); }); this.mesh = new T.InstancedMesh(g, mat, n); this.mesh.instanceColor = new T.InstancedBufferAttribute(tint, 3); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; scene.add(this.mesh); this.list = list; const N = o.cols * o.rows; this.p = Array.from({ length: N }, () => V()); this.q = Array.from({ length: N }, () => V()); this.live = false; this.dy = (o.h - 1) * U / (o.rows - 1);
+    const g = cube(U, true), n = list.length, tint = new Float32Array(n * 3), c = new T.Color(); list.forEach(([, , h], k) => { c.set(h).multiplyScalar(.95 + r() * .1).toArray(tint, k * 3); }); this.mesh = new T.InstancedMesh(g, mat, n); this.mesh.instanceColor = new T.InstancedBufferAttribute(tint, 3); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; scene.add(this.mesh); this.list = list; const N = o.cols * o.rows; this.p = Array.from({ length: N }, () => V()); this.q = Array.from({ length: N }, () => V()); this.live = false; this.dy = (o.h - 1) * U / (o.rows - 1);
   }
   step(dt, anchor, balls, bn, wind, out, floor, blow) {
     const { cols: c, rows: r, p, q } = this, dx = (this.w - 1) * U / (c - 1); if (this.live && anchorAt(anchor, .5).distanceTo(this.last) > 1.2) this.live = false;
@@ -100,9 +101,3 @@ class Sheet {
 }
 const HT = { t: 0 }, AN = V(), anchorAt = (f, u) => { f(u, AN); return AN; };
 function pull(a, b, len, ka, kb) { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, d = Math.hypot(x, y, z) || 1, k = (d - len) / d; a.x += x * k * ka; a.y += y * k * ka; a.z += z * k * ka; b.x -= x * k * kb; b.y -= y * k * kb; b.z -= z * k * kb; }
-/** 낱칸 하나(흰색): 조각과 천에 쓴다 */
-export function cube(u = U) {
-  const N = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], A = [[0, 1, 0], [0, 0, 1], [0, 0, 1], [1, 0, 0], [1, 0, 0], [0, 1, 0]], B = [[0, 0, 1], [0, 1, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0], [1, 0, 0]], p = [], s = [], f = [], c = [], x = [];
-  for (let k = 0; k < 6; k++) { [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([a, b]) => { for (let q = 0; q < 3; q++) p.push((N[k][q] / 2 + A[k][q] * (a - .5) + B[k][q] * (b - .5)) * u); s.push(...N[k].map(v => v * 127), 0); f.push(a, b, 15, k); c.push(255, 255, 255, 255); }); const o = k * 4; x.push(o, o + 1, o + 2, o, o + 2, o + 3); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aSoft', new T.BufferAttribute(new Int8Array(s), 4, true)); g.setAttribute('aFace', new T.BufferAttribute(new Uint8Array(f), 4)); g.setAttribute('aCol', new T.BufferAttribute(new Uint8Array(c), 4, true)); g.setIndex(x); return g;
-}

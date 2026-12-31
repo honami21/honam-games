@@ -5,6 +5,7 @@ C = .08; X0, X1, Z0, Z1 = -40., 40., -34., 50.; NX, NZ = int((X1 - X0) / C), int
 S = {}                                              # 이름 → [x, z, 돌림, 크기]
 def put(n, x, z, r=0., s=1.): S.setdefault(n, []).append([round(float(x), 2), round(float(z), 2), round(float(r), 2), round(float(s), 2)])
 BOX, ROUND, LAMP = [], [], []
+WARM = [[-2.2, 1.6, -13.4, 1.1, 1.], [0., 1.6, -13.2, 1.5, 1.15], [2.2, 1.6, -13.4, 1.1, 1.]]                         # 집 안의 불빛이 새어 나오는 자리
 def pathx(z): return 1.5 * np.sin((z + 6) * .13) * np.clip((z + 4) / 8, 0, 1)
 def village():
     put('house', 0, -16.4); BOX.append([-3.4, 3.4, -18.6, -14.4]); put('shed', -11, -14, .12); BOX.append([-12.9, -9.2, -15.4, -13.])
@@ -65,24 +66,37 @@ def ground():
     for p, q, k in ROUND: a = np.maximum(a, np.clip(1 - (np.hypot(X - p, Z - q) - k) / .55, 0, 1) * .55)
     for p, q, u, w in BOX: a = np.maximum(a, np.clip(1 - np.hypot(np.maximum(0, np.maximum(p - X, X - q)), np.maximum(0, np.maximum(u - Z, Z - w))) / .6, 0, 1) * .55)
     sh = 1 - a[..., None] * np.array([.55, .68, .62]); c = np.clip(c * sh, 0, 255); return h.astype(np.uint8), c.astype(np.uint8)
-def quads(h):
-    """윗면은 같은 높이끼리 크게 묶고, 턱마다 옆면을 세운다"""
+TILE, BLOCK = 25, 4                                 # 네모는 2m 를 넘지 않게 자르고, 8m 조각마다 모아 안 보이는 조각은 그리지 않는다
+def tops(h, i0, j0):
+    """한 타일의 윗면: 같은 높이끼리 네모로 묶는다"""
     out = []; open_ = {}
-    for i in range(NX):
-        row = h[i]; cut = np.flatnonzero(np.diff(row)) + 1; s = np.concatenate([[0], cut]); e = np.concatenate([cut, [NZ]]); now = {}
+    for i in range(h.shape[0]):
+        row = h[i]; cut = np.flatnonzero(np.diff(row)) + 1; s = np.concatenate([[0], cut]); e = np.concatenate([cut, [len(row)]]); now = {}
         for a, b in zip(s, e): now[(a, b, row[a])] = open_.pop((a, b, row[a]), i)
-        for (a, b, y), i0 in open_.items(): out.append((i0, a, i - i0, b - a, y, 0, 0))
-        open_ = now
-    for (a, b, y), i0 in open_.items(): out.append((i0, a, NX - i0, b - a, y, 0, 0))
-    for ax in (0, 1):
-        H = h if ax == 0 else h.T; d = H[1:].astype(int) - H[:-1]
-        for i in range(d.shape[0]):
-            row = np.stack([H[i], H[i + 1]], 1).astype(int); ch = np.flatnonzero(np.any(np.diff(row, axis=0), 1)) + 1; s = np.concatenate([[0], ch]); e = np.concatenate([ch, [len(row)]])
-            for a, b in zip(s, e):
-                p, q = row[a]
-                if p != q: out.append((i + 1, a, b - a, abs(q - p), min(p, q), 1 + ax, int(p > q)))
-    return np.array(out, '<u2')
+        out += [(i0 + k, j0 + a, i - k, b - a, y, 0, 0) for (a, b, y), k in open_.items()]; open_ = now
+    return out + [(i0 + k, j0 + a, h.shape[0] - k, b - a, y, 0, 0) for (a, b, y), k in open_.items()]
+def steps(h, ax, i0, j0):
+    """턱마다 세우는 옆면. ax 0: x 가 바뀌는 자리, 1: z 가 바뀌는 자리"""
+    out = []; H = h if ax == 0 else h.T
+    for i in range(H.shape[0] - 1):
+        row = np.stack([H[i], H[i + 1]], 1)
+        if (row[:, 0] == row[:, 1]).all(): continue
+        ch = np.flatnonzero(np.any(np.diff(row, axis=0), 1)) + 1
+        for a, b in zip(np.concatenate([[0], ch]), np.concatenate([ch, [len(row)]])):
+            p, q = row[a]
+            if p != q: out.append(((i0 if ax == 0 else j0) + i + 1, (j0 if ax == 0 else i0) + a, b - a, abs(q - p), min(p, q), 1 + ax, int(p > q)))
+    return out
+def quads(h):
+    out = []; blocks = []; h = h.astype(int); B = TILE * BLOCK
+    for bi in range(0, NX, B):
+        for bj in range(0, NZ, B):
+            start = len(out)
+            for i in range(bi, min(NX, bi + B), TILE):
+                for j in range(bj, min(NZ, bj + B), TILE):
+                    out += tops(h[i:i + TILE, j:j + TILE], i, j); out += steps(h[i:i + TILE + 1, j:j + TILE], 0, i, j); out += steps(h[i:i + TILE, j:j + TILE + 1], 1, i, j)
+            blocks.append([start, len(out) - start])
+    return np.array(out, '<u2'), blocks
 def add(K):
-    village(); field(); h, c = ground(); q = quads(h); print('땅', q.shape, 'props', sum(map(len, S.values())))
+    village(); field(); h, c = ground(); q, blocks = quads(h); print('\n땅', q.shape, 'props', sum(map(len, S.values())))
     import io; from PIL import Image; b = io.BytesIO(); Image.fromarray(c.transpose(1, 0, 2)).quantize(200, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8)); K.raw('ground.quads', q); K.raw('ground.h', h.T.copy())
-    K.head['land'] = dict(cell=C, x=X0, z=Z0, nx=NX, nz=NZ, center=[CX, CZ], radius=[RX, RZ], put=S, box=BOX, round=ROUND, lamp=LAMP)
+    K.head['land'] = dict(cell=C, x=X0, z=Z0, nx=NX, nz=NZ, center=[CX, CZ], radius=[RX, RZ], put=S, box=BOX, round=ROUND, lamp=LAMP, warm=WARM, blocks=blocks)

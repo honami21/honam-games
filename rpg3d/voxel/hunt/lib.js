@@ -1,57 +1,132 @@
-// 복셀 묶음 읽기와 복셀 재질. 모형은 tools/rpg3d/voxel-hunt/build.py 가 만든 pack.bin 에서 온다
+// 복셀 묶음 읽기, 복셀 재질, 빛. 모형은 tools/rpg3d/voxel-hunt/build.py 가 만든 pack.bin 에서 온다
 import * as T from '../../../closet/three.module.min.js';
 export { T };
-const REC = 19, CORNER = [[0, 0], [1, 0], [1, 1], [0, 1]], AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+let WHITE = 0; const REC = 10, WIDE = 1024, AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+const picture = (data, w, h, filter = T.NearestFilter) => { const t = new T.DataTexture(data, w, h, T.RGBAFormat, T.UnsignedByteType); t.magFilter = t.minFilter = filter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
+
+/** 모든 재질이 함께 쓰는 값 */
+export const shared = {
+  uTime: { value: 0 }, uGlow: { value: 1 }, uLift: { value: .3 }, uShade: { value: new T.Color(.46, .30, .36) }, uMe: { value: new T.Vector3(0, -99, 0) },
+  uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
+  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) },
+  uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null },
+};
+
+/* ---- 모형 묶음 */
 export async function readPack(url, seen) {
-  const r = await fetch(url), all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let got = 0;
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); got += value.length; if (all) seen?.(Math.min(1, got / all)); }
   let blob = new Blob(bits); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-  const buf = await blob.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-  return { head, buf, dv, base: 4 + n, made: {}, raw(name) { const h = head[name]; return new Uint8Array(buf, 4 + n + h.at, h.bytes); }, geo(name) { return this.made[name] ||= geometry(this, head[name], name); } };
+  const buf = await blob.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
+  /* 칸의 값: 색과 모서리, 구석 그늘, 부드러운 방향. 그림 석 장에 나누어 담아 칸 번호로 꺼내 쓴다 */
+  const c = head.cells, N = c.count, tall = Math.ceil((N + 12) / WIDE), src = new Uint8Array(buf, base + c.at, c.bytes); ['uCellA', 'uCellB', 'uCellC'].forEach((k, i) => { const a = new Uint8Array(WIDE * tall * 4); for (let q = 0; q < 4; q++) { const from = (i * 4 + q) * N; for (let j = 0, o = q; j < N; j++, o += 4) a[o] = src[from + j]; } for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), 0], (N + f) * 4); shared[k].value = picture(a, WIDE, tall); }); WHITE = N;
+  const made = {}; return { head, raw(name) { const h = head[name]; return new Uint8Array(buf, base + h.at, h.bytes); }, geo(name) { return made[name] ||= geometry(dv, base, head[name], name); } };
 }
-function geometry(P, h, name) {
+function geometry(dv, start, h, name) {
   if (!h) throw new Error('no part ' + name);
-  const n = h.n, pos = new Float32Array(n * 12), nor = new Int8Array(n * 16), face = new Uint8Array(n * 16), col = new Uint8Array(n * 16), idx = new Uint32Array(n * 6), dv = P.dv, u8 = new Uint8Array(P.buf), i8 = new Int8Array(P.buf); let o = P.base + h.at;
+  const n = h.n, pos = new Float32Array(n * 12), quad = new Uint8Array(n * 16), base = new Float32Array(n * 4), idx = n * 4 < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), e = .015; let o = start + h.at, at = h.base;
   for (let f = 0; f < n; f++, o += REC) {
-    const x = dv.getInt16(o, true), y = dv.getInt16(o + 2, true), z = dv.getInt16(o + 4, true), k = u8[o + 6], [N, A, B] = AX[k], bits = u8[o + 7], ao = [u8[o + 11], u8[o + 12], u8[o + 13], u8[o + 14]];
-    for (let c = 0; c < 4; c++) { const [s, t] = CORNER[c], v = f * 4 + c, p = v * 3, q = v * 4; pos[p] = (x + .5 + N[0] / 2 + A[0] * (s - .5) + B[0] * (t - .5)) * h.u; pos[p + 1] = (y + .5 + N[1] / 2 + A[1] * (s - .5) + B[1] * (t - .5)) * h.u; pos[p + 2] = (z + .5 + N[2] / 2 + A[2] * (s - .5) + B[2] * (t - .5)) * h.u; face[q] = s; face[q + 1] = t; face[q + 2] = bits; face[q + 3] = k; col[q] = u8[o + 8]; col[q + 1] = u8[o + 9]; col[q + 2] = u8[o + 10]; col[q + 3] = ao[c]; nor[q] = i8[o + 16]; nor[q + 1] = i8[o + 17]; nor[q + 2] = i8[o + 18]; nor[q + 3] = u8[o + 15] >> 1; }
-    const a = f * 4, j = f * 6; if (ao[0] + ao[2] >= ao[1] + ao[3]) idx.set([a, a + 1, a + 2, a, a + 2, a + 3], j); else idx.set([a + 1, a + 2, a + 3, a + 1, a + 3, a], j);
+    const p = [dv.getInt16(o, true), dv.getInt16(o + 2, true), dv.getInt16(o + 4, true)], k = dv.getUint8(o + 6), w = dv.getUint8(o + 7), t = dv.getUint8(o + 8), [N, A, B] = AX[k];
+    for (let c = 0; c < 4; c++) { const s = c === 1 || c === 2 ? 1 : 0, r = c > 1 ? 1 : 0, v = f * 4 + c; for (let q = 0; q < 3; q++) pos[v * 3 + q] = (p[q] + .5 + N[q] / 2 + A[q] * (s ? w - .5 + e : -.5 - e) + B[q] * (r ? t - .5 + e : -.5 - e)) * h.u; quad[v * 4] = s | r << 1 | k << 2; quad[v * 4 + 1] = w; quad[v * 4 + 2] = t; base[v] = at; }
+    const a = f * 4; idx.set([a, a + 1, a + 2, a, a + 2, a + 3], f * 6); at += w * t;
   }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aSoft', new T.BufferAttribute(nor, 4, true)); g.setAttribute('aFace', new T.BufferAttribute(face, 4)); g.setAttribute('aCol', new T.BufferAttribute(col, 4, true)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.faces = n; return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(quad, 4)); g.setAttribute('aBase', new T.BufferAttribute(base, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.rects = n; return g;
 }
-/** 모든 복셀 재질이 함께 쓰는 값: 주인공이 화면에서 있는 자리(가리는 것을 비치게), 빛나는 칸의 세기, 바람 */
-export const shared = { uSee: { value: new T.Vector4(0, 0, -5, 0) }, uGlow: { value: 1 }, uTime: { value: 0 }, uShade: { value: new T.Color(.46, .30, .36) } };
-const HEAD = `attribute vec4 aSoft, aFace, aCol; varying vec3 vBaseA, vBaseB, vBaseN, vSoftN; varying vec4 vCell; varying vec2 vSide; varying float vShine; uniform float uTime;
-const vec3 NN[6] = vec3[6](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1)); const vec3 AA[6] = vec3[6](vec3(0,1,0), vec3(0,0,1), vec3(0,0,1), vec3(1,0,0), vec3(1,0,0), vec3(0,1,0)); const vec3 BB[6] = vec3[6](vec3(0,0,1), vec3(0,1,0), vec3(1,0,0), vec3(0,0,1), vec3(0,1,0), vec3(1,0,0));\n`;
-/** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 재질. wind: 바람에 흔들리는 정도, see: 주인공을 가리면 비쳐 보이기 */
-export function skin({ wind = 0, see = false, rough = .72, cheap = false, soft = .34, lift = 0 } = {}) {
-  const m = cheap ? new T.MeshLambertMaterial() : new T.MeshStandardMaterial({ roughness: rough, metalness: 0 }); m.defines = { ...(m.defines || {}), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(see ? { SEE: '' } : {}), SOFT: soft.toFixed(3), LIFT: lift.toFixed(3) };
+/** 낱칸 하나(흰색). cloth: 모서리를 깎지 않아 이어 붙이면 한 장의 천으로 보인다 */
+export function cube(u, cloth = false) {
+  const pos = [], quad = [], base = [], idx = []; AX.forEach(([N, A, B], k) => { for (let c = 0; c < 4; c++) { const s = c === 1 || c === 2 ? 1 : 0, r = c > 1 ? 1 : 0; for (let q = 0; q < 3; q++) pos.push((N[q] / 2 + A[q] * (s - .5) + B[q] * (r - .5)) * u); quad.push(s | r << 1 | k << 2, 1, 1, 0); base.push(WHITE + k + (cloth ? 6 : 0)); } const a = k * 4; idx.push(a, a + 1, a + 2, a, a + 2, a + 3); });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(new Uint8Array(quad), 4)); g.setAttribute('aBase', new T.Float32BufferAttribute(base, 1)); g.setIndex(idx); return g;
+}
+/** 같은 모형을 쓰되 마리마다 다른 값(비침, 번쩍임)을 따로 갖는 묶음 */
+export function crowd(geo, max) { const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aMood', new T.InstancedBufferAttribute(new Float32Array(max * 2), 2)); return g; }
+/** 그림자만 지는 묶음: 화면에는 그리지 않는다 */
+const DARK = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.many = 0; m.onBeforeShadow = () => { m.count = m.many; }; m.onAfterShadow = () => { m.count = 0; }; return m; }
+
+/* ---- 빛: 해와 하늘빛은 three 의 것, 도깨비불은 땅 위의 빛 지도에서, 기술의 빛은 한 점에서 */
+const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim;
+vec3 moreLight(vec3 n) {
+  vec4 l = texture2D(uLampMap, (vWorld.xz - uLampBox.xy) * uLampBox.zw); vec2 d = l.xy * 2. - 1.; float high = exp(-max(0., vWorld.y - 2.4) * 1.5);
+  vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - vWorld.y) * .5, d.y, 0.)).xyz)) * .75 + .25, 0.);
+  vec3 v = uFxAt - vWorld; float q = dot(v, v); return sum + uFxCol * max(dot(n, normalize((viewMatrix * vec4(v, 0.)).xyz)) * .6 + .4, 0.) * max(0., 1. - q / 40.) / (1. + q * .4);
+}`;
+const SHADOW = `float getShadow(sampler2D map, vec2 size, float strong, float bias, float radius, vec4 at) {
+  vec3 c = at.xyz / at.w; c.z += bias; vec2 far = abs(c.xy - .5) * 2.; float rim = max(far.x, far.y); if (rim >= 1. || c.z > 1.) return 1.;
+  vec2 p = c.xy * size, f = fract(p - .5), t = 1. / size, b = (floor(p - .5) + .5) * t;
+  #ifdef SOFT_SHADOW
+    vec4 wx = vec4(1. - f.x, 1., 1., f.x), wy = vec4(1. - f.y, 1., 1., f.y); float s = 0.;
+    for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) s += texture2DCompare(map, b + vec2(float(i) - 1., float(j) - 1.) * t, c.z) * wx[i] * wy[j]; s /= 9.;
+  #else
+    float s = mix(mix(texture2DCompare(map, b, c.z), texture2DCompare(map, b + vec2(t.x, 0.), c.z), f.x), mix(texture2DCompare(map, b + vec2(0., t.y), c.z), texture2DCompare(map, b + t, c.z), f.x), f.y);
+  #endif
+  return mix(s, 1., smoothstep(.86, 1., rim));
+}`;
+const softly = { on: true }; export const softShadows = v => { softly.on = v; };
+/** three 의 재질에 우리 빛을 얹는다 */
+export function lit(s) {
+  Object.assign(s.uniforms, shared); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;').replace('#include <project_vertex>', `#include <project_vertex>
+    { vec4 wp = vec4(transformed, 1.);
+    #ifdef USE_INSTANCING
+      wp = instanceMatrix * wp;
+    #endif
+    vWorld = (modelMatrix * wp).xyz; }`);
+  s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', T.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', 'float getShadowOld(').replace(/#endif\s*$/, SHADOW + '\n#endif') + '\n' + LIGHT)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.directDiffuse += moreLight(normal) * diffuseColor.rgb;
+      #ifdef CELLS
+        reflectedLight.directDiffuse += directLight.color * pow(max(dot(normal, normalize(directLight.direction + geometryViewDir)), 0.), 28.) * gloss * .55;
+        #ifdef RIM
+          reflectedLight.directDiffuse += uRim * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.6) * smoothstep(-.25, .75, dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * (.12 + diffuseColor.rgb);
+        #endif
+      #endif`);
+}
+const SIDES = `const vec3 NN[6] = vec3[6](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1)); const vec3 AA[6] = vec3[6](vec3(0,1,0), vec3(0,0,1), vec3(0,0,1), vec3(1,0,0), vec3(1,0,0), vec3(0,1,0)); const vec3 BB[6] = vec3[6](vec3(0,0,1), vec3(0,1,0), vec3(1,0,0), vec3(0,0,1), vec3(0,1,0), vec3(1,0,0));\n`;
+const HEAD = `attribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;\n` + SIDES;
+/** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
+ *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛 */
+export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false } = {}) {
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(softly.on ? { SOFT_SHADOW: '' } : {}) };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, shared);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD + 'flat varying int vBits;').replace('#include <beginnormal_vertex>', `int kk = int(aFace.w + .5); vec3 objectNormal = NN[kk];
-      mat3 turn = mat3(1.);
+    lit(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uMe;\n' + HEAD).replace('#include <beginnormal_vertex>', `int code = int(aQuad.x + .5), kk = code >> 2; vec2 corner = vec2(float(code & 1), float((code >> 1) & 1)); vec3 objectNormal = NN[kk]; mat3 turn = mat3(1.);
       #ifdef USE_INSTANCING
         turn = mat3(instanceMatrix);
       #endif
-      vBaseN = normalize(normalMatrix * turn * NN[kk]); vBaseA = normalize(normalMatrix * turn * AA[kk]); vBaseB = normalize(normalMatrix * turn * BB[kk]); vSoftN = normalMatrix * turn * aSoft.xyz; vSide = aFace.xy; vBits = int(aFace.z + .5); vCell = aCol; vShine = aSoft.w * 2.;`)
+      vTurn = normalMatrix * turn; vRect = vec4(aBase, aQuad.y, aQuad.z, float(kk)); vST = corner * aQuad.yz; vMood = aMood;`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
-      #ifdef WIND
+      #if defined(WIND) || defined(BEND)
         vec3 where = (modelMatrix * vec4(0., 0., 0., 1.)).xyz;
         #ifdef USE_INSTANCING
           where += instanceMatrix[3].xyz;
         #endif
+      #endif
+      #ifdef WIND
         float sway = WIND * max(0., transformed.y) * max(0., transformed.y); transformed.x += sway * sin(uTime * 1.7 + where.x * .35 + where.z * .22 + transformed.y * .6); transformed.z += sway * .6 * sin(uTime * 1.3 + where.z * .4);
+      #endif
+      #ifdef BEND
+        { vec2 d = where.xz - uMe.xz; float near = length(d) + .001, k = max(0., 1. - near / .95) * step(abs(where.y - uMe.y), 1.) * BEND * max(0., position.y); vec3 push = transpose(turn) * vec3(d.x / near, 0., d.y / near); transformed += push * k / max(.01, dot(turn[0], turn[0])); transformed.y *= 1. - .45 * min(1., k / max(.05, position.y)); }
       #endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBaseA, vBaseB, vBaseN, vSoftN; varying vec4 vCell; varying vec2 vSide; flat varying int vBits; varying float vShine; uniform vec4 uSee; uniform float uGlow; uniform vec3 uShade;\nfloat dot4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | ((a & 2)) | ((q.y & 2) >> 1)) + .5) / 16.; }`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      ${SIDES} flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn; uniform highp sampler2D uCellA, uCellB, uCellC; uniform float uGlow, uLift; uniform vec3 uShade;
+      float dot4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | ((a & 2)) | ((q.y & 2) >> 1)) + .5) / 16.; }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      #ifdef SEE
-        { vec3 q = -vViewPosition; float t = q.z / uSee.z; if (t < uSee.w && t > 0.) { float d = length(q.xy - uSee.xy * t) / (.62 * t + .28); if (1. - smoothstep(.62, 1.25, d) > dot4(gl_FragCoord.xy)) discard; } }
-      #endif`)
+      if (vMood.x > .02 && vMood.x > dot4(gl_FragCoord.xy)) discard;
+      vec2 st = clamp(vST, vec2(.0005), vRect.yz - .0005); ivec2 ij = ivec2(st); vec2 cf = st - vec2(ij); int id = int(vRect.x + .5) + ij.x + ij.y * int(vRect.y + .5); ivec2 tc = ivec2(id & ${WIDE - 1}, id >> ${Math.log2(WIDE)});
+      int kk = int(vRect.w + .5); vec3 vAxN = normalize(vTurn * NN[kk]), vAxA = normalize(vTurn * AA[kk]), vAxB = normalize(vTurn * BB[kk]);
+      vec4 cellA = texelFetch(uCellA, tc, 0), cellB = texelFetch(uCellB, tc, 0), cellC = texelFetch(uCellC, tc, 0); int code = int(cellA.a * 255. + .5); float gloss = cellC.a, shine = float(code >> 4) / 15.; float lift = code >> 4 == 1 ? uLift : 0.; if (lift > 0.) shine = 0.; vec3 softN = normalize(vTurn * (cellC.xyz * 2. - 1.) + vAxN * .02);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 paint = pow(vCell.rgb, vec3(2.2)); vec2 px = fwidth(vSide); float fine = 1. - smoothstep(.18, .6, max(px.x, px.y)); vec4 edge = vec4(vSide.x, 1. - vSide.x, vSide.y, 1. - vSide.y); vec4 open = vec4((vBits & 1) != 0, (vBits & 2) != 0, (vBits & 4) != 0, (vBits & 8) != 0); vec4 near = 1. - smoothstep(vec4(0.), vec4(.30), edge), seam = (1. - smoothstep(vec4(.0), vec4(.09), edge)) * (1. - open);
-      paint *= 1. - .16 * fine * max(max(seam.x, seam.y), max(seam.z, seam.w)); vec4 lip = near * open * fine; diffuseColor.rgb *= paint * mix(uShade, vec3(1.), smoothstep(.0, 1., vCell.a)) * mix(.32, 1., vCell.a) * (1. + .10 * max(max(lip.x, lip.y), max(lip.z, lip.w)));`)
-      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-      normal = normalize(mix(vBaseN, vSoftN, SOFT) + (vBaseA * (lip.y - lip.x) + vBaseB * (lip.w - lip.z)) * .95);`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += paint * vShine * uGlow + diffuseColor.rgb * LIFT;`);
-  }; m.customProgramCacheKey = () => JSON.stringify(m.defines) + cheap; return m;
+      vec3 paint = cellA.rgb * cellA.rgb * (cellA.rgb * .3 + .7); vec2 px = fwidth(vST); float fine = 1. - smoothstep(.18, .6, max(px.x, px.y)); vec4 edge = vec4(cf.x, 1. - cf.x, cf.y, 1. - cf.y), open = vec4((code & 1) != 0, (code & 2) != 0, (code & 4) != 0, (code & 8) != 0), seam = (1. - smoothstep(vec4(.0), vec4(.09), edge)) * (1. - open);
+      vec4 lip = (1. - smoothstep(vec4(0.), vec4(.30), edge)) * open * fine; float pit = mix(mix(cellB.x, cellB.y, cf.x), mix(cellB.w, cellB.z, cf.x), cf.y);
+      paint *= 1. - .16 * fine * max(max(seam.x, seam.y), max(seam.z, seam.w)); diffuseColor.rgb *= paint * mix(uShade, vec3(1.), smoothstep(.0, 1., pit)) * mix(.32, 1., pit) * (1. + .10 * max(max(lip.x, lip.y), max(lip.z, lip.w)));`)
+      .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 normal = normalize(mix(vAxN, softN, SOFT) + (vAxA * (lip.y - lip.x) + vAxB * (lip.w - lip.z)) * LIP); vec3 nonPerturbedNormal = normal;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += paint * shine * 2. * uGlow + paint * lift + diffuseColor.rgb * LIFT;`)
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(1., .97, .9), vMood.y);\n#include <opaque_fragment>`);
+  }; m.customProgramCacheKey = () => JSON.stringify(m.defines); return m;
+}
+/** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 푸른 불의 세기, 집 불빛의 세기 */
+export function lampMap(L, lamps, warms) {
+  const n = 256, a = new Uint8Array(n * n * 4), W = L.nx * L.cell, H = L.nz * L.cell; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0; for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1] of list) { const u = lx - x, v = lz - z, d = Math.hypot(u, v), g = k * Math.max(0, 1 - d / (7.5 * r)) / (1 + (d / (1.15 * r)) ** 2); if (warm) w += g; else f += g; const h = g / Math.max(.6, d); dx += u * h; dz += v * h; s += g; } const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s);
+    a[o] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dx * q)); a[o + 1] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dz * q)); a[o + 2] = 255 * Math.min(1, Math.sqrt(f / 2)); a[o + 3] = 255 * Math.min(1, Math.sqrt(w / 2)); }
+  shared.uLampMap.value = picture(a, n, n, T.LinearFilter); shared.uLampBox.value.set(L.x, L.z, 1 / W, 1 / H);
 }
