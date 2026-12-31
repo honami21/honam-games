@@ -23,6 +23,13 @@ class Vox:
         s.X, s.Y, s.Z = np.meshgrid(*[(np.arange(a, b) + .5).astype(np.float32) for a, b in zip(lo, hi)], indexing='ij')
         r = np.random.default_rng(int(seed)); w = r.random(s.n, np.float32)
         s.soft = nd.gaussian_filter(w, 1.6, mode='wrap'); s.soft = (s.soft - s.soft.min()) / (np.ptp(s.soft) + 1e-9); s.rough = w
+    def part(s, x0, x1, y0, y1, z0, z1):
+        """모형의 한 토막. 같은 칸을 가리키므로 여기에 빚으면 큰 모형에 그대로 담긴다(작은 물건을 큰 모형에 놓을 때 빠르다)"""
+        q = object.__new__(Vox); n = np.array(s.n); a = np.clip(np.floor(np.array([x0, y0, z0], float) - s.lo).astype(int), 0, n); b = np.clip(np.ceil(np.array([x1, y1, z1], float) - s.lo).astype(int), a, n); k = tuple(slice(i, j) for i, j in zip(a, b))
+        q.lo = s.lo + a; q.n = tuple(int(i) for i in b - a); q.seed, q.clays, q.shut, q.more = s.seed, s.clays, None, None
+        if not hasattr(s, 'off'): s.off = np.zeros(s.n, np.float32)
+        for t in ('on', 'c', 'g', 's', 'kind', 'X', 'Y', 'Z', 'soft', 'rough', 'off'): setattr(q, t, getattr(s, t)[k])
+        return q
     # ---- 모양
     def ell(s, c, r, p=2.): return (np.abs((s.X - c[0]) / r[0]) ** p + np.abs((s.Y - c[1]) / r[1]) ** p + np.abs((s.Z - c[2]) / r[2]) ** p) < 1
     def box(s, x0, x1, y0, y1, z0, z1): return (s.X > x0) & (s.X < x1) & (s.Y > y0) & (s.Y < y1) & (s.Z > z0) & (s.Z < z1)
