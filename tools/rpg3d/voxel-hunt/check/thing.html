@@ -1,0 +1,10 @@
+<body style="margin:0"><script type="module">
+import {T,readPack,skin,shared} from '/rpg3d/voxel/hunt/lib.js';
+const q=new URLSearchParams(location.search),names=q.get('n').split(','),angs=(q.get('angs')||'0,.6').split(',').map(Number),pitch=+(q.get('pitch')||.3),px=+(q.get('px')||120),W=+(q.get('w')||1500),H=+(q.get('h')||700);
+const P=await readPack(q.get('pack')||'/w/people.bin'),R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);document.body.append(R.domElement);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const S=new T.Scene();S.background=new T.Color(0xd2bfa0);S.add(new T.HemisphereLight(0xdfe4ff,0xa8745a,1.6));const L=new T.DirectionalLight(0xffe6c0,2.9);L.castShadow=true;L.shadow.mapSize.set(2048,2048);const X=+(q.get('sh')||6);Object.assign(L.shadow.camera,{left:-X,right:X,top:X,bottom:-X,far:60});L.shadow.normalBias=.02;S.add(L);
+const f=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0xb98560}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;S.add(f);
+const sets=names.map(n=>n.split('+'));let x=0;const total=sets.length*angs.length,cw=W/total;const mat=skin({});
+R.setScissorTest(true);let i=0;for(const s of sets)for(const a of angs){const ms=s.map(n=>{const g=P[n]||P.geo?.(n);const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;S.add(m);return m});const vh=H/px,vw=cw/px,C=new T.OrthographicCamera(-vw/2,vw/2,vh/2,-vh/2,.1,80),cy=vh/2-+(q.get('low')||.4);const up=cy;C.position.set(Math.sin(a)*20*Math.cos(pitch),up+20*Math.sin(pitch),Math.cos(a)*20*Math.cos(pitch));C.lookAt(0,up,0);L.position.set(Math.sin(a-.55)*8,8,Math.cos(a-.55)*8);R.setViewport(i*cw,0,cw,H);R.setScissor(i*cw,0,cw,H);R.render(S,C);ms.forEach(m=>S.remove(m));i++}
+window.ok=1;
+</script>

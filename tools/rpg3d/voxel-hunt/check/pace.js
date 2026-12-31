@@ -1,0 +1,4 @@
+const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_pc'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
+const [,,W='1920',H='945',D='1']=process.argv;
+require(ff)('/rpg3d/voxel/hunt.html?still',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:40000});
+console.log(JSON.stringify(await p.evaluate(()=>{const D=DBG,o=[],f=(v,n)=>{for(let i=0;i<n;i++)D.pace(v);o.push(v+'x'+n+' -> '+JSON.stringify(D.level))};D.draw(.01);o.push('ratio '+D.R.getPixelRatio()+' '+D.R.domElement.width+'x'+D.R.domElement.height);f(60,40);f(40,2);f(60,1);f(40,2);f(40,1);f(40,3);f(60,28);f(60,28);f(60,28);f(20,40);D.draw(.01);o.push('ratio '+D.R.getPixelRatio().toFixed(2)+' '+D.R.domElement.width+'x'+D.R.domElement.height);return o}),null,1))},{width:+W,height:+H},{deviceScaleFactor:+D})

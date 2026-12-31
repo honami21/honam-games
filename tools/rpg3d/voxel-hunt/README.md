@@ -28,3 +28,4 @@ python3 build.py rock_a pine /폴더     # 고른 물건만 /폴더/people.bin �
 ## 확인할 때
 - 주소 뒤에 `?still` 을 붙이면 저절로 움직이지 않는다. `DBG.step(1/60)` 과 `DBG.draw(1/60)` 으로 한 장씩 넘긴다.
 - `?n=100` 도깨비 수, `?night` 밤.
+- 화면 찍기, 아무렇게나 눌러 보기, 속도 재기 도구는 `check/README.md`.
