@@ -733,7 +733,7 @@ function popHero() { ggobiEl.classList.remove('poof'); void ggobiEl.offsetWidth;
 // 게임 속 깨비샘. 규칙은 updatePlayer 가 정하고, 여기서는 보여 줄 동작과 칸만 골라요
 const RUN_FROM = { idle:4, air:7 };   // 달리기를 시작할 칸: 서 있다가는 두 발이 모인 칸, 뛰어내린 뒤에는 발을 내딛는 칸
 const LAND_TIME = .16, STOP_TIME = .1;
-const hero = { st:'', t:0, x:0, dist:0, still:0, rest:9, restTime:0, tilt:0, key:'' };
+const hero = { st:'', from:'', t:0, x:0, dist:0, still:0, rest:9, restTime:0, tilt:0, key:'' };
 function resetHero() { Object.assign(hero, { st:'', t:0, x:player.x, dist:0, still:0, rest:9, tilt:0, key:'' }); }
 function heroPose(dt) {
   const p = player, h = hero, dx = Math.abs(p.x - h.x); h.x = p.x;
@@ -744,7 +744,7 @@ function heroPose(dt) {
   else if (!p.onGround) st = 'air';
   else if (dx > 0) st = 'run';
   if (st !== h.st) {
-    const old = h.st; h.st = st; h.t = 0;
+    const old = h.from = h.st; h.st = st; h.t = 0;
     if (st === 'run') h.dist = (RUN_FROM[old] ?? 4) / 16 * GGAEBI.stride(GGOBI_H);
     // 내려앉거나 멈출 때는 무릎을 굽혔다 펴는 칸을 거쳐서 서요
     if (old === 'air' && (st === 'idle' || st === 'win')) { h.rest = 0; h.restTime = LAND_TIME; }
@@ -758,7 +758,11 @@ function heroPose(dt) {
     return ['jump', f];
   }
   if (st === 'run') { h.dist += dx; return ['run', Math.floor(h.dist / GGAEBI.stride(GGOBI_H) * 16) % 16]; }   // 발이 땅에서 미끄러지지 않는 만큼
-  if (st === 'air') return ['jump', h.t < .03 && p.vy > 0 ? 4 : GGAEBI.air(.5 - p.vy / JUMP_V / 2)];
+  if (st === 'air') {   // 두 팔을 굽히고 성큼 뛰어오른 모습. 공용 jump 는 한 팔만 뻗어 춤추는 것 같아서, 달리기의 가장 크게 내디딘 칸을 써요
+    if (h.from !== 'run' && h.t < .03 && p.vy > 0) return ['jump', 3];
+    const u = .5 - p.vy / JUMP_V / 2;   // 0(발이 떨어짐) ~ 1(땅에 닿음)
+    return u < .06 ? ['run', 13] : u < .14 ? ['run', 14] : u < .5 ? ['run', 15] : u < .86 ? ['run', 0] : ['jump', 12];
+  }
   if (st === 'hurt') return ['hurt', Math.min(2, Math.floor(h.t * 14))];
   if (st === 'fall') return ['down', 0];
   return [st, GGAEBI.frame(st, h.t)];
