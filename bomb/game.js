@@ -753,7 +753,7 @@ function drawBombs(dt, t) {
 //  나: 움직임, 닿아서 넘기기
 // =====================================================================
 const keys = {}; let jumpQ = false, joyX = 0, joyZ = 0, tagT = 0;
-const paused = () => isOpen('setModal') || isOpen('helpModal') || isOpen('shopModal');
+const paused = () => isOpen('setModal') || isOpen('helpModal') || isOpen('shopModal') || isOpen('levelModal');
 function stepMe(dt) {
   const b = me.b, st = S.st, bm = myBomb();
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joyZ;
@@ -853,23 +853,34 @@ function walkable(e, x, z) {
   if (M.lava) { const i = plateAt(M, x, z); if (i >= 0) { const s = plateState(M.seed, i, NOW_S); if (s >= 2) return false; } }
   return groundY(M, x, z, b.y + 0.3) > b.y - 3;
 }
+// 난이도 (어려움이 처음 만든 세기). 사람은 폭탄이 없으면 8.2, 들면 9.2 로 달려요
+// run: 달아나는 빠르기, chase: 폭탄을 들고 쫓는 빠르기, wait: 받은 뒤 머뭇거리는 시간(ms), see: 폭탄을 알아채는 거리(m), think: 방향을 다시 정하는 간격(초), reach: 팔을 뻗는 잦기, shy: 사람을 덜 노리는 정도(m)
+const LEVELS = {
+  easy: { name: '쉬움', run: 5.7, chase: 6.6, wait: 1500, see: 7, think: 0.5, reach: 0.2, shy: 4 },
+  normal: { name: '보통', run: 7, chase: 8.1, wait: 800, see: 12, think: 0.15, reach: 1.2, shy: 0 },
+  hard: { name: '어려움', run: SPEED * 0.9, chase: SPEED_BOMB * 0.9, wait: LOCK_MS + 400, see: 15, think: 0, reach: 2, shy: 0 }
+};
+let level = LEVELS[store('bomb-level')] ? store('bomb-level') : 'normal';
 const STEER = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6];
 function botStep(e, dt) {
   const b = e.b, st = S.st, info = S.P.get(e.id); if (!st || !info) return;
-  const bm = st.bombs.find(x => x.holder === e.id), z = info.zone;
+  const bm = st.bombs.find(x => x.holder === e.id), z = info.zone, L = LEVELS[level], ready = bm && now() >= bm.lock - LOCK_MS + L.wait;
   let gx = null, gz = null, run = true;
   if (e.down || e.frozen || z === 'out') run = false;
-  else if (bm && now() < bm.lock + 400) run = false;   // 받은 직후엔 잠깐 머뭇거려요
+  else if (bm && !ready) run = false;   // 받은 직후엔 잠깐 머뭇거려요
   else if (bm) {                                   // 폭탄을 들었으면 가장 가까운 사람을 쫓아가요 (방금 준 사람은 1.5초 뒤부터)
     let best = 1e9; const t = now();
-    for (const p of st.players) { if (p.id === e.id || p.zone !== z || t < p.safe || (typeof z === 'number' && p.team === info.team) || st.bombs.some(x => x.holder === p.id)) continue; const q = bodyOf(p.id); if (!q || q.down) continue; const d = Math.hypot(q.x - b.x, q.z - b.z) + Math.abs(q.y - b.y) * 2 + (p.id === bm.from && t < bm.back ? 30 : 0); if (d < best) { best = d; gx = q.x; gz = q.z; } }
+    for (const p of st.players) { if (p.id === e.id || p.zone !== z || t < p.safe || (typeof z === 'number' && p.team === info.team) || st.bombs.some(x => x.holder === p.id)) continue; const q = bodyOf(p.id); if (!q || q.down) continue; const d = Math.hypot(q.x - b.x, q.z - b.z) + Math.abs(q.y - b.y) * 2 + (p.id === bm.from && t < bm.back ? 30 : 0) + (p.id === S.you ? L.shy : 0); if (d < best) { best = d; gx = q.x; gz = q.z; } }
   } else if (z === 'ffa' || typeof z === 'number') {  // 폭탄 든 사람에게서 달아나요
-    let best = 15, hx = 0, hz = 0;
+    let best = L.see, hx = 0, hz = 0;
     for (const x of st.bombs) { if (x.zone !== z) continue; const q = bodyOf(x.holder); if (!q) continue; const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < best) { best = d; hx = q.x; hz = q.z; } }
-    if (best < 15) { gx = b.x + (b.x - hx) / (best || 1) * 6; gz = b.z + (b.z - hz) / (best || 1) * 6; e.goal = null; }
+    if (best < L.see) { gx = b.x + (b.x - hx) / (best || 1) * 6; gz = b.z + (b.z - hz) / (best || 1) * 6; e.goal = null; }
     else { e.goalT -= dt; const R = z === 'ffa' ? FFA : ARENAS[z]; if (!e.goal || e.goalT <= 0 || Math.hypot(e.goal.x - b.x, e.goal.z - b.z) < 1.5) { e.goal = { x: lerp(R.x0 + 2, R.x1 - 2, Math.random()), z: lerp(R.z0 + 2, R.z1 - 3, Math.random()) }; e.goalT = 2 + Math.random() * 3; } gx = e.goal.x; gz = e.goal.z; }
   } else if (e.role === 'duel') { const p = padOf(ARENAS[0], 1, 0); gx = p.x; gz = p.z; if (Math.hypot(gx - b.x, gz - b.z) < 0.5) run = false; }
   else { gx = (e.id.charCodeAt(3) % 7 - 3) * 1.5; gz = PLAZA.z0 + 2.5; if (nearGate(b.x, b.z) && b.z < PLAZA.z0 + 4) { e.gateT = (e.gateT || 0) + dt; if (e.gateT > 1.2) { e.gateT = 0; place(e, ffaEntry(Math.floor(Math.random() * 9))); } run = false; } }
+  // 쉬운 난이도는 방향을 가끔만 다시 정해서, 급히 꺾으면 따돌릴 수 있어요
+  const kind = z + (bm ? 'b' : ''); e.thinkT = (e.thinkT || 0) - dt;
+  if (!run || gx === null) e.thinkT = 0; else if (e.thinkT > 0 && e.kind === kind && L.think) { gx = e.tx; gz = e.tz; } else { e.thinkT = L.think; e.kind = kind; e.tx = gx; e.tz = gz; }
   let wx = 0, wz = 0, jump = false;
   if (run && gx !== null) {
     const dx = gx - b.x, dz = gz - b.z, d = Math.hypot(dx, dz) || 1, base = Math.atan2(dx, dz) + e.da;
@@ -878,13 +889,13 @@ function botStep(e, dt) {
     e.stuck += dt;
     if (e.stuck > 0.6) { if (Math.hypot(b.x - e.sx, b.z - e.sz) < 0.5 && (wx || wz)) { jump = true; e.da = (Math.random() < 0.5 ? -1 : 1) * 1.3; e.dodge = 0.8; } e.stuck = 0; e.sx = b.x; e.sz = b.z; }
   }
-  stepBody(b, dt, wx, wz, (bm ? SPEED_BOMB : SPEED) * 0.9, jump, e.down ? '' : e.id);
+  stepBody(b, dt, wx, wz, bm ? L.chase : L.run, jump, e.down ? '' : e.id);
   if (e.down) { b.vx = b.vz = 0; }
   if (b.lava && !e.down) { e.down = true; e.hide = true; e.lavaAt = performance.now(); solo.core.msg(e.id, { t: 'lava' }); }
   if (e.down && e.hide) { b.y = Math.max(b.y, -1.2); if (b.y <= -1.2) b.vy = 0; }
   if (e.lavaAt && performance.now() - e.lavaAt > DOWN_MS + 1500) { e.lavaAt = 0; if (typeof e.zone === 'number') place(e, spawnOf(ARENAS[e.zone], e.team0 || 0, 0)); else place(e, ffaFront(Math.floor(Math.random() * 21))); }
   tickReach(e, bm, dt);
-  if (bm) { if (!(e.rCd > 0) && now() > bm.lock + 400 && Math.random() < dt * 2 && tagAt(e, bm, now(), 2.5)) doReach(e); tryTag(e, bm, dt); }      // 연습 상대도 가끔 팔을 뻗어요(빗나가기도 해요)
+  if (ready) { if (!(e.rCd > 0) && Math.random() < dt * L.reach && tagAt(e, bm, now(), 2.5)) doReach(e); tryTag(e, bm, dt); }      // 연습 상대도 가끔 팔을 뻗어요(빗나가기도 해요)
   e.sendT -= dt; if (e.sendT <= 0) { e.sendT = 0.09; solo.core.msg(e.id, { t: 'p', x: b.x, y: b.y, z: b.z, r: yawOf(e), a: (b.moving ? 1 : 0) | (b.on ? 0 : 2) | (e.down ? 8 : 0) | (e.hide ? 16 : 0) | (e.rT > 0 ? 32 : 0) }); }
 }
 
@@ -892,13 +903,15 @@ function botStep(e, dt) {
 //  조작
 // =====================================================================
 const modal = (id, on) => $(id).classList.toggle('hidden', !on), isOpen = id => !$(id).classList.contains('hidden');
+const openSet = on => { $('setLevelRow').classList.toggle('hidden', !solo); modal('setModal', on); };
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && (locked() || performance.now() - Math.max(unlockAt, lockSeen) < 350)) return;   // 마우스를 꺼내는 Esc 는 설정을 열지 않아요
   if (isOpen('helpModal')) { if (e.code === 'Escape') modal('helpModal', false); return; }
+  if (isOpen('levelModal')) { if (e.code === 'Escape') modal('levelModal', false); return; }
   if (isOpen('shopModal')) { if (e.code === 'Escape' || (e.code === 'KeyC' && !e.repeat)) SHOP.open(false); return; }
   if (e.code === 'Escape' && isOpen('danceMenu')) { danceMenu(false); return; }
-  if (e.code === 'Escape' && S.mode !== 'menu') { modal('setModal', !isOpen('setModal')); return; }
+  if (e.code === 'Escape' && S.mode !== 'menu') { openSet(!isOpen('setModal')); return; }
   if (typing() || S.mode === 'menu') return;
   if (e.code === 'KeyE' || e.code === 'Enter') { if (!e.repeat) doAct(); return; }
   if (e.code === 'KeyF') { if (!e.repeat && !e.ctrlKey && !e.metaKey) doReach(me); return; }
@@ -945,9 +958,13 @@ $('createBtn').onclick = () => { if (!nameOk()) return; S.code = String(1000 + M
 $('joinBtn').onclick = () => { if (!nameOk()) return; const c = $('codeInput').value.trim(); if (!/^\d{4}$/.test(c)) { $('startMsg').textContent = '방 코드 네 자리를 적어 주세요'; return; } S.code = c; S.pid = ''; connect(false); };
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
 $('codeInput').addEventListener('focus', e => setTimeout(() => e.target.select(), 0));      // 앞서 쓴 번호가 남아 있어도 바로 새 번호를 칠 수 있게
-$('soloBtn').onclick = () => { if (!nameOk()) return; startSolo(); };
+$('soloBtn').onclick = () => { if (nameOk()) openLevel(); };
+// 혼자 연습 난이도: 시작할 때 고르고, 연습 중에는 설정에서 바꿔요
+function openLevel() { for (const b of document.querySelectorAll('[data-lv]')) b.classList.toggle('btn-primary', b.dataset.lv === level); modal('setModal', false); modal('levelModal', true); }
+for (const b of document.querySelectorAll('[data-lv]')) b.onclick = () => { level = b.dataset.lv; store('bomb-level', level); modal('levelModal', false); if (S.mode === 'menu') startSolo(); else toast('난이도 ' + LEVELS[level].name, 1200); };
+$('levelClose').onclick = () => modal('levelModal', false); $('setLevel').onclick = openLevel;
 $('helpBtn').onclick = () => modal('helpModal', true); $('helpClose').onclick = () => modal('helpModal', false);
-$('setBtn').onclick = () => modal('setModal', true); $('setResume').onclick = () => modal('setModal', false);
+$('setBtn').onclick = () => openSet(true); $('setResume').onclick = () => modal('setModal', false);
 $('setHelp').onclick = () => { modal('setModal', false); modal('helpModal', true); };
 $('setLeave').onclick = () => leave(); $('setHome').onclick = () => { location.href = '../'; };
 $('actBtn').addEventListener('pointerdown', e => { e.preventDefault(); doAct(); });
@@ -1023,4 +1040,4 @@ requestAnimationFrame(frame);
 setMode('menu');
 // 새 몸과 새 맵을 받는 동안은 가려 두었다가 걷어요 (느리면 4초까지만 기다려요)
 Promise.race([Promise.all([nmLoad(), bodyLoad()]), new Promise(r => setTimeout(r, 4100))]).then(() => { setTimeout(() => $('fade').classList.add('off'), 120); if (QS.has('solo')) { S.name = store('bomb-name') || '나'; setTimeout(startSolo, 200); } });
-if (LOCAL || (QS.has('debug') && /\.honam-games\.pages\.dev$/.test(location.hostname))) window.__bomb = { NM, BODY, SAVE, get SHOP() { return SHOP; }, doDance, doReach, tagAt, walled, get dancing() { return dancing; }, drawZone, FFA, renderer, scene, camera, S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, camInfo() { return [camYaw, camPitch]; }, set jump(v) { jumpQ = v; } };
+if (LOCAL || (QS.has('debug') && /\.honam-games\.pages\.dev$/.test(location.hostname))) window.__bomb = { set level(v) { level = v; }, NM, BODY, SAVE, get SHOP() { return SHOP; }, doDance, doReach, tagAt, walled, get dancing() { return dancing; }, drawZone, FFA, renderer, scene, camera, S, me, others, bombs, keys, ZMAP, get solo() { return solo; }, sendNet, now, place, cam(y, p, d) { camYaw = y; camPitch = p; camDist = d; }, camInfo() { return [camYaw, camPitch]; }, set jump(v) { jumpQ = v; } };
