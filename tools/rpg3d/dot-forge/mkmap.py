@@ -1,31 +1,73 @@
-import json
-L=json.load(open('/home/user/honam-games/tools/rpg3d/dot-forge/look.json'))
-S='A thing seen from straight ahead and a little from above. '
-m={"name":"gogae","title":"도깨비 고개","size":[720,480],"start":[352,330],"face":"front","seed":11,
-"manner":{"words":L['manners']['line'],"picture":"../gen/manner/generated.png","without":L['without']},
-"kinds":{"grass":{"plan":"#86a85a","words":"short dry autumn grass, calm and even, a few fallen leaves lying flat","sways":False,"dust":"#c9a06a"},
- "tall":{"plan":"#5f8040","words":"thicker darker grass at the edge of the wood, lying flat, fallen leaves"},
- "way":{"plan":"#c89a68","words":"trodden dry earth, bare, a few single flat stones sunk in it, cart ruts","step":"earth","dust":"#d8b080"},
- "yard":{"plan":"#dcbc8c","words":"swept pale earth of a farm yard, very even, faint broom marks"}},
-"base":"grass",
-"land":[{"kind":"tall","area":[[0,0],[720,0],[720,92],[560,84],[470,60],[300,56],[180,80],[90,110],[60,220],[0,240]],"rough":7},
- {"kind":"tall","area":[[0,400],[120,420],[230,480],[0,480]],"rough":7},{"kind":"tall","area":[[720,360],[640,400],[560,480],[720,480]],"rough":7},
- {"kind":"way","line":[[352,480,92],[348,400,88],[330,330,92],[352,262,84],[430,226,78],[560,236,80],[720,216,84]],"rough":4,"name":"way"},
- {"kind":"way","line":[[330,330,86],[220,352,76],[100,330,72],[0,338,76]],"rough":4},
- {"kind":"yard","area":[[96,196],[300,190],[330,250],[300,306],[150,312],[90,270]],"rough":4,"name":"yard"}],
-"sheets":{
- "farm":{"what":"One Korean farmhouse alone, seen from straight ahead: a thick rounded rice straw roof held by a net of straw ropes, its lower edge uneven; clay walls between dark crooked timber posts; a stone footing one step high; in the middle a tall double door of white paper on a wooden lattice, to its right a lattice window of paper with warm light behind; a narrow wooden veranda along the whole front; one patch of the wall mended with paler clay. The door is 64 cells high, the lower edge of the straw 78, the whole house 142 high and 210 wide.","names":"farm","px":5,"size":"1536x1024","key":"magenta","high":{"farm":142}},
- "shed":{"what":"One small open barn alone, seen from straight ahead: a crooked straw roof on four rough posts, the back closed by a wall of woven twigs, under it bundles of rice straw stacked to the top, a wooden A-shaped carrying frame leaning at the right post. 104 cells high and 128 wide, the opening 62 high.","names":"shed","px":6,"size":"1024x1024","key":"magenta","high":{"shed":104}},
- "trees":{"what":"Three trees far apart, each whole, standing alone, trunks bare up to above a man's head so that one can walk below: an old crooked red pine with flat cushions of needles, 168 cells high; a maple in deep red, 150 high; a persimmon tree that has lost most of its leaves, grey crooked branches with some twenty orange fruits, 138 high.","names":"pine maple persimmon","rows":1,"px":5,"size":"1536x1024","key":"magenta","high":{"pine":168,"maple":150,"persimmon":138}},
- "posts":{"what":"Four things in one row, far apart: a wooden village guardian post carved from one pine trunk, a fierce face with round bulging eyes, broad nose and big teeth under a carved official's hat, a straw rope with white paper strips round its middle, 88 cells high and 24 wide; its companion, a slimmer woman's face with a plain round head and red painted cheeks, crooked smile, 80 high; a bare slender pole with a carved wooden duck on its top, 104 high; a rough cairn of field stones piled to a cone, 46 high and 52 wide.","names":"guardian lady duckpole cairn","rows":1,"px":5,"size":"1536x1024","key":"magenta","high":{"guardian":88,"lady":80,"duckpole":104,"cairn":46}},
- "jars":{"what":"Eight things in two rows, far apart, a grown man is 58 cells high: a big round brown earthenware jar with a flat lid, 32 high; the same jar open, a small cold blue flame standing above its mouth, 44 high with the flame; a middle jar with a lid, 23 high; a small open jar with a small blue flame, 28 high; a low platform of flat field stones, 14 high and 86 wide; a wooden mortar with a long pestle, 34 high; a stack of split firewood, 26 high and 44 wide; a round straw basket full of orange persimmons, 14 high.","names":"jar jarfire jarmid jarfiresmall terrace mortar firewood basket","rows":2,"px":5,"size":"1536x1024","key":"magenta","high":{"jar":32,"jarfire":44,"jarmid":23,"jarfiresmall":28,"terrace":14,"mortar":34,"firewood":26,"basket":14}},
- "walls":{"what":"Six things in two rows, far apart, a grown man is 58 cells high: a long piece of a low wall of stacked field stones and clay with a small straw cover on top, straight, seen from the front, 32 high and 96 wide; a short piece of the same wall, 32 high and 48 wide; the same wall seen along its length from its narrow end, running away from us, 58 high and 20 wide; a gate of two rough posts with a twig door standing open, 66 high and 54 wide; a big mossy boulder, 38 high; two smaller stones, 16 high.","names":"wall walshort wallside gate boulder stones","rows":2,"px":5,"size":"1536x1024","key":"magenta","high":{"wall":32,"walshort":32,"wallside":58,"gate":66,"boulder":38,"stones":16}},
- "plants":{"what":"Fifteen single small clumps in three rows, each growing from one foot: five different clumps of tall silver plume grass, five different tufts of dry autumn grass, three clumps of small white and yellow wild asters, two low bushes with red leaves. The plume grass is as high as a man's waist, the tufts up to his knee, the asters up to his shin, the bushes up to his hip.","names":"plume0-4 tuft0-4 aster0-2 bush0-1","rows":3,"px":4,"size":"1536x1024","key":"magenta"}},
-"things":{"farm":{"kind":"still","deep":56},"shed":{"kind":"still","deep":34},"pine":{"kind":"tree"},"maple":{"kind":"tree"},"persimmon":{"kind":"tree"},"plume*":{"kind":"tuft"},"tuft*":{"kind":"tuft"},"aster*":{"kind":"tuft"},"bush*":{"kind":"bush"}},
-"put":[["farm",205,206],["shed",382,170],["terrace",92,258],["jar",66,256],["jarfire",90,254],["jarmid",112,257],["jarfiresmall",74,266],["jarmid",100,268],["mortar",286,236],["firewood",310,190],["basket",250,222],
- ["wall",140,324],["walshort",216,322],["gate",300,318],["wallside",92,318],["guardian",420,300],["lady",276,382],["duckpole",448,296],["cairn",470,322],["boulder",560,330],["stones",590,342],["stones",240,420],
- ["pine",486,196],["maple",640,176],["persimmon",48,196],["pine",60,440],["maple",600,440],["maple",160,120],["pine",300,96],["pine",560,110],["persimmon",690,330]],
-"fields":[{"of":"plume*","on":"tall","step":[17,11],"share":.6,"jitter":.8},{"of":"bush*","on":"tall","step":[60,40],"share":.35},{"of":"tuft*","on":"grass","step":[26,17],"share":.42,"jitter":.9},{"of":"aster*","on":"grass","step":[52,34],"share":.35}],
-"light":{"sun":{"colour":"#ffe0b0","power":1.0,"shadow":[.4,.16]},"sky":{"colour":"#b8b8e8","power":1.0}},
-"places":{"door":[205,216],"post":[420,312],"west":[30,338],"east":[690,222]}}
-json.dump(m,open('maps/gogae.json','w'),ensure_ascii=False,indent=1)
+"""고갯마을 지도 주문서(top_down.py 용). python mkmap.py village.json 하면 지도 파일이 나온다. 모든 크기는 주인공 키 70칸이 기준."""
+import json, os, sys
+H = 70                                     # 주인공 키(정수리에서 발바닥까지). 아래 표의 값은 모두 여기에 맞춘 칸 수
+SIZE = {                                   # 이름: 높이(칸)            주인공 키의 몇 배인지
+    'farm': 178, 'shed': 130,              # 초가집 2.5 / 헛간 1.9 (문 80 = 1.14, 처마 96 = 1.37)
+    'pine': 214, 'maple': 190, 'persimmon': 170,
+    'guardian': 106, 'lady': 96, 'duckpole': 128, 'cairn': 54,
+    'jangdok': 62, 'jar': 38, 'jarmid': 28, 'mortar': 40, 'firewood': 32, 'basket': 17,
+    'wall': 38, 'wallshort': 38, 'wallside': 74, 'gate': 82,
+    'ledge': 92, 'boulder': 58, 'slab': 40, 'stones': 20,
+}
+here = os.path.dirname(os.path.abspath(__file__))
+look = json.load(open(os.path.join(here, 'look.json'), encoding='utf-8'))
+MAN = 'For the sizes: a grown man is 70 cells high from the sole to the top of his head. '
+
+
+def sheet(what, names, rows, px, size, key='magenta'):
+    high = {n: SIZE[n] for n in names.split() if n in SIZE}
+    return {'what': MAN + what, 'names': names, 'rows': rows, 'px': px, 'size': size, 'key': key, **({'high': high} if high else {})}
+
+
+m = {
+    'name': 'gogae', 'title': '도깨비 고개', 'size': [1000, 600], 'start': [470, 296], 'face': 'front', 'seed': 11, 'view': 360, 'body': [9, 6],
+    'manner': {'words': look['manners']['plane'], 'picture': '../look-ratio-2/plane/generated.png',
+               'without': look['without'] + ', paper strips folded in a zigzag, snow'},
+    'kinds': {
+        'slope': {'plan': '#b08a58', 'words': 'dry brown autumn ground at the foot of a mountain, short withered grass lying flat, large calm areas, only here and there a small patch of fallen rust red leaves', 'step': 'grass', 'dust': '#b8935f'},
+        'wood': {'plan': '#6b4a34', 'words': 'darker ground under trees, closely covered with fallen leaves in rust, brown and dull ochre, all lying flat', 'step': 'grass', 'dust': '#94603c'},
+        'way': {'plan': '#dcae78', 'words': 'trodden dry earth, bare and even, lighter than the ground beside it, long shallow cart ruts along the way, a few single flat stones sunk in it', 'step': 'earth', 'dust': '#d8ae7c'},
+        'yard': {'plan': '#f0d8a8', 'words': 'the swept pale earth of a farm yard, very even, faint curved marks of a broom, nothing on it', 'step': 'earth', 'dust': '#e0c090'},
+        'rock': {'plan': '#7c8a9c', 'words': 'a steep face of blue grey slate in long slanting layers with a light upper edge and deep shade at its foot', 'walk': False, 'step': 'stone'},
+    },
+    'base': 'slope',
+    'land': [
+        {'kind': 'wood', 'area': [[0, 0], [1000, 0], [1000, 150], [900, 160], [760, 130], [640, 150], [300, 150], [180, 170], [90, 200], [40, 280], [0, 290]], 'rough': 8},
+        {'kind': 'rock', 'below': [[-20, -20], [1020, -20], [1020, 66], [900, 78], [780, 52], [660, 66], [520, 50], [380, 62], [240, 48], [120, 66], [-20, 52]], 'high': 46, 'rough': 5, 'name': 'cliff'},
+        {'kind': 'wood', 'area': [[0, 440], [90, 452], [190, 520], [230, 600], [0, 600]], 'rough': 8},
+        {'kind': 'wood', 'area': [[1000, 470], [900, 500], [790, 560], [760, 600], [1000, 600]], 'rough': 8},
+        {'kind': 'way', 'line': [[470, 620, 104], [466, 520, 100], [474, 420, 98], [470, 330, 96]], 'rough': 4, 'name': 'south'},
+        {'kind': 'way', 'line': [[470, 318, 78], [340, 314, 66], [210, 318, 64], [90, 336, 70], [-20, 336, 74]], 'rough': 4, 'name': 'west'},
+        {'kind': 'way', 'line': [[470, 318, 78], [620, 310, 66], [740, 318, 66], [840, 354, 78], [910, 376, 84], [1020, 352, 90]], 'rough': 4, 'name': 'east'},
+        {'kind': 'yard', 'area': [[318, 244], [640, 244], [672, 292], [640, 334], [480, 346], [330, 334], [300, 290]], 'rough': 4, 'name': 'yard'},
+    ],
+    'sheets': {
+        'farm': sheet('One Korean farmhouse alone, seen from straight ahead. A thick rounded rice straw roof, held down by a net of straw ropes with knots, its lower edge hanging uneven; clay walls in ochre between dark timber posts; a footing of grey field stones one step high; in the middle a tall double door of white paper on a wooden lattice; to its left one lattice window, to its right another, with warm light behind their paper; under the eaves on the left a string of dried persimmons and two ears of corn hang from a beam. One patch of the wall is mended with paler clay. Sizes: the opening of the door 80 cells high, the lower edge of the straw 96 above the ground, the whole house 178 high and 276 wide, so that the wall is about as high as the roof above it.', 'farm', 1, 5, '1536x1024'),
+        'shed': sheet('One small open barn alone, seen from straight ahead. A crooked straw roof on four rough posts, the back closed by a wall of woven twigs, inside bundles of rice straw stacked up to a man\'s head, a wooden A-shaped carrying frame leaning at the right post. Sizes: the opening 82 cells high, the whole barn 130 high and 158 wide.', 'shed', 1, 6, '1024x1024'),
+        'trees': sheet('Three trees far apart, each whole and standing alone, their trunks bare up to above a man\'s head so that one can walk below: an old crooked red pine with a winding trunk and flat dark cushions of needles, 214 cells high; a maple in deep rust red, 190 high; a persimmon tree that has lost nearly all its leaves, grey crooked branches with some twenty single orange fruits, 170 high. Each crown is made of clearly separate clumps.', 'pine maple persimmon', 1, 4, '1536x1024'),
+        'posts': sheet('Four things in one row, far apart. A Korean village guardian post (jangseung) carved from one pine trunk: a fierce and a little comic face with big round bulging eyes, a broad lumpy nose, a wide mouth with large square teeth, on its head a carved official\'s hat with two short wings, a thick straw rope tied round its middle with three dried red peppers and small tufts of pine needles tucked into it; 106 cells high and 30 wide. Its companion, a slimmer trunk with a woman\'s face, a plain round head, narrow laughing eyes, red painted cheeks and a crooked smile, the same straw rope; 96 high. A bare slender crooked pole with a carved wooden duck sitting on its top; 128 high. A cairn of rough field stones piled up to a cone; 54 high and 62 wide.', 'guardian lady duckpole cairn', 1, 5, '1536x1024'),
+        'jars': sheet('Seven things in two rows, far apart. Upper row: a low platform of flat field stones on which seven brown earthenware jars of different sizes stand close together, five with flat lids, two open with a dark mouth, no flame; the platform 118 cells wide, the largest jar on it up to a man\'s hip, the whole 62 high. A single big round jar with a flat lid, 38 high. A middle jar with a lid, 28 high. Lower row: a wooden mortar with a long wooden pestle standing in it, 40 high. A neat stack of split firewood, 32 high and 56 wide. A round straw basket full of orange persimmons, 17 high. A pair of straw shoes beside a wooden water bucket, 18 high.', 'jangdok jar jarmid mortar firewood basket bucket', 2, 5, '1536x1024'),
+        'walls': sheet('Four things in two rows, far apart. Upper row: a long straight piece of a low wall of stacked grey field stones with moss in a few joints, seen from the front, both ends plain so that pieces can stand side by side, 38 cells high and 116 wide; a short piece of the same wall, 38 high and 58 wide. Lower row: the same wall running straight away from us, seen from its narrow near end and from above along its top, 74 high and 26 wide; a gate of two rough posts with a door of woven twigs standing open, 82 high and 68 wide.', 'wall wallshort wallside gate', 2, 5, '1536x1024'),
+        'rocks': sheet('Four rocks in two rows, far apart, all of blue grey slate in long slanting layers, with light upper faces and a little moss and dry grass at the foot: a big ledge as high as a man and half again, 92 cells high and 128 wide; a boulder up to a man\'s chest, 58 high and 74 wide; a low slab, 40 high and 82 wide; three small stones close together, 20 high and 40 wide.', 'ledge boulder slab stones', 2, 5, '1536x1024'),
+        'plants': sheet('Eighteen single small plants in three rows, far apart, each growing from one foot. First row: six different clumps of silver plume grass, 44 cells high. Second row: six different tufts of dry golden grass, 20 high. Third row: three clumps of small white and pale yellow wild asters, 16 high, and three low bushes with rust red leaves, 36 high.', 'plume0-5 tuft0-5 aster0-2 bush0-2', 3, 4, '1536x1024'),
+    },
+    'things': {
+        'farm': {'kind': 'still', 'deep': 64}, 'shed': {'kind': 'still', 'deep': 40}, 'pine': {'kind': 'tree'}, 'maple': {'kind': 'tree'}, 'persimmon': {'kind': 'tree'},
+        'plume*': {'kind': 'tuft'}, 'tuft*': {'kind': 'tuft'}, 'aster*': {'kind': 'tuft'}, 'bush*': {'kind': 'bush'}},
+    'put': [
+        ['farm', 470, 250], ['jangdok', 620, 284], ['mortar', 372, 282], ['basket', 408, 268], ['bucket', 536, 268],
+        ['shed', 128, 270], ['firewood', 232, 262], ['jar', 264, 276], ['jarmid', 244, 280],
+        ['wall', 344, 374], ['wall', 228, 376, {'turned': True}], ['wallshort', 142, 380], ['wallside', 404, 432], ['wall', 600, 374], ['wall', 716, 376, {'turned': True}], ['wallside', 540, 432],
+        ['guardian', 364, 440], ['lady', 582, 440], ['duckpole', 846, 312], ['cairn', 806, 436],
+        ['pine', 292, 268], ['maple', 706, 240], ['persimmon', 812, 292], ['pine', 936, 226], ['maple', 58, 236], ['maple', 92, 520], ['pine', 262, 566], ['persimmon', 668, 556], ['maple', 910, 566],
+        ['ledge', 968, 300], ['boulder', 900, 268], ['slab', 176, 470], ['stones', 320, 520], ['boulder', 742, 500], ['stones', 610, 520], ['ledge', 30, 420], ['slab', 560, 596]],
+    'fields': [
+        {'of': 'bush*', 'on': 'wood', 'step': [64, 44], 'share': .4},
+        {'of': 'plume*', 'on': 'wood', 'step': [19, 12], 'share': .5, 'jitter': .8},
+        {'of': 'plume*', 'on': 'slope', 'step': [40, 26], 'share': .22, 'jitter': .9},
+        {'of': 'tuft*', 'on': 'slope', 'step': [28, 18], 'share': .42, 'jitter': .9},
+        {'of': 'aster*', 'on': 'slope', 'step': [56, 36], 'share': .34}],
+    'light': {'sun': {'colour': '#ffe6c0', 'power': 1.0, 'shadow': [.45, .18]}, 'sky': {'colour': '#c4c0e4', 'power': 1.0}},
+    'places': {'door': [470, 262], 'jars': [620, 304], 'south': [470, 570], 'west': [40, 342], 'pass': [950, 356]},
+}
+json.dump(m, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
