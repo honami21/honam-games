@@ -2,12 +2,15 @@
 // 장애물은 "씨앗 + 흐른 시간"만으로 움직여요. 그래서 모든 화면에서 같은 장면이 나와요.
 // 사람이 건드려서 바뀌는 것(열린 문, 밟힌 타일, 꼬리)만 서버가 알려 줘요.
 import * as THREE from './three.module.min.js';
+import * as BM from './blend.js';
 
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const QS = new URLSearchParams(location.search);
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const LOW = !QS.has('hi') && (TOUCH || (navigator.hardwareConcurrency || 4) <= 4 || QS.has('low'));
+const BL = BM.BL;      // 블렌더 모형. 못 받으면 예전 모형으로
+try { await BM.load(LOW); } catch (e) { console.log('예전 모형으로 시작', e.message); }
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -359,6 +362,7 @@ const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 500);
 const hemi = new THREE.HemisphereLight(0xffffff, 0xffc9e0, 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 1.75); scene.add(sun); scene.add(sun.target);
 if (!LOW) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = -30; c.right = 30; c.top = 30; c.bottom = -30; c.near = 1; c.far = 140; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; }
+if (BL.on) { scene.environment = BM.env(renderer); scene.environmentIntensity = 0.62; hemi.intensity = 0.55; sun.intensity = 2.5; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; scene.fog = new THREE.Fog(0xd6ecff, 80, 260); }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -368,11 +372,11 @@ const sky = (() => {
   const top = new THREE.Color('#5fb8f2'), mid = new THREE.Color('#cfeeff'), bot = new THREE.Color('#ffd0e6'), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 400; if (h > 0) c.copy(mid).lerp(top, Math.min(1, h * 1.6)); else c.copy(mid).lerp(bot, Math.min(1, -h * 3)); col.set([c.r, c.g, c.b], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; scene.add(m); return m;
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; if (BL.on) m.material.toneMapped = false; scene.add(m); return m;
 })();
 // ---- 구름과 풍선 (배경) ----
 const decor = new THREE.Group(); scene.add(decor);
-{
+if (BL.on) BM.decor(decor, mulberry(77)); else {
   const cg = new THREE.IcosahedronGeometry(1, 1), cm = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8f8a9a, flatShading: true, fog: false });
   const r = mulberry(77);
   for (let i = 0; i < (LOW ? 12 : 22); i++) {
@@ -390,9 +394,10 @@ const decor = new THREE.Group(); scene.add(decor);
 }
 // ---- 아래쪽 말랑 젤리 바다 ----
 const gooGeo = new THREE.PlaneGeometry(700, 700, 28, 28); gooGeo.rotateX(-Math.PI / 2);
-const goo = new THREE.Mesh(gooGeo, new THREE.MeshPhongMaterial({ color: 0xff8cc6, flatShading: true, shininess: 90, specular: 0xffffff, transparent: true, opacity: 0.93 })); scene.add(goo);
+const gooU = { uT: { value: 0 } };
+const goo = new THREE.Mesh(BL.on ? new THREE.PlaneGeometry(900, 900, LOW ? 90 : 160, LOW ? 90 : 160).rotateX(-Math.PI / 2) : gooGeo, BL.on ? BM.gooMat(gooU) : new THREE.MeshPhongMaterial({ color: 0xff8cc6, flatShading: true, shininess: 90, specular: 0xffffff, transparent: true, opacity: 0.93 })); scene.add(goo);
 const gooBase = gooGeo.attributes.position.array.slice();
-function drawGoo(t) { const p = gooGeo.attributes.position.array; for (let i = 0; i < p.length; i += 3) p[i + 1] = Math.sin(gooBase[i] * 0.05 + t * 0.9) * 0.7 + Math.cos(gooBase[i + 2] * 0.06 + t * 0.7) * 0.7; gooGeo.attributes.position.needsUpdate = true; }
+function drawGoo(t) { if (BL.on) { gooU.uT.value = t; return; } const p = gooGeo.attributes.position.array; for (let i = 0; i < p.length; i += 3) p[i + 1] = Math.sin(gooBase[i] * 0.05 + t * 0.9) * 0.7 + Math.cos(gooBase[i + 2] * 0.06 + t * 0.7) * 0.7; gooGeo.attributes.position.needsUpdate = true; }
 
 // ---- 조각 ----
 const MAXP = LOW ? 150 : 340;
@@ -443,12 +448,13 @@ function chevronTex() {
 
 function buildWorld(Wn) {
   W = Wn;
-  for (const o of [...world.children]) { world.remove(o); o.traverse(n => { if (n.isInstancedMesh) n.dispose(); }); }
+  for (const o of [...world.children]) { world.remove(o); o.traverse(n => { if (n.isInstancedMesh) n.dispose(); if (n.userData.own) n.geometry.dispose(); }); }
   for (const t of beltTex) t.dispose(); beltTex.length = 0;
   tileMesh = null; gateMesh = null; flagMesh = null;
   goo.position.set(W.center[0], W.gooY, W.center[1]);
+  const nw = BL.on ? BM.course(W, world, C, GATE_Z, HALF) : null; if (nw) gateMesh = nw.gate || null;
   // 상자들 (한 번에 그림)
-  if (W.boxes.length) {
+  if (!nw && W.boxes.length) {
     const im = new THREE.InstancedMesh(boxGeo, new THREE.MeshLambertMaterial(), W.boxes.length); const c = new THREE.Color();
     W.boxes.forEach((b, i) => { M.compose(V.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2), Q.identity(), V2.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)); im.setMatrixAt(i, M); im.setColorAt(i, c.set(b.col)); });
     im.instanceColor.needsUpdate = true; shadowOn(im); world.add(im);
@@ -459,30 +465,31 @@ function buildWorld(Wn) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; if (b.conv[0] < 0) m.rotation.z = Math.PI; m.position.set((b.x0 + b.x1) / 2, b.y1 + 0.02, (b.z0 + b.z1) / 2); world.add(m);
   }
   // 비탈
-  W.ramps.forEach((r, i) => {
+  if (!nw) W.ramps.forEach((r, i) => {
     const len = Math.hypot(r.z1 - r.z0, r.y1 - r.y0), m = mesh(boxGeo, mat(r.col), world, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2 - 0.3, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.6, len + 0.02); m.rotation.x = -Math.atan2(r.y1 - r.y0, r.z1 - r.z0);
     const u = mesh(boxGeo, mat(C.trim), world, 0, (r.y0 + r.y1) / 2 - 1.1, (r.z0 + r.z1) / 2, r.x1 - r.x0 + 0.8, 1, len + 0.02); u.rotation.x = m.rotation.x; void i;
   });
   // 둥근 바닥
-  for (const d of W.discs) if (d.w) {
+  if (nw) for (const d of W.discs) { const g = BM.disc(d, world, C); if (d.w) d.mesh = g; }
+  if (!nw) for (const d of W.discs) if (d.w) {
     const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); world.add(g); d.mesh = g;
     mesh(discGeo, mat(d.col), g, 0, -0.6, 0, d.r, 1.2, d.r); mesh(discGeo, mat(C.trim), g, 0, -1.7, 0, d.r * 0.5, 1, d.r * 0.5);
     for (let a = 0; a < 6; a++) { const m = mesh(boxGeo, mat(a & 1 ? '#ff7eb6' : '#ffffff'), g, 0, 0.012, 0, 0.5, 0.02, d.r * 0.92); m.rotation.y = a * Math.PI / 6; m.receiveShadow = false; }
     mesh(discGeo, mat('#7a6ad8'), g, 0, 0.03, 0, d.r * 0.22, 0.03, d.r * 0.22);
   }
-  for (const d of W.discs) { if (d.w) continue; mesh(discGeo, mat(d.col), world, d.x, d.y - 0.6, d.z, d.r, 1.2, d.r); mesh(discGeo, mat(C.trim), world, d.x, d.y - 1.7, d.z, d.r + 0.4, 1, d.r + 0.4); mesh(discGeo, mat('#ffeaa0'), world, d.x, d.y + 0.01, d.z, d.r * 0.62, 0.02, d.r * 0.62); mesh(discGeo, mat(d.col), world, d.x, d.y + 0.02, d.z, d.r * 0.3, 0.02, d.r * 0.3); }
-  if (W.gate) {
+  if (!nw) for (const d of W.discs) { if (d.w) continue; mesh(discGeo, mat(d.col), world, d.x, d.y - 0.6, d.z, d.r, 1.2, d.r); mesh(discGeo, mat(C.trim), world, d.x, d.y - 1.7, d.z, d.r + 0.4, 1, d.r + 0.4); mesh(discGeo, mat('#ffeaa0'), world, d.x, d.y + 0.01, d.z, d.r * 0.62, 0.02, d.r * 0.62); mesh(discGeo, mat(d.col), world, d.x, d.y + 0.02, d.z, d.r * 0.3, 0.02, d.r * 0.3); }
+  if (!nw && W.gate) {
     // 출발 문 (셋 둘 하나가 끝나면 내려감)과 출발선
     gateMesh = new THREE.Group(); world.add(gateMesh);
     for (let i = 0; i < 9; i++) mesh(boxGeo, mat(i & 1 ? '#ffffff' : '#ff5d8f'), gateMesh, -HALF + 1 + i * 2, 0.55, GATE_Z, 2, 1.1, 0.3);
     for (let i = 0; i < 18; i++) mesh(boxGeo, mat(i & 1 ? '#ff5d8f' : '#ffffff'), world, -HALF + 0.5 + i, 0.02, GATE_Z - 0.6, 1, 0.04, 0.5);
   }
-  for (const d of W.doors) {
+  if (!nw) for (const d of W.doors) {
     const g = new THREE.Group(); g.position.set((d.x0 + d.x1) / 2, d.y0, (d.z0 + d.z1) / 2); world.add(g);
     mesh(boxGeo, mat('#ff7eb6'), g, 0, 1.65, 0, d.x1 - d.x0, 3.3, 0.44); mesh(boxGeo, mat('#ffa6cf'), g, 0, 1.65, 0, d.x1 - d.x0 - 0.6, 2.7, 0.5); mesh(capGeo, mat('#ffd23f'), g, 0.85, 1.5, -0.3, 0.16, 0.16, 0.16);
     d.mesh = g;
   }
-  for (const s of W.spins) {
+  if (!nw) for (const s of W.spins) {
     const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); world.add(g);
     const hubH = s.hubH || (s.high ? 1.9 : 1.0);
     if (!s.hub) { mesh(cylGeo, mat(C.post), g, 0, hubH / 2, 0, 0.7, hubH, 0.7); mesh(capGeo, mat('#ffd23f'), g, 0, hubH, 0, 0.72, 0.4, 0.72); }
@@ -494,7 +501,7 @@ function buildWorld(Wn) {
       mesh(capGeo, mat(s.high ? '#7fe3ff' : '#ff5d8f'), arm, s.len, 0, 0, s.br * 1.25, s.br * 1.25, s.br * 1.25);
     }
   }
-  for (const t of W.tilts) {
+  if (!nw) for (const t of W.tilts) {
     const g = new THREE.Group(); g.position.set(t.cx, t.cy, t.cz); world.add(g);
     mesh(boxGeo, mat(t.col), g, 0, -0.3, 0, t.hx * 2, 0.6, t.hz * 2); mesh(boxGeo, mat('#ffffff'), g, 0, -0.02, 0, t.hx * 2 - 0.7, 0.06, t.hz * 2 - 0.7);
     if (t.mA) mesh(cylGeo, mat(C.post), world, t.cx, -0.75, t.cz, 0.22, (t.mA + t.hx) * 2, 0.22).rotation.z = Math.PI / 2;
@@ -502,8 +509,8 @@ function buildWorld(Wn) {
     else mesh(cylGeo, mat(C.post), world, t.cx, -0.75, t.cz, 0.3, t.hx * 2 + 0.6, 0.3).rotation.z = Math.PI / 2;
     t.mesh = g;
   }
-  W.balls.forEach((b, i) => { const g = new THREE.Group(); world.add(g); mesh(ballGeo, new THREE.MeshLambertMaterial({ color: ['#ff5d8f', '#7fe3ff', '#ffd23f', '#c89bff'][i % 4], flatShading: true }), g, 0, 0, 0, b.r, b.r, b.r); mesh(torusGeo, mat('#ffffff'), g, 0, 0, 0, b.r * 0.99, b.r * 0.99, b.r * 0.99).rotation.y = Math.PI / 2; b.mesh = g; });
-  for (const h of W.hams) {
+  if (!nw) W.balls.forEach((b, i) => { const g = new THREE.Group(); world.add(g); mesh(ballGeo, new THREE.MeshLambertMaterial({ color: ['#ff5d8f', '#7fe3ff', '#ffd23f', '#c89bff'][i % 4], flatShading: true }), g, 0, 0, 0, b.r, b.r, b.r); mesh(torusGeo, mat('#ffffff'), g, 0, 0, 0, b.r * 0.99, b.r * 0.99, b.r * 0.99).rotation.y = Math.PI / 2; b.mesh = g; });
+  if (!nw) for (const h of W.hams) {
     const g = new THREE.Group(); g.position.set(h.x, h.y, h.z); world.add(g);
     mesh(cylGeo, mat(C.post), g, 0, h.py, 0, 0.28, 2.6, 0.28).rotation.x = Math.PI / 2;
     for (const s of [-1, 1]) mesh(cylGeo, mat(C.post), g, 0, h.py / 2, s * 1.25, 0.24, h.py, 0.24);
@@ -513,7 +520,7 @@ function buildWorld(Wn) {
     for (const s of [-1, 1]) mesh(cylGeo, mat('#ffd23f'), sw, s * h.r * 1.05, -h.len, 0, h.r * 0.9, 0.22, h.r * 0.9).rotation.z = Math.PI / 2;
     h.mesh = sw;
   }
-  for (const b of W.bumps) { const g = new THREE.Group(); g.position.set(b.x, b.y, b.z); world.add(g); mesh(cylGeo, mat('#7fe3ff'), g, 0, 0.6, 0, b.r, 1.2, b.r); mesh(cylGeo, mat('#ffffff'), g, 0, 0.6, 0, b.r + 0.08, 0.36, b.r + 0.08); mesh(capGeo, mat('#ff5d8f'), g, 0, 1.2, 0, b.r, 0.45, b.r); b.mesh = g; }
+  if (!nw) for (const b of W.bumps) { const g = new THREE.Group(); g.position.set(b.x, b.y, b.z); world.add(g); mesh(cylGeo, mat('#7fe3ff'), g, 0, 0.6, 0, b.r, 1.2, b.r); mesh(cylGeo, mat('#ffffff'), g, 0, 0.6, 0, b.r + 0.08, 0.36, b.r + 0.08); mesh(capGeo, mat('#ff5d8f'), g, 0, 1.2, 0, b.r, 0.45, b.r); b.mesh = g; }
   for (const f of W.fans) {
     const g = new THREE.Group(); g.position.set(-f.dir * (HALF + 2.2), f.y, (f.z0 + f.z1) / 2); world.add(g);
     const R = Math.min(3.2, (f.z1 - f.z0) / 2);
@@ -543,7 +550,7 @@ function buildWorld(Wn) {
   }
   hoopTaken.clear(); hoopSent.clear(); hoopPool.length = 0;
   if (W.hoops) for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(hoopGeo, HOOP_M[0]); m.visible = false; world.add(m); hoopPool.push(m); }
-  if (W.finishZ) {
+  if (!nw && W.finishZ) {
     const arch = new THREE.Group(); arch.position.set(0, W.finishY || 0, W.finishZ); world.add(arch);
     mesh(cylGeo, mat('#ff5d8f'), arch, -HALF + 0.6, 3, 0, 0.5, 6, 0.5); mesh(cylGeo, mat('#ff5d8f'), arch, HALF - 0.6, 3, 0, 0.5, 6, 0.5);
     mesh(boxGeo, mat('#ffd23f'), arch, 0, 6.4, 0, HALF * 2 + 0.4, 1.5, 0.8);
@@ -710,12 +717,15 @@ function makeFigure(col, name, skin, parent) {
   const bodyM = sk[0] === 'gold' ? GOLD : new THREE.MeshLambertMaterial({ color: c }), darkM = new THREE.MeshLambertMaterial({ color: c.clone().offsetHSL(0, 0, -0.16) }), bellyM = new THREE.MeshLambertMaterial({ color: c.clone().lerp(new THREE.Color(0xffffff), 0.72) });
   const add = (geo, m, x, y, z, sx, sy, sz, par, rx, ry, rz) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); if (rx || ry || rz) o.rotation.set(rx || 0, ry || 0, rz || 0); if (!LOW && !parent) o.castShadow = true; (par || b).add(o); return o; };
   const sp = (m, r, x, y, z, sx, sy, sz, par) => add(sphGeo, m, x, y, z, r * (sx || 1), r * (sy || 1), r * (sz || 1), par);
+  if (!BL.on) {
   sp(bodyM, 0.52, 0, 0.7, 0, 1, 1.13, 0.96);
   sp(bellyM, 0.4, 0, 0.6, 0.2, 1, 1.02, 0.7);
   sp(bodyM, 0.15, -0.3, 1.24, 0); sp(bodyM, 0.15, 0.3, 1.24, 0); sp(bellyM, 0.08, -0.3, 1.24, 0.09); sp(bellyM, 0.08, 0.3, 1.24, 0.09);
+  }
   // 얼굴
   const face = sk[2], EX = 0.17, EY = 0.9, EZ = 0.41;
-  for (const s of [-1, 1]) {
+  if (BL.on && !face) BM.part(b, 'face', '#ffffff', false);
+  else for (const s of [-1, 1]) {
     if (face === 'wink' && s === 1) { add(boxGeo, EYE_B, s * EX, EY, EZ + 0.06, 0.17, 0.04, 0.03); continue; }
     if (face === 'sun') continue;
     sp(EYE_W, 0.125, s * EX, EY, EZ, 1, 1.15, 0.6);
@@ -729,16 +739,20 @@ function makeFigure(col, name, skin, parent) {
   }
   if (face === 'glass') add(boxGeo, EYE_B, 0, EY, EZ + 0.09, 0.08, 0.03, 0.03);
   if (face === 'sun') { for (const s of [-1, 1]) add(boxGeo, EYE_B, s * EX, EY, EZ + 0.07, 0.25, 0.17, 0.06); add(boxGeo, EYE_B, 0, EY + 0.03, EZ + 0.08, 0.14, 0.04, 0.04); }
+  if (BL.on) BM.part(b, 'mouth', '#ffffff', false); else {
   sp(CHEEK, 0.07, -0.31, 0.74, 0.39, 1, 0.7, 0.4); sp(CHEEK, 0.07, 0.31, 0.74, 0.39, 1, 0.7, 0.4);
-  sp(EYE_B, 0.04, 0, 0.76, 0.5, 1.5, 0.8, 0.5);
+  sp(EYE_B, 0.04, 0, 0.76, 0.5, 1.5, 0.8, 0.5); }
   const pv = (x, y, z) => { const p = new THREE.Group(); p.position.set(x, y, z); b.add(p); return p; };
   const aL = pv(-0.46, 0.78, 0), aR = pv(0.46, 0.78, 0), lL = pv(-0.2, 0.3, 0), lR = pv(0.2, 0.3, 0);
+  let skel = null; if (BL.on) skel = BM.body(b, [aL, aR, lL, lR], c, sk[0] === 'gold', !LOW && !parent).skeleton; else {
   sp(bodyM, 0.13, -0.08, -0.14, 0, 1, 1.5, 1, aL); sp(bodyM, 0.13, 0.08, -0.14, 0, 1, 1.5, 1, aR);
   sp(darkM, 0.16, 0, -0.2, 0.05, 1, 0.75, 1.35, lL); sp(darkM, 0.16, 0, -0.2, 0.05, 1, 0.75, 1.35, lR);
-  const f = { g, b, aL, aR, lL, lR, blob: null, ph: Math.random() * 6, sq: 0, roll: 0, tilt: 0, label: null, spin: null, fx: SHOP.fx[sk[4]] ? sk[4] : '', fxT: 0, tail: null };
+  }
+  const f = { skel, g, b, aL, aR, lL, lR, blob: null, ph: Math.random() * 6, sq: 0, roll: 0, tilt: 0, label: null, spin: null, fx: SHOP.fx[sk[4]] ? sk[4] : '', fxT: 0, tail: null };
   // 모자
   const hat = sk[1], L = (c2) => mat(c2);
-  if (hat === 'cone') { add(coneGeo, L('#ff7eb6'), 0, 1.5, 0, 0.2, 0.46, 0.2); sp(L('#ffd23f'), 0.07, 0, 1.74, 0); add(cylGeo, L('#ffffff'), 0, 1.29, 0, 0.21, 0.05, 0.21); }
+  if (BL.on && (hat === 'crown' || hat === 'cap')) BM.part(b, hat, '#ffffff', !parent);
+  else if (hat === 'cone') { add(coneGeo, L('#ff7eb6'), 0, 1.5, 0, 0.2, 0.46, 0.2); sp(L('#ffd23f'), 0.07, 0, 1.74, 0); add(cylGeo, L('#ffffff'), 0, 1.29, 0, 0.21, 0.05, 0.21); }
   else if (hat === 'cap') { sp(L('#4a7dff'), 0.34, 0, 1.2, -0.02, 1, 0.62, 1); add(boxGeo, L('#4a7dff'), 0, 1.24, 0.36, 0.44, 0.04, 0.3); sp(L('#ffffff'), 0.045, 0, 1.41, -0.02); }
   else if (hat === 'ribbon') { for (const s of [-1, 1]) add(coneGeo, L('#ff5d8f'), s * 0.16, 1.36, 0.04, 0.13, 0.26, 0.08, null, 0, 0, s * Math.PI / 2); sp(L('#ff9ec7'), 0.065, 0, 1.36, 0.04); }
   else if (hat === 'flower') { const fg = pv(0.26, 1.24, 0.2); fg.rotation.set(-0.5, 0, -0.5); for (let k = 0; k < 5; k++) { const a = k * 1.2566; sp(L('#ffffff'), 0.07, Math.cos(a) * 0.09, 0.02, Math.sin(a) * 0.09, 1, 0.5, 1, fg); } sp(L('#ffd23f'), 0.06, 0, 0.04, 0, 1, 0.7, 1, fg); }
@@ -800,7 +814,7 @@ function placeFigure(f, x, y, z, yaw, show, td, nowMs, a, dt) {
   if (gy > -1e8 && y - gy < 14) { const k = clamp(1 - (y - gy) / 7, 0.3, 1); f.blob.visible = true; f.blob.position.set(x, gy + 0.03, z); f.blob.scale.set(0.55 * k, 1, 0.55 * k); }
   if (f.fx && (a & 1) && !(a & 2)) { f.fxT -= dt; if (f.fxT <= 0) { f.fxT = 0.09; const c = f.fx === 'bubble' ? 'conf1' : f.fx === 'star' ? 'star' : f.fx === 'heart' ? 'heart' : CONF[Math.floor(Math.random() * 5)]; puff(x, y + 0.2, z, 2, c, 0.8, 2.6, 0.17, 3); } }
 }
-function dropFigure(f) { if (f.g.parent) f.g.parent.remove(f.g); if (f.blob) scene.remove(f.blob); if (f.label) { f.label.material.map.dispose(); f.label.material.dispose(); } }
+function dropFigure(f) { if (f.skel) f.skel.dispose(); if (f.g.parent) f.g.parent.remove(f.g); if (f.blob) scene.remove(f.blob); if (f.label) { f.label.material.map.dispose(); f.label.material.dispose(); } }
 
 // =====================================================================
 //  상태
