@@ -134,7 +134,7 @@ class Sheet {
     for (let j = 0; j < r; j++) for (let i = 0; i < w; i++) { const at = (j * w + i) * 6, b = i * 9, k0 = bx[b]; let x = 0, y = 0, z = 0, u = 0, v = 0, g = 0; for (let n = 0; n < 4; n++) { const s = p[j * c + Math.max(0, Math.min(c - 1, k0 + n))], f = bx[b + 1 + n], d = bx[b + 5 + n]; x += s.x * f; y += s.y * f; z += s.z * f; u += s.x * d; v += s.y * d; g += s.z * d; } A[at] = x; A[at + 1] = y; A[at + 2] = z; A[at + 3] = u; A[at + 4] = v; A[at + 5] = g; }
     for (const [i, j] of this.list) {
       const b = j * 9, k0 = by[b]; let x = 0, y = 0, z = 0, xx = 0, xy = 0, xz = 0, yx = 0, yy = 0, yz = 0; for (let n = 0; n < 4; n++) { const at = (Math.max(0, Math.min(r - 1, k0 + n)) * w + i) * 6, f = by[b + 1 + n], d = by[b + 5 + n]; x += A[at] * f; y += A[at + 1] * f; z += A[at + 2] * f; xx += A[at + 3] * f; xy += A[at + 4] * f; xz += A[at + 5] * f; yx -= A[at] * d; yy -= A[at + 1] * d; yz -= A[at + 2] * d; }
-      let zx = xy * yz - xz * yy, zy = xz * yx - xx * yz, zz = xx * yy - xy * yx; const lz = 1.5 / (Math.hypot(zx, zy, zz) || 1), sx = 1.06 / U, sy = 1.06 / U;
+      let zx = xy * yz - xz * yy, zy = xz * yx - xx * yz, zz = xx * yy - xy * yx; const lz = 1.5 / (Math.hypot(zx, zy, zz) || 1), sx = 1.13 / U, sy = 1.13 / U;
       arr[o] = xx * sx; arr[o + 1] = xy * sx; arr[o + 2] = xz * sx; arr[o + 3] = 0; arr[o + 4] = yx * sy; arr[o + 5] = yy * sy; arr[o + 6] = yz * sy; arr[o + 7] = 0; arr[o + 8] = zx * lz; arr[o + 9] = zy * lz; arr[o + 10] = zz * lz; arr[o + 11] = 0; arr[o + 12] = x; arr[o + 13] = y; arr[o + 14] = z; arr[o + 15] = 1; o += 16; }
     M.instanceMatrix.needsUpdate = true;
   }

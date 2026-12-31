@@ -10,7 +10,7 @@ export class Mobs {
     this.max = max; this.near = 14; this.far = 30; this.sets = {}; this.n = [0, 0, 0]; const near = skin({ soft: .66, lip: .6, rim: true }), far = skin({ soft: .66, lip: .6, rim: true });
     for (const p of PARTS) {
       const make = (geo, mat) => { const m = new T.InstancedMesh(crowd(geo, max), mat, max); m.frustumCulled = false; m.count = 0; m.receiveShadow = true; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); scene.add(m); return m; };
-      const shade = shadeOnly(thin(pack.geo('goblin_far.' + p), .028), max); scene.add(shade); this.sets[p] = [make(pack.geo('goblin.' + p), near), make(pack.geo('goblin_far.' + p), far), shade];
+      const shade = shadeOnly(thin(pack.geo('goblin_far.' + p), .028), max); scene.add(shade); this.sets[p] = [make(pack.geo('goblin.' + p), near), make(pack.geo('goblin_far.' + p), far), shade]; this.sets[p].forEach((m, k) => { m.name = 'goblin' + k; });
     }
   }
   begin() { this.n = [0, 0, 0]; }
