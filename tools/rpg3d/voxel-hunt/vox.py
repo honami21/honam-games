@@ -139,7 +139,7 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=0):
                 p0 = start[m]; blocked = np.zeros(len(m), bool); far = np.full(len(m), 1.)
                 for q in range(1, reach + 1): x = at(np.floor(p0 + r * q).astype(int)) & ~blocked; far[x] = (q - 1) / reach; blocked |= x
                 hit[m] += c[m] * (1 - far) * blocked; tot[m] += c[m]
-            pocket[:, j] = np.clip((1 - hit / tot) ** 1.15 * (1 - near * (.10 if ease else .16)), 0, 1)
+            pocket[:, j] = np.clip((1 - hit / np.maximum(tot, 1e-6)) ** 1.15 * (1 - near * (.10 if ease else .16)), 0, 1)
         src = tuple((idx - P).T)
         col = np.clip(np.round(v.c[src]), 0, 255); sh = np.round((1 - ao + ao * pocket) * 32) / 32; g = np.round(g * 8) / 8; cell = np.zeros((len(idx), 12), np.uint8)
         cell[:, :3] = col; cell[:, 3] = bits | (np.round(np.clip(v.g[src], 0, 1) * 15).astype(int) << 4); cell[:, 4:8] = np.round(sh * 255); cell[:, 8:11] = np.round((g * .5 + .5) * 255); cell[:, 11] = stair | (np.round(w * 3).astype(int) << 4) | (np.round(np.clip(v.s[src], 0, 1) * 3).astype(int) << 6)
