@@ -499,7 +499,7 @@ const adminSee = on => { document.body.classList.toggle('adm-see', on); try { on
 async function load() {
   if (fb) return fb;
   const [app, auth, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
-  const a = app.getApps().length ? app.getApp() : app.initializeApp(cfg);
+  const a = app.getApps().find(x => x.name === '[DEFAULT]') || app.initializeApp(cfg);   // 구글 로그인(account.js)이 만든 이름 붙인 앱은 빼고 찾아요
   const au = auth.getAuth(a);
   await auth.setPersistence(au, auth.browserSessionPersistence);   // 창을 닫으면 로그아웃
   fb = { auth, fs, au, db: fs.getFirestore(a) };
