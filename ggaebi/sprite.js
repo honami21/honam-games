@@ -16,7 +16,12 @@
     const a = S[k]; for (let i = a.length; i <= n; i++) { const p = a[i - 1], c = document.createElement('canvas'); c.width = Math.ceil(p.width / 2); c.height = Math.ceil(p.height / 2); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, p.width / 2, p.height / 2); a[i] = c; }
     return [a[n], 1 / (1 << n)];
   }
-  G.frame = (k, t) => { const m = G.motions[k], f = Math.floor(t * m.fps + 1e-6); return m.loop ? ((f % m.frames) + m.frames) % m.frames : Math.min(f, m.frames - 1); };
+  G.frame = (k, t) => {
+    const m = G.motions[k], b = m.blink, f = Math.floor(t * m.fps + 1e-6); if (!m.loop) return Math.min(f, m.frames - 1);
+    const i = ((f % m.frames) + m.frames) % m.frames, on = b && i >= b.at && i < b.at + b.n && Math.floor(f / m.frames) % b.every === b.every - 1;   // 몇 바퀴에 한 번 눈을 깜박인다
+    return on ? m.frames + i - b.at : i;
+  };
+  G.cells = k => G.motions[k].frames + (G.motions[k].blink ? G.motions[k].blink.n : 0);
   G.draw = (ctx, k, t, x, y, h, o = {}) => {
     const m = G.motions[k], [cw, ch] = G.cell, [px, py] = G.pivot, f = o.frame ?? G.frame(k, t), s = h / G.height, T = ctx.getTransform(), [im, q] = level(k, s * Math.hypot(T.a, T.b));
     ctx.save(); ctx.translate(x, y); ctx.scale(o.left ? -s : s, s); ctx.imageSmoothingQuality = 'high';

@@ -64,13 +64,13 @@ body.on #stage{opacity:1}
   <div class="row" id="step"><button class="b" id="pv">이전 장</button><input type="range" id="bar" min="0" value="0" step="1" aria-label="장 고르기"><span id="num"></span><button class="b" id="nx">다음 장</button><button class="b" id="play">멈추기</button><button class="b" id="open">모두 펼쳐 보기</button></div>
 </div>
 <div id="all"><div></div></div>
-<script src="../ggaebi/sprite.js?v=1"></script>
+<script src="../ggaebi/sprite.js?v=2"></script>
 <script>
 (async () => {
 const $ = s => document.querySelector(s), img = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 const NAME = { idle:'서 있기', run:'달리기', walk:'걷기', jump:'점프', swing:'휘두르기', hurt:'맞기', down:'쓰러지기', hello:'인사', think:'생각', wait:'기다리기', win:'이김', lose:'짐' };
 const OLD = {}, BG = {};
-await Promise.all([GGAEBI.load('../ggaebi/', '?v=1'), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 }), img('../typing/img/bg.jpg').then(i => BG.moon = { i, cut:918, foot:990, sky:562 })]);
+await Promise.all([GGAEBI.load('../ggaebi/', '?v=2'), ...['idle','run','run2','run3','run4'].map(async k => OLD[k] = await img('../survivor/img/ggobi-' + k + '.png')), img('../spelling/img/bg.jpg').then(i => BG.sun = { i, cut:553, foot:600 }), img('../typing/img/bg.jpg').then(i => BG.moon = { i, cut:918, foot:990, sky:562 })]);
 const M = GGAEBI.motions, opt = { mo:'', art:'new', sp:1, sz:'big', bg:'sun' };
 for (const k in M) { const b = document.createElement('button'); b.dataset.v = k; b.textContent = (NAME[k] || k) + (M[k].draft ? ' (밑그림)' : ''); $('#mo').append(b); }
 if (matchMedia('(pointer:coarse)').matches) $('#mo button').textContent = '직접 움직이기';
@@ -79,7 +79,7 @@ let paused = false, target = null;
 const pick = (id, v) => { opt[id] = id === 'sp' ? +v : v; for (const b of $('#' + id).children) b.classList.toggle('on', b.dataset.v === String(v)); };
 for (const id of ['mo','art','sp','sz','bg']) $('#' + id).onclick = e => { const b = e.target.closest('button'); if (!b) return; pick(id, b.dataset.v); if (id === 'mo') { pause(false); P.t = 0; } b.blur(); };
 function pause(v) { paused = v; $('#play').textContent = v ? '이어서 움직이기' : '멈추기'; }
-function go(f) { pause(true); const n = M[P.mode].frames; P.frame = (f + n) % n; P.t = (P.frame + .01) / M[P.mode].fps; }
+function go(f) { pause(true); const m = M[P.mode], b = m.blink, n = GGAEBI.cells(P.mode); P.frame = (f + n) % n; P.t = ((P.frame < m.frames ? P.frame : (b.every - 1) * m.frames + b.at + P.frame - m.frames) + .01) / m.fps; }
 $('#pv').onclick = () => go(P.frame - 1); $('#nx').onclick = () => go(P.frame + 1); $('#bar').oninput = e => go(+e.target.value); $('#play').onclick = () => pause(!paused);
 const drive = () => { if (opt.mo) pick('mo', ''); if (paused) pause(false); };
 const K = { ArrowLeft:'l', a:'l', A:'l', 'ㅁ':'l', ArrowRight:'r', d:'r', D:'r', 'ㅇ':'r' };
@@ -97,7 +97,8 @@ function back() {
   const b = BG[opt.bg]; if (!b) { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); const y = H * .86; g.fillStyle = '#e9e4dc'; g.fillRect(0, y, W, H - y); g.fillStyle = '#d3cabd'; const s = 90; for (let x = -(((P.cam % s) + s) % s); x < W + s; x += s) g.fillRect(x, y, 3, 14); return y + 4; }
   const k = Math.max(H / b.i.height, .62), top = H - b.i.height * k; g.fillStyle = opt.bg === 'sun' ? '#c98bb0' : '#3a357c'; g.fillRect(0, 0, W, H);
   const sky = b.sky || 0; if (sky) { const w = Math.max(W, b.i.width * k); g.drawImage(b.i, 0, 0, b.i.width, sky + 2, (W - w) / 2, top, w, (sky + 2) * k); }   // 달은 하나만: 하늘은 움직이지 않는다
-  tile(b.i, sky, b.cut - sky, top + sky * k, (b.cut - sky) * k + 1, P.cam * .35, k); tile(b.i, b.cut, b.i.height - b.cut, top + b.cut * k, (b.i.height - b.cut) * k, P.cam, k); return top + b.foot * k;
+  const mid = b.i.width * k / 2;   // 처음에는 배경 그림 한가운데가 보이게
+  tile(b.i, sky, b.cut - sky, top + sky * k, (b.cut - sky) * k + 1, mid + P.cam * .35, k); tile(b.i, b.cut, b.i.height - b.cut, top + b.cut * k, (b.i.height - b.cut) * k, mid + P.cam, k); return top + b.foot * k;
 }
 function oldDraw(run, t, x, y, h, left) { const s = h / 74, im = run ? [OLD.run, OLD.run3, OLD.run2, OLD.run4][Math.floor(t / .09) % 4] : OLD.idle, bob = (run ? Math.abs(Math.sin(t * 12)) * 4 : Math.sin(t * 3)) * s, w = h * im.width / im.height, q = run ? 1 + Math.sin(t * 24) * .03 : 1; g.save(); g.translate(x, y - bob); g.scale(left ? -q : q, 2 - q); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -h, w, h); g.restore(); }
 let last = 0, shown = -1, shownMode = '';
@@ -118,12 +119,13 @@ function loop(now) {
     g.fillStyle = 'rgba(30,20,50,.26)'; g.beginPath(); g.ellipse(x, y + h * .008, h * .19, h * .032, 0, 0, 7); g.fill();
     P.frame = GGAEBI.frame(P.mode, P.t);
     if (opt.art === 'old') oldDraw(P.mode === 'run', P.t, x, y, h, P.dir < 0); else GGAEBI.draw(g, P.mode, P.t, x, y, h, { left:P.dir < 0, frame:P.frame });
-    if (shownMode !== P.mode) { shownMode = P.mode; $('#bar').max = M[P.mode].frames - 1; shown = -1; }
-    if (shown !== P.frame) { shown = P.frame; $('#bar').value = P.frame; $('#num').textContent = (P.frame + 1) + ' / ' + M[P.mode].frames; }
+    const m = M[P.mode], n = GGAEBI.cells(P.mode), pos = !paused && P.frame >= m.frames ? m.blink.at + P.frame - m.frames : P.frame;   // 움직이는 동안에는 눈 깜박임도 제자리로 센다
+    if (shownMode !== P.mode) { shownMode = P.mode; $('#bar').max = n - 1; shown = -1; }
+    if (shown !== pos) { shown = pos; $('#bar').value = pos; $('#num').textContent = (pos + 1) + ' / ' + n; }
   }
   requestAnimationFrame(loop);
 }
-$('#open').onclick = () => { const box = $('#all>div'), k = P.mode, m = M[k], [cw, ch] = GGAEBI.cell; box.textContent = ''; for (let i = 0; i < m.frames; i++) { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = cw / 2; c.height = ch / 2; GGAEBI.draw(c.getContext('2d'), k, 0, GGAEBI.pivot[0] / 2, GGAEBI.pivot[1] / 2, GGAEBI.height / 2, { frame:i }); b.append(c); b.onclick = () => { go(i); $('#all').classList.remove('on'); }; box.append(b); } $('#all').classList.add('on'); };
+$('#open').onclick = () => { const box = $('#all>div'), k = P.mode, [cw, ch] = GGAEBI.cell; box.textContent = ''; for (let i = 0; i < GGAEBI.cells(k); i++) { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = cw / 2; c.height = ch / 2; GGAEBI.draw(c.getContext('2d'), k, 0, GGAEBI.pivot[0] / 2, GGAEBI.pivot[1] / 2, GGAEBI.height / 2, { frame:i }); b.append(c); b.onclick = () => { go(i); $('#all').classList.remove('on'); }; box.append(b); } $('#all').classList.add('on'); };
 $('#all').onclick = e => { if (e.target === $('#all')) $('#all').classList.remove('on'); };
 document.body.classList.add('on'); requestAnimationFrame(loop); window.SHOW = { P, key, opt, M };
 })();

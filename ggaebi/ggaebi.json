@@ -14,15 +14,19 @@
    "file": "ggaebi-idle.webp",
    "frames": 32,
    "fps": 16.0,
-   "loop": true
+   "loop": true,
+   "blink": {
+    "at": 20,
+    "n": 4,
+    "every": 2
+   }
   },
   "run": {
    "file": "ggaebi-run.webp",
    "frames": 16,
    "fps": 25.0,
    "loop": true,
-   "stride": 353.9,
-   "draft": true
+   "stride": 353.9
   }
  }
 }
