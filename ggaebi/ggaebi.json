@@ -8,11 +8,13 @@
 "down":{"file":"ggaebi-down.webp","view":"side","fps":14,"loop":6,"n":30},
 "front-idle":{"file":"ggaebi-front-idle.webp","view":"front","fps":16,"n":32,"loop":0,"blink":{"at":20,"n":4,"every":2}},
 "front-walk":{"file":"ggaebi-front-walk.webp","view":"front","fps":20,"loop":0,"n":16},
+"front-run":{"file":"ggaebi-front-run.webp","view":"front","fps":25,"loop":0,"stride":353.9,"n":16},
 "hello":{"file":"ggaebi-hello.webp","view":"front","fps":16,"loop":3,"n":13},
 "think":{"file":"ggaebi-think.webp","view":"front","fps":12,"loop":3,"n":39},
 "wait":{"file":"ggaebi-wait.webp","view":"front","fps":12,"loop":2,"n":42},
 "win":{"file":"ggaebi-win.webp","view":"front","fps":16,"loop":3,"n":17},
 "lose":{"file":"ggaebi-lose.webp","view":"front","fps":12,"loop":9,"n":39},
 "back-idle":{"file":"ggaebi-back-idle.webp","view":"back","fps":16,"n":32,"loop":0},
-"back-walk":{"file":"ggaebi-back-walk.webp","view":"back","fps":20,"loop":0,"n":16}
+"back-walk":{"file":"ggaebi-back-walk.webp","view":"back","fps":20,"loop":0,"n":16},
+"back-run":{"file":"ggaebi-back-run.webp","view":"back","fps":25,"loop":0,"stride":353.9,"n":16}
 }}
