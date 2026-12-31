@@ -78,11 +78,12 @@ def figure(P,hd,view='front',info=None):
         f.poly(cr([T(-60,184),T(-92,160),T(-94,144),T(-50,134),T(0,122),T(50,134),T(94,144),T(92,160),T(60,184),T(0,192)],8),CAPE)
     im=f.im.resize((W,H),Image.LANCZOS); N=T(0,190+P.get('dy',0)); im.alpha_composite(head_at(hd,view,N,P.get('hroll',0)+P.get('roll',0)))
     top=[(s,a) for s,a in arms if a.get('at')=='top']
+    tl=None
     if top and not back:
         g=Fig(W,H)
         for s,a in top: hand[s]=arm(g,sh[s],s,a)
-        im.alpha_composite(g.im.resize((W,H),Image.LANCZOS))
-    if info is not None: info.append(dict(neck=N,roll=P.get('hroll',0)+P.get('roll',0),hand={('L','R')[s>0]:hand[s] for s in hand}))
+        tl=g.im.resize((W,H),Image.LANCZOS); im.alpha_composite(tl)
+    if info is not None: info.append(dict(neck=N,nod=P.get('hroll',0)+P.get('roll',0),top=tl,hand={('L','R')[s>0]:hand[s] for s in hand}))
     return im
 def AR(A,B,**k): return dict(A=A,B=B,**k)
 T0=.60

@@ -25,8 +25,8 @@ def fit(side,art):
             for dy in range(-14,15,4):
                 e=err((s,s,dx0+dx,dy0+dy)); best=(e,(s,s,dx0+dx,dy0+dy)) if best is None or e<best[0] else best
     v=op.minimize(err,best[1],method='Nelder-Mead',options=dict(initial_simplex=[best[1]]+[tuple(np.array(best[1])+d) for d in ([.01,0,-2,0],[0,.01,0,-2],[0,0,2,0],[0,0,0,2])],xatol=1e-4,fatol=1e-6,maxiter=600)); return v.x,v.fun,B
-def main():
-    side=Image.open(sys.argv[1]).convert('RGBA'); art=Image.open(sys.argv[2]); art=key(art)[0] if art.mode!='RGBA' or art.getextrema()[3][0]>0 else art
+def patch(side,art):
+    side=side.convert('RGBA'); art=key(art)[0] if art.mode!='RGBA' or art.getextrema()[3][0]>0 else art
     v,e,B=fit(side,art); print('크기 %.4f %.4f 이동 %.1f %.1f 얼굴 차이 %.4f'%(*v,e)); H,W=side.height,side.width; Y,X=np.mgrid[0:H,0:W].astype(float); N=sample(B,*v,X,Y); O=np.asarray(side).astype(float)/255
     box=np.zeros((H,W),bool); box[EYE[1]-4:EYE[3]+4,EYE[0]-6:EYE[2]+5]=True
     skin=lambda z: (np.abs(z-np.array([254,195,151])/255).max(-1)<.13)
@@ -39,5 +39,5 @@ def main():
             ys,xs=np.where(lab==i); 
             if len(ys)>6 and EYE[0]-2<=xs.mean()<=EYE[2]+2 and EYE[1]<=ys.mean()<=EYE[3] and ys.min()>EYE[1]-4 and xs.max()<EYE[2]+4: keep|=lab==i
     m=nd.binary_dilation(nd.binary_fill_holes(keep),iterations=3); m=nd.gaussian_filter(m.astype(float),1.0)[...,None]
-    R=O.copy(); R[...,:3]=O[...,:3]*(1-m)+N*m; Image.fromarray((R*255+.5).astype('uint8')).save(sys.argv[3])
-if __name__=='__main__': main()
+    R=O.copy(); R[...,:3]=O[...,:3]*(1-m)+N*m; return Image.fromarray((R*255+.5).astype('uint8'))
+if __name__=='__main__': patch(Image.open(sys.argv[1]),Image.open(sys.argv[2])).save(sys.argv[3])

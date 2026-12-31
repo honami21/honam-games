@@ -41,8 +41,9 @@ def side(P,head,info=None):
     b=up(62,48); f.line([b,(b[0]+1,b[1]+5)],(190,96,60),4); top=P.get('top'); F=arm(f,up(136,-6),P['an'],True) if not top else None
     f.poly(cr([up(120,-60),up(150,-52),up(172,-30),up(178,4),up(166,36),up(146,44),up(140,26),up(143,2),up(128,-26),up(112,-46)],8),CAPE); B=up(151,46); f.circ(B[0],B[1],11,(245,245,245),4)
     im=f.im.resize((W,H),Image.LANCZOS); im.alpha_composite(head_at(head,N,P['nod']))
-    if top: g=Fig(W,H); F=arm(g,up(136,-6),P['an'],True); im.alpha_composite(g.im.resize((W,H),Image.LANCZOS))      # 가까운 팔이 머리 앞으로 올라오는 자세
-    if info is not None: info.append(dict(neck=N,nod=P['nod'],hand=F[0],hand_deg=F[1],far_hand=fF[0],top=bool(top),shoulder=up(136,-6)))
+    tl=None
+    if top: g=Fig(W,H); F=arm(g,up(136,-6),P['an'],True); tl=g.im.resize((W,H),Image.LANCZOS); im.alpha_composite(tl)      # 가까운 팔이 머리 앞으로 올라오는 자세
+    if info is not None: info.append(dict(neck=N,nod=P['nod'],hand=F[0],hand_deg=F[1],top=tl))
     return im
 HP=30
 def head_at(head,N,nod):
