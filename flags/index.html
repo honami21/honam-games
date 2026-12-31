@@ -49,18 +49,14 @@
   .flagboard::before { content:''; position:absolute; left:50%; top:-36px; width:26px; height:34px; margin-left:-13px; background:url(img/wisp.png) center / contain no-repeat; }
   .deco { animation:bob 3s ease-in-out infinite; } .deco img { width:44px; opacity:.9; }
   @keyframes bob { 0%,100%{ translate:0 0 } 50%{ translate:0 -8px } }
-  #ggobi { left:0; top:0; width:140px; height:130px; transform-origin:50% 100%; object-fit:contain; object-position:center bottom; z-index:5; pointer-events:none;
-    filter:drop-shadow(0 4px 0 rgba(20,10,50,.25)); }
-  #ggobi.land { animation:land .2s ease-out; }
-  @keyframes land { 0%{ scale:1.08 .9 } 100%{ scale:1 1 } }
-  #ggobi.fall { transform-origin:50% 50%; animation:wobble .25s ease-in-out infinite alternate; }
-  @keyframes wobble { from{ rotate:-12deg } to{ rotate:12deg } }
+  #ggobi { left:0; top:0; z-index:5; pointer-events:none; filter:drop-shadow(0 4px 0 rgba(20,10,50,.25)); }
   #ggobi.poof { animation:poof .4s ease-out; }
   @keyframes poof { 0%{ opacity:0; scale:.5 } 100%{ opacity:1; scale:1 } }
   .fx-star { z-index:6; animation:fxStar .85s ease-out forwards; } .fx-star img { width:28px; }
   @keyframes fxStar { 0%{ translate:0 0; opacity:1; scale:.6 } 100%{ translate:var(--dx) var(--dy); opacity:0; scale:1.1 } }
   .fx-shard { width:16px; height:10px; background:rgba(190,228,255,.95); border:2px solid var(--ink); border-radius:3px; z-index:6; animation:fxShard 1.05s ease-in forwards; }
   @keyframes fxShard { 0%{ translate:0 0; rotate:0deg; opacity:1 } 100%{ translate:var(--dx) var(--dy); rotate:var(--r); opacity:0 } }
+  canvas.ggaebi-cv { aspect-ratio:448/512; pointer-events:none; }   /* 첫 화면·결과·알림의 깨비샘 */
   .hidden { display:none !important; }
 
   /* ===== 상단 바 (쉬는 시간 / 소리 / 전체화면) ===== */
@@ -93,7 +89,7 @@
   #comboPopup { position:fixed; top:30%; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:8px;
     font-size:clamp(38px,7vw,60px); color:var(--sun); white-space:nowrap; pointer-events:none; z-index:12; opacity:0;
     text-shadow:0 3px 0 var(--ink), 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 7px 0 rgba(20,10,50,.35); }
-  #comboPopup img { height:1.9em; filter:drop-shadow(0 4px 0 rgba(20,10,50,.3)); }
+  #comboPopup canvas { height:1.9em; filter:drop-shadow(0 4px 0 rgba(20,10,50,.3)); }
   #comboPopup.bad { color:#fff; }
   @keyframes comboShow {
     0%   { opacity:0; transform:translateX(-50%) scale(1.8); }
@@ -107,7 +103,7 @@
   #countdown { position:fixed; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:15; pointer-events:none; gap:8px; }
   .countdown-label { display:flex; align-items:center; gap:8px; background:var(--cream); color:var(--coral-d); border:3px solid var(--ink); box-shadow:0 5px 0 var(--ink);
     padding:6px 24px 6px 10px; border-radius:24px; font-size:clamp(20px,3.6vw,26px); }
-  .countdown-label img { height:64px; margin:-22px 0 -6px; }
+  .countdown-label canvas { height:64px; margin:-22px 0 -6px; }
   .countdown-num { font-size:clamp(110px,22vw,190px); color:#fff; line-height:1;
     text-shadow:0 6px 0 var(--ink), 6px 0 0 var(--ink), -6px 0 0 var(--ink), 0 -6px 0 var(--ink), 0 12px 0 rgba(20,10,50,.35); }
   @keyframes cdpop { 0%{ transform:scale(1.8); opacity:0; } 25%{ transform:scale(1); opacity:1; } 100%{ transform:scale(1); opacity:1; } }
@@ -264,7 +260,7 @@
 </script>
 
 <!-- 2D 무대 -->
-<div id="stage"><div id="world"><img id="ggobi" src="img/ggobi-back.png" alt="깨비샘"></div></div>
+<div id="stage"><div id="world"><canvas id="ggobi" aria-label="깨비샘"></canvas></div></div>
 
 <!-- 게임 중 점수판 -->
 <div id="hud" class="hidden">
@@ -284,7 +280,7 @@
 <div id="comboPopup"></div>
 
 <div id="countdown" class="hidden">
-  <div class="countdown-label"><img src="img/ggobi-hurt.png" alt="">앗, 떨어졌어요! 곧 다시 시작해요</div>
+  <div class="countdown-label"><canvas class="ggaebi-cv" data-motion="down"></canvas>앗, 떨어졌어요! 곧 다시 시작해요</div>
   <div class="countdown-num" id="countdownNum">3</div>
 </div>
 
@@ -332,14 +328,14 @@
           <button id="view-ranking-btn" class="game-btn btn-info">🏆 랭킹 보기</button>
         </div>
       </div>
-      <img class="start-ggobi" src="img/ggobi-globe.png" alt="">
+      <canvas class="start-ggobi ggaebi-cv" data-motion="hello"></canvas>
     </div>
   </div>
 
   <!-- 결과 화면 -->
   <div id="gameover-section" class="section hidden">
     <div class="card">
-      <img class="result-ggobi" src="img/ggobi-cheer.png" alt="">
+      <canvas class="result-ggobi ggaebi-cv" data-motion="win"></canvas>
       <h1 class="end-title">완주했어요!</h1>
       <div class="result-card">
         <div class="result-row"><span class="label">🎯 난이도</span><span class="value" id="r-diff">-</span></div>
@@ -381,7 +377,7 @@
   <!-- 랭킹 화면 -->
   <div id="ranking-section" class="section hidden">
     <div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:center">
-      <img class="result-ggobi" src="img/ggobi-trophy.png" alt="">
+      <canvas class="result-ggobi ggaebi-cv" data-motion="win"></canvas>
       <h1 class="rank-title">🏆 랭킹 TOP 50</h1>
       <p class="rank-sub">어려움(전 세계) 기록만 보여요.</p>
       <div class="ranking-list" id="ranking-list">불러오는 중...</div>
@@ -394,6 +390,7 @@
 </div>
 
 <script src="../audio/bgm.js"></script>
+<script src="../ggaebi/sprite.js?v=6"></script>
 <script type="module">
 // ============================================================
 //  FIREBASE SETUP
@@ -643,6 +640,7 @@ const TOTAL_QUESTIONS_NORMAL = 30;   // 그 외: 30문제 풀이
 const COMBO_TIER_2X = 5;
 const COMBO_TIER_3X = 10;
 
+const PREVIEW = /\.honam-games\.pages\.dev$/.test(location.hostname);
 let selectedDifficulty = null;
 let activeCountries = [];
 let isRankingMode = false;
@@ -659,6 +657,7 @@ function setDifficulty(mode, value) {
     isRankingMode = false;
   }
   totalQuestions = isRankingMode ? TOTAL_QUESTIONS_HARD : TOTAL_QUESTIONS_NORMAL;
+  if (PREVIEW && !isRankingMode) totalQuestions = 5;   // 미리보기에서는 도착 장면까지 금방 볼 수 있게
   showTimer = isRankingMode;   // 타이머는 난이도 상에서만 작동
 }
 
@@ -682,7 +681,7 @@ const W = 640;              // 무대 너비
 const ROW = 175;            // 발판 줄 사이 높이
 const PLAT_W = 210, PLAT_H = 30;
 const PLAT_XL = 150, PLAT_XR = 490;   // 왼쪽·오른쪽 발판 가운데
-const GGOBI_H = 130;        // 꼬비 키
+const GGOBI_H = 130;        // 깨비샘 키
 const FOOT = 18;            // 발 너비의 절반 (발판 판정용)
 const GRAVITY = 2400, JUMP_V = 1060, MOVE_SPD = 300;
 
@@ -705,17 +704,94 @@ function place(el, x, y) {  // x: 왼쪽 끝, y: 위쪽 끝의 높이
 
 // ---------- 꼬비 ----------
 const player = { x: W / 2, y: 0, vx: 0, vy: 0, onGround: true, face: 1 };
-const POSES = ['back', 'walk-1', 'walk-2', 'back-jump', 'fall', 'cheer'];
-POSES.forEach(n => { const im = new Image(); im.src = `img/ggobi-${n}.png`; });
 ['goal', 'arrive-text'].forEach(n => { const im = new Image(); im.src = `img/${n}.png`; });   // 미리 불러오기
-let ggobiPose = '';
-function setPose(name) {
-  if (ggobiPose === name) return;
-  ggobiPose = name;
-  ggobiEl.src = `img/ggobi-${name}.png`;
-  ggobiEl.classList.toggle('fall', name === 'fall');
+
+// 깨비샘 움직임 (공용 스프라이트 /ggaebi/). 첫 화면 인사 → 게임 동작 → 나머지 순서로 받아요
+const dprNow = () => window.devicePixelRatio || 1;
+GGAEBI.load('../ggaebi/', { v:'?v=6', only:['hello'], small: GGOBI_H * viewScale * dprNow() <= 235 })
+  .then(() => GGAEBI.need(['idle', 'run', 'jump']))
+  .then(() => { popHero(); return GGAEBI.need(['hurt', 'down', 'win']); })
+  .catch(e => console.warn('깨비샘 그림을 받지 못함', e));
+
+// 첫 화면·결과 화면·알림에 놓인 깨비샘
+function drawGgaebiCanvases(now) {
+  for (const cv of document.querySelectorAll('.ggaebi-cv')) {
+    const cw = cv.offsetWidth, ch = cv.offsetHeight, k = cv.dataset.motion;
+    if (!cw) { cv.t0 = 0; continue; }   // 숨어 있음: 다시 보일 때 처음부터
+    if (!GGAEBI.ok(k)) continue;
+    cv.t0 ||= now;
+    const w = Math.round(cw * dprNow()), h = Math.round(ch * dprNow());
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d'), q = h / GGAEBI.cell[1];
+    g.clearRect(0, 0, w, h);
+    GGAEBI.draw(g, k, (now - cv.t0) / 1000, w / 2, GGAEBI.pivot[1] * q, GGAEBI.height * q);
+  }
 }
-setPose('back');
+
+function popHero() { ggobiEl.classList.remove('poof'); void ggobiEl.offsetWidth; ggobiEl.classList.add('poof'); }
+
+// 게임 속 깨비샘. 규칙은 updatePlayer 가 정하고, 여기서는 보여 줄 동작과 칸만 골라요
+const RUN_FROM = { idle:4, air:7 };   // 달리기를 시작할 칸: 서 있다가는 두 발이 모인 칸, 뛰어내린 뒤에는 발을 내딛는 칸
+const LAND_TIME = .16, STOP_TIME = .1;
+const hero = { st:'', from:'', t:0, x:0, dist:0, still:0, rest:9, restTime:0, tilt:0, key:'' };
+function resetHero() { Object.assign(hero, { st:'', t:0, x:player.x, dist:0, still:0, rest:9, tilt:0, key:'' }); }
+function heroPose(dt) {
+  const p = player, h = hero, dx = Math.abs(p.x - h.x); h.x = p.x;
+  let st = 'idle';
+  if (gameState === 'cracking') st = 'hurt';
+  else if (gameState === 'failing') st = 'fall';
+  else if (gameState === 'goal' || gameState === 'over') st = 'win';
+  else if (!p.onGround) st = 'air';
+  else if (dx > 0) st = 'run';
+  if (st !== h.st) {
+    const old = h.from = h.st; h.st = st; h.t = 0;
+    if (st === 'run') h.dist = (RUN_FROM[old] ?? 4) / 16 * GGAEBI.stride(GGOBI_H);
+    // 내려앉거나 멈출 때는 무릎을 굽혔다 펴는 칸을 거쳐서 서요
+    if (old === 'air' && (st === 'idle' || st === 'win')) { h.rest = 0; h.restTime = LAND_TIME; }
+    else if (old === 'run' && st === 'idle') { h.rest = STOP_TIME; h.restTime = STOP_TIME * 2; }
+    else h.rest = 9;
+  } else h.t += dt;
+  h.tilt = st === 'fall' ? Math.min(1, h.t / .5) : 0;
+  if (h.rest < h.restTime) {
+    const f = 13 + Math.min(2, Math.floor(h.rest / h.restTime * 3)); h.rest += dt;
+    if (h.rest >= h.restTime) h.t = 0;
+    return ['jump', f];
+  }
+  if (st === 'run') { h.dist += dx; return ['run', Math.floor(h.dist / GGAEBI.stride(GGOBI_H) * 16) % 16]; }   // 발이 땅에서 미끄러지지 않는 만큼
+  if (st === 'air') {   // 두 팔을 굽히고 성큼 뛰어오른 모습. 공용 jump 는 한 팔만 뻗어 춤추는 것 같아서, 달리기의 가장 크게 내디딘 칸을 써요
+    if (h.from !== 'run' && h.t < .03 && p.vy > 0) return ['jump', 3];
+    const u = .5 - p.vy / JUMP_V / 2;   // 0(발이 떨어짐) ~ 1(땅에 닿음)
+    return u < .06 ? ['run', 13] : u < .14 ? ['run', 14] : u < .5 ? ['run', 15] : u < .86 ? ['run', 0] : ['jump', 12];
+  }
+  if (st === 'hurt') return ['hurt', Math.min(2, Math.floor(h.t * 14))];
+  if (st === 'fall') return ['down', 0];
+  return [st, GGAEBI.frame(st, h.t)];
+}
+function drawHero(dt, ox, oy) {
+  if (!GGAEBI.ok('idle') || !GGAEBI.ok('run') || !GGAEBI.ok('jump')) return;
+  let [k, f] = heroPose(dt);
+  if (!GGAEBI.ok(k)) { k = 'idle'; f = 0; }
+  const z = viewScale * dprNow(), q = GGOBI_H * z / GGAEBI.height, [px, py] = GGAEBI.pivot;
+  const w = Math.ceil(px * q) * 2, foot = Math.ceil(py * q), h = Math.ceil(GGAEBI.cell[1] * q) + 1, left = player.face < 0;
+  const key = [k, f, left, w, h].join();
+  if (key !== hero.key) {
+    hero.key = key;
+    if (ggobiEl.width !== w || ggobiEl.height !== h) {
+      ggobiEl.width = w; ggobiEl.height = h;
+      ggobiEl.style.width = w / z + 'px'; ggobiEl.style.height = h / z + 'px';
+      ggobiEl.style.transformOrigin = `50% ${foot * .6 / z}px`;
+    }
+    const g = ggobiEl.getContext('2d');
+    g.clearRect(0, 0, w, h);
+    GGAEBI.draw(g, k, 0, w / 2, foot, GGOBI_H * z, { left, frame: f });
+  }
+  // 화면 점에 딱 맞춰 놓아서 번지거나 떨리지 않아요 (4: 풀밭에 살짝 파묻히는 만큼)
+  const snap = (v, o) => (snapPx(o + v * viewScale) - o) / viewScale;
+  ggobiEl.style.translate = `${snap(player.x - w / 2 / z, ox)}px ${snap(4 - player.y - foot / z, oy)}px`;
+  ggobiEl.style.rotate = `${(left ? 1 : -1) * hero.tilt * 28}deg`;
+}
+const snapPx = v => Math.round(v * dprNow()) / dprNow();
+document.addEventListener('visibilitychange', () => { hero.key = ''; });
 function endFlip() {}   // 예전 코드 호환
 
 // ---------- 게임 상태 ----------
@@ -762,7 +838,7 @@ function triggerRespawn() {
         player.y = respawnPosition.y;
         player.vx = player.vy = 0;
         player.onGround = true;
-        ggobiEl.classList.remove('poof'); void ggobiEl.offsetWidth; ggobiEl.classList.add('poof');
+        resetHero(); popHero();
         gameState = 'playing';
       }
     }
@@ -895,7 +971,7 @@ const comboPopupEl = document.getElementById('comboPopup');
 function showComboPopup(text) {
   const bad = text.includes('추락');
   comboPopupEl.classList.toggle('bad', bad);
-  comboPopupEl.innerHTML = bad ? '앗, 틀렸어요!' : '<img src="img/ggobi-cheer.png" alt="">' + text.replace(/🔥/g, '').trim();
+  comboPopupEl.innerHTML = bad ? '앗, 틀렸어요!' : '<canvas class="ggaebi-cv" data-motion="win"></canvas>' + text.replace(/🔥/g, '').trim();
   comboPopupEl.classList.remove('show');
   void comboPopupEl.offsetWidth;
   comboPopupEl.classList.add('show');
@@ -1000,7 +1076,6 @@ function onGoal() {
   if (gameState !== 'playing') return;
   gameState = 'goal';
   player.vx = 0;
-  setPose('cheer');
   goalPlat.el.classList.add('arrived');
   sfxMilestone();
   burstStars(player.x, player.y);
@@ -1039,14 +1114,14 @@ function updatePlayer(dt) {
       sfxJump();
     }
   } else {
-    player.vx *= 0.9;
+    player.vx *= Math.pow(0.9, dt * 60);
   }
 
-  const prevY = player.y;
+  const prevY = player.y, prevVy = player.vy;
   player.vy -= GRAVITY * dt;
   if (player.vy < -1600) player.vy = -1600;
   player.x += player.vx * dt;
-  player.y += player.vy * dt;
+  player.y += (prevVy + player.vy) / 2 * dt;   // 어느 주사율에서나 같은 높이로 뛰어요
   player.x = Math.max(34, Math.min(W - 34, player.x));
 
   if (gameState === 'playing') {
@@ -1070,7 +1145,7 @@ function updatePlayer(dt) {
       player.vy = 0;
       const wasAir = !player.onGround;
       player.onGround = true;
-      if (wasAir) { lastLandAt = performance.now(); ggobiEl.classList.remove('land'); void ggobiEl.offsetWidth; ggobiEl.classList.add('land'); }
+      if (wasAir) { lastLandAt = performance.now(); }
       if (!landed.floor) handleLanding(landed);
     }
   }
@@ -1083,15 +1158,6 @@ function updatePlayer(dt) {
     updateHUD();
     triggerRespawn();
   }
-
-  // 꼬비 모습: 떨어짐 / 점프 / 걷기(두 그림 번갈아) / 서 있기
-  if (gameState === 'goal') return;   // 결승 무대에서는 환호하는 모습 그대로
-  const moving = Math.abs(player.vx) > 20;
-  let pose = 'back';
-  if (gameState === 'failing') pose = 'fall';
-  else if (!player.onGround) pose = 'back-jump';
-  else if (moving) pose = (Math.floor(performance.now() / 160) % 2) ? 'walk-1' : 'walk-2';
-  setPose(pose);
 }
 
 // ---------- 화면 따라가기 ----------
@@ -1100,15 +1166,12 @@ function updateCamera(dt, snap) {
   // 꼬비가 서 있던 줄을 화면 아래쪽에 두고, 떨어질 때는 따라 내려가지 않아요
   const target = Math.max(0, respawnPosition.y);
   camY = snap ? target : camY + (target - camY) * Math.min(1, dt * 4);
-  const ox = (innerWidth - W * viewScale) / 2;
-  const oy = innerHeight * 0.80 + camY * viewScale;
+  const ox = snapPx((innerWidth - W * viewScale) / 2);
+  const oy = snapPx(innerHeight * 0.80 + camY * viewScale);
   worldEl.style.transform = `translate(${ox}px, ${oy}px) scale(${viewScale})`;
   stageEl.style.backgroundPosition = `center calc(50% + ${Math.min(camY * 0.04, 200)}px)`;
-
-  const bob = (ggobiPose === 'walk-1' || ggobiPose === 'walk-2') ? Math.abs(Math.sin(performance.now() / 160 * Math.PI)) * 4 : 0;
-  ggobiEl.style.translate = `${player.x - GGOBI_W / 2}px ${-player.y - GGOBI_H - bob + 4}px`;   // translate로 두어야 착지 찌그러짐(scale)이 위치까지 키우지 않아요
+  drawHero(dt, ox, oy);
 }
-const GGOBI_W = 140;   // 꼬비 그림 칸 너비 (그림은 가운데 정렬)
 
 // ============================================================
 //  HUD
@@ -1178,7 +1241,7 @@ function startGame() {
 
   player.x = W / 2; player.y = 0; player.vx = player.vy = 0; player.onGround = true;
   respawnPosition.x = W / 2; respawnPosition.y = 0;
-  setPose('back');
+  player.face = 1; resetHero();
   if (respawnTimerId) { clearInterval(respawnTimerId); respawnTimerId = null; }
   countdownEl.classList.add('hidden');
 
@@ -1230,7 +1293,7 @@ function calculateFinalScore() {
 // ============================================================
 function endGame() {
   gameState = 'over';
-  window.KPOINT && KPOINT.earn();
+  if (!PREVIEW) window.KPOINT && KPOINT.earn();
   if (respawnTimerId) { clearInterval(respawnTimerId); respawnTimerId = null; }
   countdownEl.classList.add('hidden');
   if (pointerLocked) document.exitPointerLock?.();
@@ -1864,6 +1927,7 @@ function animate(now) {
   lastT = now || performance.now();
   updatePlayer(dt);
   updateCamera(dt);
+  drawGgaebiCanvases(lastT);
 
   if (gameState === 'playing' || gameState === 'failing' || gameState === 'cracking') {
     elapsedMs = performance.now() - gameStartTime;
