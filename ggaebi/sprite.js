@@ -1,5 +1,5 @@
 // 깨비샘 공용 움직임(스프라이트). 어느 게임에서나 이 파일 하나로 쓴다.
-//   await GGAEBI.load('../ggaebi/', { v:'?v=3', only:['idle','run'], small:true })   small 은 절반 크기(그릴 때 키가 230px 아래면 충분)
+//   await GGAEBI.load('../ggaebi/', { v:'?v=4', only:['idle','run'], small:true })   small 은 절반 크기(그릴 때 키가 230px 아래면 충분)
 //   GGAEBI.draw(ctx, 'run', 지난시간초, x, 발바닥y, 키, { left:true, frame:칸번호 })
 //   GGAEBI.done('jump', t)  한 번만 하는 동작이 끝났는가    GGAEBI.time('jump')  걸리는 시간(초)
 //   GGAEBI.stride(키, 'walk')  한 바퀴에 땅이 지나가야 하는 거리(이 값에 맞춰 움직이면 발이 미끄러지지 않는다)

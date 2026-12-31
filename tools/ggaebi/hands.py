@@ -95,7 +95,7 @@ def kinds(tag,i):
     if n in ('run','jump','swing'): return [('far','palm',0),('near','fist',0)]
     if tag=='hurt': return [('far','relaxed',0),('near','relaxed',0)] if i<4 else [('near','relaxed',0)] if i==7 else []
     if tag=='front-walk': return [('L','relaxed',0),('R','relaxed',1)]
-    if tag=='hello': return [('R','open',0)]
+    if tag=='hello': return [('L','relaxed',0),('R','open',0)]
     if tag=='think': return [('L','fist',0),('R','fist',1)] if i<2 else [('L','relaxed',0),('R','think' if i<4 else 'relaxed',1)]
     if tag=='win': return [('L','fist',0),('R','fist',1)] if i<2 else [('L','palm',1),('R','palm',0)]
     if tag=='lose': return [('L','relaxed',0),('R','relaxed',1)] if i<4 else [('L','floor',1),('R','floor',0)]
@@ -106,8 +106,8 @@ def sample(h,u,v,mir,b):
     z=h.setdefault('blur',{}); b=round(b,2)
     if b not in z: z[b]=np.stack([nd.gaussian_filter(h['im'][...,i],b) for i in range(4)],-1)
     r=math.radians(h['ax']); w=-v if mir else v; c=[h['o'][1]+(u*math.cos(r)-w*math.sin(r))*h['q'],h['o'][0]+(u*math.sin(r)+w*math.cos(r))*h['q']]; return np.stack([nd.map_coordinates(z[b][...,i],c,order=1,mode='constant') for i in range(4)],-1)
-def local(W,g,sc,n=1):
-    Y,X=np.mgrid[0:CH*n,0:CW*n].astype(np.float32); x=((X+.5)/n-.5-W[0])/S/sc; y=((Y+.5)/n-.5-W[1])/S/sc; r=math.radians(g); return x*math.sin(r)+y*math.cos(r),x*math.cos(r)-y*math.sin(r)
+def local(W,g,sc,n=1,S=S,size=(CH,CW)):
+    Y,X=np.mgrid[0:size[0]*n,0:size[1]*n].astype(np.float32); x=((X+.5)/n-.5-W[0])/S/sc; y=((Y+.5)/n-.5-W[1])/S/sc; r=math.radians(g); return x*math.sin(r)+y*math.cos(r),x*math.cos(r)-y*math.sin(r)
 FADE=(-23,-13)
 def edges(f,us):
     """팔뚝 살의 양쪽 끝 v. f(u,v) → RGBA. 가운데에서 바깥으로 테두리를 만날 때까지"""
@@ -125,11 +125,11 @@ def taper(A,h,W,g,sc,mir,vis):
     if vis is not None:                          # 몸에 가려 잘린 쪽은 팔의 진짜 가장자리가 아니다
         for k,s in ((0,-3),(1,3)): E[nd.map_coordinates(vis,at(us,np.nan_to_num(E[:,k])+s),order=1)<.6,k]=np.nan
     D=np.where(np.abs(E-H)<9,E-H,np.nan); d=[float(np.nanmedian(D[:,k])) if np.isfinite(D[:,k]).sum()>2 else None for k in (0,1)]; d=[x if x is not None else (d[1-k] or 0.) for k,x in enumerate(d)]; return float(np.nanmean(H[:,0]))*1.,float(np.nanmean(H[:,1])),*d
-def place(h,W,g,sc,mir,tp=None):
+def place(h,W,g,sc,mir,tp=None,S=S,size=(CH,CW)):
     """손 그림을 공통 칸의 손목 자리 W, 방향 g(0 아래, 90 오른쪽)로. 팔뚝 쪽은 FADE 구간에서 스며든다 → (손, 스며들기 전의 알파)"""
-    u,v=local(W,g,1.,2)
+    u,v=local(W,g,1.,2,S,size)
     if tp: v=v-(tp[2]+(tp[3]-tp[2])*np.clip((v-tp[0]-tp[2])/(tp[1]+tp[3]-tp[0]-tp[2]),0,1))*(1-smooth(-12,8,u))
-    o=sample(h,np.maximum(u/sc,-22),v/sc,mir,h['q']/S/2/sc*.45); half=lambda z:z.reshape(CH,2,CW,2,-1).mean((1,3)).astype(np.float32); n=half(o[...,3:])[...,0]; return half(o*smooth(*FADE,u)[...,None]),n
+    o=sample(h,np.maximum(u/sc,-22),v/sc,mir,h['q']/S/2/sc*.45); half=lambda z:z.reshape(size[0],2,size[1],2,-1).mean((1,3)).astype(np.float32); n=half(o[...,3:])[...,0]; return half(o*smooth(*FADE,u)[...,None]),n
 SK,DK=np.array([254,195,150,255],np.float32)/255,np.array([26,14,8,255],np.float32)/255
 BACK=17         # 주먹 가운데에서 손목까지
 def where(A,W0,g0,vis,rng=8):
@@ -155,7 +155,7 @@ def fit(a,h,W0,g0,mir,sc,vis=None):
 AREA={'open':(24,0,66),'floor':(16,-18,52)}      # 옛 손을 찾는 범위: 손목에서 떨어진 거리(손끝 쪽, 엄지 쪽)와 반지름. 다른 손은 주먹이라 17, 0, 34
 def plain(a): return np.where(a[...,3:]>1e-3,a[...,:3]/np.maximum(a[...,3:],1e-3),0)*255
 def old(a,W,g,occ,behind,kind,mir):
-    """그려져 있던 손을 찾는다. occ: 밑그림에서 그 팔보다 앞에 있는 것들, behind: 망토가 뒤에 있는 앞모습인가 → 지울 곳, 팔뚝 테두리에서 깎을 곳, 메울 때 쓰지 않을 곳, 앞을 가리는 것"""
+    """그려져 있던 손을 찾는다. occ: 밑그림에서 그 팔보다 앞에 있는 것들, behind: 망토가 뒤에 있는 앞모습인가 → 지울 곳, 팔뚝 테두리에서 (꼭 깎을 곳, 하늘 쪽에서 새 손의 테두리보다 튀어나왔으면 깎을 곳), 메울 때 쓰지 않을 곳, 앞을 가리는 것"""
     al=a[...,3]; c=plain(a); r,gg,b=c[...,0],c[...,1],c[...,2]; op_=al>.5; skin=op_&(r>165)&(r-b>38)&(gg-b<78); u,v=local(W,g,1.); v=-v if mir else v; far,side,rad=AREA.get(kind,(BACK,0,34)); disc=(np.hypot(u-far,v-side)<rad)&(u>-19); lab,n=nd.label(skin); M=np.zeros_like(skin); arm=np.zeros_like(skin); at=lambda k:(int(np.clip(round(W[1]-k*S*math.cos(math.radians(g))),0,CH-1)),int(np.clip(round(W[0]-k*S*math.sin(math.radians(g))),0,CW-1)))
     if n:
         size=np.bincount(lab.ravel(),minlength=n+1); ins=np.bincount(lab[disc],minlength=n+1); mv,mu=nd.mean(v,lab,range(n+1)),nd.mean(u,lab,range(n+1)); mine={int(lab[at(k)]) for k in (4,9,14,20) if occ is None or occ[at(k)]<.5}-{0}
@@ -166,10 +166,10 @@ def old(a,W,g,occ,behind,kind,mir):
     M=nd.binary_closing(M,nd.generate_binary_structure(2,1),iterations=3)&(M|(op_&disc)); M=nd.binary_fill_holes(M); arm=nd.binary_dilation(M,nd.generate_binary_structure(2,1),iterations=20,mask=(arm|M)&((np.abs(v)<24)|(u>-6))) if M.any() else M; F=None; air=(al<.985)&nd.binary_dilation(al<.3,iterations=3)
     if occ is not None:
         dark=c.max(-1)<62; grey=(c.max(-1)-c.min(-1)<16)&(c.max(-1)<120); f=op_&~arm&~dark&nd.binary_dilation(occ>.5,iterations=6); f&=~grey if behind else True; lab,n=nd.label(f); size=np.bincount(lab.ravel(),minlength=n+1); size[0]=0; f=size[lab]>12; q=nd.distance_transform_edt(~f); F=op_&~arm&(q<=5.4)&(u>-60); q=nd.gaussian_filter(q,1.)
-    sky=nd.distance_transform_edt(al>.3)<5.5; other=op_&~arm&(c.max(-1)>84); lab,n=nd.label(other); size=np.bincount(lab.ravel(),minlength=n+1); size[0]=0; da=nd.distance_transform_edt(~arm); body=sky&(da>4.5)&(nd.distance_transform_edt(~(size[lab]>25))<da)
+    sky=nd.distance_transform_edt(al>.3)<5.5; other=op_&~nd.binary_dilation(arm,iterations=2)&(c.max(-1)>84); lab,n=nd.label(other); size=np.bincount(lab.ravel(),minlength=n+1); size[0]=0; da=nd.distance_transform_edt(~arm); body=sky&(da>4.5)&(nd.distance_transform_edt(~(size[lab]>25))<da)
     def line(m):                                 # 살 둘레의 테두리(번진 가장자리까지). 줄무늬나 배처럼 색이 있는 곳은 건드리지 않는다
-        d=nd.distance_transform_edt(~m); k=(c.max(-1)<84)&op_&(d<5.6); k=(nd.binary_dilation(k)&(d<6.6)|air&(d<9))&~body; return k&~F if F is not None else k
-    L=line(arm); thin=np.clip(nd.gaussian_filter(nd.distance_transform_edt(~arm),.8)-(6.4-2.2*smooth(-40,-17,u))+.5,0,1)*(L&(np.abs(v)<34)&(u>-40)&(u<=-17)&~nd.binary_dilation(op_&(c.max(-1)<84)&~arm&~L,iterations=5)); return (M|line(M))&(u>-17),thin,arm|L,F,u
+        d=nd.distance_transform_edt(~m); k=(c.max(-1)<84)&op_&((d<5.6)|sky&(d<8.6)); k=(nd.binary_dilation(k)&((d<6.6)|sky&(d<9))|air&(d<10))&~body; return k&~F if F is not None else k
+    L=line(arm); ring=L&(np.abs(v)<34)&(u>-40)&(u<=-17)&~nd.binary_dilation(op_&(c.max(-1)<84)&(da>8),iterations=5); q=nd.gaussian_filter(da,.8); return (M|line(M))&(u>-17),(np.clip(q-(6.2-2.6*smooth(-40,-17,u))+.5,0,1)*ring,np.clip(q-3.1,0,1)*(ring&sky)),arm|L,F,u
 def inpaint(a,hole,src,R=4,deep=16):
     """hole 을 둘레 src 의 색으로 바깥에서 안쪽으로 한 겹씩 메운다"""
     if not hole.any(): return a
@@ -224,20 +224,31 @@ def behind_arm(a,ref,hole,no,full,u):
             f=at(yy,xx,*b[1:]); p,q=same(name(plain(f),f[:,3])),same(have[ring]); t=(p>0)&(q>0); E[m]=np.mean(p[t]!=q[t]) if t.sum()>7 else 9.      # 테두리는 한두 점 어긋나기 쉬우니 빼고 본다
         if B: my,mx=np.where(M); B=np.array(sorted(B)); o[my,mx]=at(my,mx,np.interp(u[M],B[:,0],B[:,1]),np.interp(u[M],B[:,0],B[:,2]))
     return o,E
-def swap(a,H,W0,g0,kind,mir,occ=None,behind=False,head=None,under=None):
+def swap(a,H,W0,g0,kind,mir,occ=None,behind=False,head=None,under=None,keep=False):
     """한 손을 바꾼다. occ 가 있으면 몸이나 다리에 가려지는 손, under 는 그 팔을 뺀 밑그림. → 바뀐 그림, 새 손만, 기록"""
     h=H[kind]; sc=WRIST/h['wrist']; vis=None if occ is None else 1-nd.binary_dilation(occ>.5,iterations=2).astype(np.float32); W,g,r=fit(a,h,W0,g0,mir,sc,vis)
     if occ is not None and r['see']<.25: return a,np.zeros_like(a),dict(W=W0,g=g0,sc=sc,**r)      # 몸에 다 가려진 손
     if kind=='floor':                            # 바닥에 닿는 높이는 옛 손과 같게
         low=lambda m:np.where(m.sum(1)>2)[0].max(); d=low(old(a,W,g,occ,behind,kind,mir)[0])-low(place(h,W,g,sc,mir)[1]>.5); W=(W[0]+d*math.tan(math.radians(g)),W[1]+d); r['floor']=float(d)
-    tp=taper([a[...,k] for k in range(4)],h,W,g,sc,mir,vis); r['tp']=tp; X,cut,no,F,u=old(a,W,g,occ,behind,kind,mir); new,full=place(h,W,g,sc,mir,tp); hole=X&(full<.99)|(cut>0); fill=np.zeros_like(a); r['bg']=0.
+    tp=taper([a[...,k] for k in range(4)],h,W,g,sc,mir,vis); r['tp']=tp; X,cut,no,F,u=old(a,W,g,occ,behind,kind,mir); new,full=place(h,W,g,sc,mir,tp); q=nd.gaussian_filter(nd.distance_transform_edt(full<.5),.6); cut=np.maximum(cut[0],cut[1]*np.clip(q-4.5*(1-smooth(-40,-17,u))+.5,0,1)); hole=X&(full<.99)|(cut>0); fill=np.zeros_like(a); r['bg']=0.
     if occ is None or behind:                    # 옆모습의 먼 팔 뒤에는 아무것도 없다
         fill=inpaint(a,hole,~nd.binary_dilation(no)&(True if F is None else ~F)); z,e=behind_arm(a,under,hole,no,full,u) if under is not None and hole.any() else (None,None)
         if z is not None: gray=lambda q:(plain(q).max(-1)<110)&(np.ptp(plain(q),axis=-1)<22)&(q[...,3]>.5); w=np.where(nd.binary_opening(gray(fill)&gray(z),disk(3)),0,(e<.42)&(u>-17))[...,None].astype(np.float32); w=np.maximum(nd.gaussian_filter(w,(.5,.5,0)),w); fill=z*w+fill*(1-w); r['bg']=float(np.minimum(e[hole],1).mean())
         fill=tidy(fill,a,hole,no,full)
+    if kind=='floor': low=full>.5; low=np.maximum(np.where(low.any(0),CH-1-np.argmax(low[::-1],0),CH),np.where(low.any(1))[0].max()-22); v=local(W,g,1.)[1]*(-1 if mir else 1); fill=np.where((hole&(np.arange(CH)[:,None]>low)&(v>-2))[...,None],0,fill)      # 바닥을 짚은 손가락 밑으로는 망토가 보이지 않는다
     if head is not None: fill=np.where((hole&(head[...,3]>.5))[...,None],head,fill)
     cut=cut*((fill[...,3]<.5)|(plain(fill).max(-1)>110)); lab,n=nd.label(cut>.05,np.ones((3,3))); cut=cut*(np.bincount(lab.ravel(),minlength=n+1)>7)[lab]; X&=full<.99; m=np.maximum(np.maximum(nd.gaussian_filter(X.astype(np.float32),.5)*(u>-17),X),cut)[...,None]; o=a*(1-m)+fill*m; o=new+o*(1-new[...,3:])
     if F is not None: f=nd.gaussian_filter(F.astype(np.float32),.5)[...,None]; o=o*(1-f)+a*f; new=new*(1-f)
     z=nd.binary_dilation(X|(cut>0),iterations=2)&(new[...,3]<.05)&(F is None or ~F)&~nd.binary_dilation(nd.binary_opening(o[...,3]>.4,disk(1.5))); o[z]=0      # 하늘 쪽으로 삐져나온 가는 부스러기
+    if keep: r['fill']=m,fill
     return o,new,dict(W=W,g=g,sc=sc,**r)
+def standing(d,H):
+    """원본 앞모습의 두 손(옆에서 본 손이라 손가락이 셋만 보인다)도 다섯 손가락 손으로 바꾼 온몸 그림. 앞모습 서 있기가 쓴다"""
+    im=Image.open(d+'/front.png').convert('RGBA'); A=pm(im); h,w=A.shape[:2]; kw,kh=round(w*S),round(h*S); ox,oy=100,25; size=lambda z,w,h:np.stack([np.asarray(Image.fromarray(z[...,c].astype(np.float32)).resize((w,h),Image.LANCZOS)) for c in range(z.shape[-1])],-1).clip(0,1); a=np.zeros((CH,CW,4),np.float32); a[oy:oy+kh,ox:ox+kw]=size(A,kw,kh)      # 공통 칸에서 손을 찾고 뒤를 메운 다음, 원본 크기로 되돌려 끼운다
+    import front_guide as FG
+    P=dict((t,fr) for t,_,fr in FG.SHEETS)['think'][4]; hd=FG.heads(d)['front']
+    for k,x,g,mir in (('L',187,-4,0),('R',312.5,4,1)):
+        z=pm(FG.figure(dict(P,skip=(k,)),hd,'front')); z=size(z,round(z.shape[1]*S),round(z.shape[0]*S)); under=np.zeros_like(a); X,Y=round(FG.GX*S)-250,round(728*S)-488; q=z[max(0,Y):Y+CH,max(0,X):X+CW]; under[max(0,-Y):max(0,-Y)+q.shape[0],max(0,-X):max(0,-X)+q.shape[1]]=q[:CH,:CW]      # 그 팔을 뺀 밑그림
+        a,_,r=swap(a,H,(x,341),g,'relaxed',mir,None,True,None,under,True); t=list(r['tp']); t[2+mir]+=(-1.3,1.3)[mir]; r['tp']=t; M,F=(size(z[oy:oy+kh,ox:ox+kw],w,h) for z in r['fill']); n,_=place(H['relaxed'],((r['W'][0]-ox+.5)*w/kw-.5,(r['W'][1]-oy+.5)*h/kh-.5),r['g'],r['sc'],mir,r['tp'],1.,(h,w)); A=A*(1-M)+F*M; A=n+A*(1-n[...,3:])
+    return un(A)
 if __name__=='__main__': guide(sys.argv[1]).save(sys.argv[2])

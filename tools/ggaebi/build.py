@@ -34,7 +34,7 @@ def guides(tag,hs):
         info=[]; P_=M[q[0]][q[1]] if view=='side' else q
         if view=='side': im=SG.side(P_,hs['side'],info); x0,y0=SG.window(im); gx=SG.GX
         else: im=FG.figure(q,hs[view],view,info); x0,y0=FG.window(im); gx=FG.GX
-        d=info[0]; to=lambda p:(PX+(p[0]-gx)*S,FY+(p[1]-728)*S); d['neck']=to(d['neck']); h=d['hand']; d['hand']=to(h) if view=='side' else {k:to(v) for k,v in h.items()}; d['x0'],d['y0'],d['gx']=x0,y0,gx; d['im']=im; none=Image.new('RGBA',hs[view].size,(0,0,0,0)); d['body']=SG.side(P_,none) if view=='side' else FG.figure(q,none,view); d['arms'],d['occ'],d['under']=arms(view,P_,to,h,d.get('hand_deg'),d.get('far'),hs[view],gx); o.append(d)
+        d=info[0]; to=lambda p:(PX+(p[0]-gx)*S,FY+(p[1]-728)*S); d['neck']=to(d['neck']); h=d['hand']; d['hand']=to(h) if view=='side' else {k:to(v) for k,v in h.items()}; d['x0'],d['y0'],d['gx']=x0,y0,gx; d['im']=im; none=Image.new('RGBA',hs[view].size,(0,0,0,0)); d['body']=SG.side(P_,none) if view=='side' else FG.figure(q,none,view); d['bare']=None if d['top'] is None else SG.side(dict(P_,skip='near'),none) if view=='side' else FG.figure(dict(q,skip=[k for k in 'LR' if q['a'+k].get('at')=='top']),none,view); d['arms'],d['occ'],d['under']=arms(view,P_,to,h,d.get('hand_deg'),d.get('far'),hs[view],gx); o.append(d)
     return view,o
 def arms(view,P,to,F,deg,far,hd,gx):
     """두 팔의 손목 자리와 방향(공통 칸), 그 팔보다 앞에 그려지는 것(없으면 None), 그 팔을 뺀 밑그림(앞에 있는 팔만)"""
@@ -77,7 +77,8 @@ def split(a,ref,arm,neck,gb):
     d,(iy,ix)=nd.distance_transform_edt(~K,return_indices=True); fill=cut&(d<10)&(al>.5)&nd.binary_dilation(gb>.5,iterations=5); M=K|fill; M=np.where(near,nd.binary_opening(M,DISK),M)       # 머리에 가려 있던 옷깃과 망토를 조금 늘려 둔다(머리가 움직여도 틈이 안 보이게)
     src=nd.distance_transform_edt(~(K&(nd.binary_erosion(K,iterations=1)|~near)),return_indices=True)[1]; b=np.where((cut&M)[...,None],a[src[0],src[1]],a); edge=near&(nd.distance_transform_edt(~cut)<3); soft=np.where(edge,nd.gaussian_filter(M.astype(np.float32),.8),nd.binary_dilation(M,iterations=2)&~(cut&~M)); b=b*soft[...,None].clip(0,1)
     if arm is None: return b,None
-    z=nd.binary_dilation(arm>.3,iterations=9); q=nd.binary_closing(np.abs(a-ref).max(-1)>.10,iterations=2)&z; q=nd.binary_fill_holes(q|(K&nd.binary_dilation(z,iterations=3)))&z&(al>.12); q=nd.binary_opening(q,iterations=2); lab,n=nd.label(q); size=np.bincount(lab.ravel()); q=np.isin(lab,[k for k in range(1,n+1) if size[k]>250]); w=np.clip(nd.gaussian_filter(nd.binary_dilation(q,iterations=1).astype(np.float32),.7),0,1); return b,a*w[...,None]
+    z=nd.binary_dilation(arm>.3,iterations=9); q=nd.binary_closing(np.abs(a-ref).max(-1)>.10,iterations=2)&z; q=nd.binary_fill_holes(q|(K&nd.binary_dilation(z,iterations=3)))&z&(al>.12); q=nd.binary_opening(q,iterations=2); lab,n=nd.label(q); size=np.bincount(lab.ravel()); q=np.isin(lab,[k for k in range(1,n+1) if size[k]>250]); c=HD.plain(a); lab,n=nd.label((al>.5)&(c[...,0]>165)&(c[...,0]-c[...,2]>38)&(c[...,1]-c[...,2]<78)); hit=np.bincount(lab[nd.binary_erosion(arm>.5,iterations=7)],minlength=n+1); hit[0]=0; q&=nd.distance_transform_edt(~((hit>25)[lab]&z))<4.7      # 팔의 살과 그 테두리만. 둘레의 귀와 머리카락은 머리 그림이 맡는다
+    w=np.clip(nd.gaussian_filter(nd.binary_dilation(q,iterations=1).astype(np.float32),.7),0,1); return b,a*w[...,None]
 def grey(im):
     """초록 배경에서 묻어 온 초록 기운을 망토와 테두리 같은 어두운 무채색에서 뺀다(남색과 갈색은 그대로)"""
     a=np.array(im).astype(np.float32); c=a[...,:3]; e=c[...,1]-(c[...,0]+c[...,2])/2; w=(1-ss(12,26,np.abs(c[...,0]-c[...,2])))*(1-ss(110,150,c.max(-1))); e=np.clip(e,0,None)*w; c[...,1]-=e*2/3; c[...,0]+=e/3; c[...,2]+=e/3; a[...,:3]=c; return Image.fromarray((a+.5).clip(0,255).astype('uint8'))
@@ -138,12 +139,16 @@ def sheet(tag,hands=True,rec=None):
             w=SG.walk(SHEET[tag][1][i][1]); x=PX+(w['near' if (SHEET[tag][1][i][1]/16-.05)%1<.5 else 'far'][0]+8)*S; f[:,:int(x-34)]=0; f[:,int(x+34):]=0
         foot,e2=locate(a,gd,f)
         if e2>.095 or np.hypot(*(foot-top))>9: foot=top                  # 공중에 떴거나 앉은 자세
-        t=lambda y:np.clip((y-neck[1]-8)/(FY-44-neck[1]-8),0,1); hd0=put(hd,neck,nod,view,top); P_=SHEET[tag][1][i]
+        t=lambda y:np.clip((y-neck[1]-8)/(FY-44-neck[1]-8),0,1); hd0=put(hd,neck,nod,view,top); P_=SHEET[tag][1][i]; tops=[]
         for k,kind,mir in HD.kinds(tag,i) if hands else ():          # 손을 다섯 손가락 손으로 바꿔 끼운다
             (x,y),deg=g['arms'][k]; q=top+(foot-top)*t(y); oc=g['occ'][k]; un_=g['under'][k]; mv=lambda z:nd.shift(z,(-q[1],-q[0])+(0,)*(z.ndim-2),order=1) if z is not None else None; ontop=view!='side' and P_['a'+k].get('at')=='top' or view=='side' and k=='near' and g['top'] is not None
             a,new,r=HD.swap(a,_G['hands'],(x-q[0],y-q[1]),deg,kind,mir,mv(oc),view!='side',hd0 if ontop else None,mv(un_)); rec.append((tag,i,k,kind,r))
-            if ontop: arm=np.maximum(arm,nd.shift(new[...,3],(top[1],top[0]),order=1))
+            if view=='side' and k=='near': z=math.radians(r['g']); f=23*r['sc']*S; g['hand']=(r['W'][0]+q[0]+f*math.sin(z),r['W'][1]+q[1]+f*math.cos(z))      # 무기를 놓을 주먹 가운데
+            if ontop: arm=np.maximum(arm,nd.shift(new[...,3],(top[1],top[0]),order=1)); u,v=HD.local(r['W'],r['g'],1.); tops.append(((u>-13)&(u<100)&(np.abs(v)<80),new))
         b,fr=split(a,hd0,nd.shift(arm,(-top[1],-top[0]),order=1) if arm is not None else None,(neck[0]-top[0],neck[1]-top[1]),nd.shift(np.asarray(layer(g['body'],g['gx']))[...,3]/255.,(-top[1],-top[0]),order=1)); n0=(neck[0]-top[0],neck[1]-top[1])
+        if tops: bare=nd.binary_dilation(nd.shift(np.asarray(layer(g['bare'],g['gx']))[...,3]/255.,(-top[1],-top[0]),order=1)>.5,iterations=4)
+        for z,new in tops: fr=np.where(z[...,None],new,fr); b=np.where((z&~bare)[...,None],0,b)      # 머리 앞에 있는 손은 새 손만 남긴다(머리는 따로 움직이므로 둘레에 묻은 귀와 머리카락 조각은 버린다)
+        lab,n=nd.label(b[...,3]>.25,np.ones((3,3))); size=np.bincount(lab.ravel(),minlength=n+1); b[nd.binary_dilation((size<150)[lab]&(lab>0),iterations=2)]=0      # 몸에서 떨어진 작은 조각
         o.append((bend(b,n0,top,foot),bend(fr,n0,top,foot) if fr is not None else None)); note.append(f"{top[0]:+.1f},{top[1]:+.1f}/{foot[0]:+.1f},{foot[1]:+.1f}")
     print(tag,'머리/발을 옮긴 만큼:',' '.join(note),flush=True); return view,o,[dict(neck=g['neck'],nod=g['nod'],hand=g['hand'],deg=g.get('hand_deg')) for g in gs]
 OFF={'side':4*S,'front':0.,'back':0.}      # 밑그림에서 머리를 목보다 살짝 내려 놓은 만큼
