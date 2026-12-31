@@ -49,6 +49,15 @@ def road():
         a = (r.random() - .5) * 1.; L = 4 + r.random() * 10
         for k in range(int(L)): c[int(x + k * np.cos(a)) % N, int(z + k * np.sin(a) + np.sin(k * .5)) % N] = rgb(0xc18259)
     return c
+def rock(M=256):
+    """벼랑에 입히는 바위 결(도트 하나 2.5cm). 빨강: 옆면의 밝기(모난 면과 비스듬한 붓 자국, 금), 초록: 윗면의 밝기, 파랑: 윗면에 앉은 낙엽"""
+    global N; keep, N = N, M; r = np.random.default_rng(12); X, Y = np.meshgrid(np.arange(M), np.arange(M), indexing='ij'); near = np.full((M, M), 1e9); second = near.copy(); tone = np.zeros((M, M)); dx = np.zeros((M, M)); warp = smooth(r, 5) * 2.4
+    for i in range(46):
+        x, y, t = r.random() * M, r.random() * M, r.random(); a = (X - x + M / 2) % M - M / 2; b = (Y - y + M / 2) % M - M / 2; d = np.hypot((a - b * .28) * 1.55 + warp, b * .62 + warp * .4); m = d < near; second = np.where(m, near, np.minimum(second, d)); near = np.where(m, d, near); tone = np.where(m, t, tone); dx = np.where(m, a, dx)
+    n = r.random((M, M)); lean = np.stack([np.roll(n[:, j], int(j * .5)) for j in range(M)], 1); lean = nd.gaussian_filter(lean, (.9, 5.), mode='wrap'); lean = np.stack([np.roll(lean[:, j], -int(j * .5)) for j in range(M)], 1); lean = (lean - lean.mean()) / lean.std(); gap = second - near
+    v = (np.floor(tone * 4) / 3 - .5) * .26 + np.clip(np.round(lean * .8), -1, 1) * .055 - .22 * (gap < 1.5) + .12 * ((gap >= 1.5) & (gap < 3.6) & (dx < 0)); t = smooth(r, 4) * .6 + smooth(r, 1.4) * .5; u = np.clip(np.round(t), -1.5, 1.5) * .06; leaf = np.zeros((M, M, 3))
+    for x, z in scatter(r, 15, 44): patch(leaf, r, x, z, 5 + r.random() * 9, [0x000050, 0x000082, 0x0000b4, 0x0000e6], 0x000000, (3.4, 6.2))
+    N = keep; return np.dstack([128 * (1 + v), 128 * (1 + u), np.sqrt(leaf[..., 2] / 255) * 255 if leaf.max() <= 1.5 else leaf[..., 2]]).clip(0, 255).astype(np.uint8)
 def tiles(): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(c, 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for c in (dirt(), litter(), road())])
 if __name__ == '__main__':
     import sys; from PIL import Image

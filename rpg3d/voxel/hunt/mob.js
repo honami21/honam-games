@@ -27,7 +27,7 @@ export class Mobs {
     set(R.club, R.foreR, 0, -13.6, .7, -10 - 60 * arms - 30 * up - 62 * dn - 20 * w, 0, 0);
     const la = 34 * w; set(R.thighL, R.hips, 6.8, -.4, 0, -la * s - 5 - 12 * dn, 4, 3); set(R.shinL, R.thighL, .4, -8.5, 0, 8 + 34 * Math.max(0, c) * w + 8 * dn, 0, -3, 1.012);
     set(R.thighR, R.hips, -6.8, -.4, 0, la * s - 3 + 8 * dn, -4, -3); set(R.shinR, R.thighR, -.4, -8.5, 0, 8 + 34 * Math.max(0, -c) * w + 6 * dn, 0, 3, 1.012);
-    if (shown) { const k = dist < this.near ? 0 : 1, j = this.n[k]++, fade = f.fade || 0, lit = Math.min(.85, (f.flash || 0) * .7); for (const p of PARTS) { const m = this.sets[p][k], a = m.instanceColor.array, b = m.geometry.attributes.aMood.array; R[p].toArray(m.instanceMatrix.array, j * 16); a[j * 3] = f.tone[0]; a[j * 3 + 1] = f.tone[1]; a[j * 3 + 2] = f.tone[2]; b[j * 2] = fade; b[j * 2 + 1] = lit; } }
+    if (shown) { const k = dist < this.near ? 0 : 1, j = this.n[k]++, fade = f.fade || 0, lit = Math.min(.5, (f.flash || 0) * .4); for (const p of PARTS) { const m = this.sets[p][k], a = m.instanceColor.array, b = m.geometry.attributes.aMood.array; R[p].toArray(m.instanceMatrix.array, j * 16); a[j * 3] = f.tone[0]; a[j * 3 + 1] = f.tone[1]; a[j * 3 + 2] = f.tone[2]; b[j * 2] = fade; b[j * 2 + 1] = lit; } }
     if (shaded) { const j = this.n[2]++; for (const p of PARTS) R[p].toArray(this.sets[p][2].instanceMatrix.array, j * 16); }
   }
   end() {

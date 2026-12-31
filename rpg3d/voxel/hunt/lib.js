@@ -9,7 +9,7 @@ export const shared = {
   uTime: { value: 0 }, uGlow: { value: 1 }, uLift: { value: .3 }, uShade: { value: new T.Color(.46, .30, .36) }, uMe: { value: new T.Vector3(0, -99, 0) },
   uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
   uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) },
-  uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null },
+  uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null }, uRock: { value: null },
 };
 
 /* ---- 모형 묶음 */
@@ -84,11 +84,11 @@ export function lit(s) {
       #endif`);
 }
 const SIDES = `const vec3 NN[6] = vec3[6](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1)); const vec3 AA[6] = vec3[6](vec3(0,1,0), vec3(0,0,1), vec3(0,0,1), vec3(1,0,0), vec3(1,0,0), vec3(0,1,0)); const vec3 BB[6] = vec3[6](vec3(0,0,1), vec3(0,1,0), vec3(1,0,0), vec3(0,0,1), vec3(0,1,0), vec3(1,0,0));\n`;
-const HEAD = `attribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;\n` + SIDES;
+const HEAD = `\n#ifdef ROCK\nvarying vec3 vLocal;\n#endif\nattribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;\n` + SIDES;
 /** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
- *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛 */
-export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false } = {}) {
-  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(softly.on ? { SOFT_SHADOW: '' } : {}) };
+ *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불 */
+export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false } = {}) {
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), SEAM: rock ? '0.0' : '0.16', ...(softly.on ? { SOFT_SHADOW: '' } : {}) };
   m.onBeforeCompile = s => {
     lit(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uMe;\n' + HEAD).replace('#include <beginnormal_vertex>', `int code = int(aQuad.x + .5), kk = code >> 2; vec2 corner = vec2(float(code & 1), float((code >> 1) & 1)); vec3 objectNormal = NN[kk]; mat3 turn = mat3(1.);
       #ifdef USE_INSTANCING
@@ -96,6 +96,9 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       #endif
       vTurn = normalMatrix * turn; vRect = vec4(aBase, aQuad.y, aQuad.z, float(kk)); vST = corner * aQuad.yz; vMood = aMood;`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
+      #ifdef ROCK
+        vLocal = position * length(turn[0]) / .025;
+      #endif
       #if defined(WIND) || defined(BEND)
         vec3 where = (modelMatrix * vec4(0., 0., 0., 1.)).xyz;
         #ifdef USE_INSTANCING
@@ -110,6 +113,9 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       ${SIDES} flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn; uniform highp sampler2D uCellA, uCellB, uCellC; uniform float uGlow, uLift; uniform vec3 uShade;
+      #ifdef ROCK
+        varying vec3 vLocal; uniform sampler2D uRock;
+      #endif
       float dot4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | ((a & 2)) | ((q.y & 2) >> 1)) + .5) / 16.; }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       if (vMood.x > .02 && vMood.x > dot4(gl_FragCoord.xy)) discard;
@@ -119,9 +125,19 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 paint = cellA.rgb * cellA.rgb * (cellA.rgb * .3 + .7) * (.975 + .05 * fract(sin(float(id & 4095) * 12.9898) * 43758.5453)); vec2 px = fwidth(vST); float fine = 1. - smoothstep(.18, .6, max(px.x, px.y)); vec4 edge = vec4(cf.x, 1. - cf.x, cf.y, 1. - cf.y), open = vec4((code & 1) != 0, (code & 2) != 0, (code & 4) != 0, (code & 8) != 0), seam = (1. - smoothstep(vec4(.0), vec4(.09), edge)) * (1. - open);
       vec4 lip = (1. - smoothstep(vec4(0.), vec4(.30), edge)) * open * fine; float pit = mix(mix(cellB.x, cellB.y, cf.x), mix(cellB.w, cellB.z, cf.x), cf.y);
-      paint *= 1. - .16 * fine * max(max(seam.x, seam.y), max(seam.z, seam.w)); diffuseColor.rgb *= paint * mix(uShade, vec3(1.), smoothstep(.0, 1., pit)) * mix(.32, 1., pit) * (1. + .10 * max(max(lip.x, lip.y), max(lip.z, lip.w)));`)
+      #ifdef ROCK
+        { vec2 q = kk == 2 || kk == 3 ? vLocal.xz : kk < 2 ? vLocal.zy : vLocal.xy, dx = dFdx(q) / 256., dy = dFdy(q) / 256., w = max(fwidth(q), 1e-4), fr = fract(q); vec3 k = textureGrad(uRock, (floor(q) + clamp(fr / w, 0., .5) + clamp((fr - 1.) / w + .5, 0., .5)) / 256., dx, dy).rgb; paint *= kk == 2 ? k.g * 2. : k.r * 2.;
+          if (kk == 2) { int i = int(k.b * 5.1 - 1.); paint = mix(paint, i < 1 ? vec3(.288, .051, .028) : i < 2 ? vec3(.392, .069, .036) : i < 3 ? vec3(.584, .122, .056) : vec3(.687, .254, .080), smoothstep(.10, .24, k.b)); } }
+      #endif
+      paint *= 1. - SEAM * fine * max(max(seam.x, seam.y), max(seam.z, seam.w)); diffuseColor.rgb *= paint * mix(uShade, vec3(1.), smoothstep(.0, 1., pit)) * mix(.32, 1., pit) * (1. + .10 * max(max(lip.x, lip.y), max(lip.z, lip.w)));`)
       .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 normal = normalize(mix(vAxN, softN, SOFT) + (vAxA * (lip.y - lip.x) + vAxB * (lip.w - lip.z)) * LIP); vec3 nonPerturbedNormal = normal;`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += paint * shine * 2. * uGlow + paint * lift + diffuseColor.rgb * LIFT;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += paint * shine * 2. * uGlow + paint * lift + diffuseColor.rgb * LIFT;
+ #ifdef FLAME
+ diffuseColor.rgb = vec3(0.); totalEmissiveRadiance = paint;
+ #endif
+ #ifdef LEAF
+ totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * LEAF * (.4 + .6 * max(0., -dot(normal, directionalLights[0].direction)));          /* 잎은 등 뒤에서 온 볕을 조금 비쳐 낸다 */
+ #endif`)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(1., .97, .9), vMood.y);\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => JSON.stringify(m.defines); return m;
 }

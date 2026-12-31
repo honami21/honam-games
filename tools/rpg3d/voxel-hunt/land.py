@@ -5,21 +5,21 @@ import ground as paint
 C, UP = .1, .05; X0, X1, Z0, Z1 = -40., 40., -34., 50.; NX, NZ = round((X1 - X0) / C), round((Z1 - Z0) / C); CX, CZ, RX, RZ = 0., 9., 22., 28.          # 땅 한 칸 10cm, 턱 하나 5cm
 S = {}                                              # 이름 → [x, z, 돌림, 크기]
 def put(n, x, z, r=0., s=1.): S.setdefault(n, []).append([round(float(x), 3), round(float(z), 3), round(float(r), 2), round(float(s), 2)])
-BOX, ROUND, LAMP = [], [], []
-WARM = [[-2.1, 1.5, -13.5, 1.1, .74], [0., 1.5, -12.8, 1.7, 1.12], [2.0, 1.5, -13.5, 1.1, .70]]                         # 집 안의 불빛이 새어 나오는 자리
+BOX, ROUND, LAMP = [], [], []                       # LAMP: x, y, z, 세기, 넓이, 불꽃(없음/0 빛만/2 밤에만)
+WARM = [[-2.1, 1.5, -13.4, 1.1, .74], [0., 1.5, -12.7, 1.7, 1.12], [2.0, 1.5, -13.4, 1.1, .70]]                         # 집 안의 불빛이 새어 나오는 자리
 def pathx(z): return 1.5 * np.sin((z + 2) * .13) * np.clip((z - 1) / 9, 0, 1)
 def lane(x): return -9.65 + np.maximum(0, x - 3) ** 1.35 * .11 - .3 * np.sin(np.minimum(0, x) * .22)
 def village():
-    """그림 속 자리를 첫 화면의 카메라에서 거꾸로 재어 옮겼다"""
-    put('house', 0, -16.4); BOX.append([-3.15, 3.15, -18.5, -14.3]); put('shed', -8.93, -13.84); BOX.append([-10.35, -7.5, -14.85, -12.9])
-    put('pine', -4.65, -12.75); put('maple', -11.4, -15.4, .2, 1.02); put('maple', 6.41, -15.1, 0, 1.03); put('persimmon', 8.3, -11.3); put('jars', 3.92, -12.12); BOX.append([2.4, 5.44, -12.65, -11.6])
-    put('logs', -6.43, -13.95, .1); put('jar_big', -5.34, -12.9); put('jar_small', -5.88, -12.45); ROUND.extend([[-6.43, -13.95, .72], [-5.34, -12.9, .45], [-5.88, -12.45, .35]]); put('jar_open', -6.96, -11.25); ROUND.append([-6.96, -11.25, .28]); LAMP.append([-6.96, .54, -11.25, 1, .62])
-    put('mortar', -2.52, -12.3, .3); put('basket', -1.63, -13.5); put('bucket', 1.75, -13.5, .2); ROUND.extend([[-2.52, -12.3, .33], [-1.63, -13.5, .33], [1.75, -13.5, .28]]); LAMP.append([3.96, 1.2, -12.29, 1.3, .8]); LAMP.append([4.29, .77, -11.84, 1., .7])
-    for s, a, b in ((-1, 'wall_b', 'wall_a'), (1, 'wall_a', 'wall_b')): put(a, s * 2.67, -5.75); put(b, s * 5.67, -5.75); BOX.append(sorted([s * 1.16, s * 7.18]) + [-6.02, -5.48])
-    put('wall_end', -7.77, -5.75, np.pi); BOX[-2][0] = -8.38
-    for s in (-1, 1): put('post', s * 1.45, -2.62); BOX.append([s * 1.45 - .34, s * 1.45 + .34, -3.2, -2.04]); LAMP.append([s * 1.45, 1.57, -2.27, 1., .62]); LAMP.append([s * 1.45, 1.57, -2.97, 1., .4])
-    put('angry', -2.29, -1.8, .03); put('gentle', 2.4, -1.8, -.03); put('sotdae', 8.53, -1.85); put('pagoda', 7.09, -2.6); LAMP.append([7.09, 1.36, -2.6, 1.3, .95]); put('jar_open', 7.85, -1.4); LAMP.append([7.85, .54, -1.4, 1, .62]); ROUND.extend([[-2.29, -1.8, .4], [2.4, -1.8, .38], [8.53, -1.85, .15], [7.09, -2.6, .78], [7.85, -1.4, .28]])
-    put('rock_a', 11., -13.75, .4); put('rock_a', -7., -1., 0, .95); put('rock_a', -8.9, -3.6, 1.7, 1.2); put('pine', -4.2, 7.6); put('maple', -6.6, 5.05, .3); put('persimmon', 4.2, 7.1, .15); put('maple', 7.05, 7.4, 1.2); put('rock_b', 6.4, 2.3, .3, 1.3)
+    """그림 속 자리를 첫 화면의 카메라에서 거꾸로 재어 옮겼다(그림의 점 → eye() 로 땅에 닿는 곳)"""
+    put('house', 0, -16.3); BOX.append([-3.15, 3.15, -18.4, -14.2]); put('shed', -8.68, -13.82); BOX.append([-10.1, -7.25, -14.83, -12.88])
+    put('pine', -4.54, -12.74); put('maple', -10.75, -15.2, .2, 1.02); put('maple', 6.1, -14.96, 0, 1.03); put('persimmon', 8.22, -11.3); put('jars', 3.85, -12.13); BOX.append([2.33, 5.37, -12.66, -11.61])
+    put('logs', -6.2, -13.9, .1); put('jar_big', -5.21, -12.9); put('jar_small', -5.76, -12.45); ROUND.extend([[-6.2, -13.9, .72], [-5.21, -12.9, .45], [-5.76, -12.45, .35]]); put('jar_open', -6.9, -11.26); ROUND.append([-6.9, -11.26, .28]); LAMP.append([-6.9, .54, -11.26, 1, .62, 2])
+    put('mortar', -2.48, -12.3, .3); put('basket', -1.58, -13.47); put('bucket', 1.70, -13.47, .2); ROUND.extend([[-2.48, -12.3, .33], [-1.58, -13.47, .33], [1.70, -13.47, .28]]); LAMP.append([3.89, 1.2, -12.30, 1.3, .8]); LAMP.append([4.22, .77, -11.85, 1., .7])
+    for s, a, b in ((-1, 'wall_b', 'wall_a'), (1, 'wall_a', 'wall_b')): put(a, s * 3.06, -5.41); put(b, s * 6.06, -5.41); BOX.append(sorted([s * 1.55, s * 7.57]) + [-5.68, -5.14])
+    put('wall_end', -8.16, -5.41, np.pi); BOX[-2][0] = -8.77
+    for s in (-1, 1): put('post', s * 1.585, -1.65); BOX.append([s * 1.585 - .34, s * 1.585 + .34, -2.23, -1.07]); LAMP.append([s * 1.585, 1.57, -1.30, 1., .62]); LAMP.append([s * 1.585, 1.57, -2.0, 1., .4])
+    put('angry', -2.51, -.68, .03); put('gentle', 2.63, -.68, -.03); put('sotdae', 9.38, -.8); put('pagoda', 7.78, -1.57); LAMP.append([7.78, 1.36, -1.57, 1.3, .95, 2]); put('jar_open', 8.7, -.2); LAMP.append([8.7, .54, -.2, 1, .62, 2]); LAMP.append([-2.9, 1.5, .5, .55, .7, 0]); LAMP.append([3.0, 1.5, .5, .55, .7, 0]); ROUND.extend([[-2.51, -.68, .4], [2.63, -.68, .38], [9.38, -.8, .15], [7.78, -1.57, .78], [8.7, -.2, .28]])
+    put('rock_a', 10.6, -13.75, .4); put('rock_a', -7.83, .46, 0, .95); put('rock_a', -9.53, -2.78, 1.7, 1.2); put('rock_a', 7.85, 3.3, .2, .8); put('pine', -5.32, 8.68); put('maple', -8.22, 5.82, .3); put('persimmon', 5.44, 7.55, .15); put('maple', 9.12, 8.77, 1.2)
 def solid(name, x, z, s=1.): ROUND.append([round(x, 2), round(z, 2), round({'maple': .30, 'pine': .38, 'persimmon': .32, 'rock_a': .92, 'rock_b': .56}[name] * s, 2)])
 def edge(x, z): return (np.abs((x - CX) / RX) ** 3 + np.abs((z - CZ) / RZ) ** 3) ** (1 / 3)
 WOOD = ('pine', 'maple', 'persimmon', 'rock_a', 'rock_b')
@@ -41,6 +41,7 @@ def field():
         put(('cliff_a', 'cliff_b', 'cliff_c')[i % 3], x, z, np.arctan2(CX - x, CZ - z if z > -14 else 40) + (r.random() - .5) * .2, 1.05 + r.random() * .45 * (1.3 if z < -14 else 1))
     for i in range(9): a = i / 9 * 6.283 + .2; put(('hill_a', 'hill_b')[i % 2], np.sin(a) * 105, 8 + np.cos(a) * 105, a + 3.1416, .8 + r.random() * .5)
     clump = nd.gaussian_filter(r.random((90, 90)), 2.2); clump = (clump - clump.min()) / np.ptp(clump); cl = lambda x, z: clump[int(np.clip((x + 45), 0, 89)), int(np.clip((z + 36), 0, 89))]
+    tuft = nd.gaussian_filter(r.random((180, 180)), 1.7); tuft = (tuft - tuft.min()) / np.ptp(tuft); grove = lambda x, z: tuft[int(np.clip((x + 45) * 2, 0, 179)), int(np.clip((z + 36) * 2, 0, 179))]          # 풀은 무리 지어 난다
     def free(x, z): return way(np.array([x]), np.array([z]), 0)[0] > .22
     def boxed(x, z): return any(a - .16 < x < b + .16 and c - .16 < z < d + .16 for a, b, c, d in BOX) or any(np.hypot(x - a, z - b) < q + .1 for a, b, q in ROUND)
     from_picture = '262,133 283,112 305,88 345,103 372,92 440,80 470,64 220,168 247,222 418,268 823,92 852,80 868,146 886,152 911,150 852,205 876,213 928,200 1185,126 1205,112 1220,168 1270,166 842,414 866,410 856,518 917,515 950,484 404,473 130,558 98,530 15,645 48,650 982,640 1275,640 1050,60 1240,95'          # 그림에서 억새가 선 자리(1281 x 648)
@@ -53,23 +54,25 @@ def field():
         for i in range(60000):
             x, z = X0 + r.random() * (X1 - X0), Z0 + r.random() * (Z1 - Z0); e = edge(x, z)
             if e > e0 or cl(x, z) + r.random() * .25 < gate or not free(x, z) or boxed(x, z): continue
+            if z < 3 and abs(x) < 13 and r.random() < {'grass_a': .5, 'daisy_a': .55, 'bush_a': .8, 'pebbles': 1.}.get(kind[0], 0): continue          # 마을은 그림처럼 성기게
+            if kind[0] == 'grass_a' and grove(x, z) + r.random() * .42 < .60: continue
             if kind[0] == 'reed_a' and (e < .8 and r.random() < .72 or z < 3 and abs(x) < 13): continue
-            put(kind[k % len(kind)], x, z, r.random() * 6.283, .9 + r.random() * .4); k += 1
+            put(kind[k % len(kind)], x, z, r.random() * 6.283, (.74 + r.random() * .36) if kind[0] == 'grass_a' else .85 + r.random() * .4); k += 1
             if k >= want: break
 def eye():
     """첫 화면의 카메라(main.js 의 OPEN 과 같다): 자리, 앞, 오른쪽, 위, 화각의 반"""
-    t = np.tan(np.radians(6)); T = np.array([0, .62, -10.5]); E = T + 5.4 / t * np.array([0, np.sin(.326), np.cos(.326)]); F = (T - E) / np.linalg.norm(T - E); R = np.cross(F, [0, 1, 0]); R /= np.linalg.norm(R); return E, F, R, np.cross(R, F), t
+    t = np.tan(np.radians(2.5)); T = np.array([0, .62, -10.5]); E = T + 5.4 / t * np.array([0, np.sin(.326), np.cos(.326)]); F = (T - E) / np.linalg.norm(T - E); R = np.cross(F, [0, 1, 0]); R /= np.linalg.norm(R); return E, F, R, np.cross(R, F), t
 def way(X, Z, n):
     """길까지의 거리(안쪽은 음수): 마을을 가로지르는 길, 대문으로 내려가는 길, 집 앞마당"""
-    down = np.maximum(np.abs(X - pathx(Z)) - 1.16 - .22 * np.clip((Z - 1) / 5, 0, 1) - .07 * n, -Z - 9.); across = np.abs(Z - lane(X)) - 1.62 - .14 * n; yard = (np.hypot(X / 1.7, (Z + 12.4) * 1.) - 2.1 - .16 * n) * .8; k = 1.1
+    down = np.maximum(np.abs(X - pathx(Z)) - 1.21 - .22 * np.clip((Z - 1) / 5, 0, 1) - .07 * n, -Z - 9.); across = np.abs(Z - lane(X)) - 1.62 - .14 * n; yard = (np.hypot(X / 1.7, (Z + 12.4) * 1.) - 2.1 - .16 * n) * .8; k = 1.1
     a = np.minimum(down, across); h = np.clip(.5 + .5 * (across - down) / k, 0, 1); a = across * (1 - h) + down * h - k * h * (1 - h) * .6; return np.minimum(a, yard)
 def ground():
     """[높이(턱 수), 바탕: 길까지의 거리, 낙엽이 덮인 정도, 밝기, 바퀴 자국]"""
     r = np.random.default_rng(2); x = X0 + (np.arange(NX) + .5) * C; z = Z0 + (np.arange(NZ) + .5) * C; X, Z = np.meshgrid(x, z, indexing='ij'); g = lambda s: (lambda a: (a - a.mean()) / a.std())(nd.gaussian_filter(r.random((NX, NZ)), s / C)); n1, n2, n4 = g(2.1), g(.8), g(4.8); e = edge(X, Z); d = way(X, Z, n2)
     leaf = (n4 * .5 + n1 * .35 + n2 * .22 + (e - .90) * 3.0 + np.clip((-20.5 - Z) / 3, 0, 1.2) + np.clip((-X - 8.6) / 2, 0, .8) * (Z < -12) + np.clip((X - 9.5) / 3, 0, .8) * (Z < -17) - 1.0) - np.clip(1 - d / .8, 0, 1) * 1.2
     line = lambda v, *at: np.max([np.clip(1 - np.abs(v - a) / .15, 0, 1) for a in at], 0); wob = n1 * .07; low = np.clip((Z + 7.6) / 1.2, 0, 1); rut = np.maximum(line(X - pathx(Z) + wob, -.74, -.40, .38, .76) * low, line(Z - lane(X) + wob * 1.6 + np.exp(-(X / 3.2) ** 2) * .5, -1.05, -.62, .05, .62, 1.08) * np.clip((np.abs(X) - .5) / 2.5, 0, 1)) * np.clip(-d / .22, 0, 1) * np.clip(.86 + n2 * .22, 0, 1)
-    inner = np.clip(d / 1.2, 0, 1); h = np.clip(np.round((n1 * .8 + n4 * 1.1 + .5) * inner), 0, 3); up = np.clip(e - 1.04, 0, None); h += np.round(up * 54 + np.where(up > 0, np.maximum(0, n1 * 2.2 + n4 * 1.9), 0)); h = np.clip(h, 0, 96)
-    vill = np.maximum.reduce([np.abs(X) - 12, -20.5 - Z, Z + .4]); h = np.round(h * np.clip(vill / 3.4 + n2 * .06, 0, 1))
+    knoll = n1 * .55 + n4 * .95 + n2 * .10 - np.clip(1.6 - d, 0, 1.6) * 1.4; h = np.where(knoll > 1.0, 2., 0.) + np.where(knoll > 1.55, 2., 0.); up = np.clip(e - 1.04, 0, None); h += 2 * np.round(up * 27 + np.where(up > 0, np.maximum(0, n1 * 1.5 + n4 * 1.2 + n2 * .35), 0)); h = np.clip(h, 0, 96)
+    vill = np.maximum.reduce([np.abs(X) - 12, -20.5 - Z, Z - 3.]); h = np.round(h * np.clip(vill / 3.4 + n2 * .06, 0, 1))
     for a, b, q, w in BOX: h[(X > a - .3) & (X < b + .3) & (Z > q - .3) & (Z < w + .3)] = 0
     for a, b, q in ROUND: m = np.hypot(X - a, Z - b) < q + .5; h[m] = np.median(h[m])
     s = 1 + n1 * .045 + n4 * .05                                                                  # 넓은 얼룩과 물건 둘레의 그늘
@@ -108,5 +111,5 @@ def quads(h):
     return np.array(out, '<u2'), blocks
 def add(K):
     village(); field(); h, f = ground(); q, blocks = quads(h); print('\n땅', q.shape, '물건', sum(map(len, S.values())))
-    import io; from PIL import Image; T = paint.tiles(); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=paint.N, many=len(T)); K.raw('ground.quads', q); K.raw('ground.h', h.T.copy()); K.raw('ground.field', f.transpose(0, 2, 1).copy())
+    import io; from PIL import Image; T = paint.tiles(); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=paint.N, many=len(T)); b = io.BytesIO(); Image.fromarray(paint.rock().transpose(1, 0, 2)).save(b, 'PNG', optimize=True); K.raw('rock.png', np.frombuffer(b.getvalue(), np.uint8), size=256); K.raw('ground.quads', q); K.raw('ground.h', h.T.copy()); K.raw('ground.field', f.transpose(0, 2, 1).copy())
     K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, center=[CX, CZ], radius=[RX, RZ], put=S, box=[[round(float(v), 3) for v in b] for b in BOX], round=ROUND, lamp=LAMP, warm=WARM, blocks=blocks)

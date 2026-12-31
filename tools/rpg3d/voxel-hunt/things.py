@@ -111,7 +111,11 @@ def jars():
     return v
 def jar(h, r, lid): v = Vox((-22, 0, -22), (22, h + 6, 22), 3); pot(v, 0, 0, 0, h, r, lid); return v
 def fire():
-    v = Vox((-7, 0, -7), (7, 25, 7)); d = np.hypot(v.X - np.sin(v.Y * .22) * .9, v.Z); r = step(v.Y, [0, 3, 7, 12, 17, 23], [3.2, 5., 5.2, 3.8, 2.2, .4]); m = d < r; shade(v, m, [0x1c62e0, 0x2f86f4, 0x4fb0ff, 0x8fdcff, 0xd6f6ff], 1.02 - d / np.maximum(r, .1) * .55 - v.Y * .022, grain=.12, glow=1); return v
+    """도깨비불: 하얀 심지를 푸른 불꽃 세 가닥이 감아 오른다. 빛깔은 낮밤 없이 그대로 보인다"""
+    v = Vox((-8, 0, -8), (8, 28, 8)); y = v.Y; x, z = v.X - np.sin(y * .23) * 1.1, v.Z - np.sin(y * .19 + 1.4) * .9 + .8; d, a = np.hypot(x, z), np.arctan2(x, z); q = step(y, [0, 2, 6, 10, 15, 17], [2.4, 3.9, 3.9, 2.8, .9, 0]); r = step(y, [0, 3, 8, 13, 19, 25], [3.1, 5.1, 5.1, 3.7, 2., .2]); core = d < q; lick = (d < r) & ~core & (np.sin(a * 3 + y * .30) > -.25 - np.clip((y - 13) / 8, 0, 1) * .9)
+    shade(v, lick, [0x1a45d6, 0x2464ee, 0x2f83fb, 0x4aa6ff], .92 - .5 * (d - q) / np.maximum(r - q, .6) - np.clip((y - 12) / 22, 0, .4), grain=.10, glow=1); shade(v, core, [0x6cc4ff, 0xa6e6ff, 0xe2faff, 0xffffff], 1.15 - .55 * d / np.maximum(q, .1) - np.clip((y - 7) / 14, 0, .7), grain=.08, glow=1)
+    for p, c in (((2.6, 26, 1), 0x3f9bff), ((-2.4, 22, -1.6), 0x2f83fb)): v.put(v.ell(p, (.9, 1.1, .9)), [c], glow=1)
+    return v
 
 # ---- 나무로 깎은 것
 def jangseung(name, face, hat=False):
@@ -171,20 +175,23 @@ def trunk(name, top, lean, limbs, roots=5):
     v.on |= body; v.c[body] = around(v, S, mid, zc, half)[body]; lim = m.copy(); X = np.arange(w)[:, None] + .5 - w / 2; lim &= np.abs(X - mid[None]) > half[None] * .8; lim = nd.binary_dilation(lim, iterations=1) & m; h = balls(lim); i = np.clip((v.X + w / 2).astype(int), 0, w - 1); b = (np.abs(v.Z - zc * .4) < np.minimum(h[i, j], 4)) & ~v.on; v.on |= b; v.c[b] = S[i, j][b]
     for (y0, x1, y1, z1, k) in limbs: c = mid[min(n - 1, int(y0))]; z0 = lean * np.sin(y0 * .045 + 1.) * min(1, y0 / 40); v.clay(v.line([(c, y0, z0), (c + (x1 - c) * .45, y0 + (y1 - y0) * .5, z0 + (z1 - z0) * .5), (x1, y1, z1)], k, k * .5) & ~v.on, BARK, bias=.02, blot=.3)
     return v
-def pads(v, P, cols, seed, puff=9., rag=.5, flat=.62, streak=.0, drop=.2):
-    """잎 뭉치: 납작한 구름마다 작은 덩이를 흩어 앉힌다. 구름도 덩이도 위는 밝고 아래는 어둡다"""
-    r = np.random.default_rng(seed); near = np.full(v.n, 9., np.float32); tone = np.zeros(v.n, np.float32); n1 = nd.gaussian_filter(r.random(v.n, np.float32), 1.); n1 = (n1 - n1.mean()) / n1.std(); col = nd.gaussian_filter(r.random((v.n[0], v.n[2])), .6); col = (col - col.mean()) / col.std()
+def crown(v, P, cols, seed, a=(2.2, 4.8), thick=(2, 3), teeth=0, wob=.15, base=.20, rise=.62, more=1.):
+    """잎 뭉치: 뭉치마다 납작한 잎 조각(몇 도트짜리 판)을 겹겹이 얹는다. 조각 하나는 한 빛깔이라 그림의 도트 뭉치처럼 보인다"""
+    r = np.random.default_rng(seed); tone = np.full(v.n, -9., np.float32); L = []; hang = r.integers(0, teeth + 1, (v.n[0] // 2 + 1, v.n[2] // 2 + 1)).repeat(2, 0).repeat(2, 1)[:v.n[0], :v.n[2]]
     for x, y, z, R, h, up in P:
-        k = int((R / puff) ** 2 * 2.5) + 3
-        for i in range(k):
-            t = i * 2.39996 + r.random() * .5; d = R * np.sqrt((i + .35) / k) * .94; px, pz = x + np.sin(t) * d, z + np.cos(t) * d; e = np.sqrt(max(0, 1 - (d / R) ** 2)); ry = .62 * e - drop + (r.random() - .5) * .5; py = y + h * ry; a = puff * (.75 + r.random() * .55) * (.70 + .30 * e); b = a * flat; lo = np.maximum(0, np.floor(np.array([px - a * 1.4, py - b * 1.6, pz - a * 1.4]) - v.lo).astype(int)); hi = np.ceil(np.array([px + a * 1.4, py + b * 1.6, pz + a * 1.4]) - v.lo).astype(int) + 1; s = tuple(slice(p, max(p, q)) for p, q in zip(lo, hi)); X, Y, Z = v.X[s] - px, v.Y[s] - py, v.Z[s] - pz
-            tw = .30 * (r.random() - .5); q = np.sqrt((X / a) ** 2 + (Y / b) ** 2 + (Z / a) ** 2) + n1[s] * rag * .16 + (Y < -b * .5) * .35 - streak * .3 * col[s[0], None, s[2]] * (Y < 0); m = (q < 1) & (q < near[s]); near[s] = np.where(m, q, near[s]); T = .40 + .34 * Y / b + .22 * (v.Y[s] - y) / h + up + tw + n1[s] * .045 + streak * col[s[0], None, s[2]]; tone[s] = np.where(m, T, tone[s])
-    shade(v, near < 1, cols, tone, grain=.05); return v
-MP = [(-1, 186, 0, 34, 18, .06), (-14, 171, 9, 27, 13, .02), (17, 168, -8, 28, 13, 0), (-31, 146, 2, 25, 12.5, .02), (27, 150, -4, 24, 10.5, -.03), (21, 131, 11, 23, 12.5, .02), (-32, 120, -6, 19, 11, -.03), (16, 109, 6, 10, 6.5, -.08), (3, 165, 26, 16, 8, .02), (-6, 142, -28, 20, 10, -.02), (6, 124, -25, 15, 8, -.04)]
-def maple_leaf(): return pads(Vox((-62, 94, -60), (62, 208, 60), 1), MP, MAPLE, 3)
+        f = r.random(3) * 6.283; rim = lambda t: R * (1 + wob * np.sin(t * 3 + f[0]) + wob * .7 * np.sin(t * 5 + f[1]) + wob * .5 * np.sin(t * 8 + f[2])); q = np.hypot(v.X - x, v.Z - z) / rim(np.arctan2(v.X - x, v.Z - z)) / .86; dome = np.sqrt(np.clip(1 - q * q, 0, 1)); lo = y - h * .40; core = (q < 1) & (v.Y < lo + h * 1.24 * dome) & (v.Y > lo - h * .50 * dome); tone[core] = np.maximum(tone[core], .06)
+        n = int(R * R * .20 * more) + 8
+        for i in range(n): t, k = r.random() * 6.283, np.sqrt(r.random()); d = rim(t) * k; py = lo + h * 1.40 * np.sqrt(1 - k * k) + (r.random() - .4) * 2.2; L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, base + rise * (py - lo) / (h * 1.4) + up + (r.random() - .5) * .20))
+        for i in range(n // 2): t, k = r.random() * 6.283, .80 + .26 * r.random(); d = rim(t) * k; py = lo - h * .50 * r.random() ** 1.3 + 1; L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, base - .12 + up + (r.random() - .5) * .14))
+        for i in range(n // 3): t, k = r.random() * 6.283, np.sqrt(r.random()) * .92; d = rim(t) * k; py = lo - h * .56 * np.sqrt(1 - k * k); L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, .02 + r.random() * .12))
+    for py, px, pz, T in sorted(L):
+        ax, az = a[0] + (a[1] - a[0]) * r.random(2) ** 1.3; cut = 1.12 + .55 * r.random(); th = r.integers(thick[0], thick[1] + 1); lo = np.maximum(0, np.floor(np.array([px - ax - 1, py - th - teeth - 1, pz - az - 1]) - v.lo).astype(int)); hi = np.ceil(np.array([px + ax + 1, py + 1, pz + az + 1]) - v.lo).astype(int); s = tuple(slice(p, max(p, q)) for p, q in zip(lo, hi)); X, Y, Z = np.abs(v.X[s] - px), py - v.Y[s], np.abs(v.Z[s] - pz); m = (X < ax) & (Z < az) & (X / ax + Z / az < cut) & (Y >= 0) & (Y < th + hang[s[0], None, s[2]]); tone[s] = np.where(m, T + .05 - .055 * np.minimum(Y, 3), tone[s])
+    shade(v, tone > -5, cols, tone, grain=0); return v
+MP = [(-4, 193, 0, 23, 11, .08), (-17, 177, 6, 26, 12, .03), (18, 180, -7, 25, 11, .02), (0, 178, -25, 19, 9, 0), (2, 179, 20, 15, 8, .02), (-32, 147, 3, 22, 10.5, .01), (32, 151, -7, 21, 9.5, -.03), (24, 131, 9, 20, 10.5, .02), (-32, 121, -6, 17, 9.5, -.03), (18, 110, 6, 10, 6, -.08), (-3, 150, -28, 15, 8, -.02)]
+def maple_leaf(): return crown(Vox((-62, 90, -62), (62, 210, 62), 1), MP, MAPLE, 3, a=(2.2, 6.2), more=.85)
 def maple(): return trunk('maple', 178, 3, [(118, 2, 156, 24, 3.2), (112, -8, 138, -26, 3.2), (106, 5, 122, -22, 2.4), (150, -10, 172, 8, 2.4), (150, 14, 168, -8, 2.4)])
-PP = [(-4, 208, 0, 27, 12, .10), (-19, 197, 6, 26, 10, .03), (14, 196, -7, 28, 10, .02), (0, 194, 18, 22, 9, .02), (0, 194, -20, 23, 9, 0), (31, 184, 2, 24, 10, .02), (-30, 171, -2, 25, 11, .02), (24, 153, 5, 23, 10, 0), (-29, 136, 3, 16.5, 8, -.03), (9, 178, 27, 15, 7, 0), (-10, 157, -29, 19, 9, -.02)]
-def pine_leaf(): return pads(Vox((-62, 120, -60), (62, 226, 60), 4), PP, PINE, 9, puff=8.4, rag=.45, flat=.60, streak=.075, drop=.24)
+PP = [(-4, 206, 0, 27, 11.5, .10), (-20, 198, 5, 23, 9, .03), (16, 197, -5, 25, 9.5, .02), (0, 196, -19, 20, 9, 0), (2, 198, 15, 17, 8, .02), (34, 183, 1, 22, 9.5, .02), (-32, 171, -2, 23, 10, .02), (27, 153, 4, 21, 9, 0), (-31, 136, 3, 15.5, 7.5, -.03), (-6, 163, -28, 17, 8, -.02)]
+def pine_leaf(): return crown(Vox((-62, 116, -62), (62, 228, 62), 4), PP, PINE, 9, a=(2.0, 5.4), teeth=2, base=.16, rise=.56, more=.95)
 def pine(): return trunk('pine', 200, 5, [(146, 6, 166, 28, 3.), (134, -12, 151, -27, 3.), (182, -2, 192, 20, 2.4), (180, 2, 192, -22, 2.4), (184, 14, 194, -6, 2.4), (184, -18, 194, 6, 2.4)])
 def persimmon():
     A, on = pic('persimmon'); S = spread(A, on); h = balls(on); w = 110; v = Vox((-56, 0, -56), (56, 186, 56), 4); j = np.clip(v.Y.astype(int), 0, 184); i = np.clip((v.X + 55).astype(int), 0, w - 1); m = (np.abs(v.Z) < h[i, j]) & (np.abs(v.X) < 55) & (v.Y < 185)
@@ -213,7 +220,7 @@ def cliff(seed, W=74, H=70, D=27):
         for i in range(n):
             x, q, k, h = (i - (n - 1) / 2) * W / n * 1.04 + (r.random() - .5) * 5 + (row % 2) * 2, z + (r.random() - .5) * 6, R * (.84 + r.random() * .32), H * (lo + (hi - lo) * r.random()); L.append((x, q, k, h, .4 + r.random() * 1.2))
             if row and r.random() < .8: L.append((x + (r.random() - .5) * k * 1.1, q + k * .62, k * .55, h * (.52 + r.random() * .28), .4 + r.random() * 1.2))              # 허리에 걸친 작은 턱
-    on, t, top = boulders(v, L); streak = nd.gaussian_filter(r.random((v.n[0], v.n[2])), .7)[:, None]; streak = (streak - streak.mean()) / streak.std(); t = t + streak * .035 * ~top + np.where(top, (v.soft - .5) * .34, (v.soft - .5) * .10) - np.clip(1 - v.Y / 14, 0, 1) * .10; shade(v, on, CLIFF, t, grain=.03); k = top & (v.soft > .60) & (v.rough > .3) & (r.random(v.n) > .2) & (v.Y < H * .8); k &= nd.gaussian_filter(v.rough, 1.2) > .52; shade(v, k & ~np.roll(on, -1, 1), [0x7a3230, 0xa24937, 0xb35239, 0xbc693c], v.rough); return v
+    on, t, top = boulders(v, L); streak = nd.gaussian_filter(r.random((v.n[0], v.n[2])), .7)[:, None]; streak = (streak - streak.mean()) / streak.std(); t = t + streak * .02 * ~top + np.where(top, (v.soft - .5) * .20, (v.soft - .5) * .06) - np.clip(1 - v.Y / 14, 0, 1) * .10; shade(v, on, CLIFF, t, grain=.02); return v
 def rock(k, mirror=False, deep=.8):
     """그림의 바위를 그대로: 앞뒤와 옆에서 같은 그림이 보이고, 윗면은 그림의 윗면을 편다"""
     A, on = pic('rock_a'); A = A[::-1] if mirror else A; on = on[::-1] if mirror else on; S = spread(A, on); w, h = on.shape; rim = 41; W, HH = int(w * k), int(h * k); v = Vox((-W // 2 - 2, 0, -int(W * deep) // 2 - 2), (W // 2 + 2, HH + 2, int(W * deep) // 2 + 2), 3); y = v.Y / k; x, z = v.X / k, v.Z / k / deep; n = on.sum(0); hw = nd.gaussian_filter1d(np.array([(np.flatnonzero(on[:, j])[-1] - np.flatnonzero(on[:, j])[0] + 1) / 2 if n[j] else 0 for j in range(h)], float), 1.); j = np.clip(y.astype(int), 0, h - 1); R = np.maximum(hw[np.minimum(j, rim)], 0) - np.maximum(0, y - rim + 3) * .9
