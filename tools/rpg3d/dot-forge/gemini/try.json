@@ -1,0 +1,15 @@
+{
+ "things": {
+  "gmhut": {"file": "small/gm-hut.png", "deep": 40, "box": [48, 12], "tone": 0.4},
+  "gmscarecrow": {"file": "small/gm-scarecrow.png", "tone": 0.4},
+  "gmstack": {"file": "small/gm-stack.png", "tone": 0.4},
+  "gmwell": {"file": "small/gm-well.png", "deep": 26, "tone": 0.4},
+  "gmdust": {"file": "small/gm-dust-front.png", "tone": 0.3}, "gmdustside": {"file": "small/gm-dust-side.png", "tone": 0.3},
+  "gmmouse": {"file": "small/gm-mouse-front.png", "tone": 0.3}, "gmmouseside": {"file": "small/gm-mouse-side.png", "tone": 0.3},
+  "gmking": {"file": "small/gm-king-front.png", "tone": 0.3}, "gmkingside": {"file": "small/gm-king-side.png", "tone": 0.3}
+ },
+ "put": [
+  ["gmhut", 1026, 482], ["gmscarecrow", 706, 442], ["gmstack", 566, 486], ["gmstack", 606, 524], ["gmwell", 664, 282],
+  ["gmdust", 700, 526], ["gmdustside", 664, 588], ["gmdust", 728, 604], ["gmmouse", 1012, 560], ["gmmouseside", 1052, 606], ["gmking", 924, 566]
+ ]
+}

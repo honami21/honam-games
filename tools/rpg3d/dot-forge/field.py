@@ -1,6 +1,6 @@
 """몰이사냥 시험 들판: 고갯마을을 그릴 때 쓴 그림만으로 넓은 들을 짜고, 지금 게임의 규칙으로 노는 페이지를 만든다.
 
-    python field.py 스킬폴더 마을작업폴더 들판작업폴더 나올파일 [ground] [pack] [build]
+    python field.py 스킬폴더 마을작업폴더 들판작업폴더 나올파일 [ground] [pack] [build] [with=더놓을것.json]
 마을작업폴더: page.py 가 쓰는 폴더(things/ small/ ground/ figures/ fx/). 들판작업폴더에는 field.json, ground/, packed/ 가 생긴다.
 """
 import argparse
@@ -33,6 +33,10 @@ def the_map() -> dict:
     data.update(own)
     data["game"] = {"night": night, "lit": own["game"]["lit"], "windows": [], "cell": list(CELL), **{key: value for key, value in own["game"].items() if key != "lit"}}
     data["lamps"] = []
+    for name in (word[5:] for word in STEPS if word.startswith("with=")):                           # 시험 삼아 더 놓는 물건(gemini/try.json)
+        more = json.loads((HERE / name).read_text(encoding="utf-8"))
+        data["things"] = {**data["things"], **more["things"]}
+        data["put"] = data["put"] + more["put"]
     fx = page.files
     data["figures"].update({
         "fxheavy": {"walk": {way: fx(f"heavy_{way}", 4, [95, 95], 60) for way in ("front", "front_side", "side", "back_side", "back")}},
