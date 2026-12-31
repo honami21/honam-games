@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd, optimize as op
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import run_guide as G, side_guide as SG, front_guide as FG, faces as FA
+import run_guide as G, side_guide as SG, front_guide as FG, faces as FA, hands as HD, armpit as AP
 from key import key
 from idle import ss,warp
 from build_run import palette,tone
@@ -31,11 +31,17 @@ def guides(tag,hs):
     """밑그림 한 장의 여덟 자세: 목 자리, 고개 각도, 머리 앞 팔, 칸을 자른 자리"""
     view,fr=SHEET[tag]; o=[]; M=SG.motions() if view=='side' else None
     for q in fr:
-        info=[]
-        if view=='side': im=SG.side(M[q[0]][q[1]],hs['side'],info); x0,y0=SG.window(im); gx=SG.GX
+        info=[]; P_=M[q[0]][q[1]] if view=='side' else q
+        if view=='side': im=SG.side(P_,hs['side'],info); x0,y0=SG.window(im); gx=SG.GX
         else: im=FG.figure(q,hs[view],view,info); x0,y0=FG.window(im); gx=FG.GX
-        d=info[0]; to=lambda p:(PX+(p[0]-gx)*S,FY+(p[1]-728)*S); d['neck']=to(d['neck']); h=d['hand']; d['hand']=to(h) if view=='side' else {k:to(v) for k,v in h.items()}; d['x0'],d['y0'],d['gx']=x0,y0,gx; d['im']=im; none=Image.new('RGBA',hs[view].size,(0,0,0,0)); d['body']=SG.side(M[q[0]][q[1]],none) if view=='side' else FG.figure(q,none,view); o.append(d)
+        d=info[0]; to=lambda p:(PX+(p[0]-gx)*S,FY+(p[1]-728)*S); d['neck']=to(d['neck']); h=d['hand']; d['hand']=to(h) if view=='side' else {k:to(v) for k,v in h.items()}; d['x0'],d['y0'],d['gx']=x0,y0,gx; d['im']=im; none=Image.new('RGBA',hs[view].size,(0,0,0,0)); d['body']=SG.side(P_,none) if view=='side' else FG.figure(q,none,view); d['arms'],d['occ'],d['under']=arms(view,P_,to,h,d.get('hand_deg'),d.get('far'),hs[view],gx); o.append(d)
     return view,o
+def arms(view,P,to,F,deg,far,hd,gx):
+    """두 팔의 손목 자리와 방향(공통 칸), 그 팔보다 앞에 그려지는 것(없으면 None), 그 팔을 뺀 밑그림(앞에 있는 팔만)"""
+    w=lambda p,g,b:(to((p[0]-b*math.sin(math.radians(g)),p[1]-b*math.cos(math.radians(g)))),g); cell=lambda im:pm(layer(im,gx))
+    if view=='side': return dict(near=w(F,deg,HD.BACK),far=w(*far,HD.BACK)),dict(near=None,far=cell(SG.side(dict(P,skip='far'),hd))[...,3]),dict(near=cell(SG.side(dict(P,skip='near'),hd)),far=None)
+    if view=='back': return {},{},{}
+    a={k:w(F[k],s*P['a'+k]['B'],HD.BACK) for s,k in ((-1,'L'),(1,'R'))}; b={k:P['a'+k].get('at')=='back' for k in a}; return a,{k:cell(FG.figure(dict(P,skip=('cape',k)),hd,view))[...,3] if b[k] else None for k in a},{k:None if b[k] else cell(FG.figure(dict(P,skip=(k,)),hd,view)) for k in a}
 def to_cell(c,d,dx=0,dy=0):
     """원본 칸 → 공통 칸. 크기가 같아서 옮기기만 한다"""
     x,y=round(PX+(d['x0']-d['gx'])*S-120+dx),round(FY+(d['y0']-728)*S-80+dy); o=Image.new('RGBA',(CW,CH),(0,0,0,0)); o.paste(c.crop((max(0,-x),max(0,-y),min(c.width,CW-x),min(c.height,CH-y))),(max(0,x),max(0,y))); return o
@@ -120,19 +126,24 @@ MOTION={
 _G={}
 def init(d,raw): 
     global _G
-    H=FA.load(d,raw,WORK+'/_faces'); _G=dict(H=H,d=d,raw=raw,back=FG.cut(Image.open(f'{d}/back.png'),FG.CUT_B),want=palette([Image.open(f'{d}/side.png').convert('RGBA')],340))
-def sheet(tag):
+    H=FA.load(d,raw,WORK+'/_faces'); _G=dict(H=H,hands=HD.load(d,raw),d=d,raw=raw,back=FG.cut(Image.open(f'{d}/back.png'),FG.CUT_B),want=palette([Image.open(f'{d}/side.png').convert('RGBA')],340))
+def sheet(tag,hands=True,rec=None):
     """원본 한 장 → 머리를 뺀 몸 여덟 개(공통 칸)와 밑그림 정보"""
-    hs={'side':_G['H']['side']['base'],'front':_G['H']['front']['base'],'back':_G['back']}; view,gs=guides(tag,hs); raw=[to_cell(c,g) for c,g in zip(cells(f"{_G['raw']}/{tag}.png"),gs)]; have=palette(raw,300); raw=[pm(grey(tone(a,have,_G['want']))) for a in raw]; hd=swayed(hs[view],view,0,0); o=[]; note=[]
+    hs={'side':_G['H']['side']['base'],'front':_G['H']['front']['base'],'back':_G['back']}; view,gs=guides(tag,hs); raw=[to_cell(c,g) for c,g in zip(cells(f"{_G['raw']}/{tag}.png"),gs)]; have=palette(raw,300); raw=[pm(grey(tone(a,have,_G['want']))) for a in raw]; hd=swayed(hs[view],view,0,0); o=[]; note=[]; rec=[] if rec is None else rec
     for i,(a,g) in enumerate(zip(raw,gs)):
-        neck,nod=g['neck'],g['nod']; arm=np.asarray(layer(g['top'],g['gx']))[...,3]/255. if g['top'] is not None else None; ref=put(hd,neck,nod,view); m=nd.binary_dilation(ref[...,3]>.5,iterations=3); m[np.where(m.any(1))[0].max()-12:]=0
+        neck,nod=g['neck'],g['nod']; arm=np.asarray(layer(g['top'],g['gx']))[...,3]/255. if g['top'] is not None else None; a=AP.fix(a,tag,i,arm); ref=put(hd,neck,nod,view); m=nd.binary_dilation(ref[...,3]>.5,iterations=3); m[np.where(m.any(1))[0].max()-12:]=0
         if arm is not None: m&=~nd.binary_dilation(arm>.1,iterations=10)
         top,e=locate(a,ref,m); gd=pm(layer(g['im'],g['gx'])); al=gd[...,3]>.5; f=nd.binary_dilation(al,iterations=4); f[:np.where(al.any(1))[0].max()-34]=0
         if tag[:4]=='walk':                      # 걷기는 땅을 딛고 있는 발로 잰다
             w=SG.walk(SHEET[tag][1][i][1]); x=PX+(w['near' if (SHEET[tag][1][i][1]/16-.05)%1<.5 else 'far'][0]+8)*S; f[:,:int(x-34)]=0; f[:,int(x+34):]=0
         foot,e2=locate(a,gd,f)
         if e2>.095 or np.hypot(*(foot-top))>9: foot=top                  # 공중에 떴거나 앉은 자세
-        b,fr=split(a,put(hd,neck,nod,view,top),nd.shift(arm,(-top[1],-top[0]),order=1) if arm is not None else None,(neck[0]-top[0],neck[1]-top[1]),nd.shift(np.asarray(layer(g['body'],g['gx']))[...,3]/255.,(-top[1],-top[0]),order=1)); n0=(neck[0]-top[0],neck[1]-top[1])
+        t=lambda y:np.clip((y-neck[1]-8)/(FY-44-neck[1]-8),0,1); hd0=put(hd,neck,nod,view,top); P_=SHEET[tag][1][i]
+        for k,kind,mir in HD.kinds(tag,i) if hands else ():          # 손을 다섯 손가락 손으로 바꿔 끼운다
+            (x,y),deg=g['arms'][k]; q=top+(foot-top)*t(y); oc=g['occ'][k]; un_=g['under'][k]; mv=lambda z:nd.shift(z,(-q[1],-q[0])+(0,)*(z.ndim-2),order=1) if z is not None else None; ontop=view!='side' and P_['a'+k].get('at')=='top' or view=='side' and k=='near' and g['top'] is not None
+            a,new,r=HD.swap(a,_G['hands'],(x-q[0],y-q[1]),deg,kind,mir,mv(oc),view!='side',hd0 if ontop else None,mv(un_)); rec.append((tag,i,k,kind,r))
+            if ontop: arm=np.maximum(arm,nd.shift(new[...,3],(top[1],top[0]),order=1))
+        b,fr=split(a,hd0,nd.shift(arm,(-top[1],-top[0]),order=1) if arm is not None else None,(neck[0]-top[0],neck[1]-top[1]),nd.shift(np.asarray(layer(g['body'],g['gx']))[...,3]/255.,(-top[1],-top[0]),order=1)); n0=(neck[0]-top[0],neck[1]-top[1])
         o.append((bend(b,n0,top,foot),bend(fr,n0,top,foot) if fr is not None else None)); note.append(f"{top[0]:+.1f},{top[1]:+.1f}/{foot[0]:+.1f},{foot[1]:+.1f}")
     print(tag,'머리/발을 옮긴 만큼:',' '.join(note),flush=True); return view,o,[dict(neck=g['neck'],nod=g['nod'],hand=g['hand'],deg=g.get('hand_deg')) for g in gs]
 OFF={'side':4*S,'front':0.,'back':0.}      # 밑그림에서 머리를 목보다 살짝 내려 놓은 만큼

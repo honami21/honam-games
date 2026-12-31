@@ -36,14 +36,15 @@ def side(P,head,info=None):
     f=Fig(W,H); hx,hy=GX+P.get('hx',0),GY-P['h']; lean=R(P['lean']); up=lambda d,s=0:(hx+d*math.sin(lean)+s*math.cos(lean),hy-d*math.cos(lean)+s*math.sin(lean)); N=up(170); Wst=up(38)
     def one(l):
         Hp,K,A,a,ta=l; f.limb([Hp,K,A],[60,54,46],SKIN); G.shoe(f,A,a); f.limb([K,(A[0]*.8+K[0]*.2,A[1]*.8+K[1]*.2)],[54,47],SKIN,0); G.shorts(f,Wst,Hp,max(-1.3,min(1.5,ta))*.85,lean*.7)
-    fF=arm(f,up(134,10),P['af'],False); cape(f,up(150,-24),up(104,-44),P['cape']); one(leg(hx,hy,P['far']))
+    fF=arm(f,up(134,10),P['af'],False) if P.get('skip')!='far' else None
+    cape(f,up(150,-24),up(104,-44),P['cape']); one(leg(hx,hy,P['far']))
     f.poly(cr([up(30,-52),up(70,-56),up(112,-50),up(146,-34),up(158,0),up(146,30),up(108,44),up(70,52),up(30,55)],8),SKIN); one(leg(hx,hy,P['near']))
-    b=up(62,48); f.line([b,(b[0]+1,b[1]+5)],(190,96,60),4); top=P.get('top'); F=arm(f,up(136,-6),P['an'],True) if not top else None
+    b=up(62,48); f.line([b,(b[0]+1,b[1]+5)],(190,96,60),4); top=P.get('top'); F=arm(f,up(136,-6),P['an'],True) if not top and P.get('skip')!='near' else None
     f.poly(cr([up(120,-60),up(150,-52),up(172,-30),up(178,4),up(166,36),up(146,44),up(140,26),up(143,2),up(128,-26),up(112,-46)],8),CAPE); B=up(151,46); f.circ(B[0],B[1],11,(245,245,245),4)
     im=f.im.resize((W,H),Image.LANCZOS); im.alpha_composite(head_at(head,N,P['nod']))
     tl=None
-    if top: g=Fig(W,H); F=arm(g,up(136,-6),P['an'],True); tl=g.im.resize((W,H),Image.LANCZOS); im.alpha_composite(tl)      # 가까운 팔이 머리 앞으로 올라오는 자세
-    if info is not None: info.append(dict(neck=N,nod=P['nod'],hand=F[0],hand_deg=F[1],top=tl))
+    if top and P.get('skip')!='near': g=Fig(W,H); F=arm(g,up(136,-6),P['an'],True); tl=g.im.resize((W,H),Image.LANCZOS); im.alpha_composite(tl)      # 가까운 팔이 머리 앞으로 올라오는 자세
+    if info is not None: info.append(dict(neck=N,nod=P['nod'],hand=F[0],hand_deg=F[1],far=fF,top=tl))
     return im
 HP=30
 def head_at(head,N,nod):

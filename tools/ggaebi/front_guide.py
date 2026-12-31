@@ -23,8 +23,8 @@ def arm(f,S,s,a):
     f.limb([S,E,Wr],[46,42,36],SKIN)
     if a.get('hand')=='open':
         t=math.atan2(u[0],u[1]); f.circ(F[0],F[1],20,SKIN)
-        for q,l in ((-.48,27),(0,30),(.48,27),(-1.45*s,22)):
-            z=t+q; f.limb([(F[0]+10*math.sin(z),F[1]+10*math.cos(z)),(F[0]+(12+l)*math.sin(z),F[1]+(12+l)*math.cos(z))],[15,14],SKIN)
+        for q,l in ((-.60,25),(-.20,29),(.20,29),(.60,25),(1.45*s,22)):
+            z=t+q; f.limb([(F[0]+10*math.sin(z),F[1]+10*math.cos(z)),(F[0]+(12+l)*math.sin(z),F[1]+(12+l)*math.cos(z))],[14,13],SKIN)
         f.circ(F[0],F[1],18,SKIN,0)
     else:
         f.circ(F[0],F[1],21*k,SKIN); t=math.atan2(u[0],u[1])
@@ -51,10 +51,10 @@ def figure(P,hd,view='front',info=None):
         inn=[(I0[0]+(C[0]-I0[0])*t/.6,I0[1]+(C[1]-I0[1])*t/.6) if t<.6 else (C[0]+(Ih[0]-C[0])*(t-.6)/.4,C[1]+(Ih[1]-C[1])*(t-.6)/.4) for t in np.linspace(0,1,31)]; Q=T(s*76,10); out=[((1-t)**2*O0[0]+2*t*(1-t)*Q[0]+t*t*Oh[0],(1-t)**2*O0[1]+2*t*(1-t)*Q[1]+t*t*Oh[1]) for t in np.linspace(0,1,31)]
         for b,c in enumerate((YEL,NAVY,YEL,NAVY,YEL)): i,j=b*6,(b+1)*6; f.poly(inn[i:j+1]+out[i:j+1][::-1],c,0)
         f.line(out,OUT,5); f.line([out[-1],inn[-1]],OUT,5); f.line(inn[17:],OUT,5); f.line([inn[0],out[0]],OUT,5)
-    arms=[(s,P['a'+k]) for s,k in ((-1,'L'),(1,'R'))]; hand={}
+    arms=[(s,P['a'+k]) for s,k in ((-1,'L'),(1,'R')) if k not in P.get('skip','')]; hand={}
     order=sorted((-1,1),key=lambda s:(ft[s][1]))                    # 뒤로 간 발부터
     if not back:
-        f.poly(capeP,CAPE)
+        if 'cape' not in P.get('skip',''): f.poly(capeP,CAPE)
         for s,a in arms:
             if a.get('at')=='back': hand[s]=arm(f,sh[s],s,a)
         hm={s:leg(s) for s in order}; f.poly(cr([T(-72,38),T(-65,80),T(-60,108),T(-66,136-sd),T(-40,164),T(0,170),T(40,164),T(66,136-sd),T(60,108),T(65,80),T(72,38)],8),SKIN); b=T(0,72); f.line([b,(b[0],b[1]+5)],(190,96,60),5)
