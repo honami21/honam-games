@@ -13,13 +13,15 @@ class Set {
 }
 export class Marks {
   constructor(scene) {
-    const W = 72, H = 96, c = document.createElement('canvas'); c.width = W * 11; c.height = H; const p = c.getContext('2d'); p.font = '800 74px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.lineJoin = 'round'; p.lineWidth = 15; this.wide = (p.measureText('0').width + 3) / H; for (let i = 0; i < 11; i++) { p.strokeStyle = '#000'; p.strokeText(i > 9 ? '+' : i, W * (i + .5), H / 2 + 4); } p.fillStyle = '#fff'; for (let i = 0; i < 11; i++) p.fillText(i > 9 ? '+' : i, W * (i + .5), H / 2 + 4);
+    /* 도트 숫자(가로 6, 세로 8). 둘레에 어두운 테, 아래에는 한 칸 더 두꺼운 그늘. 아래쪽 줄은 조금 어둡게 */
+    const W = 72, H = 96, D = 8, c = document.createElement('canvas'); c.width = W * 11; c.height = H; const p = c.getContext('2d'); this.wide = 7 * D / H;
+    '1e3333333333331e 0c1c3c0c0c0c0c3f 1e3303060c18303f 1e33030e0303331e 070f1b33333f0303 3f30303e0303331e 0e18303e3333331e 3f330306060c0c0c 1e33331e3333331e 1e3333331f03061c 00000c0c3f3f0c0c'.split(' ').forEach((g, i) => { const on = (x, y) => y >= 0 && y < 8 && x >= 0 && x < 6 && parseInt(g.substr(y * 2, 2), 16) >> 5 - x & 1, x0 = W * i + (W - 6 * D) / 2, dot = (x, y, col) => { p.fillStyle = col; p.fillRect(x0 + x * D, (y + 1.5) * D, D, D); }; for (const [top, col] of [[false, '#000'], [true, '']]) for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { if (!on(x, y)) continue; if (top) dot(x, y, y > 5 ? '#d0d0d0' : '#fff'); else for (let b = -1; b < 3; b++) for (let a = -1; a < 2; a++) if (!a || b % 3 && b + 1) dot(x + a, y + b, col); } });
     const ink = new T.CanvasTexture(c); ink.minFilter = T.LinearMipmapLinearFilter; ink.premultiplyAlpha = false; this.view = { value: new T.Vector2(1, 1) }; this.aspect = W / H; this.tint = {}; const at = [['aAt', 3], ['aPix', 4], ['aMore', 4], ['aTint', 3]];
     this.text = new Set(scene, 420, HEAD, TEXT, { uView: this.view, uInk: { value: ink } }, at, 11); this.bars = new Set(scene, 120, HEAD, BAR, { uView: this.view }, at, 10); this.deep = { value: .5 }; this.blobs = new Set(scene, 128, BLOB, INK, { uDeep: this.deep }, [['aSpot', 4]], 1);
   }
   color(c) { return this.tint[c] ||= (n => [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255])(parseInt(c.slice(1), 16)); }
   /** 숫자 하나. size 글자 키(화면 점) */
-  number(n, x, y, z, size, alpha, color) { const s = String(n), h = size * 1.32, step = h * this.wide, c = this.color(color); for (let i = 0; i < s.length; i++) this.text.put([x, y, z], [(i - (s.length - 1) / 2) * step, 0, h * this.aspect, h], [s[i] === '+' ? 10 : +s[i], alpha, 0, 0], c); }
+  number(n, x, y, z, size, alpha, color) { const s = String(n), h = Math.max(1.5, Math.round(size * 1.32 / 12 * 2) / 2) * 12, step = h * this.wide, c = this.color(color); for (let i = 0; i < s.length; i++) this.text.put([x, y, z], [(i - (s.length - 1) / 2) * step, 0, h * this.aspect, h], [s[i] === '+' ? 10 : +s[i], alpha, 0, 0], c); }
   bar(x, y, z, w, h, full, color) { this.bars.put([x, y, z], [0, 0, Math.round(w / 2) * 2 + 3, Math.round(h) + 3], [full, 0, 0, 1], this.color(color)); }
   spot(x, y, z, r) { this.blobs.put([x, y, z, r]); }
   end() { this.text.end(); this.bars.end(); this.blobs.end(); }
