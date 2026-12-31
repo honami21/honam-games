@@ -1,0 +1,25 @@
+Image 1 is the finished character art. It owns the drawing style: line weight, outline colour, skin colours and soft cel shading.
+Image 2 is a rough guide sheet with six close-ups of this character's hand, in a grid of 3 columns and 2 rows, on a flat green background. It owns the gestures, sizes and positions.
+
+Redraw image 2 as finished art in exactly the drawing style of image 1. Landscape canvas, 3:2, the same 3 x 2 grid.
+
+Every hand is the small chubby hand of a child and has exactly FIVE digits: four fingers and one thumb. In every one of the six cells the index finger, middle finger, ring finger, little finger and thumb are all visible and can be counted. Never only three fingers, never a fifth finger next to the four.
+
+Row 1, left: the relaxed hand of the character, hanging down, seen from the back of the hand, thumb on the right. This one is already correct: only redraw it crisp and clean.
+Row 1, middle: a closed fist seen from the back of the hand, the forearm coming from the left. The four fingers are stacked from top to bottom at the right end, divided by three short dark lines, and the thumb lies on top of the fist, pointing right.
+Row 1, right: a closed fist seen from the palm side, the forearm coming from the left. The four curled fingers are stacked from top to bottom at the right end, and the thumb is folded over them from above.
+Row 2, left: an open waving hand with the palm to the viewer, the forearm coming from below. Four straight fingers spread like a fan at the top, the thumb stretched out to the left.
+Row 2, middle: a thoughtful hand that is about to hold a chin, seen from the back of the hand, the forearm coming from below. The thumb and the index finger point up and form a V; the other three fingers are curled at the right, divided by short dark lines.
+Row 2, right: a hand resting flat on the ground, the forearm coming down from above. Four fingers lie side by side and point to the right, the thumb points down to the lower left.
+
+Keep from image 2, for every hand:
+- its place in the cell, its size and its direction, so the finished hand would lie exactly on top of the guide hand;
+- the forearm: the same place, the same width, leaving the cell at the same edge as in the guide, with one outline on each side and no line across the wrist.
+
+Improve only the drawing, because the guide is made of stiff puppet parts: soft, rounded, slightly tapered fingers, natural knuckles and a natural, smooth wrist.
+- the same thick, smooth dark brown-black outline as in the guide everywhere, also around each open finger;
+- short, clean, tapered dark brown lines where closed fingers touch, as in the first hand;
+- the same light skin colour as image 1, with only one narrow soft darker shade along an edge;
+- no fingernails, no palm lines, no wrinkles, no highlights.
+
+Background: one flat pure green #00FF00 everywhere, also between the fingers. No shadow, no text, no numbers, no borders between the cells. Nothing touches or crosses into a neighbouring cell.
