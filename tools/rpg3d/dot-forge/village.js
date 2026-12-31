@@ -88,19 +88,19 @@ const Game = (() => {
     if (what === 'ear') { Ear.on = !Ear.on; b.classList.toggle('on', Ear.on); return; } for (const o of b.parentNode.children) o.classList.toggle('on', o === b);
   }
   const bar = document.createElement('nav'); bar.id = 'bar';
-  bar.innerHTML = [['zoom', [['near', '가까이'], ['mid', '보통'], ['far', '멀리']], 'mid'], ['time', [['day', '낮'], ['night', '밤']], 'day'], ['ear', [['on', '소리']], 'on']].map(([what, list, on]) => `<span data-what="${what}">${list.map(([v, text]) => `<button type="button" value="${v}"${v === on ? ' class="on"' : ''}>${text}</button>`).join('')}</span>`).join('');
+  bar.innerHTML = [['zoom', [['near', '가까이'], ['mid', '보통']], 'mid'], ['time', [['day', '낮'], ['night', '밤']], 'day'], ['ear', [['on', '소리']], 'on']].map(([what, list, on]) => `<span data-what="${what}">${list.map(([v, text]) => `<button type="button" value="${v}"${v === on ? ' class="on"' : ''}>${text}</button>`).join('')}</span>`).join('');
   const tip = document.createElement('p'); tip.id = 'tip'; tip.textContent = '땅을 누르면 달리고, 도깨비를 누르면 싸웁니다'; body.append(bar, tip);
 
   /* ---- 낮과 밤 */
   function light() {
     if (night !== nightTo) night = nightTo > night ? Math.min(1, night + 1 / 110) : Math.max(0, night - 1 / 110); const k = night * night * (3 - 2 * night), L = World.map.light; for (const n in dark) L[n] = mix(day[n], dark[n], k);
-    for (const l of World.map.lamps) l.power = l.full * Math.max(l.day ? .2 : 0, k * 1.25 - .25); for (const s of windows) s.a[27] = .45 * (1 - k); return k;
+    for (const l of World.map.lamps) l.power = l.full * Math.max(l.day ? .08 : 0, k * 1.25 - .25); for (const s of windows) s.a[27] = .45 * (1 - k); return k;
   }
 
-  /* 화면에 보일 칸의 수(가로로 넓으면 줄, 세로로 길면 폭): 보통은 360줄에 가장 가까운 정수 배, 가까이는 한 배 더, 멀리는 한 배 덜 */
+  /* 화면에 보일 칸의 수(가로로 넓으면 줄, 세로로 길면 폭). 보통은 사용자가 고른 크기(2026-12-31): 432줄, 곧 주인공 키가 화면 높이의 6분의 1. 늘 정수 배로 키우고, 가까이는 한 배 더 */
   function cells(W, H, dev, tall) {
-    if (tall) { let k = Math.max(1, Math.round(W * dev / 330)); while (H - World.map.size[1] * k / dev > 64) k++; return W * dev / (zoom === 'near' ? k + 1 : zoom === 'far' ? Math.max(1, k - 1) : k); }      /* 세운 휴대폰: 폭에 맞는 정수 배로, 화면 높이를 다 채운다 */
-    const high = Math.min(H, W / 1.25) * dev, want = high / 360; let k = Math.max(1, Math.floor(want)); if (want / k > Math.sqrt((k + 1) / k)) k++; return high / (zoom === 'near' ? k + 1 : zoom === 'far' ? (k > 2 ? k - 1 : k * .75) : k);
+    const more = zoom === 'near' ? 1 : 0; if (tall) { let k = Math.max(1, Math.round(W * dev / 330)); while (H - World.map.size[1] * k / dev > 64) k++; return W * dev / (k + more); }      /* 세운 휴대폰: 폭에 맞는 정수 배로, 화면 높이를 다 채운다 */
+    const high = Math.min(H, W / 1.25) * dev, want = high / 432; let k = Math.max(1, Math.floor(want)); if (want / k > Math.sqrt((k + 1) / k)) k++; return high / (k + more);
   }
 
   function begin() {
