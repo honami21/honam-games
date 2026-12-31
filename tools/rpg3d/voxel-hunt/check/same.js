@@ -1,0 +1,4 @@
+// 같은 장면을 옛 코드와 새 코드로 찍어 다른 점의 수를 센다: node same.js a|b  → sm_a.png
+const port=8300+process.pid%900,ff='/tmp/w/shot_v'+port+'.js',fs=require('fs');fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
+require(ff)('/rpg3d/voxel/hunt.html?still',async p=>{await p.addInitScript(()=>{});await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:25000});await p.addStyleTag({content:'#bar,#dock,#tip,#speed,#aim{display:none!important}'});
+await p.evaluate(()=>{const D=DBG;let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;D.mute=true;D.draw(.0001);D.mute=false;D.draw(.0001)});await p.screenshot({path:'/tmp/w/sm_'+process.argv[2]+'.png'})},{width:1281,height:648},{deviceScaleFactor:1})

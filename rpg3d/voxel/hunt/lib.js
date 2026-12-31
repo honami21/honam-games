@@ -9,7 +9,7 @@ export const shared = {
   uTime: { value: 0 }, uGlow: { value: 1 }, uLift: { value: .3 }, uShade: { value: new T.Color(.46, .30, .36) }, uMe: { value: new T.Vector3(0, -99, 0) },
   uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
   uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uBlush: { value: new T.Color(1, 1, 1) }, uFill: { value: new T.Vector2() }, uMark: { value: 0 },
-  uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null }, uRock: { value: null },
+  uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null }, uRock: { value: null }, uSun: { value: null },
 };
 
 /* ---- 모형 묶음 */
@@ -31,7 +31,7 @@ function geometry(dv, start, h, name) {
     for (let c = 0; c < 4; c++) { const s = c === 1 || c === 2 ? 1 : 0, r = c > 1 ? 1 : 0, v = f * 4 + c; for (let q = 0; q < 3; q++) pos[v * 3 + q] = (p[q] + .5 + N[q] / 2 + A[q] * (s ? w - .5 + e : -.5 - e) + B[q] * (r ? t - .5 + e : -.5 - e)) * h.u; quad[v * 4] = s | r << 1 | k << 2; quad[v * 4 + 1] = w; quad[v * 4 + 2] = t; base[v] = at; }
     const a = f * 4; idx.set([a, a + 1, a + 2, a, a + 2, a + 3], f * 6); at += w * t;
   }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(quad, 4)); g.setAttribute('aBase', new T.BufferAttribute(base, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.rects = n; return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(quad, 4)); g.setAttribute('aBase', new T.BufferAttribute(base, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.unit = h.u; return g;
 }
 /** 낱칸 하나(흰색). cloth: 모서리를 깎지 않아 이어 붙이면 한 장의 천으로 보인다 */
 export function cube(u, cloth = false) {
@@ -40,8 +40,17 @@ export function cube(u, cloth = false) {
 }
 /** 같은 모형을 쓰되 마리마다 다른 값(비침, 번쩍임)을 따로 갖는 묶음 */
 export function crowd(geo, max) { const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aMood', new T.InstancedBufferAttribute(new Float32Array(max * 2), 2)); return g; }
-/** 겉면을 d 만큼 안으로 들인 모형: 성긴 모형으로 그림자를 질 때 제 앞면이 제 그림자에 묻히지 않게 한다 */
-export function thin(geo, d) { const g = new T.BufferGeometry(), p = geo.attributes.position, q = geo.attributes.aQuad, a = new Float32Array(p.array); for (let i = 0; i < p.count; i++) { const n = AX[q.getX(i) >> 2][0]; for (let k = 0; k < 3; k++) a[i * 3 + k] -= n[k] * d; } g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; return g; }
+/** 겉면을 d 만큼 안으로 들인 모형: 그림자를 질 때 제 앞면이 제 그림자에 묻혀 얼룩지지 않게 한다. 면마다 따로 들이면 층계진 자리마다 틈이 벌어져 볕이 새므로, 격자점마다 맞닿은 면의 방향을 모아 이웃한 면이 함께 물러나게 한다 */
+export function thin(geo, d) {
+  const g = new T.BufferGeometry(), p = geo.attributes.position.array, q = geo.attributes.aQuad.array, u = geo.unit, n = p.length / 12, a = new Float32Array(p.length); let sum = 0; for (let f = 0; f < n; f++) sum += 2 * (q[f * 16 + 1] + q[f * 16 + 2]);
+  const log = Math.max(4, Math.ceil(Math.log2(sum * 1.4))), all = (1 << log) - 1, keys = new Int32Array(all + 1).fill(-1), side = new Uint8Array(all + 1), slot = (x, y, z) => { const k = x + 512 | y + 512 << 10 | z + 512 << 20; let h = Math.imul(k, 0x9E3779B1) >>> 32 - log; while (keys[h] !== -1 && keys[h] !== k) h = h + 1 & all; keys[h] = k; return h; };
+  for (let f = 0; f < n; f++) {
+    const o = f * 12, k = q[f * 16] >> 2, w = q[f * 16 + 1], t = q[f * 16 + 2], [, A, B] = AX[k], x = Math.round(p[o] / u), y = Math.round(p[o + 1] / u), z = Math.round(p[o + 2] / u), put = (i, j) => { side[slot(x + A[0] * i + B[0] * j, y + A[1] * i + B[1] * j, z + A[2] * i + B[2] * j)] |= 1 << k; };
+    for (let i = 0; i <= w; i++) { put(i, 0); put(i, t); } for (let j = 1; j < t; j++) { put(0, j); put(w, j); }
+  }
+  for (let v = 0; v < a.length; v += 3) { const m = side[slot(Math.round(p[v] / u), Math.round(p[v + 1] / u), Math.round(p[v + 2] / u))]; for (let k = 0; k < 3; k++) a[v + k] = p[v + k] + d * ((m >> k * 2 + 1 & 1) - (m >> k * 2 & 1)); }
+  g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; return g;
+}
 /** 그림자만 지는 묶음: 화면에는 그리지 않는다 */
 const DARK = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.many = 0; m.onBeforeShadow = () => { m.count = m.many; }; m.onAfterShadow = () => { m.count = 0; }; return m; }
@@ -53,14 +62,13 @@ vec3 moreLight(vec3 n) {
   vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - vWorld.y) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
   vec3 v = uFxAt - vWorld; float q = dot(v, v); return sum + uFxCol * max(dot(n, normalize((viewMatrix * vec4(v, 0.)).xyz)) * .6 + .4, 0.) * max(0., 1. - q / 40.) / (1. + q * .4);
 }`;
-const SHADOW = `float getShadow(sampler2D map, vec2 size, float strong, float bias, float radius, vec4 at) {
+const SHADOW = `uniform highp sampler2DShadow uSun; float getShadow(sampler2D map, vec2 size, float strong, float bias, float radius, vec4 at) {          // 그림 장치가 네 칸을 한꺼번에 견주어 섞어 주는 깊이 그림을 쓴다(열여섯 번 읽던 것을 네 번에)
   vec3 c = at.xyz / at.w; c.z += bias; vec2 far = abs(c.xy - .5) * 2.; float rim = max(far.x, far.y); if (rim >= 1. || c.z > 1.) return 1.;
-  vec2 p = c.xy * size, f = fract(p - .5), t = 1. / size, b = (floor(p - .5) + .5) * t;
   #ifdef SOFT_SHADOW
-    vec4 wx = vec4(1. - f.x, 1., 1., f.x), wy = vec4(1. - f.y, 1., 1., f.y); float s = 0.;
-    for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) s += texture2DCompare(map, b + vec2(float(i) - 1., float(j) - 1.) * t, c.z) * wx[i] * wy[j]; s /= 9.;
+    vec2 p = c.xy * size - .5, f = fract(p), b = floor(p) + .5, wa = 2. - f, wb = 1. + f, ua = (b - 1. + 1. / wa) / size, ub = (b + 1. + f / wb) / size;
+    float s = (textureLod(uSun, vec3(ua, c.z), 0.) * wa.x * wa.y + textureLod(uSun, vec3(ub.x, ua.y, c.z), 0.) * wb.x * wa.y + textureLod(uSun, vec3(ua.x, ub.y, c.z), 0.) * wa.x * wb.y + textureLod(uSun, vec3(ub, c.z), 0.) * wb.x * wb.y) / 9.;
   #else
-    float s = mix(mix(texture2DCompare(map, b, c.z), texture2DCompare(map, b + vec2(t.x, 0.), c.z), f.x), mix(texture2DCompare(map, b + vec2(0., t.y), c.z), texture2DCompare(map, b + t, c.z), f.x), f.y);
+    float s = textureLod(uSun, c, 0.);
   #endif
   #ifdef RIM
     s = mix(.30, 1., s);          /* 인물에 지는 그늘은 옅게: 망토 그늘에 다리가 까맣게 묻히지 않게 */
@@ -68,6 +76,8 @@ const SHADOW = `float getShadow(sampler2D map, vec2 size, float strong, float bi
   return mix(s, 1., smoothstep(.86, 1., rim));
 }`;
 const softly = { on: true, veil: false }; export const softShadows = v => { softly.on = v; }, softVeil = v => { softly.veil = v; };          /* veil: 한 점을 넷으로 나눠 그리는 화면이면, 비쳐 보이는 것을 점무늬 대신 고르게 옅어지게 한다 */
+/** 해의 그림자를 담을 깊이 그림 */
+export function sunMap(shadow) { const n = shadow.mapSize.x, m = shadow.map = new T.WebGLRenderTarget(n, n, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), d = m.depthTexture = new T.DepthTexture(n, n, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; shadow.camera.updateProjectionMatrix(); shared.uSun.value = d; }
 /** three 의 재질에 우리 빛을 얹는다 */
 export function lit(s) {
   Object.assign(s.uniforms, shared); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;').replace('#include <project_vertex>', `#include <project_vertex>
