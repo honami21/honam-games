@@ -61,7 +61,7 @@ class Vox:
         s.off[m] += d; return s
     def finish(s, light=(-.42, .74, .52), blur=1.7):
         if s.clays and not getattr(s, 'done', False):
-            P = 5; f = nd.gaussian_filter(np.pad(s.on, P).astype(np.float32), blur); G = -np.stack(np.gradient(f), -1)[P:-P, P:-P, P:-P]; G /= np.linalg.norm(G, axis=-1, keepdims=True) + 1e-6; L = np.array(light) / np.linalg.norm(light); key = G @ L
+            P = 5; f = nd.gaussian_filter(np.pad(s.on, P).astype(np.float32), getattr(s, 'blur', blur)); G = -np.stack(np.gradient(f), -1)[P:-P, P:-P, P:-P]; G /= np.linalg.norm(G, axis=-1, keepdims=True) + 1e-6; L = np.array(light) / np.linalg.norm(light); key = G @ L
             for i, (C, bias, deep, blot, grain) in enumerate(s.clays, 1):
                 m = s.kind == i; t = .5 + bias + .46 * deep * key[m] + (s.soft[m] - .5) * blot + (s.rough[m] - .5) * grain; k = np.clip(np.floor(t * len(C)) + (np.round(s.off[m]) if hasattr(s, 'off') else 0), 0, len(C) - 1).astype(int); s.c[m] = C[k]
             s.done = True
@@ -112,15 +112,15 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=0):
     if v.shut is not None: occ |= np.pad(v.shut, P)                      # 다른 모형에 묻힌 자리: 그쪽 면은 내지 않는다
     at = lambda q: occ[tuple(np.clip(q, 0, n - 1).T)]; faces = []; many, steps = np.zeros(own.shape, np.float32), np.zeros(own.shape, np.float32)
     for nn, a, b in AXES:
-        nn, a, b = map(np.array, (nn, a, b)); face = own & ~np.roll(occ, tuple(-nn), (0, 1, 2)); idx = np.argwhere(face); faces.append((nn, a, b, face, idx)); one = np.zeros(len(idx), bool)
+        nn, a, b = map(np.array, (nn, a, b)); face = own & ~np.roll(occ, tuple(-nn), (0, 1, 2)); idx = np.argwhere(face); one = np.zeros(len(idx), bool); faces.append((nn, a, b, face, idx, one))
         if len(idx):
             for d in (-a, a, -b, b): side, over = at(idx + d), at(idx + d + nn); one |= (~side & ~over & at(idx + d - nn)) | (over & ~at(idx + d + 2 * nn))
             t = tuple(idx.T); many[t] += 1; steps[t] += one
     slope = nd.gaussian_filter(steps, 1.8) / np.maximum(nd.gaussian_filter(many, 1.8), 1e-3); smooth = lambda x, p, q: (lambda t: t * t * (3 - 2 * t))(np.clip((x - p) / (q - p), 0, 1))
-    for k, (nn, a, b, face, idx) in enumerate(faces):
+    for k, (nn, a, b, face, idx, one) in enumerate(faces):
         if not len(idx): continue
         bits = np.zeros(len(idx), int); stair = bits.copy(); pocket = np.zeros((len(idx), 4)); g = -G[tuple(idx.T)]; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-6
-        w = smooth(slope[tuple(idx.T)], .15, .5) * (1 if ease > 1 else smooth(g @ nn, .02, .34)); w = np.round(w * 3) / 3; h = nn * (1 - w[:, None]) + g * w[:, None]; h /= np.linalg.norm(h, axis=1, keepdims=True) + 1e-6
+        w = smooth(slope[tuple(idx.T)], .15, .5) * (1 if ease > 1 else smooth(g @ nn, .02, .34)); w = np.round((np.maximum(w, one) if ease > 1 else w) * 3) / 3; h = nn * (1 - w[:, None]) + g * w[:, None]; h /= np.linalg.norm(h, axis=1, keepdims=True) + 1e-6
         for i, d in enumerate((-a, a, -b, b)): lip = (~at(idx + d)) & (~at(idx + d + nn)); bits |= lip.astype(int) << i; stair |= (lip & at(idx + d - nn)).astype(int) << i          # stair: 한 칸짜리 턱. 모서리 빛을 옅게 한다
         for j, (s, t) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
             q = idx + nn; A, B, D = at(q + a * s), at(q + b * t), at(q + a * s + b * t); near = np.where(A & B, 3, A * 1 + B * 1 + D * 1) / 3; q = q + nn; A, B, D = A & at(q + a * s), B & at(q + b * t), D & at(q + a * s + b * t); near = near * (1 - w) + w * np.where(A & B, 3, A * 1 + B * 1 + D * 1) / 3

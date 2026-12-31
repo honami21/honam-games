@@ -1,5 +1,5 @@
 // 도깨비 떼의 겉모습: 부위마다 한 번에 그린다(InstancedMesh). 가까우면 촘촘한 모형, 멀면 반으로 줄인 모형, 그림자는 늘 줄인 모형
-import { T, skin, crowd, shadeOnly } from './lib.js';
+import { T, skin, crowd, shadeOnly, thin } from './lib.js';
 const U = .025, D = Math.PI / 180, PARTS = ['hips', 'chest', 'head', 'armL', 'foreL', 'armR', 'foreR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'club'];
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const root = new T.Matrix4(), tmp = new T.Matrix4(), eu = new T.Euler(0, 0, 0, 'YXZ'), SC = new T.Vector3(), R = {}; for (const p of PARTS) R[p] = new T.Matrix4();
@@ -10,7 +10,7 @@ export class Mobs {
     this.max = max; this.near = 14; this.far = 30; this.sets = {}; this.n = [0, 0, 0]; const near = skin({ soft: .66, lip: .6, rim: true }), far = skin({ soft: .66, lip: .6, rim: true });
     for (const p of PARTS) {
       const make = (geo, mat) => { const m = new T.InstancedMesh(crowd(geo, max), mat, max); m.frustumCulled = false; m.count = 0; m.receiveShadow = true; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); scene.add(m); return m; };
-      const shade = shadeOnly(pack.geo('goblin_far.' + p), max); scene.add(shade); this.sets[p] = [make(pack.geo('goblin.' + p), near), make(pack.geo('goblin_far.' + p), far), shade];
+      const shade = shadeOnly(thin(pack.geo('goblin_far.' + p), .028), max); scene.add(shade); this.sets[p] = [make(pack.geo('goblin.' + p), near), make(pack.geo('goblin_far.' + p), far), shade];
     }
   }
   begin() { this.n = [0, 0, 0]; }
@@ -22,7 +22,7 @@ export class Mobs {
     const wide = f.swing > 0 && f.swing < .4 ? Math.sin(Math.PI * up) : 0, hx = 4 * w + 10 * dn, la = 34 * w, busy = 1 - Math.min(1, up + dn);
     set(R.hips, root, 0, 22.8 + 1.5 * hop - .4 * i * br - 2.6 * dn, 0, hx, 7 * s * w - 8 * dn + 8 * up, 5 * s * w);
     set(R.chest, R.hips, 0, 3.6, 0, 4 + 1.5 * br * i + 6 * w - 24 * back - 15 * up + 26 * dn - 8 * arms, -12 * s * w + 18 * up - 24 * dn, -6 * s * w + 3 * br * i * .4, 1.008);
-    set(R.head, R.chest, 0, 17.2, 2.2, -4 - 5 * w + 10 * back + 9 * up - 20 * dn - 12 * arms - 1.4 * br * i, 9 * s * w * .7 + 10 * Math.sin(t * .7 + f.id * 2) * i * busy - 12 * up + 14 * dn, 3 * s * w, .95);
+    set(R.head, R.chest, 0, 17.2, 2.2, -4 - 5 * w + 10 * back + 9 * up - 20 * dn - 12 * arms - 1.4 * br * i, 9 * s * w * .7 + 10 * Math.sin(t * .7 + f.id * 2) * i * busy - 12 * up + 14 * dn, 3 * s * w);
     /* 팔: 어깨에서 바깥으로 비스듬히, 팔꿈치부터 곧게. 방망이는 늘 아래로 늘어뜨린다 */
     const aL = 28 * s * w - 4 + 3 * br * i - 34 * back - 158 * arms - 58 * up - 6 * dn, aR = -26 * s * w - 5 - 3 * br * i - 20 * back - 158 * arms - 172 * up - 60 * dn, fL = -14 - 12 * w - 20 * arms - 26 * up - 14 * dn, fR = -13 - 8 * w - 20 * arms - 32 * up + 2 * dn;
     set(R.armL, R.chest, 14, 15.1, 0, aL, 0, 21 + 3 * w + 14 * arms + 12 * back + 16 * up); set(R.foreL, R.armL, 0, -11, 0, fL, 0, -17 - 10 * arms, 1.02);

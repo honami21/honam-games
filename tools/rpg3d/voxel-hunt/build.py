@@ -11,8 +11,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../
 def tint(v, t):
     if t: v.finish(); v.c = np.clip(v.c * np.array(t, np.float32), 0, 255)
     return v
-def person(who): return [(who + '.' + n, mesh(tint(v, people.TINT.get(who)), ease=1), people.U) for n, v in getattr(people, who)().items()]
-def crowd(who): return [(who + '_far.' + n, mesh(tint(v, people.TINT.get(who)).half(), ease=1), people.U * 2) for n, v in getattr(people, who)().items()]
+def person(who): return [(who + '.' + n, mesh(tint(v, people.TINT.get(who)), ease=getattr(v, 'ease', 1)), people.U) for n, v in getattr(people, who)().items()]
+def small(v, t):
+    h = tint(v, t).half()
+    if hasattr(v, 'small'): v.small(h, np.array(t or 1.))
+    return h
+def crowd(who): return [(who + '_far.' + n, mesh(small(v, people.TINT.get(who)), ease=getattr(v, 'ease', 1)), people.U * 2) for n, v in getattr(people, who)().items()]
 def thing(n):
     import things
     f, u = things.ALL[n]; v = tint(f(), things.TINT.get(n)); look = dict(floor=True, ease=things.EASE.get(n, 0), ao=things.SHADY.get(n, .85)); out = [(n, mesh(v, **look), u)]

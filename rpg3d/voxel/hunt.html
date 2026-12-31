@@ -24,7 +24,6 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #veil { position: fixed; z-index: 1; inset: 0; background: #0d0a14; opacity: 0; transition: opacity .38s; pointer-events: none; } #veil.on { opacity: 1; }
 #fallen { position: fixed; z-index: 2; left: 50%; top: 24%; margin: 0; transform: translateX(-50%); color: #f6ecd8; font: 700 30px/1.2 var(--face); text-shadow: 0 2px 10px #000c; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .3s; } #fallen.on { opacity: 1; }
 #tip { position: fixed; z-index: 2; left: 50%; bottom: 150px; margin: 0; transform: translateX(-50%); padding: 12px 20px; border-radius: 12px; background: #17131fd9; box-shadow: 0 0 0 1px #ffffff1c; color: #f6ecd8; font: 600 16px/1.5 var(--face); white-space: nowrap; text-align: center; pointer-events: none; transition: opacity .5s; } .begun #tip { opacity: 0; } .free #tip { opacity: 1; }
-#aim { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; background: #fff8e0b0; box-shadow: 0 0 0 1px #1a142080; opacity: 0; pointer-events: none; } .begun:not(.touch):not(.free) #aim { opacity: 1; }
 #fight, #knob { display: none; } .touch #fight { display: grid; place-items: center; position: fixed; z-index: 3; right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); width: 92px; height: 92px; padding: 0; border: 3px solid #ffffff55; border-radius: 50%; background: #17131fb0; touch-action: none; } #fight i { width: 48px; height: 48px; background: center / 100% 100% no-repeat; image-rendering: pixelated; }
 #knob { position: fixed; left: -58px; top: -58px; width: 116px; height: 116px; box-sizing: border-box; border-radius: 50%; border: 3px solid #ffffff66; background: #0b0c0e60; pointer-events: none; z-index: 2; } #knob.on { display: block; } #knob i { position: absolute; left: 29px; top: 29px; width: 52px; height: 52px; border-radius: 50%; background: #ffffffb0; }
 .touch #dock { left: auto; transform: none; right: max(130px, calc(env(safe-area-inset-right) + 130px)); bottom: max(22px, env(safe-area-inset-bottom)); } .touch #skills button { width: 56px; height: 56px; } .touch #skills b { display: none; }
@@ -42,11 +41,11 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 <body>
 <canvas id="c"></canvas>
 <nav id="bar"><span data-what="many"><button type="button" value="20">20마리</button><button type="button" value="50" class="on">50마리</button><button type="button" value="100">100마리</button></span><span data-what="call"><button type="button">모두 부르기</button></span><span data-what="time"><button type="button" value="day" class="on">낮</button><button type="button" value="night">밤</button></span><span data-what="ear"><button type="button" class="on">소리</button></span></nav>
-<p id="speed"></p><div id="aim"></div><div id="knob"><i></i></div>
+<p id="speed"></p><div id="knob"><i></i></div>
 <div id="veil"></div><p id="fallen">쓰러졌어요</p><div id="dock"><div id="health" title="체력"><i></i><b></b></div><div id="courage" title="용기"><i></i></div><div id="skills"></div></div><button type="button" id="fight" aria-label="공격"><i></i></button>
 <p id="tip"></p>
 <div id="loading"><i><b id="progress"></b></i></div>
 <script>document.getElementById('tip').textContent = matchMedia('(pointer:coarse)').matches ? '왼쪽은 달리기, 오른쪽은 둘러보기' : '화면을 누르고 WASD 로 달리기, 왼쪽 클릭으로 공격, Esc 로 마우스 꺼내기';</script>
-<script type="module" src="hunt/main.js?v=5"></script>
+<script type="module" src="hunt/main.js?v=6"></script>
 </body>
 </html>

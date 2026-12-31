@@ -12,12 +12,12 @@
 python3 build.py                      # 모두 (30초쯤, 고치지 않은 파일의 모형은 지난번 것을 쓴다)
 python3 build.py rock_a pine /폴더     # 고른 물건만 /폴더/people.bin 으로
 ```
-필요한 것: numpy, scipy, pillow. 레퍼런스 그림은 저장소가 공개라 넣지 않았다. `VOXEL_REF`(크기표 sizes.png), `VOXEL_ART`(도트판 마을 재료 묶음 work.zip), `VOXEL_HERO`(도트판 검사 그림 묶음 figures.zip, 머리칼을 여기서 꺼낸다)로 자리를 알려 준다.
+필요한 것: numpy, scipy, pillow. 레퍼런스 그림은 저장소가 공개라 넣지 않았다. `VOXEL_REF`(크기표 sizes.png), `VOXEL_ART`(도트판 마을 재료 묶음 work.zip, 도깨비의 옷과 얼굴도 여기서 꺼낸다), `VOXEL_HERO`(도트판 검사 그림 묶음 figures.zip, 머리칼을 여기서 꺼낸다)로 자리를 알려 준다.
 
 | 파일 | 하는 일 |
 | --- | --- |
 | `vox.py` | 칸 채우기와 칠하기(`put` 결이 있는 것, `clay` 빛을 받아 층지는 것), 겉면 묶기, 구석 그늘, 비탈을 매끈하게 |
-| `people.py` | 검사와 도깨비. 관절마다 한 조각 |
+| `people.py` | 검사와 도깨비. 관절마다 한 조각. `dress` 는 도트 그림을 옷과 살에 네 방향에서 비추고, `face_small` 은 멀리서 쓰는 반 크기 얼굴을 다시 찍는다 |
 | `things.py` | 집, 돌담, 항아리, 나무, 바위, 벼랑, 풀. `TINT` 는 빛을 받은 뒤의 색을 그림에 맞추는 값, `FAR` 는 멀리용을 몇 단계 만들지 |
 | `land.py` | 땅의 높낮이와 배치. 마을은 그림에서 잰 자리 그대로 |
 | `ground.py` | 흙, 낙엽, 길, 벼랑의 무늬 |
