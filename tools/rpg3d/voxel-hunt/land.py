@@ -38,7 +38,7 @@ def field():
     for i in range(n):
         a = i / n * 6.283; x, z = CX + np.sin(a) * (RX + 9.5), CZ + np.cos(a) * (RZ + 9.5)
         if z < -14: z = -28.6 + (i % 2) * .9 + np.cos(x * .2) * .8
-        put(('cliff_a', 'cliff_b', 'cliff_c')[i % 3], x, z, np.arctan2(CX - x, CZ - z if z > -14 else 40) + (r.random() - .5) * .2, 1.05 + r.random() * .45 * (1.3 if z < -14 else 1))
+        put(('cliff_a', 'cliff_b')[i % 2], x, z, np.arctan2(CX - x, CZ - z if z > -14 else 40) + (r.random() - .5) * .2, 1.05 + r.random() * .45 * (1.3 if z < -14 else 1))
     for i in range(9): a = i / 9 * 6.283 + .2; put(('hill_a', 'hill_b')[i % 2], np.sin(a) * 105, 8 + np.cos(a) * 105, a + 3.1416, .8 + r.random() * .5)
     clump = nd.gaussian_filter(r.random((90, 90)), 2.2); clump = (clump - clump.min()) / np.ptp(clump); cl = lambda x, z: clump[int(np.clip((x + 45), 0, 89)), int(np.clip((z + 36), 0, 89))]
     tuft = nd.gaussian_filter(r.random((180, 180)), 1.7); tuft = (tuft - tuft.min()) / np.ptp(tuft); grove = lambda x, z: tuft[int(np.clip((x + 45) * 2, 0, 179)), int(np.clip((z + 36) * 2, 0, 179))]          # 풀은 무리 지어 난다

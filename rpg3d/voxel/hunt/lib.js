@@ -138,6 +138,9 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       float dot4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | ((a & 2)) | ((q.y & 2) >> 1)) + .5) / 16.; }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       if (vMood.x > .02 && vMood.x > dot4(gl_FragCoord.xy)) discard;
+      #ifdef ROCK
+        { float close = 1. - smoothstep(2.6, 4.6, length(vViewPosition)); if (close > .02 && close > dot4(gl_FragCoord.xy)) discard; }          /* 카메라 코앞의 벼랑은 비쳐 보인다 */
+      #endif
       vec2 st = clamp(vST, vec2(.0005), vRect.yz - .0005); ivec2 ij = ivec2(st); vec2 cf = st - vec2(ij); int id = int(vRect.x + .5) + ij.x + ij.y * int(vRect.y + .5); ivec2 tc = ivec2(id & ${WIDE - 1}, id >> ${Math.log2(WIDE)});
       int kk = int(vRect.w + .5); vec3 vAxN = normalize(vTurn * NN[kk]), vAxA = normalize(vTurn * AA[kk]), vAxB = normalize(vTurn * BB[kk]);
       vec4 cellA = texelFetch(uCellA, tc, 0), cellB = texelFetch(uCellB, tc, 0), cellC = texelFetch(uCellC, tc, 0); int code = int(cellA.a * 255. + .5); int worn = int(cellC.a * 255. + .5); float gloss = float(worn >> 6) / 3., sleek = float((worn >> 4) & 3) / 3., shine = float(code >> 4) / 15.; float lift = code >> 4 == 1 ? uLift : 0., halo = code >> 4 == 2 ? 1. : 0.; if (lift + halo > 0.) shine = 0.;

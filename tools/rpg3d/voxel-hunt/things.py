@@ -7,7 +7,7 @@ from pic import art, pic, spread, balls
 from people import ROPE, HORN
 OAK = [0x4a2c28, 0x693d32, 0x8a5236, 0xab6539, 0xc98046, 0xe29a58]; STRAW = [0x8a5a2e, 0xa86c33, 0xc98435, 0xe29a3e, 0xf6b24a, 0xffcb66]; LID = [0x9c5d3f, 0xc47f4a, 0xda9557, 0xe5a262, 0xf0b56e]
 MOSS = [0x6b5f34, 0x86783a, 0xa08c40]; ROCK = [0x2c2f4a, 0x383b58, 0x4a4a68, 0x5e5b78, 0x777088]; TOP = [0x8c8290, 0xa09498, 0xb3a5a4, 0xc4b4ac]
-BARK = [0x452726, 0x653a32, 0x87533f, 0xad6a47, 0xc07c52]; MAPLE = [0x5c1a24, 0x762228, 0x902c2b, 0xab3a2e, 0xc34a33, 0xd9603d, 0xea7c4b, 0xf69c62]; PINE = [0x1f2829, 0x293530, 0x364435, 0x475239, 0x5c623e, 0x747444, 0x92884e, 0xb59f5c]
+BARK = [0x452726, 0x653a32, 0x87533f, 0xad6a47, 0xc07c52]; MAPLE = [0x66222a, 0x78272c, 0x8a2e2e, 0x9f3a30, 0xb54832, 0xca5a38, 0xdc7240, 0xec9050]; PINE = [0x2a3535, 0x334039, 0x3f4e3c, 0x4e5b3f, 0x616a42, 0x797b49, 0x958c50, 0xb8a25e]
 lum = lambda A: A @ np.array([.3, .59, .11], np.float32)
 step = lambda x, xs, ys: np.interp(x, xs, ys).astype(np.float32)
 def look(v, A, x0, y0=0):
@@ -194,7 +194,7 @@ def trunk(name, top, lean, limbs, roots=5):
     v.on |= body; v.c[body] = around(v, S, mid, zc, half)[body]; lim = m.copy(); X = np.arange(w)[:, None] + .5 - w / 2; lim &= np.abs(X - mid[None]) > half[None] * .8; lim = nd.binary_dilation(lim, iterations=1) & m; h = balls(lim); i = np.clip((v.X + w / 2).astype(int), 0, w - 1); b = (np.abs(v.Z - zc * .4) < np.minimum(h[i, j], 4)) & ~v.on; v.on |= b; v.c[b] = S[i, j][b]
     for (y0, x1, y1, z1, k) in limbs: c = mid[min(n - 1, int(y0))]; z0 = lean * np.sin(y0 * .045 + 1.) * min(1, y0 / 40); v.clay(v.line([(c, y0, z0), (c + (x1 - c) * .45, y0 + (y1 - y0) * .5, z0 + (z1 - z0) * .5), (x1, y1, z1)], k, k * .5) & ~v.on, BARK, bias=.02, blot=.3)
     return v
-def crown(v, P, cols, seed, a=(1.5, 3.8), thick=(1, 2), teeth=0, wob=.16, base=.20, rise=.62, more=1., bumps=4):
+def crown(v, P, cols, seed, a=(1.5, 3.8), thick=(1, 2), teeth=0, wob=.16, base=.20, rise=.62, more=1., bumps=4, mess=.22, side=0.):
     """잎 뭉치: 납작한 뭉치마다 작은 잎 조각을 겹겹이 얹는다. 조각 하나는 한 빛깔이라 그림의 도트 뭉치처럼 보인다. P: [x y z, 반지름, 두께, 밝기]"""
     r = np.random.default_rng(seed); tone = np.full(v.n, -9., np.float32); L = []; hang = r.integers(0, teeth + 1, (v.n[0] // 2 + 1, v.n[2] // 2 + 1)).repeat(2, 0).repeat(2, 1)[:v.n[0], :v.n[2]]; Q = []
     for x, y, z, R, h, up in P:                                                            # 뭉치마다 작은 봉우리를 얹어 뭉게뭉게하게
@@ -204,46 +204,60 @@ def crown(v, P, cols, seed, a=(1.5, 3.8), thick=(1, 2), teeth=0, wob=.16, base=.
     for x, y, z, R, h, up in Q:
         f = r.random(3) * 6.283; rim = lambda t: R * (1 + wob * np.sin(t * 3 + f[0]) + wob * .7 * np.sin(t * 5 + f[1]) + wob * .6 * np.sin(t * 9 + f[2])); q = np.hypot(v.X - x, v.Z - z) / rim(np.arctan2(v.X - x, v.Z - z)) / .84; dome = np.sqrt(np.clip(1 - q * q, 0, 1)); lo = y - h * .45; core = (q < 1) & (v.Y < lo + h * .92 * dome) & (v.Y > lo - h * .16 * dome); tone[core] = np.maximum(tone[core], .06)
         n = int(R * R * .30 * more) + 8
-        for i in range(n): t, k = r.random() * 6.283, np.sqrt(r.random()); d = rim(t) * k; q = np.sqrt(1 - k * k); py = lo + h * 1.02 * q + (r.random() - .35) * 1.8; L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, base + rise * (.30 + .70 * q) * (.55 + .45 * (py - lo) / h) + up + (r.random() - .5) * .22))
+        for i in range(n): t, k = r.random() * 6.283, np.sqrt(r.random()); d = rim(t) * k; q = np.sqrt(1 - k * k); py = lo + h * 1.02 * q + (r.random() - .35) * 1.8; L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, base + rise * (.30 + .70 * q) * (.55 + .45 * (py - lo) / h) + up - side * np.sin(t) * k + (r.random() - .5) * mess))
         for i in range(int(n * .45)): t, k = r.random() * 6.283, .84 + .28 * r.random(); d = rim(t) * k; py = lo + h * .22 - h * .34 * r.random(); L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, base - .04 + up + (r.random() - .5) * .16))
         for i in range(n // 3): t, k = r.random() * 6.283, np.sqrt(r.random()) * .94; d = rim(t) * k; py = lo - h * .10 - h * .14 * np.sqrt(1 - k * k) * r.random(); L.append((py, x + np.sin(t) * d, z + np.cos(t) * d, .02 + r.random() * .12))
     for py, px, pz, T in sorted(L):
         ax, az = a[0] + (a[1] - a[0]) * r.random(2) ** 1.3; cut = 1.05 + .55 * r.random(); th = r.integers(thick[0], thick[1] + 1); lo = np.maximum(0, np.floor(np.array([px - ax - 1, py - th - teeth - 1, pz - az - 1]) - v.lo).astype(int)); hi = np.ceil(np.array([px + ax + 1, py + 1, pz + az + 1]) - v.lo).astype(int); s = tuple(slice(p, max(p, q)) for p, q in zip(lo, hi)); X, Y, Z = np.abs(v.X[s] - px), py - v.Y[s], np.abs(v.Z[s] - pz); m = (X < ax) & (Z < az) & (X / ax + Z / az < cut) & (Y > 0) & (Y < th + hang[s[0], s[2]][:, None, :]); tone[s] = np.where(m, T - .10 * (Y > th), tone[s])
     shade(v, tone > -5, cols, tone, grain=0); return v
 MP = [(-2, 191, 0, 21, 13, .08), (-18, 177, 8, 20, 10, .03), (18, 180, -4, 22, 10, .02), (0, 178, -21, 18, 9, 0), (-32, 150, 3, 20, 10, .02), (31, 154, -6, 20, 9, 0), (24, 131, 10, 19, 10, .02), (-31, 122, -5, 16, 9, -.02), (17, 111, 5, 9, 6, -.06), (-4, 152, -27, 15, 8, -.02)]
-def maple_leaf(): return crown(Vox((-62, 90, -62), (62, 214, 62), 1), MP, MAPLE, 3, a=(1.4, 3.6), more=.8, base=.22, rise=.62)
+def maple_leaf(): return crown(Vox((-62, 90, -62), (62, 214, 62), 1), MP, MAPLE, 3, a=(1.8, 4.6), thick=(2, 3), more=.62, base=.20, rise=.62, mess=.14, side=.13)
 def maple(): return trunk('maple', 178, 3, [(118, 2, 156, 24, 3.2), (112, -8, 138, -26, 3.2), (106, 5, 122, -22, 2.4), (150, -10, 172, 8, 2.4), (150, 14, 168, -8, 2.4)])
-PP = [(-16, 206, 3, 24, 7.5, .06), (15, 203, -3, 24, 7, .02), (0, 212, 0, 17, 6.5, .10), (0, 201, -20, 17, 6.5, 0), (33, 183, 1, 23, 7, .02), (-31, 172, -1, 24, 7.5, .03), (26, 153, 4, 22, 7, 0), (-31, 137, 3, 15, 5.5, -.02), (-5, 166, -28, 17, 6.5, -.02), (3, 176, 26, 13, 5.5, .02)]
-def pine_leaf(): return crown(Vox((-62, 116, -62), (62, 228, 62), 4), PP, PINE, 9, a=(1.4, 3.4), teeth=2, base=.17, rise=.70, more=.8)
-def pine(): return trunk('pine', 200, 5, [(146, 6, 166, 28, 3.), (134, -12, 151, -27, 3.), (182, -2, 198, 20, 2.4), (180, 2, 198, -20, 2.4), (184, 14, 200, -4, 2.4), (184, -14, 202, 4, 2.4), (160, 26, 178, 0, 2.6), (150, -26, 167, 0, 2.6), (134, 20, 148, 4, 2.4), (120, -26, 133, 3, 2.2)])
+def needles(v, P, cols, seed):
+    """솔잎: 바닥이 판판한 구름 같은 층. 그림처럼 층마다 아래 테두리는 검푸르고 위로 갈수록 볕 받은 올리브빛이며, 띠의 가장자리는 물결치고 겉선은 세 칸씩 들쭉날쭉하다. P: [x y z, 긴 반지름, 짧은 비율, 긴 쪽 각도, 두께, 밝기]"""
+    r = np.random.default_rng(seed); n = v.n; X, Y, Z = v.X[:, :1, :], v.Y, v.Z[:, :1, :]; tone = np.full(n, -9., np.float32)
+    def cells(k, lo, hi): return r.uniform(lo, hi, (n[0] // k + 1, n[2] // k + 1)).repeat(k, 0).repeat(k, 1)[:n[0], :n[2]][:, None, :]
+    def wave(size, lo, hi): a = nd.gaussian_filter(r.normal(size=(n[0], n[2])), size); a = (a - a.min()) / (a.max() - a.min()); return (lo + (hi - lo) * a)[::2, ::2].repeat(2, 0).repeat(2, 1)[:n[0], :n[2]][:, None, :]
+    for x, y, z, R, sq, az, h, up in P:
+        ca, sa = np.cos(az), np.sin(az); a, b = (X - x) * ca + (Z - z) * sa, (Z - z) * ca - (X - x) * sa; a, b = np.floor(a / 2) * 2 + 1, np.floor(b / 2) * 2 + 1; rough = cells(3, -.12, .12); top = np.full(X.shape, -99.); wide = np.zeros(X.shape)
+        L = [(0, 0, 1., .42)] + [(s * (.46 + .16 * r.random()) * R, (r.random() - .5) * R * sq * .7, .36 + .12 * r.random(), .58 + .34 * r.random()) for s in (-1, 1)] + [((r.random() - .5) * R * .7, s * R * sq * .46, .36 + .1 * r.random(), .70 + .34 * r.random()) for s in (-1, 1)] + [(s * (.08 + .2 * r.random()) * R, (r.random() - .5) * R * .3, .32 + .08 * r.random(), 1.06 + .24 * r.random()) for s in (-1, 1)]
+        for da, db, k, hk in L:
+            u, w = (a - da) / (R * k), (b - db) / (R * k * (sq if k == 1 else (1 + sq) / 2)); t = np.arctan2(w, u); f = r.random(2) * 6.283; q = np.hypot(u, w) / (1 + .08 * np.sin(t * 4 + f[0]) + .06 * np.sin(t * 7 + f[1])) + rough; dome = np.sqrt(np.clip(1 - q * q, 0, 1)); top = np.where(q < 1, np.maximum(top, y + h * hk * dome ** .7), top); wide = np.maximum(wide, dome)
+        top = top + cells(3, -1.2, 1.2) * (wide > .3); low = y - .6 - 1.2 * wide - cells(3, 0, 2.2) * (wide > .15); m = (Y < top) & (Y > low) & (wide > 0); rel = np.clip((Y - y + 1.6) / (h + 1.8), 0, 1.05)
+        t = .02 + .80 * rel ** 1.35 + wave(2.4, -.22, .22) + cells(3, -.06, .06) - .13 * (X - x) / R + up; tone = np.where(m, np.maximum(t, tone), tone).astype(np.float32)
+    lab, k = nd.label(tone > -5); big = np.bincount(lab.ravel()); tone[big[lab] < 60] = -9; shade(v, tone > -5, cols, np.clip(tone, 0, .999), grain=.03); return v          # 떨어져 나온 부스러기는 지운다
+PP = [(-7, 206, 0, 22, .72, 0, 7., .06), (-27, 194, 3, 21, .70, .12, 6.5, .05), (14, 193, -2, 25, .66, -.08, 7.5, .03), (-4, 194, -19, 20, .72, .2, 6.5, 0), (31, 180, 1, 24, .68, .08, 6.5, 0), (-31, 167, 1, 25, .68, -.06, 7, .04), (17, 153, 5, 18, .74, .12, 6., .01), (33, 145, -2, 15, .74, -.15, 5.5, -.02), (-31, 133, 2, 16, .76, .08, 5.5, .03), (-3, 169, -28, 18, .8, 1.3, 6.5, -.01), (13, 171, 22, 14, .8, 1.3, 5.5, 0), (4, 184, 24, 13, .8, 1.3, 5, .02)]
+def pine_leaf(): return needles(Vox((-62, 116, -62), (62, 228, 62), 4), PP, PINE, 9)
+def pine(): return trunk('pine', 202, 5, [(180, -24, 193, 2, 2.4), (180, 14, 192, -2, 2.4), (182, -4, 194, -15, 2.2), (166, 28, 179, 1, 2.6), (152, -27, 166, 1, 2.6), (136, 17, 152, 4, 2.4), (134, 30, 144, -2, 2.), (122, -27, 132, 2, 2.2), (150, -4, 168, -23, 2.4), (150, 12, 170, 18, 2.2)])
 def persimmon():
     A, on = pic('persimmon'); S = spread(A, on); h = balls(on); w = 110; v = Vox((-56, 0, -56), (56, 186, 56), 4); j = np.clip(v.Y.astype(int), 0, 184); i = np.clip((v.X + 55).astype(int), 0, w - 1); m = (np.abs(v.Z) < h[i, j]) & (np.abs(v.X) < 55) & (v.Y < 185)
     stem = nd.binary_opening(on & (S[..., 0] < 190), np.ones((7, 1))); mid = np.array([np.flatnonzero(stem[:, y]).mean() if stem[:, y].any() else np.nan for y in range(185)]) + .5 - 55; half = np.array([stem[:, y].sum() / 2 for y in range(185)], float); y = np.arange(185); ok = ~np.isnan(mid) & (y < 112) & (half > 4); half = np.where(y < 112, np.interp(y, y[ok], half[ok]), 0); mid = nd.gaussian_filter1d(np.interp(y, y[ok], mid[ok]), 2.); v.on |= m; v.c[m] = S[i, j][m]; k = m & (v.Y < 96) & (np.abs(v.X - mid[j]) < half[j] + 1); v.c[k] = around(v, S, mid, 0, half)[k]
-    c = mid[108]; i = np.clip((-v.Z * 1.06 + 55 + c).astype(int), 0, w - 1); q = np.clip(((v.Y - 88) * 1.07 + 92).astype(int), 0, 184); m = (np.abs(v.X - c - 1) < h[i, q]) & (v.Y > 96) & (v.Y < 172) & (np.abs(v.Z) < 50) & ~v.on; v.on |= m; v.c[m] = S[i, q][m]; k = v.on & (v.c[..., 0] > 200) & (v.c[..., 1] < 150); v.s[k] = .4
+    red = (S[..., 0] > 190) & (S[..., 1] < 150) & (S[..., 0] > S[..., 1] * 1.45) & on; lab, n = nd.label(nd.binary_closing(red, iterations=1)); size = np.bincount(lab.ravel(), minlength=n + 1); r = np.random.default_rng(8); gone = np.isin(lab, [k for k in range(1, n + 1) if size[k] > 8 and r.random() < .5]); keep = on & ~nd.binary_dilation(gone, iterations=1); S2 = spread(A, keep); h2 = np.where(keep, h, 0)          # 둘째 판에는 열매를 반만
+    c, th = mid[108], 1.08; u, d = (v.X - c) * np.cos(th) - v.Z * np.sin(th), (v.X - c) * np.sin(th) + v.Z * np.cos(th); i = np.clip((u * 1.06 + 55 + c).astype(int), 0, w - 1); q = np.clip(((v.Y - 88) * 1.07 + 92).astype(int), 0, 184); m = (np.abs(d) < h2[i, q]) & (v.Y > 96) & (v.Y < 172) & (np.abs(u) < 50) & ~v.on; v.on |= m; v.c[m] = S2[i, q][m]; k = v.on & (v.c[..., 0] > 200) & (v.c[..., 1] < 150); v.s[k] = .4          # 둘째 가지 판은 비스듬히 세워 앞에서 봐도 한 줄로 겹치지 않게
     for t in range(5): a = t * 1.257; k = v.cap((mid[0] + np.sin(a) * 11, 0, np.cos(a) * 10), (mid[12] + np.sin(a) * 2, 14, np.cos(a) * 2), 1.8, 2.8) & ~v.on; v.clay(k, [0x393337, 0x534748, 0x6e5c57, 0x927a69])
     return v
 
 # ---- 바위와 벼랑
-CLIFF = [0x343a50, 0x3b4058, 0x444860, 0x4d5068, 0x585a71, 0x63637a, 0x6f6c82, 0x7c768a, 0x898293, 0x958d9b, 0xa099a4]
+CLIFF = [0x2d334c, 0x353b56, 0x3f4561, 0x4a4e69, 0x575870, 0x65637a, 0x746f85, 0x837b8d, 0x918897, 0x9d929e, 0xa89ca6]
 def boulders(v, L, bow=2.4, crack=1.2):
-    """모난 바위 여럿: [가운데 x z, 반지름, 키, 위가 기운 쪽]. 면마다 밝기를 달리해 깎은 돌로 보이게 한다. 돌려주는 값은 [채울 곳, 밝기, 윗면인지]"""
+    """모난 바위 여럿: [가운데 x z, 반지름, 키, 위가 기운 쪽, 옆으로 늘인 비율]. 면마다 밝기를 달리해 깎은 돌로 보이게 한다. 돌려주는 값은 [채울 곳, 밝기, 윗면인지]"""
     r = np.random.default_rng(v.seed); best = np.full(v.n, 1e9, np.float32); next_ = best.copy(); tone = np.zeros(v.n, np.float32); top = np.zeros(v.n, bool); wave = (v.soft - .5) * bow
-    for x, z, R, h, tilt in L:
-        P = []; k = r.integers(6, 9); a0 = r.random() * 6.283
-        for i in range(k): a = a0 + (i + (r.random() - .5) * .55) * 6.283 / k; up = (.02 + r.random() * .10) * min(1, 24 / h); P.append((np.sin(a) * np.cos(up), np.sin(up), np.cos(a) * np.cos(up), R * (.84 + r.random() * .20) * np.cos(up) + h * .4 * np.sin(up), .15 + .34 * r.random() + .07 * np.cos(a - .5), 0))
-        for i in range(4): a = a0 + i * 1.571 + r.random() * .9; up = .55 + r.random() * .40; P.append((np.sin(a) * np.cos(up), np.sin(up), np.cos(a) * np.cos(up), R * (.72 + r.random() * .24) * np.cos(up) + h * np.sin(up) - R * .02, .50 + .20 * r.random() + .06 * np.cos(a - .5), 0))
-        P.append((np.sin(tilt) * .12, .985, np.cos(tilt) * .12, h * .985, .70 + .18 * r.random(), 1)); lo = np.maximum(0, np.floor(np.array([x - R * 1.35, 0, z - R * 1.35]) - v.lo).astype(int)); hi = np.ceil(np.array([x + R * 1.35, h + 3, z + R * 1.35]) - v.lo).astype(int); s = tuple(slice(p, max(p, q)) for p, q in zip(lo, hi)); X, Y, Z = v.X[s] - x, v.Y[s], v.Z[s] - z; e = np.full(X.shape, -1e9, np.float32); t = np.zeros(X.shape, np.float32); u = np.zeros(X.shape, bool)
+    for x, z, R, h, tilt, sx in L:
+        P = []; k = r.integers(5, 8); a0 = r.random() * 6.283
+        for i in range(k): a = a0 + (i + (r.random() - .5) * .55) * 6.283 / k; up = (.04 + r.random() * .13) * min(1, 44 / h); P.append((np.sin(a) * np.cos(up), np.sin(up), np.cos(a) * np.cos(up), R * (.84 + r.random() * .20) * np.cos(up) + h * .4 * np.sin(up), .03 + .54 * r.random() + .07 * np.cos(a - .5), 0))
+        for i in range(4): a = a0 + i * 1.571 + r.random() * .9; up = .55 + r.random() * .40; P.append((np.sin(a) * np.cos(up), np.sin(up), np.cos(a) * np.cos(up), R * (.62 + r.random() * .30) * np.cos(up) + h * np.sin(up) - R * .04, .50 + .20 * r.random() + .06 * np.cos(a - .5), 0))
+        P.append((np.sin(tilt) * .12, .985, np.cos(tilt) * .12, h * .985, .68 + .16 * r.random(), 1)); lo = np.maximum(0, np.floor(np.array([x - R * sx * 1.35, 0, z - R * 1.35]) - v.lo).astype(int)); hi = np.ceil(np.array([x + R * sx * 1.35, h + 3, z + R * 1.35]) - v.lo).astype(int); s = tuple(slice(p, max(p, q)) for p, q in zip(lo, hi)); X, Y, Z = (v.X[s] - x) / sx, v.Y[s], v.Z[s] - z; e = np.full(X.shape, -1e9, np.float32); t = np.zeros(X.shape, np.float32); u = np.zeros(X.shape, bool)
         for (px, py, pz, k_, tn, up) in P: d = px * X + py * Y + pz * Z - k_ + wave[s] * (.35 if up else 1); m = d > e; e = np.where(m, d, e); t = np.where(m, tn, t); u = np.where(m, bool(up), u)
         m = e < best[s]; next_[s] = np.where(m, best[s], np.minimum(next_[s], e)); best[s] = np.where(m, e, best[s]); tone[s] = np.where(m, t + (r.random() - .5) * .08, tone[s]); top[s] = np.where(m, u, top[s])
     on = best < 0; return on, tone - .20 * (next_ < crack) * ~top, top & on
-def cliff(seed, W=74, H=70, D=27):
-    """벼랑: 앞은 낮고 뒤로 갈수록 높아지는 바위 기둥 네 줄. 윗면은 볕을 받아 밝고, 옆은 짙은 남빛"""
-    r = np.random.default_rng(seed); v = Vox((-W // 2 - 5, 0, -D - 4), (W // 2 + 5, H + 4, D + 4), seed); L = []
-    for row, (z, n, lo, hi, R) in enumerate(((D * .66, 6, .10, .29, 9.2), (D * .24, 6, .30, .50, 9.8), (-D * .20, 5, .54, .74, 11.6), (-D * .60, 5, .78, 1., 13.))):
+def cliff(seed, W=148, H=140, D=56):
+    """벼랑: 앞은 낮고 뒤로 갈수록 높아지는 바위 무더기 다섯 줄. 그림처럼 바위 하나가 1미터 안팎이고, 윗면은 볕을 받아 자줏빛 도는 밝은 잿빛, 옆면은 면마다 다른 짙은 남빛"""
+    r = np.random.default_rng(seed); v = Vox((-W // 2 - 8, 0, -D // 2 - 8), (W // 2 + 8, H + 4, D // 2 + 9), seed); L = []
+    for row, (z, n, lo, hi, R) in enumerate(((.42, 8, .08, .17, 9.6), (.22, 8, .15, .28, 10.4), (.02, 7, .30, .48, 11.6), (-.19, 6, .52, .74, 13.), (-.40, 6, .80, 1., 14.))):
         for i in range(n):
-            x, q, k, h = (i - (n - 1) / 2) * W / n * 1.04 + (r.random() - .5) * 5 + (row % 2) * 3, z + (r.random() - .5) * 5, R * (.84 + r.random() * .34), H * (lo + (hi - lo) * r.random()); L.append((x, q, k, h, .4 + r.random() * 1.2))
-            if row and r.random() < .5: L.append((x + (r.random() - .5) * k * 1.2, q + k * .66, k * .52, h * (.56 + r.random() * .30), .4 + r.random() * 1.2))              # 허리에 걸친 작은 턱
-    on, t, top = boulders(v, L); streak = nd.gaussian_filter(r.random((v.n[0], v.n[2])), .7)[:, None]; streak = (streak - streak.mean()) / streak.std(); t = t + streak * .02 * ~top + np.where(top, (v.soft - .5) * .14, (v.soft - .5) * .05) - np.clip(1 - v.Y / 10, 0, 1) * .10; shade(v, on, CLIFF, t, grain=.02); return v
+            x, q, k, h, sx = (i - (n - 1) / 2) * W / n * 1.02 + (r.random() - .5) * 7 + (row % 2) * 6, z * D + (r.random() - .5) * 6, R * (.80 + r.random() * .38), H * (lo + (hi - lo) * r.random()), 1.05 + .6 * r.random(); L.append((x, q, k, h, .3 + r.random() * 1.2, sx))
+            if row and r.random() < .6: L.append((x + (r.random() - .5) * k * 1.4, q + k * .60, k * (.50 + .2 * r.random()), h * (.50 + r.random() * .38), .3 + r.random() * 1.2, 1 + .4 * r.random()))              # 허리에 걸친 작은 턱
+    on, t, top = boulders(v, L, 2., 1.1); t = t + np.where(top, (v.soft - .5) * .10, (v.soft - .5) * .07) - np.clip(1 - v.Y / 14, 0, 1) * .05; shade(v, on, CLIFF, t, grain=.03); return v
 def rock(k, mirror=False, deep=.8, slab=False, seed=1):
     """그림의 바위: 평평한 윗면과 비스듬히 깎인 옆면 여럿. 옆면마다 그림의 빗금 진 앞면을 펴 바르고, 밝은 줄은 조금 내민다"""
     A, on = art('slab') if slab else pic('rock_a'); A = A[::-1] if mirror else A; on = on[::-1] if mirror else on; w, h = on.shape; rim = 19 if slab else 36; S = spread(A, on & ~((A[..., 0] > A[..., 2] * 1.2) & (np.arange(h) < 12)))          # 밑동에 그려진 풀은 지운다
@@ -275,10 +289,10 @@ def tuft(names, light=1.):
 H = 1.5708
 ALL = dict(house=(house, .025), house_roof=(house_roof, .025), shed=(shed, .025), wall_a=(lambda: wall(False), .025), wall_b=(lambda: wall(True), .025), wall_end=(lambda: wall(False, 48), .025), post=(post, .025), **{f'fire_{k}{i}': (lambda k=k, i=i: fire(k == 'b', i), .025) for k in 'ab' for i in range(4)}, pagoda=(pagoda, .025), jars=(jars, .025), jar_big=(lambda: jar(33, 17, True), .025), jar_small=(lambda: jar(22, 13, True), .025), jar_open=(lambda: jar(17, 9.4, False), .025),
     angry=(lambda: jangseung('angry', 0, True), .025), gentle=(lambda: jangseung('gentle', 0), .025), sotdae=(sotdae, .025), logs=(logs, .025), mortar=(mortar, .025), basket=(basket, .025), bucket=(bucket, .025),
-    maple=(maple, .025), maple_leaf=(maple_leaf, .025), pine=(pine, .025), pine_leaf=(pine_leaf, .025), persimmon=(persimmon, .025), rock_a=(lambda: rock(1.), .025), rock_b=(lambda: rock(.62, True, .9, seed=4), .025), rock_c=(lambda: rock(1., False, .66, True, 6), .025), cliff_a=(lambda: cliff(1), .1), cliff_b=(lambda: cliff(5), .1), cliff_c=(lambda: cliff(9, 66, 54), .1),
+    maple=(maple, .025), maple_leaf=(maple_leaf, .025), pine=(pine, .025), pine_leaf=(pine_leaf, .025), persimmon=(persimmon, .025), rock_a=(lambda: rock(1.), .025), rock_b=(lambda: rock(.62, True, .9, seed=4), .025), rock_c=(lambda: rock(1., False, .66, True, 6), .025), cliff_a=(lambda: cliff(1), .05), cliff_b=(lambda: cliff(5), .05),
     grass_a=(lambda: tuft(('tuft0', 'tuft3')), .025), grass_b=(lambda: tuft(('tuft1', 'tuft2')), .025), grass_c=(lambda: tuft(('tuft5', 'tuft4')), .025), reed_a=(lambda: tuft(('plume0', 'plume5')), .025), reed_b=(lambda: tuft(('plume1', 'plume2')), .025), reed_c=(lambda: tuft(('plume4', 'plume3')), .025), bush_a=(lambda: tuft(('bush0', 'bush1')), .025), bush_b=(lambda: tuft(('bush1', 'bush2')), .025), daisy_a=(lambda: tuft(('aster0', 'aster2')), .025), daisy_b=(lambda: tuft(('aster1', 'aster2')), .025), pebbles=(pebbles, .025), hill_a=(lambda: hill(1), 1.), hill_b=(lambda: hill(4), 1.))
-FAR = dict(house_roof=2, shed=2, wall_a=1, wall_b=1, wall_end=1, post=1, pagoda=1, jars=1, angry=1, gentle=1, maple=2, maple_leaf=2, pine=2, pine_leaf=2, persimmon=2, rock_a=2, rock_b=2, rock_c=2, cliff_a=1, cliff_b=1, cliff_c=1, reed_a=1, reed_b=1, reed_c=1, bush_a=1, bush_b=1, logs=1, grass_a=1, grass_b=1, grass_c=1, daisy_a=1, daisy_b=1, pebbles=1, jar_big=1, jar_small=1, basket=1, mortar=1, bucket=1)          # 멀리용을 몇 단계 만들지
-EASE = dict(house_roof=1, shed=1, maple=1, maple_leaf=1, pine=1, pine_leaf=1, persimmon=1, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, cliff_c=2, pagoda=2, pebbles=2, jars=1, jar_big=2, jar_small=2, jar_open=2, angry=1, gentle=1, sotdae=1, logs=1, mortar=1, basket=1, bucket=1)          # 둥근 면을 얼마나 매끈하게 볼지(vox.mesh)
-_W, _J, _R = (.92, .95, 1.10), (.83, .91, 1.12), (1.08, 1.07, 1.05)
-TINT = dict(mortar=(.70, .68, .72), bucket=(.70, .69, .74), house_roof=(.93, .93, 1.04), shed=(.90, .89, .99), house=(1.04, 1.08, 1.24), wall_a=_W, wall_b=_W, wall_end=_W, post=(.93, .95, 1.06), jars=_J, jar_big=_J, jar_small=_J, jar_open=_J, pagoda=(.83, .85, .93), rock_a=_R, rock_b=_R, rock_c=_R, pine_leaf=(.80, .83, .90), maple_leaf=(.92, .93, 1.02), angry=(1.05, 1.13, 1.26), gentle=(1.05, 1.13, 1.26))          # 빛을 받은 뒤의 빛깔이 그림과 같아지게 곱하는 값
-SHADY = dict(maple_leaf=.6, pine_leaf=.66, shed=.66)          # 잎 사이의 그늘은 옅게
+FAR = dict(house_roof=2, shed=2, wall_a=1, wall_b=1, wall_end=1, post=1, pagoda=1, jars=1, angry=1, gentle=1, maple=2, maple_leaf=2, pine=2, pine_leaf=2, persimmon=2, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, reed_a=1, reed_b=1, reed_c=1, bush_a=1, bush_b=1, logs=1, grass_a=1, grass_b=1, grass_c=1, daisy_a=1, daisy_b=1, pebbles=1, jar_big=1, jar_small=1, basket=1, mortar=1, bucket=1)          # 멀리용을 몇 단계 만들지
+EASE = dict(house_roof=1, shed=1, maple=1, maple_leaf=1, pine=1, pine_leaf=1, persimmon=1, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, pagoda=2, pebbles=2, jars=1, jar_big=2, jar_small=2, jar_open=2, angry=1, gentle=1, sotdae=1, logs=1, mortar=1, basket=1, bucket=1)          # 둥근 면을 얼마나 매끈하게 볼지(vox.mesh)
+_W, _J, _R, _C = (.92, .95, 1.10), (.83, .91, 1.12), (1.08, 1.07, 1.05), (1.07, 1.03, 1.01)
+TINT = dict(mortar=(.70, .68, .72), bucket=(.70, .69, .74), house_roof=(.93, .93, 1.04), shed=(.90, .89, .99), house=(1.04, 1.08, 1.24), wall_a=_W, wall_b=_W, wall_end=_W, post=(.93, .95, 1.06), jars=_J, jar_big=_J, jar_small=_J, jar_open=_J, pagoda=(.83, .85, .93), rock_a=_R, rock_b=_R, rock_c=_R, cliff_a=_C, cliff_b=_C, pine_leaf=(1.20, 1.10, 1.02), maple_leaf=(.92, .93, 1.02), angry=(1.05, 1.13, 1.26), gentle=(1.05, 1.13, 1.26))          # 빛을 받은 뒤의 빛깔이 그림과 같아지게 곱하는 값
+SHADY = dict(cliff_a=.32, cliff_b=.32, maple_leaf=.6, pine_leaf=.66, shed=.66)          # 잎 사이의 그늘은 옅게
