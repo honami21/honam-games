@@ -60,7 +60,7 @@ export async function world(P, scene, phone) {
   /* ---- 늘어놓은 물건: 보이는 것만 골라, 가까우면 촘촘한 모형, 멀면 성긴 모형으로 담는다 */
   const mats = { hard: skin(), leaf: skin({ wind: .0012, soft: .5, leaf: .09 }), grass: skin({ wind: .10, bend: 1.1, soft: .6 }), far: skin({ soft: .5 }), rock: skin({ soft: .5, rock: true }) }, PARTS = { house: ['house', 'house_roof'], maple: ['maple', 'maple_leaf'], pine: ['pine', 'pine_leaf'] };
   /* 촘촘한 모형과 반으로 줄인 모형을 쓰는 거리(m), 작은 것은 어디까지 그릴지 */
-  const NEAR = { house: [15, 32], shed: [13, 28], maple: [10.5, 22], pine: [11, 23], persimmon: [12, 24], cliff_a: [17, 40], cliff_b: [17, 40], pebbles: [10, 99] }, SMALL = { pebbles: 34, basket: 40, mortar: 40, bucket: 40 }, PLANT = { grass: [12, 34], reed: [19, 52], daisy: [12, 27], bush: [15, 46] };
+  const NEAR = { house: [15, 32], shed: [13, 28], maple: [10.5, 22], pine: [11, 23], persimmon: [12, 24], cliff_a: [17, 40], cliff_b: [17, 40], pebbles: [10, 99] }, SMALL = { pebbles: 34, basket: 40, mortar: 40, bucket: 40 }, PLANT = { grass: [11, 34], reed: [14, 52], daisy: [11, 27], bush: [12, 46] };
   /* 앞을 가리면 비쳐 보일 것: [줄기나 몸통의 반지름, 잎이 시작되는 높이, 잎의 반지름] */
   const VEIL = { maple: [.36, 2.3, 1.6], pine: [.46, 2.9, 1.6], persimmon: [.34, 2.2, 1.4], angry: [.6, 0, .6], gentle: [.5, 0, .5], pagoda: [.85, 0, .6], sotdae: [.26, 0, .4], post: [.55, 0, .5], jars: [1.3, 0, 1.2], shed: [1.9, 0, 1.9], house: [3.7, 0, 3.7] };
   /* 지붕 있는 집은 둥근 통이 아니라 지붕 모양으로 따진다: [반폭, 반깊이, 처마 높이, 용마루 높이] */

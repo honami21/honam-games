@@ -20,7 +20,7 @@ def crowd(who): return [(who + '_far.' + n, mesh(small(v, people.TINT.get(who)),
 def thing(n):
     import things
     f, u = things.ALL[n]; v = tint(f(), things.TINT.get(n)); look = dict(floor=True, ease=things.EASE.get(n, 0), ao=things.SHADY.get(n, .85)); out = [(n, mesh(v, **look), u)]
-    for tail in ('_far', '_low')[:things.FAR.get(n, 0)]: v = v.half(); u *= 2; out.append((n + tail, mesh(v, **look), u))
+    for tail in ('_far', '_low')[:things.FAR.get(n, 0)]: v = getattr(v, 'far', None) or v.half(); u *= 2; out.append((n + tail, mesh(v, **look), u))
     return out
 def run(job):
     """고치지 않은 파일의 모형은 지난번에 빚어 둔 것을 쓴다(임시 폴더)"""

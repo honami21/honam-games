@@ -281,20 +281,86 @@ def pebbles():
 def hill(seed):
     v = Vox((-60, 0, -10), (60, 34, 10), seed); x = v.X; h = 14 + 9 * np.sin(x * .07 + seed) + 6 * np.sin(x * .17 + seed * 2) + 3 * np.sin(x * .41 + seed); h *= np.clip(1.25 - (np.abs(x) / 60) ** 2, 0, 1); m = v.Y < h - np.abs(v.Z) * 1.1; v.put(m, [0x4a4f78, 0x5c6190, 0x7479a4], up=.5, grain=.2); return v
 
-# ---- 풀: 그림 두 장을 한 칸 두께로 세워 십자로 꽂는다
-def tuft(names, light=1.):
-    P = [art(n) for n in names]; n = max(max(o.shape[0] for _, o in P), 6) // 2 + 4; tall = max(o.shape[1] for _, o in P) + 1; v = Vox((-n, 0, -n), (n, tall, n), 2)
-    for q, (A, on) in enumerate(P):
-        root = int(round(np.flatnonzero(on[:, :3].any(1)).mean())); i, j = np.nonzero(on); x = np.clip(i - root + n, 0, 2 * n - 1); t = (x, j, np.full_like(x, n)) if q == 0 else (np.full_like(x, n), j, x); new = ~v.on[t]; t = tuple(p[new] for p in t); v.on[t] = True; v.c[t] = np.minimum(255, A[i[new], j[new]] * light)
-    return v
+# ---- 풀: 빛깔과 크기는 그림에서, 모양은 잎 하나하나가 사방으로 휘어 나오게. k=2 는 멀리용(칸이 두 배)
+GRASS = [0x5f5560, 0x6e5a56, 0x93694c, 0xaf7f46, 0xd69747, 0xeca54f, 0xf1ab51, 0xfab45a, 0xfbac5e, 0xfaa361]; DRY = [0x5f5560, 0x6a5a5e, 0x7e5e52, 0x93694c, 0xbb8547, 0xd69747, 0xe29e4c, 0xf1965c]
+LEAF = [0x6a5f6a, 0x6a5f68, 0x776658, 0x94754b, 0xc88e47, 0xe29e4c, 0xeca54f, 0xeca54f, 0xf1965c]; DIM = [0x665c68, 0x6a6070, 0x716468, 0x7d6a5e, 0x776551, 0x94754b, 0xbb8547, 0xe09050]; STALK = [0x6a5f68, 0x7a6468, 0xa27948, 0xc88e47, 0xbb8547, 0x75595b]; PLUME = [0xeeb986, 0xf5c695, 0xfcdab0, 0xfddebb, 0xfde3c0]
+RED = [0x5e3440, 0x873b46, 0xa53e43, 0xc24741, 0xe15a45, 0xef684d, 0xf5795a]; TWIG = [0x574147, 0x683f47, 0x774247]; STEM = [0x5f5560, 0x665c66, 0x73615e, 0x7f6c56, 0x816a4d, 0xaf7f46]
+class Sprig:
+    """풀 한 포기: 뿌리에서 나온 가지 하나를 path(t) 로 따라가며 칸을 채운다"""
+    def __init__(s, wide, tall, k, seed): s.k = k; n = -(-wide // k) + 2; s.v = Vox((-n, 0, -n), (n, -(-tall // k) + 2, n), seed); s.r = np.random.default_rng(seed)
+    def cell(s, p, c):
+        q = np.floor(np.asarray(p, float) / s.k).astype(int) - s.v.lo
+        if (q < 0).any() or (q >= s.v.n).any() or s.v.on[tuple(q)]: return
+        s.v.on[tuple(q)] = True; s.v.c[tuple(q)] = rgb(c)
+    def blade(s, a, reach, high, cols, root=2.2, bend=1.7, droop=0., t1=1.):
+        """a 뻗는 쪽, reach 옆으로 나간 길이, high 높이, droop 끝이 처지는 정도. 끝점과 방향을 돌려준다"""
+        c, q = np.cos(a), np.sin(a); at = lambda t: np.array([c * (root + reach * t ** bend), high * (t * (1 + droop) - droop * t ** 3), q * (root + reach * t ** bend)])
+        for t in np.linspace(0, t1, int(max(high, reach) * 3 / s.k) + 2): s.cell(at(t) + [.5, 0, .5], cols[min(len(cols) - 1, int(t * len(cols)))])
+        return at
+    def ball(s, p, r, cols, up=.5, rag=0.):
+        """작은 덩이: 윗면은 밝고 아래는 어둡게"""
+        p = np.asarray(p, float) + [.5, 0, .5]; r = np.maximum(r, .55 * s.k); lo = np.floor((p - r) / s.k).astype(int); hi = np.ceil((p + r) / s.k).astype(int)
+        for i in np.ndindex(*(hi - lo + 1)):
+            q = (lo + i + .5) * s.k; d = (q - p) / r
+            if d @ d < 1 and not (rag and d @ d > .45 and s.r.random() < rag): s.cell(q, cols[int(np.clip((.5 + up * d[1] + (s.r.random() - .5) * .25) * len(cols), 0, len(cols) - 1))])
+def both_sizes(make):
+    v = make(1); v.far = make(2); return v
+def tuft(seed, lean=0., n=16):
+    """풀 한 포기(13칸): 가운데는 곧고 길게, 둘레는 낮게 눕는다. lean 이면 한쪽으로 쏠린다"""
+    def make(k):
+        g = Sprig(13, 15, k, seed); r = g.r; m = n if k == 1 else int(n * .5)
+        for i in range(m):
+            q = i / m; a = i * 2.39996 + r.random() * .5; tilt = 1 + lean * np.cos(a); high = (13. - 7.2 * q ** 1.15) * (.9 + .2 * r.random()) * (1 + .08 * lean * np.cos(a)); g.blade(a, (1.4 + 7. * q ** .75) * tilt, high, GRASS if r.random() < .68 else DRY, root=.4 + 2.8 * q, bend=1.12, droop=.30 * q + .25 * max(0, lean * np.cos(a)))
+        return g.v
+    return both_sizes(make)
+def reed(seed, plumes=5, lean=0.):
+    """억새(35칸): 밑에는 긴 잎이 활처럼 휘고, 그 위로 하얀 이삭이 바깥으로 숙인다"""
+    def make(k):
+        g = Sprig(21, 40, k, seed); r = g.r; m = 15 if k == 1 else 7
+        for i in range(m):
+            q = i / m; a = i * 2.39996 + r.random() * .5; g.blade(a, 4.5 + 7.5 * q ** .7 * (.8 + .4 * r.random()), 17.5 - 9.5 * q + 2 * r.random(), LEAF if r.random() < .6 else DIM, root=.5 + 2.6 * q, bend=1.08, droop=.35 + .55 * q)
+        for i in range(plumes):
+            q = i / max(1, plumes - 1); a = i * 2.39996 + .9 + r.random() * .4; side = 1 + lean * np.cos(a); high = 33.5 - 12. * q + 1.5 * r.random() - 2.5 * max(0, side - 1); out = (3.4 + 10.5 * q ** .7) * side; at = g.blade(a, out, high, STALK, root=.6, bend=2.2, droop=.2 + .75 * q + .5 * max(0, side - 1), t1=.62); size = (1. - .2 * q)
+            for t in np.linspace(.58, 1., 18 if k == 1 else 8): w = np.sin(np.pi * np.clip((t - .53) / .49, 0, 1)) ** .8; g.ball(at(t), np.array([.62 + 1.1 * w * size, .7 + 1. * w * size, .62 + 1.1 * w * size]), PLUME, up=.42, rag=.42 if k == 1 else 0)
+        return g.v
+    return both_sizes(make)
+def bush(seed, high=17., rows=((5, 8.6, .30), (4, 6., .60), (1, 0., .98))):
+    """붉은 덤불: 짧은 가지마다 단풍잎 같은 납작한 잎 뭉치가 층층이 얹힌다. rows: (뭉치 수, 가운데에서 거리, 높이 비율)"""
+    def make(k):
+        g = Sprig(16, 24, k, seed); r = g.r
+        for w, (n, far, h) in enumerate(rows):
+            for i in range(n):
+                a = (i + w * .5 + r.random() * .3) / n * 6.283; at = g.blade(a, far, high * h, TWIG, root=.4, bend=.9, droop=.2, t1=.95); p = at(1.) + [0, .6 + r.random() * 1.2, 0]; R = 4.1 - .5 * w + r.random() * .5; f = r.random() * 6.283; m = int(np.ceil((R + 1) / k))
+                for x, z in np.ndindex(2 * m + 1, 2 * m + 1):
+                    X, Z = (x - m) * k, (z - m) * k; d = np.hypot(X, Z); lim = R * (.74 + .26 * np.cos(5 * (np.arctan2(Z, X) - f)))
+                    if d > max(lim, .5 * k): continue
+                    e = d / max(lim, 1e-3); y = p[1] + 1.6 * (1 - e ** 2) - (.8 if e > .8 else 0) - .10 * (np.cos(a) * X + np.sin(a) * Z) * (far > 0)
+                    for q, c in ((0, 5 - e * 2.2 + r.random() * 1.2), (1, 1.6 - e), (2, .2)):
+                        if q * 1. < 2.6 - 1.6 * e: g.cell((p[0] + X + .5, y - q * k, p[2] + Z + .5), RED[int(np.clip(c, 0, 6))])
+        return g.v
+    return both_sizes(make)
+def daisy(seed, gold=1, n=4):
+    """들국화(12칸): 낮은 잎 사이로 따로따로 핀 하얀 꽃 몇 송이와 작은 노란 꽃. n 하얀 꽃, gold 노란 꽃"""
+    def make(k):
+        g = Sprig(12, 15, k, seed); r = g.r; turn = r.random() * 6.283
+        for i in range(n + gold):
+            yes = i >= n; a = turn + (i * 6.283 / max(1, n - 1) if 0 < i < n else i * 2.7) + (r.random() - .5) * .5; far = (0 if i == 0 else 5.4 + 1.4 * r.random()) if not yes else 7.4; high = (10.5 if i == 0 else 8.4 - 1.5 * i + r.random()) if not yes else 3.6 + 1.5 * r.random()
+            at = g.blade(a, far, max(high, 3.2), STEM, root=.4, bend=1.2, droop=.15, t1=.9); p = np.floor(at(1.)) + .5; petal = (0xfdc571, 0xfab45a) if yes else (0xfdedd3, 0xfce3c4); big = 2 if not yes and i < 3 else 1
+            for x, z in np.ndindex(5, 5):
+                X, Z = x - 2, z - 2; d = abs(X) + abs(Z)
+                if d > (big if k == 1 else (big > 1)): continue
+                g.cell((p[0] + X * k, p[1] + (d == 0) * .0 - (d > 1) * .6 - .3 * (np.cos(a) * X + np.sin(a) * Z) * (far > 0), p[2] + Z * k), (0xe8793f if not yes else 0xd37961) if d < 1 and (k == 1 or yes) else petal[(X + Z) % 2])
+        for i in range(12 if k == 1 else 5): a = i * 2.39996; g.blade(a, 3. + 5. * r.random(), 3.4 + 4. * r.random(), STEM, root=.8 + r.random(), bend=1.3, droop=.4)
+        return g.v
+    return both_sizes(make)
 
 H = 1.5708
 ALL = dict(house=(house, .025), house_roof=(house_roof, .025), shed=(shed, .025), wall_a=(lambda: wall(False), .025), wall_b=(lambda: wall(True), .025), wall_end=(lambda: wall(False, 48), .025), post=(post, .025), **{f'fire_{k}{i}': (lambda k=k, i=i: fire(k == 'b', i), .025) for k in 'ab' for i in range(4)}, pagoda=(pagoda, .025), jars=(jars, .025), jar_big=(lambda: jar(33, 17, True), .025), jar_small=(lambda: jar(22, 13, True), .025), jar_open=(lambda: jar(17, 9.4, False), .025),
     angry=(lambda: jangseung('angry', 0, True), .025), gentle=(lambda: jangseung('gentle', 0), .025), sotdae=(sotdae, .025), logs=(logs, .025), mortar=(mortar, .025), basket=(basket, .025), bucket=(bucket, .025),
     maple=(maple, .025), maple_leaf=(maple_leaf, .025), pine=(pine, .025), pine_leaf=(pine_leaf, .025), persimmon=(persimmon, .025), rock_a=(lambda: rock(1.), .025), rock_b=(lambda: rock(.62, True, .9, seed=4), .025), rock_c=(lambda: rock(1., False, .66, True, 6), .025), cliff_a=(lambda: cliff(1), .05), cliff_b=(lambda: cliff(5), .05),
-    grass_a=(lambda: tuft(('tuft0', 'tuft3')), .025), grass_b=(lambda: tuft(('tuft1', 'tuft2')), .025), grass_c=(lambda: tuft(('tuft5', 'tuft4')), .025), reed_a=(lambda: tuft(('plume0', 'plume5')), .025), reed_b=(lambda: tuft(('plume1', 'plume2')), .025), reed_c=(lambda: tuft(('plume4', 'plume3')), .025), bush_a=(lambda: tuft(('bush0', 'bush1')), .025), bush_b=(lambda: tuft(('bush1', 'bush2')), .025), daisy_a=(lambda: tuft(('aster0', 'aster2')), .025), daisy_b=(lambda: tuft(('aster1', 'aster2')), .025), pebbles=(pebbles, .025), hill_a=(lambda: hill(1), 1.), hill_b=(lambda: hill(4), 1.))
+    grass_a=(lambda: tuft(3), .025), grass_b=(lambda: tuft(8, .8, 14), .025), grass_c=(lambda: tuft(21, .3, 18), .025), reed_a=(lambda: reed(5), .025), reed_b=(lambda: reed(9, 4, .5), .025), reed_c=(lambda: reed(14, 7), .025), bush_a=(lambda: bush(4), .025), bush_b=(lambda: bush(11, 14.5, ((6, 9.4, .30), (4, 5.6, .66), (1, 1., 1.))), .025), daisy_a=(lambda: daisy(6), .025), daisy_b=(lambda: daisy(13, 2, 3), .025), pebbles=(pebbles, .025), hill_a=(lambda: hill(1), 1.), hill_b=(lambda: hill(4), 1.))
 FAR = dict(house_roof=2, shed=2, wall_a=1, wall_b=1, wall_end=1, post=1, pagoda=1, jars=1, angry=1, gentle=1, maple=2, maple_leaf=2, pine=2, pine_leaf=2, persimmon=2, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, reed_a=1, reed_b=1, reed_c=1, bush_a=1, bush_b=1, logs=1, grass_a=1, grass_b=1, grass_c=1, daisy_a=1, daisy_b=1, pebbles=1, jar_big=1, jar_small=1, basket=1, mortar=1, bucket=1)          # 멀리용을 몇 단계 만들지
 EASE = dict(house_roof=1, shed=1, maple=1, maple_leaf=1, pine=1, pine_leaf=1, persimmon=1, rock_a=2, rock_b=2, rock_c=2, cliff_a=2, cliff_b=2, pagoda=2, pebbles=2, jars=1, jar_big=2, jar_small=2, jar_open=2, angry=1, gentle=1, sotdae=1, logs=1, mortar=1, basket=1, bucket=1)          # 둥근 면을 얼마나 매끈하게 볼지(vox.mesh)
 _W, _J, _R, _C = (.92, .95, 1.10), (.83, .91, 1.12), (1.08, 1.07, 1.05), (1.07, 1.03, 1.01)
 TINT = dict(mortar=(.70, .68, .72), bucket=(.70, .69, .74), house_roof=(.93, .93, 1.04), shed=(.90, .89, .99), house=(1.04, 1.08, 1.24), wall_a=_W, wall_b=_W, wall_end=_W, post=(.93, .95, 1.06), jars=_J, jar_big=_J, jar_small=_J, jar_open=_J, pagoda=(.83, .85, .93), rock_a=_R, rock_b=_R, rock_c=_R, cliff_a=_C, cliff_b=_C, pine_leaf=(1.10, 1.02, .97), maple_leaf=(.92, .93, 1.02), angry=(1.05, 1.13, 1.26), gentle=(1.05, 1.13, 1.26))          # 빛을 받은 뒤의 빛깔이 그림과 같아지게 곱하는 값
-SHADY = dict(cliff_a=.32, cliff_b=.32, maple_leaf=.6, pine_leaf=.66, shed=.66)          # 잎 사이의 그늘은 옅게
+SHADY = dict(grass_a=.45, grass_b=.45, grass_c=.45, daisy_a=.5, daisy_b=.5, reed_a=.42, reed_b=.42, reed_c=.42, bush_a=.7, bush_b=.7, cliff_a=.32, cliff_b=.32, maple_leaf=.6, pine_leaf=.66, shed=.66)          # 잎 사이의 그늘은 옅게

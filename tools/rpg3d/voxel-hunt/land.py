@@ -54,10 +54,10 @@ def field():
         for i in range(60000):
             x, z = X0 + r.random() * (X1 - X0), Z0 + r.random() * (Z1 - Z0); e = edge(x, z)
             if e > e0 or cl(x, z) + r.random() * .25 < gate or not free(x, z) or boxed(x, z): continue
-            if z < 3 and abs(x) < 13 and r.random() < {'grass_a': .5, 'daisy_a': .55, 'bush_a': .8, 'pebbles': 1.}.get(kind[0], 0): continue          # 마을은 그림처럼 성기게
+            if z < 3 and abs(x) < 13 and r.random() < {'grass_a': .12, 'daisy_a': .4, 'bush_a': .8, 'pebbles': 1.}.get(kind[0], 0): continue          # 마을은 그림처럼 성기게
             if kind[0] == 'grass_a' and grove(x, z) + r.random() * .26 < .66: continue
             if kind[0] == 'reed_a' and (e < .8 and r.random() < .72 or z < 3 and abs(x) < 13): continue
-            put(kind[k % len(kind)], x, z, r.random() * 6.283, (.74 + r.random() * .36) if kind[0] == 'grass_a' else .85 + r.random() * .4); k += 1
+            put(kind[k % len(kind)], x, z, r.random() * 6.283, (.80 + r.random() * .36) if kind[0] == 'grass_a' else .85 + r.random() * .4); k += 1
             if k >= want: break
 def eye():
     """첫 화면의 카메라(main.js 의 OPEN 과 같다): 자리, 앞, 오른쪽, 위, 화각의 반"""
