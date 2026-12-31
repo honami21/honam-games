@@ -24,6 +24,13 @@ HERE = Path(__file__).resolve().parent
 CELL, SIZE, AT = (48, 40), (1680, 1040), (336, 0)                                                 # 한 칸(점), 들판(35 x 26칸), 그린 땅이 놓이는 자리
 
 
+def some_ways(name: str, sides: dict) -> dict:
+    """한두 방향만 그린 동작(기합은 정면, 쓰러지기는 앞쪽 두 방향)."""
+    made = json.loads((VILLAGE / "figures" / name / "set.json").read_text(encoding="utf-8"))
+    move = made["moves"]["walk"]
+    return {"walk": {way: {"files": [f"figures/{name}/frames/walk_{side}_{k}.png" for k in range(move["columns"])], "anchor": made["anchor"], "ms": [round(t * 1000 / 60) for t in move["ticks"]]} for way, side in sides.items()}}
+
+
 def the_map() -> dict:
     """마을 지도에서 땅의 갈래, 물건, 인물, 빛을 그대로 가져오고 땅의 모양과 물건의 자리만 새로 정한다."""
     data, own = page.the_map(), json.loads((HERE / "field.json").read_text(encoding="utf-8"))
@@ -37,9 +44,11 @@ def the_map() -> dict:
         more = json.loads((HERE / name).read_text(encoding="utf-8"))
         data["things"] = {**data["things"], **more["things"]}
         data["put"] = data["put"] + more["put"]
-    fx = page.files
+    fx, trails = page.files, json.loads((VILLAGE / "fx" / "trail.json").read_text(encoding="utf-8"))                     # trail.py: 칼이 지난 길을 따르는 빛
+    data["figures"].update({name: {"set": f"figures/{name}"} for name in ("heroheavy", "herosmash", "herohurt")})
     data["figures"].update({
-        "fxheavy": {"walk": {way: fx(f"heavy_{way}", 4, [95, 95], 60) for way in ("front", "front_side", "side", "back_side", "back")}},
+        "heroshout": some_ways("heroshout", {"front": "s"}), "herofall": some_ways("herofall", {"front_side": "se", "front_side_left": "sw"}),
+        **{name: {"walk": {way: fx(f"{light}_{way}", 4, foot, 60) for way, foot in trails[light].items()}} for name, light in (("fxslash", "cutlight"), ("fxheavy", "heavylight"), ("fxblue", "whirllight"), ("fxsmash", "smashlight"))},
         "fxwhirl": {"walk": {"back": fx("whirl_back", 6, [122, 102], 66), "front": fx("whirl_front", 6, [122, 102], 66)}},
         "fxburst": {"stand": {"front": fx("burst", 7, [84, 128], 83)}}, "fxred": {"stand": {"front": fx("red", 6, [6.5, 20], 66)}}})
     return page.finished(data)
@@ -133,10 +142,10 @@ def ground(map_file: Path, folder: Path) -> None:
 
 
 def icons() -> str:
-    """지금 게임의 스킬 그림 네 장을 32칸 도트로 줄인다."""
+    """지금 게임의 스킬 그림 네 장과 빨간 물약을 32칸 도트로 줄인다."""
     out = []
-    for number, name in enumerate("qwer", 1):
-        picture = Image.open(HERE.parents[2] / "rpg" / "img" / f"sk-sword-{number}.png").convert("RGBA")
+    for name, file in [("q", "sk-sword-1"), ("w", "sk-sword-2"), ("e", "sk-sword-3"), ("r", "sk-sword-4"), ("potion", "i-potion")]:
+        picture = Image.open(HERE.parents[2] / "rpg" / "img" / f"{file}.png").convert("RGBA")
         picture = picture.crop(picture.getbbox())
         side = max(picture.size)
         square = Image.new("RGBA", (side, side))

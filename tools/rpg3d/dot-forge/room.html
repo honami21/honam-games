@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icons/icon-192.png">
+<title>검사 동작 보기</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #b9754f; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; touch-action: none; }
+nav { position: fixed; z-index: 2; display: flex; gap: 10px; }
+nav span { display: flex; padding: 4px; border-radius: 12px; background: #17131fd9; box-shadow: 0 0 0 1px #ffffff1c; }
+#moves { left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); justify-content: center; }
+#pace { right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); }
+button { min-width: 54px; height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: #cfc6d8; font: 600 15px/1 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+button:hover { color: #fff; }
+button.on { background: #f2c46a; color: #2a1c18; }
+@media (max-width: 720px) { #moves span { display: grid; grid-template-columns: repeat(4, 1fr); } button { padding: 0 9px; min-width: 0; height: 42px; font-size: 14px; } }
+@media (max-height: 480px) { #moves { bottom: 8px; } button { height: 34px; padding: 0 10px; font-size: 13px; } }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<nav id="pace"><span><button type="button" value="1" class="on">보통</button><button type="button" value="0.25">느리게</button></span></nav>
+<nav id="moves"><span></span></nav>
+<script>
+'use strict';
+const DATA = /*DATA*/null;
+const load = src => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src; });
+(async () => {
+  const [sheet, ground] = await Promise.all([load(DATA.sheet), load(DATA.ground)]), stage = document.getElementById('stage'), pen = stage.getContext('2d'), row = document.querySelector('#moves span'), pace = document.querySelector('#pace span');
+  const AT = { nw: [-1, -1], n: [0, -1], ne: [1, -1], w: [-1, 0], e: [1, 0], sw: [-1, 1], s: [0, 1], se: [1, 1] }, WAY = { s: [0, 1], se: [.707, .707], e: [1, 0], ne: [.707, -.707], n: [0, -1], nw: [-.707, -.707], w: [-1, 0], sw: [-.707, .707] };
+  let move = DATA.moves[0], one = null, speed = 1, t = 0, last = 0, spots = [];
+  row.innerHTML = DATA.moves.map((m, i) => `<button type="button" value="${i}">${m.name}</button>`).join('');
+  const pick = i => { move = DATA.moves[i]; if (one && !move.sides[one]) one = null; t = 0; for (const b of row.children) b.classList.toggle('on', +b.value === i); };
+  row.addEventListener('click', e => { if (e.target.value) pick(+e.target.value); }); pace.addEventListener('click', e => { if (!e.target.value) return; speed = +e.target.value; for (const b of pace.children) b.classList.toggle('on', b === e.target); });
+  addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= DATA.moves.length) pick(n - 1); if (e.key === 'Escape') one = null; });
+  stage.addEventListener('pointerdown', e => { const x = e.clientX * devicePixelRatio, y = e.clientY * devicePixelRatio; if (one) { one = null; return; } let least = 1e9; for (const [side, a, b, r] of spots) { const d = Math.hypot(x - a, y - b); if (d < r && d < least) { least = d; one = side; } } });
+  const pose = (ticks, n) => { let all = 0; for (let k = 0; k < ticks.length; k++) { all += ticks[k]; if (n < all) return k; } return -1; }, long = m => m.ticks.reduce((a, b) => a + b, 0);
+  const put = (f, x, y, k) => { if (f) pen.drawImage(sheet, f[0], f[1], f[2], f[3], Math.round(x) + f[4] * k, Math.round(y) + f[5] * k, f[2] * k, f[3] * k); };
+  function shadow(x, y, k, wide) { pen.fillStyle = '#3a1f2a55'; for (let r = -4; r <= 4; r++) { const h = Math.round(wide * Math.sqrt(1 - (r / 4.6) ** 2)); pen.fillRect(Math.round(x) - h * k, Math.round(y) + r * k, h * 2 * k, k); } }
+  function draw(side, x, y, k) {
+    const all = long(move), rest = move.loop ? 0 : move.rest, n = t % (all + rest), hit = move.ticks.slice(0, move.hit).reduce((a, b) => a + b, 0), first = move.ticks[0]; let p = pose(move.ticks, n), frames = move.sides[side], go = 0, up = 0;
+    if (p < 0) { if (move.hold && n < all + rest - 24) p = move.ticks.length - 1; else { frames = DATA.moves[0].sides[side]; p = pose(DATA.moves[0].ticks, t % long(DATA.moves[0])); } }
+    else if (move.lunge) { go = move.lunge[p]; if (move.leap && n > first && n < hit) { const f = (n - first) / (hit - first); go = move.lunge[0] + (move.lunge[move.hit] - move.lunge[0]) * f; up = move.leap * 4 * f * (1 - f); } }
+    const [dx, dy] = WAY[side], sx = x + dx * go * k, sy = y + dy * go * .7 * k, light = move.light?.[side], late = n - hit + move.early; let glow = null; if (light && p >= 0 && late >= 0 && late < move.shine[3]) { const f = light[move.shine.filter(q => late >= q).length], far = move.aim ? 6 : move.lunge[move.hit]; glow = () => put(f, x + dx * far * k, y + (dy * far * (move.aim ? 1 : .7) - (move.aim ? (dy < 0 ? 28 : 33) : 0)) * k, k); }
+    shadow(sx + 3 * k, sy, k, up ? 13 : 17); if (glow && dy < -.1) glow(); put(frames[p], sx, sy - Math.round(up) * k, k); if (glow && dy >= -.1) glow();
+  }
+  function frame(now) {
+    requestAnimationFrame(frame); const dt = Math.min(60, now - last); last = now; t += dt * .06 * speed; const W = Math.round(innerWidth * devicePixelRatio), H = Math.round(innerHeight * devicePixelRatio); if (stage.width !== W || stage.height !== H) { stage.width = W; stage.height = H; } pen.imageSmoothingEnabled = false;
+    const foot = document.getElementById('moves').offsetHeight * devicePixelRatio, room = H - foot - 34 * devicePixelRatio, sides = Object.keys(move.sides), few = sides.length < 3, single = one || (sides.length === 1 ? sides[0] : null);
+    const k = Math.max(1, Math.floor(single ? Math.min(W / 150, room / 122) : few ? Math.min(W / 230, room / 122) : Math.min(W / 330, room / 312))), g = k, gw = ground.width * g, gh = ground.height * g;
+    const left = Math.round((W - gw) / 2), top = Math.round((H - gh) / 2); for (let y = top - Math.ceil(Math.max(0, top) / gh) * gh; y < H; y += gh) for (let x = left - Math.ceil(Math.max(0, left) / gw) * gw; x < W; x += gw) pen.drawImage(ground, x, y, gw, gh);
+    const cx = Math.round(W / 2), cy = Math.round(room / 2 + 8 * devicePixelRatio); spots = []; if (single) { draw(single, cx, cy + 44 * k, k); return; }
+    if (few) { sides.forEach((s, i) => { const x = cx + (i ? 1 : -1) * 56 * k * (s === 'sw' ? 1 : 1); spots.push([s, x, cy, 60 * k]); draw(s, x, cy + 40 * k, k); }); return; }
+    for (const s of ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se']) { const [a, b] = AT[s], x = cx + a * 104 * k, y = cy + b * 96 * k; spots.push([s, x, y, 52 * k]); draw(s, x, y + 42 * k, k); }
+  }
+  pick(0); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

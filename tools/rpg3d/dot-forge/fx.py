@@ -55,17 +55,17 @@ def fire(folder: Path, name: str, wide: int, high: int, frames: int = 6, colours
         save(folder, f"{name}{k}", cells, colours)
 
 
-def crescent(folder: Path, name: str = "slash", size: int = 118, arcs=((-96, -20, 13, 51), (-90, 62, 17, 54), (-40, 88, 12, 56), (24, 98, 6, 57)), colours: list = STEEL) -> None:
-    """칼이 지나간 자리. 방향마다(옆, 비스듬한 앞, 앞, 비스듬한 뒤, 뒤) 네 장, 오른쪽을 본다."""
+def crescent(folder: Path, name: str = "slash", size: int = 118, arcs=((-96, -20, 13, 51), (-90, 62, 17, 54), (-40, 88, 12, 56), (24, 98, 6, 57)), colours: list = STEEL, turn: int = 1, ways: dict | None = None) -> None:
+    """칼이 지나간 자리. 방향마다(옆, 비스듬한 앞, 앞, 비스듬한 뒤, 뒤) 네 장, 오른쪽을 본다. turn = 도는 쪽(1 = 화면에서 시계 방향)."""
     middle = size // 2
     yy, xx = np.mgrid[:size, :size]
     # 방향: 칼이 지나가는 호의 가운데 각도(0 = 오른쪽, 90 = 아래)와 눕힌 정도
-    for way, centre in {"side": 0, "front_side": 40, "front": 90, "back_side": -40, "back": -90}.items():
+    for way, centre in (ways or {"side": 0, "front_side": 40, "front": 90, "back_side": -40, "back": -90}).items():
         dx, dy = (xx + .5 - middle), (yy + .5 - middle) / .62
         far, angle = np.hypot(dx, dy), np.degrees(np.arctan2(dy, dx))
         for k, (start, end, thick, outer) in enumerate(arcs):
-            turn = (angle - centre + 180) % 360 - 180
-            part = (turn - start) / (end - start)                                        # 0 = 꼬리, 1 = 칼끝
+            off = ((angle - centre + 180) % 360 - 180) * turn
+            part = (off - start) / (end - start)                                        # 0 = 꼬리, 1 = 칼끝
             on = (part >= 0) & (part <= 1)
             width = thick * np.sin(np.pi * np.clip(part * .86 + .07, 0, 1)) ** .8
             depth = (outer - far) / np.maximum(width, .01)                                # 0 = 바깥 날, 1 = 안쪽
