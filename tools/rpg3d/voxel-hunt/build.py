@@ -15,8 +15,8 @@ def person(who): return [(who + '.' + n, mesh(tint(v, people.TINT.get(who)), eas
 def crowd(who): return [(who + '_far.' + n, mesh(tint(v, people.TINT.get(who)).half(), ease=1), people.U * 2) for n, v in getattr(people, who)().items()]
 def thing(n):
     import things
-    f, u = things.ALL[n]; v = tint(f(), things.TINT.get(n)); e = things.EASE.get(n, 0); out = [(n, mesh(v, floor=True, ease=e), u)]
-    for tail in ('_far', '_low')[:things.FAR.get(n, 0)]: v = v.half(); u *= 2; out.append((n + tail, mesh(v, floor=True, ease=e), u))
+    f, u = things.ALL[n]; v = tint(f(), things.TINT.get(n)); look = dict(floor=True, ease=things.EASE.get(n, 0), ao=things.SHADY.get(n, .85)); out = [(n, mesh(v, **look), u)]
+    for tail in ('_far', '_low')[:things.FAR.get(n, 0)]: v = v.half(); u *= 2; out.append((n + tail, mesh(v, **look), u))
     return out
 def run(job):
     """고치지 않은 파일의 모형은 지난번에 빚어 둔 것을 쓴다(임시 폴더)"""
