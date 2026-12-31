@@ -334,7 +334,9 @@ def both_sizes(make):
 def tuft(seed, lean=0., n=13):
     """풀 한 포기(너비 16칸, 키 12칸): 가운데는 곧고 길게, 둘레는 낮게 눕는다. lean 이면 한쪽으로 쏠린다"""
     def make(k):
-        g = Sprig(11, 14, k, seed); r = g.r; m = n if k == 1 else int(n * .6)
+        g = Sprig(11, 14, k, seed); r = g.r; m = n if k == 1 else 0
+        for i in range(0 if k == 1 else 6):          # 멀리용: 칸이 굵으니 잎을 몇 가닥만, 밑에서 벌어져 곧게 서게 해 한 덩어리로 뭉치지 않게
+            a = i * 1.2566 + seed; tilt = 1 + lean * np.cos(a); far = 0 if i == 0 else 4.3 + 1.3 * r.random(); g.blade(a, far * tilt, (12.2 if i == 0 else 10.4 - 5. * r.random()) * (1 + .08 * lean * np.cos(a)), GRASS[1:] if i % 3 else DRY[1:], root=.2, bend=.5)
         for i in range(m):
             q = i / m; a = i * 2.39996 + r.random() * .5; tilt = 1 + lean * np.cos(a); high = (12.2 - 7. * q ** 1.1) * (.86 + .28 * r.random()) * (1 + .08 * lean * np.cos(a)); g.blade(a, (1. + 5.6 * q ** .8) * tilt, high, GRASS if r.random() < .68 else DRY, root=.4 + 2.2 * q, bend=1.15, droop=.30 * q + .25 * max(0, lean * np.cos(a)))
         return g.v
@@ -342,13 +344,25 @@ def tuft(seed, lean=0., n=13):
 def reed(seed, plumes=6, lean=0.):
     """억새(35칸): 밑에는 긴 잎이 활처럼 휘고, 그 위로 깃털 같은 하얀 이삭이 부챗살처럼 벌어져 끝으로 갈수록 바깥으로 숙인다"""
     def make(k):
-        g = Sprig(24, 40, k, seed); r = g.r; m = 17 if k == 1 else 8; turn = r.random() * 6.283
+        g = Sprig(24, 40, k, seed); r = g.r; m = 17 if k == 1 else 7; turn = r.random() * 6.283
         for i in range(m):
-            q = i / m; a = i * 2.39996 + r.random() * .5; g.blade(a, 4. + 9.5 * q ** .7 * (.8 + .4 * r.random()), 18. - 9.5 * q + 2 * r.random(), LEAF if r.random() < .6 else DIM, root=.5 + 2.2 * q, bend=1.15, droop=.4 + .7 * q)
+            q = i / m; a = i * 2.39996 + r.random() * .5; g.blade(a, 4. + 9.5 * q ** .7 * (.8 + .4 * r.random()), 18. - 9.5 * q + 2 * r.random(), (LEAF if r.random() < .6 else DIM)[k - 1:], root=.5 + 2.2 * q, bend=1.15, droop=.4 + .7 * q)
         for i in range(plumes):          # 이삭: 배가 부르고 끝이 뾰족한 깃털. 가운데 하나는 곧게, 셋은 비스듬히, 나머지는 더 눕는다
             ring = 0 if i == 0 else 1 if i < 4 else 2; a = turn + (i * 2.0944 + r.random() * .4 if ring < 2 else 1.05 + i * (6.283 / max(1, plumes - 4)) + r.random() * .5); side = 1 + lean * np.cos(a); tilt = ((.10, .42, .78)[ring] + (r.random() - .5) * .16) * side; stalk, long = (19., 15., 13.)[ring] + r.random() * 1.5, (17., 15.5, 12.5)[ring] * (.92 + .16 * r.random()); fat = (2.55, 2.35, 2.05)[ring]
             c, q = np.cos(a), np.sin(a); foot = np.array([c * np.sin(tilt * .72), np.cos(tilt * .72), q * np.sin(tilt * .72)]) * stalk
             for t in np.linspace(0, 1, int(stalk * 2 / k)): g.cell(foot * t + [.5, 0, .5], STALK[min(5, int(t * 6))])
+            if k > 1:          # 멀리용: 칸이 굵어 결은 빼고, 끊긴 데 없이 이어진 줄기에 배만 도톰하게
+                p = foot.copy(); line = []; n = int(long * 2); beside = np.array([0, 0, k] if abs(c) > abs(q) else [k, 0, 0]) * (1 if r.random() < .5 else -1)
+                for j in range(n + 1):
+                    x = j / n; w = tilt + .42 * x ** 1.3 * (.6 + ring * .5); at = np.floor((p + [.5, 0, .5]) / k).astype(int); was = line[-1][0] if line else at
+                    if not line: line.append((at, x))
+                    while (was != at).any(): d = at - was; i0 = int(np.argmax(np.abs(d))); was = was.copy(); was[i0] += np.sign(d[i0]); line.append((was, x))
+                    p = p + np.array([c * np.sin(w), np.cos(w), q * np.sin(w)]) * long / n
+                while ring < 2 and len(line) > 2 and line[-1][0][1] == line[-2][0][1]: line.pop()          # 끝이 옆으로 꺾이지 않게
+                for u, x in line:
+                    g.cell((u + .5) * k, PLUME[int(np.clip(1.2 + 3.4 * x, 1, 4))])
+                    if .10 < x < .60 - .1 * ring: g.cell((u + .5) * k + beside, PLUME[int(np.clip(.6 + 3. * x, 0, 3))])
+                continue
             n = int(long * 2.2 / k); p = foot.copy()
             for j in range(n + 1):
                 x = j / n; w = tilt + .42 * x ** 1.3 * (.6 + ring * .5); step = np.array([c * np.sin(w), np.cos(w), q * np.sin(w)]); R = max(.55 * k, fat * 1.62 * (x + .03) ** .5 * (1 - x) ** .72); up = np.array([-c * np.cos(w), np.sin(w), -q * np.cos(w)])

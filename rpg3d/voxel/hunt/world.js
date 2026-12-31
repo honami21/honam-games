@@ -42,9 +42,9 @@ export async function world(P, scene, phone, weak) {
         c *= 1. - .20 * (1. - road) * smoothstep(.22, .0, d + rag * .16); float s = base.b * 255. / 128.; c *= s < 1. ? mix(vec3(.34, .26, .36), vec3(1.), s) : vec3(s);
         vec2 cf = fract(mid / uBox.z); vec4 st = texelFetch(uStep, clamp(ivec2(floor(mid / uBox.z)), ivec2(0), ivec2(${L.nx - 1}, ${L.nz - 1})), 0) * 255.;
         if (vUp.y > .5) { int near4 = int(st.r + .5); vec4 n4 = vec4(near4 & 3, (near4 >> 2) & 3, (near4 >> 4) & 3, near4 >> 6) - 1., gap = vec4(cf.x, 1. - cf.x, cf.y, 1. - cf.y); vec4 k = clamp(n4 / 2., 0., 1.) * (1. - gap); float dark = max(max(k.x, k.y), max(k.z, k.w)); c *= 1. - .30 * dark; vec4 l = vec4(lessThan(n4, vec4(-.5))) * vec4(lessThan(gap, vec4(.26))); c *= 1. + .13 * max(max(l.x, l.y), max(l.z, l.w)) * (1. - far); }
-        else c *= vec3(.93, .90, .91);          // 턱의 옆면
-        /* 턱마다 빛이 따로 놀면 비탈이 벽돌담처럼 보이므로, 언덕의 큰 기울기로 빛을 받는다 */
-        vec2 lean = (floor(st.gb + .5) - 128.) * uBox.w / (6. * uBox.z); hill = normalize(mix(vUp, normalize(vec3(-lean.x, 1., -lean.y)), .82));
+        else c *= vec3(.95, .93, .94);          // 턱의 옆면
+        /* 턱의 옆면마다 빛이 따로 놀면 비탈이 벽돌담처럼 보이므로, 옆면도 윗면도 언덕의 큰 기울기로 똑같이 빛을 받는다 */
+        vec2 lean = (floor(st.gb + .5) - 128.) * uBox.w / (6. * uBox.z); hill = normalize(mix(vec3(0., 1., 0.), normalize(vec3(-lean.x, 1., -lean.y)), .9));
         diffuseColor.rgb *= c; }`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(hill, 0.)).xyz);');
   };
@@ -60,7 +60,7 @@ export async function world(P, scene, phone, weak) {
   /* ---- 늘어놓은 물건: 보이는 것만 골라, 가까우면 촘촘한 모형, 멀면 성긴 모형으로 담는다 */
   const mats = { hard: skin(), leaf: skin({ wind: .0012, soft: .5, leaf: .09 }), grass: skin({ wind: .10, bend: 1.1, soft: .6 }), far: skin({ soft: .5 }), rock: skin({ soft: .5, rock: true }) }, PARTS = { house: ['house', 'house_roof'], maple: ['maple', 'maple_leaf'], pine: ['pine', 'pine_leaf'] };
   /* 촘촘한 모형과 반으로 줄인 모형을 쓰는 거리(m), 작은 것은 어디까지 그릴지 */
-  const NEAR = { house: [15, 32], shed: [13, 28], maple: [11, 31], pine: [11, 31], persimmon: [12, 30], cliff_a: [17, 40], cliff_b: [17, 40], pebbles: [10, 99] }, SMALL = { pebbles: 34, basket: 40, mortar: 40, bucket: 40 }, PLANT = { grass: [11, 34], reed: [14, 52], daisy: [11, 27], bush: [12, 46] };
+  const NEAR = { house: [15, 32], shed: [13, 28], maple: [11, 31], pine: [11, 31], persimmon: [12, 30], cliff_a: [17, 40], cliff_b: [17, 40], pebbles: [10, 99] }, SMALL = { pebbles: 34, basket: 40, mortar: 40, bucket: 40 }, PLANT = { grass: [14, 34], reed: [21, 52], daisy: [14, 27], bush: [18, 46] };
   /* 앞을 가리면 비쳐 보일 것: [줄기나 몸통의 반지름, 잎이 시작되는 높이, 잎의 반지름] */
   const VEIL = { maple: [.36, 2.3, 1.6], pine: [.46, 2.9, 1.6], persimmon: [.34, 2.2, 1.4], angry: [.6, 0, .6], gentle: [.5, 0, .5], pagoda: [.85, 0, .6], sotdae: [.26, 0, .4], post: [.55, 0, .5], jars: [1.3, 0, 1.2], shed: [1.9, 0, 1.9], house: [3.7, 0, 3.7] };
   /* 지붕 있는 집은 둥근 통이 아니라 지붕 모양으로 따진다: [반폭, 반깊이, 처마 높이, 용마루 높이] */
