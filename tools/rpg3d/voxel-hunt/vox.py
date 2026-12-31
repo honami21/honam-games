@@ -5,7 +5,7 @@
   put   얼룩과 흩뿌림으로 고르는 색 (짚, 돌, 나무처럼 결이 있는 것)
   clay  빛을 받는 쪽은 밝고 돌아선 쪽은 어둡게, 도트 그림처럼 층을 지어 칠하는 색 (사람의 살, 옷, 머리카락)
 clay 의 색은 모양이 다 만들어진 뒤 finish() 에서 정해진다."""
-import numpy as np, struct, json, gzip
+import numpy as np
 from scipy import ndimage as nd
 
 def rgb(h): return np.array([(h >> 16) & 255, (h >> 8) & 255, h & 255], float)
@@ -140,6 +140,7 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=0):
                 for q in range(1, reach + 1): x = at(np.floor(p0 + r * q).astype(int)) & ~blocked; far[x] = (q - 1) / reach; blocked |= x
                 hit[m] += c[m] * (1 - far) * blocked; tot[m] += c[m]
             pocket[:, j] = np.clip((1 - hit / np.maximum(tot, 1e-6)) ** 1.15 * (1 - near * (.10 if ease else .16)), 0, 1)
+        u, w2 = idx @ np.abs(a), idx @ np.abs(b); z0 = idx @ np.abs(nn); big = np.array([n[int(np.argmax(np.abs(q)))] + 1 for q in (nn, a, b)]); key = np.stack([(z0 * big[1] + u + i) * big[2] + w2 + j for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))], 1).ravel(); uk, inv = np.unique(key, return_inverse=True); pocket = (np.bincount(inv, pocket.ravel()) / np.bincount(inv))[inv].reshape(-1, 4)          # 같은 층에서 모서리를 나눠 쓰는 칸끼리 그늘을 고르게: 칸 사이가 끊겨 보이지 않고 파일도 작아진다
         src = tuple((idx - P).T)
         col = np.clip(np.round(v.c[src]), 0, 255); sh = np.round((1 - ao + ao * pocket) * 32) / 32; g = np.round(g * 8) / 8; cell = np.zeros((len(idx), 12), np.uint8)
         cell[:, :3] = col; cell[:, 3] = bits | (np.round(np.clip(v.g[src], 0, 1) * 15).astype(int) << 4); cell[:, 4:8] = np.round(sh * 255); cell[:, 8:11] = np.round((g * .5 + .5) * 255); cell[:, 11] = stair | (np.round(w * 3).astype(int) << 4) | (np.round(np.clip(v.s[src], 0, 1) * 3).astype(int) << 6)
@@ -149,13 +150,3 @@ def mesh(v, ao=.85, floor=False, reach=9, ease=0):
             for i, j, h, w in merge(F[z]):
                 p = [0, 0, 0]; p[ax] = z; p[ib] = i; p[ia] = j; p = np.array(p) - P + v.lo; r = np.zeros(1, RECT); r['p'] = p; r['k'] = k; r['w'] = w; r['h'] = h; rects.append(r); cells.append(cell[N[z, i:i + h, j:j + w].ravel()])
     return np.concatenate(rects), np.concatenate(cells)
-
-class Pack:
-    """모든 모형을 한 파일로: 머리(JSON), 네모 목록들, 그리고 모든 칸의 값(색, 그늘, 방향을 따로 모아 잘 눌리게)"""
-    def __init__(s): s.head = {}; s.body = []; s.at = 0; s.cells = []; s.base = 0
-    def add(s, name, made, u):
-        r, c = made; s.head[name] = dict(u=u, n=len(r), at=s.at, base=s.base, cells=len(c)); b = r.tobytes(); b += b'\0' * (-len(b) % 4); s.body.append(b); s.at += len(b); s.cells.append(c); s.base += len(c); return len(r)
-    def raw(s, name, arr, **more): b = arr.tobytes(); s.head[name] = dict(at=s.at, bytes=len(b), **more); b += b'\0' * (-len(b) % 4); s.body.append(b); s.at += len(b)
-    def save(s, path):
-        C = np.concatenate(s.cells); s.raw('cells', C.T.copy(), count=len(C)); j = json.dumps(s.head, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4); data = struct.pack('<I', len(j)) + j + b''.join(s.body)
-        open(path, 'wb').write(gzip.compress(data, 9, mtime=0)); return len(data)

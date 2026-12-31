@@ -6,7 +6,7 @@ const r=await p.evaluate(([seed,sec])=>{let s=seed*7919+1;const R=()=>(s=(s*1680
 for(let i=0;i<sec*60;i++){const dt=R()<.02?.05:1/60,m=D.me;
 if(R()<.03){const x=R()*W,y=R()*H;Object.assign(D.mouse,{x,y,on:true});const f=D.under(x,y);if(f)picks++;D.click(x,y,R()<.2);if(D.goal.on)sent++;}
 if(R()<.02){D.press=false;D.held=false}if(R()<.2){D.mouse.x=Math.max(0,Math.min(W,D.mouse.x+(R()-.5)*160));D.mouse.y=Math.max(0,Math.min(H,D.mouse.y+(R()-.5)*120))}
-if(R()<.02)D.reserve(D.foes[R()*D.foes.length|0]);if(R()<.004){const k=K[R()*4|0];D.keys[k]=1}if(R()<.03)for(const k of K)D.keys[k]=0;
+if(D.foes.length&&R()<.02)D.reserve(D.foes[R()*D.foes.length|0]);if(R()<.004){const k=K[R()*4|0];D.keys[k]=1}if(R()<.03)for(const k of K)D.keys[k]=0;
 if(R()<.03){D.view.ta+=(R()-.5)*2.4;D.view.te=Math.max(-.04,Math.min(1.15,D.view.te+(R()-.5)*.5))}if(R()<.03)D.skill(R()*4|0);if(R()<.03)D.courage=100;if(R()<.01)D.hit();if(R()<.002)D.many([20,50,100][R()*3|0]);if(R()<.004)for(const f of D.foes)f.angry=f.called=true;if(R()<.002)D.W.nightTo=R()<.5?1:0;if(R()<.03)D.drink();if(R()<.01)D.hurt(1+(R()*40|0),R()*2-1);if(R()<.0012)D.hurt(999);if(R()<.001)D.finger=true;if(R()<.01)D.finger=false;
 D.step(dt);if(i%3===0)D.draw(dt*3);
 see('hp '+D.hp+'@'+i,!(D.hp>=0&&D.hp<=226)||D.hp!==Math.round(D.hp));see('potion@'+i,!(D.potions>=0&&D.potions<=20));if(m.down>0){if(!wd)deaths++;dt2+=dt;if(dt2>6)see('no rise@'+i,true);see('goal while down@'+i,D.goal.on||D.attack)}else dt2=0;wd=m.down>0;

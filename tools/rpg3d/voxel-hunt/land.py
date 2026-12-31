@@ -107,36 +107,9 @@ def ground():
     line = lambda L: (lambda f: (f(px) - py) / np.hypot(1, (f(px + 9) - f(px - 9)) / 18 * 3.15))(lambda v: np.interp(v, *zip(*L)))          # 줄까지의 거리(가로는 땅에서 세 배 짧다)
     pic = np.maximum(line(LITTER[0]), -line(LITTER[1])) / 34; w = np.clip((np.minimum(px + 160, 2722 - px) + n1 * 60 + n2 * 50) / 220, 0, 1) * np.clip((1460 - py + n1 * 40) / 200, 0, 1); leaf = leaf * (1 - w) + w * (np.clip(pic, -1.7, 1.7) + n1 * .20 + n2 * .24)
     byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); return h.astype(np.uint8), np.stack([byte(128 + d * 80), byte(128 + leaf * 60), byte(s * 128), byte(rut * 255)])
-TILE, BLOCK = 20, 4                                 # 네모는 2m 를 넘지 않게 자르고, 8m 조각마다 모아 안 보이는 조각은 그리지 않는다
-def tops(h, i0, j0):
-    """한 타일의 윗면: 같은 높이끼리 네모로 묶는다"""
-    out = []; open_ = {}
-    for i in range(h.shape[0]):
-        row = h[i]; cut = np.flatnonzero(np.diff(row)) + 1; s = np.concatenate([[0], cut]); e = np.concatenate([cut, [len(row)]]); now = {}
-        for a, b in zip(s, e): now[(a, b, row[a])] = open_.pop((a, b, row[a]), i)
-        out += [(i0 + k, j0 + a, i - k, b - a, y, 0, 0) for (a, b, y), k in open_.items()]; open_ = now
-    return out + [(i0 + k, j0 + a, h.shape[0] - k, b - a, y, 0, 0) for (a, b, y), k in open_.items()]
-def steps(h, ax, i0, j0):
-    """턱마다 세우는 옆면. ax 0: x 가 바뀌는 자리, 1: z 가 바뀌는 자리"""
-    out = []; H = h if ax == 0 else h.T
-    for i in range(H.shape[0] - 1):
-        row = np.stack([H[i], H[i + 1]], 1)
-        if (row[:, 0] == row[:, 1]).all(): continue
-        ch = np.flatnonzero(np.any(np.diff(row, axis=0), 1)) + 1
-        for a, b in zip(np.concatenate([[0], ch]), np.concatenate([ch, [len(row)]])):
-            p, q = row[a]
-            if p != q: out.append(((i0 if ax == 0 else j0) + i + 1, (j0 if ax == 0 else i0) + a, b - a, abs(q - p), min(p, q), 1 + ax, int(p > q)))
-    return out
-def quads(h):
-    out = []; blocks = []; h = h.astype(int); B = TILE * BLOCK
-    for bi in range(0, NX, B):
-        for bj in range(0, NZ, B):
-            start = len(out)
-            for i in range(bi, min(NX, bi + B), TILE):
-                for j in range(bj, min(NZ, bj + B), TILE):
-                    out += tops(h[i:i + TILE, j:j + TILE], i, j); out += steps(h[i:i + TILE + 1, j:j + TILE], 0, i, j); out += steps(h[i:i + TILE, j:j + TILE + 1], 1, i, j)
-            blocks.append([start, len(out) - start])
-    return np.array(out, '<u2'), blocks
+def pictures(K):
+    """땅의 무늬와 바위 결"""
+    import io; from PIL import Image; T = paint.tiles(); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=paint.N, many=len(T)); b = io.BytesIO(); Image.fromarray(paint.rock().transpose(1, 0, 2)).save(b, 'PNG', optimize=True); K.raw('rock.png', np.frombuffer(b.getvalue(), np.uint8), size=256)
 def add(K):
     village(); field(); h, f = ground()
     for n, a, E, d in PIC:                          # 비탈에 선 풀은 비탈 높이까지 재어 그림의 그 점에 세운다
@@ -144,6 +117,6 @@ def add(K):
             x, y, z = E + d * k
             if y <= h[np.clip(int((x - X0) / C), 0, NX - 1), np.clip(int((z - Z0) / C), 0, NZ - 1)] * UP: a[0], a[1] = round(float(x), 3), round(float(z), 3); break
         if any(p - .08 < a[0] < q + .08 and u - .08 < a[1] < w + .08 for p, q, u, w in BOX): S[n].remove(a)
-    q, blocks = quads(h); print('\n땅', q.shape, '물건', sum(map(len, S.values())))
-    import io; from PIL import Image; T = paint.tiles(); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=paint.N, many=len(T)); b = io.BytesIO(); Image.fromarray(paint.rock().transpose(1, 0, 2)).save(b, 'PNG', optimize=True); K.raw('rock.png', np.frombuffer(b.getvalue(), np.uint8), size=256); K.raw('ground.quads', q); K.raw('ground.h', h.T.copy()); K.raw('ground.field', f.transpose(0, 2, 1).copy())
-    K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, center=[CX, CZ], radius=[RX, RZ], put=S, box=[[round(float(v), 3) for v in b] for b in BOX], round=ROUND, lamp=LAMP, warm=WARM, blocks=blocks)
+    print('\n물건', sum(map(len, S.values())))
+    pictures(K); K.raw('ground.h', h.T.copy()); K.raw('ground.field', f.transpose(0, 2, 1).copy())
+    K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, center=[CX, CZ], radius=[RX, RZ], put=S, box=[[round(float(v), 3) for v in b] for b in BOX], round=ROUND, lamp=LAMP, warm=WARM)

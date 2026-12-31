@@ -17,12 +17,13 @@ def limbs(m, k=1.):
     return on
 BARKS = [0x33252b, 0x463238, 0x594044, 0x6d5150, 0x82645d, 0x98796c, 0xae907f]
 def rind(v, m, seed, k=1.):
-    """늙은 나무껍질: 세로로 깊게 갈라진 골"""
-    a = np.arctan2(v.X, v.Z); n, n2 = noise(v, 7 * k, seed), noise(v, 2.4 * k, seed + 1); w = a * 9 + n * .75 + v.Y / k * .018 + .5 * np.sin(v.Y / k * .05); g = np.abs((w * 1.0) % 1 - .5) * 2; f = nd.gaussian_filter(np.pad(v.on | m, 6).astype(np.float32), 3. * k); G = -np.stack(np.gradient(f), -1)[6:-6, 6:-6, 6:-6]; G /= np.linalg.norm(G, axis=-1, keepdims=True) + 1e-6; key = G @ (np.array([-.42, .60, .68]) / np.linalg.norm([-.42, .60, .68])); shade(v, m, BARKS, .20 + .36 * g + .22 * key + .06 * n2, grain=.05); return g, G
+    """늙은 나무껍질: 세로로 깊게 갈라진 골과, 골 사이의 껍질 조각들"""
+    a = np.arctan2(v.X, v.Z); n, n2 = noise(v, 9 * k, seed), noise(v, 2.4 * k, seed + 1); w = a * 5.2 + n * .55 + v.Y / k * .010 + .35 * np.sin(v.Y / k * .035 + a * 2); g = np.abs(w % 1 - .5) * 2; id = np.floor(w + .5); y = v.Y / k + 40 * hsh(id, 3.) + n * 3; long = 19 + 15 * hsh(id, 5.); e = (y % long) / long; gap = np.minimum(e, 1 - e) * long; crack = (gap < 1.1); g = np.where(crack, np.minimum(g, .12), g); tone = hsh(id, np.floor(y / long)) - .5
+    f = nd.gaussian_filter(np.pad(v.on | m, 6).astype(np.float32), 3. * k); G = -np.stack(np.gradient(f), -1)[6:-6, 6:-6, 6:-6]; G /= np.linalg.norm(G, axis=-1, keepdims=True) + 1e-6; key = G @ (np.array([-.42, .60, .68]) / np.linalg.norm([-.42, .60, .68])); shade(v, m, BARKS, .16 + .46 * np.clip(g * 1.9, 0, 1) + .22 * key + .16 * tone + .05 * n2, grain=.05); return g, G
 def tree():
     v = Vox((-100, 0, -100), (100, 214, 100), 21); X, Y, Z = v.X, v.Y, v.Z; a = np.arctan2(X, Z); q = np.hypot(X, Z); base = np.interp(Y, [0, 10, 26, 60, 110, 150, 190], [62, 50, 43, 38, 35.5, 36, 24]); lobe = 1 + (.075 + .10 * np.exp(-Y / 22)) * np.sin(a * 5 + Y * .012 + .6) + .04 * np.sin(a * 9 - Y * .02); m = (q < base * lobe) & (Y < 176)
     for i in range(7): t = i * .8976 + .3; m |= v.cap((np.sin(t) * 78, -3, np.cos(t) * 78), (np.sin(t + .12) * 40, 20, np.cos(t + .12) * 40), 5., 12.)          # 땅 위로 드러난 뿌리
-    m |= limbs(v); v.on |= m; g, G = rind(v, m, 5); v.cut((g < .22) & m & (nd.binary_dilation(~nd.binary_fill_holes(m), iterations=1)) & (Y < 200)); d = nd.binary_dilation(~v.on, iterations=1) & v.on & (g < .30); v.c[d] = v.c[d] * .72
+    m |= limbs(v); v.on |= m; g, G = rind(v, m, 5); v.cut((g < .17) & m & (nd.binary_dilation(~nd.binary_fill_holes(m), iterations=1)) & (Y < 206)); d = nd.binary_dilation(~v.on, iterations=1) & v.on & (g < .22); v.c[d] = v.c[d] * .72
     moss = v.on & (Y < 46) & (noise(v, 5, 8) + (G[..., 1] > .4) * 1.2 - Y / 40 > .55); shade(v, moss, [0x4d5038, 0x61643e, 0x787a46, 0x8f8e50], .45 + .2 * noise(v, 2, 9) + .15 * G[..., 1], grain=.2)
     rad = lambda y, t: float(np.interp(y, [0, 10, 26, 60, 110], [62, 50, 43, 38, 35.5]) * (1 + (.075 + .10 * np.exp(-y / 22)) * np.sin(t * 5 + y * .012 + .6) + .04 * np.sin(t * 9 - y * .02)))
     # 금줄: 굵은 새끼를 두 겹으로 두르고 흰 종이와 오색 천을 끼운다
@@ -36,13 +37,14 @@ def tree():
     return v
 GOLD = [0x7a431f, 0x955824, 0xb27029, 0xca882e, 0xdd9e36, 0xebb443, 0xf5c857, 0xfcdc7e]
 def crown():
-    """잎(5cm). 가장 낮은 잎은 땅에서 5.4m"""
-    v = Vox((-128, 92, -128), (128, 246, 128), 23); lo, hi, C = 108, 240, 118; r = np.random.default_rng(5); L = []; B = [(0, hi - 33, 0, 52, 31), (27, hi - 46, 24, 45, 29), (-30, hi - 43, -18, 47, 29)] + [(np.sin(i * .785 + .2) * (C - 42), lo + 32 + 11 * np.sin(i * 2.3), np.cos(i * .785 + .2) * (C - 42), 42 + 4 * np.sin(i * 1.7), 27) for i in range(8)] + [(np.sin(i * 1.05) * 58, lo + 70 + 8 * np.sin(i * 3.1), np.cos(i * 1.05) * 58, 44, 29) for i in range(6)]
-    for x, y, z, R, h in B:
-        L.append((x, y, z, R * .92, .9, r.random() * 3, h * .74, h * .42, -.04)); t0 = r.random() * 6.283
-        for i in range(6): t = t0 + i * 1.047 + r.uniform(-.3, .3); d = R * r.uniform(.56, .70); L.append((x + np.sin(t) * d, y + h * r.uniform(-.20, .20), z + np.cos(t) * d, R * r.uniform(.40, .54), .85, r.random() * 3, h * r.uniform(.40, .56), h * .26, r.uniform(-.03, .05)))
-        for i in range(3): t = r.random() * 6.283; d = R * r.uniform(.05, .36); L.append((x + np.sin(t) * d, y + h * r.uniform(.42, .62), z + np.cos(t) * d, R * r.uniform(.34, .48), .85, r.random() * 3, h * .50, h * .30, .05))
-    v.on |= limbs(v, .5) & (v.Y < 170) & (v.Y > 98); rind(v, v.on.copy(), 5, .5); leaves(v, L, GOLD, 7, leaf=(3.2, 1.5), edge=.17, wob=.15, side=.10, base=.05, rise=.88, bend=1.35, mess=.08, under=.09, tip=.27, small=120); return v
+    """우듬지(5cm). 잎 뭉치를 황금각으로 돌며 얹어 층이 지지 않게 한다. 가장 낮은 잎은 5.4m, 꼭대기는 12m"""
+    v = Vox((-130, 100, -130), (130, 244, 130), 23); r = np.random.default_rng(4); L = []; B = []
+    for i in range(27): k = (i + .5) / 27; t = i * 2.39996 + .4; d = 79 * (1 - k ** 1.75) ** .5 + r.uniform(-5, 3); B.append((np.sin(t) * d, 122.4 + 99 * k ** .92 + r.uniform(-2.8, 6) * (1 - k), np.cos(t) * d, (1.08 - .20 * k) * r.uniform(.94, 1.06)))
+    for x, y, z, s in B + [(np.sin(t) * 30, 140 + t * 5, np.cos(t) * 30, 1.1) for t in (1, 3.1, 5.2)]:
+        R, h = 44 * s, 29 * s; L.append((x, y, z, R * .92, .90, r.random() * 3, h * .74, h * .42, -.04)); t0 = r.random() * 6.283
+        for i in range(6): t = t0 + i * 1.047 + r.uniform(-.3, .3); d = R * r.uniform(.54, .68); L.append((x + np.sin(t) * d, y + h * r.uniform(-.20, .20), z + np.cos(t) * d, R * r.uniform(.40, .52), .85, r.random() * 3, h * r.uniform(.40, .56), h * .26, r.uniform(-.03, .05)))
+        for i in range(4): t = r.random() * 6.283; d = R * r.uniform(.05, .40); L.append((x + np.sin(t) * d, y + h * r.uniform(.38, .62), z + np.cos(t) * d, R * r.uniform(.32, .46), .85, r.random() * 3, h * .50, h * .30, .05))
+    leaves(v, L, GOLD, 7, leaf=(4.4, 2.1), edge=.15, wob=.15, side=.10, base=.05, rise=.88, bend=1.35, mess=.08, under=.09, tip=.42, small=160); core = v.ell((0, 142, 0), (84, 66, 84)) & (v.Y > 126) & ~v.on; v.put(core, [0x5a2a14, 0x6e3418]); m = limbs(v, .5) & (v.Y < 170) & (v.Y > 103) & ~v.on; v.on |= m; rind(v, m, 5, .5); return v
 def seat():
     """당산나무 둘레의 돌단(반지름 2.3m). 안에는 흙과 낙엽"""
     v = Vox((-97, 0, -97), (97, 26, 97), 25); q, a = np.hypot(v.X, v.Z), np.arctan2(v.X, v.Z); n = noise(v, 3, 2); m = (q < 74) & (v.Y < 13 + n * .8); shade(v, m, [0x6a4632, 0x7d553a, 0x916543, 0xa5764e], .5 + n * .12, grain=.1); r = np.random.default_rng(6); col = [0xc65a2a, 0xe08a30, 0xf0b040, 0xb04026, 0xf6cc58]
@@ -145,13 +147,13 @@ def cart():
     beam(v, -19, 19, 18, 21, 54, 58, OAK[:5], 5.); beam(v, -18, -15, 0, 19, 50, 53, OAK[:4], 6.); r = np.random.default_rng(4)
     for i, (x, z) in enumerate(((-12, -28), (6, -30), (-3, -15), (13, -15), (-14, -3), (3, 0), (14, 4), (-8, 14), (7, 16))): head(v, x, 23.5 + (i % 3) * 1.5, z, 9 + r.random() * 1.6, i)
     return v
-def head(v, x, y, z, r, seed=0, n=9):
-    """배추 한 포기"""
-    p = v.part(x - r * 1.7, x + r * 1.7, y - 1, y + r * 2, z - r * 1.7, z + r * 1.7); q = np.random.default_rng(seed); t0 = q.random() * 6.283; LEAF = [0x2f4a2c, 0x44693a, 0x5f8a48, 0x82a85a, 0xb0c878, 0xdde4a6, 0xf6f2cc]
-    p.on |= p.ell((x, y + r * .72, z), (r * .72, r * .86, r * .72)); shade(p, p.ell((x, y + r * .72, z), (r * .72, r * .86, r * .72)), LEAF, .74 + .12 * np.sin(np.arctan2(p.X - x, p.Z - z) * 7) + .10 * (p.Y - y - r) / r)
+def head(v, x, y, z, r, seed=0, n=11):
+    """배추 한 포기: 겉잎은 짙고 넓게 벌어지고, 속은 희고 노랗게 오므라든다"""
+    p = v.part(x - r * 1.8, x + r * 1.8, y - 1, y + r * 2, z - r * 1.8, z + r * 1.8); q = np.random.default_rng(seed); t0 = q.random() * 6.283; OUTER, INNER = [0x24401f, 0x37592a, 0x4d7536, 0x6d9344, 0x92b45c, 0xc9d89a], [0x6f8f42, 0x9ab45a, 0xc4d180, 0xe6e6a8, 0xf8f2cc]; a = np.arctan2(p.X - x, p.Z - z)
+    core = p.ell((x, y + r * .78, z), (r * .66, r * .84, r * .66)); shade(p, core, INNER, .40 + .34 * np.clip((p.Y - y - r * .4) / r, 0, 1) + .16 * np.sin(a * 5 + p.Y * .25), grain=.02)
     for i in range(n):
-        t = t0 + i * 2.4; o = (.55, .75, 1.)[i % 3] * r; h = (1.45, 1.15, .7)[i % 3] * r; c, s = np.cos(t), np.sin(t); u, w = (p.X - x) * c - (p.Z - z) * s, (p.X - x) * s + (p.Z - z) * c; k = np.clip((p.Y - y) / h, 0, 1); out = o * (.35 + .75 * k ** 1.2) + .9 * np.sin(u * 1.1 + i); wide = r * (.34 + .46 * np.sin(np.clip(k, 0, 1) * 2.6)); m = (np.abs(w - out) < .95) & (np.abs(u) < wide) & (p.Y > y) & (p.Y < y + h - .10 * u * u / r); shade(p, m, LEAF, .18 + .34 * k + .26 * (np.abs(u) < .9) + .12 * hsh(i, 2.) + (.12 if i % 3 == 0 else 0))
-def cabbage(): v = Vox((-17, 0, -17), (17, 20, 17), 3); head(v, 0, 0, 0, 9.4, 4, 12); return v
+        ring = i < 6; t = t0 + (i / 6 if ring else (i - 6) / (n - 6) + .1) * 6.283 + q.uniform(-.16, .16); o, h, wide = (1.18 * r, .80 * r, .66 * r) if ring else (.80 * r, 1.36 * r, .52 * r); c, s = np.cos(t), np.sin(t); u, w = (p.X - x) * c - (p.Z - z) * s, (p.X - x) * s + (p.Z - z) * c; k = np.clip((p.Y - y) / h, 0, 1); out = o * (.42 + .72 * k ** (1.5 if ring else .7)) + .7 * np.sin(u * .9 + i) * k; m = (np.abs(w - out) < 1.05) & (np.abs(u) < wide * np.sin(np.clip(.25 + k * .9, 0, 1) * 2.6)) & (p.Y > y) & (p.Y < y + h - .07 * u * u / r * 4); shade(p, m, OUTER if ring else INNER, (.30 if ring else .26) + .42 * k + .34 * (np.abs(u) < .8 + .5 * (1 - k)) - .10 * (np.abs(np.abs(u) - wide * .5) < .6), grain=.02)
+def cabbage(): v = Vox((-17, 0, -17), (17, 20, 17), 3); head(v, 0, 0, 0, 9.4, 4); return v
 def radish():
     v = Vox((-13, 0, -13), (13, 20, 13), 3); v.clay(v.ell((0, 0, 0), (4, 5.4, 4)) & (v.Y > 0), [0x7f9552, 0xc8d8a0, 0xf0f2de, 0xffffff], bias=.1, blot=0)
     for i in range(8):
@@ -161,7 +163,7 @@ def radish():
 def mat():
     """고추를 널어 말리는 멍석"""
     v = Vox((-44, 0, -32), (44, 8, 32), 6); X, Y, Z = v.X, v.Y, v.Z; m = (np.abs(X) < 41 + .8 * np.sin(Z * .5)) & (np.abs(Z) < 29 + .8 * np.sin(X * .4)) & (Y < 2); shade(v, m, HUSK, .46 + .22 * ((np.floor(X / 2.4) + np.floor(Z / 1.6)) % 2) + .12 * v.soft, grain=.06); shade(v, m & ((np.abs(X) > 38.6) | (np.abs(Z) > 26.6)), HUSK, .25 + .3 * ((X + Z + 90) % 3 < 1.5)); r = np.random.default_rng(3)
-    for i in range(300): x, z, t = (r.random() - .5) * 68, (r.random() - .5) * 45, r.random() * 6.283; L = 2.4 + r.random() * 1.4; y = 2.2 + r.random() * 1.6; p = v.part(x - 6, x + 6, 1, 8, z - 6, z + 6); d = (np.sin(t) * L, np.cos(t) * L); q = p.cap((x - d[0], y, z - d[1]), (x + d[0], y + .3, z + d[1]), 1.25, .5); p.clay(q, [0x5e1010, 0x8e1a14, 0xba2a1c, 0xda4a2c, 0xf27848], bias=(r.random() - .5) * .3, blot=0, grain=0, gloss=.4); p.put(p.cap((x - d[0] * 1.35, y + .2, z - d[1] * 1.35), (x - d[0], y, z - d[1]), .7), [0x5f7038])
+    for i in range(300): x, z, t = (r.random() - .5) * 68, (r.random() - .5) * 45, r.random() * 6.283; L = 2.4 + r.random() * 1.4; y = 2.2 + r.random() * 1.6; p = v.part(x - 6, x + 6, 1, 8, z - 6, z + 6); d = (np.sin(t) * L, np.cos(t) * L); q = p.cap((x - d[0], y, z - d[1]), (x + d[0], y + .3, z + d[1]), 1.25, .5); p.clay(q, [0x4e0c0e, 0x7a1412, 0xa22018, 0xc43622, 0xde5a34], bias=(r.random() - .5) * .3, blot=0, grain=0, gloss=.1); p.put(p.cap((x - d[0] * 1.35, y + .2, z - d[1] * 1.35), (x - d[0], y, z - d[1]), .7), [0x5f7038])
     return v
 def dry():
     """곶감 걸이"""
@@ -181,7 +183,7 @@ def rack():
     v = Vox((-38, 0, -14), (38, 76, 14), 6)
     for sx in (-1, 1): beam(v, sx * 33 - 2.2, sx * 33 + 2.2, 0, 56, -2.2, 2.2, TIMBER, sx * 2.); beam(v, sx * 33 - 2.6, sx * 33 + 2.6, 0, 4, -11, 11, TIMBER, sx * 3.); [v.clay(v.cap((sx * 33, 3, s * 10), (sx * 33, 20, 0), 1.6), TIMBER, blot=.4) for s in (-1, 1)]
     for y in (15, 46): beam(v, -35, 35, y, y + 4.4, -2, 2, OAK[:5], y * 1.)
-    for i, x in enumerate((-25, -14)): hilt(v, x, 54, 4.2, -1, .02 * (1 - 2 * i), 44, 3.4 + i * .8, None)
+    for i, x in enumerate((-25, -14)): hilt(v, x, 54, 4.2, -1, .02 * (1 - 2 * i), 42 - i * 4, 2.5 + i * .5, None)
     v.put(v.cap((-2, 2, 6), (-3, 66, 1.4), 1.2), OAK[1:4]); p = v.part(-9, 3, 58, 76, -5, 6); m = (np.abs(p.X + 3.1) < np.minimum((75 - p.Y) * .42, (p.Y - 58) * .8 + .8)) & (np.abs(p.Z - 1.2) < 1.) & (p.Y > 59); shade(p, m, EDGE_, .4 + .3 * (p.X > -3)); p.put((np.hypot(p.X + 3, p.Z - 1.2) < 2.4) & (np.abs(p.Y - 58) < 2.4), [0x9c2c24, 0xc2402f])
     v.put(v.cap((10, 2, 6), (10, 60, 1.6), 1.4), OAK[1:4]); p = v.part(3, 26, 40, 62, -4, 6); r = np.hypot(p.X - 8, p.Y - 52); m = (r < 12) & (p.X > 11) & (np.abs(p.Y - 52) < 3 + (p.X - 10) * .75) & (np.abs(p.Z - 2) < 1.6 - .08 * (p.X - 10)); shade(p, m, EDGE_, .3 + .05 * (p.X - 10) + .3 * (r > 10.4)); shade(p, (np.abs(p.X - 10) < 3) & (np.abs(p.Y - 52) < 3.4) & (np.abs(p.Z - 2) < 2.6), IRON, .6 + 0 * p.Y)
     p = v.part(12, 38, 12, 44, 0, 12); d = np.hypot(p.X - 25, p.Y - 27); m = (d < 11.4) & (np.abs(p.Z - 5.4 - .02 * (120 - d * d) * .5) < 1.4); shade(p, m, RED, .55 + .2 * hsh(np.floor(p.X / 5), 2.)); shade(p, m & (d > 9.6), BRASS, .5 + .2 * (p.Y > 27)); shade(p, (d < 3.4) & (p.Z > 5) & (p.Z < 9.4), BRASS, .5 + .3 * (p.Y > 27)); return v

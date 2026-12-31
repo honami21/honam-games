@@ -1,0 +1,3 @@
+// node look.js out.png '[["shop+shop_roof",0,0,0]]' '[[0,.4,9]]' W H rows more
+const [,,out,n,c,W=1500,H=800,rows=1,more='']=process.argv,port=8300+process.pid%900,s=require('fs').readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',String(port)),f='/tmp/w/shot_l'+port+'.js';require('fs').writeFileSync(f,s);process.on('exit',()=>{try{require('fs').unlinkSync(f)}catch{}});
+require(f)('/w/look.html?n='+encodeURIComponent(n)+'&c='+encodeURIComponent(c)+`&w=${W}&h=${H}&rows=${rows}`+more,async p=>{await p.waitForFunction('window.ok',null,{timeout:40000});console.log(out,'tri',await p.evaluate('ok'));await p.screenshot({path:'/tmp/w/'+out})},{width:+W,height:+H})

@@ -1,14 +1,14 @@
 // 복셀 묶음 읽기, 복셀 재질, 빛. 모형은 tools/rpg3d/voxel-hunt/build.py 가 만든 pack.bin 에서 온다
 import * as T from '../../../closet/three.module.min.js';
 export { T };
-let WHITE = 0; const REC = 10, WIDE = 1024, AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+let WHITE = 0; const WIDE = 2048, AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
 const picture = (data, w, h, filter = T.NearestFilter) => { const t = new T.DataTexture(data, w, h, T.RGBAFormat, T.UnsignedByteType); t.magFilter = t.minFilter = filter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 
 /** 모든 재질이 함께 쓰는 값 */
 export const shared = {
   uTime: { value: 0 }, uGlow: { value: 1 }, uLift: { value: .3 }, uShade: { value: new T.Color(.46, .30, .36) }, uMe: { value: new T.Vector3(0, -99, 0) },
-  uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
-  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uBlush: { value: new T.Color(1, 1, 1) }, uFill: { value: new T.Vector2() }, uMark: { value: 0 },
+  uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFloor: { value: picture(new Uint8Array([0, 0, 0, 0]), 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
+  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uBlush: { value: new T.Color(1, 1, 1) }, uFill: { value: new T.Vector2() }, uSky: { value: new T.Color(0, 0, 0) }, uMark: { value: 0 },
   uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null }, uRock: { value: null }, uSun: { value: null },
 };
 
@@ -18,16 +18,29 @@ export async function readPack(url, seen) {
   const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); got += value.length; if (all) seen?.(Math.min(1, got / all)); }
   let blob = new Blob(bits); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-  const buf = await blob.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
+  const buf = await blob.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
   /* 칸의 값: 색과 모서리, 구석 그늘, 부드러운 방향. 그림 석 장에 나누어 담아 칸 번호로 꺼내 쓴다 */
-  const c = head.cells, N = c.count, tall = Math.ceil((N + 12) / WIDE), src = new Uint8Array(buf, base + c.at, c.bytes); ['uCellA', 'uCellB', 'uCellC'].forEach((k, i) => { const a = new Uint8Array(WIDE * tall * 4); for (let q = 0; q < 4; q++) { const from = (i * 4 + q) * N; for (let j = 0, o = q; j < N; j++, o += 4) a[o] = src[from + j]; } for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), f > 5 && f < 10 ? 15 : 0], (N + f) * 4); shared[k].value = picture(a, WIDE, tall); }); WHITE = N;
-  const made = {}; return { head, raw(name) { const h = head[name]; return new Uint8Array(buf, base + h.at, h.bytes); }, geo(name) { return made[name] ||= geometry(dv, base, head[name], name); } };
+  const c = head.cells, N = c.count, tall = Math.ceil((N + 12) / WIDE), src = new Uint8Array(buf, base + c.at, c.bytes), cells = ['uCellA', 'uCellB', 'uCellC'].map(() => new Uint8Array(WIDE * tall * 4)), quads = unpack(buf, base, head, src, cells);
+  cells.forEach((a, i) => { for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), f > 5 && f < 10 ? 15 : 0], (N + f) * 4); shared[['uCellA', 'uCellB', 'uCellC'][i]].value = picture(a, WIDE, tall); }); WHITE = N;
+  const made = {}; return { head, raw(name) { const h = head[name]; return new Uint8Array(buf, base + h.at, h.bytes); }, geo(name) { return made[name] ||= geometry(head[name], name, quads); } };
 }
-function geometry(dv, start, h, name) {
+/** 묶음 풀기: 색은 모형마다 색표의 번호로, 그늘과 자리는 옆 칸과의 차이로 적혀 있다(tools/rpg3d/voxel-hunt/pack.py) */
+const TAN = [[1, 2], [2, 1], [2, 0], [0, 2], [0, 1], [1, 0]];
+function unpack(buf, base, head, src, [ca, cb, cc]) {
+  const R = head.rects, n = R.count, rb = new Uint8Array(buf, base + R.at, R.bytes), at = new Int16Array(n * 3), kind = rb.subarray(n * 6, n * 7), wide = rb.subarray(n * 7, n * 8), high = rb.subarray(n * 8, n * 9), pal = new Uint8Array(buf, base + head.pal.at, head.pal.bytes), N = head.cells.count;
+  for (let q = 0; q < 3; q++) { let v = 0; for (let i = 0; i < n; i++) at[i * 3 + q] = v = v + (rb[q * n + i] | rb[(q + 3) * n + i] << 8) << 16 >> 16; }
+  const col = src.subarray(0, N), code = src.subarray(N, N * 2), worn = src.subarray(N * 2, N * 3), c0 = src.subarray(N * 3, N * 4), c1 = src.subarray(N * 4, N * 5), c3 = src.subarray(N * 5, N * 6), c2 = src.subarray(N * 6, N * 7), lean = src.subarray(N * 7, N * 8), shade = new Uint8Array(256), root = new Uint8Array(225 * 4); for (let i = 0; i < 17; i++) shade[i] = i / 16 * 255 + .5;
+  for (let i = 0; i < 225; i++) { const a = (Math.floor(i / 15) - 7) / 7, b = (i % 15 - 7) / 7, d = Math.max(1, Math.hypot(a, b)), f = Math.sqrt(Math.max(0, 1 - (a * a + b * b) / d / d)); root[i * 4] = (a / d * .5 + .5) * 255 + .5; root[i * 4 + 1] = (b / d * .5 + .5) * 255 + .5; root[i * 4 + 2] = (f * .5 + .5) * 255 + .5; root[i * 4 + 3] = (.5 - f * .5) * 255 + .5; }
+  const list = Object.values(head).filter(h => h.n && h.cells).sort((a, b) => a.base - b.base);
+  for (const h of list) { let i = h.base; const p0 = h.pal * 3; for (let f = h.at; f < h.at + h.n; f++) { const k = kind[f], N0 = k >> 1, [A, B] = TAN[k], down = k & 1; for (let e = i + wide[f] * high[f]; i < e; i++) {
+    const o = i * 4, p = p0 + col[i] * 3, l = lean[i] * 4, a = c0[i] & 127, last = i + 1 === h.base + h.cells, d = c3[i] + a & 255, next0 = last ? 0 : c0[i + 1] & 127, next3 = last ? 0 : c3[i + 1] + next0 & 255; ca[o] = pal[p]; ca[o + 1] = pal[p + 1]; ca[o + 2] = pal[p + 2]; ca[o + 3] = code[i]; cb[o] = shade[a]; cb[o + 1] = shade[c1[i] + next0 & 255]; cb[o + 2] = shade[c2[i] + next3 & 255]; cb[o + 3] = shade[d]; cc[o + A] = root[l]; cc[o + B] = root[l + 1]; cc[o + N0] = root[l + (down ^ c0[i] >> 7 ? 3 : 2)]; cc[o + 3] = worn[i]; } } }
+  return { at, kind, wide, high };
+}
+function geometry(h, name, quads) {
   if (!h) throw new Error('no part ' + name);
-  const n = h.n, pos = new Float32Array(n * 12), quad = new Uint8Array(n * 16), base = new Float32Array(n * 4), idx = n * 4 < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), e = .015; let o = start + h.at, at = h.base;
-  for (let f = 0; f < n; f++, o += REC) {
-    const p = [dv.getInt16(o, true), dv.getInt16(o + 2, true), dv.getInt16(o + 4, true)], k = dv.getUint8(o + 6), w = dv.getUint8(o + 7), t = dv.getUint8(o + 8), [N, A, B] = AX[k];
+  const n = h.n, pos = new Float32Array(n * 12), quad = new Uint8Array(n * 16), base = new Float32Array(n * 4), idx = n * 4 < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), e = .015; let o = h.at, at = h.base;
+  for (let f = 0; f < n; f++, o++) {
+    const p = quads.at.subarray(o * 3, o * 3 + 3), k = quads.kind[o], w = quads.wide[o], t = quads.high[o], [N, A, B] = AX[k];
     for (let c = 0; c < 4; c++) { const s = c === 1 || c === 2 ? 1 : 0, r = c > 1 ? 1 : 0, v = f * 4 + c; for (let q = 0; q < 3; q++) pos[v * 3 + q] = (p[q] + .5 + N[q] / 2 + A[q] * (s ? w - .5 + e : -.5 - e) + B[q] * (r ? t - .5 + e : -.5 - e)) * h.u; quad[v * 4] = s | r << 1 | k << 2; quad[v * 4 + 1] = w; quad[v * 4 + 2] = t; base[v] = at; }
     const a = f * 4; idx.set([a, a + 1, a + 2, a, a + 2, a + 3], f * 6); at += w * t;
   }
@@ -56,10 +69,10 @@ const DARK = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.many = 0; m.onBeforeShadow = () => { m.count = m.many; }; m.onAfterShadow = () => { m.count = 0; }; return m; }
 
 /* ---- 빛: 해와 하늘빛은 three 의 것, 도깨비불은 땅 위의 빛 지도에서, 기술의 빛은 한 점에서 */
-const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim, uHalo, uBlush; uniform vec2 uFill; uniform float uMark;
+const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap, uFloor; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim, uHalo, uBlush; uniform vec2 uFill; uniform float uMark;
 vec3 moreLight(vec3 n) {
-  vec4 l = texture2D(uLampMap, (vWorld.xz - uLampBox.xy) * uLampBox.zw); vec2 d = l.xy * 2. - 1.; float high = 1. - smoothstep(2.05, 2.75, vWorld.y);
-  vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - vWorld.y) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
+  vec2 at = (vWorld.xz - uLampBox.xy) * uLampBox.zw; vec4 l = texture2D(uLampMap, at); vec2 d = l.xy * 2. - 1.; float up = vWorld.y - texture2D(uFloor, at).r * 12.75, high = 1. - smoothstep(2.05, 2.75, up);          // up: 그 자리 땅에서 잰 높이
+  vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - up) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
   vec3 v = uFxAt - vWorld; float q = dot(v, v); return sum + uFxCol * max(dot(n, normalize((viewMatrix * vec4(v, 0.)).xyz)) * .6 + .4, 0.) * max(0., 1. - q / 40.) / (1. + q * .4);
 }`;
 const SHADOW = `uniform highp sampler2DShadow uSun; float getShadow(sampler2D map, vec2 size, float strong, float bias, float radius, vec4 at) {          // 그림 장치가 네 칸을 한꺼번에 견주어 섞어 주는 깊이 그림을 쓴다(열여섯 번 읽던 것을 네 번에)
@@ -192,9 +205,10 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
   }; m.customProgramCacheKey = () => JSON.stringify(m.defines); return m;
 }
 /** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 푸른 불의 세기, 집 불빛의 세기 */
-export function lampMap(L, lamps, warms) {
+export function lampMap(L, lamps, warms, floor) {
   const n = 256, a = new Uint8Array(n * n * 4), W = L.nx * L.cell, H = L.nz * L.cell; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0; for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1] of list) { const u = lx - x, v = lz - z, d = Math.hypot(u, v), g = k * Math.max(0, 1 - (d / (4.3 * r)) ** 2) ** 2; if (warm) w += g; else f = Math.max(f, g); const h = g / Math.max(.6, d); dx += u * h; dz += v * h; s += g; } const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s);
     a[o] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dx * q)); a[o + 1] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dz * q)); a[o + 2] = 255 * Math.min(1, Math.sqrt(f / 2)); a[o + 3] = 255 * Math.min(1, Math.sqrt(w / 2)); }
+  if (floor) { const b = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) b[(j * n + i) * 4] = floor[Math.floor((j + .5) / n * L.nz) * L.nx + Math.floor((i + .5) / n * L.nx)]; shared.uFloor.value = picture(b, n, n, T.LinearFilter); }
   shared.uLampMap.value = picture(a, n, n, T.LinearFilter); shared.uLampBox.value.set(L.x, L.z, 1 / W, 1 / H);
 }

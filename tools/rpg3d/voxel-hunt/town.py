@@ -374,3 +374,12 @@ def flume():
 HIGH = {'store_roof', 'chief_roof', 'gate_roof', 'board_roof', 'shop_roof', 'smith_roof', 'pavilion_roof', 'inn_roof', 'mill_roof', 'wheel', 'flume'}          # 땅에 닿지 않는 것
 ALL = {n: (globals()[n], .025) for n in ('store', 'store_roof', 'chief', 'chief_roof', 'gate', 'gate_roof', 'board', 'board_roof', 'shop', 'shop_roof', 'stand', 'smith', 'smith_roof', 'pavilion', 'pavilion_roof', 'portal', 'inn', 'inn_roof', 'mill', 'mill_roof', 'wheel', 'flume')}
 FAR = dict(pavilion=2, pavilion_roof=2, portal=2, inn=2, inn_roof=2, mill=2, mill_roof=2, wheel=1, flume=1, smith=2, smith_roof=2, shop=2, shop_roof=2, stand=1, store=2, store_roof=2, chief=2, chief_roof=2, gate=2, gate_roof=2, board=1, board_roof=1); EASE = dict(pavilion_roof=1, portal=2, inn_roof=1, mill_roof=1, wheel=1, smith_roof=1, shop_roof=1, stand=1, store_roof=1, chief_roof=1, gate_roof=1, board_roof=1); TINT = {}; SHADY = {}
+COVER = dict(store=[(0, 0, 108, 84)], chief=[(0, 0, 158, 100)], shop=[(0, 0, 128, 84)], smith=[(0, 0, 126, 88)], inn=[(0, 0, 144, 72), (-78, 136, 66, 64)], mill=[(0, 0, 66, 72)])          # 벽의 네모 [가운데 x, z, 반너비, 반깊이]
+def cover(v, n):
+    """지붕과 벽이 맞닿아 아무 데서도 안 보이는 자리(지붕 속, 벽의 윗면)를 닫아 면을 내지 않는다. 지붕 속은 위와 앞뒤 양옆이 모두 지붕으로 막힌 빈칸만"""
+    k = n.removesuffix('_roof')
+    if k not in COVER: return
+    foot = np.zeros(v.n, bool); to = lambda m, ax: np.flip(np.logical_or.accumulate(np.flip(m, ax), ax), ax); by = np.logical_or.accumulate
+    for x, z, a, b in COVER[k]: foot |= (np.abs(v.X - x) < a - 9) & (np.abs(v.Z - z) < b - 9)
+    if n != k: v.shut = foot & ~v.on & to(v.on, 1) & to(v.on, 0) & by(v.on, 0) & to(v.on, 2) & by(v.on, 2)
+    else: up = np.where(v.on.any(1), v.n[1] - np.argmax(np.flip(v.on, 1), 1), 0); top = int(up[foot.any(1)].max()); v.shut = foot & ~v.on & (np.arange(v.n[1])[None, :, None] >= up[:, None, :]) & (up[:, None, :] > top - 4)
