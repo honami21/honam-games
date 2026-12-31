@@ -17,4 +17,9 @@
 - `tex tex2`: 그림 입히기, `export view kit paint`: 내보내기와 도구
 - 좌표: 미터, 위가 +Z, 앞이 -Y. 원화 1픽셀 = 1.93/960 m
 
+동작
+- `cd tools/rpg3d && /tmp/bl/bin/python motion.py` (약 5초) 가 Mixamo 대검 팩(프로젝트 파일 `rpg-3d/mixamo/great-sword-pack.zip`)과 고지전 병사의 걸음(`sniper/soldier-rig.bin`)을 우리 뼈대로 옮겨 `rpg3d/models/motion.bin` 을 만든다. 기본 자세와 몸 두께를 GLB 에서 읽으므로 **모형을 새로 만들면 이것도 다시 돌린다.**
+- 어떤 팩 동작을 어디에 쓰는지, 자르는 자리, 맞는 순간(`hit`)은 `build()` 에 있다. 손가락은 담지 않고 `hero.js` 가 쥔 정도로 굽힌다. 왼손은 실행 중에 손잡이에 붙인다.
+- 실행하는 쪽: `rpg3d/motion.js`(읽고 섞기), `rpg3d/actor.js`(걷기·평타·스킬·맞기·쓰러지기), `rpg3d/fx.js`(칼 지나간 자리, 불티, 땅의 고리). 게임에서도 이 파일들을 그대로 쓴다.
+
 보는 곳: `/rpg3d/showroom/` (자세와 천 흔들림은 `rpg3d/hero.js`, `rpg3d/cloth.js`, 무대는 `rpg3d/stage.js`)
