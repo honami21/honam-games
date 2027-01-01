@@ -12,7 +12,7 @@ from yard import rind, noise
 from things import leaves
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '../../../rpg3d/voxel/hunt'); PX = 6
 TREE = json.loads(subprocess.run(['node', '-e', "const s = require('fs').readFileSync(process.argv[1], 'utf8'); console.log(JSON.stringify(new Function(s + '; return TREE.map')()))", os.path.join(WEB, 'tree.js')], capture_output=True, text=True, check=True).stdout)
-MOON = (186, 55, 15.5); W, H, XS, YS = TREE['w'], TREE['h'], TREE['x'], TREE['y']; CX, ROOT = TREE['root'][0], TREE['root'][1]; up = lambda y: H - y          # 표의 y 는 위에서부터, 모형의 Y 는 아래에서부터
+MOON = (186, 55, 15.5); W, H, XS, YS = TREE['w'], TREE['h'], TREE['x'], TREE['y']; CX, ROOT = TREE['cx'], TREE['root'][1]; up = lambda y: H - y          # 표의 y 는 위에서부터, 모형의 Y 는 아래에서부터
 LEAF = [0x3a1420, 0x541a22, 0x742524, 0x983626, 0xbd4e2a, 0xdb6f34, 0xf0964a]; ROPE = [0x7a4a22, 0xa86c2e, 0xd0933f, 0xeeb45e, 0xffd48a]; EARTH = [0x2a1f2a, 0x3a2a30, 0x4c3738, 0x60463f, 0x785a4a]; GRASS = [0x2c3326, 0x3d4630, 0x525c38, 0x6c7544]
 
 def curve(P, n=9):

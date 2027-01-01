@@ -46,7 +46,7 @@ export const acc = k => ['neck', 'ring', 'ear'].reduce((v, s) => { const it = P.
 export const conHP = () => Math.round((stat('con') - 10) * (P.lv + 2)), maxHP = () => Math.round((30 + (P.lv - 1) * 8 + conHP() + acc('hp')) * (1 + trunk('hp') / 100));
 export function armor() { let gear = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it?.g === 'a') gear += (ARMORS[it.k].ac + it.en) * bless(it); else if (it?.g === 'c') gear += (ACCS[it.k].ac || 0) * bless(it); } return 10 - Math.round(gear) - Math.floor((stat('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0) - trunk('ac'); }
 export const strBonus = () => Math.floor((stat('str') - 10) / 2) + acc('dmg'), dexHit = () => (stat('dex') - 10) * 2, dexCrit = () => Math.floor((stat('dex') - 10) / 2), wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * bless(it)) : 0;
-export const hitBonus = () => dexHit() + acc('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0) + trunk('hit'), critRate = () => 5 + dexCrit() + acc('crit') + (setCount('jeo') >= 3 ? 3 : 0) + (flame()?.crit || 0) + trunk('crit'), critMul = () => 1.5 + (acc('critdmg') + trunk('cdmg') + leaf('quake', 'cdmg')) / 100;
+export const hitBonus = () => dexHit() + acc('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0), critRate = () => 5 + dexCrit() + acc('crit') + (setCount('jeo') >= 3 ? 3 : 0) + (flame()?.crit || 0) + trunk('crit'), critMul = () => 1.5 + (acc('critdmg') + trunk('cdmg') + leaf('quake', 'cdmg')) / 100;
 export function weaponRange(it) { if (!it) return [1, 2]; const en = Math.min(it.en, 8), base = WEAPONS[it.k].dmg + en, m = bless(it); return [Math.round(base * m), Math.round((base + (en >= 7 ? 2 * (en - 6) : 0)) * m)]; }
 /** +9 는 +8 보다 25%, +10 은 +9 보다 35% 더 세고, 용기도 1.2배와 1.5배로 찬다 */
 export const enMul = it => !it ? 1 : it.en >= 10 ? 1.25 * 1.35 : it.en >= 9 ? 1.25 : 1, spMul = it => !it ? 1 : it.en >= 10 ? 1.5 : it.en >= 9 ? 1.2 : 1;
@@ -74,8 +74,8 @@ export const earn = n => { P.coins += n; change(); };
 export function raise(k) { if (P.pts <= 0) return; const was = maxHP(); P[k]++; P.pts--; P.hp = Math.min(maxHP(), P.hp + Math.max(0, maxHP() - was)); tell.play('tick'); change(); }
 
 /* ---- 스킬트리(tree.js 의 TREE). P.tree 찍은 점수 { 마디: 점수 }, P.main 스스로 고른 주력(비어 있으면 가장 많이 키운 가지)
-   마디의 이름: 줄기는 crit, hp …, 가지는 '가지.자리'(m 주력, 0~2 변형, l 가지 패시브, t 핵심). 변형은 셋 가운데 하나에만 점수가 들어간다 */
-export const NODES = (() => { const o = {}, add = (id, d) => o[id] = { id, ...d }; for (const k in TREE.trunk) add(k, { row: -1, max: TREE.trunk[k].max, of: TREE.trunk[k] }); for (const k in TREE.limbs) { const l = TREE.limbs[k]; add(k + '.m', { limb: k, row: 0, max: 15, of: l }); l.turns.forEach((of, i) => add(k + '.' + i, { limb: k, row: 1, max: 5, of, turn: i })); add(k + '.l', { limb: k, row: 2, max: 10, of: l.leaf }); add(k + '.t', { limb: k, row: 3, max: 5, of: l.top }); } return o; })();
+   마디의 이름: 줄기는 crit, hp …, 스킬은 rush, rope …, 가지는 '가지.자리'(m 주력, 0~2 변형, l 가지 패시브, t 핵심). 변형은 셋 가운데 하나에만 점수가 들어간다 */
+export const NODES = (() => { const o = {}, add = (id, d) => o[id] = { id, ...d }; for (const k in TREE.trunk) add(k, { row: -1, max: TREE.trunk[k].max, of: TREE.trunk[k] }); for (const k in TREE.side) add(k, { row: -1, side: true, max: TREE.side[k].max, of: TREE.side[k] }); for (const k in TREE.limbs) { const l = TREE.limbs[k]; add(k + '.m', { limb: k, row: 0, max: 15, of: l }); l.turns.forEach((of, i) => add(k + '.' + i, { limb: k, row: 1, max: 5, of, turn: i })); add(k + '.l', { limb: k, row: 2, max: 10, of: l.leaf }); add(k + '.t', { limb: k, row: 3, max: 5, of: l.top }); } return o; })();
 const sum = of => Object.entries(P.tree).reduce((n, [id, v]) => of(id) ? n + v : n, 0);
 export const pt = id => P.tree[id] || 0, spent = () => sum(() => true), grown = k => sum(id => id.startsWith(k + '.')), points = () => (TRY ? TREE.all : P.lv - 1) + (P.extra || 0), left = () => points() - spent();
 const trunk = k => pt(k) * TREE.trunk[k].per, leaf = (k, what) => { const n = pt(k + '.l'); return n ? TREE.limbs[k].leaf[what](n) : 0; };
@@ -85,14 +85,15 @@ export const turnOf = k => [0, 1, 2].findIndex(i => pt(k + '.' + i) > 0);
 export const best = () => { let b = null, most = 0; for (const k in TREE.limbs) { const n = pt(k + '.m') ? grown(k) : 0; if (n > most || n && n === most && k === P.main) { most = n; b = k; } } return b; };
 export const main = () => P.main && pt(P.main + '.m') ? P.main : best(), title = () => { const k = best(), f = flame(); return k ? (f ? f.tag + ' ' : '') + TREE.limbs[k].name + ' 기사' : CLS_NAME[P.cls]; };
 /** 저장에서 읽은 점수를 다듬는다. 미리보기에서는 회오리 베기를 배운 채 시작한다 */
-function sprout() { const old = P.tree, t = P.tree = {}; for (const id in old || (TRY ? { 'whirl.m': 5 } : {})) { const d = NODES[id], n = Math.min(d?.max || 0, Math.floor(old ? +old[id] : 5) || 0); if (n > 0 && !(d.row === 1 && turnOf(d.limb) >= 0)) t[id] = n; } if (left() < 0) P.tree = {}; }
-/** 지금 찍을 수 없는 까닭: max 다 찍음, lv 레벨 n, need 앞 마디에 n 점, none 점수가 없음. 찍을 수 있으면 null */
-export function bar(id) { const d = NODES[id]; if (pt(id) >= d.max) return { why: 'max' }; if (d.row >= 0) { const [lv, n] = TREE.rows[d.row], have = d.row === 3 ? grown(d.limb) : pt(d.limb + '.m'); if (!TRY && P.lv < lv) return { why: 'lv', n: lv }; if (have < n) return { why: 'need', n, have }; } return left() < 1 ? { why: 'none' } : null; }
+function sprout() { const old = P.tree, t = P.tree = {}; for (const id in old || (TRY ? { 'whirl.m': 5 } : {})) { const d = NODES[id], n = Math.min(d?.max || 0, Math.floor(old ? +old[id] : 5) || 0); if (n > 0 && !(d.row === 1 && turnOf(d.limb) >= 0)) t[id] = n; } if (left() < 0) P.tree = {};
+  /* 미리보기에서는 새로 생긴 스킬도 하나씩 배운 채로 시작한다 */ const K = Object.keys(TREE.side); if (TRY && P.hung !== K.length) { P.hung = K.length; for (const k of K) { if (pt(k)) continue; if (left() < 1) { const q = Object.keys(TREE.trunk).reverse().find(q => pt(q)); if (!q) continue; if (!--P.tree[q]) delete P.tree[q]; } P.tree[k] = 1; } } }
+/** 지금 찍을 수 없는 까닭: max 다 찍음, lv 레벨 n, need 앞 마디에 n 점, sum 모두 더해 n 점, none 점수가 없음. 찍을 수 있으면 null */
+export function bar(id) { const d = NODES[id]; if (pt(id) >= d.max) return { why: 'max' }; if (d.side && spent() < d.of.need) return { why: 'sum', n: d.of.need, have: spent() }; if (d.row >= 0) { const [lv, n] = TREE.rows[d.row], have = d.row === 3 ? grown(d.limb) : pt(d.limb + '.m'); if (!TRY && P.lv < lv) return { why: 'lv', n: lv }; if (have < n) return { why: 'need', n, have }; } return left() < 1 ? { why: 'none' } : null; }
 const grow = f => { const was = title(), hp = maxHP(); f(); P.hp = clamp(P.hp + Math.max(0, maxHP() - hp), 1, maxHP()); const now = title(); change(); save(true); if (now !== was && best()) tell.title(now); return true; };
 /** 마디에 점수를 하나(n 이 있으면 그만큼까지) 건다. 같은 가지의 다른 변형을 누르면 걸어 둔 점수가 그리로 옮겨 간다 */
 export function learn(id, n = 1) { const d = NODES[id], o = d.row === 1 ? turnOf(d.limb) : -1; if (o >= 0 && o !== d.turn) return grow(() => { const was = d.limb + '.' + o; P.tree[id] = P.tree[was]; delete P.tree[was]; tell.play('swap'); }); if (bar(id)) { tell.play('no'); return false; } return grow(() => { for (; n > 0 && !bar(id); n--) P.tree[id] = pt(id) + 1; tell.play(pt(id) >= d.max ? 'bloom' : 'lamp'); }); }
-/** Q 에 둘 주력을 고른다 */
-export function wield(k) { if (!pt(k + '.m') || main() === k) return false; P.main = k; tell.play('wear'); change(); return true; }
+/** 오른쪽 단추에 둘 주력을 고른다. 1 2 3 의 스킬이면 다음 번호와 자리를 바꾼다 */
+export function wield(k) { if (TREE.side[k]) { const b = belt(), i = b.indexOf(k), j = (i + 1) % b.length; if (i < 0 || i === j) return false; [b[i], b[j]] = [b[j], b[i]]; tell.trade?.(i + 1, j + 1); tell.play('wear'); change(); return true; } if (!pt(k + '.m') || main() === k) return false; P.main = k; tell.play('wear'); change(); return true; }
 /** 등불을 모두 거둔다. 미리보기에서는 거저 */
 export const price = () => TRY ? 0 : P.lv * TREE.fee;
 export function prune() { if (!spent()) return false; if (P.coins < price()) return no('엽전이 모자라요'); return grow(() => { P.coins -= price(); P.tree = {}; delete P.main; tell.play('unlamp'); }); }
@@ -100,14 +101,18 @@ export function prune() { if (!spent()) return false; if (P.coins < price()) ret
 export const snap = () => ({ tree: JSON.stringify(P.tree), main: P.main, title: title() }), same = s => s.tree === JSON.stringify(P.tree) && s.main === P.main;
 export function restore(s) { if (same(s)) return false; return grow(() => { P.tree = JSON.parse(s.tree); if (s.main) P.main = s.main; else delete P.main; tell.play('unlamp'); }); }
 /** 미리보기에서만: 가지 k 를 끝까지 키우고, 남는 점수는 줄기에 고루 */
-export function fill(k, turn = 0) { if (!TRY) return false; return grow(() => { P.tree = { [k + '.m']: 15, [k + '.' + turn]: 5, [k + '.l']: 10, [k + '.t']: 5, crit: 5, cdmg: 5, hp: 5, rage: 5, feast: 3 }; delete P.main; tell.play('bloom'); }); }
+export function fill(k, turn = 0) { if (!TRY) return false; return grow(() => { P.tree = { [k + '.m']: 15, [k + '.' + turn]: 5, [k + '.l']: 10, [k + '.t']: 5, rush: 3, rope: 5, crit: 5, cdmg: 5, hp: 5 }; delete P.main; tell.play('bloom'); }); }
 /** 주력 스킬의 지금 값. 무기 +7 부터 한 단계씩 더 센 것으로 친다. at 을 주면 그 점수일 때의 값 */
 export const extra = () => { const w = P.eq.weapon; return w ? clamp(w.en - 6, 0, 4) : 0; };
 export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() : 0, wide = 1 + leaf('whirl', 'wide'); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: k === 'dash' ? l.reach : l.reach * (k === 'gust' ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, beat: l.beat, back: l.back || TREE.back }; }
 /** 주력이 얼마나 자랐는지: 0 주력, 1 변형, 2 가지 패시브, 3 핵심. 이펙트의 빛깔이 된다 */
 export const stage = k => pt(k + '.t') ? 3 : pt(k + '.l') ? 2 : turnOf(k) >= 0 ? 1 : 0;
-/** 지금 쓰는 네 자리 */
-export function arts() { const k = main(), l = k && TREE.limbs[k]; return [{ k: 'q', limb: k, name: l ? l.skill : '', img: k ? 'sk-' + k : null, cost: TREE.cost, cd: 0, open: !!k }, { ...TREE.rush, open: open4(TREE.rush) }]; }
+/** 1 2 3 에 놓인 스킬: 배운 차례대로 */
+export function belt() { const own = Object.keys(TREE.side).filter(k => pt(k)), b = (P.belt || []).filter(k => own.includes(k)); for (const k of own) if (!b.includes(k)) b.push(k); return P.belt = b; }
+/** 그 스킬의 지금 값(at 을 주면 그 점수일 때) */
+export function craft(k, at = pt(k)) { const o = { id: k, cost: 0 }; for (const [q, v] of Object.entries(TREE.side[k])) o[q] = typeof v === 'function' && q !== 'say' ? v(at) : v; return o; }
+/** 지금 쓰는 스킬: 주력, 1, 2, 3 */
+export function arts() { const k = main(), l = k && TREE.limbs[k]; return [{ k: 'q', limb: k, name: l ? l.skill : '', img: k ? 'sk-' + k : null, cost: TREE.cost, cd: 0, open: !!k }, ...belt().map(k => ({ ...craft(k), open: true }))]; }
 
 /* ---- 가방과 장비 */
 export const gearImg = it => it.g === 'w' ? 'w-' + it.k : it.g === 'a' ? 'a-' + it.k : it.g === 'c' ? 'c-' + it.k : ITEMS[it.i].img, baseName = it => it.i ? ITEMS[it.i].name : GDEF(it).name, itemName = it => it.i ? ITEMS[it.i].name + (it.n > 1 ? ` ${it.n}개` : '') : (it.en ? `+${it.en} ` : '') + (it.bl ? '축복받은 ' : '') + GDEF(it).name;

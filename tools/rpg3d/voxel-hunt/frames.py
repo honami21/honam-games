@@ -129,7 +129,7 @@ def lamp(w=18, hue='off'):
     k.put(body & (d < 1) & (Z < 3), TIMBER, .26 + .34 * np.where((x < 1) | (x > w - 1), k.grain(Y, X, 3., 32., 5.), k.grain(X, Y, 5., 32., 5.))); k.put(body & (d > 1) & (d < 2) & (Z < 2), H[2:] if H else TIMBER, (.30 + .5 * (y > w / 2)) if H else .02 + .16 * n)
     k.put(body & (Z < 4) & (np.minimum(x, w - x) < 2) & (np.minimum(y, w - y) < 2), BRASS, .62 if H else .22)          # 네 귀의 놋쇠
     k.put((Y > w + 1) & (Y < w + 2) & (Z < 5), SLATE, .30 + .5 * (np.floor(X) % 2) * (1 if H else .7)); k.put((Y > w + 2) & (Y < w + 3) & (X > 2) & (X < w) & (Z < 4), SLATE, .55 + .3 * (np.floor(X) % 2) * (1 if H else .5)); k.put((Y > w + 3) & (np.abs(X - w / 2 - 1) < 2.5) & (Y < w + 4) & (Z < 4), SLATE, .9 if H else .7); k.put((Y > w + 4) & (np.abs(X - w / 2 - 1) < 1.5) & (Z < 4), BRASS, .7 if H else .3); k.put((Y < 1) & (X > 2) & (X < w) & (Z < 3), TIMBER, .3); return k
-LAMPS = [(26, 'gold'), (18, 'gold'), (16, 'blue'), (18, 'red'), (22, 'violet')]; LAMPS += [(w, 'off') for w in (16, 18, 22, 26)]
+LAMPS = [(26, 'gold'), (18, 'gold'), (16, 'blue'), (18, 'red'), (22, 'violet'), (22, 'gold'), (22, 'blue')]; LAMPS += [(w, 'off') for w in (16, 18, 22, 26)]
 ALL = dict(paper=paper, wheel=wheel, knob=knob, win=window, plate=plate, btn=button, wood=lambda: button(BOARD, None, .16, .20), row=row, tray=tray, slot=slot, x=lambda: mark('x'), plus=lambda: mark('plus', BRASS, TIMBER, [0x2b1a18]), **{f'lamp-{w}-{h}': (lambda w=w, h=h: lamp(w, h)) for w, h in LAMPS})
 if __name__ == '__main__':
     to = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../rpg3d/voxel/hunt/ui'); os.makedirs(to, exist_ok=True)
