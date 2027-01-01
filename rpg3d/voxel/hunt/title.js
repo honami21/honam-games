@@ -7,7 +7,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, damp = (k, dt) => 1 - Math
 export class Title {
   /** g: me, my, W, H, cast { 직업: 몸 }(H 는 지금 앉은 사람의 것), S, P(모형 묶음), five, Ear, F, phone, UI, L(life.js), play() 이어하기가 끝났을 때, begin() 새 사람의 여는 장면, unseen() 여는 장면을 아직 못 본 사람인가, leave(주소) */
   constructor(g) {
-    const { me, W, H, L, five } = g; Object.assign(this, { g, t: 0, out: 0, pick: -1, near: 0, mx: 0, my: 0, sx: 0, sy: 0, hour: g.my.hour, list: L.roster(), fresh: L.fresh && !L.TRY }); this.i = Math.max(0, this.list.findIndex(k => k.on)); W.hour = NIGHT; W.paint(); Object.assign(me, { x: SPOT[0], z: SPOT[1], y: W.height(...SPOT), speed: 0, yaw: Math.PI, head: Math.PI }); H.rest(); this.spots = Object.fromEntries(KEYS.map(k => [k, { x: SPOT[0], z: SPOT[1], yaw: Math.PI, v: 0 }])); W.spread(me.x, me.z); five.take(null); document.body.classList.add('film', 'titled');
+    const { me, W, H, L, five } = g; Object.assign(this, { g, t: 0, out: 0, pick: -1, near: 0, key: new T.Vector3(), mx: 0, my: 0, sx: 0, sy: 0, hour: g.my.hour, list: L.roster(), fresh: L.fresh && !L.TRY }); this.i = Math.max(0, this.list.findIndex(k => k.on)); W.hour = NIGHT; W.paint(); Object.assign(me, { x: SPOT[0], z: SPOT[1], y: W.height(...SPOT), speed: 0, yaw: Math.PI, head: Math.PI }); H.rest(); this.spots = Object.fromEntries(KEYS.map(k => [k, { x: SPOT[0], z: SPOT[1], yaw: Math.PI, v: 0 }])); W.spread(me.x, me.z); five.take(null); document.body.classList.add('film', 'titled');
     /* 제목은 제 무대에 따로 세운다: 밤빛에 물들지 않고, 나뭇가지에 가리지 않는다. 마을의 등불이 닿지 않게 높이 띄운다 */
     const S = this.S = new T.Scene(), sun = this.sun = new T.DirectionalLight(0xfff0d2, 2.7), mat = this.mat = skin({ soft: .42, lift: .20, ghost: true }); S.add(new T.HemisphereLight(0xfff4e4, 0x6a5a8c, 1.5), sun, sun.target); sun.target.position.y = LIFT; const m = this.logo = new T.InstancedMesh(crowd(g.P.geo('logo'), 1), mat, 1); m.frustumCulled = false; m.setMatrixAt(0, O.matrix.identity()); S.add(m); this.cam = new T.PerspectiveCamera(30, 1, 1, 90);
     const n = this.n = g.phone ? 18 : 30, e = this.embers = new T.InstancedMesh(cube(1), new T.MeshBasicMaterial(), n); e.frustumCulled = false; S.add(e); this.bits = Array.from({ length: n }, (_, i) => this.ember({ i }, Math.random())); for (let i = 0; i < n; i++) e.setColorAt(i, new T.Color([0x2fd6cf, 0xa8fff2, 0x18a6b4, 0xffb24a][i % 4]));
@@ -39,12 +39,13 @@ export class Title {
   hold(me) { const q = this.spots[this.g.my.cls]; me.speed = q.v; me.x = q.x; me.z = q.z; me.yaw = me.head = q.yaw; }
   /** 사람들: 이어 할 때는 한 사람만 나무를 보고 서고, 고를 때는 모두 이쪽을 본다. 제자리까지는 걸어간다 */
   stand(dt) {
-    const { cast, H, W, my } = this.g, n = KEYS.length, picking = this.pick >= 0, mine = this.fresh ? my.cls : this.list[this.i].cls; this.near += ((picking ? 1 : 0) - this.near) * damp(2.6, dt);
+    const { cast, H, W, F, my } = this.g, n = KEYS.length, picking = this.pick >= 0, mine = this.fresh ? my.cls : this.list[this.i].cls; this.near += ((picking ? 1 : 0) - this.near) * damp(2.6, dt);
     KEYS.forEach((k, i) => {
       const b = cast[k], q = this.spots[k], on = picking || k === mine, sel = picking && i === this.pick; if (b.root.visible !== on) for (const m of [b.root, b.cape.mesh, b.tailA.mesh, b.tailB.mesh]) m.visible = on; if (!on) return Object.assign(q, { x: SPOT[0], z: SPOT[1], yaw: Math.PI, v: 0 });
       const x = SPOT[0] + (picking ? (i - (n - 1) / 2) * 2 * ROW : 0), z = SPOT[1] + (sel ? .10 : picking ? -.55 : 0), dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), v = q.v = d < .02 ? 0 : Math.min(d * 5, 3.3), go = Math.min(d, v * dt); if (d > .001) { q.x += dx / d * go; q.z += dz / d * go; } const to = v > 1.1 && Math.abs(dx) > .7 ? Math.atan2(dx, dz) : picking ? Math.atan2(EYE.x - q.x, EYE.z - q.z) : Math.PI; q.yaw += wrap(to - q.yaw) * damp(7, dt); b.ready = sel && v < 1 ? .4 : 0;
       if (b === H) return; b.root.position.set(q.x, W.height(q.x, q.z), q.z); b.root.rotation.y = q.yaw; b.step(dt, v, 0);
     });
+    if (picking) { const q = this.spots[KEYS[this.pick]], y = W.height(q.x, q.z) + 1.75; AT.set(q.x + (EYE.x - q.x) * .3 + .25, y, q.z + (EYE.z - q.z) * .3); if (this.near < .02) this.key.copy(AT); else this.key.lerp(AT, damp(7, dt)); F.at.copy(this.key); F.tone.setRGB(1, .85, .68); F.glow = this.near; }          /* 고른 사람 앞에 등불빛 하나 */
   }
   step(dt) {
     const { g } = this, { five, W, Ear } = g; this.t += dt; this.stand(dt); const t = this.t; if (this.out) { const was = this.out; this.out += dt; const k = ease(clamp(this.out / (LONG - .3), 0, 1)), span = ((this.hour - NIGHT) % 24 + 24) % 24; W.hour = (NIGHT + span * k) % 24; if (was < LONG && this.out >= LONG) { this.drop(); W.hour = this.hour; return g.play(); } }
@@ -53,7 +54,7 @@ export class Title {
   /** 눈: 주인공의 등 뒤 낮은 데서 나무를 올려다보며 천천히 숨 쉬듯 흔들린다. 직업을 고를 때는 조금 다가선다(near) */
   aim(cam, eye) {
     const { W } = this.g, t = this.t, tall = innerWidth < innerHeight, q = (this.q0 ||= new T.Quaternion()).copy(cam.quaternion), to = (this.e0 ||= new T.Vector3()).copy(eye), dt = Math.min(.05, t - (this.seen ?? t)); this.seen = t; this.sx += (this.mx - this.sx) * damp(3.2, dt); this.sy += (this.my - this.sy) * damp(3.2, dt); const y = W.height(-3.9, 2.2), far = .15 * (1 - ease(clamp(t / 6, 0, 1)));          /* 왼쪽 뒤에 화로가 있어 더 물러나면 눈앞을 가린다 */
-    eye.set(-4.02 + .10 * Math.sin(t * .23) + this.sx * .30, y + .92 + 1.6 * far + .05 * Math.sin(t * .31) - this.sy * .12 + (tall ? .25 : 0), 2.15 + far); LOOK.set(-4.28 + .26 * this.near, y + (tall ? 1.15 : 2.2), TREE[1]); EYE.copy(eye); this.cam3 = cam; cam.position.copy(eye); cam.lookAt(LOOK); const k = ease(clamp(this.out / LONG, 0, 1)); if (k) { eye.lerp(to, k); cam.position.copy(eye); cam.quaternion.slerp(q, k); }
+    eye.set(-4.02 + .10 * Math.sin(t * .23) + this.sx * .30, y + .92 + 1.6 * far + .05 * Math.sin(t * .31) - this.sy * .12 + (tall ? .25 : 0), 2.15 + far); LOOK.set(-4.28 + .26 * this.near, y + (tall ? 1.15 : 2.2 - .46 * this.near), TREE[1]); EYE.copy(eye); this.cam3 = cam; cam.position.copy(eye); cam.lookAt(LOOK); const k = ease(clamp(this.out / LONG, 0, 1)); if (k) { eye.lerp(to, k); cam.position.copy(eye); cam.quaternion.slerp(q, k); }
   }
   /** 마을을 그린 위에 제목을 그린다 */
   over(R, w, h) {

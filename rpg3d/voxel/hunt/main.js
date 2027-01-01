@@ -355,7 +355,7 @@ function embark() { film = null; my.hour = W.hour; late = W.dark; five.take(my.f
 function prologue() { film = new Prologue({ me, W, F, H, S, Ear, five, jars, props, C, roll, sing, lines: TALE.opening.map(L.called), done() { my.opened = 1; embark(); } }); }
 /** 아직 여는 장면을 보지 못한 새 기사 */
 const unseen = () => TOWN && !L.TRY && !my.opened && my.lv === 1 && !my.exp;
-function title() { for (const k in KIN) cast[k] ||= new KIN[k][0](P, S); film = new Title({ me, my, W, H, cast, S, P, five, Ear, phone, UI, L, leave, unseen, play: embark, begin: prologue }); }
+function title() { for (const k in KIN) cast[k] ||= new KIN[k][0](P, S); film = new Title({ me, my, W, H, F, cast, S, P, five, Ear, phone, UI, L, leave, unseen, play: embark, begin: prologue }); }
 const josa = w => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? '이' : '가');
 /** 촌장의 첫마디: 품고 온 불이 있으면 켜 달라 하고, 없으면 다음 불을 삼킨 우두머리를 일러 준다 */
 function tale() { const all = Object.keys(FLAMES), k = all.find(k => my.flames[k] === 1); if (k) return `오, ${FLAMES[k].name}의 불! 어서 당산나무 항아리에 켜 주게.`; const n = ['earth', 'wood', 'metal', 'water', 'fire'].find(k => !(my.flames[k] >= 1)); return n ? `${FLAMES[n].name}의 불은 ${josa(MONS[FLAMES[n].boss].name)} 삼켰다네.` : '다섯 불이 모두 돌아왔군. 고맙네, 고마워.'; }
