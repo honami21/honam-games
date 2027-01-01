@@ -26,14 +26,14 @@ export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c ||
 export function save(now) { if (!P) return; const t = Date.now(); if (!now && (!dirty || t - savedAt < 5000)) return; dirty = false; savedAt = P.t = t; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, chars: [P], store: STORE, t })); } catch { } }
 export function wipe() { P = null; try { localStorage.removeItem(KEY); } catch { } }
 
-/* ---- 도깨비불(table.js 의 FLAMES). P.flames 되찾은 불: 1 아직 품고 있음, 2 마을 항아리에 켜 둠. P.flame 무기에 담은 불 */
-/** 미리보기에서는 흙과 나무의 불만 꺼져 있다: 먼지 대왕과 왕 허수아비를 쓰러뜨려 되찾는 것까지 바로 볼 수 있게(논밭이 열리기 전에는 나무의 불도 켜 둔다). 나무의 불을 켜 준 채 시작했던 앞 판의 저장은 한 번만 꺼 둔다 */
-function lamps() { const old = P.flames; P.flames ||= TRY ? { fire: 2, metal: 2, water: 2, ...(UNLOCKED.includes('paddy') ? {} : { wood: 2 }) } : {}; if (TRY && P.tried !== 2 && UNLOCKED.includes('paddy')) { P.tried = 2; if (old?.wood === 2) { delete P.flames.wood; if (P.flame === 'wood') P.flame = 'metal'; } } for (const k in P.flames) if (!FLAMES[k]) delete P.flames[k]; if (P.flame === undefined && TRY) P.flame = P.flames.wood ? 'wood' : 'metal'; if (!P.flames[P.flame]) P.flame = Object.keys(FLAMES).find(k => P.flames[k]) || null; }
+/* ---- 도깨비불(table.js 의 FLAMES). P.flames 되찾은 불: 1 아직 품고 있음, 2 마을 항아리에 켜 둠, .5 미리보기에서 빌려 쓰는 것(담을 수는 있어도 되찾은 것은 아님). P.flame 무기에 담은 불 */
+/** 미리보기에서는 다섯을 모두 담아 볼 수 있다. 흙과 나무는 빌려 쓰는 것이라, 먼지 대왕과 왕 허수아비를 쓰러뜨려 되찾는 것도 그대로 볼 수 있다 */
+function lamps() { P.flames ||= TRY ? { fire: 2, metal: 2, water: 2 } : {}; delete P.tried; for (const k in P.flames) if (!FLAMES[k]) delete P.flames[k]; if (TRY) { for (const k in FLAMES) P.flames[k] ||= .5; P.flame ||= 'metal'; } if (!P.flames[P.flame]) P.flame = Object.keys(FLAMES).find(k => P.flames[k]) || null; }
 export const flame = () => FLAMES[P?.flame] || null, owned = () => Object.keys(FLAMES).filter(k => P.flames[k]), suits = foe => !!P.flame && FLAMES[P.flame].beats === NATURE[foe.id];
 /** 불 k 를 무기에 담는다 */
 export function hold(k) { if (!P.flames[k] || P.flame === k) return false; P.flame = k; change(); return true; }
 /** 우두머리에게서 되찾음. 처음이면 참 */
-export function regain(k) { if (!k || P.flames[k]) return false; P.flames[k] = 1; P.flame ||= k; change(); save(true); return true; }
+export function regain(k) { if (!k || P.flames[k] >= 1) return false; P.flames[k] = 1; P.flame ||= k; change(); save(true); return true; }
 /** 품고 온 불을 마을 항아리에 켠다 */
 export function kindle(k) { if (P.flames[k] !== 1) return false; P.flames[k] = 2; change(); save(true); return true; }
 
@@ -101,7 +101,7 @@ export function prune() { if (!spent()) return false; if (P.coins < price()) ret
 export const snap = () => ({ tree: JSON.stringify(P.tree), main: P.main, title: title() }), same = s => s.tree === JSON.stringify(P.tree) && s.main === P.main;
 export function restore(s) { if (same(s)) return false; return grow(() => { P.tree = JSON.parse(s.tree); if (s.main) P.main = s.main; else delete P.main; tell.play('unlamp'); }); }
 /** 미리보기에서만: 가지 k 를 끝까지 키우고, 남는 점수는 줄기에 고루 */
-export function fill(k, turn = 0) { if (!TRY) return false; return grow(() => { P.tree = { [k + '.m']: 15, [k + '.' + turn]: 5, [k + '.l']: 10, [k + '.t']: 5, rush: 3, rope: 5, crit: 5, cdmg: 5, hp: 5 }; delete P.main; tell.play('bloom'); }); }
+export function fill(k, turn = 0) { if (!TRY) return false; return grow(() => { P.tree = { [k + '.m']: 15, [k + '.' + turn]: 5, [k + '.l']: 10, [k + '.t']: 5, rush: 3, rope: 3, gods: 5, crit: 5, cdmg: 5, hp: 2 }; delete P.main; tell.play('bloom'); }); }
 /** 주력 스킬의 지금 값. 무기 +7 부터 한 단계씩 더 센 것으로 친다. at 을 주면 그 점수일 때의 값 */
 export const extra = () => { const w = P.eq.weapon; return w ? clamp(w.en - 6, 0, 4) : 0; };
 export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() : 0, wide = 1 + leaf('whirl', 'wide'); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: k === 'dash' ? l.reach : l.reach * (k === 'gust' ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, beat: l.beat, back: l.back || TREE.back }; }
@@ -110,9 +110,9 @@ export const stage = k => pt(k + '.t') ? 3 : pt(k + '.l') ? 2 : turnOf(k) >= 0 ?
 /** Q E R 에 놓인 스킬: 배운 차례대로 */
 export function belt() { const own = Object.keys(TREE.side).filter(k => pt(k)), b = (P.belt || []).filter(k => own.includes(k)); for (const k of own) if (!b.includes(k)) b.push(k); return P.belt = b; }
 /** 그 스킬의 지금 값(at 을 주면 그 점수일 때) */
-export function craft(k, at = pt(k)) { const o = { id: k, cost: 0 }; for (const [q, v] of Object.entries(TREE.side[k])) o[q] = typeof v === 'function' && q !== 'say' ? v(at) : v; return o; }
+export function craft(k, at = pt(k)) { const o = { id: k, cost: 0 }; for (const [q, v] of Object.entries(TREE.side[k])) o[q] = typeof v === 'function' && q !== 'say' ? v(at) : v; const f = o.forms?.[P.flame]; if (f) Object.assign(o, { kind: P.flame, form: f, name: f.name, img: f.img, say: n => f.say(f, TREE.side[k].mult(n)) }); return o; }
 /** 지금 쓰는 스킬: 주력, 1, 2, 3 */
-export function arts() { const k = main(), l = k && TREE.limbs[k]; return [{ k: 'q', limb: k, name: l ? l.skill : '', img: k ? 'sk-' + k : null, cost: TREE.cost, cd: 0, open: !!k }, ...belt().map(k => ({ ...craft(k), open: true }))]; }
+export function arts() { const k = main(), l = k && TREE.limbs[k]; return [{ k: 'q', limb: k, name: l ? l.skill : '', img: k ? 'sk-' + k : null, cost: TREE.cost, cd: 0, open: !!k }, ...belt().map(k => ({ ...craft(k), open: !TREE.side[k].forms || !!flame() }))]; }
 
 /* ---- 가방과 장비 */
 export const gearImg = it => it.g === 'w' ? 'w-' + it.k : it.g === 'a' ? 'a-' + it.k : it.g === 'c' ? 'c-' + it.k : ITEMS[it.i].img, baseName = it => it.i ? ITEMS[it.i].name : GDEF(it).name, itemName = it => it.i ? ITEMS[it.i].name + (it.n > 1 ? ` ${it.n}개` : '') : (it.en ? `+${it.en} ` : '') + (it.bl ? '축복받은 ' : '') + GDEF(it).name;

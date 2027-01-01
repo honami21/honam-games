@@ -36,5 +36,13 @@ const TREE = {
   side: {
     rush: { name: '몰이 돌진', img: 'sk-rush', hue: 'gold', max: 5, need: 1, reach: 5, call: n => 6 + .8 * n, cd: n => 6.4 - .4 * n, say: n => `앞으로 5m 돌진 · 둘레 ${far1(6 + .8 * n)}에서 부름` },
     rope: { name: '오랏줄', img: 'sk-rope', hue: 'blue', max: 5, need: 4, reach: n => 7.5 + .5 * n, mult: n => .4 + .1 * n, bind: n => 1 + .2 * n, most: 40, cd: n => 12.5 - .5 * n, say: n => `둘레 ${far1(7.5 + .5 * n)}에서 끌어모음 · ${Math.round((1 + .2 * n) * 10) / 10}초 묶음` },
+    /* 오방신: 무기에 담은 도깨비불에 따라 다른 신수가 나온다. 세기(mult)는 점수마다 자라고, 신수마다의 몫은 forms. 몫의 합은 떼 하나를 치울 만큼(6 안팎), 백호만 하나를 노려 두 배 */
+    gods: { name: '오방신', img: 'sk-gods', hue: 'violet', max: 5, need: 10, mult: n => 1 + .15 * (n - 1), cd: n => 33.5 - 1.5 * n, forms: {
+      fire: { name: '주작', img: 'sk-jujak', reach: 14, wide: 3, mult: 4.8, burn: .35, long: 4, say: (f, m) => `앞으로 ${far1(f.reach)} · 데미지 ${pct(f.mult * m)}<br>불길 ${f.long}초 · 0.4초마다 ${pct(f.burn * m)}` },
+      wood: { name: '청룡', img: 'sk-cheong', far: 9, r: 4.4, times: 6, mult: 1, bind: 3, heal: .03, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 여섯 번<br>${f.bind}초 묶음 · HP ${pct(f.heal * f.times)}` },
+      earth: { name: '황룡', img: 'sk-hwang', far: 9, r: 5.6, mult: 3, stun: 1.5, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 두 번<br>기절 ${f.stun}초` },
+      metal: { name: '백호', img: 'sk-baekho', far: 11, r: 2.9, mult: 4, side: 1.5, stun: 1, say: (f, m) => `하나에게 데미지 ${pct(f.mult * m)} 세 번<br>곁에는 ${pct(f.side * m)}` },
+      water: { name: '현무', img: 'sk-hyeonmu', ahead: 3.2, r: 8, mult: 2.8, slow: 4, ward: .3, keep: 6, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 두 번<br>끌어모음 · 방패 HP ${pct(f.ward)}` },
+    }, say: () => '' },
   },
 };

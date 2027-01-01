@@ -4,7 +4,7 @@ import * as L from './life.js';
 const { map: M, limbs: LIMB, trunk: TRUNK, side: SIDE } = TREE, LIMBS = Object.keys(LIMB), ROOTS = Object.keys(TRUNK), SIDES = Object.keys(SIDE), U = 3, big = d => d.side ? M.side[2] : d.row < 0 ? M.root[3] : M.size[d.row], TAIL = { 0: '', 2: '-l', 3: '-t' };
 /* 등롱의 불빛(frames.py 의 HUE 와 같다): 번지는 빛, 가장자리, 가운데, 가장 밝은 곳 */
 const HUE = { gold: ['#9a5f16', '#e8a530', '#ffd36a', '#fff3c4'], blue: ['#1f57ac', '#4c9cff', '#8fc4ff', '#e6f4ff'], red: ['#a11e28', '#ff5646', '#ff9a86', '#ffe2d8'], violet: ['#6430bc', '#a873ff', '#cda8ff', '#f3e8ff'] }, hue = d => d.side ? d.of.hue : d.row < 0 ? 'gold' : TREE.hues[d.row], some = (a, b) => a + Math.random() * (b - a);
-export const nodeImg = id => { const d = L.NODES[id]; return d.side ? d.of.img : d.row < 0 ? 'tr-' + id : 'sk-' + d.limb + (d.row === 1 ? '-' + d.turn : TAIL[d.row]); };
+export const nodeImg = id => { const d = L.NODES[id]; return d.side ? L.craft(id).img : d.row < 0 ? 'tr-' + id : 'sk-' + d.limb + (d.row === 1 ? '-' + d.turn : TAIL[d.row]); };
 /** 점들을 지나는 매끈한 줄이 밟는 칸들 */
 function steps(P) { const Q = [[2 * P[0][0] - P[1][0], 2 * P[0][1] - P[1][1]], ...P, [2 * P.at(-1)[0] - P.at(-2)[0], 2 * P.at(-1)[1] - P.at(-2)[1]]], out = []; for (let i = 1; i < Q.length - 2; i++) { const [a, b, c, d] = Q.slice(i - 1, i + 3), n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 2); for (let j = 0; j < n; j++) { const t = j / n, f = k => Math.floor(.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)), x = f(0), y = f(1), l = out.at(-1); if (!l || l[0] !== x || l[1] !== y) out.push([x, y]); } } return out; }
 
@@ -52,7 +52,7 @@ export function grove(box, g) {
     /** 바뀐 점수대로 다시 켠다 */
     draw() {
       pick ||= L.main() || LIMBS[0]; lay(); const main = L.main(), left = L.left(), belt = L.belt();
-      for (const id in lamps) { const e = lamps[id], d = L.NODES[id], n = L.pt(id), why = L.bar(id), lock = why && /^(lv|need|sum)$/.test(why.why), cls = `nd r${d.side ? 's' : d.row < 0 ? 'x' : d.row} ${n ? 'on' : lock ? 'shut' : left ? 'can' : 'off'}${n >= d.max ? ' full' : ''}`; if (e.className !== cls) e.className = cls; e.dataset.lamp = `${big(d)}-${n ? hue(d) : 'off'}`; const text = !n && why?.why === 'lv' ? 'Lv ' + why.n : n + '/' + d.max; if (e.children[1].textContent !== text) e.children[1].textContent = text; if (d.row === 0) { const q = e.lastElementChild; q.hidden = !n; q.classList.toggle('now', main === d.limb); } else if (d.side) { const q = e.lastElementChild, i = belt.indexOf(id); q.hidden = i < 0; q.textContent = 'QER'[i]; } }
+      for (const id in lamps) { const e = lamps[id], d = L.NODES[id], n = L.pt(id), why = L.bar(id), lock = why && /^(lv|need|sum)$/.test(why.why), cls = `nd r${d.side ? 's' : d.row < 0 ? 'x' : d.row} ${n ? 'on' : lock ? 'shut' : left ? 'can' : 'off'}${n >= d.max ? ' full' : ''}`; if (e.className !== cls) e.className = cls; e.dataset.lamp = `${big(d)}-${n ? hue(d) : 'off'}`; const text = !n && why?.why === 'lv' ? 'Lv ' + why.n : n + '/' + d.max; if (e.children[1].textContent !== text) e.children[1].textContent = text; if (d.row === 0) { const q = e.lastElementChild; q.hidden = !n; q.classList.toggle('now', main === d.limb); } else if (d.side) { if (d.of.forms) { const im = e.firstChild, src = g.pic(nodeImg(id)); if (im.getAttribute('src') !== src) im.setAttribute('src', src); } const q = e.lastElementChild, i = belt.indexOf(id); q.hidden = i < 0; q.textContent = 'QER'[i]; } }
       paint();
     },
     /** 마디 id 에서 불티가 튄다 */

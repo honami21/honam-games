@@ -157,12 +157,12 @@ uint oct(vec3 v) { v /= abs(v.x) + abs(v.y) + abs(v.z); return packSnorm2x16(v.z
 const SENT = (most, turned) => `varying vec4 vA; varying ${most ? 'vec4' : 'vec2'} vB; flat varying ${turned ? 'uvec4' : 'uvec2'} vC;\n${turned ? '#define TURNED\n' : ''}#define vWorld vA.xyz`;
 /** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
  *  faint: 비쳐 보이거나 흩어지는 쪽의 같은 재질. 화소를 골라 버리는 재질은 그래픽카드가 가려질 것을 미리 걸러 내지 못해 한 장에 두 배가 걸리므로, 지금 비치는 것에만 쓴다(sheer)
- *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기, gust 바람결이 지나가며 밝아지는 정도, bones 뼈마디의 수(weld 로 묶은 모형) */
+ *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기, gust 바람결이 지나가며 밝아지는 정도, bones 뼈마디의 수(weld 로 묶은 모형), ghost 도깨비불로 이루어진 몸(신수): 가장자리가 그 빛깔로 빛나고, 칸칸이 타오르며 나타나고 사라진다. 빛깔은 m.ghost 에 */
 export function skin(o = {}, of = null) {
-  const { wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0, gust = 0 } = o;
-  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { HERO: '' } : {}), ...(gust ? { GUST: gust.toFixed(3) } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(of ? { VEIL: '', ...(melt ? { MELT: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (bones) { m.bones = of?.bones || new Float32Array(bones * 16); m.mood = of?.mood || new T.Vector2(); } let twin; if (of) m.color = of.color; else Object.defineProperty(m, 'faint', { get: () => twin ||= skin(o, m) });
+  const { wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0, gust = 0, ghost = false } = o;
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { HERO: '' } : {}), ...(gust ? { GUST: gust.toFixed(3) } : {}), ...(ghost ? { GHOST: '' } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(of ? { VEIL: '', ...(melt ? { MELT: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (ghost) m.ghost = new T.Color(); if (bones) { m.bones = of?.bones || new Float32Array(bones * 16); m.mood = of?.mood || new T.Vector2(); } let twin; if (of) m.color = of.color; else Object.defineProperty(m, 'faint', { get: () => twin ||= skin(o, m) });
   m.onBeforeCompile = s => {
-    lit(s, { world: SENT(rock || s.instancingColor, bones || s.instancing), up: '(vec4(face, 0.) * viewMatrix).xyz' }); if (bones) Object.assign(s.uniforms, { uBone: { value: m.bones }, uMood: { value: m.mood } });
+    lit(s, { world: SENT(rock || s.instancingColor, bones || s.instancing), up: '(vec4(face, 0.) * viewMatrix).xyz' }); if (bones) Object.assign(s.uniforms, { uBone: { value: m.bones }, uMood: { value: m.mood } }); if (ghost) s.uniforms.uGhost = { value: m.ghost };
     for (const k of ['color_pars_vertex', 'color_vertex', 'normal_pars_vertex', 'normal_vertex', 'defaultnormal_vertex']) s.vertexShader = less(s.vertexShader, k); for (const k of ['color_pars_fragment', 'normal_pars_fragment']) s.fragmentShader = less(s.fragmentShader, k);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uMe;\n' + HEAD).replace('#include <beginnormal_vertex>', `int code = int(aQuad.x + .5), kk = code >> 2; vec2 corner = vec2(float(code & 1), float((code >> 1) & 1)); vec3 objectNormal = NN[kk]; mat3 turn = mat3(1.);
       #ifdef BONES
@@ -214,7 +214,13 @@ export function skin(o = {}, of = null) {
         uniform sampler2D uRock;
       #endif
       #ifdef MELT
-        flat varying float vSeed; uniform vec2 uMelt; float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        flat varying float vSeed; uniform vec2 uMelt;
+      #endif
+      #ifdef GHOST
+        uniform vec3 uGhost;
+      #endif
+      #if defined(MELT) || defined(GHOST)
+        float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
         float lump(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3. - 2. * f); vec2 o = vec2(0., 1.); return mix(mix(mix(h3(i), h3(i + o.yxx), f.x), mix(h3(i + o.xyx), h3(i + o.yyx), f.x), f.y), mix(mix(h3(i + o.xxy), h3(i + o.yxy), f.x), mix(h3(i + o.xyy), h3(i + o.yyy), f.x), f.y), f.z); }
       #endif
       float dot4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | ((a & 2)) | ((q.y & 2) >> 1)) + .5) / 16.; }
@@ -242,6 +248,9 @@ export function skin(o = {}, of = null) {
       #ifdef MELT
         float ember = 0.; if (uMelt.x > 0.) { float v = lump(vWorld * 11.) * .50 + fract(sin(float(id & 4095) * 12.9898 + vSeed * 7.8233) * 43758.5453) * .14 + clamp((vWorld.y - uMelt.y) / 1.35, 0., 1.) * .36 + .02 - uMelt.x * 1.24; if (v < -.20) discard; ember = 1. - smoothstep(-.20, .10, v); }
       #endif
+      #ifdef GHOST
+        float ember = 0., gone = float(vC.x >> 24) / 255. * 1.22; if (gone > .004) { float v = lump(vWorld * 4.6) * .66 + fract(sin(float(id & 4095) * 12.9898) * 43758.5453) * .34 + .06 - gone; if (v < 0.) discard; ember = 1. - smoothstep(0., .15, v); }
+      #endif
       vec3 face = vAxN, tilt = cellC.xyz * 2. - 1., softN = normalize(vAxN * (dot(tilt, NN[kk]) + .02) + vAxA * dot(tilt, AA[kk]) + vAxB * dot(tilt, BB[kk]));
       #ifdef HERO
         if ((worn & 15) == 15 && (code & 15) == 0) { vec3 z = vAxN * NN[kk].z + vAxA * AA[kk].z + vAxB * BB[kk].z; vAxN = softN = dot(z, vViewPosition) < 0. ? -z : z; }          /* 천을 이룬 칸의 옆구리: 천의 겉면과 똑같이 빛을 받아 칸 사이가 실금으로 보이지 않게 */
@@ -268,6 +277,9 @@ export function skin(o = {}, of = null) {
  #endif
  #ifdef MELT
  diffuseColor.rgb *= 1. - ember; totalEmissiveRadiance = mix(totalEmissiveRadiance, ember < .55 ? vec3(.02, .10, .62) : ember < .86 ? vec3(.06, .38, 1.) : vec3(.52, .90, 1.), step(.24, ember));
+ #endif
+ #ifdef GHOST
+ totalEmissiveRadiance += uGhost * pow(1. - clamp(dot(softN, normalize(vViewPosition)), 0., 1.), 2.6) * .5; diffuseColor.rgb *= 1. - ember; totalEmissiveRadiance = mix(totalEmissiveRadiance, uGhost * 1.7 + vec3(.22), ember);
  #endif
  #ifdef LEAF
  totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * LEAF * (.4 + .6 * max(0., -dot(normal, directionalLights[0].direction)));          /* 잎은 등 뒤에서 온 볕을 조금 비쳐 낸다 */

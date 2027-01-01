@@ -44,7 +44,7 @@ function grant(list) { for (const g of list) if (g.coin) L.earn(g.n); else if (g
 /** 마치고 보상을 받는다. 가방이 차서 못 받으면 null, 받았으면 받은 것 */
 export function finish(id) { if (state(id) !== 'full') return null; const got = gift(id); if (got.some(g => g.item && L.full(g.item))) return null; delete Q.on[id]; Q.done[id] = 1; grant(got); keep(); return got; }
 /** 미리보기에서만: 큰 줄기의 일 하나를 한 것으로 친다. 얽힌 불도 켜 둔다 */
-export function skip(id) { if (!L.TRY || Q.done[id] || !ready(id)) return null; const lit = T[id].goals.filter(d => d.on === 'kindle').map(d => d.what); for (const k of lit) { if (!L.P.flames[k]) L.P.flames[k] = 1; L.P.flame ||= k; } Q.on[id] ||= { n: [], got: [] }; Q.on[id].n = T[id].goals.map(d => d.n); const got = finish(id); return got && { got, lit }; }
+export function skip(id) { if (!L.TRY || Q.done[id] || !ready(id)) return null; const lit = T[id].goals.filter(d => d.on === 'kindle').map(d => d.what); for (const k of lit) { if (!(L.P.flames[k] >= 1)) L.P.flames[k] = 1; L.P.flame ||= k; } Q.on[id] ||= { n: [], got: [] }; Q.on[id].n = T[id].goals.map(d => d.n); const got = finish(id); return got && { got, lit }; }
 /** 이야기의 장: 그 장의 큰 줄기를 모두 마쳤는지, 제목을 처음 띄우는 것인지 */
 export const mains = () => ids.filter(id => T[id].kind === 'main'), asks = () => ids.filter(id => T[id].kind === 'ask'), ended = () => mains().every(is);
 export const first = ch => { if (Q.seen[ch]) return false; Q.seen[ch] = 1; keep(); return true; };

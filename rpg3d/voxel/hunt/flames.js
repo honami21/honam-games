@@ -31,7 +31,7 @@ const HALO = {
 export class Flames {
   /** g: me, W, F, Ear, phone */
   constructor(P, S, g) {
-    Object.assign(this, { g, t: 0, kind: null, size: 0, pulse: 0, p: V(), old: null, rites: [], eye: V(), face: 0, glow: 0, lit: new T.Color(), at: V(), born: false }); this.blaze = new Blaze(P, S, 18); const n = this.max = g.phone ? 190 : 420, m = this.m = new T.InstancedMesh(cube(1), skin({ lift: .8 }), n); m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.count = 0; m.visible = false; S.add(m); this.bits = [];
+    Object.assign(this, { g, t: 0, kind: null, size: 0, pulse: 0, p: V(), old: null, rites: [], eye: V(), face: 0, glow: 0, lit: new T.Color(), at: V(), born: false, out: false }); this.blaze = new Blaze(P, S, 18); const n = this.max = g.phone ? 190 : 420, m = this.m = new T.InstancedMesh(cube(1), skin({ lift: .8 }), n); m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.count = 0; m.visible = false; S.add(m); this.bits = [];
     const o = this.o = { x: 0, y: 0, z: 0, k: 1, side: false, p: (x, y, z, flat) => { O.position.set(flat ? x * this.cos + z * this.sin : x, y, flat ? -x * this.sin + z * this.cos : z).multiplyScalar(o.k); O.position.x += o.x; O.position.y += o.y; O.position.z += o.z; }, r: (x, y, z, flat) => { if (flat) O.quaternion.setFromAxisAngle(UP, this.face).multiply(Z.setFromAxisAngle(BACK, z)); else O.rotation.set(x, y, z); }, s: (x, y, z, q = 1) => { q = Math.max(.001, q) * o.k; O.scale.set(x * q, y * q, z * q); } };
   }
   /** 조각 하나를 그린다. 자리와 크기는 O 에 들어 있다 */
@@ -44,6 +44,8 @@ export class Flames {
   /** 때린 자리. fit 맞는 상대면 훨씬 크게 터진다 */
   hit(p, fit, many = 1, big = false) { const k = this.kind; if (!k) return; const { me } = this.g, d = Math.hypot(p.x - me.x, p.z - me.z) || 1, n = Math.ceil((fit ? 15 : 6) * (big ? 1.3 : 1) / (many > 8 ? 2.6 : many > 4 ? 1.9 : many > 2 ? 1.3 : 1) * (this.g.phone ? .6 : 1)); this.spray(k, p.x, p.y, p.z, n, fit ? 1.1 : .8, [(p.x - me.x) / d, (p.z - me.z) / d], .22); this.pulse = Math.max(this.pulse, fit ? 1 : .5); }
   /** 무기에 담은 불을 바꾼다. from 이 있으면 그 자리에서 날아온다 */
+  /** 불이 신수가 되어 나갔다(out). 돌아오면 다시 곁에서 피어난다 */
+  away() { this.out = true; this.size = this.pulse = 0; } back() { if (!this.out) return; this.out = false; this.pulse = 1; if (this.kind && this.born) this.spray(this.kind, this.p.x, this.p.y + .2, this.p.z, 12, .8); }
   take(k, from) { if (k === this.kind) return; const p = this.p; if (this.kind && this.born) { this.old = { k: this.kind, x: p.x, y: p.y, z: p.z, t: 0 }; } this.kind = k; if (!k) return; if (from) { p.set(from.x, from.y, from.z); this.born = true; } this.size = from ? .9 : 0; this.pulse = 1; if (this.born) this.spray(k, p.x, p.y + .2, p.z, 14, .8); }
   /** 곁에 떠 있을 자리: 화면에서 주인공의 오른쪽 조금 앞. 카메라가 돌면 함께 돌아 앞의 도깨비를 가리지 않는다 */
   seat(o = D) { const { me, W } = this.g, x = me.x + this.cos * 1.10 + this.sin * .70, z = me.z - this.sin * 1.10 + this.cos * .70; return o.set(x, Math.max(me.y + .60, W.height(x, z) + .26) + .06 * Math.sin(this.t * 2.1) + .03 * Math.sin(this.t * 3.7), z); }
@@ -54,8 +56,8 @@ export class Flames {
   step(dt, face, eye, on = true) {
     this.t += dt; this.face = face; this.sin = Math.sin(face); this.cos = Math.cos(face); this.eye.copy(eye); this.n = 0; this.fresh = true; const { me, W, F } = this.g, p = this.p, k = this.kind, t = this.t;
     if (k) {
-      const s = this.seat(), far = p.distanceTo(s); if (!this.born || far > 9) { p.copy(s); this.born = true; } else { const px = p.x, pz = p.z; p.lerp(s, damp(far > 2 ? 4.2 : 5.5, dt)); const v = Math.hypot(p.x - px, p.z - pz) / Math.max(dt, .001); if (v > 2.2 && Math.random() < dt * 9) this.spray(k, p.x, p.y + .2, p.z, 1, .35); }
-      this.size += ((on ? .92 : 0) - this.size) * damp(on ? 7 : 9, dt); this.pulse *= Math.exp(-dt * 4.5); const q = this.size * (1 + .22 * this.pulse); this.show(k, p.x, p.y, p.z, q, 1); if (me.cutting && Math.random() < dt * 42) this.edge(k);
+      const s = this.seat(), far = p.distanceTo(s); if (!this.born || far > 9) { p.copy(s); this.born = true; } else { const px = p.x, pz = p.z; p.lerp(s, damp(far > 2 ? 4.2 : 5.5, dt)); const v = Math.hypot(p.x - px, p.z - pz) / Math.max(dt, .001); if (v > 2.2 && !this.out && Math.random() < dt * 9) this.spray(k, p.x, p.y + .2, p.z, 1, .35); }
+      this.size += ((on && !this.out ? .92 : 0) - this.size) * damp(on ? 7 : 9, dt); this.pulse *= Math.exp(-dt * 4.5); const q = this.size * (1 + .22 * this.pulse); this.show(k, p.x, p.y, p.z, q, 1); if (me.cutting && Math.random() < dt * 42) this.edge(k);
     }
     if (this.old) { const o = this.old; o.t += dt * 4; if (o.t >= 1) this.old = null; else this.blaze.put(o.k, o.x, o.y + .3 * o.t, o.z, .9 * (1 - o.t), t, this.eye, 1); }
     /* 날아가는 불: 떠올라 머물다가 둥글게 휘어 날아가 닿는다 */

@@ -514,5 +514,96 @@ def tree():
     dye(v, abs(v.Y + 7.2 + .10 * v.X) + 0 * v.X < 0, T); q = (np.hypot(v.X, v.Z) < 3.7) & (abs(v.Y + 6.8) < .9); dye(v, q, (ROPE[2:], {}))
     for x, y, z in ((-7.6, -3.0, 2.6), (7.4, -2.4, 2.8)): dye(v, v.cap((x, y + 1, z), (x, y + 4, z), .6), (INK, {})); v.put(v.ell((x, y - .6, z), (2.3, 2.7, 2.3), 2.6), [0xffb43c, 0xffd768, 0xfff0b0], .4, glow=.9); dye(v, v.ell((x, y + 1.8, z), (1.7, .8, 1.7), 3), (RED[:3], {})); dye(v, v.ell((x, y - 3.0, z), (1.7, .8, 1.7), 3), (RED[:3], {}))
     return v
+# ---- 오방신: 담은 도깨비불에 따라 바뀌는 다섯 신수. 몸은 gods.py 와 같은 빛깔로 얼굴만 크게 빚는다
+GUM = [0x3a0c10, 0x6e181a, 0xa42c28]; IVORY = [0xb8a888, 0xe4d8b8, 0xfffbe8]
+def claw(v, a, b, r, cols=IVORY, glow=0): m = v.cap(a, b, r, .45); v.put(m, cols, .25, **(dict(glow=glow) if glow else {})); return m
+def tuft(v, a, b, r, cols, mid=None, glow=0.):
+    """뒤로 뻗치며 뾰족해지는 털 한 가닥"""
+    m = (v.line([a, mid, b], r, .5) if mid else v.cap(a, b, r, .5)) & ~v.on; dye(v, m, (cols, dict(bias=.06, deep=1.1, blot=.08, glow=glow) if glow else dict(bias=.06, deep=1.1, blot=.08)))
+def glare(v, x, y, z, s, k, cols, slant=.46, wide=2.1):
+    """사납게 치켜뜬 눈. k 좌우"""
+    u, w = (v.X - x) * k, v.Y - y; f = v.on & (v.Z > z); v.put(f & (abs(u) < wide * s + .9) & (abs(w - slant * u) < 1.75 * s), 0x0a080c); v.put(f & (abs(u) < wide * s) & (abs(w - slant * u) < .85 * s), cols, .3, glow=1.)
+@icon('sk-baekho', (.16, .06, 0), halo=.6)
+def baekho():
+    """백호: 이마에 임금 왕 자를 새긴 흰 범의 포효"""
+    v = grid(16, 16, 12, 281); F = [0x343e54, 0x59667f, 0x8593ab, 0xb0bccd, 0xd4dce8, 0xf2f6fb]; K = [0x10131f, 0x1d2233, 0x323a52]; B = [0x4f9fd8, 0x8fdcff, 0xe8fbff]
+    for k in (-1, 1):
+        for a, b in (((k * 8, 5, -2), (k * 14.6, 12.6, -4)), ((k * 9, 1, -1), (k * 15.4, 5.0, -3)), ((k * 9, -4, 0), (k * 15.0, -4.4, -2)), ((k * 7.4, -7.4, 0), (k * 12.6, -11.6, -1))): tuft(v, a, b, 2.9, F[1:])
+        dye(v, v.ell((k * 7.6, 9.4, -1), (3.7, 4.2, 2.2)), (F[1:], {})); v.put(v.ell((k * 7.6, 9.2, .6), (2.1, 2.5, 1.6)) & v.on, K)
+    dye(v, v.ell((0, 1.0, 0), (10.6, 9.6, 8.2), 2.3), (F[1:], dict(bias=.02, blot=.08))); dye(v, v.ell((0, -10.6, 3.6), (5.2, 3.2, 5.0), 2.5), (F[:-1], dict(bias=.02)))
+    for k in (-1, 1): dye(v, v.ell((k * 3.0, -3.4, 7.0), (3.9, 3.0, 3.6), 2.3), (F[2:], dict(bias=.12)))
+    v.put(v.on & (v.Z > 3.4) & (abs(v.X) < 4.9 - .18 * abs(v.Y + 7.6)) & (v.Y < -5.6) & (v.Y > -10.4), GUM[:2], .3); dye(v, v.ell((0, -10.0, 7.0), (2.3, 1.1, 2.6)), ([0x8a3038, 0xc4565a, 0xe88a86], {}))
+    for k in (-1, 1):
+        claw(v, (k * 3.3, -5.0, 9.2), (k * 3.4, -10.4, 9.8), 1.35, [0xc4ccdb, 0xeef3fb, 0xffffff]); claw(v, (k * 2.7, -11.0, 7.6), (k * 2.7, -7.6, 8.4), 1.05, [0xc4ccdb, 0xeef3fb, 0xffffff]); claw(v, (k * 1.1, -5.4, 10), (k * 1.1, -7.2, 10.2), .8, [0xeef3fb, 0xffffff])
+        glare(v, k * 4.9, 1.0, 3.0, 1., k, B); dye(v, v.cap((k * 1.5, 2.0, 8.0), (k * 9.0, 6.4, 4.0), 1.25, .9), (K, {}))
+        for y, l in ((-1.4, 5.2), (-4.0, 4.0)): front(v, (abs(v.Y - y - .25 * (abs(v.X) - 7)) < .75) & (v.X * k > 10.8 - l) & (v.X * k > 7.0), K)
+        front(v, (abs(v.Y - 7.4 - .5 * (abs(v.X) - 5.4)) < .8) & (v.X * k > 4.9) & (v.X * k < 9.4), K)
+    dye(v, v.ell((0, -1.6, 9.6), (2.5, 1.6, 1.8)), ([0x2a1620, 0x6a3a44, 0xa46068], {})); front(v, (abs(v.X) < 3.1) & ((abs(v.Y - 4.6) < .55) | (abs(v.Y - 6.9) < .55) | (abs(v.Y - 9.2) < .55)) | (abs(v.X) < .6) & (abs(v.Y - 6.9) < 2.4), K); return v
+def _drake(v, C, H, E, horn=(0xc8b088, 0xe8d8b0, 0xfff8e0)):
+    """입을 벌리고 오른쪽을 보는 용의 옆얼굴"""
+    for a, m, b, r in (((-4, 4, 0), (-9, 7.6, 0), (-15.2, 7.0, 0), 2.9), ((-5, 1, 1), (-10, 2.6, 1), (-15.6, .6, 1), 3.0), ((-5, -2.4, 1), (-10, -3.2, 1), (-14.8, -6.6, 1), 2.9), ((-3.6, -5.2, 1), (-7.4, -8.0, 1), (-10.8, -12.6, 1), 2.6), ((0, -6.2, .6), (-2.0, -10.0, .6), (-4.4, -14.4, .6), 2.1)): tuft(v, a, b, r, H, m, .22)
+    for z in (-2.4, 2.6): dye(v, v.line([(-1.8, 6.0, z), (-5.0, 10.0, z), (-10.6, 12.2, z), (-14.6, 15.4, z)], 1.75, .6) & ~v.on, (list(horn), dict(bias=.05))); dye(v, v.cap((-7.4, 11.2, z), (-7.0, 15.4, z), 1.1, .5) & ~v.on, (list(horn), {}))
+    dye(v, v.cap((-3.4, 1.4, 0), (2.4, 2.0, 0), 5.9, 4.9) | v.cap((2, 1.9, 0), (10.6, .9, 0), 3.9, 3.0) | v.ell((11.4, 2.2, 0), (3.0, 2.5, 3.2)), (C, dict(bias=.05, blot=.12)))
+    dye(v, v.cap((-2.4, -3.2, 0), (8.4, -8.2, 0), 2.7, 1.9), (C[:-1], dict(bias=.02))); v.put((v.Y < 1.0 - .10 * v.X) & (v.Y > -2.7 - .46 * (v.X + 2.4)) & (v.X > -2.6) & (v.X < 9) & (abs(v.Z) < 2.8) & ~v.on, GUM, .3); dye(v, v.line([(0, -3.4, 0), (5, -4.8, 0), (10.2, -4.0, 0)], 1.4, .7), ([0xa42c28, 0xe0604a, 0xff9a78], dict(glow=.3)))
+    for x, l in ((11.0, 6.2), (7.4, 2.6), (4.2, 2.8)): claw(v, (x, -1.2, 2.8), (x + .3, -1.4 - l, 3.2), 1.25, [0xe4d8b8, 0xfffbe8])
+    for x, l in ((8.4, 4.6), (4.8, 2.4)): claw(v, (x, -7.0 + (8 - x) * .42, 2.4), (x + .4, -6.6 + (8 - x) * .42 + l, 2.8), 1.15, [0xe4d8b8, 0xfffbe8])
+    v.put(v.on & (np.hypot(v.X - 12.0, v.Y - 2.9) < 1.0) & (v.Z > 1.6), 0x0a0608); dye(v, v.line([(6.6, 4.6, 3.0), (2.4, 6.2, 4.4), (-3.4, 9.2, 4.0)], 1.9, .8), (C[2:], dict(bias=.12)))
+    u, w = v.X - 2.4, v.Y - 3.2; f = v.on & (v.Z > 2.6); v.put(f & (abs(u) < 3.4) & (abs(w + .42 * u) < 1.7), 0x0a080c); v.put(f & (abs(u) < 2.5) & (abs(w + .42 * u) < .75), E[:1], glow=1.); v.put(f & (abs(u - .4) < .6) & (abs(w + .42 * u) < .75), 0x0a080c)
+    return v
+@icon('sk-cheong', (-.14, .10, 0), halo=.6)
+def cheong():
+    """청룡: 비췻빛 비늘에 연둣빛 갈기가 날리는 용"""
+    v = _drake(grid(17, 17, 9, 282), [0x062c24, 0x0b4636, 0x146549, 0x23895b, 0x43b072, 0x8fe0a0], [0x1c7a55, 0x34a468, 0x62cb80, 0xb4f0b0, 0xf0ffe0], [0xeaff7a, 0xffffe0]); lines(v, [(11.4, 3.6, 4), (14.6, 7.0, 4), (13.0, 11.4, 4), (8.6, 12.8, 4)], .9, .6, [0xb4f0b0, 0xf0ffe0], .5); return v
+@icon('sk-hwang', (.14, .06, 0), halo=.65)
+def hwang():
+    """황룡: 마주 보는 금빛 용의 얼굴. 갈기가 해처럼 뻗는다"""
+    v = grid(17, 17, 12, 283); C = [0x4a250a, 0x733d0e, 0xa35c14, 0xd2861f, 0xf3b13a, 0xffe08a]; H = [0xa5470f, 0xd06a18, 0xf0952a, 0xffbf4c, 0xfff0a8]; N = [0xc8b088, 0xe8d8b0, 0xfff8e0]
+    for k in (-1, 1):
+        for a, b, r in (((k * 5, 6, -3), (k * 9.0, 15.6, -4), 2.6), ((k * 7, 4, -3), (k * 15.4, 9.6, -4), 2.9), ((k * 7, 0, -2), (k * 16.2, 2.0, -3), 2.9), ((k * 7, -4, -2), (k * 14.8, -5.8, -3), 2.8), ((k * 5, -7, -1), (k * 10.6, -12.6, -2), 2.6)): tuft(v, a, b, r, H, None, .2)
+        dye(v, v.line([(k * 3.6, 7.0, -1), (k * 5.4, 11.0, -1), (k * 4.2, 15.8, -2)], 1.9, .6), (N, dict(bias=.05))); dye(v, v.cap((k * 5.2, 10.4, -1), (k * 9.0, 13.2, -1), 1.3, .5), (N, {}))
+    dye(v, v.ell((0, 1.6, -1), (7.8, 7.4, 6.4), 2.4) | v.cap((0, 1.4, 2), (0, -3.4, 7), 5.2, 4.4), (C, dict(bias=.06, blot=.10))); dye(v, v.ell((0, -11.2, 2.4), (4.4, 2.5, 4.4), 2.5), (C[:-1], {}))
+    v.put(v.on & (v.Z > 1.6) & (abs(v.X) < 4.3) & (v.Y < -6.4) & (v.Y > -10.8), GUM[:2], .3); dye(v, v.ell((0, -10.4, 5.4), (2.0, 1.0, 2.2)), ([0xa42c28, 0xe0604a, 0xff9a78], {}))
+    for k in (-1, 1):
+        dye(v, v.ell((k * 2.4, -2.4, 10.0), (2.1, 1.9, 1.9)), (C[3:], dict(bias=.12))); v.put(v.on & (np.hypot(v.X - k * 2.6, v.Y + 2.9) < .95) & (v.Z > 10.0), 0x1a0a06); claw(v, (k * 3.7, -5.6, 8.0), (k * 3.9, -11.0, 8.4), 1.35); claw(v, (k * 1.3, -6.2, 9), (k * 1.3, -8.2, 9.4), .9); claw(v, (k * 2.8, -11.4, 5.8), (k * 2.8, -8.2, 6.6), 1.05)
+        glare(v, k * 4.7, 2.4, 1.0, 1., k, [0xff5a1c, 0xffd05a]); dye(v, v.line([(k * 1.4, 2.6, 6.4), (k * 5.0, 5.6, 5.0), (k * 9.4, 8.6, 2.0)], 1.9, .8), (C[3:], dict(bias=.10)))
+        lines(v, [(k * 4.0, -3.6, 10), (k * 9.4, -6.2, 10), (k * 13.6, -3.0, 10), (k * 13.0, 2.2, 10)], 1.0, .6, [0xffbf4c, 0xfff0a8], .5)
+    for y in (0.4, 3.4, 6.4): dye(v, v.ell((0, y, 6.2 - y * .36), (1.7, 1.3, 1.6)), (C[3:], dict(bias=.14)))
+    return v
+@icon('sk-jujak', (.10, .04, 0), halo=.75)
+def jujak():
+    """주작: 두 날개를 치켜든 불의 새"""
+    v = grid(17, 17, 8, 284); C = [0x7a1010, 0xb4200f, 0xe8481a, 0xff8a2c]; F = [0x7c0e10, 0xb8220f, 0xee4f16, 0xff9a24, 0xffdf66, 0xfffce0]
+    for k in (-1, 1):
+        for i in range(6): a = (62 - i * 17) * np.pi / 180; L = (17.4, 17.0, 15.6, 13.4, 11.0, 8.4)[i]; x0, y0 = k * (2.6 + .2 * i), 1.6 - i * .7; lines(v, [(x0, y0), (k * (2.6 + np.cos(a + .30) * L * .55), y0 + np.sin(a + .30) * L * .55), (k * (1.6 + np.cos(a) * L), y0 - 1 + np.sin(a) * L)], 2.1 - .1 * i, .9, F, .45, z=-1.2 + .5 * (i % 2))
+        lines(v, [(k * 1.2, -6.6), (k * 4.4, -10.0), (k * 8.0, -15.4)], 1.3, 1.5, F, .45, z=-.4)
+    lines(v, [(0, -6), (0, -11), (0, -16.6)], 1.4, 1.7, F, .45, z=0)
+    for x, y in ((0, -14.6), (7.0, -13.8), (-7.0, -13.8)): v.put(v.on & (np.hypot(v.X - x, v.Y - y) < 1.05) & (v.Z > -1.5), 0x8a1410)
+    dye(v, v.ell((0, -2.6, 1.8), (3.5, 5.0, 3.2), 2.2), (C, dict(bias=.05, glow=.18))); dye(v, v.cap((0, 1.0, 2.6), (0, 5.6, 3.4), 2.5, 2.1), (C, dict(bias=.10, glow=.18)))
+    for x, h, l in ((0, 16.4, 0), (2.4, 14.0, 1), (-2.4, 14.0, 1)): lines(v, [(x * .5, 9.2), (x * .9, (9.2 + h) / 2), (x * 1.5, h)], 1.15, .5, F[3:], .7, z=2.0)
+    dye(v, v.ell((0, 7.8, 3.6), (3.4, 2.9, 3.4)), (C[1:], dict(bias=.14, glow=.18))); claw(v, (0, 7.2, 6.4), (0, 3.6, 8.2), 1.75, [0xd08a18, 0xffc83c, 0xfff0a8])
+    for k in (-1, 1): u, w = v.X - k * 2.0, v.Y - 8.6; f = v.on & (v.Z > 4.6); v.put(f & (abs(u) < 1.7) & (abs(w - .45 * k * u) < 1.2), 0x1c0406); v.put(f & (abs(u) < 1.1) & (abs(w - .45 * k * u) < .62), 0xfff3a0, glow=1.)
+    for y, w in ((-.4, 2.4), (-2.6, 2.8), (-4.8, 2.2)): front(v, (abs(v.X) < w) & (abs(v.Y - y + .45 * abs(v.X)) < .62) & (v.Z > 2), [0xffa02a, 0xffd860])
+    return v
+@icon('sk-hyeonmu', (.20, .34, 0), halo=.6)
+def hyeonmu():
+    """현무: 금 간 등껍질에서 푸른 빛이 새고, 뱀이 그 위로 고개를 든다"""
+    v = grid(16, 17, 15, 285); S = [0x070c18, 0x0d172b, 0x15243f, 0x1f3658, 0x325481, 0x6489b8]; L = [0x0e2429, 0x183a3f, 0x275757, 0x3d7a73, 0x66a394, 0xa4d2bc]; A = [0x123158, 0x1c5088, 0x3580bc, 0x6cb8e4, 0xc2ecff]; G = [0x1a86d8, 0x46c2ff, 0xc4f4ff]
+    R = np.hypot(v.X / 13.4, (v.Z + 1) / 12.0); dome = -4.4 + 10.2 * np.sqrt(np.clip(1 - R ** 2.4, 0, 1)); m = (R < 1) & (v.Y > -6.0) & (v.Y < dome); dye(v, m, (S, dict(bias=.08, deep=1.2)))
+    P = [(0, 0), *[(np.sin(a) * 7.2, np.cos(a) * 6.6 - 1) for a in np.arange(6) * np.pi / 3 + np.pi / 6], *[(np.sin(a) * 13.2, np.cos(a) * 12 - 1) for a in np.arange(12) * np.pi / 6]]; d = np.sort(np.stack([np.hypot(v.X - x, v.Z - z) for x, z in P]), 0); v.put(m & (d[1] - d[0] < 1.15) & (v.Y > dome - 1.9), G, .3, glow=.8); v.nudge(m & (d[0] < 1.6), 1)
+    rim = (abs(R - .98) < .09) & (abs(v.Y + 5.2) < 1.5); dye(v, rim, (S[2:], dict(bias=.12)))
+    for k in (-1, 1): dye(v, v.cap((k * 9.0, -6.6, 6.4), (k * 10.0, -12.4, 7.6), 3.3, 2.9), (L, dict(bias=.04))); [claw(v, (k * 10.0 + x, -12.6, 9.8), (k * 10.4 + x * 1.2, -14.6, 12.2), 1.05) for x in (-2, 0, 2)]; dye(v, v.cap((k * 9.4, -6.6, -7), (k * 10.4, -12.0, -7.6), 3.0, 2.6), (L[:-1], {}))
+    dye(v, v.cap((0, -7.4, 8.6), (0, -7.0, 12.0), 3.3, 3.3) | v.ell((0, -6.6, 12.6), (3.9, 3.2, 2.9), 2.4), (L, dict(bias=.06))); v.put(v.on & (v.Z > 11.4) & (abs(v.X) < 2.7) & (abs(v.Y + 8.7 - .10 * abs(v.X)) < .6), 0x0a1214)
+    for k in (-1, 1): glare(v, k * 2.1, -5.9, 12.0, .62, k, [0x8fe6ff, 0xf0fcff], .4, 2.0)
+    dye(v, v.line([(-9.6, 1.0, -5), (-6.0, 5.4, 1.0), (1.0, 6.0, 4.6), (6.6, 6.6, 1.6), (4.6, 9.0, -2.0), (-.6, 11.2, -.4), (-.6, 13.0, 2.6)], 2.3, 1.7), (A, dict(bias=.08, deep=1.1))); dye(v, v.ell((-.6, 13.6, 4.8), (2.9, 2.2, 3.4), 2.3), (A[1:], dict(bias=.10)))
+    for k in (-1, 1): v.put(v.on & (abs(v.X + .6 - k * 1.7) < .85) & (abs(v.Y - 14.1 - .3 * k * (v.X + .6 - k * 1.7)) < .65) & (v.Z > 6.2), 0xfffbe0, glow=1.); claw(v, (-.6 + k * 1.2, 12.4, 7.4), (-.6 + k * 1.2, 10.4, 7.8), .7)
+    return v
+@icon('sk-gods', (.14, .12, 0), halo=.8)
+def gods():
+    """오방신: 검은 거울을 둘러싼 다섯 빛깔의 불"""
+    v = grid(16, 16, 7, 286); q = np.hypot(v.X, v.Y); dye(v, (q < 5.6) & (abs(v.Z) < 1.8), ([0x14121c, 0x22202e, 0x343244, 0x4a4860], dict(bias=.05))); dye(v, (abs(q - 5.9) < 1.15) & (abs(v.Z) < 2.4), (GOLD, dict(bias=.06)))
+    for i, c in enumerate(([0xa81c10, 0xff6a24, 0xfff0b0], [0x8a5208, 0xe9a21c, 0xfff0b0], [0x5a6a94, 0xc4d2ee, 0xffffff], [0x123a9c, 0x3f9cff, 0xdff4ff], [0x0f6b2c, 0x4fd35a, 0xe9ffd0])):
+        w = tilt(v, 0, 0, -i * 2 * np.pi / 5); u = (w.Y - 7.4) / 9.2; b = .9 * np.sin(u * 5.2 + .4); r = 3.9 * np.clip(1 - u, 0, 1) ** .78 * np.clip(u * 5 + .45, 0, 1); d = np.hypot(w.X - b, w.Z * 1.2) / np.maximum(r, .2); side = np.hypot(abs(w.X) - 3.0 - np.clip(w.Y - 8.6, 0, 4) * .35, w.Z * 1.2) / np.maximum(1.5 * np.clip(1 - (w.Y - 8.2) / 4.4, 0, 1), .2); m = ((d < 1) & (u > 0) | (side < 1) & (w.Y > 8.0)) & ~v.on
+        v.put(m, c[0], glow=.8); v.put(m & (d < .78), c[1], glow=.9); v.put(m & (d < .42) & (u < .62), c[2], glow=.95)
+    lines(v, spin(4.2, .6, .4, 1.1), .9, .6, [0x6430bc, 0xa873ff, 0xf3e8ff], .9, z=2.4); return v
 if __name__ == '__main__':
     mine = [n for n, (f, *_) in _ALL.items() if f.__module__ == '__main__']; a = sys.argv[1:]; out = a.pop() if a and '/' in a[-1] else OUT; make(a or mine, out)

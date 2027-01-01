@@ -19,7 +19,7 @@ class Motes {
   end() { const { m, n } = this; this.n = 0; if (!n && !m.count) return; m.count = n; m.visible = n > 0; if (n) for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * w); a.needsUpdate = true; } }
 }
 /* ---- 칼바람: 고리를 도는 바람 줄기. 줄마다 길이와 빠르기가 달라 붓으로 그은 듯 갈라진다. 보는 쪽(cam)에 가까운 바람은 옅게 비쳐, 몸과 떼가 가려지지 않는다 */
-const CLOT = [0x8a0c1c, 0xc41424, 0xf43a34, 0xffa898];          /* 피 방패의 핏빛 조각 */
+const CLOT = { red: [0x8a0c1c, 0xc41424, 0xf43a34, 0xffa898], water: [0x143f9c, 0x2468d4, 0x4fa6f6, 0xd6f4ff] };          /* 몸을 도는 방패 조각: 피 방패와 현무의 물 방패 */
 const WIND = `varying vec2 q; uniform float head, tail, fade, seg, rows, many, dim, seed; uniform vec2 cam; uniform vec3 c0, c1, c2; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() { vec2 g = floor(q * vec2(seg, rows)), u = (g + .5) / vec2(seg, rows); float n = h(vec2(g.y, seed)), a = fract((head - u.x) * many + .13 * n) / tail; if (a > 1. || (n < .44 && a > .16 + n * .8)) discard; float k = 1. - a, d = (1. - u.y) / max(pow(k, .62) * (1. - fade), .001) + (h(g) - .5) * .30; if (d > 1. || fade >= 1.) discard;
     float near = .5 + .5 * dot(vec2(sin(u.x * 6.28318), cos(u.x * 6.28318)), cam); gl_FragColor = vec4(d < .13 ? c2 : d < .48 ? c1 : c0, (d < .13 ? .92 : d < .48 ? .62 : .28) * min(1., k * 4.) * mix(1., .40, smoothstep(.45, .95, near)) * dim);\n#include <colorspace_fragment>\n }`;
@@ -65,7 +65,7 @@ const SLASH = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn, 
 /* 땅을 훑고 퍼지는 낮은 벽: 들쭉날쭉 솟은 빛이 바깥으로 밀려가며 잦아든다 */
 const WALL = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn, dim; uniform vec3 c0, c1, c2; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() { vec2 g = floor(q * vec2(seg, rows)), u = (g + .5) / vec2(seg, rows); float t = (.25 + .45 * h(vec2(floor(g.x / 3.), turn)) + .30 * h(vec2(g.x, turn))) * (1. - fade); if (u.y > t) discard; float d = u.y / t; gl_FragColor = vec4(d < .34 ? c2 : d < .68 ? c1 : c0, (d < .34 ? .95 : d < .68 ? .80 : .50) * dim);\n#include <colorspace_fragment>\n }`;
-const WAVE = band(.72, 1, 0, .04, 0, 6.2832, 64), SWEEP = band(.46, 1, -.10, .10, 1.9, -1.9, 64), FENCE = band(1, 1.04, 0, 1, 0, 6.2832, 72);
+const WAVE = band(.72, 1, 0, .04, 0, 6.2832, 64), SWEEP = band(.46, 1, -.10, .10, 1.9, -1.9, 64), CLAW = (() => { const g = band(2.34, 2.66, 0, 0, -.62, .62, 32); g.rotateX(-Math.PI / 2); g.translate(0, -2.5, 0); return g; })(), FENCE = band(1, 1.04, 0, 1, 0, 6.2832, 72);
 export class Blades {
   constructor(P, S, g) { const few = g.phone; Object.assign(this, { g, t: 0, motes: new Motes(S, few ? 420 : 900), wind: new Gale(S), moons: new Moons(S), rocks: new Spikes(P, S, few ? 30 : 56), ghosts: new Ghosts(S, g.H), blaze: new Blaze(P, S, few ? 30 : 64), few }); }
   rest() { this.motes.list = []; this.rocks.list = []; this.wind.k = 0; }
@@ -76,6 +76,8 @@ export class Blades {
   }
   /** 휘두른 자리에 남는 초승달 빛. tilt 기울기, size 닿는 거리, flip 반대쪽에서 */
   sweep(hue, yaw, { size = 3, y = .95, tilt = 0, flip = false, long = .30, dim = 1, late = 0 } = {}) { const { F, me } = this.g, m = F.show(SWEEP, F.mat(SLASH, hue, Math.round(size * 74), 30, some(0, 9)), V(me.x, me.y + y, me.z), yaw, long + late, (m, u, k) => { k = Math.max(0, k * (long + late) - late) / long; u.head.value = k * 3.4; u.tail.value = 1.35; u.fade.value = Math.max(0, k - .30) * 1.45; u.dim.value = k ? dim : 0; }); m.rotation.order = 'YXZ'; m.rotation.z = tilt; m.scale.set(flip ? -size : size, 1.6, size); }
+  /** 발톱이 지나간 자국 넷: 보는 쪽(eye)을 마주한 채 비스듬히 그어진다. side 기운 쪽(1, -1) */
+  claws(hue, x, y, z, side, size = 1) { const { F } = this.g, e = this.eye, a = e ? Math.atan2(e.x - x, e.z - z) : 0, up = e ? Math.atan2(e.y - y, Math.hypot(e.x - x, e.z - z)) : 0; for (let i = 0; i < 4; i++) { const long = .34, late = .018 * i, s = size * (1.08 - .10 * Math.abs(i - 1.5)), m = F.show(CLAW, F.mat(SLASH, hue, 120, 11, some(0, 9)), V(x, y, z), a, long + late, (m, u, k) => { k = Math.max(0, k * (long + late) - late) / long; u.head.value = k * 4.2; u.tail.value = 2.1; u.fade.value = Math.max(0, k - .30) * 1.45; u.dim.value = k ? 1 : 0; }); m.rotation.order = 'YXZ'; m.rotation.x = -up; m.rotation.z = side * .92; m.scale.set(side * s, s, s); m.translateY((i - 1.5) * .40 * size); m.renderOrder = 5; } }
   /* ---- 회오리 */
   gale(c, { fast }) { this.wind.paint(c.hue); this.spinning = { reach: c.reach, fast: (fast ? 1.45 : 1) * Math.min(1.5, c.fast), stage: c.stage, hue: c.hue }; }
   /** 칼바람에 실려 도는 조각: 낙엽과 먼지, 빛 */
@@ -85,8 +87,8 @@ export class Blades {
   }
   /* ---- 태산 */
   /** 땅에서 솟는 바위와 둥근 물결, 갈라진 금으로 새는 빛 */
-  slam(c, x, z, yaw, { big = 1, late = 0, stun } = {}) {
-    const { F, W, me } = this.g, R = c.reach, n = this.few ? 8 : 13, H = COL[c.hue], y = W.height(x, z), fs = Math.sin(yaw), fc = Math.cos(yaw), rock = (X, Z, a, size, l, k = 0) => { if ((X - me.x) * fs + (Z - me.z) * fc < .55) return; this.rocks.add(X, W.height(X, Z), Z, a, size * big, c.hue, k, l); };
+  slam(c, x, z, yaw, { big = 1, late = 0, stun, all = false } = {}) {
+    const { F, W, me } = this.g, R = c.reach, n = this.few ? 8 : 13, H = COL[c.hue], y = W.height(x, z), fs = Math.sin(yaw), fc = Math.cos(yaw), rock = (X, Z, a, size, l, k = 0) => { if (!all && (X - me.x) * fs + (Z - me.z) * fc < .55) return; this.rocks.add(X, W.height(X, Z), Z, a, size * big, c.hue, k, l); };
     this.ring(x, z, R * 1.05 * big, c.hue); this.shine(x, z, c.hue, 1.9 * big); for (let i = 0; i < n; i++) { const a = yaw + i / n * 6.283 + some(-.2, .2), r = R * some(.58, .92); rock(x + Math.sin(a) * r, z + Math.cos(a) * r, a, some(.72, 1.15), .40 + some(0, .2), r * .024); } for (let i = 0; i < 5; i++) { const a = some(0, 6.283), r = some(.1, .8); rock(x + Math.sin(a) * r, z + Math.cos(a) * r, a, some(1.15, 1.6), .46); }
     for (let i = 0; i < 9; i++) { let a = yaw + i / 9 * 6.283 + some(-.15, .15), X = x, Z = z; for (let j = 0; j < 9; j++) { a += some(-.38, .38); X += Math.sin(a) * R * .125; Z += Math.cos(a) * R * .125; this.motes.add({ x: X, y: W.height(X, Z) + .03, z: Z, s: [some(.06, .13) * (1.1 - j * .07), .05, R * .14], yaw: a, l: .62 - j * .03, late: j * .012, c: j < 4 ? H[2] : H[1] }); } }
     /* 위로 치솟는 빛줄기와 밀려나는 흙먼지 */
@@ -112,12 +114,12 @@ export class Blades {
   burst(x, z) { const { W } = this.g; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + some(-.2, .2), r = some(1.1, 2), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; this.rocks.add(X, W.height(X, Z), Z, a, some(.7, 1.1), 'violet', .02, .5); } this.ring(x, z, 3, 'violet'); }
   /* ---- 한 순간 */
   begin() { this.motes.n = this.moons.n = 0; this.fresh = true; }
-  step(dt, { spin, c, eye, pull, ward, paths, flies }) {
+  step(dt, { spin, c, eye, pull, ward, shell, paths, flies }) {
     this.t += dt; const { me } = this.g, s = this.spinning || {}; this.wind.step(dt, me, spin, { ...s, eye }); if (this.wind.k > .05 && this.spinning) { this.swirl(this.wind.k, s, spin ? pull : 0, eye); if (spin) this.shine(me.x, me.z, s.hue, .55 + .35 * eye); }
     /* 불길은 늘 카메라를 보므로 그릴 때 놓는다 */
-    this.paths = paths; this.hitWard = Math.max(0, (this.hitWard || 0) - dt * 5); this.shell = (this.shell || 0) + (Math.min(1, ward * 5) - (this.shell || 0)) * damp(8, dt); if (this.shell > .03) { const n = 7, hot = this.hitWard > .4; for (let i = 0; i < n; i++) { const a = this.t * 1.7 + i / n * 6.283, q = this.shell * (1 + .35 * this.hitWard), r = .84 + .12 * this.hitWard, y = me.y + .92 + .10 * Math.sin(this.t * 2.6 + i * 1.9), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r; for (const [dy, w, h, k] of [[0, .17, .25, 2], [.20, .10, .17, 1], [-.20, .10, .17, 1], [.32, .045, .09, 0], [-.32, .045, .09, 0]]) this.motes.put(x, y + dy * q, z, w * q, h * q, .07 * q, a, 0, CLOT[hot ? k + 1 : k], .95); } }
+    this.paths = paths; this.hitWard = Math.max(0, (this.hitWard || 0) - dt * 5); this.shell = (this.shell || 0) + (Math.min(1, ward * 5) - (this.shell || 0)) * damp(8, dt); if (this.shell > .03) { const n = 7, hot = this.hitWard > .4; for (let i = 0; i < n; i++) { const a = this.t * 1.7 + i / n * 6.283, q = this.shell * (1 + .35 * this.hitWard), r = .84 + .12 * this.hitWard, y = me.y + .92 + .10 * Math.sin(this.t * 2.6 + i * 1.9), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r; for (const [dy, w, h, k] of [[0, .17, .25, 2], [.20, .10, .17, 1], [-.20, .10, .17, 1], [.32, .045, .09, 0], [-.32, .045, .09, 0]]) this.motes.put(x, y + dy * q, z, w * q, h * q, .07 * q, a, 0, CLOT[shell || 'red'][hot ? k + 1 : k], .95); } }
     this.motes.step(dt); this.rocks.step(dt); this.ghosts.step(dt);
   }
   /** 그리기 바로 앞. kind 길에 남는 불의 빛깔. 멈춘 동안 다시 그리면 앞의 것을 그대로 둔다 */
-  end(eye, kind) { this.moons.eye = eye; { const { me } = this.g, x = eye.x - me.x, z = eye.z - me.z, l = Math.hypot(x, z) || 1; for (const { u } of this.wind.sets) u.cam.value.set(x / l, z / l); } if (!this.fresh) return; this.fresh = false; for (const p of this.paths || []) { const k = Math.min(1, p.t * 9) * Math.min(1, (2.4 - p.t) * 2.2); this.blaze.put(kind, p.x, p.y - .02, p.z, p.size * 1.15 * k, this.t, eye, p.seed); } this.blaze.end(); this.motes.end(); this.moons.end(); }
+  end(eye, kind) { this.moons.eye = this.eye = eye; { const { me } = this.g, x = eye.x - me.x, z = eye.z - me.z, l = Math.hypot(x, z) || 1; for (const { u } of this.wind.sets) u.cam.value.set(x / l, z / l); } if (!this.fresh) return; this.fresh = false; for (const p of this.paths || []) { const k = Math.min(1, p.t * 9) * Math.min(1, ((p.l || 2.4) - p.t) * 2.2); this.blaze.put(p.kind || kind, p.x, p.y - .02, p.z, p.size * 1.15 * k, this.t, eye, p.seed); } this.blaze.end(); this.motes.end(); this.moons.end(); }
 }
