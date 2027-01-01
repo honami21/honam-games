@@ -28,8 +28,10 @@ const HALO = {
   wood: { g: 3.0, air: 2.5, long: [.75, 1.35], size: () => { const s = some(.75, 1.35); return [.13 * s, .026, .078 * s]; }, spin: 8, lift: 1 }, fire: { g: -1.4, air: 1.9, long: [.35, .85], size: () => { const s = some(.036, .072); return [s, s, s]; }, spin: 0, lift: 1.5, melt: true },
   earth: { g: 13, air: .2, long: [.7, 1.25], size: () => { const s = some(.055, .125); return [s, s * .85, s]; }, spin: 7, lift: .9, bounce: true }, metal: { g: 2.2, air: 4.2, long: [.22, .48], size: () => [.030, some(.16, .30), .030], dart: true, lift: 1.25, melt: true }, water: { g: 11, air: .5, long: [.5, .95], size: () => { const s = some(.036, .074); return [s, s * 1.6, s]; }, dart: true, lift: .95, wet: true },
 }, POWER = { wood: [.8, 2.4, .7, 2.7], fire: [.4, 1.7, .6, 2.9], earth: [.9, 2.7, 1.6, 4.1], metal: [2.4, 5.6, -.6, 3.6], water: [.8, 2.5, 1.5, 3.9] };          /* 옆으로 [적어도, 많아도], 위로 [적어도, 많아도] */
+/* 무기 +7 +8 +9 +10 의 날에 이는 불길 [몇 송이, 크기, 1초에 튀는 조각] */
+const RISE = [[0, 0, 0], [3, .30, 1.5], [4, .38, 4], [5, .47, 9], [7, .58, 18]];
 export class Flames {
-  /** g: me, W, F, Ear, phone */
+  /** g: me, W, F, H, Ear, phone, heat() 무기가 +6 을 넘긴 만큼(0~4) */
   constructor(P, S, g) {
     Object.assign(this, { g, t: 0, kind: null, size: 0, pulse: 0, p: V(), old: null, rites: [], eye: V(), face: 0, glow: 0, lit: new T.Color(), at: V(), born: false, out: false }); this.blaze = new Blaze(P, S, 18); const n = this.max = g.phone ? 190 : 420, m = this.m = new T.InstancedMesh(cube(1), skin({ lift: .8 }), n); m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.count = 0; m.visible = false; S.add(m); this.bits = [];
     const o = this.o = { x: 0, y: 0, z: 0, k: 1, side: false, p: (x, y, z, flat) => { O.position.set(flat ? x * this.cos + z * this.sin : x, y, flat ? -x * this.sin + z * this.cos : z).multiplyScalar(o.k); O.position.x += o.x; O.position.y += o.y; O.position.z += o.z; }, r: (x, y, z, flat) => { if (flat) O.quaternion.setFromAxisAngle(UP, this.face).multiply(Z.setFromAxisAngle(BACK, z)); else O.rotation.set(x, y, z); }, s: (x, y, z, q = 1) => { q = Math.max(.001, q) * o.k; O.scale.set(x * q, y * q, z * q); } };
@@ -59,12 +61,17 @@ export class Flames {
       const s = this.seat(), far = p.distanceTo(s); if (!this.born || far > 9) { p.copy(s); this.born = true; } else { const px = p.x, pz = p.z; p.lerp(s, damp(far > 2 ? 4.2 : 5.5, dt)); const v = Math.hypot(p.x - px, p.z - pz) / Math.max(dt, .001); if (v > 2.2 && !this.out && Math.random() < dt * 9) this.spray(k, p.x, p.y + .2, p.z, 1, .35); }
       this.size += ((on && !this.out ? .92 : 0) - this.size) * damp(on ? 7 : 9, dt); this.pulse *= Math.exp(-dt * 4.5); const q = this.size * (1 + .22 * this.pulse); this.show(k, p.x, p.y, p.z, q, 1); if (me.cutting && Math.random() < dt * 42) this.edge(k);
     }
-    if (this.old) { const o = this.old; o.t += dt * 4; if (o.t >= 1) this.old = null; else this.blaze.put(o.k, o.x, o.y + .3 * o.t, o.z, .9 * (1 - o.t), t, this.eye, 1); }
+    this.blade(dt, on); if (this.old) { const o = this.old; o.t += dt * 4; if (o.t >= 1) this.old = null; else this.blaze.put(o.k, o.x, o.y + .3 * o.t, o.z, .9 * (1 - o.t), t, this.eye, 1); }
     /* 날아가는 불: 떠올라 머물다가 둥글게 휘어 날아가 닿는다 */
     let pull = null; for (const r of this.rites) { r.t += dt; const a = r.a, b = r.b(), grow = ease(clamp(r.t / .45, 0, 1)), hang = ease(clamp(r.t / Math.max(.01, r.wait), 0, 1)), u = clamp((r.t - r.wait) / r.long, 0, 1), e = u * u * (3 - 2 * u), y0 = a.y + r.rise * hang; r.x = a.x + (b.x - a.x) * e; r.z = a.z + (b.z - a.z) * e; r.y = y0 + (b.y - y0) * e + .9 * Math.sin(u * 3.14) * (u > 0 ? 1 : 0); r.now = (r.size + (r.last - r.size) * e) * grow; this.show(r.k, r.x, r.y, r.z, r.now, r.seed, 1.15); if (Math.random() < dt * (u > 0 ? 46 : 20)) this.spray(r.k, r.x, r.y + .25 * r.now, r.z, 1, .5); pull = r; if (u >= 1) { r.over = true; r.done?.(r); } } if (this.rites.length) this.rites = this.rites.filter(r => !r.over);
     this.fling(dt);
     /* 밤에는 둘레를 제 빛깔로 비춘다. 기술의 빛이 번쩍일 때는 그쪽에 자리를 내준다 */
-    const lamp = pull || k && { x: p.x, y: p.y, z: p.z, k, now: this.size }, want = lamp ? (pull ? 1.1 + 1.5 * W.night : .10 + .72 * W.night) * Math.min(1, lamp.now) * (1 + .5 * this.pulse) : 0; this.glow += (want - this.glow) * damp(6, dt); if (lamp) { this.lit.lerp(C.set(FLAMES[lamp.k].light), damp(8, dt)); this.at.set(lamp.x, lamp.y + .35, lamp.z); }
+    const lamp = pull || k && { x: p.x, y: p.y, z: p.z, k, now: this.size }, want = lamp ? (pull ? 1.1 + 1.5 * W.night : .10 + .72 * W.night) * Math.min(1, lamp.now) * (1 + .5 * this.pulse) * (1 + .3 * Math.max(0, (this.g.heat?.() || 0) - 2)) : 0; this.glow += (want - this.glow) * damp(6, dt); if (lamp) { this.lit.lerp(C.set(FLAMES[lamp.k].light), damp(8, dt)); this.at.set(lamp.x, lamp.y + .35, lamp.z); }
+  }
+  /** 무기의 불길: 담은 불의 빛깔로 날을 따라 피고, 휘두르면 조금 늦게 따라온다. 담은 불이 없으면 푸른 불 */
+  blade(dt, on) {
+    const { H, heat } = this.g, [n, size, bits] = RISE[heat ? heat() : 0], L = this.licks ||= [], full = this.kind ? Math.min(1, this.size / .92) : on ? 1 : 0; if (!n || full < .05) { L.length = 0; return; } const E = H.arm.edge, M = H.J.sword.matrixWorld, k = this.kind || 'water';
+    for (let i = 0; i < n; i++) { const u = (i + .5) / n * (E.length - 1), j = Math.min(E.length - 2, u | 0), a = E[j], b = E[j + 1]; D.set(i % 2 ? .02 : -.02, (a[0] + (b[0] - a[0]) * (u - j)) * .025, (a[1] + (b[1] - a[1]) * (u - j)) * .025).applyMatrix4(M); const q = L[i] ||= D.clone(); if (q.distanceTo(D) > 1.6) q.copy(D); else q.lerp(D, damp(28, dt)); const ex = this.eye.x - q.x, ez = this.eye.z - q.z, near = (H.arm.fat || .07) / (Math.hypot(ex, ez) || 1); this.blaze.put(k, q.x + ex * near, q.y - .12 * size, q.z + ez * near, size * full * (.84 + .16 * Math.sin(this.t * 3.1 + i * 2)), this.t, this.eye, i * 3 + 5); if (Math.random() < dt * bits / n) this.spray(k, q.x, q.y + .12 * size, q.z, 1, .32, null, .05); } L.length = n;
   }
   /** 기술의 빛과 섞어 넘긴다. F.step 뒤에 부른다 */
   shine() { const { F } = this.g, a = F.glow, b = this.glow, w = a / (a + b * .8 + 1e-4); if (b < .01) return; shared.uFxAt.value.lerpVectors(this.at, F.at, w); shared.uFxCol.value.add(C.copy(this.lit).multiplyScalar(b * (1 - .6 * w))); }

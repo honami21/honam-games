@@ -186,11 +186,12 @@ def blade(v, y0, y1, w, thick, cols, tip=5., **k):
     half = np.where(v.Y > y1 - tip, w * np.clip((y1 - v.Y) / tip, 0, 1), w); m = (v.Y > y0) & (v.Y < y1) & (abs(v.X) < half) & (abs(v.Z) < thick * np.clip(1.2 - abs(v.X) / np.maximum(half, .1), .3, 1)); dye(v, m, (cols, {**dict(bias=.06, deep=1.15, blot=.08), **k})); return m
 @icon('w-sword1', (.5, 0, LEAN))
 def sword1():
-    """나무 대검: 흰 천을 감은 손잡이"""
-    v = grid(7, 16, 4, 21); W = WOOD[1:] + [0xf8d694]; m = blade(v, -5, 15, 3.1, 1.9, W, 5.5, blot=.05); v.tint(m & (abs(v.X - .4 - np.round(.8 * np.sin(v.Y * .55))) < .55) & (v.Y < 10), WOOD[1:3]); v.tint(m & (v.X < -1.9) & (v.Y < 9.5), W[3:])
-    dye(v, v.ell((0, -6, 0), (6.2, 1.9, 2.6), 3), (WOOD[:4], {}))
-    for s in (-1, 1): bulb(v, (s * 5.2, -5.4, 0), (1.7, 1.7, 2.1), WOOD[1:])
-    wrap(v, v.rod(-12.4, -7.6, 1.8, 1.8), CLOTH, 1.5); bulb(v, (0, -13.4, 0), 2.4, WOOD[:4]); return v
+    """나무 대검: 나무 등에 쇠를 덧댄 날, 푸른 보석 셋, 남색 코등이, 흰 천을 감은 손잡이(손에 든 모형과 같게)"""
+    v = grid(7, 16, 4, 21); m = blade(v, -5, 15, 3.1, 1.9, WOOD[1:], 5.5, blot=.05); e = m & (v.X > .9 + .35 * np.sin(v.Y * .9)); v.clay(e, IRON[2:], bias=.06, blot=.04, gloss=.3); v.tint(m & ~e & (v.X < -1.9) & (v.Y < 9.5), WOOD[3:]); v.tint(m & (abs(v.X - .5) < .55) & (v.Y < 10), WOOD[:2])
+    for y in (-1.6, 2.6, 6.8): gem(v, (-.5, y, 1.7), (1.5, 1.7, 1.5), SKY, .25)
+    dye(v, v.ell((0, -6, 0), (6.2, 1.9, 2.6), 3), (NAVY[:4], {}))
+    for s in (-1, 1): bulb(v, (s * 5.2, -5.4, 0), (1.7, 1.7, 2.1), NAVY[1:])
+    wrap(v, v.rod(-12.4, -7.6, 1.8, 1.8), CLOTH, 1.5); bulb(v, (0, -13.4, 0), 2.4, NAVY[:4]); return v
 @icon('w-staff1', (.45, 0, LEAN))
 def staff1():
     """나무 지팡이: 보라 감개, 금빛 별"""
@@ -223,6 +224,29 @@ def sword3():
     for s in (-1, 1): bulb(v, (s * 6.4, -4.1, 0), 1.8, BONE, bias=-.02, blot=.03); bulb(v, (s * 6.4, -6.2, 0), 1.7, BONE[:4], blot=.03)
     gem(v, (0, -5, 1.6), (2.2, 2.4, 1.7), [0x0c6470] + CYAN, .5); wrap(v, v.rod(-10.4, -6.4, 1.7, 1.7), VIOLET, 1.5); skull(v, 0, -12.2, 0, 1.0); dye(v, v.line([(1.4, -8.6, 1), (4.6, -9.6, 1.4), (6.6, -12.2, 1.2)], 1.1, 1.7), (VIOLET[1:], dict(bias=.1)))
     wisp(v, [(5, 3, 1), (8, 4.4, 1.6), (7.6, 7.4, 1), (9.4, 10.6, 0)], 1.6); wisp(v, [(-4.8, 3, 1), (-7.6, 5, 1.6), (-6.8, 8, 1), (-8.4, 11, 0)], 1.5); return v
+
+DARK = [0x1c1418, 0x2e2126, 0x443238, 0x5f4850]; TRUNK = [0x3e2617, 0x5c3a23, 0x7c5232, 0x9e6e45, 0xc0925f]
+@icon('w-totem', (.12, 0, -.66), halo=.7)
+def totem():
+    """먼지 대왕의 장승: 부릅뜬 눈과 벌린 입에서 흙의 불이 샌다. 깨진 벙거지, 새끼를 감은 자루"""
+    v = grid(9, 18, 9, 51); q = np.hypot(v.X, v.Z); R = np.interp(v.Y, [-17, -5, -3, 1, 12], [1.6, 2.3, 4.2, 6.2, 6.4]); m = (q < R) & (v.Y > -17) & (v.Y < 11.6); dye(v, m, (TRUNK, dict(bias=.05, blot=.10)))
+    v.clay((q < 8.6) & (v.Y > 10.6) & (v.Y < 12.3) | (q ** 2 / 36 + np.maximum(v.Y - 12.3, 0) ** 2 / 26 < 1) & (v.Y > 11) & ~((v.X > 1.6) & (v.Y > 14.6)), DARK, bias=.08)
+    for s in (-1, 1):
+        k = (abs(v.X - s * 3.) < 2.1) & (abs(v.Y - 6.5 - .35 * (v.X * s - 3)) < 1.9) & (v.Z > 1); v.cut(v.on & k & (v.Z > 5.2)); v.put(v.on & k, [0x1a0b08]); v.put(v.on & k & (abs(v.X - s * 2.8) < 1.6) & (abs(v.Y - 6.2 - .35 * (v.X * s - 3)) < 1.3), HOT[:3], .5, glow=1)
+        v.clay(v.cap((s * .5, 7.6, 6.2), (s * 5.6, 10.2, 3.6), 1.3, 1.0), TRUNK[:3], bias=0.)
+    dye(v, v.ell((0, 4.6, 6.0), (1.4, 1.9, 1.5)), (TRUNK[2:], dict(bias=.1)))
+    w = (abs(v.X) < 5.) & (abs(v.Y + .2 + .09 * v.X ** 2) < 2.1) & (v.Z > 1); v.cut(v.on & w & (v.Z > 5.)); v.put(v.on & w, [0x1a0b08]); v.put(v.on & w & (abs(v.X) < 4.2) & (abs(v.Y + .2 + .09 * v.X ** 2) < 1.2), [0xb8480c, 0xff8c1c, 0xffb62e], .6, glow=.9)
+    for x, a, b in ((-3.4, 1.9, -1.5), (3.4, 1.9, -1.5), (-1.2, -2.1, .2), (1.2, -2.1, .2)): y = -.2 - .09 * x * x; v.clay(v.cap((x, y + a, 5.0), (x, y + b, 5.6), .95, .5), BONE[2:], bias=.12)
+    wrap(v, v.rod(-14.6, -6.0, 2.5, 2.5), ROPE, 1.5); return v
+@icon('w-scythe', (.30, 0, LEAN), halo=.7)
+def scythe():
+    """왕 허수아비의 낫: 휜 자루, 녹슨 긴 날, 날등에 밴 나무의 불"""
+    v = grid(17, 18, 4, 53); c = .9 * np.sin(v.Y * .17); q = np.hypot(v.X - c, v.Z); dye(v, (q < 1.6) & (v.Y > -17) & (v.Y < 15), (TRUNK[:4], dict(bias=.05, blot=.14)))
+    u = np.clip((-v.X + 1) / 17, 0, 1); top = 15.6 + 1.3 * np.sin(u * 3) - 13.5 * u ** 2; w = 8.6 * (1 - u) ** .62 * np.clip(.55 + u * 3, 0, 1) + .6; d = top - v.Y; k = d / np.maximum(w, .1); m = (v.X < .8) & (v.X > -16) & (d > 0) & (d < w) & (abs(v.Z) < np.where(k < .4, 1.7, 1.))
+    v.clay(m, [0x46231a, 0x6a3522, 0x8f4b2a, 0xb36a3a], bias=.10, blot=.2); e = m & (k > .50); v.clay(e, IRON[2:], bias=.08, blot=.08, gloss=.3); v.nudge(m & (k > .84), 1); v.put(m & (k > .16) & (k < .42) & (v.X < -2) & (np.floor(v.X / 2) % 2 == 0), [0x46c65c, 0x9cf07a, 0xe8ffd0], .4, glow=.9)
+    wrap(v, (np.hypot(v.X - c, v.Z) < 2.3) & (v.Y > 9.6) & (v.Y < 14.2), ROPE, 1.4)
+    for y in (-10.5, -3.): wrap(v, (np.hypot(v.X - c, v.Z) < 2.2) & (abs(v.Y - y) < 2.1), ROPE, 1.4)
+    dye(v, v.line([(1.6, 10, 1.4), (3.2, 6.6, 1.8), (2.5, 3.6, 1.6)], 1.1, 1.3), (CLOTH[1:], dict(bias=.1))); return v
 
 @icon('w-bow3', (-.3, 0, .785), halo=.8)
 def bow3():

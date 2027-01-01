@@ -5,11 +5,11 @@ import { U, D, sin, cos, clamp, mix, ss, hump, set } from './beast.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), J = new Proxy({}, { get: (o, k) => o[k] ||= new T.Matrix4() }), eu = new T.Euler(0, 0, 0, 'YXZ');
 /** 몸의 뿌리: 자리(m)와 향한 쪽(도). 앞이 +z, pitch 가 + 면 숙인다, roll 이 + 면 왼쪽이 들린다 */
 const stand = (x, y, z, yaw, pitch = 0, roll = 0, size = 1) => { eu.set(pitch * D, yaw, roll * D); J.root.makeRotationFromEuler(eu).scale(V(size, size, size)); J.root.setPosition(x, y, z); return J.root; };
-/** 한 신수의 부위들. 부위마다 한 번에 그린다 */
-class Puppet {
+/** 한 신수의 부위들(who 가 비면 부위의 이름이 곧 모형의 이름). 부위마다 한 번에 그린다 */
+export class Puppet {
   constructor(P, S, who, hue, parts, shade) {
     const mat = this.mat = skin({ soft: .66, lip: .7, lift: .20, ghost: true }); mat.ghost.set(hue); this.m = {};
-    for (const [name, max = 1] of parts) { const m = new T.InstancedMesh(crowd(P.geo(who + '.' + name), max), mat, max); m.frustumCulled = false; m.castShadow = shade; m.count = m.n = 0; m.visible = false; m.name = who + '.' + name; S.add(m); this.m[name] = m; }
+    for (const [name, max = 1] of parts) { const m = new T.InstancedMesh(crowd(P.geo(who ? who + '.' + name : name), max), mat, max); m.frustumCulled = false; m.castShadow = shade; m.count = m.n = 0; m.visible = false; m.name = who + '.' + name; S.add(m); this.m[name] = m; }
   }
   /** 부위 하나. gone 사라진 정도(0~1), lit 번쩍임 */
   put(name, M, gone = 0, lit = 0) { const m = this.m[name], i = m.n; if (i >= m.instanceMatrix.count || gone >= 1) return; m.n++; M.toArray(m.instanceMatrix.array, i * 16); m.geometry.attributes.aMood.setXY(i, gone, lit); }

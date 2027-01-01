@@ -1,0 +1,9 @@
+// 한꺼번에 팔기: 창, 고르기, 팔린 뒤의 셈. 휴대폰 크기에서도
+module.exports=async T=>{const err=[];T.p.on('pageerror',e=>err.push('ERR '+e.message));T.p.on('response',r=>{if(r.status()>399)err.push(r.status()+' '+r.url().slice(-60))});const tag=process.env.TAG||'hp';
+await T.go('village','&hour=10&go');await T.ev(()=>{D.start?.();run(.3);for(const e of document.querySelectorAll('#names,#log,#banner,#task'))e.style.display='none';
+ const L=D.L,KA=['helm1','armor1','cloak1','glove1','boots1'];for(const k of ['helm3','armor3','cloak3','glove3','boots3'])L.P.eq[ARMORS[k].slot]={g:'a',k,en:4,w:[['hp',8],['ac',2]].slice(0,1)};L.P.eq.weapon={g:'w',k:'sword3',en:7};let n=0;while(L.P.inv.length<40){const k=KA[n++%5];L.P.inv.push(L.inscribe({g:'a',k,en:0},n%4?'mob':'gold'))}L.P.inv.push({g:'w',k:'sword1',en:0});L.P.inv.push({g:'a',k:'boots1',en:2,w:[['run',5]]});L.P.inv.push({g:'a',k:'boots1',en:0,bl:1,w:[['run',5]]})});
+await T.ev(()=>{D.UI.open('shop','shop');document.querySelector('[data-tab=sell]').click();run(.1)});await T.wait(700);await T.shot(tag+'_list');
+const st=()=>T.ev(()=>{const L=D.L;return{n:L.P.inv.length,coins:L.P.coins,spare:[1,2,3].map(n=>L.spare(n).length),lords:L.P.inv.filter(i=>L.grade(i)===4).length,en:L.P.inv.filter(i=>i.en).length,bl:L.P.inv.filter(i=>i.bl).length,better:L.P.inv.filter(i=>L.better(i)).length}});
+T.log('앞',await st());await T.p.locator('[data-do=heap]').click();await T.wait(250);await T.snap(tag+'_ask');T.log(await T.p.locator('.sum').innerText());
+await T.p.locator('[data-chip="1"]').click();await T.wait(80);T.log(await T.p.locator('.sum').innerText());/* 세 줄이 하나도 없으면 단추가 꺼져 있다 */if(await T.p.locator('[data-chip="2"]').isEnabled())await T.p.locator('[data-chip="2"]').click();await T.wait(80);await T.snap(tag+'_ask2');T.log(await T.p.locator('.sum').innerText());
+await T.p.locator('[data-by=ok]').click();await T.wait(250);T.log('뒤',await st());await T.shot(tag+'_after');T.log(err.join('\n')||'오류 없음')};

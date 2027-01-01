@@ -32,6 +32,18 @@ const TREE = {
       turns: [{ name: '출혈', mult: n => .1 + .02 * n, say: n => `0.5초마다 ${pct(.1 + .02 * n)} · 네 번` }, { name: '피 터뜨리기', mult: n => .35 + .09 * n, say: n => `쓰러지며 둘레에 ${pct(.35 + .09 * n)}` }, { name: '피 방패', ward: n => .1 + .04 * n, say: n => `넘친 회복이 방패로, HP의 ${pct(.1 + .04 * n)}까지` }],
       leaf: { name: '흡혈', drain: n => .003 * n, say: n => `데미지의 ${pct(.003 * n)} 흡수` }, top: { name: '배수진', low: n => .16 * n, say: n => `HP가 낮을수록 데미지 최대 +${pct(.16 * n)}` } },
   },
+  /* 우두머리 무기(table.js 의 WEAPONS 에서 lord)를 들면 주력마다 달라지는 모양. mult 는 그 주력 데미지의 몫.
+     many 몇 개, r 하나가 닿는 거리, out 주력이 닿는 거리보다 얼마나 바깥을 도는지, again 같은 몬스터를 다시 치는 사이(초), spin 한 번 도는 빠르기(라디안/초), gap every 사이(초), step 몇 m 마다, far 날아가는 거리 */
+  lords: {
+    kdust: {
+      whirl: { many: 3, mult: .6, at: .64, sway: .30, r: .8, again: .6, spin: 4.6, say: m => `돌덩이 셋이 함께 돎 · 데미지 ${pct(m.mult)}` }, quake: { times: 2, mult: .45, gap: .55, r: 3.4, say: m => `장승이 솟아 두 번 더 울림 · 데미지 ${pct(m.mult)}` }, gust: { step: 1.5, mult: .55, r: 1.7, say: m => `지나간 땅에서 돌기둥 · 데미지 ${pct(m.mult)}` },
+      dash: { many: 8, mult: .75, far: 4.4, r: .55, say: m => `멈출 때 돌 여덟이 튐 · 데미지 ${pct(m.mult)}` }, gore: { most: 6, mult: .38, r: 1.6, stun: .5, say: m => `여섯 마리까지 돌로 굳었다 깨짐 · 둘레에 ${pct(m.mult)}` },
+    },
+    kscare: {
+      whirl: { many: 6, mult: .55, at: .76, sway: .26, r: .65, again: .6, spin: 3.4, say: m => `까마귀 여섯이 함께 돎 · 데미지 ${pct(m.mult)}` }, quake: { many: 5, mult: .5, r: 2.1, far: 1.9, say: m => `앞땅에서 낫 다섯이 솟음 · 데미지 ${pct(m.mult)}` }, gust: { times: 3, every: .24, mult: .42, r: 1.7, say: m => `낫이 날아가 떼에서 세 번 더 돎 · 데미지 ${pct(m.mult)}` },
+      dash: { many: 3, mult: .6, r: 2.3, say: m => `멈출 때 짚 분신 셋이 함께 벰 · 데미지 ${pct(m.mult)}` }, gore: { mult: .22, r: 3.9, say: m => `커다란 낫이 둘레를 한 바퀴 · 데미지 ${pct(m.mult)}` },
+    },
+  },
   /* 주력 말고 Q E R 에 놓이는 스킬. 용기를 쓰지 않고 기다렸다 쓴다. 찍은 점수를 모두 더해 need 가 되면 열린다. 함수로 적은 것은 점수마다 자란다 */
   side: {
     rush: { name: '몰이 돌진', img: 'sk-rush', hue: 'gold', max: 5, need: 1, reach: 5, call: n => 6 + .8 * n, cd: n => 6.4 - .4 * n, say: n => `앞으로 5m 돌진 · 둘레 ${far1(6 + .8 * n)}에서 부름` },

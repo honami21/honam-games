@@ -36,14 +36,26 @@ const front = (o, a, b, k) => { const p = Math.atan2(a.x, a.z), q = Math.atan2(b
 /* 그 길로 돌 때 칼이 등 뒤(망토)와 몸을 얼마나 지나는지 */
 const crossing = (a, b, path) => { let n = 0; for (let k = .1; k < .95; k += .1) { path(tmpD, a.d, b.d, k); for (let s = .2; s < .95; s += .15) { const x = a.g.x + (b.g.x - a.g.x) * k + tmpD.x * s, y = a.g.y + (b.g.y - a.g.y) * k + tmpD.y * s, z = a.g.z + (b.g.z - a.g.z) * k + tmpD.z * s; if (x > -.18 && x < .34 && y > -.75 && y < .34 && z < .12 && z > -.6) n++; } } return n; };
 for (const m of Object.values(MOVES)) m.pose = m.keys.map(([t, p]) => [t, copy(fresh(), p)]);
+/* 드는 무기(모형은 arms.py 의 held.*): tip mid 칼끝과 날의 한가운데(칼자루에서 본 자리, m), long 땅을 파고들지 않게 재는 길이, left 왼손이 쥐는 자리, balls 망토가 비켜 갈 자리 [y, z, 반지름](칸), up 서 있거나 달릴 때의 자세(없으면 칼을 늘어뜨린다), edge 불길이 피는 줄 [[y, z], …](칸), fat 불길을 날 앞으로 내놓는 거리(m) */
+const SHOULDER = (g, d, e, o) => ({ rest: copy(fresh(), P(g, d, e, { yaw: -4, ...o })), carry: copy(fresh(), P(g, d, e, { yaw: -4, ...o })) });
+export const ARMS = {
+  sword1: { tip: [0, .94, 0], mid: [0, .34, .06], long: .98, left: -.13, balls: [9, 13, 17, 21, 25, 29, 33].map(y => [y, -.5, 3.6]), edge: [[9, .5], [33, .5]] },
+  sword2: { tip: [0, .97, 0], mid: [0, .36, .08], long: 1.01, left: -.13, balls: [9, 14, 19, 24, 29, 34].map(y => [y, 0, 4.4]), edge: [[9, 0], [37, 0]] },
+  sword3: { tip: [0, .97, 0], mid: [0, .36, .08], long: 1.01, left: -.13, balls: [9, 14, 19, 24, 29, 34].map(y => [y, 0, 4.4]), edge: [[9, 0], [37, 0]] },
+  totem: { tip: [0, 1.20, .04], mid: [0, .62, .10], long: 1.24, left: -.13, balls: [13, 19, 25, 31, 37, 43].map(y => [y, 0, y > 20 ? 6.4 : 4.2]), edge: [[20, 0], [46, 0]], fat: .17, ...SHOULDER([-.245, .10, .27], [-.20, .70, -.69], [.1, .7, .7]) },
+  scythe: { tip: [0, .74, .88], mid: [0, 1.02, .34], long: 1.18, left: -.20, balls: [14, 22, 30, 38, 45].map(y => [y, 1, 2.6]), edge: [[42, 4], [41, 12], [37, 20], [30, 28], [23, 34]], ...SHOULDER([-.245, .07, .27], [-.24, .68, -.69], [.2, -.66, -.72]) },
+};
 
 export class Hero {
   constructor(pack, scene) {
     this.root = new T.Group(); scene.add(this.root); const mat = this.mat = skin({ soft: .62, lip: .7, rim: true, melt: true }), J = this.J = {}, joint = (n, par, x, y, z, s = 1) => { const g = new T.Group(); g.position.set(x * U, y * U, z * U); if (pack.head['hero.' + n]) { const m = new T.Mesh(pack.geo('hero.' + n), mat); m.castShadow = m.receiveShadow = true; m.renderOrder = -6; m.scale.setScalar(s); g.add(m); } par.add(g); return J[n] = g; };
     joint('hips', this.root, 0, 25, 0); joint('chest', J.hips, 0, 9.5, 0, 1.012); joint('mantle', J.chest, 0, 12, 0, 1.01); joint('head', J.chest, 0, 15.5, .2); for (const [s, n] of [[1, 'L'], [-1, 'R']]) { joint('arm' + n, J.chest, s * 9.2, 11.2, 0, 1.006); joint('fore' + n, J['arm' + n], 0, -9, 0, 1.03); joint('hand' + n, J['fore' + n], 0, -8.2, 0, 1.04); joint('thigh' + n, J.hips, s * 5.2, 0, 0); joint('shin' + n, J['thigh' + n], 0, -11.6, 0, 1.02); joint('foot' + n, J['shin' + n], 0, -9.6, 0); } joint('sword', this.root, 0, 0, 0);
+    this.kind = 'sword1'; this.arm = ARMS.sword1; this.geos = { sword1: J.sword.children[0].geometry }; for (const k in ARMS) if (pack.head['held.' + k]) this.geos[k] = pack.geo('held.' + k);
     this.now = copy(fresh(), CARRY); this.from = fresh(); this.aim = fresh(); this.a = copy(fresh(), CARRY); this.b = copy(fresh(), GUARD); this.r = copy(fresh(), REST); this.ph = 0; this.run = 0; this.v = V(); this.dir = V(0, 0, 1); this.t = 0; this.ready = 0; this.cut = null; this.tip = V(); this.mid = V(); this.lean = 0; this.sway = 0; this.tum = null;
     this.cape = new Sheet(scene, mat, { w: 29, h: 30, cols: 9, rows: 10, spread: 1.6, paint: capePaint }); this.tailA = new Sheet(scene, mat, { w: 4, h: 14, cols: 2, rows: 6, spread: 1.12, paint: sashPaint(0) }); this.tailB = new Sheet(scene, mat, { w: 4, h: 12, cols: 2, rows: 5, spread: 1.16, paint: sashPaint(4) }); this.body = [this.cape.mesh, this.tailA.mesh, this.tailB.mesh]; this.root.traverse(o => { if (o.isMesh) this.body.push(o); }); this.body.forEach(m => sheer(m, false));
   }
+  /** 무기 k 를 든다. 모형이 없는 것이면 첫 자루로 */
+  hold(k) { if (k === this.kind) return; const a = ARMS[k] && this.geos[k] ? k : 'sword1'; if (a === this.kind) return; this.kind = a; this.arm = ARMS[a]; this.J.sword.children[0].geometry = this.geos[a]; }
   act(name) { this.cut = { m: MOVES[name], name, t: 0 }; for (const k of TURNS) this.from[k] = this.now[k]; for (const k of 'gdeh') this.from[k].copy(this.now[k]); this.ready = 2.6; const to = this.cut.m.pose[0][1], a = crossing(this.from, to, arc); this.cut.path = a && crossing(this.from, to, front) < a ? front : arc; }
   /** 걸터앉는다: h 는 앉는 자리의 높이(m). 0 이면 일어선다. 칼은 앞에 세워 두 손으로 짚는다 */
   sit(h) { this.rest(); this.seat = h; if (h) copy(this.now, SEAT); }
@@ -55,8 +67,8 @@ export class Hero {
   tumble(far = 1) { this.vault = .27 * far; const w = this.tum === null ? 0 : this.hug; this.tum = w > .01 ? .09 * (.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, w)) / 3)) : 0; this.cut = null; this.jolt = 0; this.ready = 1.2; }          /* 잇달아 구르면 몸이 덜 펴진 만큼에서 다시 만다 */
   /** speed: 땅 위의 빠르기, way: 몸에서 본 나아가는 쪽(라디안) */
   step(dt, speed, way, rate = 1) {
-    this.t += dt; const t = this.t, J = this.J, run = this.run += (ss(.3, 3.6, speed) - this.run) * (1 - Math.exp(-dt * 12)), idle = 1 - run; this.ready = Math.max(0, this.ready - dt); const calm = this.ready > 0 ? 0 : 1; let T0 = this.aim;
-    if (run > .3) blend(T0, this.a, this.b, this.ready > 1.6 ? .85 : 0); else if (calm) blend(T0, this.r, this.a, 0); else blend(T0, this.b, this.b, 0); if (this.seat) T0 = copy(this.aim, SEAT);
+    this.t += dt; const t = this.t, J = this.J, run = this.run += (ss(.3, 3.6, speed) - this.run) * (1 - Math.exp(-dt * 12)), idle = 1 - run; this.ready = Math.max(0, this.ready - dt); const calm = this.ready > 0 ? 0 : 1, W = this.arm; let T0 = this.aim;
+    if (run > .3) blend(T0, W.carry || this.a, this.b, this.ready > 1.6 ? .85 : 0); else if (calm) blend(T0, W.rest || this.r, this.a, 0); else blend(T0, this.b, this.b, 0); if (this.seat) T0 = copy(this.aim, SEAT);
     const c = this.cut; if (c) { c.t += dt * rate; const K = c.m.pose; if (c.t >= c.m.long) this.cut = null; else { let i = 0; while (i < K.length && c.t > K[i][0]) i++; const a = i ? K[i - 1][1] : this.from, b = i < K.length ? K[i][1] : T0, ta = i ? K[i - 1][0] : 0, tb = i < K.length ? K[i][0] : c.m.long, k = (c.t - ta) / (tb - ta); blend(this.now, a, b, i === K.length || i === 0 ? ss(0, 1, k) : i === 1 ? k * k * (1.6 - .6 * k) : 1 - (1 - k) ** 2, i ? arc : c.path); } }
     if (!this.cut) { const k = 1 - Math.exp(-dt * 11); blend(this.now, this.now, T0, k); }
     this.jolt = Math.max(0, (this.jolt || 0) - dt / .34); const jx = 1 - this.jolt, jolt = this.jolt ? jx < .2 ? jx / .2 : ((1 - jx) / .8) ** 2 : 0, jy = jolt * (this.turned || 1);
@@ -73,10 +85,10 @@ export class Hero {
     }
     /* 칼과 두 팔: 가슴 기준의 자리로 칼을 먼저 놓고 손이 따라간다 */
     const ch = J.chest, g = A1.copy(N.g); g.y += run * .012 * Math.cos(w2 + .8) + .006 * br * idle; if (!this.cut) g.z += run * (1 - N.two) * .055 * Math.sin(q * 6.283 + .25); const d = A3.copy(N.d), e = A4.copy(N.e); if (this.cut) shun(g, d); const sh = J.armR.position, far = A2.copy(g).sub(sh), L = far.length(); if (L > .474) g.copy(sh).add(far.multiplyScalar(.474 / L)); d.applyQuaternion(ch.getWorldQuaternion(Q1)); e.applyQuaternion(Q1); const gw = A5.copy(g).applyMatrix4(ch.matrixWorld);
-    if (d.y < 0) { const reach = .98, need = (gw.y - this.root.position.y - .05 + .24 * kn) / reach; if (-d.y > need || this.seat) { d.y = -Math.max(.02, need); const h = Math.hypot(d.x, d.z) || 1, k = Math.sqrt(1 - d.y * d.y) / h; d.x *= k; d.z *= k; } }                       /* 칼끝이 땅을 파고들지 않게 */
+    if (d.y < 0) { const reach = W.long, need = (gw.y - this.root.position.y - .05 + .24 * kn) / reach; if (-d.y > need || this.seat) { d.y = -Math.max(.02, need); const h = Math.hypot(d.x, d.z) || 1, k = Math.sqrt(1 - d.y * d.y) / h; d.x *= k; d.z *= k; } }                       /* 칼끝이 땅을 파고들지 않게 */
     e.addScaledVector(d, -e.dot(d)).normalize(); X1.crossVectors(d, e); M1.makeBasis(X1, d, e); Q2.setFromRotationMatrix(M1); this.root.getWorldQuaternion(Q3).invert(); J.sword.quaternion.copy(Q3).multiply(Q2); J.sword.position.copy(gw).applyMatrix4(M2.copy(this.root.matrixWorld).invert());
-    arm(ch, J.armR, J.foreR, J.handR, gw, -1, N.d, this.cut ? .2 : .75 - .45 * idle); const left = A6.copy(gw).addScaledVector(d, -.13), swing = Math.sin(q * 6.283 + 3.1416 + .25), fw = (1 + swing) / 2, free = A7.set(.298 + run * (.092 - .175 * fw * fw), -.203 + run * (.105 + .175 * fw), .045 + run * (-.135 + .47 * fw)); if (this.cut) free.lerp(N.h, idle); free.applyMatrix4(ch.matrixWorld); left.lerp(free, 1 - ss(0, 1, N.two)); const free2 = this.cut ? idle * (1 - ss(0, 1, N.two)) : 0; arm(ch, J.armL, J.foreL, J.handL, left, 1, N.d, .4 + .5 * free2, .5 - .42 * free2); this.hug = this.tum === null ? 0 : this.curl(dt, gw, left);
-    this.root.updateMatrixWorld(true); this.tip.set(0, .94, .0).applyMatrix4(J.sword.matrixWorld); this.mid.set(0, .34, .06).applyMatrix4(J.sword.matrixWorld); this.cloth(dt, speed);
+    arm(ch, J.armR, J.foreR, J.handR, gw, -1, N.d, this.cut ? .2 : .75 - .45 * idle); const left = A6.copy(gw).addScaledVector(d, W.left), swing = Math.sin(q * 6.283 + 3.1416 + .25), fw = (1 + swing) / 2, free = A7.set(.298 + run * (.092 - .175 * fw * fw), -.203 + run * (.105 + .175 * fw), .045 + run * (-.135 + .47 * fw)); if (this.cut) free.lerp(N.h, idle); free.applyMatrix4(ch.matrixWorld); left.lerp(free, 1 - ss(0, 1, N.two)); const free2 = this.cut ? idle * (1 - ss(0, 1, N.two)) : 0; arm(ch, J.armL, J.foreL, J.handL, left, 1, N.d, .4 + .5 * free2, .5 - .42 * free2); this.hug = this.tum === null ? 0 : this.curl(dt, gw, left);
+    this.root.updateMatrixWorld(true); this.tip.set(...W.tip).applyMatrix4(J.sword.matrixWorld); this.mid.set(...W.mid).applyMatrix4(J.sword.matrixWorld); this.cloth(dt, speed);
   }
   /** 구르는 몸: 방금 잡은 자세(gw 칼자루, left 왼손의 자리) 위에 몸을 만 자세를 w 만큼 섞고, 앞으로 한 바퀴 돌린다.
    *  몸에서 가장 낮은 점을 재어 땅에 붙이므로 떠 보이거나 파고들지 않는다. 칼은 몸과 함께 돌지 않고 오른쪽 뒤로 끌려 온다. 망토를 등에 붙일 정도를 돌려준다 */
@@ -99,7 +111,7 @@ export class Hero {
   /** 부딪히는 몸: [가운데, 반지름] 공들. 손과 팔꿈치도 넣어 망토를 뚫지 않게 한다 */
   cloth(dt, speed) {
     const J = this.J, axis = J.hips.getWorldPosition(W1).clone(), at = (j, x, y, z, r, k = 0) => { const b = BALLS[bn++] ||= { p: V(), r: 0, o: V() }; b.p.set(x * U, y * U, z * U).applyMatrix4(J[j].matrixWorld); b.r = r * U; b.k = k; if (k === 1) { b.o.copy(b.p).sub(axis).setY(0).normalize(); } }; bn = 0;
-    at('chest', -4.2, 7, -.7, 7.7); at('chest', 4.2, 7, -.7, 7.7); at('chest', -2.4, 1, 0, 8.); at('chest', 2.4, 1, 0, 8.); at('hips', -3.6, 1, 0, 8.4); at('hips', 3.6, 1, 0, 8.4); for (const n of ['L', 'R']) { at('thigh' + n, 0, -5, 0, 7.8); at('thigh' + n, 0, -10.4, 0, 7.8); at('shin' + n, 0, -6, 0, 6); const k = n === 'L' ? 1 : 0; at('arm' + n, 0, -.5, 0, 4., k); at('arm' + n, 0, -3.6, 0, 4., k); at('arm' + n, 0, -6.8, 0, 4., k); at('fore' + n, 0, .4, 0, 4.7, k); at('fore' + n, 0, -3.8, 0, 4.2, k); at('fore' + n, 0, -7.2, 0, 4.2, k); at('hand' + n, 0, -2.6, 0, 4.6, k); } for (const y of [9, 13, 17, 21, 25, 29, 33]) at('sword', 0, y, -.5, 3.6, 2);
+    at('chest', -4.2, 7, -.7, 7.7); at('chest', 4.2, 7, -.7, 7.7); at('chest', -2.4, 1, 0, 8.); at('chest', 2.4, 1, 0, 8.); at('hips', -3.6, 1, 0, 8.4); at('hips', 3.6, 1, 0, 8.4); for (const n of ['L', 'R']) { at('thigh' + n, 0, -5, 0, 7.8); at('thigh' + n, 0, -10.4, 0, 7.8); at('shin' + n, 0, -6, 0, 6); const k = n === 'L' ? 1 : 0; at('arm' + n, 0, -.5, 0, 4., k); at('arm' + n, 0, -3.6, 0, 4., k); at('arm' + n, 0, -6.8, 0, 4., k); at('fore' + n, 0, .4, 0, 4.7, k); at('fore' + n, 0, -3.8, 0, 4.2, k); at('fore' + n, 0, -7.2, 0, 4.2, k); at('hand' + n, 0, -2.6, 0, 4.6, k); } for (const [y, z, r] of this.arm.balls) at('sword', 0, y, z, r, 2);
     /* 바람은 몸에서 본 왼쪽과 뒤로 분다(레퍼런스는 어느 쪽에서 봐도 망토가 왼쪽 뒤로 흐른다). 달리면 뒤로 더 눕는다 */
     const t = this.t, run = this.run, gust = 1 + .16 * Math.sin(t * 1.3) + .09 * Math.sin(t * 3.1 + 1), wind = W1.set((5.6 + 1.4 * run) * gust, -1.6 * run, -1.6 - 7.2 * run + .8 * Math.cos(t * .9)).applyQuaternion(this.root.quaternion), M = J.mantle.matrixWorld, back = W2.set(0, 0, -1).transformDirection(J.chest.matrixWorld);
     const hug = this.hug || 0, [d1, b1, d2, b2] = BACK; if (hug) { d1.set(0, -1, 0).transformDirection(J.chest.matrixWorld); b1.copy(back); d2.set(0, -1, 0).transformDirection(J.hips.matrixWorld); b2.set(0, 0, -1).transformDirection(J.hips.matrixWorld); }          /* 구르는 동안 망토는 굽은 등을 따라 붙는다 */
@@ -108,7 +120,7 @@ export class Hero {
   }
   reset() { this.cape.live = this.tailA.live = this.tailB.live = false; }
   /** 하던 동작을 거두고 칼을 든 채 선다 */
-  rest() { this.cut = this.tum = null; this.seat = 0; this.jolt = this.run = this.lean = this.ready = 0; copy(this.now, REST); this.reset(); }
+  rest() { this.cut = this.tum = null; this.seat = 0; this.jolt = this.run = this.lean = this.ready = 0; copy(this.now, this.arm.rest || REST); this.reset(); }
 }
 /* 구르기: long 몸을 말았다 펴기까지의 초. CORE 만 몸의 한가운데, ROUND 땅에 닿을 만한 곳 [뼈마디, 자리, 반지름](칸), DRAG 끌려오는 칼이 누운 쪽, BACK 등을 따라 내려가는 쪽 */
 export const ROLL = { long: .58 }; const CORE = V(0, 25 * U + .19, .22), EU = new T.Euler(), BACK = [V(), V(), V(), V()], ROUND = [['head', 0, 10.5, -.5, 10.5], ['chest', -3, 9, -1, 7.5], ['chest', 3, 9, -1, 7.5], ['hips', -3, 1, -1, 7.5], ['hips', 3, 1, -1, 7.5], ...['L', 'R'].flatMap(n => [['shin' + n, 0, 0, 0, 5.5], ['shin' + n, 0, -6, 0, 5], ['foot' + n, 0, -1.2, 3, 2.9], ['foot' + n, 0, -1.2, -1, 2.9]])], DRAG = (() => { const d = V(-.42, .10, -.90).normalize(), e = V(0, -1, 0); e.addScaledVector(d, -e.dot(d)).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(d, e), d, e)); })();

@@ -8,12 +8,17 @@ Object.assign(WEAPONS, {
 });
 WEAPONS.sword2.name = '무쇠 대검'; WEAPONS.bow3.name = '저승 활'; WEAPONS.staff3.name = '저승 지팡이';
 for (const t of ['sword', 'bow', 'staff', 'blade']) for (const n of [1, 2, 3]) { const d = WEAPONS[t + n]; delete WEAPONS[t + n]; WEAPONS[t + n] = d; }          // 창고와 정렬에서 직업끼리 모이게
+// 우두머리가 들고 싸우던 것을 빼앗아 든다. 들고 있으면 주력 스킬의 모양이 바뀐다(tree.js 의 TREE.lords). rate 의 확률로 떨어지고, sure 번째에는 꼭 떨어진다
+const PRIZE = { rate: .12, sure: 8 };
+Object.assign(WEAPONS, { totem: { name: '먼지 대왕의 장승', dmg: 7, spd: .6, type: 'sword', tier: 2, two: true, lord: 'kdust' }, scythe: { name: '왕 허수아비의 낫', dmg: 9, spd: .6, type: 'sword', tier: 2, two: true, lord: 'kscare' } });
 WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3', 'bow3', 'staff3', 'blade3']; delete ITEMS.rename;
 
 // 걸어 들어갈 수 있는 사냥터. 나머지는 마을 길과 게시판, 순간이동 문에 '준비 중'으로 보인다. 새 사냥터를 여는 날 여기에 더한다
 const UNLOCKED = ['near', 'paddy'];
 // 허수아비 논밭: 새 맵에는 새 몬스터만(들쥐는 빠짐). 왕 허수아비는 내 직업의 무쇠 무기를 꼭 떨어뜨린다
-{ const z = ZONES.find(z => z.id === 'paddy'); z.mons = [['acorn', 6], ['scare', 4]]; Object.assign(z.drop, { bossWpn: 1, wpnTier: 2 }); }
+{ const z = ZONES.find(z => z.id === 'paddy'); z.mons = [['acorn', 6], ['scare', 4]]; Object.assign(z.drop, { bossWpn: 1, wpnTier: 2, gear: .013, fine: .2 }); }
+// 장비가 떨어질 확률. 떼로 몰아 잡으므로 1분에 하나쯤이 되게 한다(fine: 한 단계 높은 것이 나올 몫)
+ZONES.find(z => z.id === 'near').drop.gear = .011;
 
 // 다섯 도깨비불 (2027-01-01 사용자가 고름). 우두머리가 삼킨 불을 되찾아 하나를 무기에 담는다. 맞는 상대(beats)에게는 데미지 FIT 배, 맞지 않아도 손해는 없다
 // 불은 쇠를 녹이고, 쇠는 나무를 베고, 나무는 흙을 뚫고, 흙은 물을 막고, 물은 불을 끈다. 적힌 차례가 곧 이기는 차례
@@ -27,3 +32,23 @@ const FIT = 1.5, FLAMES = {
 };
 // 몬스터의 속성은 생김새를 따른다: 먼지와 돌은 흙, 짚과 도토리는 나무, 갑옷을 입으면 쇠, 젖어 있으면 물, 타고 있으면 불
 const NATURE = { dust: 'earth', rat: 'earth', kdust: 'earth', acorn: 'wood', scare: 'wood', kscare: 'wood' };
+
+/* ---- 장비에 붙는 글. 몬스터가 떨어뜨리거나 상으로 받은 장비에 한 줄에서 세 줄까지 붙고, 가게의 것에는 없다. 물건에는 w: [[글, 값], …] 으로 적힌다
+   v: 장비의 단계(나무, 무쇠, 저승)마다 [적어도, 많아도], step 값의 눈금. 주력과 곁의 스킬을 올리는 글은 tree.js 의 가지에서 저절로 생긴다(life.js 의 WORD) */
+const plus = (ko, unit = '%') => n => `${ko} +${n}${unit}`, minus = (ko, unit = '%') => n => `${ko} -${n}${unit}`;
+const WORDS = {
+  dmg: { say: plus('데미지'), v: [[3, 5], [5, 8], [8, 12]] }, cdmg: { say: plus('치명타 데미지'), v: [[12, 18], [20, 32], [32, 48]] }, crit: { say: plus('치명타율'), v: [[2, 3], [3, 5], [5, 7]] }, aspd: { say: plus('공격 속도'), v: [[3, 4], [4, 7], [7, 10]] },
+  lord: { say: plus('우두머리 데미지'), v: [[10, 15], [16, 25], [25, 38]] }, fit: { say: plus('상성 데미지'), v: [[6, 9], [9, 14], [14, 20]] }, night: { say: plus('밤에 데미지'), v: [[9, 14], [14, 22], [22, 32]] }, crowd: { say: plus('다섯 마리부터 데미지'), v: [[5, 7], [7, 11], [11, 16]] },
+  hp: { say: plus('최대 HP'), v: [[3, 5], [5, 8], [8, 12]] }, ac: { say: plus('방어도', ''), v: [[1, 1], [1, 2], [2, 3]] }, ward: { say: minus('받는 데미지'), v: [[2, 3], [3, 5], [5, 7]] }, regen: { say: plus('HP 회복', ''), v: [[1, 2], [2, 4], [4, 7]] }, feast: { say: plus('처치 회복 HP'), v: [[.2, .4], [.4, .7], [.7, 1]], step: .1 },
+  rage: { say: plus('용기 회복'), v: [[6, 9], [9, 14], [14, 20]] }, cdr: { say: minus('스킬 다시 쓰기', '초'), v: [[.2, .3], [.3, .5], [.5, .8]], step: .1 }, run: { say: plus('이동 속도'), v: [[3, 4], [4, 6], [6, 9]] },
+  coin: { say: plus('엽전'), v: [[10, 15], [15, 25], [25, 40]] }, exp: { say: plus('경험치'), v: [[3, 5], [5, 8], [8, 12]] }, luck: { say: plus('장비 발견'), v: [[5, 8], [8, 14], [14, 20]] },
+};
+// 칸마다 붙을 수 있는 글. main 주력 +n, wide 주력의 넓이, side 곁의 스킬 +n. 두 번 적힌 것은 두 배로 잘 붙는다
+const POOL = {
+  weapon: ['main', 'main', 'wide', 'dmg', 'cdmg', 'rage', 'lord'], helm: ['main', 'hp', 'crit', 'cdr', 'lord', 'exp'], armor: ['hp', 'ac', 'ward', 'regen', 'feast'], cloak: ['side', 'side', 'crowd', 'night', 'fit', 'ward'], glove: ['wide', 'crit', 'cdmg', 'aspd', 'rage'], boots: ['run', 'hp', 'ac', 'regen', 'luck'], shield: ['hp', 'ac', 'ward', 'regen', 'feast'],
+  neck: ['main', 'rage', 'feast', 'cdr', 'coin', 'exp'], ring: ['crit', 'aspd', 'fit', 'regen', 'coin', 'luck'], ear: ['side', 'hp', 'cdr', 'ward', 'luck'],
+};
+// 몇 줄이 붙는지(한 줄, 두 줄, 세 줄의 몫)와, 갈래의 글이 내가 키우는 가지의 것으로 정해질 확률(나머지는 다섯 가운데 아무거나). LINE 은 줄 수마다의 빛깔(파랑, 노랑, 주황)
+const LINES = { mob: [60, 32, 8], gold: [0, 65, 35], boss: [0, 60, 40] }, MINE = .35, LINE = ['', '#86bbff', '#ffdf5a', '#ffa04a'];
+// 글의 수치: 주력 +n 은 무기에 더 크게 붙는다. wide 의 둘째 줄은 길이를 늘이는 가지(검풍, 질풍)의 것
+const LEVELS = { weapon: [[1, 2], [2, 3], [3, 4]], other: [[1, 1], [1, 2], [2, 2]] }, WIDTH = [[[4, 6], [6, 9], [9, 12]], [[6, 8], [8, 13], [13, 17]]];

@@ -1,0 +1,8 @@
+// 우두머리 무기로 주력 다섯을 쓰고, 무기를 갈아 들고, +10 불길을 켜고, 우두머리 무기가 떨어지는 동안 셰이더가 새로 만들어지지 않는지. W=totem,scythe PAGE=field
+module.exports=async T=>{const {p,log,ev}=T;const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,300)));await T.go(process.env.PAGE||'field','&go&mute');
+ const r=await ev(({arms})=>{const L=D.L,out=[];D.mute=false;const key=q=>q.cacheKey,now=()=>new Set(D.R.info.programs.map(key));let keys=now();out.push(['start',keys.size,'geo',D.R.info.memory.geometries]);const watch=(what,n,f)=>{for(let i=0;i<n;i++){D.hp=D.full();f?.(i);D.step(1/60);D.draw(1/60);const k=now(),add=[...k].filter(x=>!keys.has(x)),gone=[...keys].filter(x=>!k.has(x));if(add.length||gone.length)out.push([what,i,'+'+add.length,'-'+gone.length,add.map(x=>{const q=D.R.info.programs.find(q=>q.cacheKey===x);return q.name+' '+q.type+' '+x.slice(0,60).replace(/\s+/g,' ')})]);keys=k}};
+  watch('처음',3);
+  for(const a of arms){L.P.eq.weapon={g:'w',k:a,en:0,w:[]};watch('들기 '+a,4);for(const l of ['whirl','quake','gust','dash','gore']){L.fill(l,0);watch(a+' '+l,20,i=>{D.courage=100;if(!i)D.skill(0,true);if(i===16)D.skill(0,false)});watch(a+' '+l+' 뒤',6)}}
+  for(const k of ['sword1','sword2','sword3','totem','scythe']){L.P.eq.weapon={g:'w',k,en:10,w:[]};watch('+10 '+k,5)}
+  for(const k of arms){const item=L.inscribe({g:'w',k,en:0},'boss'),me=D.me;D.loot.spill({x:me.x+2,y:me.y,z:me.z,tall:2,boss:true},[{item,rare:1,lord:1,tone:L.ink(item)}]);watch('떨어짐 '+k,40)}
+  out.push(['end',now().size,'geo',D.R.info.memory.geometries]);return out},{arms:(process.env.W||'totem,scythe').split(',')});for(const l of r)log(JSON.stringify(l));log(errs)};
