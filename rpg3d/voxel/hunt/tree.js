@@ -32,6 +32,6 @@ const TREE = {
       turns: [{ name: '출혈', mult: n => .1 + .02 * n, say: n => `0.5초마다 ${pct(.1 + .02 * n)} · 네 번` }, { name: '피 터뜨리기', mult: n => .35 + .09 * n, say: n => `쓰러지며 둘레에 ${pct(.35 + .09 * n)}` }, { name: '피 방패', ward: n => .1 + .04 * n, say: n => `넘친 회복이 방패로, HP의 ${pct(.1 + .04 * n)}까지` }],
       leaf: { name: '흡혈', drain: n => .003 * n, say: n => `데미지의 ${pct(.003 * n)} 흡수` }, top: { name: '배수진', low: n => .16 * n, say: n => `HP가 낮을수록 데미지 최대 +${pct(.16 * n)}` } },
   },
-  /* 나머지 세 자리. 줄기와 가지를 찍지 않아도 레벨이 되면 열린다 */
-  rush: { k: 'w', name: '몰이 돌진', img: 'sk-rush', lv: 1, cost: 0, cd: 5, reach: 5, call: 8 }, roar: { lv: 5 }, burst: { lv: 10, area: 2.8, side: .5 },
+  /* 주력 말고 1 2 3 에 놓이는 스킬 */
+  rush: { k: 'w', name: '몰이 돌진', img: 'sk-rush', lv: 1, cost: 0, cd: 5, reach: 5, call: 8 },
 };

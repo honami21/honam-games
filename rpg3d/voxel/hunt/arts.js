@@ -27,7 +27,7 @@ export class Arts {
   /** 지금 주력을 쓸 수 있으면 쓴다 */
   cast() {
     const { g } = this, { me, my } = g, k = L.main(); if (me.act?.s || me.dash) return; if (!k || my.sp < TREE.cost) { if (!this.dry) { this.dry = true; g.refuse(0); } return 'dry'; } this.dry = false; my.sp -= TREE.cost;
-    const f = L.force(k), c = { k, ...f, seen: new Set(), hue: TREE.hues[L.stage(k)], stage: L.stage(k), n: this.n++, fast: L.brisk(me.rush > 0) }; this[k](c); this.last = c; return 'ok';
+    const f = L.force(k), c = { k, ...f, seen: new Set(), hue: TREE.hues[L.stage(k)], stage: L.stage(k), n: this.n++, fast: L.brisk() }; this[k](c); this.last = c; return 'ok';
   }
   /** 몸짓을 시작한다. beat 초 안에 끝나도록 빠르기를 맞춘다 */
   move(name, c, o) { const { g } = this, m = g.begin(name, null, { art: c, free: .25, ...o }); m.rate = m.c.long / c.beat * c.fast; if (o.yaw !== undefined) g.me.aim = o.yaw; }
@@ -100,21 +100,15 @@ export class Arts {
   heal(v) { const { my } = this.g, full = L.maxHP(), over = my.hp + v - full; my.hp = Math.min(full, my.hp + v); const [t, p] = turned('gore'); if (over > 0 && t === 2 && L.main() === 'gore') { this.ward = Math.min(full * LIMB.gore.turns[2].ward(p), this.ward + over); this.wardT = 6; } }
   /** 맞기 바로 앞: 잔상과 피 방패가 덜어 내고 남은 아픔 */
   guard(n) { const { me } = this.g; if (me.slip > 0) { this.look.dodge(); if (me.dash?.roll && !me.dash.saved) { me.dash.saved = true; this.g.saved(); } return 0; } const w = Math.min(this.ward, n); if (w) { this.ward -= w; this.look.block(); } return n - w; }
-  /* ---- 나머지 세 자리 */
+  /* ---- 1 2 3 에 놓이는 스킬 */
   side(i) {
-    const { g } = this, { me, my } = g, s = L.arts()[i]; if (!s.open || g.cool[i] > 0 || my.sp < s.cost || me.act?.s && !me.act.s.art || me.dash) return g.refuse(i); if (me.act?.s && i !== 1 && !me.act.done) { this.want = i; return; }
-    my.sp -= s.cost; g.cool[i] = L.rest(s); [, this.rush, this.roar, this.burst][i].call(this, s);
+    const { g } = this, { me, my } = g, s = L.arts()[i]; if (!s) return; if (!s.open || g.cool[i] > 0 || my.sp < s.cost || me.act?.s && !me.act.s.art || me.dash) return g.refuse(i); if (me.act?.s && i !== 1 && !me.act.done) { this.want = i; return; }
+    my.sp -= s.cost; g.cool[i] = L.rest(s); [, this.rush][i].call(this, s);
   }
   /** 몰이 돌진: 지나는 길의 몬스터를 끌고 가고, 멈춘 자리에서 둘레의 몬스터를 모두 부른다 */
   rush(s) {
     const { g } = this, { me } = g, yaw = g.aim(), swept = new Set(); g.begin('dash', null, { free: .1, rush: 1 }).t = .06; me.aim = me.yaw = yaw; g.Ear.play('dash'); this.look.dash({ hue: 'blue', stage: 1 }, yaw, {});
     this.slide({ yaw, left: s.reach, v: 17, pass: (x0, z0, x1, z1) => { for (const f of this.along(x0, z0, x1, z1, 1.25)) if (!f.r.boss) { f.angry = true; f.show = 2; f.kx = Math.sin(yaw) * 15; f.kz = Math.cos(yaw) * 15; if (!swept.has(f)) { swept.add(f); f.squash = f.r.give; g.Ear.play('thud', g.side(f)); } } }, done: () => { for (const f of this.around(me.x, me.z, s.call)) if (!f.r.boss) f.angry = f.called = true; this.look.ring(me.x, me.z, s.call * .5, 'blue', true); g.Ear.play('rouse'); } });
-  }
-  roar(s) { const { g } = this, { me } = g; me.rush = s.rush; g.begin('shout', null, { free: .25 }); g.F.shout(me); g.Ear.play('shout'); }
-  burst(s) {
-    const { g } = this, { me } = g, f = g.prey(5), yaw = f ? Math.atan2(f.x - me.x, f.z - me.z) : g.aim(), c = { seen: new Set(), beat: 1, fed: false, hue: 'violet' }; g.begin('smash', f, { free: .25, land: () => {
-      const x = f ? f.x : me.x + Math.sin(yaw) * 2.2, z = f ? f.z : me.z + Math.cos(yaw) * 2.2, R = TREE.burst.area; g.F.burst({ x, y: g.W.height(x, z), z }); this.look.burst(x, z); g.mow(x, z, R, 3.4); const all = this.around(x, z, R); if (f && g.alive(f) && !all.includes(f)) all.push(f); this.smite(c, all, s.mult, { by: q => q === f ? 1 : TREE.burst.side, push: 3.4, sure: true }); g.stop(all.length ? .1 : .03); g.Ear.play('burst');
-    } }); me.aim = yaw;
   }
   /* ---- 한 순간 */
   step(dt, real) {

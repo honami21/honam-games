@@ -53,7 +53,7 @@ export const enMul = it => !it ? 1 : it.en >= 10 ? 1.25 * 1.35 : it.en >= 9 ? 1.
 export const regen = () => acc('regen') + 1 + Math.floor(P.lv / 5) + Math.max(0, Math.floor((stat('con') - 10) / 2));
 export const hasted = () => P.haste > 0, quick = () => hasted() ? HASTE : 1, swift = () => 1 + (acc('aspd') + leaf('gust', 'aspd')) / 100, gap = rush => WEAPONS[P.eq.weapon.k].spd / 1.2 / quick() * (rush ? .7 : 1) / swift(), rest = s => Math.max(1, s.cd - acc('cdr')), open4 = s => TRY || P.lv >= s.lv;
 /** 걷는 빠르기, 주력 스킬의 빠르기, 준 아픔에서 돌려받는 몫 */
-export const pace = () => quick() * (1 + leaf('dash', 'run')), brisk = rush => quick() * swift() * (rush ? 1.4 : 1), drain = () => leaf('gore', 'drain'), feast = () => trunk('feast');
+export const pace = () => quick() * (1 + leaf('dash', 'run')), brisk = () => quick() * swift(), drain = () => leaf('gore', 'drain'), feast = () => trunk('feast');
 /** 방어도가 0 아래로 내려간 만큼 아픔을 덜어 낸다 */
 const soak = ac => ac < 0 ? Math.ceil(-ac / 2) + rnd(0, Math.floor(-ac / 2)) : 0;
 /** 내가 때릴 때. 스킬은 거의 빗나가지 않고(skill 이 수이면 그만큼만 더 맞는다: 주력 스킬), 아무리 단단해도 1은 들어간다 */
@@ -107,7 +107,7 @@ export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? 
 /** 주력이 얼마나 자랐는지: 0 주력, 1 변형, 2 가지 패시브, 3 핵심. 이펙트의 빛깔이 된다 */
 export const stage = k => pt(k + '.t') ? 3 : pt(k + '.l') ? 2 : turnOf(k) >= 0 ? 1 : 0;
 /** 지금 쓰는 네 자리 */
-export function arts() { const k = main(), l = k && TREE.limbs[k], [, , e, r] = SKILLS.sword; return [{ k: 'q', limb: k, name: l ? l.skill : '', img: k ? 'sk-' + k : null, cost: TREE.cost, cd: 0, open: !!k }, { ...TREE.rush, open: open4(TREE.rush) }, { ...e, img: 'sk-roar', lv: TREE.roar.lv, open: open4(TREE.roar) }, { ...r, img: 'sk-burst', lv: TREE.burst.lv, open: open4(TREE.burst) }]; }
+export function arts() { const k = main(), l = k && TREE.limbs[k]; return [{ k: 'q', limb: k, name: l ? l.skill : '', img: k ? 'sk-' + k : null, cost: TREE.cost, cd: 0, open: !!k }, { ...TREE.rush, open: open4(TREE.rush) }]; }
 
 /* ---- 가방과 장비 */
 export const gearImg = it => it.g === 'w' ? 'w-' + it.k : it.g === 'a' ? 'a-' + it.k : it.g === 'c' ? 'c-' + it.k : ITEMS[it.i].img, baseName = it => it.i ? ITEMS[it.i].name : GDEF(it).name, itemName = it => it.i ? ITEMS[it.i].name + (it.n > 1 ? ` ${it.n}개` : '') : (it.en ? `+${it.en} ` : '') + (it.bl ? '축복받은 ' : '') + GDEF(it).name;
@@ -123,8 +123,8 @@ export function strip(slot) { if (!P.eq[slot] || slot === 'weapon') return false
 /* 정렬: 물약, 주문서, 부적, 무기, 방어구(칸 순서), 장신구. 같은 종류는 좋은 것 먼저 */
 const ORDER = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], rank = it => { if (it.i) return [0, ORDER.indexOf(it.i), 0, 0]; const d = GDEF(it); return [{ w: 1, a: 2, c: 3 }[it.g], it.g === 'w' ? 0 : SLOTS.indexOf(d.slot), -(d.tier || 0), -(it.en || 0)]; };
 export function sort(list) { list.sort((a, b) => { const x = rank(a), y = rank(b), i = x.findIndex((v, i) => v !== y[i]); return i < 0 ? 0 : x[i] - y[i]; }); tell.play('tick'); change(); }
-/* 단축키 1~4 */
-export const USES = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], keys = () => P.keys?.length === 4 ? P.keys : P.keys = ['potion', 'haste', 'ret', 'tele'];
+/* 물건의 단축키 Q E R T. 디아블로 4 처럼 Q 는 물약, T 는 마을로 */
+export const USES = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], keys = () => { if (P.keys?.length !== 4 || P.keys.join() === 'potion,haste,ret,tele') P.keys = ['potion', 'haste', 'tele', 'ret']; return P.keys; };
 export function setKey(k, id) { const ks = keys(); if (id && !USES.includes(id)) return no(); const was = id ? ks.indexOf(id) : -1; if (was >= 0) ks[was] = ks[k] === id ? null : ks[k]; ks[k] = id; tell.play('tick'); change(); return true; }
 
 /* ---- 강화. 안전선 위로는 [성공, 그대로, 한 단계 내려감, 깨짐] 가운데 하나 */

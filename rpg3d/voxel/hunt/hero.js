@@ -51,8 +51,8 @@ export class Hero {
   flinch() { this.jolt = 1; this.turned = Math.random() < .5 ? -1 : 1; }
   /** 칸칸이 푸른 불로 흩어진 정도(0 온몸, 1 아무것도 없음) */
   set melt(k) { shared.uMelt.value.set(k, this.root.position.y); for (const m of this.body) sheer(m, k > 0); this.root.visible = this.cape.mesh.visible = this.tailA.mesh.visible = this.tailB.mesh.visible = k < 1; }
-  /** 구르기를 시작한다. 하던 칼질은 거둔다 */
-  tumble() { const w = this.tum === null ? 0 : this.hug; this.tum = w > .01 ? .09 * (.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, w)) / 3)) : 0; this.cut = null; this.jolt = 0; this.ready = 1.2; }          /* 잇달아 구르면 몸이 덜 펴진 만큼에서 다시 만다 */
+  /** 구르기를 시작한다. 하던 칼질은 거둔다. far 가 1 이면 몸을 날렸다가 구르고, 작으면 그 자리에서 낮게 구른다 */
+  tumble(far = 1) { this.vault = .27 * far; const w = this.tum === null ? 0 : this.hug; this.tum = w > .01 ? .09 * (.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, w)) / 3)) : 0; this.cut = null; this.jolt = 0; this.ready = 1.2; }          /* 잇달아 구르면 몸이 덜 펴진 만큼에서 다시 만다 */
   /** speed: 땅 위의 빠르기, way: 몸에서 본 나아가는 쪽(라디안) */
   step(dt, speed, way, rate = 1) {
     this.t += dt; const t = this.t, J = this.J, run = this.run += (ss(.3, 3.6, speed) - this.run) * (1 - Math.exp(-dt * 12)), idle = 1 - run; this.ready = Math.max(0, this.ready - dt); const calm = this.ready > 0 ? 0 : 1; let T0 = this.aim;
@@ -61,15 +61,15 @@ export class Hero {
     if (!this.cut) { const k = 1 - Math.exp(-dt * 11); blend(this.now, this.now, T0, k); }
     this.jolt = Math.max(0, (this.jolt || 0) - dt / .34); const jx = 1 - this.jolt, jolt = this.jolt ? jx < .2 ? jx / .2 : ((1 - jx) / .8) ** 2 : 0, jy = jolt * (this.turned || 1);
     const N = this.now, kn = ss(0, 1, N.knee), q = this.ph = (this.ph + speed * dt / (1.35 + .85 * run)) % 1, w2 = q * Math.PI * 4, br = Math.sin(t * (2.2 + 1.6 * kn)) * (1 + 1.4 * kn);
-    /* 몸통: 딛을 때 가라앉고 뜰 때 솟는다. 골반과 가슴은 서로 반대로 돈다 */
-    const s1 = Math.sin(q * 6.283), bob = -.055 * run + .042 * run * Math.cos(w2 - 1.0), yawP = 9 * run * s1; this.lean += ((15 * run) - this.lean) * (1 - Math.exp(-dt * 9)); J.hips.position.set(0, 25 * U - .012 - N.low * (1 - run * .5) + N.hop - .010 * idle + bob + .004 * br * idle * (1 - kn) - .02 * jolt, -.05 * jolt); J.hips.rotation.set((this.lean * .35 + N.lean * .25 - 5 * jolt) * D, (N.hip + yawP * (this.cut ? .3 : 1)) * D, 2.6 * run * Math.sin(q * 6.283 + .6) * D);
-    J.chest.rotation.set((this.lean * .65 + N.lean * .75 + 1.4 * br * idle + 2 * run * Math.cos(w2) - 17 * jolt) * D, (N.yaw - N.hip - yawP * (this.cut ? .4 : 2.1) + 16 * jy) * D, -2.2 * run * Math.sin(q * 6.283 + .6) * D); J.head.rotation.set((-this.lean * .8 - N.lean * .7 - 1.2 * br * idle * (1 - kn) + 38 * kn + 15 * jolt - (5 + (this.up || 0)) * (1 - kn)) * D, (-N.yaw * .82 + yawP * 1.05 + (calm * idle ? 9 * Math.sin(t * .55) : 0) - 8 * jy) * D, 0); J.mantle.rotation.set(1.2 * br * idle * D, 0, 0); this.root.updateMatrixWorld(true);
+    /* 몸통: 딛을 때 가라앉고 뜰 때 솟는다. 골반은 앞을 본 채 버티고 어깨가 팔과 함께 돈다(골반이 돌거나 기울면 씰룩거려 보인다. 사용자 지적) */
+    const s1 = Math.sin(q * 6.283), bob = -.062 * run + .046 * run * Math.cos(w2 - 1.0), yawP = 2.2 * run * s1; this.lean += ((17 * run) - this.lean) * (1 - Math.exp(-dt * 9)); J.hips.position.set(0, 25 * U - .012 - N.low * (1 - run * .5) + N.hop - .010 * idle + bob + .004 * br * idle * (1 - kn) - .02 * jolt, -.05 * jolt); J.hips.rotation.set((this.lean * .35 + N.lean * .25 - 5 * jolt) * D, (N.hip + yawP) * D, 0);
+    J.chest.rotation.set((this.lean * .65 + N.lean * .75 + 1.4 * br * idle + 2 * run * Math.cos(w2) - 17 * jolt) * D, (N.yaw - N.hip - yawP * (this.cut ? 1.6 : 4.6) + 16 * jy) * D, 0); J.head.rotation.set((-this.lean * .8 - N.lean * .7 - 1.2 * br * idle * (1 - kn) + 38 * kn + 15 * jolt - (5 + (this.up || 0)) * (1 - kn)) * D, (-N.yaw * .82 + yawP * 3.6 + (calm * idle ? 9 * Math.sin(t * .55) : 0) - 8 * jy) * D, 0); J.mantle.rotation.set(1.2 * br * idle * D, 0, 0); this.root.updateMatrixWorld(true);
     /* 다리: 달릴 때는 뒤꿈치로 딛고 발끝으로 민다. tilt 는 발의 기울기(+ 뒤꿈치를 듦) */
     const sw = Math.sin(way), cw = Math.cos(way), fight = this.cut || !calm, stride = N.step * (1 - run * .7), air = Math.min(1, N.hop / .3);
     for (const [s, n, o] of [[1, 'L', 0], [-1, 'R', .5]]) {
       const f = (q + o) % 1; let z, y, tilt; if (f < .36) { const k = f / .36; z = .27 - .61 * k; y = 0; tilt = -13 * (1 - ss(0, .3, k)) + 38 * ss(.5, 1, k); } else { const k = (f - .36) / .64, e = k * k * (3 - 2 * k); z = -.34 + .61 * e; y = .27 * Math.sin(Math.PI * Math.min(1, k * 1.02) ** .72) * (1 - .3 * k); tilt = k < .28 ? 38 + 34 * ss(0, .28, k) : 72 - 85 * ss(.28, .95, k); }
       y = y * run + N.hop * 1.12 + (s > 0 ? .10 : .02) * air; z = z * run + (fight ? (s > 0 ? .16 + .15 * stride : -.17 - .19 * stride) : s * .02) * idle; tilt = tilt * run + (s > 0 ? 20 : 48) * air;
-      const wide = s * (.165 * (1 - run * .42) + .02 * idle * (fight ? 1 : 0)), at = A1.set(wide + z * sw, y, z * cw); let turn = way * run + (fight ? (s > 0 ? 6 : -34) : s * 11) * D * idle; if (kn) { at.lerp(A2.set(s * .15, 0, s > 0 ? .26 : -.45), kn); tilt += ((s > 0 ? 0 : 76) - tilt) * kn; turn *= 1 - kn; } this.foot(n, s, at.applyMatrix4(this.root.matrixWorld), turn, tilt, s > 0 ? 0 : kn);
+      const wide = s * (.165 * (1 - run * .06) + .02 * idle * (fight ? 1 : 0)), at = A1.set(wide + z * sw, y, z * cw); let turn = (way + s * 9 * D) * run + (fight ? (s > 0 ? 6 : -34) : s * 11) * D * idle; if (kn) { at.lerp(A2.set(s * .15, 0, s > 0 ? .26 : -.45), kn); tilt += ((s > 0 ? 0 : 76) - tilt) * kn; turn *= 1 - kn; } this.foot(n, s, at.applyMatrix4(this.root.matrixWorld), turn, tilt, s > 0 ? 0 : kn);
     }
     /* 칼과 두 팔: 가슴 기준의 자리로 칼을 먼저 놓고 손이 따라간다 */
     const ch = J.chest, g = A1.copy(N.g); g.y += run * .012 * Math.cos(w2 + .8) + .006 * br * idle; if (!this.cut) g.z += run * (1 - N.two) * .055 * Math.sin(q * 6.283 + .25); const d = A3.copy(N.d), e = A4.copy(N.e); if (this.cut) shun(g, d); const sh = J.armR.position, far = A2.copy(g).sub(sh), L = far.length(); if (L > .474) g.copy(sh).add(far.multiplyScalar(.474 / L)); d.applyQuaternion(ch.getWorldQuaternion(Q1)); e.applyQuaternion(Q1); const gw = A5.copy(g).applyMatrix4(ch.matrixWorld);
@@ -84,7 +84,7 @@ export class Hero {
     const J = this.J, t = this.tum += this.cut && this.tum > .34 ? dt * 2 : dt; if (t >= ROLL.long) { this.tum = null; return 0; } const w = ss(0, .09, t) * (1 - ss(.35, ROLL.long, t)), u = clamp((t - .02) / .43, 0, 1), turn = 6.28319 * (.32 * u + .68 * u * u * (3 - 2 * u)), R0 = this.root, to = (j, x, y = 0, z = 0) => J[j].quaternion.slerp(Q1.setFromEuler(EU.set(x * D, y * D, z * D)), w);
     to('hips', 0); to('chest', 62); to('mantle', 8); to('head', 44); for (const [n, s] of [['L', 1], ['R', -1]]) { to('thigh' + n, -112, 0, s * 9); to('shin' + n, 140); to('foot' + n, 24); }
     J.hips.position.lerp(A1.set(0, 25 * U, 0), w); J.hips.position.sub(CORE).applyQuaternion(Q1.setFromAxisAngle(SIDE, turn)).add(CORE); J.hips.quaternion.premultiply(Q1); R0.updateMatrixWorld(true);
-    let low = 9; for (const [j, x, y, z, r] of ROUND) low = Math.min(low, A1.set(x * U, y * U, z * U).applyMatrix4(J[j].matrixWorld).y - r * U); const sink = (low - R0.position.y - .01) * ss(0, .07, t) * (1 - ss(.53, ROLL.long, t)); J.hips.position.y -= sink; R0.updateMatrixWorld(true);
+    let low = 9; for (const [j, x, y, z, r] of ROUND) low = Math.min(low, A1.set(x * U, y * U, z * U).applyMatrix4(J[j].matrixWorld).y - r * U); const sink = (low - R0.position.y - .01) * ss(0, .07, t) * (1 - ss(.53, ROLL.long, t)) - this.vault * Math.sin(Math.PI * clamp((t - .03) / .18, 0, 1)); J.hips.position.y -= sink; R0.updateMatrixWorld(true);
     /* 칼자루는 몸이 도는 한가운데의 오른쪽에. 왼손은 땅을 짚었다가 무릎을 감싼다 */
     gw.lerp(A1.set(-.37, CORE.y - sink, CORE.z - .05).applyMatrix4(R0.matrixWorld), w); arm(J.chest, J.armR, J.foreR, J.handR, gw, -1, this.now.d, .5); J.sword.position.copy(gw).applyMatrix4(M2.copy(R0.matrixWorld).invert()); J.sword.quaternion.slerp(DRAG, w);
     A1.set(.20, .05, .62).applyMatrix4(R0.matrixWorld).lerp(A2.set(.13, -.04, .40).applyMatrix4(J.hips.matrixWorld), ss(.08, .20, t)); left.lerp(A1, w); arm(J.chest, J.armL, J.foreL, J.handL, left, 1, this.now.d, .5); return w;
@@ -94,7 +94,7 @@ export class Hero {
     const J = this.J, th = J['thigh' + n], sh = J['shin' + n], ft = J['foot' + n], hip = th.getWorldPosition(A3), flat = Q2.setFromAxisAngle(UP, turn).premultiply(this.root.quaternion), far = 21.1 * U;
     const ankle = a => { const z = (a > 0 ? 5 : -2.4) * U; Q3.setFromAxisAngle(SIDE, a * D).premultiply(flat); return A4.set(0, 0, z).applyQuaternion(flat).add(at).sub(A5.set(0, -3.8 * U, z).applyQuaternion(Q3)); };
     if (!kn && tilt < 60 && ankle(tilt).distanceTo(hip) > far) { let a = Math.max(0, tilt), b = 64; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (ankle(m).distanceTo(hip) > far) a = m; else b = m; } tilt = b; }
-    const to = ankle(tilt); FW.set(s * .10, -1.6 * kn, 1); PL.set(s * .14, 0, 1); bend(J.hips, th, sh, to, 11.6 * U, 9.6 * U, PL, FW); J.hips.getWorldQuaternion(Q1).multiply(th.quaternion).multiply(sh.quaternion).invert(); ft.quaternion.copy(Q1).multiply(Q3.setFromAxisAngle(SIDE, tilt * D).premultiply(flat));
+    const to = ankle(tilt); FW.set(s * .10, -1.6 * kn, 1); PL.set(s * .22, 0, 1); bend(J.hips, th, sh, to, 11.6 * U, 9.6 * U, PL, FW); J.hips.getWorldQuaternion(Q1).multiply(th.quaternion).multiply(sh.quaternion).invert(); ft.quaternion.copy(Q1).multiply(Q3.setFromAxisAngle(SIDE, tilt * D).premultiply(flat));
   }
   /** 부딪히는 몸: [가운데, 반지름] 공들. 손과 팔꿈치도 넣어 망토를 뚫지 않게 한다 */
   cloth(dt, speed) {
