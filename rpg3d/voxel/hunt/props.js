@@ -69,7 +69,7 @@ export class Props {
   /** 입에 문 인형: 몬스터를 그린 다음에 머리의 자리를 따라 붙인다 */
   bite() { const m = this.doll, f = this.rat; if (!m) return; m.visible = !!f?.maw && f.state !== 'gone'; if (m.visible) { m.matrix.multiplyMatrices(f.maw, GRIP); m.matrixWorldNeedsUpdate = true; } }
   /** 징이 울린다 */
-  strike(k = 1) { this.swing = 0; this.hit = k; const s = this.gong; this.g.Ear.play('gong', this.g.side(s), .5 + .5 * k); this.g.F.quake({ x: s.x, y: s.y, z: s.z }, 9 * k, [0xffe08a, 0xd9a23e, 0xfff2b8]); }
+  strike(k = 1) { this.swing = 0; this.hit = k; const s = this.gong; this.g.Ear.play('gong', this.g.side(s), .35 + .35 * k); this.g.F.quake({ x: s.x, y: s.y, z: s.z }, 9 * k, [0xffe08a, 0xd9a23e, 0xfff2b8]); }
   /** 머리에 인 국밥상: 남은 그릇만큼 쌓인다 */
   carry(n, t, moved) {
     const { H, F } = this.g; while (this.trays.length < 3 && n > this.trays.length) { const m = new T.Mesh(this.P.geo('soup'), this.mat); m.castShadow = true; m.scale.setScalar(.62); H.J.head.add(m); this.trays.push(m); } this.trays.forEach((m, i) => { m.visible = i < n; if (!m.visible) return; const sway = .035 * (i + 1) * Math.min(1, moved / 3); m.position.set(Math.sin(t * 9 + i * .7) * sway * .6, .50 + i * .27, .02); m.rotation.set(Math.sin(t * 11 + i) * sway, .3 * i, Math.cos(t * 9 + i * .7) * sway); });

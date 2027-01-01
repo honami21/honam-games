@@ -9,7 +9,7 @@ const SPEED = 30, MEDAL = ['g-1', 'g-2', 'g-3'], name = id => TALE.folk[id];
 export const PICS = ['m-quest', 'i-exp', 'q-gong', ...MEDAL, ...Q.ids.map(id => Q.tale(id).img)];
 /** 지금 할 일을 한 줄로: 모을 것과 수, 찾아갈 사람, 남은 시간 */
 function line(id) {
-  const T = Q.tale(id), s = Q.state(id); if (s === 'open') return name(T.by); if (s === 'full') return name(Q.who(id)) + '에게'; const all = Q.goals(id), left = Q.left(id);
+  const T = Q.tale(id), s = Q.state(id); if (s === 'open') return name(T.by); if (s === 'shut') return 'Lv ' + T.lv; if (s === 'full') return name(Q.who(id)) + '에게'; const all = Q.goals(id), left = Q.left(id);
   if (left !== undefined) return all.filter(d => d.have < d.n).map(d => d.ko).join(' · '); const d = all.find(d => d.have < d.n) || all.at(-1); return d ? d.n > 1 ? `${d.ko} ${num(d.have)} / ${num(d.n)}` : d.hint || d.ko : '';
 }
 const gifts = list => `<div class="gifts">${list.map((g, i) => `<div class="slot" data-at="gift:${i}">${img(g.img)}${g.n > 1 || g.pt ? `<i class="cnt">${num(g.n)}</i>` : ''}</div>`).join('')}</div>`;
@@ -20,7 +20,7 @@ export function scroll(g) {
 
   /* ---- 하는 일: 큰 줄기가 먼저. 맡은 큰 줄기가 없으면 다음 것을 맡길 사람을 보인다 */
   let face = '', rows = new Map(), slow = 0; const most = () => g.phone ? 2 : 4;
-  function list() { const on = Q.going(), next = Q.mains().find(id => Q.state(id) === 'open'); return [...(on.some(id => Q.tale(id).kind === 'main') || !next ? [] : [next]), ...on].slice(0, most()); }
+  function list() { const on = Q.going(), next = Q.mains().find(id => !Q.is(id)); return [...(on.some(id => Q.tale(id).kind === 'main') || !next ? [] : [next]), ...on].slice(0, most()); }
   function track(loud) {
     const ids = list(), now = ids.map(id => [id, Q.state(id), line(id)].join()).join('|'); if (now === face) return; face = now; for (const [id, e] of rows) if (!ids.includes(id)) { rows.delete(id); e.classList.add('gone'); setTimeout(() => e.remove(), 260); }
     for (const id of ids) { const T = Q.tale(id), s = Q.state(id); let e = rows.get(id); if (!e) { e = make(`<button type="button" class="q" data-lead="${id}">${img(T.img)}<span><b>${T.ko}</b><small></small></span><u></u></button>`); rows.set(id, e); } guide.append(e); const t = line(id), m = e.querySelector('small'); if (m.textContent !== t) { m.textContent = t; if (loud && e.now) again(e, 'hit'); } if (e.now !== s) { e.className = `q ${T.kind} ${s}`; e.querySelector('u').textContent = s === 'full' ? '?' : s === 'open' ? '!' : ''; tick = ''; if (loud && e.now) again(e, 'hit'); e.now = s; } }
@@ -31,18 +31,19 @@ export function scroll(g) {
 
   /* ---- 말풍선: 한 글자씩 적고, 끝나면 맡을 것이나 받을 것을 보인다 */
   const say = document.querySelector('#say'); let T = null, N = null; if (say) { say.innerHTML = '<b></b><p><span></span><i></i></p><em></em><div class="deal"></div>'; N = { who: say.children[0], on: say.querySelector('span'), rest: say.querySelector('p i'), more: say.children[2], deal: say.children[3] }; }
-  /** o: who 이름, lines 말들, deal { id, kind: 'ask' | 'done', ok 단추, shop 가게 사람이면 }, quiet 소리 없이 */
-  function talk(o) { T = { ...o, i: -1, n: 0, t: 0, all: false }; N.who.textContent = o.who; N.deal.innerHTML = ''; say.classList.remove('deals'); say.classList.toggle('live', o.lines.length > 1 || !!o.deal); turn(); say.classList.remove('on'); void say.offsetWidth; say.classList.add('on'); }
-  function turn() { T.i++; T.t = T.n = 0; T.all = false; lay(); if (!T.quiet) g.play('talk'); g.spoke?.(); }
+  /** o: who 이름, lines 말들, deal { id, kind: 'ask' | 'done', ok 단추, shop 가게 사람의 단추 }, quiet 소리 없이 */
+  function talk(o) { T = { ...o, i: -1, n: 0, t: 0, all: false }; N.who.textContent = o.who; N.deal.innerHTML = ''; say.classList.remove('deals'); say.classList.toggle('live', o.lines.length > 1 || !!o.deal); turn(); say.classList.remove('on'); void say.offsetWidth; say.classList.add('on'); root.classList.add('talking'); }
+  function turn() { T.i++; T.t = T.n = 0; T.all = false; if (!T.i && T.deal?.shop && !last()) { say.classList.add('deals'); N.deal.innerHTML = `<div class="line">${door(T.deal)}</div>`; } lay(); if (!T.quiet) g.play('talk'); g.spoke?.(); }
+  const door = d => d.shop ? `<button type="button" class="btn" data-say="shop">${d.shop}</button>` : '';
   function lay() { const s = T.lines[T.i], k = Math.min(s.length, T.n); N.on.textContent = s.slice(0, k); N.rest.textContent = s.slice(k); if (k >= s.length && !T.all) { T.all = true; last() && T.deal ? offer() : N.more.classList.toggle('on', !last()); } else if (!T.all) N.more.classList.remove('on'); }
   const last = () => T.i >= T.lines.length - 1;
   function offer() {
-    const d = T.deal, q = Q.tale(d.id), got = T.got = Q.gift(d.id); say.classList.add('deals'); N.deal.innerHTML = `<h5>${q.ko}</h5>${gifts(got)}<div class="line">${d.shop ? '<button type="button" class="btn" data-say="shop">가게</button>' : ''}${d.kind === 'ask' ? '<button type="button" class="btn" data-say="no">나중에</button>' : ''}<button type="button" class="btn ok" data-say="ok">${d.ok || (d.kind === 'ask' ? '수락' : '받기')}</button></div>`;
+    const d = T.deal, q = Q.tale(d.id), got = T.got = Q.gift(d.id); say.classList.add('deals'); N.deal.innerHTML = `<h5>${q.ko}</h5>${gifts(got)}<div class="line">${door(d)}${d.kind === 'ask' ? '<button type="button" class="btn" data-say="no">나중에</button>' : ''}<button type="button" class="btn ok" data-say="ok">${d.ok || (d.kind === 'ask' ? '수락' : '받기')}</button></div>`;
   }
   /** 다음으로: 적는 중이면 마저 보이고, 다 적었으면 다음 말. 맡을 것이 보이는 중이면 첫 단추와 같다 */
   function next(yes) { if (!T) return false; if (!T.all) { T.n = 999; lay(); return true; } if (!last()) { turn(); return true; } if (T.deal) { if (yes) press('ok'); return true; } return false; }
   function press(k) { const d = T?.deal; if (!d) return; if (k === 'ok' && d.kind === 'done' && T.got.some(x => x.item && L.full(x.item))) { again(say.querySelector('[data-say=ok]'), 'shy'); g.play('no'); return L.tell.log('가방이 가득 찼어요', 'warn'); } g.act(k, d); }
-  function hush() { T = null; say?.classList.remove('on', 'live', 'deals'); }
+  function hush() { T = null; say?.classList.remove('on', 'live', 'deals'); root.classList.remove('talking'); }
   say?.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { b.blur(); return press(b.dataset.say); } if (T && !e.target.closest('.slot')) { g.play('tick'); next(false); } });
   const write = dt => { if (!T || T.all) return; T.t += dt; const n = Math.floor(T.t * SPEED); if (n !== T.n) { T.n = n; lay(); } };
 

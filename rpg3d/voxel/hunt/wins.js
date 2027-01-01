@@ -37,10 +37,10 @@ export function wins(g) {
   function crown(f) { if (!list.includes('tree')) return f(); crowned = f; g.play('title'); const e = $('.ttl', W.tree); e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); }
 
   /* ---- 창 열고 닫기, 놓는 자리 */
-  const wide = () => innerWidth > 760 && innerHeight > 520, MENU = 98, shade = add('<div id="shade" hidden></div>'); shade.addEventListener('pointerdown', () => close('tree'));          /* 아래의 단추와 체력 막대는 가리지 않는다 */
+  const wide = () => innerWidth > 760 && innerHeight > 520, MENU = () => { const t = menu.firstChild.getBoundingClientRect().top; return t > innerHeight / 2 ? Math.max(98, innerHeight - t + 8) : 98; }, shade = add('<div id="shade" hidden></div>'); shade.addEventListener('pointerdown', () => close('tree'));          /* 아래의 단추와 체력 막대는 가리지 않는다 */
   /* 글자는 창의 배율까지 셈해 화면 점에 맞춘다(type.js). 배율이 바뀌면 글자도, 글자가 바뀌면 창의 키도 달라져 들어갈 때까지 되풀이한다 */
   function size(el, cap = 9, room = 1e9) {
-    const fit = () => Math.max(.45, Math.min(Math.min(room, innerHeight - (wide() ? el === W.tree ? 24 : MENU + 10 : 12)) / el.offsetHeight, (innerWidth - 12) / el.offsetWidth)); let k = Math.min(cap, wide() ? 1.25 : 1); el.style.transform = '';
+    const fit = () => Math.max(.45, Math.min(Math.min(room, innerHeight - (wide() ? el === W.tree ? 24 : MENU() + 10 : 12)) / el.offsetHeight, (innerWidth - 12) / el.offsetWidth)); let k = Math.min(cap, wide() ? 1.25 : 1); el.style.transform = '';
     for (let i = 0; i < 5; i++) { type(el, k, !wide()); const to = fit(); if (to > k - .002) break; k = to; }
     el.style.transform = Math.abs(k - 1) > .002 ? `scale(${k.toFixed(4)})` : ''; return [el.offsetWidth * k, el.offsetHeight * k]; }
   function put2(el, x, y, w, h) { el.style.left = clamp(x, 6, Math.max(6, innerWidth - w - 6)) + 'px'; el.style.top = clamp(y, 6, Math.max(6, innerHeight - Math.min(h, 120))) + 'px'; }
@@ -50,7 +50,7 @@ export function wins(g) {
     const where = () => { const gap = innerWidth - w - d.right; let x = innerWidth - w - (gap > 7 && gap < 26 ? 7 : 18); for (const o of near) if (x < o.right && x + w > o.left) x = o.left - w - 10; return x < 8 ? Math.min(innerWidth - w - 8, 8 + 30 * near.length) : x; }, over = x => x < d.right && x + w > d.left;
     /* 체력 막대는 가리지 않는다: 조금만 줄이면 되는 화면에서는 막대 옆이나 막대 위에 들어가게 줄인다 */
     let x = where(); if (over(x) && h > d.top - 12) { const side = near.length ? 0 : (innerWidth - d.right - 14) / el.offsetWidth, low = (d.top - 12) / el.offsetHeight, k = Math.max(side > .95 ? side : 0, low > .85 ? low : 0); if (k) { [w, h] = size(el, k, k === low ? d.top - 12 : 1e9); x = where(); } }
-    el.x0 = x; put2(el, x, Math.max(8, ((over(x) ? d.top - 8 : innerHeight - MENU) - h) / 2), w, h);
+    el.x0 = x; put2(el, x, Math.max(8, ((over(x) ? d.top - 8 : innerHeight - MENU()) - h) / 2), w, h);
   }
   /** 가방은 늘 오른쪽 끝, 나머지는 연 차례대로 그 왼쪽. 사용자가 옮겨 둔 창은 그 자리 */
   function settleAll() { const order = [...list].sort((a, b) => (b === 'inv') - (a === 'inv') || opened[a] - opened[b]); for (const k of order) delete W[k].x0; for (const k of order) place(W[k], k); }
