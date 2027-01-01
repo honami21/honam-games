@@ -1,5 +1,6 @@
 // 화면 글씨와 창: 아래 단추, 알림, 가방, 능력치, 가게, 대장간, 창고, 현상수배, 순간이동 문, 설정. 셈은 life.js 에 맡기고 여기서는 보여 주고 누르는 일만 한다
 import * as L from './life.js';
+import { type } from './type.js';
 const ART = window.ART || '../../rpg/img/', SELF = window.SELF || 'hunt/', clamp = (v, a, b) => v < a ? a : v > b ? b : v, num = n => Math.floor(n).toLocaleString(), img = (n, more = '') => `<img src="${ART}${n}.png" alt="" ${more}>`, make = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }, stored = { get(k, or) { try { return JSON.parse(localStorage.getItem('rpg-voxel-' + k)) ?? or; } catch { return or; } }, set(k, v) { try { localStorage.setItem('rpg-voxel-' + k, JSON.stringify(v)); } catch { } } };
 export { stored };
 const time = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, purse = id => `<span class="purse">${img('i-coin')}<b data-coins="${id}"></b></span>`;
@@ -18,7 +19,7 @@ const ABOUT = [s => `앞쪽 모두 · 데미지 ${s.mult}배`, s => `둘레 모�
 export function wins(g) {
   const { P } = L, root = document.body, $ = (s, o = document) => o.querySelector(s), W = {}, pos = stored.get('wins', {}); let list = [], top = 30, page = 0, shelf = 0, tab = 'buy', who = 'shop', charmed = null, busy = false, asked = null, drag = null, dragged = false, aboutT = 0, turn = 0; const opened = {};
   const add = html => root.appendChild(make(html));
-  for (const k in SHELL) { const [ttl, body, coins] = SHELL[k], el = W[k] = add(`<section class="win${k === 'store' ? ' store2' : ''}" hidden><h3><span class="ttl">${ttl}</span>${coins ? purse(coins) : ''}</h3><button type="button" class="x" aria-label="닫기"></button>${body}</section>`); el.addEventListener('pointerdown', () => front(k), true); $('.x', el).onclick = () => close(k); $('h3', el).addEventListener('pointerdown', e => haul(e, el, p => { pos[k] = p; place(el, k); }, () => stored.set('wins', pos))); }
+  for (const k in SHELL) { const [ttl, body, coins] = SHELL[k], el = W[k] = add(`<section class="win w-${k}${k === 'store' ? ' store2' : ''}" hidden><h3><span class="ttl">${ttl}</span>${coins ? purse(coins) : ''}</h3><button type="button" class="x" aria-label="닫기"></button>${body}</section>`); el.addEventListener('pointerdown', () => front(k), true); $('.x', el).onclick = () => close(k); $('h3', el).addEventListener('pointerdown', e => haul(e, el, p => { pos[k] = p; place(el, k); }, () => stored.set('wins', pos))); }
   const about = add('<div id="about" hidden></div>'), ghost = add('<img id="ghost" alt="" hidden>'), logs = add('<div id="log"></div>'), flag = add('<div id="banner"></div>'), menu = add(`<div id="menu">${purse('bag')}<div>${[['inv', '가방', 'I'], ['char', '능력치', 'C'], ['set', '설정', 'Esc']].map(([k, n, key]) => `<button type="button" class="row9" data-open="${k}" aria-label="${n}"><svg viewBox="0 0 24 24">${ICON[k]}</svg><span>${n}</span><kbd>${key}</kbd></button>`).join('')}</div></div>`), exp = add('<div id="exp"><i></i></div>');
   /* 아래 가운데. 체력과 용기 막대는 페이지에 있던 것을 그대로 틀 안에 넣는다 */
   const dock = $('#dock'); dock.innerHTML = `<div id="buffs"></div><div class="vital row9"><div class="lv">Lv<b></b><small></small></div><div class="bars"><div id="health"><i></i><b></b></div><div id="courage"><i></i><b></b></div></div></div><div class="keys"><div class="group quick">${[0, 1, 2, 3].map(i => `<button type="button" class="key" data-at="key:${i}"><kbd>${i + 1}</kbd><img alt=""><span class="n"></span></button>`).join('')}</div><div class="group arts">${SKILLS.sword.map((s, i) => `<button type="button" class="key art" data-at="art:${i}"><kbd>${'QWER'[i]}</kbd>${img(s.img)}<s></s><u></u></button>`).join('')}</div></div>`;
@@ -26,14 +27,18 @@ export function wins(g) {
 
   /* ---- 창 열고 닫기, 놓는 자리 */
   const wide = () => innerWidth > 760 && innerHeight > 520, MENU = 98;          /* 아래의 단추와 체력 막대는 가리지 않는다 */
-  function size(el, cap = 9) { el.style.transform = ''; const k = Math.max(.45, Math.min(cap, wide() ? 1.25 : 1, (innerHeight - (wide() ? MENU + 10 : 12)) / el.offsetHeight, (innerWidth - 12) / el.offsetWidth)); el.style.transform = Math.abs(k - 1) > .002 ? `scale(${k.toFixed(3)})` : ''; return [el.offsetWidth * k, el.offsetHeight * k]; }
+  /* 글자는 창의 배율까지 셈해 화면 점에 맞춘다(type.js). 배율이 바뀌면 글자도, 글자가 바뀌면 창의 키도 달라져 들어갈 때까지 되풀이한다 */
+  function size(el, cap = 9, room = 1e9) {
+    const fit = () => Math.max(.45, Math.min(Math.min(room, innerHeight - (wide() ? MENU + 10 : 12)) / el.offsetHeight, (innerWidth - 12) / el.offsetWidth)); let k = Math.min(cap, wide() ? 1.25 : 1); el.style.transform = '';
+    for (let i = 0; i < 5; i++) { type(el, k, !wide()); const to = fit(); if (to > k - .002) break; k = to; }
+    el.style.transform = Math.abs(k - 1) > .002 ? `scale(${k.toFixed(4)})` : ''; return [el.offsetWidth * k, el.offsetHeight * k]; }
   function put2(el, x, y, w, h) { el.style.left = clamp(x, 6, Math.max(6, innerWidth - w - 6)) + 'px'; el.style.top = clamp(y, 6, Math.max(6, innerHeight - Math.min(h, 120))) + 'px'; }
   function place(el, k) {
     let [w, h] = size(el); const p = pos[k]; if (!wide()) return put2(el, (innerWidth - w) / 2, (innerHeight - h) / 2, w, h); if (p) return put2(el, p.x, p.y, w, h);
     const mine = el.x0 ?? 1e9, near = list.filter(n => n !== k).map(n => W[n]).filter(o => o.x0 > mine || o.x0 !== undefined && el.x0 === undefined).map(o => o.getBoundingClientRect()).sort((a, b) => b.left - a.left), d = dock.getBoundingClientRect();
     const where = () => { const gap = innerWidth - w - d.right; let x = innerWidth - w - (gap > 7 && gap < 26 ? 7 : 18); for (const o of near) if (x < o.right && x + w > o.left) x = o.left - w - 10; return x < 8 ? Math.min(innerWidth - w - 8, 8 + 30 * near.length) : x; }, over = x => x < d.right && x + w > d.left;
     /* 체력 막대는 가리지 않는다: 조금만 줄이면 되는 화면에서는 막대 옆이나 막대 위에 들어가게 줄인다 */
-    let x = where(); if (over(x) && h > d.top - 12) { const side = near.length ? 0 : (innerWidth - d.right - 14) / el.offsetWidth, low = (d.top - 12) / el.offsetHeight, k = Math.max(side > .95 ? side : 0, low > .85 ? low : 0); if (k) { [w, h] = size(el, k); x = where(); } }
+    let x = where(); if (over(x) && h > d.top - 12) { const side = near.length ? 0 : (innerWidth - d.right - 14) / el.offsetWidth, low = (d.top - 12) / el.offsetHeight, k = Math.max(side > .95 ? side : 0, low > .85 ? low : 0); if (k) { [w, h] = size(el, k, k === low ? d.top - 12 : 1e9); x = where(); } }
     el.x0 = x; put2(el, x, Math.max(8, ((over(x) ? d.top - 8 : innerHeight - MENU) - h) / 2), w, h);
   }
   /** 가방은 늘 오른쪽 끝, 나머지는 연 차례대로 그 왼쪽. 사용자가 옮겨 둔 창은 그 자리 */

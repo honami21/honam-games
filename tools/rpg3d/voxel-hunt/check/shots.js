@@ -1,0 +1,6 @@
+// 진짜 화면 배율(1, 1.25, 1.75 …)로 창을 찍기: JS='{"1":"js","2":"js"}' node shots.js 이름 배율 가로 세로 village|field|hunt → /tmp/w/이름1.png … (TOUCH=1 은 손가락). js 안에서 D, UI, L, run(초)
+const fs=require('fs'),port=8300+process.pid%1500,ff='/tmp/w/shot_h'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
+const [,,name,d='1.75',w='1463',h='823',page='village']=process.argv;
+require(ff)(`/rpg3d/voxel/${page}.html?still`,async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:90000});
+const go=async(js,n)=>{await p.evaluate(async js=>{const D=DBG,UI=D.UI,L=D.L,run=s=>{D.mute=true;for(let i=0;i<s*60;i++){D.step(1/60);D.draw(1/60)}D.mute=false};await new (Object.getPrototypeOf(async()=>{}).constructor)('D','UI','L','run',js)(D,UI,L,run);D.draw(.016)},js);await p.waitForTimeout(350);await p.screenshot({path:`/tmp/w/${name}${n}.png`})};
+for(const [n,js] of Object.entries(JSON.parse(process.env.JS||'{"1":"run(.5);UI.open(\'inv\');UI.open(\'char\')","2":"UI.closeAll();UI.open(\'shop\')","3":"UI.closeAll();UI.open(\'board\');UI.open(\'store\')"}')))await go(js,n);},{width:+w,height:+h},{dpr:+d,hasTouch:!!process.env.TOUCH});
