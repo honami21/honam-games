@@ -1,0 +1,4 @@
+// 설정 창(낮밤 줄을 뺀 뒤)과 밤의 마을, 시각 타일: NAME
+module.exports=async T=>{const {p,log,ev}=T,errs=[];p.on('pageerror',e=>errs.push(String(e.stack||e).slice(0,600)));const nm=process.env.NAME||'set';
+ await T.go('village','&go&mute&hour='+(process.env.HOUR||18.7));await ev(()=>run(.6));await T.shot(nm+'-a');await ev(()=>{document.querySelector('[data-open=set]').click();run(.2)});await T.shot(nm+'-b');
+ log(await ev(()=>{const b=document.querySelector('#set .box').getBoundingClientRect(),r=s=>{const e=document.querySelector(s);if(!e)return null;const q=e.getBoundingClientRect();return[q.left,q.top,q.right,q.bottom].map(Math.round)};return{box:[b.left,b.top,b.right,b.bottom].map(Math.round),W:innerWidth,H:innerHeight,left:Math.round(b.left),right:Math.round(innerWidth-b.right),top:Math.round(b.top),bottom:Math.round(innerHeight-b.bottom),dial:r('#dial'),guide:r('#guide')}}),'errs',errs)};

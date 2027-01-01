@@ -1,0 +1,3 @@
+// 하루가 도는 동안 새로 만들어지는 그리는 법(셰이더)이 없는지, 종이 울릴 때도. PAGE
+module.exports=async T=>{const {p,log,ev}=T,errs=[];p.on('pageerror',e=>errs.push(String(e.stack||e).slice(0,600)));const pg=process.env.PAGE||'field';await T.go(pg,'&go&mute&hour=12');
+ const r=await ev(()=>{const names=()=>D.R.info.programs.map(p=>p.cacheKey);const out=[];run(1);D.mute=false;D.draw(.016);let was=new Set(names());out.push(['12시',was.size]);for(const h of [17,18.1,18.9,19.99,21,0,3.99,4.8,5.6,6.5,7.5]){D.W.hour=h;for(let i=0;i<12;i++){D.my.hp=1e5;D.step(1/20);D.draw(1/20)}const now=names(),add=now.filter(k=>!was.has(k));out.push([h,now.length,add.length]);was=new Set([...was,...now])}D.mute=true;return out});log(pg,r,'errs',errs)};

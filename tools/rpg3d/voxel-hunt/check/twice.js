@@ -6,7 +6,7 @@ module.exports=async T=>{
   const snap=async n=>{await T.ev(()=>show());await T.snap(`c_${n}_${tag}`);T.log(n)};
   const S={
     async v1(){await T.go('village','&go');await T.ev(()=>{D.start();run(1)});await snap('v1');await T.ev(()=>{D.view.a=D.view.ta+=1.9;run(.5)});await snap('v1b')},
-    async v2(){await T.go('village','&go&night');await T.ev(()=>{D.start();D.W.nightTo=1;run(8)});await snap('v2');await T.ev(()=>{D.view.a=D.view.ta-=1.6;run(.5)});await snap('v2b')},
+    async v2(){await T.go('village','&go&night');await T.ev(()=>{D.start();run(8)});await snap('v2');await T.ev(()=>{D.view.a=D.view.ta-=1.6;run(.5)});await snap('v2b')},
     async v3(){await T.go('village','&go');await T.ev(()=>{D.start();run(.3);const w=D.W.L.house?.smithy||D.W.L.house?.home||{x:6,z:6};D.me.x=w.x-5;D.me.z=w.z+1;run(.6);D.view.a=D.view.ta=Math.atan2(w.x-D.me.x,w.z-D.me.z)+Math.PI;run(1.2)});await snap('v3')},
     async v4(){await T.go('village','&go');await T.ev(()=>{D.start();run(1);D.H.melt=.42});await snap('v4')},
     async v5(){await T.go('village','&go');const k=await T.ev(()=>{D.start();run(.3);const L=D.W.L.house,all=Object.entries(L).filter(([k,o])=>o.x!==undefined).map(([k,o])=>[k,o.x,o.z,o.face]);const [k,x,z]=all.find(a=>/inn|shop|store|chief|home/.test(a[0]))||all[0];const q=D.W.near({x:x-1,z:z-4.5});D.me.x=q.x;D.me.z=q.z;D.view.a=D.view.ta=Math.atan2(x-q.x,z-q.z);run(1.6);return[k,x,z,q,all.map(a=>a[0])]});T.log(k);await snap('v5')},
@@ -17,7 +17,7 @@ module.exports=async T=>{
     async f3(){await T.go('field','&go');await T.ev(()=>{D.start();const b=D.boss,q=D.W.near({x:b.x-4.5,z:b.z+3});D.me.x=q.x;D.me.z=q.z;run(.5);D.view.a=D.view.ta=Math.atan2(b.x-D.me.x,b.z-D.me.z)+Math.PI;run(3.4,()=>{D.hp=D.full()})});await snap('f3')},
     async p1(){await T.go('paddy','&go');await T.ev(()=>{D.start();run(1)});await snap('p1');await T.ev(()=>{D.view.a=D.view.ta+=2.2;run(.6)});await snap('p1b')},
     async p2(){await T.go('paddy','&go');await bot(T.p);await T.ev(()=>{D.start();const g=D.props.gong,q=D.W.near({x:g.x+4,z:g.z-4});D.me.x=q.x;D.me.z=q.z;window.B=mkbot({limb:'quake',lv:12,en:4,seed:5});D.hp=D.full();run(.6);D.drive.begin();run(20,()=>{B.tick();D.hp=D.full()})});await snap('p2')},
-    async p3(){await T.go('paddy','&go&night');await T.ev(()=>{D.start();D.W.nightTo=1;const b=D.boss,q=D.W.near({x:b.x-5,z:b.z+3});D.me.x=q.x;D.me.z=q.z;run(.5);D.view.a=D.view.ta=Math.atan2(b.x-D.me.x,b.z-D.me.z)+Math.PI;run(6,()=>{D.hp=D.full()})});await snap('p3')},
+    async p3(){await T.go('paddy','&go&night');await T.ev(()=>{D.start();const b=D.boss,q=D.W.near({x:b.x-5,z:b.z+3});D.me.x=q.x;D.me.z=q.z;run(.5);D.view.a=D.view.ta=Math.atan2(b.x-D.me.x,b.z-D.me.z)+Math.PI;run(6,()=>{D.hp=D.full()})});await snap('p3')},
   };
   for(const n of T.rest[0].split(','))await S[n]();
 }

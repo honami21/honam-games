@@ -1,0 +1,5 @@
+// 사냥하다 밤이 되는 순간: 종, 작은 하늘, 몬스터의 불이 차례로 번지는 것. PAGE NAME
+module.exports=async T=>{const {p,log,ev}=T,errs=[];p.on('pageerror',e=>errs.push(String(e.stack||e).slice(0,600)));
+ const pg=process.env.PAGE||'field',nm=process.env.NAME||'dusk';await T.go(pg,'&go&mute&hour='+(process.env.HOUR||19.99));
+ await ev(()=>{const A=D.foes.filter(f=>f.state==='on'&&!f.r.boss);let b=A[0],m=0;for(const f of A){const n=A.filter(g=>Math.hypot(g.x-f.x,g.z-f.z)<7).length;if(n>m){m=n;b=f}}const M=D.me;let best=null;for(let a=0;a<6.28;a+=.2){const x=b.x+Math.sin(a)*6,z=b.z+Math.cos(a)*6;if(!D.W.blocked(x,z)&&D.W.clear(x,z,b.x,b.z)){best=[x,z];break}}if(!best)best=[b.x+3,b.z+3];M.x=best[0];M.z=best[1];M.y=D.W.height(M.x,M.z);D.W.spread(M.x,M.z);const a=Math.atan2(M.x-b.x,M.z-b.z);D.view.a=D.view.ta=a;D.view.e=D.view.te=.34;D.view.d=D.view.td=7;M.yaw=M.head=a+Math.PI;run(.4)});
+ await T.shot(nm+'-0');for(const [i,s] of [[1,.5],[2,.5],[3,1],[4,2]]){await ev(s=>{for(let k=0;k<s*10;k++){D.my.hp=Math.max(D.my.hp,40);run(.1)}},s);await T.shot(nm+'-'+i)}log(await ev(()=>({h:D.W.hour,night:D.foes.filter(f=>f.night).length})),'errs',errs)};

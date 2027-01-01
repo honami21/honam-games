@@ -31,17 +31,18 @@ export function scroll(g) {
 
   /* ---- 말풍선: 한 글자씩 적고, 끝나면 맡을 것이나 받을 것을 보인다 */
   const say = document.querySelector('#say'); let T = null, N = null; if (say) { say.innerHTML = '<b></b><p><span></span><i></i></p><em></em><div class="deal"></div>'; N = { who: say.children[0], on: say.querySelector('span'), rest: say.querySelector('p i'), more: say.children[2], deal: say.children[3] }; }
-  /** o: who 이름, lines 말들, deal { id, kind: 'ask' | 'done', ok 단추, shop 가게 사람의 단추 }, quiet 소리 없이 */
+  /** o: who 이름, lines 말들, deal { id, kind: 'ask' | 'done', ok 단추, shop 가게 사람의 단추 } 또는 { rest: [[쉬고 난 시각, 단추]] }, quiet 소리 없이 */
   function talk(o) { T = { ...o, i: -1, n: 0, t: 0, all: false }; N.who.textContent = o.who; N.deal.innerHTML = ''; say.classList.remove('deals'); say.classList.toggle('live', o.lines.length > 1 || !!o.deal); turn(); say.classList.remove('on'); void say.offsetWidth; say.classList.add('on'); root.classList.add('talking'); }
   function turn() { T.i++; T.t = T.n = 0; T.all = false; if (!T.i && T.deal?.shop && !last()) { say.classList.add('deals'); N.deal.innerHTML = `<div class="line">${door(T.deal)}</div>`; } lay(); if (!T.quiet) g.play('talk'); g.spoke?.(); }
   const door = d => d.shop ? `<button type="button" class="btn" data-say="shop">${d.shop}</button>` : '';
   function lay() { const s = T.lines[T.i], k = Math.min(s.length, T.n); N.on.textContent = s.slice(0, k); N.rest.textContent = s.slice(k); if (k >= s.length && !T.all) { T.all = true; last() && T.deal ? offer() : N.more.classList.toggle('on', !last()); } else if (!T.all) N.more.classList.remove('on'); }
   const last = () => T.i >= T.lines.length - 1;
+  const beds = d => d.rest.map(([to, ko]) => `<button type="button" class="btn" data-say="rest:${to}">${ko}</button>`).join('');
   function offer() {
-    const d = T.deal, q = Q.tale(d.id), got = T.got = Q.gift(d.id); say.classList.add('deals'); N.deal.innerHTML = `<h5>${q.ko}</h5>${gifts(got)}<div class="line">${door(d)}${d.kind === 'ask' ? '<button type="button" class="btn" data-say="no">나중에</button>' : ''}<button type="button" class="btn ok" data-say="ok">${d.ok || (d.kind === 'ask' ? '수락' : '받기')}</button></div>`;
+    const d = T.deal; if (d.rest) { T.got = []; say.classList.add('deals'); N.deal.innerHTML = `<div class="line">${beds(d)}</div>`; return; } const q = Q.tale(d.id), got = T.got = Q.gift(d.id); say.classList.add('deals'); N.deal.innerHTML = `<h5>${q.ko}</h5>${gifts(got)}<div class="line">${door(d)}${d.kind === 'ask' ? '<button type="button" class="btn" data-say="no">나중에</button>' : ''}<button type="button" class="btn ok" data-say="ok">${d.ok || (d.kind === 'ask' ? '수락' : '받기')}</button></div>`;
   }
   /** 다음으로: 적는 중이면 마저 보이고, 다 적었으면 다음 말. 맡을 것이 보이는 중이면 첫 단추와 같다 */
-  function next(yes) { if (!T) return false; if (!T.all) { T.n = 999; lay(); return true; } if (!last()) { turn(); return true; } if (T.deal) { if (yes) press('ok'); return true; } return false; }
+  function next(yes) { if (!T) return false; if (!T.all) { T.n = 999; lay(); return true; } if (!last()) { turn(); return true; } if (T.deal?.id) { if (yes) press('ok'); return true; } return false; }
   function press(k) { const d = T?.deal; if (!d) return; if (k === 'ok' && d.kind === 'done' && T.got.some(x => x.item && L.full(x.item))) { again(say.querySelector('[data-say=ok]'), 'shy'); g.play('no'); return L.tell.log('가방이 가득 찼어요', 'warn'); } g.act(k, d); }
   function hush() { T = null; say?.classList.remove('on', 'live', 'deals'); root.classList.remove('talking'); }
   say?.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { b.blur(); return press(b.dataset.say); } if (T && !e.target.closest('.slot')) { g.play('tick'); next(false); } });

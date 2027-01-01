@@ -87,6 +87,9 @@ const LIGHT = `uniform sampler2D uLampMap, uFloor; uniform vec4 uLampBox; unifor
 vec3 moreLight(vec3 n) {
   vec2 at = (vWorld.xz - uLampBox.xy) * uLampBox.zw; vec4 l = texture2D(uLampMap, at), f = texture2D(uFloor, at); vec2 d = l.xy * 2. - 1.; float up = vWorld.y - f.r * 12.75, high = 1. - smoothstep(2.05, 2.75, up);          // up: 그 자리 땅에서 잰 높이
   vec3 sum = (uFire * f.gba * f.gba * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - up) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
+  #ifdef RIM
+    sum /= 1. + .30 * max(sum.r, max(sum.g, sum.b));          /* 창불 앞에 선 인물의 얼굴빛이 노랗게 날아가지 않게 센 불빛은 눌러 준다 */
+  #endif
   vec3 v = uFxAt - vWorld; float q = dot(v, v); return sum + uFxCol * max(dot(n, normalize((viewMatrix * vec4(v, 0.)).xyz)) * .6 + .4, 0.) * max(0., 1. - q / 40.) / (1. + q * .4);
 }`;
 const SHADOW = `uniform highp sampler2DShadow uSun; float getShadow(sampler2D map, vec2 size, float strong, float bias, float radius, vec4 at) {          // 그림 장치가 네 칸을 한꺼번에 견주어 섞어 주는 깊이 그림을 쓴다(열여섯 번 읽던 것을 네 번에)

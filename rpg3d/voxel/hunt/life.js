@@ -1,5 +1,6 @@
 // 주인공의 살림: 레벨, 능력치, 장비, 가방, 창고, 강화, 가게, 현상수배, 저장
 // 표는 지금 게임의 것(rpg/data.js)에 table.js 를 더해 읽고, 셈은 rpg/game.js 에서 검사(복셀판에서는 기사)의 것을 옮겼다. 화면은 모른다: 알릴 일은 tell 로 부른다
+import { BORN, FIERCE } from './day.js';
 const KEY = 'rpg-voxel-save', clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => Math.floor(a + Math.random() * (b - a + 1)), odds = p => Math.random() < p, pick = l => l[rnd(0, l.length - 1)];
 export const BAG = 60, PAGE = 30, VAULT = 200, SHELF = 40, MELT = 100, HASTE = 1.33, TRY = !['game.ggaebi.kr', 'honam-games.pages.dev'].includes(location.hostname);          /* TRY: 미리보기. 확인할 것을 처음부터 열어 둔다 */
 /** 바깥에서 갈아 끼우는 귀: log(글, 빛깔) got(물건, 몇 개) 얻음 coin(냥) banner(글, 작은 글) play(소리) change() 살림이 바뀜 level(레벨) title(별명) 키운 가지가 바뀜
@@ -14,7 +15,7 @@ export const touch = () => change();
 
 /* ---- 저장: 지금 게임과 같은 꼴 { v: 2, chars: [캐릭터], store: 창고, t }. 이름만 달라 진짜 기록은 건드리지 않는다 */
 let dirty = false, savedAt = 0;
-function born() { return { v: 1, name: '', cls: 'sword', lv: 1, exp: 0, hp: 30, sp: TRY ? 100 : 0, str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: 'sword1', en: 0 }, armor: { g: 'a', k: 'armor1', en: 0 } }, kills: 0, deaths: 0, t: Date.now() }; }
+function born() { return { v: 1, name: '', cls: 'sword', lv: 1, exp: 0, hp: 30, sp: TRY ? 100 : 0, str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: 'sword1', en: 0 }, armor: { g: 'a', k: 'armor1', en: 0 } }, kills: 0, deaths: 0, hour: BORN, t: Date.now() }; }
 /** 미리보기에서는 가게와 강화를 바로 해 볼 수 있게 밑천을 더 준다 */
 function gift(p) { p.coins = 5000; p.inv = [{ i: 'potion', n: 30 }, { i: 'haste', n: 3 }, { i: 'ret', n: 5 }, { i: 'tele', n: 5 }, { i: 'wscroll', n: 10 }, { i: 'ascroll', n: 10 }]; return p; }
 function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.v === 2 && Array.isArray(d.chars) ? d : null; } catch { return null; } }
@@ -22,7 +23,7 @@ function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'
 function show() { if (!TRY || STORE.all === 1) return; STORE.all = 1; for (const [g, T] of [['w', WEAPONS], ['a', ARMORS], ['c', ACCS]]) for (const k in T) if (STORE.items.length < VAULT) STORE.items.push({ g, k, en: 0 }); }
 /** 없어진 물건이나 망가진 칸이 섞여 있어도 나머지는 살린다. 손도끼는 한손검으로 바뀐다 */
 const sound = it => { if (it?.g === 'w' && it.k.startsWith('axe')) it.k = it.k.replace('axe', 'blade'); return it && (it.i ? ITEMS[it.i] && it.n > 0 : GDEF(it)) ? it : null; };
-export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); sprout(); P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
+export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); sprout(); if (!(P.hour >= 0 && P.hour < 24)) P.hour = BORN; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
 export function save(now) { if (!P) return; const t = Date.now(); if (!now && (!dirty || t - savedAt < 5000)) return; dirty = false; savedAt = P.t = t; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, chars: [P], store: STORE, t })); } catch { } }
 export function wipe() { P = null; try { localStorage.removeItem(KEY); } catch { } }
 
@@ -165,7 +166,7 @@ export function reward(k) { const b = bounty(); if (b.got || caught() < 3 || !BO
 /* ---- 떨어지는 것. [{ coin } 또는 { item }, rare 드문 것] */
 export function spoils(foe) {
   const z = ZONES.find(q => q.id === foe.zone), d = z.drop, rm = foe.rare ? RARE.drop : 1, bag = [], k = foe.boss ? 20 : foe.rare ? RARE.coin : 1, gear = () => { const k = pick(Object.keys(ARMORS).filter(k => ARMORS[k].tier === z.tier)); return { item: { g: 'a', k, en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, rare: 1 }; }, one = (i, rare) => ({ item: { i, n: 1 }, ...(rare ? { rare: 1 } : {}) });
-  if (k > 1 || odds(.7)) bag.push({ coin: rnd(d.coin[0] * k, d.coin[1] * k) });
+  const n = k * (foe.night ? FIERCE.coin : 1); if (k > 1 || odds(.7)) bag.push({ coin: rnd(d.coin[0] * n, d.coin[1] * n) });
   if (foe.boss) { bag.push(gear()); if (d.bossWpn && odds(d.bossWpn)) bag.push({ item: { g: 'w', k: WEAPONS[P.eq.weapon.k].type + d.wpnTier, en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, rare: 1 }); if (odds(ACC_DROP)) bag.push({ item: { g: 'c', k: pick(Object.keys(ACCS).filter(k => !ACCS[k].boss)), en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, rare: 1 }); for (let i = rnd(3, 5); i--;) bag.push(one(odds(1 / 3) ? 'wscroll' : 'ascroll', 1)); return bag; }
   if (odds(d.w * rm)) bag.push(one('wscroll', 1)); if (odds(d.a * rm)) bag.push(one('ascroll', 1)); if (odds(d.gear * rm)) bag.push(gear()); if (odds(.03)) bag.push(one('potion')); if (odds(foe.rare ? .3 : .035)) bag.push(one('haste', 1)); if (odds(.02)) bag.push(one('ret')); if (odds(.02)) bag.push(one('tele')); return bag;
 }

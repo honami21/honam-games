@@ -5,7 +5,7 @@ const ease = k => k * k * (3 - 2 * k), VEIL = .46, HEART = [-3.8, -6.6], HERO = 
 /* 서는 자리 [x, z]: 제상 앞에 촌장과 주인공, 그 뒤로 반달. 모두 나무를 본다 */
 const PLACE = { elder: [-4.35, -3.15], keeper: [-7.3, -4.0], granny: [-6.6, -2.7], smithy: [-5.6, -1.6], host: [-4.1, -1.0], farmer: [-2.5, -.9], miller: [-1.0, -1.6], kid_a: [-.35, -3.0], kid_b: [.15, -3.9] };
 export class Rite {
-  /** g: me, W, F, H, Ear, five, jars, props, C(마을 사람들), roll(scroll.js), lines [세 마디], tail [누가, 한마디], night() 끝난 뒤의 밤낮, done() */
+  /** g: me, W, F, H, Ear, five, jars, props, C(마을 사람들), roll(scroll.js), lines [세 마디], tail [누가, 한마디], done() */
   constructor(g) {
     Object.assign(this, { g, t: 0, n: -1, s: null, end: 0, began: false, look: new T.Vector3(), veil: document.querySelector('#veil') }); g.roll.screen.on(true); g.roll.screen.el.onclick = () => this.next(); this.veil.classList.add('on'); g.Ear.play('soul'); const [a, b, c] = g.lines, who = '촌장', { left } = g.props;
     /* 장면: eye 와 look 은 [처음, 끝]. 높이는 on 자리의 땅에서부터. beats 는 [언제, 소리, 크기] */
@@ -21,11 +21,11 @@ export class Rite {
   who(id) { return this.g.C.list.find(p => p.id === id); }
   /** 막이 내려온 사이에 모두를 제자리에 세운다 */
   stage() {
-    const { g } = this, { W, me, H } = g, face = (x, z) => Math.atan2(HEART[0] - x, HEART[1] - z); this.home = { night: W.nightTo }; W.night = W.nightTo = 1; W.paint(); for (const id in PLACE) { const p = this.who(id), [x, z] = PLACE[id]; if (!p) continue; this.home[id] = [p.x, p.y, p.z, p.face]; p.place(x, W.height(x, z), z, face(x, z)); p.rite = 1; p.bow = 0; }
+    const { g } = this, { W, me, H } = g, face = (x, z) => Math.atan2(HEART[0] - x, HEART[1] - z); this.home = { hour: W.hour }; W.hour = 21.5; W.paint(); for (const id in PLACE) { const p = this.who(id), [x, z] = PLACE[id]; if (!p) continue; this.home[id] = [p.x, p.y, p.z, p.face]; p.place(x, W.height(x, z), z, face(x, z)); p.rite = 1; p.bow = 0; }
     Object.assign(me, { x: HERO[0], z: HERO[1], y: W.height(...HERO), speed: 0, born: 0 }); me.yaw = me.head = face(...HERO); me.aim = undefined; H.rest(); W.spread(me.x, me.z); g.props.feast = true; g.props.dress(); const t = this.who('traveler'); if (t) { t.away = true; t.state = 'off'; } g.H.J.sword.visible = false; g.five.take(null); this.began = true;
   }
   /** 사람들은 제자리로. 주인공은 그 자리에 남는다 */
-  strike() { const { g } = this, { W } = g; if (this.began) for (const id in PLACE) { const p = this.who(id); if (!p) continue; p.place(...this.home[id]); p.rite = 0; p.bow = 0; } g.H.J.sword.visible = true; g.H.rest(); W.night = W.nightTo = g.night(); W.paint(); g.props.feast = false; }
+  strike() { const { g } = this, { W } = g; if (this.began) for (const id in PLACE) { const p = this.who(id); if (!p) continue; p.place(...this.home[id]); p.rite = 0; p.bow = 0; } g.H.J.sword.visible = true; g.H.rest(); if (this.home) { W.hour = this.home.hour; W.paint(); } g.props.feast = false; }
   next() { if (!this.s || this.end || this.t < .5) return; this.turn(); }
   skip() { if (!this.end) this.close(); }
   turn() { const s = this.s = this.shots[++this.n]; if (!s) return this.close(); this.t = 0; this.g.roll.screen.line(s.who, s.text); if (s.dark) { this.veil.classList.add('on'); this.cut = VEIL; } this.beat = 0; s.act?.(); }
