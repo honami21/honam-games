@@ -1,6 +1,6 @@
 // 마을의 다섯 도깨비불: 당산나무 돌단 위의 항아리 다섯. 되찾은 불을 품고 다가가면 제 항아리로 날아가 켜지고, 켜질 때마다 마을이 한 군데씩 살아난다
 // 나무 당산나무의 청사초롱, 쇠 대장간의 화덕, 흙 국화, 물 물레, 불 화로. 놓는 자리는 five.py 의 add, 누가 무엇을 되찾았는지는 life.js 가 안다
-import { T, skin, crowd } from './lib.js';
+import { T, skin, sheer, crowd } from './lib.js';
 const some = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, damp = (k, dt) => 1 - Math.exp(-k * dt), ease = k => k * k * (3 - 2 * k), TOP = .70, WARM = 0xffa050;
 /** 마을을 세우기 전에: 국화와 화로를 늘어놓을 목록에 더하고, 화로가 선 자리는 비켜 가게 한다 */
 export function settle({ land, five }) {
@@ -17,7 +17,7 @@ export class Jars {
     /* 불빛 지도에 얹을 등불. 켜진 것만 세기를 갖는다. 켜짐 자리의 0 은 푸른 불꽃 그림을 따로 그리지 말라는 뜻 */
     this.hearth = [forge[0], forge[1], forge[2], 0, .95, 0, WARM]; this.pits = fire.map(([x, z]) => [x, W.height(x, z) + .80, z, 0, .82, 0, WARM]); const tree = P.head.trunk; this.shade = [tree[0], 6, tree[1], 0, 1.5]; land.lamp.push(...this.list.map(j => j.lamp), this.hearth, ...this.pits); land.warm.push(this.shade);
     /* 청사초롱: 가지에 매달려 바람에 흔들린다 */
-    { const n = deung.length, m = new T.InstancedMesh(crowd(P.geo('deung'), n), skin({ soft: .5 }), n); m.frustumCulled = false; m.visible = false; S.add(m); this.lanterns = m; const { x, z } = this.list[2]; this.deung = deung.map(([a, y, b, s], i) => ({ x: a, y, z: b, s, i, fade: 0, wait: Math.hypot(a - x, b - z) * .16 + .1 * (i % 3), yaw: i * 1.7 })); }
+    { const n = deung.length, m = new T.InstancedMesh(crowd(P.geo('deung'), n), skin({ soft: .5 }), n); m.frustumCulled = false; m.visible = false; sheer(m, false); S.add(m); this.lanterns = m; const { x, z } = this.list[2]; this.deung = deung.map(([a, y, b, s], i) => ({ x: a, y, z: b, s, i, fade: 0, wait: Math.hypot(a - x, b - z) * .16 + .1 * (i % 3), yaw: i * 1.7 })); }
     this.o = new T.Object3D(); for (const j of this.list) if (j.on) { j.lamp[3] = 2; this.wake(j.k, true); } if (my.flames.earth !== 2) W.sprout('mum', true); if (W.alive) W.alive.mill = my.flames.water === 2 ? 1 : 0; W.relight();
   }
   get lit() { return this.list.filter(j => j.on).length; }
@@ -52,9 +52,9 @@ export class Jars {
   }
   /** 초롱: 가까운 가지부터 하나씩 켜지고, 바람결 따라 흔들린다. 카메라와 주인공 사이를 가리면 비친다 */
   sway(dt, t, eye) {
-    const { lanterns: m, o, g } = this, { me } = g; this.hang += dt; const bx = me.x - eye.x, by = me.y + 1.2 - eye.y, bz = me.z - eye.z, l2 = bx * bx + by * by + bz * bz || 1, mood = m.geometry.attributes.aMood; let n = 0;
+    const { lanterns: m, o, g } = this, { me } = g; this.hang += dt; const bx = me.x - eye.x, by = me.y + 1.2 - eye.y, bz = me.z - eye.z, l2 = bx * bx + by * by + bz * bz || 1, mood = m.geometry.attributes.aMood; let n = 0, veiled = false;
     for (const d of this.deung) { const u = clamp((this.hang - d.wait) / .6, 0, 1); if (u <= 0) continue; if (u < 1 && this.hang - dt - d.wait <= 0) { g.Ear.play('pick'); g.five.spray('wood', d.x, d.y - 1, d.z, 5, .5); } const k = d.s * (1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2), a = Math.sin(t * 1.15 + d.i * .8) * .055 + Math.sin(t * 2.3 + d.i) * .02, b = Math.sin(t * .9 + d.i * 1.3 + 1) * .045;
       const px = d.x - eye.x, py = d.y - 1.1 - eye.y, pz = d.z - eye.z, j = clamp((px * bx + py * by + pz * bz) / l2, 0, 1), off = Math.hypot(px - bx * j, py - by * j, pz - bz * j); d.fade += ((off < .75 && j < .96 ? .8 : 0) - d.fade) * damp(9, dt);
-      o.position.set(d.x, d.y, d.z); o.rotation.set(b, d.yaw + .25 * Math.sin(t * .7 + d.i), a); o.scale.setScalar(Math.max(.01, k)); o.updateMatrix(); m.setMatrixAt(n, o.matrix); mood.setXY(n++, d.fade, 0); } m.count = n; m.instanceMatrix.needsUpdate = mood.needsUpdate = true;
+      o.position.set(d.x, d.y, d.z); o.rotation.set(b, d.yaw + .25 * Math.sin(t * .7 + d.i), a); o.scale.setScalar(Math.max(.01, k)); o.updateMatrix(); m.setMatrixAt(n, o.matrix); mood.setXY(n++, d.fade, 0); veiled ||= d.fade > .02; } sheer(m, veiled); m.count = n; m.instanceMatrix.needsUpdate = mood.needsUpdate = true;
   }
 }

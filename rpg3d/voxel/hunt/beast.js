@@ -69,13 +69,13 @@ export class Beasts {
     for (const [name, geo, thinly] of PARTS[who]) {
       const make = (g, mat, k) => { const m = new T.InstancedMesh(crowd(g, max), mat, max); m.frustumCulled = false; m.count = 0; m.receiveShadow = true; m.renderOrder = -5; m.name = who + '.' + name + k; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); scene.add(m); return m; };
       const full = pack.geo(`${who}.${geo}`); let low = pack.head[`${who}_far.${geo}`] ? pack.geo(`${who}_far.${geo}`) : full; if (thinly) { low = crowd(low, 1); low.setAttribute('position', full.attributes.position.clone()); low.attributes.position.applyMatrix4(new T.Matrix4().makeTranslation(0, 0, U * 1.3)); }
-      const shade = thinly ? null : shadeOnly(thin(low, .028), max); if (shade) scene.add(shade); this.sets.push({ name, m: [make(full, this.mats[0], 0), make(low, this.mats[1], 1), shade], n: [0, 0, 0] }); R[name] ||= new T.Matrix4();
+      const shade = thinly ? null : shadeOnly(thin(low, .028), max); if (shade) scene.add(shade); this.sets.push({ name, m: [make(full, this.mats[0], 0), make(low, this.mats[1], 1), shade, make(full, this.mats[0].faint, 3), make(low, this.mats[1].faint, 4)], n: [0, 0, 0, 0, 0] }); R[name] ||= new T.Matrix4();
     }
   }
-  begin() { for (const s of this.sets) s.n[0] = s.n[1] = s.n[2] = 0; }
+  begin() { for (const s of this.sets) s.n.fill(0); }
   /** 한 마리: 자리와 몸짓으로 부위들의 자리를 셈해 담는다. shown 화면에 보이는지, shaded 그림자가 지는 거리인지 */
   add(f, t, dist, shown, shaded) {
-    for (const s of this.sets) on[s.name] = true; POSE[this.who](f, t); const k = dist < this.near ? 0 : 1, fade = f.fade || 0, lit = Math.min(1, (f.flash || 0) * .85);
+    for (const s of this.sets) on[s.name] = true; POSE[this.who](f, t); const fade = f.fade || 0, k = (dist < this.near ? 0 : 1) + (fade > .02 ? 3 : 0), lit = Math.min(1, (f.flash || 0) * .85);
     for (const s of this.sets) { if (!on[s.name]) continue; if (shown) { const m = s.m[k], j = s.n[k]++, a = m.instanceColor.array, b = m.geometry.attributes.aMood.array; R[s.name].toArray(m.instanceMatrix.array, j * 16); a[j * 3] = f.tone[0]; a[j * 3 + 1] = f.tone[1]; a[j * 3 + 2] = f.tone[2]; b[j * 2] = fade; b[j * 2 + 1] = lit; } if (shaded && s.m[2]) R[s.name].toArray(s.m[2].instanceMatrix.array, s.n[2]++ * 16); }
   }
   /** 먼지 대왕의 부위가 지금 있는 자리(왕관을 떨어뜨리거나 장승 끝에서 먼지를 낼 때) */

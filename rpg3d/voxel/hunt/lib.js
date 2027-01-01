@@ -76,6 +76,8 @@ export function thin(geo, d) {
   for (let v = 0; v < a.length; v += 3) { const m = side[slot(Math.round(p[v] / u), Math.round(p[v + 1] / u), Math.round(p[v + 2] / u))]; for (let k = 0; k < 3; k++) a[v + k] = p[v + k] + d * ((m >> k * 2 + 1 & 1) - (m >> k * 2 & 1)); }
   g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; return g;
 }
+/** 비치거나 흩어지는 동안만 그쪽 재질로 바꿔 단다 */
+export const sheer = (m, on) => { const a = m.plain ||= m.material, b = on ? a.faint : a; if (m.material !== b) m.material = b; };
 /** 그림자만 지는 묶음: 화면에는 그리지 않는다 */
 const DARK = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.many = 0; m.onBeforeShadow = () => { m.count = m.many; }; m.onAfterShadow = () => { m.count = 0; }; return m; }
@@ -136,12 +138,12 @@ export function lit(s, { world = 'varying vec3 vWorld;', up = 'normalize((vec4(v
         #endif
         #ifdef RIM
           reflectedLight.directDiffuse *= .93; reflectedLight.directDiffuse += (uFill.x
-          #ifdef MELT
+          #ifdef HERO
             + uFill.y
           #endif
             ) * diffuseColor.rgb * max(dot(normal, geometryViewDir), 0.);          /* x: 해를 등진 쪽을 볼 때 인물이 까맣게 묻히지 않게, y: 밤에 주인공만 더 밝게 */
           reflectedLight.directDiffuse += uRim * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.6) * smoothstep(-.25, .75, dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * (.12 + diffuseColor.rgb);
-          #ifdef MELT
+          #ifdef HERO
             reflectedLight.directDiffuse += uMark * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.) * (min(diffuseColor.rgb * 5., vec3(.30)) + vec3(.055, .05, .115));          /* 에워싸이면 주인공의 테두리가 밝아져 떼 속에서도 바로 보인다 */
           #endif
           if (halo > 0. && dot(softN, geometryViewDir) < .28 && dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) > .10) { reflectedLight.directDiffuse = uHalo; reflectedLight.indirectDiffuse = vec3(0.); }          /* 머리카락 둘레의 금빛 테두리 */
@@ -154,9 +156,11 @@ uint oct(vec3 v) { v /= abs(v.x) + abs(v.y) + abs(v.z); return packSnorm2x16(v.z
 /* 화소로 넘기는 값: vA 세계 속의 자리와 면 위의 가로, vB 면 위의 세로와 덧칠할 빛깔(바위는 결의 자리, 논은 바람결), vC 면마다 하나인 값을 눌러 담은 것(첫 칸 번호 24 비침 8 | 가로 8 세로 8 쪽 3 번쩍임 13 | 면의 방향 둘) */
 const SENT = (most, turned) => `varying vec4 vA; varying ${most ? 'vec4' : 'vec2'} vB; flat varying ${turned ? 'uvec4' : 'uvec2'} vC;\n${turned ? '#define TURNED\n' : ''}#define vWorld vA.xyz`;
 /** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
+ *  faint: 비쳐 보이거나 흩어지는 쪽의 같은 재질. 화소를 골라 버리는 재질은 그래픽카드가 가려질 것을 미리 걸러 내지 못해 한 장에 두 배가 걸리므로, 지금 비치는 것에만 쓴다(sheer)
  *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기, gust 바람결이 지나가며 밝아지는 정도, bones 뼈마디의 수(weld 로 묶은 모형) */
-export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0, gust = 0 } = {}) {
-  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { MELT: '' } : {}), ...(gust ? { GUST: gust.toFixed(3) } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (bones) { m.bones = new Float32Array(bones * 16); m.mood = new T.Vector2(); }
+export function skin(o = {}, of = null) {
+  const { wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0, gust = 0 } = o;
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { HERO: '' } : {}), ...(gust ? { GUST: gust.toFixed(3) } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(of ? { VEIL: '', ...(melt ? { MELT: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (bones) { m.bones = of?.bones || new Float32Array(bones * 16); m.mood = of?.mood || new T.Vector2(); } let twin; if (of) m.color = of.color; else Object.defineProperty(m, 'faint', { get: () => twin ||= skin(o, m) });
   m.onBeforeCompile = s => {
     lit(s, { world: SENT(rock || s.instancingColor, bones || s.instancing), up: '(vec4(face, 0.) * viewMatrix).xyz' }); if (bones) Object.assign(s.uniforms, { uBone: { value: m.bones }, uMood: { value: m.mood } });
     for (const k of ['color_pars_vertex', 'color_vertex', 'normal_pars_vertex', 'normal_vertex', 'defaultnormal_vertex']) s.vertexShader = less(s.vertexShader, k); for (const k of ['color_pars_fragment', 'normal_pars_fragment']) s.fragmentShader = less(s.fragmentShader, k);
@@ -216,7 +220,9 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       float dot4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | ((a & 2)) | ((q.y & 2) >> 1)) + .5) / 16.; }
       vec2 pixel(vec3 at) { vec4 c = projectionMatrix * (viewMatrix * vec4(at, 1.)); return (c.xy / c.w * .5 + .5) * uPix; }          // gl_FragCoord 를 쓰면 넘기는 값이 한 칸 늘어난다`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      float veil = float(vC.x >> 24) / 255., flash = float(vC.y >> 19) / 4095., seen = 1.; int kk = int(vC.y >> 16 & 7u); vec2 wide = vec2(vC.y & 255u, vC.y >> 8 & 255u), vST = vec2(vA.w, vB.x);
+      float flash = float(vC.y >> 19) / 4095.; int kk = int(vC.y >> 16 & 7u); vec2 wide = vec2(vC.y & 255u, vC.y >> 8 & 255u), vST = vec2(vA.w, vB.x);
+      #ifdef VEIL
+      float veil = float(vC.x >> 24) / 255., seen = 1.;
       #ifdef ROCK
         veil = max(veil, 1. - smoothstep(2.6, 4.6, length(vViewPosition)));          /* 카메라 코앞의 벼랑은 비쳐 보인다 */
       #endif
@@ -224,6 +230,7 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
         if (veil > .02) { seen = 1. - veil; seen += (dot4(pixel(vWorld)) - .5) * .25 * smoothstep(.12, .45, seen); if (seen < .125) discard; }          // 거의 다 비칠 때는 점무늬를 섞지 않는다
       #else
         if (veil > .02 && veil > dot4(pixel(vWorld))) discard;
+      #endif
       #endif
       vec2 st = clamp(vST, vec2(.0005), wide - .0005); ivec2 ij = ivec2(st); vec2 cf = st - vec2(ij); int id = int(vC.x & 0xffffffu) + ij.x + ij.y * int(wide.x); ivec2 tc = ivec2(id & ${WIDE - 1}, id >> ${Math.log2(WIDE)});
       #ifdef TURNED
@@ -236,7 +243,7 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
         float ember = 0.; if (uMelt.x > 0.) { float v = lump(vWorld * 11.) * .50 + fract(sin(float(id & 4095) * 12.9898 + vSeed * 7.8233) * 43758.5453) * .14 + clamp((vWorld.y - uMelt.y) / 1.35, 0., 1.) * .36 + .02 - uMelt.x * 1.24; if (v < -.20) discard; ember = 1. - smoothstep(-.20, .10, v); }
       #endif
       vec3 face = vAxN, tilt = cellC.xyz * 2. - 1., softN = normalize(vAxN * (dot(tilt, NN[kk]) + .02) + vAxA * dot(tilt, AA[kk]) + vAxB * dot(tilt, BB[kk]));
-      #ifdef MELT
+      #ifdef HERO
         if ((worn & 15) == 15 && (code & 15) == 0) { vec3 z = vAxN * NN[kk].z + vAxA * AA[kk].z + vAxB * BB[kk].z; vAxN = softN = dot(z, vViewPosition) < 0. ? -z : z; }          /* 천을 이룬 칸의 옆구리: 천의 겉면과 똑같이 빛을 받아 칸 사이가 실금으로 보이지 않게 */
       #endif`)
       .replace('#include <color_fragment>', `

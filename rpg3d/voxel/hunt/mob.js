@@ -7,13 +7,13 @@ const set = (out, par, x, y, z, rx, ry, rz, s = 1) => { eu.set(rx * D, ry * D, r
 
 export class Mobs {
   constructor(pack, scene, max) {
-    this.max = max; this.near = 14; this.far = 30; this.sets = {}; this.n = [0, 0, 0]; const near = skin({ soft: .66, lip: .6, rim: true }), far = skin({ soft: .66, lip: .6, rim: true });
+    this.max = max; this.near = 14; this.far = 30; this.sets = {}; this.n = [0, 0, 0, 0, 0]; const near = skin({ soft: .66, lip: .6, rim: true }), far = skin({ soft: .66, lip: .6, rim: true });
     for (const p of PARTS) {
       const make = (geo, mat) => { const m = new T.InstancedMesh(crowd(geo, max), mat, max); m.frustumCulled = false; m.count = 0; m.receiveShadow = true; m.renderOrder = -5; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); scene.add(m); return m; };
-      const shade = shadeOnly(thin(pack.geo('goblin_far.' + p), .028), max); scene.add(shade); this.sets[p] = [make(pack.geo('goblin.' + p), near), make(pack.geo('goblin_far.' + p), far), shade]; this.sets[p].forEach((m, k) => { m.name = 'goblin' + k; });
+      const shade = shadeOnly(thin(pack.geo('goblin_far.' + p), .028), max); scene.add(shade); this.sets[p] = [make(pack.geo('goblin.' + p), near), make(pack.geo('goblin_far.' + p), far), shade, make(pack.geo('goblin.' + p), near.faint), make(pack.geo('goblin_far.' + p), far.faint)]; this.sets[p].forEach((m, k) => { m.name = 'goblin' + k; });
     }
   }
-  begin() { this.n = [0, 0, 0]; }
+  begin() { this.n.fill(0); }
   /** 한 마리: 자리와 동작 값으로 부위들의 자리를 셈해 담는다. shown 화면에 보이는지, shaded 그림자가 지는 거리인지 */
   add(f, t, dist, shown, shaded) {
     const w = f.pace, q = f.phase * 6.283, s = Math.sin(q), c = Math.cos(q), i = 1 - w, br = Math.sin(t * 2.4 + f.id), hop = Math.abs(c) * w, back = f.flinch; let up = 0, dn = 0, arms = 0;
@@ -31,10 +31,10 @@ export class Mobs {
     /* 다리: 발바닥은 되도록 땅과 나란히 */
     const leg = (th, sh, ft, side, bend, knee) => { set(R[th], R.hips, side * 6.8, -.4, 0, bend - hx, side * 4, side * 3); set(R[sh], R[th], side * .4, -8.5, 0, knee, 0, side * -3, 1.012); set(R[ft], R[sh], 0, -10.2, 0, -(bend + knee) * (1 - .45 * w), side * 6 * i, 0, 1.01); };
     leg('thighL', 'shinL', 'footL', 1, -la * s - 4 - 30 * dn - 10 * up, 8 + 38 * Math.max(0, c) * w + 34 * dn + 14 * up); leg('thighR', 'shinR', 'footR', -1, la * s - 4 + 4 * dn, 8 + 38 * Math.max(0, -c) * w + 26 * dn);
-    if (shown) { const k = dist < this.near ? 0 : 1, j = this.n[k]++, fade = f.fade || 0, lit = Math.min(1, (f.flash || 0) * .85); for (const p of PARTS) { const m = this.sets[p][k], a = m.instanceColor.array, b = m.geometry.attributes.aMood.array; R[p].toArray(m.instanceMatrix.array, j * 16); a[j * 3] = f.tone[0]; a[j * 3 + 1] = f.tone[1]; a[j * 3 + 2] = f.tone[2]; b[j * 2] = fade; b[j * 2 + 1] = lit; } }
+    if (shown) { const fade = f.fade || 0, k = (dist < this.near ? 0 : 1) + (fade > .02 ? 3 : 0), j = this.n[k]++, lit = Math.min(1, (f.flash || 0) * .85); for (const p of PARTS) { const m = this.sets[p][k], a = m.instanceColor.array, b = m.geometry.attributes.aMood.array; R[p].toArray(m.instanceMatrix.array, j * 16); a[j * 3] = f.tone[0]; a[j * 3 + 1] = f.tone[1]; a[j * 3 + 2] = f.tone[2]; b[j * 2] = fade; b[j * 2 + 1] = lit; } }
     if (shaded) { const j = this.n[2]++; for (const p of PARTS) R[p].toArray(this.sets[p][2].instanceMatrix.array, j * 16); }
   }
   end() {
-    for (const p of PARTS) this.sets[p].forEach((m, k) => { const n = this.n[k]; if (k === 2) m.many = n; else { m.count = n; m.visible = n > 0; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true; const a = m.geometry.attributes.aMood; a.clearUpdateRanges(); a.addUpdateRange(0, n * 2); a.needsUpdate = true; } m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; });
+    for (const p of PARTS) this.sets[p].forEach((m, k) => { const n = this.n[k]; if (k === 2) m.many = n; else { m.count = n; m.visible = n > 0; if (!n) return; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true; const a = m.geometry.attributes.aMood; a.clearUpdateRanges(); a.addUpdateRange(0, n * 2); a.needsUpdate = true; } m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; });
   }
 }

@@ -1,5 +1,5 @@
 // 마을 사람들. 손이 닿을 자리를 먼저 정하고 팔을 맞춘다(IK). 부위를 하나로 묶어 한 사람을 한 번에 그린다
-import { T, skin, weld, boneShade } from './lib.js';
+import { T, skin, sheer, weld, boneShade } from './lib.js';
 const U = .025, D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, damp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* 눌렀을 때 하는 말. 누를 때마다 다음 말 */
 export const SAY = {
@@ -14,7 +14,7 @@ const bone = (m, a, f, at) => { Y.copy(a).negate(); Z.copy(f).addScaledVector(Y,
 class Person {
   constructor(pack, scene, id, o, y) {
     const names = Object.keys(pack.head).filter(k => k.startsWith(id + '.')), [W, N, SX, SH, La, Lf, tall, lean, hz] = pack.head.folk[id]; Object.assign(this, { id, W, N, SX, H: SH - W, La, Lf, lean, hz, ko: o.ko, role: ROLE[o.role], tall: tall * U, face: o.face * D, x: o.x, y, z: o.z, size: tall * U / 1.72, state: 'on', fade: 0, turn: 0, near: 0, talk: 0, hail: 0, say: 0, work: 1, lx: 0, ly: 0, t: (o.x * 7.3 + o.z * 3.1) % 5 + 9, wink: 1, beat: 0, line: -1, partner: null });
-    const g = weld(names.map(n => pack.geo(n))); g.boundingSphere = new T.Sphere(V(0, .9, .2), 1.5); this.mat = skin({ soft: .62, lip: .7, rim: true, bones: names.length }); this.mesh = new T.Mesh(g, this.mat); this.mesh.customDepthMaterial = boneShade(this.mat.bones); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.renderOrder = -5; this.mesh.position.set(o.x, y, o.z); scene.add(this.mesh); this.b = {}; this.list = names.map(n => this.b[n.slice(id.length + 1)] = new T.Matrix4()); if (this.b.lids) this.b.lids.copy(NONE); if (this.b.say) this.b.say.copy(NONE);
+    const g = weld(names.map(n => pack.geo(n))); g.boundingSphere = new T.Sphere(V(0, .9, .2), 1.5); this.mat = skin({ soft: .62, lip: .7, rim: true, bones: names.length }); this.mesh = new T.Mesh(g, this.mat); sheer(this.mesh, false); this.mesh.customDepthMaterial = boneShade(this.mat.bones); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.renderOrder = -5; this.mesh.position.set(o.x, y, o.z); scene.add(this.mesh); this.b = {}; this.list = names.map(n => this.b[n.slice(id.length + 1)] = new T.Matrix4()); if (this.b.lids) this.b.lids.copy(NONE); if (this.b.say) this.b.say.copy(NONE);
   }
   /* ---- 부위 놓기. 자리는 칸, 돌림은 도 */
   set(m, par, x, y, z, rx = 0, ry = 0, rz = 0) { eu.set(rx * D, ry * D, rz * D); M.makeRotationFromEuler(eu).setPosition(x, y, z); return par ? m.multiplyMatrices(par, M) : m.copy(M); }

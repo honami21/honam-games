@@ -1,5 +1,5 @@
 // 주인공: 뼈마디, 손발이 닿을 자리를 먼저 정하고 팔다리를 맞추는 동작(IK), 한 칸씩 흔들리는 망토와 허리끈
-import { T, skin, cube, shared } from './lib.js';
+import { T, skin, sheer, cube, shared } from './lib.js';
 const U = .025, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = Math.PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 /* 자세: g 칼 쥔 손의 자리(가슴 기준, 미터), d 칼끝 쪽, e 날 쪽, h 빈 왼손의 자리. yaw 가슴 돌림, lean 숙임, two 왼손이 함께 쥐는 정도, hip 골반 돌림, low 몸을 낮춤, knee 한쪽 무릎을 꿇음, step 앞발을 내디딤, hop 뛰어오름 */
 const TURNS = ['yaw', 'lean', 'two', 'hip', 'low', 'knee', 'step', 'hop'], FREE = [.44, -.08, .12], P = (g, d, e, o) => ({ g, d, e, h: FREE, yaw: 0, lean: 0, two: 0, hip: 0, low: 0, knee: 0, step: 0, hop: 0, ...o });
@@ -44,13 +44,13 @@ export class Hero {
     this.root = new T.Group(); scene.add(this.root); const mat = this.mat = skin({ soft: .62, lip: .7, rim: true, melt: true }), J = this.J = {}, joint = (n, par, x, y, z, s = 1) => { const g = new T.Group(); g.position.set(x * U, y * U, z * U); if (pack.head['hero.' + n]) { const m = new T.Mesh(pack.geo('hero.' + n), mat); m.castShadow = m.receiveShadow = true; m.renderOrder = -6; m.scale.setScalar(s); g.add(m); } par.add(g); return J[n] = g; };
     joint('hips', this.root, 0, 25, 0); joint('chest', J.hips, 0, 9.5, 0, 1.012); joint('mantle', J.chest, 0, 12, 0, 1.01); joint('head', J.chest, 0, 15.5, .2); for (const [s, n] of [[1, 'L'], [-1, 'R']]) { joint('arm' + n, J.chest, s * 9.2, 11.2, 0, 1.006); joint('fore' + n, J['arm' + n], 0, -9, 0, 1.03); joint('hand' + n, J['fore' + n], 0, -8.2, 0, 1.04); joint('thigh' + n, J.hips, s * 5.2, 0, 0); joint('shin' + n, J['thigh' + n], 0, -11.6, 0, 1.02); joint('foot' + n, J['shin' + n], 0, -9.6, 0); } joint('sword', this.root, 0, 0, 0);
     this.now = copy(fresh(), CARRY); this.from = fresh(); this.aim = fresh(); this.a = copy(fresh(), CARRY); this.b = copy(fresh(), GUARD); this.r = copy(fresh(), REST); this.ph = 0; this.run = 0; this.v = V(); this.dir = V(0, 0, 1); this.t = 0; this.ready = 0; this.cut = null; this.tip = V(); this.mid = V(); this.lean = 0; this.sway = 0;
-    this.cape = new Sheet(scene, mat, { w: 29, h: 30, cols: 9, rows: 10, spread: 1.6, paint: capePaint }); this.tailA = new Sheet(scene, mat, { w: 4, h: 14, cols: 2, rows: 6, spread: 1.12, paint: sashPaint(0) }); this.tailB = new Sheet(scene, mat, { w: 4, h: 12, cols: 2, rows: 5, spread: 1.16, paint: sashPaint(4) });
+    this.cape = new Sheet(scene, mat, { w: 29, h: 30, cols: 9, rows: 10, spread: 1.6, paint: capePaint }); this.tailA = new Sheet(scene, mat, { w: 4, h: 14, cols: 2, rows: 6, spread: 1.12, paint: sashPaint(0) }); this.tailB = new Sheet(scene, mat, { w: 4, h: 12, cols: 2, rows: 5, spread: 1.16, paint: sashPaint(4) }); this.body = [this.cape.mesh, this.tailA.mesh, this.tailB.mesh]; this.root.traverse(o => { if (o.isMesh) this.body.push(o); }); this.body.forEach(m => sheer(m, false));
   }
   act(name) { this.cut = { m: MOVES[name], name, t: 0 }; for (const k of TURNS) this.from[k] = this.now[k]; for (const k of 'gdeh') this.from[k].copy(this.now[k]); this.ready = 2.6; const to = this.cut.m.pose[0][1], a = crossing(this.from, to, arc); this.cut.path = a && crossing(this.from, to, front) < a ? front : arc; }
   /** 맞는 몸짓: 윗몸이 젖혀졌다 돌아온다 */
   flinch() { this.jolt = 1; this.turned = Math.random() < .5 ? -1 : 1; }
   /** 칸칸이 푸른 불로 흩어진 정도(0 온몸, 1 아무것도 없음) */
-  set melt(k) { shared.uMelt.value.set(k, this.root.position.y); this.root.visible = this.cape.mesh.visible = this.tailA.mesh.visible = this.tailB.mesh.visible = k < 1; }
+  set melt(k) { shared.uMelt.value.set(k, this.root.position.y); for (const m of this.body) sheer(m, k > 0); this.root.visible = this.cape.mesh.visible = this.tailA.mesh.visible = this.tailB.mesh.visible = k < 1; }
   /** speed: 땅 위의 빠르기, way: 몸에서 본 나아가는 쪽(라디안) */
   step(dt, speed, way, rate = 1) {
     this.t += dt; const t = this.t, J = this.J, run = this.run += (ss(.3, 3.6, speed) - this.run) * (1 - Math.exp(-dt * 12)), idle = 1 - run; this.ready = Math.max(0, this.ready - dt); const calm = this.ready > 0 ? 0 : 1; let T0 = this.aim;
