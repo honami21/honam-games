@@ -13,7 +13,7 @@ const picture = (data, w, h, filter = T.NearestFilter) => { const t = new T.Data
 export const shared = {
   uTime: { value: 0 }, uGlow: { value: 1 }, uLift: { value: .3 }, uShade: { value: new T.Color(.46, .30, .36) }, uMe: { value: new T.Vector3(0, -99, 0) },
   uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFloor: { value: picture(new Uint8Array([0, 0, 0, 0]), 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
-  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uBlush: { value: new T.Color(1, 1, 1) }, uFill: { value: new T.Vector2() }, uSky: { value: new T.Color(0, 0, 0) }, uMark: { value: 0 }, uEdge: { value: new T.Color(.055, .05, .115) }, uPix: { value: new T.Vector2(1, 1) },
+  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uBlush: { value: new T.Color(1, 1, 1) }, uFill: { value: new T.Vector2() }, uSky: { value: new T.Color(0, 0, 0) }, uMark: { value: 0 }, uEdge: { value: new T.Color(0, 0, 0) }, uPix: { value: new T.Vector2(1, 1) },
   uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null }, uRock: { value: null }, uSun: { value: null },
 };
 
@@ -152,7 +152,7 @@ export function lit(s, { world = 'varying vec3 vWorld;', up = 'normalize((vec4(v
             ) * diffuseColor.rgb * max(dot(normal, geometryViewDir), 0.);          /* x: 해를 등진 쪽을 볼 때 인물이 까맣게 묻히지 않게, y: 밤에 주인공만 더 밝게 */
           reflectedLight.directDiffuse += uRim * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.6) * smoothstep(-.25, .75, dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * (.12 + diffuseColor.rgb);
           #ifdef HERO
-            reflectedLight.directDiffuse += uMark * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.) * (min(diffuseColor.rgb * 5., vec3(.30)) + uEdge);          /* 에워싸이면 주인공의 테두리가 밝아져 떼 속에서도 바로 보인다 */
+            { float e = 1. - clamp(dot(softN, geometryViewDir), 0., 1.); e *= e; reflectedLight.directDiffuse += uMark * e * (min(diffuseColor.rgb * 5., vec3(.30)) + vec3(.055, .05, .115) + e * uEdge); }          /* 에워싸이면 주인공의 테두리가 밝아져 떼 속에서도 바로 보인다 */
           #endif
           if (halo > 0. && dot(softN, geometryViewDir) < .28 && dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) > .10) { reflectedLight.directDiffuse = uHalo; reflectedLight.indirectDiffuse = vec3(0.); }          /* 머리카락 둘레의 금빛 테두리 */
         #endif
