@@ -1,7 +1,7 @@
 // 마을 부탁 여섯을 맡고 마쳐 보상을 받고, 가게 사람의 단추를 눌러 본다: node play.js asks.js 1280 720 1
 module.exports=async T=>{
   await T.go('village','&back');
-  const r=await T.ev(()=>{D.start();D.view.k=1;run(.3);const Q=D.Task,P=D.L.P,out=[];
+  const r=await T.ev(()=>{D.start();run(.3);const Q=D.Task,P=D.L.P,out=[];
     for(const id of ['iron','doll','rice','wash','acorn','gong']){
       const q=Q.tale(id),g=D.C.list.find(p=>p.id===q.by);const t0=D.L.P.exp,c0=P.coins,lv0=P.lv,inv0=Object.fromEntries(P.inv.filter(x=>x.i).map(x=>[x.i,x.n])),acc0=P.inv.filter(x=>x.g==='c').length;
       D.call(g);const s=run(40,()=>D.roll.talking);let k=0;const first=document.querySelector('#say').innerText.replace(/\n+/g,' | ');while(D.roll.talking&&k++<20){D.roll.next(true);run(.1)}

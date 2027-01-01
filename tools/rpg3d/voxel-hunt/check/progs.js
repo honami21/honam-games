@@ -1,8 +1,8 @@
-// 놀이 도중에 새로 만들어지는 셰이더가 있는지: node progs.js
-const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_pg'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
-require(ff)('/rpg3d/voxel/hunt.html?still'+(process.argv[2]||''),async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:40000});
-console.log(JSON.stringify(await p.evaluate(()=>{const D=DBG,R=D.R,o=[],n=()=>R.info.programs.length;const seen=new Set();const note=w=>{const k=R.info.programs.filter(p=>!seen.has(p.id));k.forEach(p=>seen.add(p.id));o.push(w+': '+n()+(k.length?' +'+k.map(p=>p.name||p.type||'?').join(','):''))};
-note('처음');D.draw(.01);note('첫 화면');D.start();for(let i=0;i<150;i++){D.mute=i%30!==0;D.step(1/60);D.draw(1/60)}D.mute=false;D.draw(.001);note('등 뒤로');
-const run=(k,e=30)=>{for(let i=0;i<k;i++){D.mute=i%e!==0;D.step(1/60);D.draw(1/60)}D.mute=false;D.draw(.001)};const press=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t).click();press('모두 부르기');run(400,60);note('에워싸임');
-for(let s=0;s<4;s++){D.courage=100;D.skill(s);run(90,9);note('스킬'+s)}
-run(300,30);note('더 놀기');press('밤');run(200,40);note('밤');return o}),null,1))},{width:480,height:270})
+// 무엇을 하든 셰이더가 새로 만들어지지 않는지: 다섯 가지 스킬, 곁의 스킬, 우두머리
+module.exports=async T=>{const {p,log,ev}=T;const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,300)));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errs.push(m.text().slice(0,300))});await T.go(process.env.PAGE||'field','&go&mute');
+ const r=await ev(({limbs,gods,king})=>{const L=D.L,out=[];D.mute=false;for(const k in FLAMES)L.P.flames[k]=2;const key=q=>q.cacheKey,now=()=>new Set(D.R.info.programs.map(key));let keys=now();out.push(['start',keys.size,'geo',D.R.info.memory.geometries,'tex',D.R.info.memory.textures]);const watch=(what,n,f)=>{for(let i=0;i<n;i++){D.hp=D.full();f?.(i);D.step(1/60);D.draw(1/60);const k=now(),add=[...k].filter(x=>!keys.has(x)),gone=[...keys].filter(x=>!k.has(x));if(add.length||gone.length)out.push([what,i,'+'+add.length,'-'+gone.length,add.map(x=>{const q=D.R.info.programs.find(q=>q.cacheKey===x);return q.name+' '+q.type+' '+x.slice(0,60).replace(/\s+/g,' ')})]);keys=k}};
+  for(const l of limbs)for(const t of [0,1,2]){L.fill(l,t);watch(l+t,26,i=>{D.courage=100;if(!i)D.skill(0,true);if(i===22)D.skill(0,false)})}
+  for(const g of gods){L.hold(g);for(let c=0;c<9;c++)D.cool[c]=0;watch('before '+g,4);D.skill(3);watch(g,110)}
+  if(king){const b=D.boss;D.me.x=b.x;D.me.z=b.z+5;b.hp=b.full;watch('king',420)}
+  for(let c=1;c<3;c++){D.cool[c]=0;D.skill(c);watch('side '+c,60)}
+  out.push(['end',now().size,'geo',D.R.info.memory.geometries]);return out},{limbs:(process.env.L||'').split(',').filter(Boolean),gods:(process.env.GS||'').split(',').filter(Boolean),king:!!process.env.KING});for(const l of r)log(JSON.stringify(l));log(errs)};

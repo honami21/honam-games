@@ -1,4 +1,4 @@
-"""python build.py → rpg3d/voxel/hunt/pack.bin (모든 모형을 한 파일로)
+"""python build.py → rpg3d/voxel/hunt/pack.bin (주인공과, 사냥터들이 함께 쓰는 나무, 바위, 풀, 집)
 python build.py --village → rpg3d/voxel/village/pack.bin (마을)
 python build.py --field → rpg3d/voxel/field/pack.bin (첫 사냥터 "마을 앞 들판". 페이지는 hunt/pack.bin 과 함께 읽는다)
 python build.py --paddy → rpg3d/voxel/paddy/pack.bin (둘째 사냥터 "허수아비 논밭")
@@ -22,7 +22,7 @@ if FAST: vox.RAYS = vox.RAYS[:12]
 def tint(v, t):
     if t: v.finish(); v.c = np.clip(v.c * np.array(t, np.float32), 0, 255)
     return v
-def person(who): return [(who + '.' + n, mesh(tint(v, people.TINT.get(who)), ease=getattr(v, 'ease', 1)), people.U) for n, v in getattr(people, who)().items()]
+def person(who): return [(who + '.' + n, mesh(v, ease=getattr(v, 'ease', 1)), people.U) for n, v in getattr(people, who)().items()]
 def beast(who):
     """들판의 몬스터. 눈과 입 같은 얇은 조각은 줄이지 않는다"""
     import beasts as B, straw; B = straw if who in straw.WHO else B; out = []
@@ -31,15 +31,13 @@ def beast(who):
     return out
 def folk(who):
     import folk as F; return [(who + '.' + n, mesh(v, ease=1), F.U) for n, v in getattr(F, who)().items()]
-def small(v, t):
-    h = tint(v, t).half()
-    if hasattr(v, 'small'): v.small(h, np.array(t or 1.))
-    return h
-def crowd(who): return [(who + '_far.' + n, mesh(small(v, people.TINT.get(who)), ease=getattr(v, 'ease', 1)), people.U * 2) for n, v in getattr(people, who)().items()]
 def thing(n, src='things'):
     M = __import__(src); f, u = M.ALL[n]; v = tint(f(), M.TINT.get(n)); getattr(M, 'cover', lambda v, n: None)(v, n); look = dict(floor=n not in getattr(M, 'HIGH', ()), ease=M.EASE.get(n, 0), ao=M.SHADY.get(n, .85)); out = [(n, mesh(v, **look), u)]
     for tail in ('_far', '_low')[:0 if FAST else M.FAR.get(n, 0)]: v = getattr(v, 'far', None) or v.half(); u *= 2; out.append((n + tail, mesh(v, **look), u))
     return out
+def shared():
+    """사냥터들이 함께 쓰는 모형(things.py): 자리표에 나오는 것과, 저절로 심는 풀, 잎, 불꽃"""
+    import meadow, paddy, things; need = meadow.names() | paddy.names() | {'pebbles', 'maple_leaf', 'pine_leaf'}; return [n for n in things.ALL if n in need or n.startswith(('grass_', 'reed_', 'daisy_', 'bush_', 'fire_'))]
 def town(n): return thing(n, 'town')
 def yard(n): return thing(n, 'yard')
 def wild(n): return thing(n, 'wild')
@@ -58,9 +56,9 @@ def run(job):
     made = globals()[f](a); pickle.dump(made, open(keep + '.part', 'wb')); os.replace(keep + '.part', keep); return made
 
 if __name__ == '__main__':
-    t = time.time(); jobs = [('person', 'hero'), ('person', 'goblin'), ('crowd', 'goblin')]
+    t = time.time(); jobs = [('person', 'hero')]
     if not ONLY:
-        import things, town as T, yard as Y, folk as F, beasts as B, straw, wild as W, crop as R, five as V, arms as AR, errand as Q, gods as GD; BEAST = B.WHO + straw.WHO; pick = [('thing' if a in things.ALL else 'town' if a in T.ALL else 'folk' if a in F.WHO else 'beast' if a in BEAST else 'wild' if a in W.ALL else 'crop' if a in R.ALL else 'five' if a in V.ALL else 'arms' if a in AR.ALL else 'errand' if a in Q.ALL else 'gods' if a in GD.WHO else 'yard', a) for a in sys.argv[1:] if a in things.ALL or a in T.ALL or a in Y.ALL or a in F.WHO or a in BEAST or a in W.ALL or a in R.ALL or a in V.ALL or a in AR.ALL or a in Q.ALL or a in GD.WHO]; jobs = pick or jobs + [('thing', n) for n in things.ALL]; ONLY = bool(pick)
+        import things, town as T, yard as Y, folk as F, beasts as B, straw, wild as W, crop as R, five as V, arms as AR, errand as Q, gods as GD; BEAST = B.WHO + straw.WHO; pick = [('thing' if a in things.ALL else 'town' if a in T.ALL else 'folk' if a in F.WHO else 'beast' if a in BEAST else 'wild' if a in W.ALL else 'crop' if a in R.ALL else 'five' if a in V.ALL else 'arms' if a in AR.ALL else 'errand' if a in Q.ALL else 'gods' if a in GD.WHO else 'yard', a) for a in sys.argv[1:] if a in things.ALL or a in T.ALL or a in Y.ALL or a in F.WHO or a in BEAST or a in W.ALL or a in R.ALL or a in V.ALL or a in AR.ALL or a in Q.ALL or a in GD.WHO]; jobs = pick or jobs + [('thing', n) for n in shared()]; ONLY = bool(pick)
         if VILLAGE: import village; need = village.names(); jobs = [('person', 'hero')] + [(f, n) for f, M in (('town', T), ('yard', Y), ('thing', things)) for n in M.ALL if n in need]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/village/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)
         if FIELD: import meadow; need = meadow.names(); jobs = [('beast', n) for n in B.WHO] + [(f, n) for f, M in (('yard', Y), ('wild', W)) for n in M.ALL if n in need]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/field/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)          # 나머지 모형은 첫 묶음(hunt/pack.bin)의 것을 함께 쓴다
         if PADDY: import paddy; need = paddy.names(); jobs = [('beast', n) for n in straw.WHO] + [(f, n) for f, M in (('yard', Y), ('wild', W), ('crop', R)) for n in M.ALL if n in need]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/paddy/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)
@@ -78,6 +76,5 @@ if __name__ == '__main__':
     if VILLAGE: village.add(K)
     elif FIELD: meadow.add(K)
     elif PADDY: paddy.add(K)
-    elif not ONLY and not {'--folk', '--loot', '--five', '--arms', '--errand', '--gods'} & set(sys.argv): import land; land.add(K)
     if ONLY: OUT = os.path.join(sys.argv[-1] if os.path.isdir(sys.argv[-1]) else HERE, 'people.bin')
     print('\n', K.save(OUT, 9 if '--small' in sys.argv else 6) / 1e6, 'MB,', os.path.getsize(OUT) / 1e6, 'MB packed,', K.many, 'rects', K.base, 'cells', round(time.time() - t), 's')

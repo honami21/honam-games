@@ -1,7 +1,0 @@
-// node swoop.js 이름 [처음 누른 뒤 몇 장면마다] : 첫 화면에서 등 뒤로 내려오는 장면을 잘라 늘어놓는다
-const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_s'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
-const [,,out,every='9',many='15']=process.argv;
-require(ff)('/rpg3d/voxel/hunt.html?still',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:25000});
-await p.evaluate(()=>{const D=DBG;D.mute=true;for(let i=0;i<30;i++){D.step(1/60);D.draw(1/60)}D.start();window.go=n=>{D.mute=true;for(let i=0;i<n;i++){D.step(1/60);D.draw(1/60)}D.mute=false;D.draw(.0001);const c=D.cam.position;return [c.x.toFixed(1),c.y.toFixed(1),c.z.toFixed(1),D.view.r&&D.view.r.toFixed(1),D.cam.fov.toFixed(1)].join(' ')}});
-const list=[];for(let i=0;i<+many;i++){const s=await p.evaluate(n=>go(n),i?+every:1);const n='/tmp/w/sw_'+port+'_'+i+'.png';await p.screenshot({path:n});list.push(n);console.log(i*every+1,s)}
-require('child_process').execFileSync('python3',['-c',`import sys\nfrom PIL import Image\nL=[Image.open(f).convert('RGB').resize((640,315)) for f in sys.argv[2:]]\nw,h=L[0].size\nc=3\no=Image.new('RGB',(w*c,h*((len(L)+c-1)//c)))\nfor i,m in enumerate(L): o.paste(m,(i%c*w,i//c*h))\no.save(sys.argv[1])`,'/tmp/w/'+out+'.png',...list]);for(const n of list)fs.unlinkSync(n)},{width:960,height:473})

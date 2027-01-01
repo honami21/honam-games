@@ -1,7 +1,7 @@
 """첫 사냥터 "마을 앞 들판": 자리를 정하고(미터, x 동쪽, z 남쪽) 땅을 구워 묶음에 담는다. python build.py --field 가 부른다.
 남쪽 고개(0, 34)에서 시작해 북으로 길을 따라간다. 개울 위 돌다리를 건너면 서쪽은 억새밭과 빈집(먼지 꼬마), 동쪽은 추수한 논(들쥐), 북쪽 끝의 선돌 마당에는 먼지 대왕이 잔다."""
 import numpy as np
-import land as L
+import ground as paint
 from plan import axis, melt, smooth, rad
 from vox import nd
 BASE = 2.; C, UP = .1, .05; BOUND = X0, X1, Z0, Z1 = -50., 50., -60., 48.; NX, NZ = round((X1 - X0) / C), round((Z1 - Z0) / C)
@@ -184,7 +184,7 @@ def plants(d, w, house, e, h, rice):
 def place(): [q.clear() for q in (S, BOX, ROUND, LAMP)]; props(); woods()
 def add(K):
     place(); X, Z, h, walk, field, wall, d, w, house, e, rice = ground(); byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); H = byte((h + BASE) / UP)
-    L.pictures(K, ('turf', 'litter', 'road', 'soil')); K.raw('ground.h', H.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy()); plants(d, w, house, e, h, rice); print('\n물건', sum(map(len, S.values())), {k: len(v) for k, v in S.items() if len(v) > 40})
+    paint.pictures(K, ('turf', 'litter', 'road', 'soil')); K.raw('ground.h', H.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy()); plants(d, w, house, e, h, rice); print('\n물건', sum(map(len, S.values())), {k: len(v) for k, v in S.items() if len(v) > 40})
     hut = {k: [[0, 0, o['roof'][0] / 2, o['roof'][1] / 2, o['eave'], o['ridge']]] for k, o in HOUSE.items()}; line = [[round(float(v), 2) for v in p] for p in FLOW]; c = COURT
     K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, base=BASE, center=CENTER, radius=RADIUS, put=S, box=[], round=[], slant=BOX, lamp=LAMP, warm=[[-22.9, 3.4, -12.9, 1.5, .9]],
         parts={k: [k, k + '_roof'] for k in HOUSE}, hut=hut, shade={k + '_roof': [round(o['body'][0] / o['roof'][0] * 1.03, 3), round(o['body'][1] / o['roof'][1] * 1.03, 3)] for k, o in HOUSE.items()},

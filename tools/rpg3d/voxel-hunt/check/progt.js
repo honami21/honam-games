@@ -1,0 +1,6 @@
+// 오방신을 부를 때 셰이더가 새로 만들어지는지
+module.exports=async T=>{const {p,log,ev}=T;const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,300)));await T.go(process.env.PAGE||'field','&go&mute');
+ const r=await ev(GS=>{const L=D.L,out=[];L.fill('whirl',0);D.mute=false;for(const k in FLAMES)L.P.flames[k]=2;const seen=new Map();const snap=()=>{const l=[];for(const q of D.R.info.programs)if(!seen.has(q.cacheKey)){seen.set(q.cacheKey,q.name);l.push(q)}return l};
+  for(let i=0;i<20;i++){D.step(1/60);D.draw(1/60)}snap();out.push(['start',D.R.info.programs.length]);const key=q=>q.cacheKey;let keys=new Set(D.R.info.programs.map(key));
+  for(let round=0;round<2;round++)for(const g of GS){L.hold(g);for(let c=0;c<9;c++)D.cool[c]=0;for(let i=0;i<10;i++){D.step(1/60);D.draw(1/60)}keys=new Set(D.R.info.programs.map(key));D.skill(3);for(let i=0;i<130;i++){D.hp=D.full();D.step(1/60);D.draw(1/60);const now=new Set(D.R.info.programs.map(key)),add=[...now].filter(k=>!keys.has(k)),gone=[...keys].filter(k=>!now.has(k));if(add.length||gone.length)out.push([round,g,i,'+'+add.length,'-'+gone.length,add.map(k=>{const q=D.R.info.programs.find(q=>q.cacheKey===k);return q.name+' '+q.type+' used'+q.usedTimes})]);keys=now}}
+  return out},(process.env.GS||"metal").split(","));for(const l of r)log(JSON.stringify(l));log(errs)};

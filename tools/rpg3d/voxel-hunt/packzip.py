@@ -2,7 +2,7 @@
 import glob, os, subprocess, sys, zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-KEEP = ['tools/rpg3d/voxel-hunt', *(f'rpg3d/voxel/{p}.html' for p in ('village', 'field', 'paddy', 'hunt')), 'rpg3d/voxel/hunt', 'rpg3d/voxel/font']
+KEEP = ['tools/rpg3d/voxel-hunt', *(f'rpg3d/voxel/{p}.html' for p in ('index', 'village', 'field', 'paddy', 'hunt')), 'rpg3d/voxel/hunt', 'rpg3d/voxel/font']
 
 
 def main(out, game):
@@ -10,7 +10,7 @@ def main(out, game):
     os.chdir(ROOT)
     f = subprocess.run(['git', '-c', 'core.quotepath=off', 'ls-files', *KEEP], capture_output=True, text=True, check=True).stdout.split('\n')
     f = [p for p in f if p and not p.endswith('.bin')]
-    f += ['closet/three.module.min.js', 'icons/icon-192.png', 'rpg/data.js', 'audio/bgm.js'] + [f'rpg/audio/{m}.mp3' for m in ('bgm-town', 'bgm-field', 'bgm-boss')] + sorted(glob.glob('rpg/img/m-*-0.png'))
+    f += ['closet/three.module.min.js', 'icons/icon-192.png', 'rpg/data.js'] + sorted(glob.glob('rpg/img/m-*-0.png'))
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for p in f:
             z.write(p, p)

@@ -1,7 +1,7 @@
 // 건너뛰기로 당산제까지 가서 장면 넷을 찍는다: node play.js rite.js 1463 823 1
 module.exports=async T=>{
   await T.go('village','&back');
-  T.log(await T.ev(()=>{D.start();D.view.k=1;run(1);D.UI.open('quest');run(.3);return document.querySelector('.w-quest, #w-quest')?.innerText?.slice(0,400)}));
+  T.log(await T.ev(()=>{D.start();run(1);D.UI.open('quest');run(.3);return document.querySelector('.w-quest, #w-quest')?.innerText?.slice(0,400)}));
   await T.shot('b1');
   for(const id of ['m1','m2','m3','m4']){T.log(await T.ev(id=>{const b=document.querySelector(`[data-skip="${id}"]`),r=[id,!!b,D.Task.state(id)];b?.click();run(.3);return r},id));await T.wait(50)}
   await T.shot('b2');

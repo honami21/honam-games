@@ -2,7 +2,7 @@
 const bot=require('./botlib.js');
 module.exports=async T=>{
   const [limb,lv,points,en,pic]=JSON.parse(T.rest[0]||'["whirl",6,5,2,1]');await T.go('paddy','&go');await bot(T.p);
-  T.log(await T.ev(([limb,lv,points,en])=>{D.start();D.view.k=1;for(const k of ['m1','m2'])D.Task.skip(k);for(const k of ['m3','rice','acorn'])D.Task.accept(k);D.props.dress();run(.3);window.B=mkbot({limb,lv,points,en});D.hp=D.full();return {torches:D.props.torches.map(q=>[q.s.state,q.on]),guide:document.querySelector('#guide').innerText.replace(/\n+/g,' | ')}},[limb,lv,points,en]));
+  T.log(await T.ev(([limb,lv,points,en])=>{D.start();for(const k of ['m1','m2'])D.Task.skip(k);for(const k of ['m3','rice','acorn'])D.Task.accept(k);D.props.dress();run(.3);window.B=mkbot({limb,lv,points,en});D.hp=D.full();return {torches:D.props.torches.map(q=>[q.s.state,q.on]),guide:document.querySelector('#guide').innerText.replace(/\n+/g,' | ')}},[limb,lv,points,en]));
   for(let k=0;k<(T.rest[1]||4);k++){
     const r=await T.ev(k=>{B.low=1;const d0=B.drank,x0=B.deaths;D.lead('m3');const t=run(40,()=>{if(D.me.down)return true;return D.props.trial});const q=D.props.trial?.q;const near=q?[q.x,q.z]:0;run(.1);return {go:+t.toFixed(1),near,hp:D.hp}},k);
     if(pic&&k===0){await T.ev(()=>{const q=D.props.trial.q;run(4,()=>{B.tick({x:q.x,z:q.z,r:5.2})})});await T.shot('p1')}

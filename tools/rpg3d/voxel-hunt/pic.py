@@ -37,8 +37,3 @@ def stand(d):
     """도트 검사가 서 있는 그림(d: s n e w 쪽을 본 모습): [색 (가로, 땅에서부터 높이, 3), 그림이 있는 자리]. 눈높이를 맞춰 네 방향의 높이가 같다"""
     import zipfile, io
     z = zipfile.ZipFile(stuff('VOXEL_HERO', 'step2/figures.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'figures/hero/frames/stand_{d}_0.png'))).convert('RGBA'))[:94 if d == 'n' else 95][::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
-
-def goblin(d):
-    """도트 도깨비가 서 있는 그림(d: s n e 쪽을 본 모습): [색 (가로, 땅에서부터 높이, 3), 그림이 있는 자리]"""
-    import zipfile, io
-    z = zipfile.ZipFile(stuff('VOXEL_ART', 'village/work.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'figures/goblin/frames/stand_{d}_0.png'))).convert('RGBA'))[:73][::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127

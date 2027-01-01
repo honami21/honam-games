@@ -1,6 +1,6 @@
 """마을 땅: 배치도(plan.py)를 높이, 길, 그늘, 부딪히는 자리로 구워 묶음에 담는다. python build.py --village 가 부른다."""
 import numpy as np
-import land as L, plan as T
+import ground as paint, plan as T
 from vox import nd
 BASE = 2.                                           # 땅 그림은 0 아래를 담지 못하므로 통째로 2m 올려 담는다
 C, UP = .1, .05; X0, X1, Z0, Z1 = T.BOUND; NX, NZ = round((X1 - X0) / C), round((Z1 - Z0) / C)
@@ -89,7 +89,7 @@ ROOFED = ('shop', 'smith', 'store', 'board', 'chief', 'pavilion', 'inn', 'mill',
 def add(K):
     X, Z, h, walk, field, wall, d, w, house, e = ground(); byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); H = byte((h + BASE) / UP); b = T.STAIR
     low = H.copy(); low[(np.abs(X - b['x']) < 1.9) & (Z < b['z0']) & (Z > b['z1'] - .2)] = byte(BASE / UP)          # 돌계단 밑의 흙은 돌 속으로 낮춘다. 계단 모양 그대로 두면 단의 앞면에서 돌과 흙이 번갈아 보여 깜빡인다. 걷는 높이는 그대로
-    L.pictures(K); K.raw('ground.h', low.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy())
+    paint.pictures(K); K.raw('ground.h', low.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy())
     place(h); plants(d, w, house, e, h); paving(H * UP - BASE); print('\n물건', sum(map(len, S.values())))
     hut = {}
     for k, o in T.HOUSE.items():                    # 지붕: [가운데 x z, 반너비, 반깊이, 처마, 용마루]. 집을 등지고 섰을 때 비쳐 보이게 하는 데 쓴다

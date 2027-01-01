@@ -2,7 +2,7 @@
 const bot=require('./botlib.js');
 module.exports=async T=>{
   const o=JSON.parse(T.rest[0]||'{}'),t0=Date.now();let map='village',clock=0;const err=[];T.p.on('pageerror',e=>err.push(e.message));
-  const open=async(m,q)=>{map=m;await T.go(m,q);await T.ev(o=>{D.start();D.view.k=1},o)};await open('village','');
+  const open=async(m,q)=>{map=m;await T.go(m,q);await T.ev(o=>{D.start()},o)};await open('village','');
   const talk=()=>T.ev(()=>{let n=0,t=0;while(D.roll.talking&&n++<40){if(D.roll.offering){const b=document.querySelector('#say [data-say=ok]');b.click();t+=run(.3);return {deal:1,t,film:!!D.film}}D.roll.next(true);t+=run(.35)}return {deal:0,t}});
   const say=(...a)=>T.log(`${String(Math.floor(clock/60)).padStart(2)}:${String(Math.floor(clock%60)).padStart(2,'0')}`,map,...a);
   const go=async id=>{/* 누르고, 닿거나 맵을 떠날 때까지 */

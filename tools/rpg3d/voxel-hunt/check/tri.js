@@ -1,8 +1,0 @@
-// node tri.js [마리] [세밀함] : 무엇이 삼각형을 얼마나 쓰는지
-const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_tr'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
-const n=process.argv[2]||50;
-require(ff)('/rpg3d/voxel/hunt.html?still&n='+n,async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:40000});
-const o=await p.evaluate(()=>{const D=DBG;D.start();D.view.k=1;Object.assign(D.me,{x:1,z:9,y:D.W.height(1,9),yaw:3.14,head:3.14});Object.assign(D.view,{a:3.14,ta:3.14});D.mute=true;for(let i=0;i<120;i++){D.step(1/60);D.draw(1/60)}D.mute=false;
-const seen={main:{},shade:{}};let phase='main';const gl=D.R.getContext();const names=new Map();D.S.traverse(o=>{if(o.isMesh)names.set(o,o.name||(o.parent&&o.parent.name)||'?')});
-const orig=D.R.renderBufferDirect;D.R.renderBufferDirect=function(cam,scene,geo,mat,obj,group){const idx=geo.index,range=geo.drawRange,cnt=Math.min(idx?idx.count:geo.attributes.position.count,range.count),inst=obj.isInstancedMesh?obj.count:1,k=scene===null?'shade':'main';const key=(obj.name||'?');(seen[k][key]=seen[k][key]||[0,0,0]);seen[k][key][0]+=cnt/3*inst;seen[k][key][1]+=inst;seen[k][key][2]++;return orig.apply(this,arguments)};
-D.draw(.001);D.R.renderBufferDirect=orig;const f=o=>Object.entries(o).sort((a,b)=>b[1][0]-a[1][0]).slice(0,14).map(([k,v])=>k+':'+Math.round(v[0]/1000)+'k/'+v[1]+'/'+v[2]).join('  ');const sum=o=>Math.round(Object.values(o).reduce((a,b)=>a+b[0],0)/1000);return ['main '+sum(seen.main)+'k '+f(seen.main),'shade '+sum(seen.shade)+'k '+f(seen.shade)]});console.log(o.join('\n'))},{width:960,height:473})

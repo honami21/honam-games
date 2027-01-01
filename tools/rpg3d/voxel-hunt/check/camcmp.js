@@ -1,0 +1,6 @@
+// 카메라와 걷기가 예전 판과 똑같은지: 같은 누르기를 하고 자리와 각을 적는다
+module.exports=async T=>{const {p,log,ev}=T;const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,300)));
+for(const pg of (process.env.PAGES||'village,field').split(',')){await T.go(pg,'&go&mute');
+ const r=await ev(()=>{let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;const D=window.D,out=[],n=v=>+v.toFixed(4),snap=k=>out.push(k+' '+[...D.cam.position.toArray(),...D.cam.quaternion.toArray(),D.cam.fov,D.cam.near,D.me.x,D.me.y,D.me.z,D.me.yaw,D.view.r,D.view.e,D.W.detail,D.M.near,D.H.J.head.rotation.x].map(n).join(','));
+  if(D.foes.length){D.many(0)}D.step(1/60);D.draw(1/60);snap('first');for(let i=0;i<60;i++){D.step(1/60);D.draw(1/60)}snap('one');D.keys.KeyW=1;for(let i=0;i<90;i++){D.step(1/60);D.draw(1/60)}snap('walk');D.keys.KeyW=0;D.keys.KeyD=1;D.view.ta+=.8;D.view.te=.2;D.view.td=5;for(let i=0;i<90;i++){D.step(1/60);D.draw(1/60)}snap('turn');D.keys.KeyD=0;D.tuck(1);for(let i=0;i<50;i++){D.step(1/60);D.draw(1/60)}snap('roll');const g=D.ground(700,400),h=D.ground(300,90);out.push('ground '+[g.x,g.z,h.x,h.z].map(n).join(','));D.click(900,500);for(let i=0;i<90;i++){D.step(1/60);D.draw(1/60)}snap('click');return out});log(pg+'\n'+r.join('\n'))}
+log(errs)};

@@ -1,8 +1,8 @@
-// node pierce3.js [고쳐 본 hero.js 는 그대로 읽힘] : 앞 동작에서 뒤 동작으로 넘어갈 때마다 칼이 몸을, 팔과 칼이 망토를 뚫는지 잰다
+// node pierce.js [그림으로 볼 넘어감…] : 앞 동작에서 뒤 동작으로 넘어갈 때마다 칼이 몸을, 팔과 칼이 망토를 뚫는지 잰다
 const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_q'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
 const pics=process.argv.slice(2);
-require(ff)('/rpg3d/voxel/hunt.html?still',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:25000});await p.addStyleTag({content:'body>*:not(canvas):not(#loading){display:none!important}'});
-await p.evaluate(()=>{const D=DBG,T=D.T,H=D.H,J=H.J,U=.025;D.start();D.view.k=1;D.many(0);D.mute=true;
+require(ff)('/rpg3d/voxel/field.html?still&go&mute',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:25000});await p.addStyleTag({content:'body>*:not(canvas):not(#loading){display:none!important}'});
+await p.evaluate(()=>{const D=DBG,T=D.T,H=D.H,J=H.J,U=.025;D.start();D.foes.length=0;D.mute=true;
 const vol=n=>{const m=J[n].children.find(o=>o.isMesh);if(!m)return null;const a=m.geometry.attributes.position,sl=new Map(),pts=[],seen=new Set();for(let i=0;i<a.count;i++){const x=a.getX(i),y0=a.getY(i),z=a.getZ(i),y=Math.round(y0/U);for(const yy of [y-1,y,y+1]){const e=sl.get(yy)||[9,-9,9,-9];e[0]=Math.min(e[0],x);e[1]=Math.max(e[1],x);e[2]=Math.min(e[2],z);e[3]=Math.max(e[3],z);sl.set(yy,e)}}return {m,sl}};
 const S={},B={};for(const n of ['armL','foreL','handL','armR','foreR','handR','sword'])S[n]=vol(n);for(const n of ['chest','hips','head','thighL','thighR','shinL','shinR','armL','foreL'])B[n]=vol(n);
 const v=new T.Vector3(),M=new T.Matrix4(),inside=(o,x,y,z,lim)=>{const e=o.sl.get(Math.round(y/U));if(!e)return false;const cx=(e[0]+e[1])/2,cz=(e[2]+e[3])/2,rx=(e[1]-e[0])/2,rz=(e[3]-e[2])/2;return rx>.01&&rz>.01&&((x-cx)/rx)**2+((z-cz)/rz)**2<lim};
@@ -12,10 +12,10 @@ window.measure=()=>{const arr=H.cape.mesh.instanceMatrix.array,N=H.cape.list.len
 const W=S.sword.m.matrixWorld;for(const n in B){const q=B[n];q.m.updateWorldMatrix(true,false);M.copy(q.m.matrixWorld).invert().multiply(W);let k=0;for(const b of blade){v.copy(b).applyMatrix4(M);if(inside(q,v.x,v.y,v.z,.7))k++}if(n==='head')o.head+=k;else o.body+=k}return o};
 const me=D.me;window.place=()=>{Object.assign(me,{x:0,z:14,yaw:0,head:0,speed:0});me.y=D.W.height(0,14);H.root.position.set(0,me.y,14);H.root.rotation.set(0,0,0);H.rest()};
 window.go=(n,sp,f)=>{for(let i=0;i<n;i++){H.root.position.z+=sp/60;H.step(1/60,sp,0);if(f)f(i)}};
-window.pre={rest:()=>go(90,0),run:()=>{go(30,0);go(50,6)},guard:()=>{go(60,0);H.act('c');go(60,0)}};for(const m of ['a','b','c','heavy','whirl','smash','shout'])pre['~'+m]=()=>{go(60,0);H.act(m);go(Math.round(H.cut.m.long*60*.93),0)};
+window.pre={rest:()=>go(90,0),run:()=>{go(30,0);go(50,6)},guard:()=>{go(60,0);H.act('c');go(60,0)}};for(const m of ['a','b','c','heavy','heavy2','slam','dash','invoke','reel'])pre['~'+m]=()=>{go(60,0);H.act(m);go(Math.round(H.cut.m.long*60*.93),0)};
 window.test=(k,m)=>{place();pre[k]();const sp=k==='run'?6:0;H.act(m);const w={arm:0,blade:0,body:0,head:0},at={},len=Math.round(H.cut.m.long*60)+22;go(len,sp,i=>{const c=measure();for(const q in w)if(c[q]>w[q]){w[q]=c[q];at[q]=i}});return [w,at]};
 window.shotAt=(k,m,i)=>{place();pre[k]();const sp=k==='run'?6:0;H.act(m);go(i+1,sp)}});
-const T0=Date.now(),moves=['a','b','c','heavy','whirl','smash','shout'],pres=await p.evaluate(()=>Object.keys(pre));let tot=[0,0,0,0];const rows=[];
+const T0=Date.now(),moves=['a','b','c','heavy','heavy2','slam','dash','invoke','reel'],pres=await p.evaluate(()=>Object.keys(pre));let tot=[0,0,0,0];const rows=[];
 for(const k of pres){const line=[];for(const m of moves){const [w,at]=await p.evaluate(([k,m])=>test(k,m),[k,m]);tot[0]+=w.arm;tot[1]+=w.blade;tot[2]+=w.body;tot[3]+=w.head;line.push(`${w.arm}/${w.blade}/${w.body}/${w.head}`.padEnd(12));rows.push([k,m,w,at])}console.log(k.padEnd(7),line.join(' '))}
 console.log('        '+moves.map(m=>m.padEnd(12)).join(' '),'합(팔/칼이 망토를, 칼이 몸/머리를)',tot.join(' '),Date.now()-T0+'ms');
 const list=pics.length?pics.map(s=>{const [k,m,q]=s.split(',');const r=rows.find(r=>r[0]===k&&r[1]===m);return [k,m,/^\d+$/.test(q)?+q:r[3][q]||0]}):[];

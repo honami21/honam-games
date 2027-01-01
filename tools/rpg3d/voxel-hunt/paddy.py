@@ -2,7 +2,7 @@
 북쪽 고개(0, -33)에서 시작해 남으로 내려간다. 서쪽과 가운데는 추수를 못 한 황금 다랑논(허수아비), 개울 건너 동쪽은 참나무 숲(도토리 요괴),
 남쪽 끝의 타작마당에는 왕 허수아비가 여느 허수아비처럼 매달려 잔다."""
 import numpy as np
-import land as L
+import ground as paint
 from plan import axis, melt, smooth, rad
 from vox import nd
 BASE = 2.; C, UP = .1, .05; BOUND = X0, X1, Z0, Z1 = -50., 50., -48., 60.; NX, NZ = round((X1 - X0) / C), round((Z1 - Z0) / C)
@@ -271,7 +271,7 @@ def place(): [q.clear() for q in (S, BOX, ROUND, LAMP, FLOOD)]; props(); reap();
 FAIRY = [(21.6, -23.4, 3.2, 8), (30.6, -19.4, 2.8, 6), (26.6, -8.0, 4.0, 11), (21.4, -4.4, 2.2, 5), (26.8, 4.4, 3.2, 8), (33.2, 6.6, 2.6, 5), (22.0, 12.6, 2.4, 5), (-24.6, -1.2, 2.6, 4), (-30.6, 15.8, 2.8, 4)]          # 도토리 요괴이 노는 자리: [x z 너비, 몇]
 def add(K):
     place(); X, Z, h, walk, field, wall, d, w, house, e, plot, what, tree = ground(); byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); H = byte((h + BASE) / UP)
-    L.pictures(K, ('sod', 'oakfall', 'road', 'soil')); K.raw('ground.h', H.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy()); stand = stands(); plants(X, Z, d, w, house, e, h, plot, tree); print('\n물건', sum(map(len, S.values())), {k: len(v) for k, v in S.items() if len(v) > 40}, '허수아비 자리', len(stand))
+    paint.pictures(K, ('sod', 'oakfall', 'road', 'soil')); K.raw('ground.h', H.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy()); stand = stands(); plants(X, Z, d, w, house, e, h, plot, tree); print('\n물건', sum(map(len, S.values())), {k: len(v) for k, v in S.items() if len(v) > 40}, '허수아비 자리', len(stand))
     roof = ('lookout',); hut = {k: [[0, 0, HOUSE[k]['roof'][0] / 2, HOUSE[k]['roof'][1] / 2, HOUSE[k]['eave'], HOUSE[k]['ridge']]] for k in roof}; line = [[round(float(v), 2) for v in p] for p in FLOW]; c = COURT
     K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, base=BASE, center=CENTER, radius=RADIUS, put=S, box=[], round=[], slant=BOX, lamp=LAMP, warm=[],
         parts=dict(lookout=['lookout', 'lookout_roof'], oak=['oak', 'oak_leaf'], oakb=['oak', 'oakb_leaf'], oldoak=['oldoak', 'oldoak_crown'], bamboo=['bamboo', 'bamboo_leaf']), hut=hut, shade=dict(lookout_roof=[round(2.55 / 3.5 * 1.03, 3)] * 2),

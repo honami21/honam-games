@@ -113,6 +113,9 @@ def oakfall():
     for x, z in scatter(r, 150, 22): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xc99a4a], [0xb5652f], [0x9a7434]][int(r.random() * 3)], (2.6, 3.9), (1.4, 2.), .1)
     return c
 def tiles(names=('dirt', 'litter', 'road')): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(globals()[n](), 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for n in names])
+def pictures(K, names=('dirt', 'litter', 'road')):
+    """땅의 무늬와 바위 결"""
+    import io; from PIL import Image; T = tiles(names); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=N, many=len(T)); b = io.BytesIO(); Image.fromarray(rock().transpose(1, 0, 2)).save(b, 'PNG', optimize=True); K.raw('rock.png', np.frombuffer(b.getvalue(), np.uint8), size=256)
 if __name__ == '__main__':
     import sys; from PIL import Image
     T = tiles(sys.argv[2:] or ('dirt', 'litter', 'road')); o = np.concatenate([t[:330, :330, :3] for t in T], 0).transpose(1, 0, 2); Image.fromarray(o).resize((o.shape[1] * 2, o.shape[0] * 2), 0).save(sys.argv[1])
