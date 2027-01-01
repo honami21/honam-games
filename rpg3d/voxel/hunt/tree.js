@@ -1,0 +1,37 @@
+// 스킬트리의 표. 마을 당산나무에 등불(점수)을 하나씩 건다. 누구나 찍는 줄기(trunk)와, 주력 스킬마다 뻗은 가지 다섯(limbs)
+// 가지 하나는 아래에서부터 주력(노랑) → 변형 셋 가운데 하나(파랑) → 가지 패시브(빨강) → 핵심 패시브(보라)이고, 끝까지 찍으면 35점이다. 점수가 가장 많은 가지가 별명이 된다(회오리 기사)
+// 주력은 기다리는 시간 없이 용기만 쓴다. 한 번에 cost 를 쓰고 맞은 몬스터마다 back 을 돌려받아, 네 마리부터는 끊기지 않는다. 크게 몰수록 이득
+'use strict';
+const pct = v => (v < .1 ? Math.round(v * 1000) / 10 : Math.round(v * 100)) + '%', far1 = v => Math.round(v * 10) / 10 + 'm';
+const TREE = {
+  all: 58,                    // 레벨마다 하나(49), 승급 시험 넷, 이야기 다섯 장
+  cost: 10, back: 2.5, bossBack: 7, calm: 50, fee: 40,                    // 주력이 쓰는 용기와 돌려받는 용기(우두머리에게서는 더), 싸우지 않을 때 머무는 용기, 다시 찍는 값(레벨마다)
+  rows: [[1, 0], [10, 5], [20, 5], [30, 20]],                    // 주력, 변형, 가지, 핵심이 열리는 [레벨, 먼저 찍을 점수]. 변형과 가지는 주력에, 핵심은 그 가지 전체에 찍은 점수를 본다
+  /* 창에 놓이는 자리. 모두 칸(3px)으로 잰다: 그림의 크기, 가지 다섯의 x, 줄마다의 y 와 등롱의 너비, 변형 사이, 줄기 마디 [가운데 x, y, 사이, 너비], 가지가 줄기에서 주력까지 뻗는 길 [가운데에서 옆으로, y](가운데, 안쪽, 바깥 가지). 당산나무 그림(tools 의 tree.py)도 이 값을 읽는다 */
+  map: { w: 310, h: 190, x: [31, 93, 155, 217, 279], y: [124, 88, 55, 22], size: [26, 16, 18, 22], fan: 19, root: [155, 165, 42, 18], vines: [[[0, 176], [-1, 160], [1, 143]], [[3, 166], [16, 150], [35, 141], [50, 135]], [[6, 174], [30, 161], [62, 154.5], [92, 150], [113, 141]]] },
+  hues: ['gold', 'blue', 'red', 'violet'],                    // 가지가 자란 만큼 짙어지는 주력의 빛깔
+  trunk: {
+    crit: { name: '치명타율', max: 5, per: 2, say: v => `+${v}%` }, cdmg: { name: '치명타 데미지', max: 5, per: 8, say: v => `+${v}%` }, hp: { name: '최대 HP', max: 5, per: 4, say: v => `+${v}%` }, ac: { name: '방어', max: 5, per: 1, say: v => `AC -${v}` },
+    hit: { name: '명중', max: 5, per: 3, say: v => `+${v}%` }, rage: { name: '용기 회복', max: 5, per: 8, say: v => `+${v}%` }, feast: { name: '처치 회복', max: 5, per: .3, say: v => `HP +${Math.round(v * 10) / 10}%` },
+  },
+  /* mult 데미지 배수, grow 한 점마다 세지는 몫, beat 한 번 쓰는 데 걸리는 초, reach 닿는 거리(m) */
+  limbs: {
+    whirl: { name: '회오리', skill: '회오리 베기', mult: .58, grow: .07, beat: .42, reach: 2.6, say: m => `둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
+      turns: [{ name: '빨아들이는 바람', pull: n => 3.6 + .5 * n, say: n => `둘레 ${far1(3.6 + .5 * n)}에서 끌어당김` }, { name: '몰아치는 바람', fast: n => .09 * n, say: n => `빠르기 +${pct(.09 * n)}` }, { name: '흩날리는 칼날', mult: n => .26 + .05 * n, many: 3, say: n => `칼날 셋 · 데미지 ${pct(.26 + .05 * n)}` }],
+      leaf: { name: '넓은 바람', wide: n => .03 * n, say: n => `베는 넓이 +${pct(.03 * n)}` }, top: { name: '태풍의 눈', per: n => .007 * n, most: 15, say: n => `한 마리마다 데미지 +${pct(.007 * n)}` } },
+    quake: { name: '태산', skill: '태산 내려찍기', mult: 1.85, grow: .07, beat: .84, reach: 2.7, say: m => `앞쪽 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
+      turns: [{ name: '갈라지는 땅', mult: n => .5 + .07 * n, long: n => 5 + .5 * n, say: n => `앞으로 ${far1(5 + .5 * n)} · 데미지 ${pct(.5 + .07 * n)}` }, { name: '짓누르기', stun: n => .6 + .18 * n, say: n => `기절 ${Math.round((.6 + .18 * n) * 10) / 10}초` }, { name: '여진', mult: n => .35 + .07 * n, say: n => `한 번 더 · 데미지 ${pct(.35 + .07 * n)}` }],
+      leaf: { name: '급소 부수기', cdmg: n => 6 * n, say: n => `치명타 데미지 +${6 * n}%` }, top: { name: '산울림', echo: n => .16 * n, say: n => `한 방에 잡으면 둘레에 ${pct(.16 * n)}` } },
+    gust: { name: '검풍', skill: '칼바람 날리기', mult: .96, grow: .07, beat: .48, reach: 10, wide: 1, say: m => `앞으로 ${far1(m.reach)} 꿰뚫음 · 데미지 ${pct(m.mult)}`,
+      turns: [{ name: '세 갈래 바람', mult: n => .35 + .07 * n, say: n => `양옆 데미지 ${pct(.35 + .07 * n)}` }, { name: '되돌아오는 바람', mult: n => .45 + .08 * n, say: n => `돌아올 때 데미지 ${pct(.45 + .08 * n)}` }, { name: '밀어내는 바람', push: n => 1 + .35 * n, say: n => `${far1(1 + .35 * n)} 밀어냄` }],
+      leaf: { name: '빠른 손', aspd: n => 2.5 * n, say: n => `공격 속도 +${2.5 * n}%` }, top: { name: '먼 바람', per: n => .01 * n, say: n => `1m 멀 때마다 데미지 +${n}%` } },
+    dash: { name: '질풍', skill: '돌진 베기', mult: 1.35, grow: .07, beat: .52, reach: 5.6, wide: 1.6, end: 2.2, last: .5, say: m => `앞으로 ${far1(m.reach)} 돌진 · 데미지 ${pct(m.mult)}`, more: '멈출 때 둘레에 50%',
+      turns: [{ name: '두 번 달리기', mult: n => .5 + .08 * n, say: n => `한 번 더 돌진 · 데미지 ${pct(.5 + .08 * n)}` }, { name: '도깨비불 길', mult: n => .16 + .03 * n, say: n => `2.4초 · 0.4초마다 ${pct(.16 + .03 * n)}` }, { name: '잔상', slip: n => .2 + .08 * n, say: n => `돌진과 그 뒤 ${Math.round((.2 + .08 * n) * 100) / 100}초 무적` }],
+      leaf: { name: '가벼운 발', run: n => .015 * n, say: n => `이동 속도 +${pct(.015 * n)}` }, top: { name: '멎지 않는 바람', per: n => .012 * n, most: 8, say: n => `이어 쓸 때마다 데미지 +${pct(.012 * n)}, 8번까지` } },
+    gore: { name: '혈검', skill: '피의 검', mult: 1.4, grow: .07, beat: .58, reach: 3.1, pay: .03, suck: .008, say: m => `앞쪽 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: 'HP 3% 씀 · 한 마리마다 0.8% 흡수',
+      turns: [{ name: '출혈', mult: n => .1 + .02 * n, say: n => `0.5초마다 ${pct(.1 + .02 * n)} · 네 번` }, { name: '피 터뜨리기', mult: n => .35 + .09 * n, say: n => `쓰러지며 둘레에 ${pct(.35 + .09 * n)}` }, { name: '피 방패', ward: n => .1 + .04 * n, say: n => `넘친 회복이 방패로, HP의 ${pct(.1 + .04 * n)}까지` }],
+      leaf: { name: '흡혈', drain: n => .003 * n, say: n => `데미지의 ${pct(.003 * n)} 흡수` }, top: { name: '배수진', low: n => .16 * n, say: n => `HP가 낮을수록 데미지 최대 +${pct(.16 * n)}` } },
+  },
+  /* 나머지 세 자리. 줄기와 가지를 찍지 않아도 레벨이 되면 열린다 */
+  rush: { k: 'w', name: '몰이 돌진', img: 'sk-rush', lv: 1, cost: 0, cd: 5, reach: 5, call: 8 }, roar: { lv: 5 }, burst: { lv: 10, area: 2.8, side: .5 },
+};

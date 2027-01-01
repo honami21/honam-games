@@ -1,4 +1,4 @@
-"""창 틀, 이름판, 단추, 칸을 복셀로 빚는다. python frames.py [낼 폴더] → rpg3d/voxel/hunt/ui/*.png
+"""창 틀, 이름판, 단추, 칸을 복셀로 빚는다. python frames.py [낼 폴더 [이름 …]] → rpg3d/voxel/hunt/ui/*.png
 
 집과 물건을 빚은 빛깔(craft.py)로 칸을 쌓고, 살짝 위에서 내려다본 모습으로 그린다. 칸 하나는 언제나 점 6개(화면에서는 3px)라서,
 창이 커져도 칸은 커지지 않고 가운데 토막이 되풀이된다(CSS 의 border-image … repeat). 그래서 가운데 토막의 무늬는 P 칸마다 되풀이되어야 한다.
@@ -117,8 +117,22 @@ def wheel():
 def knob():
     """휴대폰에서 손가락을 따라다니는 손잡이. 17칸"""
     k = Kit(17, 17, 2, 0); X, Y, Z = k.X, k.Y, k.Z; d = np.hypot(X - 8.5, Y - 8.5); k.put((d < 8.7) & (Z < 1), TIMBER, .5 + .3 * hsh(np.floor(X / 3), np.floor(Y)) * (d < 7.2)); k.put((d < 8.7) & (d > 6.9), BRASS, .5 + .2 * (Y > 12) - .2 * (Y < 5)); return k
-ALL = dict(paper=paper, wheel=wheel, knob=knob, win=window, plate=plate, btn=button, wood=lambda: button(BOARD, None, .16, .20), row=row, tray=tray, slot=slot, x=lambda: mark('x'), plus=lambda: mark('plus', BRASS, TIMBER, [0x2b1a18]))
+HUE = dict(off=None, gold=[0x54300c, 0x9a5f16, 0xe8a530, 0xffe08a], blue=[0x10305e, 0x1f57ac, 0x4c9cff, 0xb8e0ff], red=[0x5a0f18, 0xa11e28, 0xff5646, 0xffb6a0], violet=[0x331764, 0x6430bc, 0xa873ff, 0xe2caff])
+SLATE = [0x1b1d31, 0x252a43, 0x31385a, 0x3f476b, 0x525a7e]
+def lamp(w=18, hue='off'):
+    """스킬트리의 마디: 기와 얹은 네모 등롱. w 는 몸통의 칸 수, hue 는 켜진 불빛. 속은 어둡게 두어 그림이 잘 보이고, 불빛은 테 안쪽에서 번진다. 그림은 (w+2) x (w+5)칸"""
+    k = Kit(w + 2, w + 5, 5, 0); X, Y, Z = k.X, k.Y, k.Z; H = HUE[hue]; x, y = X - 1, Y - 1; d = np.minimum(np.minimum(x, w - x), np.minimum(y, w - y)); body = (d > 0); n = hsh(np.floor(X), np.floor(Y), w)
+    k.put(body & (Z < 1), INK, n)
+    if H:
+        mix = lambda t: [int(sum(int(round(((H[1] >> q) & 255) * t + ((INK[1] >> q) & 255) * (1 - t))) << q for q in (16, 8, 0)))]
+        for a, t in ((3, .62), (4, .38), (5, .20), (6, .09)): k.put(body & (Z < 1) & (d > a - 1) & (d < a + .01 + .4 * (n > .5)), mix(t), .5)
+    k.put(body & (d < 1) & (Z < 3), TIMBER, .26 + .34 * np.where((x < 1) | (x > w - 1), k.grain(Y, X, 3., 32., 5.), k.grain(X, Y, 5., 32., 5.))); k.put(body & (d > 1) & (d < 2) & (Z < 2), H[2:] if H else TIMBER, (.30 + .5 * (y > w / 2)) if H else .02 + .16 * n)
+    k.put(body & (Z < 4) & (np.minimum(x, w - x) < 2) & (np.minimum(y, w - y) < 2), BRASS, .62 if H else .22)          # 네 귀의 놋쇠
+    k.put((Y > w + 1) & (Y < w + 2) & (Z < 5), SLATE, .30 + .5 * (np.floor(X) % 2) * (1 if H else .7)); k.put((Y > w + 2) & (Y < w + 3) & (X > 2) & (X < w) & (Z < 4), SLATE, .55 + .3 * (np.floor(X) % 2) * (1 if H else .5)); k.put((Y > w + 3) & (np.abs(X - w / 2 - 1) < 2.5) & (Y < w + 4) & (Z < 4), SLATE, .9 if H else .7); k.put((Y > w + 4) & (np.abs(X - w / 2 - 1) < 1.5) & (Z < 4), BRASS, .7 if H else .3); k.put((Y < 1) & (X > 2) & (X < w) & (Z < 3), TIMBER, .3); return k
+LAMPS = [(26, 'gold'), (18, 'gold'), (16, 'blue'), (18, 'red'), (22, 'violet')]; LAMPS += [(w, 'off') for w in (16, 18, 22, 26)]
+ALL = dict(paper=paper, wheel=wheel, knob=knob, win=window, plate=plate, btn=button, wood=lambda: button(BOARD, None, .16, .20), row=row, tray=tray, slot=slot, x=lambda: mark('x'), plus=lambda: mark('plus', BRASS, TIMBER, [0x2b1a18]), **{f'lamp-{w}-{h}': (lambda w=w, h=h: lamp(w, h)) for w, h in LAMPS})
 if __name__ == '__main__':
     to = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../rpg3d/voxel/hunt/ui'); os.makedirs(to, exist_ok=True)
     for n, f in ALL.items():
+        if sys.argv[2:] and not any(n.startswith(q) for q in sys.argv[2:]): continue
         a = np.clip(draw(f()), 0, 255).round().astype(np.uint8); im = Image.fromarray(a, 'RGBA'); p = os.path.join(to, n + '.png'); im.save(p, optimize=True); print(n, im.size, [round(v / N, 2) for v in im.size], os.path.getsize(p))

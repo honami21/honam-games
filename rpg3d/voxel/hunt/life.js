@@ -2,9 +2,9 @@
 // 표는 지금 게임의 것(rpg/data.js)에 table.js 를 더해 읽고, 셈은 rpg/game.js 에서 검사(복셀판에서는 기사)의 것을 옮겼다. 화면은 모른다: 알릴 일은 tell 로 부른다
 const KEY = 'rpg-voxel-save', clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => Math.floor(a + Math.random() * (b - a + 1)), odds = p => Math.random() < p, pick = l => l[rnd(0, l.length - 1)];
 export const BAG = 60, PAGE = 30, VAULT = 200, SHELF = 40, MELT = 100, HASTE = 1.33, TRY = !['game.ggaebi.kr', 'honam-games.pages.dev'].includes(location.hostname);          /* TRY: 미리보기. 확인할 것을 처음부터 열어 둔다 */
-/** 바깥에서 갈아 끼우는 귀: log(글, 빛깔) got(물건, 몇 개) 얻음 coin(냥) banner(글, 작은 글) play(소리) change() 살림이 바뀜 level(레벨)
+/** 바깥에서 갈아 끼우는 귀: log(글, 빛깔) got(물건, 몇 개) 얻음 coin(냥) banner(글, 작은 글) play(소리) change() 살림이 바뀜 level(레벨) title(별명) 키운 가지가 바뀜
     사용자 규칙(2027-01-01): 게임 안에 설명하는 글을 띄우지 않는다. 이름, 숫자, 단추만. 못 하는 일은 소리와 단추의 도리질로 알리고, 그래도 까닭을 모를 것만 한마디 */
-export const tell = { log() { }, got() { }, coin() { }, banner() { }, play() { }, change() { }, level() { } };
+export const tell = { log() { }, got() { }, coin() { }, banner() { }, play() { }, change() { }, level() { }, title() { } };
 export let P = null, STORE = null, fresh = false;
 /** 낱말 뒤에 맞는 토씨를 붙인다. 꾸민 글이면 by 에 마지막 글자를 준다 */
 export const josa = (w, p, by = w) => { const c = by.charCodeAt(by.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? p[0] : p[1]); };
@@ -20,7 +20,7 @@ function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'
 function show() { if (!TRY || STORE.all === 1) return; STORE.all = 1; for (const [g, T] of [['w', WEAPONS], ['a', ARMORS], ['c', ACCS]]) for (const k in T) if (STORE.items.length < VAULT) STORE.items.push({ g, k, en: 0 }); }
 /** 없어진 물건이나 망가진 칸이 섞여 있어도 나머지는 살린다. 손도끼는 한손검으로 바뀐다 */
 const sound = it => { if (it?.g === 'w' && it.k.startsWith('axe')) it.k = it.k.replace('axe', 'blade'); return it && (it.i ? ITEMS[it.i] && it.n > 0 : GDEF(it)) ? it : null; };
-export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
+export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); sprout(); P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
 export function save(now) { if (!P) return; const t = Date.now(); if (!now && (!dirty || t - savedAt < 5000)) return; dirty = false; savedAt = P.t = t; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, chars: [P], store: STORE, t })); } catch { } }
 export function wipe() { P = null; try { localStorage.removeItem(KEY); } catch { } }
 
@@ -41,25 +41,27 @@ export function lift(lv) { if (!TRY || P.lv >= lv) return; for (let n = P.lv + 1
 /* ---- 능력치 */
 export const GDEF = it => (it.g === 'w' ? WEAPONS : it.g === 'c' ? ACCS : ARMORS)[it.k], bless = it => it?.bl ? BLESS.mul : 1, fmt = v => String(Math.round(v * 10) / 10);
 export const acc = k => ['neck', 'ring', 'ear'].reduce((v, s) => { const it = P.eq[s]; return it?.g === 'c' ? v + (ACCS[it.k][k] || 0) * bless(it) : v; }, 0), stat = k => P[k] + acc(k), setCount = id => SLOTS.filter(s => P.eq[s]?.g === 'a' && ARMORS[P.eq[s].k].set === id).length;
-export const conHP = () => Math.round((stat('con') - 10) * (P.lv + 2)), maxHP = () => 30 + (P.lv - 1) * 8 + conHP() + acc('hp');
-export function armor() { let gear = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it?.g === 'a') gear += (ARMORS[it.k].ac + it.en) * bless(it); else if (it?.g === 'c') gear += (ACCS[it.k].ac || 0) * bless(it); } return 10 - Math.round(gear) - Math.floor((stat('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0); }
+export const conHP = () => Math.round((stat('con') - 10) * (P.lv + 2)), maxHP = () => Math.round((30 + (P.lv - 1) * 8 + conHP() + acc('hp')) * (1 + trunk('hp') / 100));
+export function armor() { let gear = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it?.g === 'a') gear += (ARMORS[it.k].ac + it.en) * bless(it); else if (it?.g === 'c') gear += (ACCS[it.k].ac || 0) * bless(it); } return 10 - Math.round(gear) - Math.floor((stat('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0) - trunk('ac'); }
 export const strBonus = () => Math.floor((stat('str') - 10) / 2) + acc('dmg'), dexHit = () => (stat('dex') - 10) * 2, dexCrit = () => Math.floor((stat('dex') - 10) / 2), wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * bless(it)) : 0;
-export const hitBonus = () => dexHit() + acc('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0), critRate = () => 5 + dexCrit() + acc('crit') + (setCount('jeo') >= 3 ? 3 : 0) + (flame()?.crit || 0), critMul = () => 1.5 + acc('critdmg') / 100;
+export const hitBonus = () => dexHit() + acc('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0) + trunk('hit'), critRate = () => 5 + dexCrit() + acc('crit') + (setCount('jeo') >= 3 ? 3 : 0) + (flame()?.crit || 0) + trunk('crit'), critMul = () => 1.5 + (acc('critdmg') + trunk('cdmg') + leaf('quake', 'cdmg')) / 100;
 export function weaponRange(it) { if (!it) return [1, 2]; const en = Math.min(it.en, 8), base = WEAPONS[it.k].dmg + en, m = bless(it); return [Math.round(base * m), Math.round((base + (en >= 7 ? 2 * (en - 6) : 0)) * m)]; }
 /** +9 는 +8 보다 25%, +10 은 +9 보다 35% 더 세고, 용기도 1.2배와 1.5배로 찬다 */
 export const enMul = it => !it ? 1 : it.en >= 10 ? 1.25 * 1.35 : it.en >= 9 ? 1.25 : 1, spMul = it => !it ? 1 : it.en >= 10 ? 1.5 : it.en >= 9 ? 1.2 : 1;
 export const regen = () => acc('regen') + 1 + Math.floor(P.lv / 5) + Math.max(0, Math.floor((stat('con') - 10) / 2));
-export const hasted = () => P.haste > 0, quick = () => hasted() ? HASTE : 1, gap = rush => WEAPONS[P.eq.weapon.k].spd / 1.2 / quick() * (rush ? .7 : 1) / (1 + acc('aspd') / 100), rest = s => Math.max(1, s.cd - acc('cdr')), open4 = s => TRY || P.lv >= s.lv;
+export const hasted = () => P.haste > 0, quick = () => hasted() ? HASTE : 1, swift = () => 1 + (acc('aspd') + leaf('gust', 'aspd')) / 100, gap = rush => WEAPONS[P.eq.weapon.k].spd / 1.2 / quick() * (rush ? .7 : 1) / swift(), rest = s => Math.max(1, s.cd - acc('cdr')), open4 = s => TRY || P.lv >= s.lv;
+/** 걷는 빠르기, 주력 스킬의 빠르기, 준 아픔에서 돌려받는 몫 */
+export const pace = () => quick() * (1 + leaf('dash', 'run')), brisk = rush => quick() * swift() * (rush ? 1.4 : 1), drain = () => leaf('gore', 'drain'), feast = () => trunk('feast');
 /** 방어도가 0 아래로 내려간 만큼 아픔을 덜어 낸다 */
 const soak = ac => ac < 0 ? Math.ceil(-ac / 2) + rnd(0, Math.floor(-ac / 2)) : 0;
-/** 내가 때릴 때. 스킬은 거의 빗나가지 않고, 아무리 단단해도 1은 들어간다 */
+/** 내가 때릴 때. 스킬은 거의 빗나가지 않고(skill 이 수이면 그만큼만 더 맞는다: 주력 스킬), 아무리 단단해도 1은 들어간다 */
 export function strike(foe, mult = 1, skill = false) {
-  if (Math.random() * 100 >= clamp(HITF.base + foe.ac * HITF.ac + (P.lv - foe.lv) * HITF.lv + hitBonus() + (skill ? 100 : 0), HITF.min, 95)) return { miss: true, n: 0 };
+  if (Math.random() * 100 >= clamp(HITF.base + foe.ac * HITF.ac + (P.lv - foe.lv) * HITF.lv + hitBonus() + (skill === true ? 100 : skill || 0), HITF.min, 95)) return { miss: true, n: 0 };
   const w = P.eq.weapon, crit = Math.random() * 100 < critRate(); let n = Math.round((rnd(...weaponRange(w)) + strBonus()) * enMul(w)); if (crit) n = Math.floor(n * critMul()); n = Math.max(0, n - soak(foe.ac)); if (skill) n = Math.max(1, Math.floor(Math.max(1, n) * mult)); if (foe.undead && n && setCount('jeo') >= 5) n = Math.ceil(n * 1.2); const fit = suits(foe); if (fit) n = Math.ceil(n * FIT); return { n, crit, fit, block: !n };
 }
 /** 몬스터가 나를 때릴 때. 빗나가면 0 */
 export function struck(foe) { return Math.random() * 100 >= clamp(60 + armor() * 3 + (foe.lv - P.lv) * 2, 5, 95) ? 0 : Math.max(1, rnd(...foe.dmg) - soak(armor())); }
-export function addSp(n) { P.sp = Math.min(COURAGE.max, P.sp + (n > 0 ? n * spMul(P.eq.weapon) : n)); }
+export function addSp(n) { P.sp = Math.min(COURAGE.max, P.sp + (n > 0 ? n * spMul(P.eq.weapon) * (1 + trunk('rage') / 100) : n)); }
 export function gainExp(n) {
   if (P.lv >= MAX_LV) return; P.exp += n; let up = 0; while (P.lv < MAX_LV && P.exp >= needExp(P.lv)) { P.exp -= needExp(P.lv); P.lv++; up++; if (P.lv % 5 === 0) P.pts++; } if (P.lv >= MAX_LV) P.exp = 0;
   if (up) { P.hp = maxHP(); tell.level(P.lv, Math.floor(P.lv / 5) > Math.floor((P.lv - up) / 5)); } change();
@@ -68,6 +70,42 @@ export function gainExp(n) {
 export function fall() { const n = Math.min(P.exp, Math.floor(needExp(P.lv) * .05)); P.exp -= n; P.deaths++; P.hp = 0; change(); return n; }
 export const earn = n => { P.coins += n; change(); };
 export function raise(k) { if (P.pts <= 0) return; const was = maxHP(); P[k]++; P.pts--; P.hp = Math.min(maxHP(), P.hp + Math.max(0, maxHP() - was)); tell.play('tick'); change(); }
+
+/* ---- 스킬트리(tree.js 의 TREE). P.tree 찍은 점수 { 마디: 점수 }, P.main 스스로 고른 주력(비어 있으면 가장 많이 키운 가지)
+   마디의 이름: 줄기는 crit, hp …, 가지는 '가지.자리'(m 주력, 0~2 변형, l 가지 패시브, t 핵심). 변형은 셋 가운데 하나에만 점수가 들어간다 */
+export const NODES = (() => { const o = {}, add = (id, d) => o[id] = { id, ...d }; for (const k in TREE.trunk) add(k, { row: -1, max: TREE.trunk[k].max, of: TREE.trunk[k] }); for (const k in TREE.limbs) { const l = TREE.limbs[k]; add(k + '.m', { limb: k, row: 0, max: 15, of: l }); l.turns.forEach((of, i) => add(k + '.' + i, { limb: k, row: 1, max: 5, of, turn: i })); add(k + '.l', { limb: k, row: 2, max: 10, of: l.leaf }); add(k + '.t', { limb: k, row: 3, max: 5, of: l.top }); } return o; })();
+const sum = of => Object.entries(P.tree).reduce((n, [id, v]) => of(id) ? n + v : n, 0);
+export const pt = id => P.tree[id] || 0, spent = () => sum(() => true), grown = k => sum(id => id.startsWith(k + '.')), points = () => TRY ? TREE.all : P.lv - 1 + (P.extra || 0), left = () => points() - spent();
+const trunk = k => pt(k) * TREE.trunk[k].per, leaf = (k, what) => { const n = pt(k + '.l'); return n ? TREE.limbs[k].leaf[what](n) : 0; };
+/** 가지 k 에서 고른 변형의 번호. 없으면 -1 */
+export const turnOf = k => [0, 1, 2].findIndex(i => pt(k + '.' + i) > 0);
+/** 가장 많이 키운 가지. 주력을 하나도 안 배웠으면 null */
+export const best = () => { let b = null, most = 0; for (const k in TREE.limbs) { const n = pt(k + '.m') ? grown(k) : 0; if (n > most || n && n === most && k === P.main) { most = n; b = k; } } return b; };
+export const main = () => P.main && pt(P.main + '.m') ? P.main : best(), title = () => { const k = best(), f = flame(); return k ? (f ? f.tag + ' ' : '') + TREE.limbs[k].name + ' 기사' : CLS_NAME[P.cls]; };
+/** 저장에서 읽은 점수를 다듬는다. 미리보기에서는 회오리 베기를 배운 채 시작한다 */
+function sprout() { const old = P.tree, t = P.tree = {}; for (const id in old || (TRY ? { 'whirl.m': 5 } : {})) { const d = NODES[id], n = Math.min(d?.max || 0, Math.floor(old ? +old[id] : 5) || 0); if (n > 0 && !(d.row === 1 && turnOf(d.limb) >= 0)) t[id] = n; } if (left() < 0) P.tree = {}; }
+/** 지금 찍을 수 없는 까닭: max 다 찍음, lv 레벨 n, need 앞 마디에 n 점, none 점수가 없음. 찍을 수 있으면 null */
+export function bar(id) { const d = NODES[id]; if (pt(id) >= d.max) return { why: 'max' }; if (d.row >= 0) { const [lv, n] = TREE.rows[d.row], have = d.row === 3 ? grown(d.limb) : pt(d.limb + '.m'); if (!TRY && P.lv < lv) return { why: 'lv', n: lv }; if (have < n) return { why: 'need', n, have }; } return left() < 1 ? { why: 'none' } : null; }
+const grow = f => { const was = title(), hp = maxHP(); f(); P.hp = clamp(P.hp + Math.max(0, maxHP() - hp), 1, maxHP()); const now = title(); change(); save(true); if (now !== was && best()) tell.title(now); return true; };
+/** 마디에 점수를 하나(n 이 있으면 그만큼까지) 건다. 같은 가지의 다른 변형을 누르면 걸어 둔 점수가 그리로 옮겨 간다 */
+export function learn(id, n = 1) { const d = NODES[id], o = d.row === 1 ? turnOf(d.limb) : -1; if (o >= 0 && o !== d.turn) return grow(() => { const was = d.limb + '.' + o; P.tree[id] = P.tree[was]; delete P.tree[was]; tell.play('swap'); }); if (bar(id)) { tell.play('no'); return false; } return grow(() => { for (; n > 0 && !bar(id); n--) P.tree[id] = pt(id) + 1; tell.play(pt(id) >= d.max ? 'bloom' : 'lamp'); }); }
+/** Q 에 둘 주력을 고른다 */
+export function wield(k) { if (!pt(k + '.m') || main() === k) return false; P.main = k; tell.play('wear'); change(); return true; }
+/** 등불을 모두 거둔다. 미리보기에서는 거저 */
+export const price = () => TRY ? 0 : P.lv * TREE.fee;
+export function prune() { if (!spent()) return false; if (P.coins < price()) return no('엽전이 모자라요'); return grow(() => { P.coins -= price(); P.tree = {}; delete P.main; tell.play('unlamp'); }); }
+/** 창을 열 때의 점수를 적어 두었다가 그대로 되돌린다 */
+export const snap = () => ({ tree: JSON.stringify(P.tree), main: P.main, title: title() }), same = s => s.tree === JSON.stringify(P.tree) && s.main === P.main;
+export function restore(s) { if (same(s)) return false; return grow(() => { P.tree = JSON.parse(s.tree); if (s.main) P.main = s.main; else delete P.main; tell.play('unlamp'); }); }
+/** 미리보기에서만: 가지 k 를 끝까지 키우고, 남는 점수는 줄기에 고루 */
+export function fill(k, turn = 0) { if (!TRY) return false; return grow(() => { P.tree = { [k + '.m']: 15, [k + '.' + turn]: 5, [k + '.l']: 10, [k + '.t']: 5, crit: 5, cdmg: 5, hp: 5, rage: 5, feast: 3 }; delete P.main; tell.play('bloom'); }); }
+/** 주력 스킬의 지금 값. 무기 +7 부터 한 단계씩 더 센 것으로 친다. at 을 주면 그 점수일 때의 값 */
+export const extra = () => { const w = P.eq.weapon; return w ? clamp(w.en - 6, 0, 4) : 0; };
+export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() : 0, wide = 1 + leaf('whirl', 'wide'); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: k === 'dash' ? l.reach : l.reach * (k === 'gust' ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, beat: l.beat }; }
+/** 주력이 얼마나 자랐는지: 0 주력, 1 변형, 2 가지 패시브, 3 핵심. 이펙트의 빛깔이 된다 */
+export const stage = k => pt(k + '.t') ? 3 : pt(k + '.l') ? 2 : turnOf(k) >= 0 ? 1 : 0;
+/** 지금 쓰는 네 자리 */
+export function arts() { const k = main(), l = k && TREE.limbs[k], [, , e, r] = SKILLS.sword; return [{ k: 'q', limb: k, name: l ? l.skill : '', img: k ? 'sk-' + k : null, cost: TREE.cost, cd: 0, open: !!k }, { ...TREE.rush, open: open4(TREE.rush) }, { ...e, img: 'sk-roar', lv: TREE.roar.lv, open: open4(TREE.roar) }, { ...r, img: 'sk-burst', lv: TREE.burst.lv, open: open4(TREE.burst) }]; }
 
 /* ---- 가방과 장비 */
 export const gearImg = it => it.g === 'w' ? 'w-' + it.k : it.g === 'a' ? 'a-' + it.k : it.g === 'c' ? 'c-' + it.k : ITEMS[it.i].img, baseName = it => it.i ? ITEMS[it.i].name : GDEF(it).name, itemName = it => it.i ? ITEMS[it.i].name + (it.n > 1 ? ` ${it.n}개` : '') : (it.en ? `+${it.en} ` : '') + (it.bl ? '축복받은 ' : '') + GDEF(it).name;
@@ -136,4 +174,4 @@ export function about(it) {
   return head + `${SLOT_NAME[d.slot]} · ${d.tier}단계${d.cloth ? ' · 궁수·마법사용' : ''}<br>방어도 ${it.bl ? fmt((d.ac + it.en) * bless(it)) : d.ac + (it.en ? '+' + it.en : '')}${blest(it)}${setText(d)}<br>` + dim(`안전 강화 +${ENCH.a.safe} · 최대 +${ENCH.a.max}`);
 }
 /** 세부 능력치: 능력치, 장비, 장신구, 세트, 물약을 모두 합친 값 */
-export function detail(rush) { const [a, b] = weaponRange(P.eq.weapon), s = strBonus(), m = enMul(P.eq.weapon), mv = 1.2 * quick(); return [['공격 데미지', `${Math.round((a + s) * m)}~${Math.round((b + s) * m)}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', armor()], ['최대 HP', maxHP()], ['HP 회복', `${regen()} / 2초`], ['공격 속도', `초당 ${(1 / gap(rush)).toFixed(2)}회`], ['이동 속도', `+${Math.round((mv - 1) * 100)}%`], ...(acc('cdr') ? [['스킬 다시 쓰기', `-${fmt(acc('cdr'))}초`]] : [])]; }
+export function detail(rush) { const [a, b] = weaponRange(P.eq.weapon), s = strBonus(), m = enMul(P.eq.weapon), mv = 1.2 * pace(); return [['공격 데미지', `${Math.round((a + s) * m)}~${Math.round((b + s) * m)}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', armor()], ['최대 HP', maxHP()], ['HP 회복', `${regen()} / 2초`], ['공격 속도', `초당 ${(1 / gap(rush)).toFixed(2)}회`], ['이동 속도', `+${Math.round((mv - 1) * 100)}%`], ...(drain() ? [['흡혈', `${fmt(drain() * 100)}%`]] : []), ...(trunk('feast') ? [['처치 회복', `HP ${fmt(trunk('feast'))}%`]] : []), ...(acc('cdr') ? [['스킬 다시 쓰기', `-${fmt(acc('cdr'))}초`]] : [])]; }

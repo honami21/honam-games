@@ -10,15 +10,15 @@ class Bits {
   }
 }
 /* 초승달: 바깥 날은 희고 안으로 갈수록 짙다. 꼬리로 갈수록, 사라질수록 가늘어진다 */
-const ARC = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn, dim; uniform vec3 c0, c1, c2; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+export const ARC = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn, dim; uniform vec3 c0, c1, c2; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() { vec2 g = floor(q * vec2(seg, rows)), u = (g + .5) / vec2(seg, rows); float a = head - u.x; if (turn > .5) a = mod(a, 1.); if (a < 0. || a > tail) discard; float k = 1. - a / tail, wide = (tail > 2. ? 1. : pow(k, .85) * (1. - .8 * smoothstep(.88, 1., k))) * (1. - fade), d = (1. - u.y) / max(wide, .001) + (h(g) - .5) * .26; if (d > 1. || fade >= 1.) discard;
     gl_FragColor = vec4(d < .36 ? c2 : d < .68 ? c1 : c0, (d < .36 ? .97 : d < .68 ? .86 : .50) * min(1., k * 5.) * dim);\n#include <colorspace_fragment>\n }`;
 /* 솟구치는 기둥: 줄기마다 키가 다른 불길. 아래는 희고 위로 갈수록 짙고 성기다 */
 const PILLAR = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn; uniform vec3 c0, c1, c2; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() { vec2 g = floor(q * vec2(seg, rows)); float up = (g.y + .5) / rows, s = (g.x + .5) / seg * 22., f = fract(s), n = mix(h(vec2(floor(s), 3.)), h(vec2(mod(floor(s) + 1., 22.), 3.)), f * f * (3. - 2. * f)), v = head * (.42 + .78 * n) - up; if (v < 0.) discard;
     float flow = h(vec2(floor(g.x * .5), floor(g.y * .3 - tail * 20. * (1. + .5 * n)))), k = smoothstep(0., .34, v) * (1.06 - up * .85) * (.62 + .55 * flow) - fade * (1. + n * .5); if (k < .24) discard; gl_FragColor = vec4(k > .80 ? c2 : k > .50 ? c1 : c0, .22 + .62 * k);\n#include <colorspace_fragment>\n }`;
-const VERT = 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-function band(r0, r1, y0, y1, from, to, n = 72) { const p = [], u = [], x = []; for (let i = 0; i <= n; i++) { const a = from + (to - from) * i / n; for (const [r, y, v] of [[r0, y0, 0], [r1, y1, 1]]) { p.push(Math.sin(a) * r, y, Math.cos(a) * r); u.push(i / n, v); } if (i < n) { const o = i * 2; x.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(x); return g; }
+export const VERT = 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+export function band(r0, r1, y0, y1, from, to, n = 72) { const p = [], u = [], x = []; for (let i = 0; i <= n; i++) { const a = from + (to - from) * i / n; for (const [r, y, v] of [[r0, y0, 0], [r1, y1, 1]]) { p.push(Math.sin(a) * r, y, Math.cos(a) * r); u.push(i / n, v); } if (i < n) { const o = i * 2; x.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(x); return g; }
 export const COL = { gold: [0xd9861c, 0xffc23e, 0xfff2b8], blue: [0x1c62e0, 0x46aaff, 0xdff6ff], red: [0xb3221c, 0xff5a34, 0xffe0a0], violet: [0x5a22c0, 0xa45cff, 0xf0dcff], pale: [0x4a86c8, 0x9fd4f4, 0xffffff], ash: [0x4a3f38, 0x8a7664, 0xd8c4a4], straw: [0x9a5a1c, 0xe9ae45, 0xfff4cc] };
 export class Fx {
   constructor(scene, cheap) {

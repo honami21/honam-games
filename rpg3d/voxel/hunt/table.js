@@ -17,13 +17,13 @@ const UNLOCKED = ['near'];
 
 // 다섯 도깨비불 (2027-01-01 사용자가 고름). 우두머리가 삼킨 불을 되찾아 하나를 무기에 담는다. 맞는 상대(beats)에게는 데미지 FIT 배, 맞지 않아도 손해는 없다
 // 불은 쇠를 녹이고, 쇠는 나무를 베고, 나무는 흙을 뚫고, 흙은 물을 막고, 물은 불을 끈다. 적힌 차례가 곧 이기는 차례
-// hue 불꽃의 [테, 속, 심지], light 둘레를 비추는 빛, ink 숫자의 빛깔, bits 튀는 조각의 빛깔, boss 그 불을 삼킨 우두머리. 나머지는 불마다의 성질
+// hue 불꽃의 [테, 속, 심지], light 둘레를 비추는 빛, ink 숫자의 빛깔, bits 튀는 조각의 빛깔, boss 그 불을 삼킨 우두머리, tag 별명 앞에 붙는 말(불꽃 회오리 기사). 나머지는 불마다의 성질
 const FIT = 1.5, FLAMES = {
-  fire: { name: '불', beats: 'metal', boss: 'hornking', hue: [0xa81c10, 0xff6a24, 0xfff0b0], light: 0xffa050, ink: '#ffa05a', bits: [0xffd060, 0xff7a24, 0xfff0a8], burn: .12, times: 3, every: .8, reach: 1.7, many: 2, about: '더 타고 옆으로 번짐' },
-  metal: { name: '쇠', beats: 'wood', boss: 'general', hue: [0x7c8cb0, 0xd7e2f6, 0xffffff], light: 0xe4ecff, ink: '#eef4ff', bits: [0xffffff, 0xc8d6f0], crit: 15, about: '치명타 +15%' },
-  wood: { name: '나무', beats: 'earth', boss: 'kscare', hue: [0x0f6b2c, 0x4fd35a, 0xe9ffd0], light: 0x5fe070, ink: '#9dff86', bits: [0x6fe06a, 0x3fae4c, 0xb8f08a], heal: .02, about: '때릴 때 HP 2%' },
-  earth: { name: '흙', beats: 'water', boss: 'kdust', hue: [0x8a5208, 0xe9a21c, 0xfff0b0], light: 0xffb838, ink: '#ffcf52', bits: [0xb9803a, 0x8a5a2a, 0xe0b060], echo: .3, reach: 1.8, about: '둘레에 30%' },
-  water: { name: '물', beats: 'fire', boss: 'reaper', hue: [0x123a9c, 0x3f9cff, 0xdff4ff], light: 0x4aa4ff, ink: '#8fd0ff', bits: [0x5fb4ff, 0x2f86f0, 0x9fdcff], slow: .6, long: 2.2, about: '40% 느려짐' },
+  fire: { name: '불', tag: '불꽃', beats: 'metal', boss: 'hornking', hue: [0xa81c10, 0xff6a24, 0xfff0b0], light: 0xffa050, ink: '#ffa05a', bits: [0xffd060, 0xff7a24, 0xfff0a8], burn: .12, times: 3, every: .8, reach: 1.7, many: 2, about: '더 타고 옆으로 번짐' },
+  metal: { name: '쇠', tag: '강철', beats: 'wood', boss: 'general', hue: [0x7c8cb0, 0xd7e2f6, 0xffffff], light: 0xe4ecff, ink: '#eef4ff', bits: [0xffffff, 0xc8d6f0], crit: 15, about: '치명타 +15%' },
+  wood: { name: '나무', tag: '가시', beats: 'earth', boss: 'kscare', hue: [0x0f6b2c, 0x4fd35a, 0xe9ffd0], light: 0x5fe070, ink: '#9dff86', bits: [0x6fe06a, 0x3fae4c, 0xb8f08a], heal: .02, about: '때릴 때 HP 2%' },
+  earth: { name: '흙', tag: '바위', beats: 'water', boss: 'kdust', hue: [0x8a5208, 0xe9a21c, 0xfff0b0], light: 0xffb838, ink: '#ffcf52', bits: [0xb9803a, 0x8a5a2a, 0xe0b060], echo: .3, reach: 1.8, about: '둘레에 30%' },
+  water: { name: '물', tag: '안개', beats: 'fire', boss: 'reaper', hue: [0x123a9c, 0x3f9cff, 0xdff4ff], light: 0x4aa4ff, ink: '#8fd0ff', bits: [0x5fb4ff, 0x2f86f0, 0x9fdcff], slow: .6, long: 2.2, about: '40% 느려짐' },
 };
 // 몬스터의 속성은 생김새를 따른다: 먼지와 돌은 흙, 짚과 도토리는 나무, 갑옷을 입으면 쇠, 젖어 있으면 물, 타고 있으면 불
 const NATURE = { dust: 'earth', rat: 'earth', kdust: 'earth', acorn: 'wood', scare: 'wood', kscare: 'wood' };
