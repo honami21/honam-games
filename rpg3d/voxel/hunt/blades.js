@@ -67,7 +67,7 @@ const WALL = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn, d
   void main() { vec2 g = floor(q * vec2(seg, rows)), u = (g + .5) / vec2(seg, rows); float t = (.25 + .45 * h(vec2(floor(g.x / 3.), turn)) + .30 * h(vec2(g.x, turn))) * (1. - fade); if (u.y > t) discard; float d = u.y / t; gl_FragColor = vec4(d < .34 ? c2 : d < .68 ? c1 : c0, (d < .34 ? .95 : d < .68 ? .80 : .50) * dim);\n#include <colorspace_fragment>\n }`;
 const WAVE = band(.72, 1, 0, .04, 0, 6.2832, 64), SWEEP = band(.46, 1, -.10, .10, 1.9, -1.9, 64), CLAW = (() => { const g = band(2.34, 2.66, 0, 0, -.62, .62, 32); g.rotateX(-Math.PI / 2); g.translate(0, -2.5, 0); return g; })(), FENCE = band(1, 1.04, 0, 1, 0, 6.2832, 72);
 export class Blades {
-  constructor(P, S, g) { const few = g.phone; Object.assign(this, { g, t: 0, motes: new Motes(S, few ? 420 : 900), wind: new Gale(S), moons: new Moons(S), rocks: new Spikes(P, S, few ? 30 : 56), ghosts: new Ghosts(S, g.H), blaze: new Blaze(P, S, few ? 30 : 64), few }); }
+  constructor(P, S, g) { const few = g.phone; g.F.keep(SLASH, WALL); Object.assign(this, { g, t: 0, motes: new Motes(S, few ? 420 : 900), wind: new Gale(S), moons: new Moons(S), rocks: new Spikes(P, S, few ? 30 : 56), ghosts: new Ghosts(S, g.H), blaze: new Blaze(P, S, few ? 30 : 64), few }); }
   rest() { this.motes.list = []; this.rocks.list = []; this.wind.k = 0; }
   shine(x, z, hue, k) { const { F, W } = this.g; F.shine({ x, y: W.height(x, z) - .2, z }, hue, k); }
   ring(x, z, r, hue, far) {
