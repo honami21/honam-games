@@ -1,6 +1,6 @@
 // 떨어진 것: 쓰러진 자리에서 튀어 올랐다가 구르고, 잠깐 뒤 주인공에게 날아와 담긴다. 드문 것에는 빛기둥이 서고 조금 더 머문다. 가방이 차 있으면 땅에 남는다
 import { T, skin } from './lib.js';
-const some = (a, b) => a + Math.random() * (b - a), O = new T.Object3D(), C = new T.Color(), MANY = { coin: 48 }, WAIT = .6, LONGER = 1.1, FLY = .30, STAY = 90;
+const some = (a, b) => a + Math.random() * (b - a), O = new T.Object3D(), MANY = { coin: 48 }, WAIT = .6, LONGER = 1.1, FLY = .30, STAY = 90;
 /** 물건마다의 모형. 장비는 단계마다 보따리 빛깔이 다르고, 장신구는 상자에 담긴다. quest 는 일감의 물건(무쇠 조각, 도토리, 짚인형) */
 const look = d => d.quest ? d.quest : d.coin ? d.coin >= 15 ? 'coins' : 'coin' : d.item.i ? d.item.i : d.item.g === 'c' ? 'box' : 'sack' + Math.min(3, (d.item.g === 'w' ? WEAPONS : ARMORS)[d.item.k].tier), BIG = { sack1: 1, sack2: 1, sack3: 1, box: 1, coins: 1 }, SIZE = { doll: .62, iron: 1.25, nut: 1.25 };
 /* 빛기둥: 땅에서 솟아 위로 갈수록 옅어지는 네모칸 빛 */

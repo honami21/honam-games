@@ -87,7 +87,7 @@ export class Blades {
   }
   /* ---- 태산 */
   /** 땅에서 솟는 바위와 둥근 물결, 갈라진 금으로 새는 빛 */
-  slam(c, x, z, yaw, { big = 1, late = 0, stun, all = false } = {}) {
+  slam(c, x, z, yaw, { big = 1, all = false } = {}) {
     const { F, W, me } = this.g, R = c.reach, n = this.few ? 8 : 13, H = COL[c.hue], y = W.height(x, z), fs = Math.sin(yaw), fc = Math.cos(yaw), rock = (X, Z, a, size, l, k = 0) => { if (!all && (X - me.x) * fs + (Z - me.z) * fc < .55) return; this.rocks.add(X, W.height(X, Z), Z, a, size * big, c.hue, k, l); };
     this.ring(x, z, R * 1.05 * big, c.hue); this.shine(x, z, c.hue, 1.9 * big); for (let i = 0; i < n; i++) { const a = yaw + i / n * 6.283 + some(-.2, .2), r = R * some(.58, .92); rock(x + Math.sin(a) * r, z + Math.cos(a) * r, a, some(.72, 1.15), .40 + some(0, .2), r * .024); } for (let i = 0; i < 5; i++) { const a = some(0, 6.283), r = some(.1, .8); rock(x + Math.sin(a) * r, z + Math.cos(a) * r, a, some(1.15, 1.6), .46); }
     for (let i = 0; i < 9; i++) { let a = yaw + i / 9 * 6.283 + some(-.15, .15), X = x, Z = z; for (let j = 0; j < 9; j++) { a += some(-.38, .38); X += Math.sin(a) * R * .125; Z += Math.cos(a) * R * .125; this.motes.add({ x: X, y: W.height(X, Z) + .03, z: Z, s: [some(.06, .13) * (1.1 - j * .07), .05, R * .14], yaw: a, l: .62 - j * .03, late: j * .012, c: j < 4 ? H[2] : H[1] }); } }
@@ -114,7 +114,7 @@ export class Blades {
   burst(x, z) { const { W } = this.g; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + some(-.2, .2), r = some(1.1, 2), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; this.rocks.add(X, W.height(X, Z), Z, a, some(.7, 1.1), 'violet', .02, .5); } this.ring(x, z, 3, 'violet'); }
   /* ---- 한 순간 */
   begin() { this.motes.n = this.moons.n = 0; this.fresh = true; }
-  step(dt, { spin, c, eye, pull, ward, shell, paths, flies }) {
+  step(dt, { spin, eye, pull, ward, shell, paths }) {
     this.t += dt; const { me } = this.g, s = this.spinning || {}; this.wind.step(dt, me, spin, { ...s, eye }); if (this.wind.k > .05 && this.spinning) { this.swirl(this.wind.k, s, spin ? pull : 0, eye); if (spin) this.shine(me.x, me.z, s.hue, .55 + .35 * eye); }
     /* 불길은 늘 카메라를 보므로 그릴 때 놓는다 */
     this.paths = paths; this.hitWard = Math.max(0, (this.hitWard || 0) - dt * 5); this.shell = (this.shell || 0) + (Math.min(1, ward * 5) - (this.shell || 0)) * damp(8, dt); if (this.shell > .03) { const n = 7, hot = this.hitWard > .4; for (let i = 0; i < n; i++) { const a = this.t * 1.7 + i / n * 6.283, q = this.shell * (1 + .35 * this.hitWard), r = .84 + .12 * this.hitWard, y = me.y + .92 + .10 * Math.sin(this.t * 2.6 + i * 1.9), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r; for (const [dy, w, h, k] of [[0, .17, .25, 2], [.20, .10, .17, 1], [-.20, .10, .17, 1], [.32, .045, .09, 0], [-.32, .045, .09, 0]]) this.motes.put(x, y + dy * q, z, w * q, h * q, .07 * q, a, 0, CLOT[shell || 'red'][hot ? k + 1 : k], .95); } }

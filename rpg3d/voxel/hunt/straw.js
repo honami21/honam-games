@@ -1,5 +1,5 @@
 // 둘째 사냥터 "허수아비 논밭"의 몬스터: 도토리 요괴, 허수아비, 왕 허수아비의 몸짓. 그리는 법은 beast.js 와 같고 부위와 몸짓만 더한다
-import { POSE, PARTS, U, D, sin, cos, clamp, mix, ss, hump, root, R, on, set, plant } from './beast.js';
+import { POSE, PARTS, U, D, sin, mix, ss, hump, root, R, on, set, plant } from './beast.js';
 const PI = Math.PI;
 Object.assign(PARTS, {
   acorn: [['body', 'body'], ['head', 'head'], ['eyes', 'eyes', 1], ['shut', 'shut', 1], ['brow', 'brow', 1], ['armL', 'armL'], ['armR', 'armR'], ['legL', 'legL'], ['legR', 'legR'], ['wingL', 'wingL'], ['wingR', 'wingR'], ['lowL', 'lowL'], ['lowR', 'lowR'], ['leaf', 'leaf'], ['nut', 'nut']],

@@ -48,7 +48,7 @@ export class Jars {
     if (this.hang !== null) this.sway(dt, t, eye); const f = this.forge;
     if (this.forging) { if (this.forging < 1) this.forging = Math.min(1, this.forging + dt) || 1e-4; const k = ease(clamp(this.forging, 0, 1)), d = seen(f[0], f[2]); if (k > .01 && d < 46) { five.show('fire', f[0], f[1], f[2], .95 * k, 8, d < 20 ? 1 : 0); if (d < 20 && Math.random() < dt * 5 * k) five.spray('fire', f[0], f[1] + .5, f[2], 1, .7); } }
     this.burn.forEach((b, i) => { if (b < 1) b = this.burn[i] = Math.min(1, b + dt); const [x, y, z] = this.pits[i], k = ease(clamp(b, 0, 1)), d = seen(x, z); if (k < .01 || d > 60) return; if (b < 1 && b - dt <= 0) { five.spray('fire', x, y + .2, z, 18, 1); g.Ear.play('fire'); } five.show('fire', x, y, z, 1.25 * k, 9 + i, d < 20 ? 1 : 0); });
-    if (this.swell.length) { let x0 = 0; this.swell = this.swell.filter(s => { s.t += dt; const u = clamp(s.t / s.long, 0, 1); s.lamp[3] = s.to * ease(u); if (u - s.seen > .09 || u >= 1) { s.seen = u; const r = 4.4 * s.lamp[4]; W.relight(s.lamp[0], s.lamp[2], r); } return u < 1; }); }
+    if (this.swell.length) { this.swell = this.swell.filter(s => { s.t += dt; const u = clamp(s.t / s.long, 0, 1); s.lamp[3] = s.to * ease(u); if (u - s.seen > .09 || u >= 1) { s.seen = u; const r = 4.4 * s.lamp[4]; W.relight(s.lamp[0], s.lamp[2], r); } return u < 1; }); }
   }
   /** 초롱: 가까운 가지부터 하나씩 켜지고, 바람결 따라 흔들린다. 카메라와 주인공 사이를 가리면 비친다 */
   sway(dt, t, eye) {

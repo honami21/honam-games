@@ -76,7 +76,7 @@ export class Gods {
   pose(k, at, o = {}) { stand(at[0], at[1], at[2], (at[3] || 0) * D, at[4], at[5], at[6]); POSE[ROLE[k]](this.cast[k], o); }
   get busy() { return this.shows.length > 0; }
   /** 부른다. k 불, o: f 수치(tree.js), yaw 겨눈 쪽, x z 노린 자리, on 때가 되면 부르는 일(sweep, tick, boom, claw, wave, ebb). 나타나는 데는 곁에 떠 있던 불의 자리 */
-  call(k, o) { const { me, five, W, F, Ear } = this.g, p = five.p, s = { k, t: 0, n: 0, hx: me.x, hz: me.z, hy: me.y, at: V(p.x, p.y + .3, p.z), S: sin(o.yaw), K: cos(o.yaw), ...o }; five.away(); five.spray(k, p.x, p.y + .3, p.z, this.g.phone ? 12 : 26, 1.5, null, .3); F.shine({ x: p.x, y: p.y - .8, z: p.z }, k, 1.4); this[k + 'In']?.(s); this.shows.push(s); Ear.play('god-' + k); return s; }
+  call(k, o) { const { me, five, F, Ear } = this.g, p = five.p, s = { k, t: 0, n: 0, hx: me.x, hz: me.z, hy: me.y, at: V(p.x, p.y + .3, p.z), S: sin(o.yaw), K: cos(o.yaw), ...o }; five.away(); five.spray(k, p.x, p.y + .3, p.z, this.g.phone ? 12 : 26, 1.5, null, .3); F.shine({ x: p.x, y: p.y - .8, z: p.z }, k, 1.4); this[k + 'In']?.(s); this.shows.push(s); Ear.play('god-' + k); return s; }
   rest() { if (this.shows.length) this.g.five.back(); this.shows = []; }
   step(dt) { if (this.shows.length) { for (const s of this.shows) { s.t += dt; s.over = this[s.k](s, dt); } this.shows = this.shows.filter(s => !s.over); if (!this.shows.length) this.g.five.back(); } this.end(); }
   end() { for (const k in this.cast) this.cast[k].end(); }

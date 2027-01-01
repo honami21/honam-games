@@ -10,7 +10,6 @@ const PLACE = {
   paddy: { torch: [[-5.2, -20.6, .3], [-30.6, -9.6, 1.2], [4.2, -8.4, -.4], [-16.8, 11.6, .8]], gong: [-12.4, -30.6, 1.35] },
   village: { line: [10.7, -40.6, -.2355], dryer: [-4.3, 6.5, .12], sacks: [[-25.5, -20.4, .6], [-26.2, -21.8, 2.1]], toy: [-.15, -4.35, -.9], left: [-27.7, -10.5, .7], altar: [-3.62, -4.62, .19] },
 };
-export const spotOf = (map, what) => PLACE[map]?.[what];
 /** 세상을 세우기 전에: 늘 서 있는 것과, 나중에 나타날 것을 늘어놓을 목록에 더한다. 부딪히는 것은 souls 에 */
 export function prepare(head, map) {
   const { land } = head, W = PLACE[map], put = (k, ...a) => (land.put[k] ||= []).push(...a), solid = (...a) => (land.souls ||= []).push(...a), bare = (x, z, r) => { for (const k in land.put) if (/^(grass|reed|daisy|bush|hay|rice|memil|susu|stub|cosmos|pebbles|cabbage|radish)/.test(k)) land.put[k] = land.put[k].filter(([a, b]) => Math.hypot(a - x, b - z) > r); }; land.veil = { ...land.veil, gong: [1.3, 0, 1.3], torch: [.5, 0, .5], washline: [2.1, 0, 2.1], line_cut: [.1, 0, .1], line_tied: [.1, 0, .1] }; land.small = { ...land.small, toy: 30, soup: 30, rope_b: 40, altar: 60 }; const at = (a, b, [x, z, r]) => [x + a * Math.cos(r) + b * Math.sin(r), z - a * Math.sin(r) + b * Math.cos(r)];

@@ -2,7 +2,7 @@
 // 빛깔만이 아니라 조각의 모양으로도 알아본다: 나무 잎, 불 불티, 흙 돌, 쇠 쇳조각, 물 물방울. 빛깔은 table.js 의 FLAMES, 누가 무엇을 되찾았는지는 life.js 가 안다
 import { T, skin, cube, crowd, shared } from './lib.js';
 import { COL } from './fx.js';
-const KEYS = Object.keys(FLAMES), some = (a, b) => a + Math.random() * (b - a), damp = (k, dt) => 1 - Math.exp(-k * dt), ease = k => k * k * (3 - 2 * k), frac = v => v - Math.floor(v), clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), D = V(), O = new T.Object3D(), C = new T.Color(), M = new T.Matrix4(), Q = new T.Quaternion(), Z = new T.Quaternion(), BACK = V(0, 0, 1);
+const KEYS = Object.keys(FLAMES), some = (a, b) => a + Math.random() * (b - a), damp = (k, dt) => 1 - Math.exp(-k * dt), ease = k => k * k * (3 - 2 * k), frac = v => v - Math.floor(v), clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), D = V(), O = new T.Object3D(), C = new T.Color(), Z = new T.Quaternion(), BACK = V(0, 0, 1);
 for (const k of KEYS) COL[k] = FLAMES[k].hue;          /* 기둥과 물결도 같은 빛깔로 낸다(F.level) */
 /* ---- 빛깔을 갈아입힌 도깨비불: 푸른 불꽃 모형의 밝기를 [테, 속, 심지] 세 빛깔로 옮긴다 */
 const FLAME = [`attribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; flat varying vec2 vHue; varying vec2 vST;\n#include <fog_pars_vertex>
@@ -54,7 +54,7 @@ export class Flames {
   /** 불이 붙는 때의 기둥과 물결 */
   bloom(k, x, y, z, n = 26) { const { F, W } = this.g; F.level({ x, y: W.height(x, z), z }, k, FLAMES[k].bits); this.spray(k, x, y, z, n, 1.5, null, .3); }
   step(dt, face, eye, on = true) {
-    this.t += dt; this.face = face; this.sin = Math.sin(face); this.cos = Math.cos(face); this.eye.copy(eye); this.n = 0; this.fresh = true; const { me, W, F } = this.g, p = this.p, k = this.kind, t = this.t;
+    this.t += dt; this.face = face; this.sin = Math.sin(face); this.cos = Math.cos(face); this.eye.copy(eye); this.n = 0; this.fresh = true; const { me, W } = this.g, p = this.p, k = this.kind, t = this.t;
     if (k) {
       const s = this.seat(), far = p.distanceTo(s); if (!this.born || far > 9) { p.copy(s); this.born = true; } else { const px = p.x, pz = p.z; p.lerp(s, damp(far > 2 ? 4.2 : 5.5, dt)); const v = Math.hypot(p.x - px, p.z - pz) / Math.max(dt, .001); if (v > 2.2 && !this.out && Math.random() < dt * 9) this.spray(k, p.x, p.y + .2, p.z, 1, .35); }
       this.size += ((on && !this.out ? .92 : 0) - this.size) * damp(on ? 7 : 9, dt); this.pulse *= Math.exp(-dt * 4.5); const q = this.size * (1 + .22 * this.pulse); this.show(k, p.x, p.y, p.z, q, 1); if (me.cutting && Math.random() < dt * 42) this.edge(k);

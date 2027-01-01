@@ -144,7 +144,7 @@ export async function world(P, scene, phone, weak) {
     const s = R * 2 / sun.shadow.mapSize.x * 4, ax = Math.round(me.x / s) * s, az = Math.round(me.z / s) * s; sun.target.position.set(ax, BASE, az); sun.position.copy(D).add(sun.target.position); shared.uTime.value = t; shared.uMe.value.set(me.x, me.y, me.z);
     const lit = W.night * W.night * (3 - 2 * W.night); shared.uFire.value.setScalar(lit * (4.1 + .2 * Math.sin(t * 11) + .12 * Math.sin(t * 17.3))); shared.uWarm.value.copy(WARM).multiplyScalar(lit * (3.1 + .09 * Math.sin(t * 7.1)));
     for (const m of fires) m.count = 0; L.lamp.forEach(([x, y, z, s, , when = 1], i) => {          /* 불꽃은 늘 카메라를 보고, 네 장을 번갈아 보인다. 센 불은 큰 그림 */
-      const f = .5 + .5 * Math.sin(t * 9 + i * 2) * Math.sin(t * 5.3 + i), k = (when === 1 ? 1 : when === 2 ? lit : when === 3 ? W.play : 0) * (1 - (host[i] ? Math.min(1, host[i].fade * 1.25) : 0)); if (k < .02) return; const m = fires[(s > 1.1 ? 4 : 0) + Math.floor(t * 7 + i * 1.7) % 4];
+      const f = .5 + .5 * Math.sin(t * 9 + i * 2) * Math.sin(t * 5.3 + i), k = when * (1 - (host[i] ? Math.min(1, host[i].fade * 1.25) : 0)); if (k < .02) return; const m = fires[(s > 1.1 ? 4 : 0) + Math.floor(t * 7 + i * 1.7) % 4];
       m4.compose(F.set(x, y, z), qt.setFromAxisAngle(up, Math.atan2(eyeAt.x - x, eyeAt.z - z)), D.set(k, k * (.94 + .12 * f), k)); m.setMatrixAt(m.count++, m4); }); for (const m of fires) m.instanceMatrix.needsUpdate = true; drift(t, me); if (mown.length) W.regrow(dt, me); if (buds.length) W.bud(dt); if (W.alive && W.cam) W.alive.step(dt, t, me, W.cam, lit);
   };
 

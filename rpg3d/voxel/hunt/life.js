@@ -51,15 +51,15 @@ export function weaponRange(it) { if (!it) return [1, 2]; const en = Math.min(it
 /** +9 는 +8 보다 25%, +10 은 +9 보다 35% 더 세고, 용기도 1.2배와 1.5배로 찬다 */
 export const enMul = it => !it ? 1 : it.en >= 10 ? 1.25 * 1.35 : it.en >= 9 ? 1.25 : 1, spMul = it => !it ? 1 : it.en >= 10 ? 1.5 : it.en >= 9 ? 1.2 : 1;
 export const regen = () => acc('regen') + 1 + Math.floor(P.lv / 5) + Math.max(0, Math.floor((stat('con') - 10) / 2));
-export const hasted = () => P.haste > 0, quick = () => hasted() ? HASTE : 1, swift = () => 1 + (acc('aspd') + leaf('gust', 'aspd')) / 100, gap = rush => WEAPONS[P.eq.weapon.k].spd / 1.2 / quick() * (rush ? .7 : 1) / swift(), rest = s => Math.max(1, s.cd - acc('cdr')), open4 = s => TRY || P.lv >= s.lv;
+export const hasted = () => P.haste > 0, quick = () => hasted() ? HASTE : 1, swift = () => 1 + (acc('aspd') + leaf('gust', 'aspd')) / 100, gap = () => WEAPONS[P.eq.weapon.k].spd / 1.2 / quick() / swift(), rest = s => Math.max(1, s.cd - acc('cdr'));
 /** 걷는 빠르기, 주력 스킬의 빠르기, 준 아픔에서 돌려받는 몫 */
 export const pace = () => quick() * (1 + leaf('dash', 'run')), brisk = () => quick() * swift(), drain = () => leaf('gore', 'drain'), feast = () => trunk('feast');
 /** 방어도가 0 아래로 내려간 만큼 아픔을 덜어 낸다 */
 const soak = ac => ac < 0 ? Math.ceil(-ac / 2) + rnd(0, Math.floor(-ac / 2)) : 0;
-/** 내가 때릴 때. 스킬은 거의 빗나가지 않고(skill 이 수이면 그만큼만 더 맞는다: 주력 스킬), 아무리 단단해도 1은 들어간다 */
-export function strike(foe, mult = 1, skill = false) {
-  if (Math.random() * 100 >= clamp(HITF.base + foe.ac * HITF.ac + (P.lv - foe.lv) * HITF.lv + hitBonus() + (skill === true ? 100 : skill || 0), HITF.min, 95)) return { miss: true, n: 0 };
-  const w = P.eq.weapon, crit = Math.random() * 100 < critRate(); let n = Math.round((rnd(...weaponRange(w)) + strBonus()) * enMul(w)); if (crit) n = Math.floor(n * critMul()); n = Math.max(0, n - soak(foe.ac)); if (skill || mult !== 1) n = Math.max(1, Math.floor(Math.max(1, n) * mult)); if (foe.undead && n && setCount('jeo') >= 5) n = Math.ceil(n * 1.2); const fit = suits(foe); if (fit) n = Math.ceil(n * FIT); return { n, crit, fit, block: !n };
+/** 내가 때릴 때. 스킬(sure 가 0보다 크다)은 sure 만큼 더 잘 맞고, 아무리 단단해도 1은 들어간다 */
+export function strike(foe, mult = 1, sure = 0) {
+  if (Math.random() * 100 >= clamp(HITF.base + foe.ac * HITF.ac + (P.lv - foe.lv) * HITF.lv + hitBonus() + sure, HITF.min, 95)) return { miss: true, n: 0 };
+  const w = P.eq.weapon, crit = Math.random() * 100 < critRate(); let n = Math.round((rnd(...weaponRange(w)) + strBonus()) * enMul(w)); if (crit) n = Math.floor(n * critMul()); n = Math.max(0, n - soak(foe.ac)); if (sure || mult !== 1) n = Math.max(1, Math.floor(Math.max(1, n) * mult)); if (foe.undead && n && setCount('jeo') >= 5) n = Math.ceil(n * 1.2); const fit = suits(foe); if (fit) n = Math.ceil(n * FIT); return { n, crit, fit, block: !n };
 }
 /** 몬스터가 나를 때릴 때. 빗나가면 0 */
 export function struck(foe) { return Math.random() * 100 >= clamp(60 + armor() * 3 + (foe.lv - P.lv) * 2, 5, 95) ? 0 : Math.max(1, rnd(...foe.dmg) - soak(armor())); }
@@ -181,4 +181,4 @@ export function about(it) {
   return head + `${SLOT_NAME[d.slot]} · ${d.tier}단계${d.cloth ? ' · 궁수·마법사용' : ''}<br>방어도 ${it.bl ? fmt((d.ac + it.en) * bless(it)) : d.ac + (it.en ? '+' + it.en : '')}${blest(it)}${setText(d)}<br>` + dim(`안전 강화 +${ENCH.a.safe} · 최대 +${ENCH.a.max}`);
 }
 /** 세부 능력치: 능력치, 장비, 장신구, 세트, 물약을 모두 합친 값 */
-export function detail(rush) { const [a, b] = weaponRange(P.eq.weapon), s = strBonus(), m = enMul(P.eq.weapon), mv = 1.2 * pace(); return [['공격 데미지', `${Math.round((a + s) * m)}~${Math.round((b + s) * m)}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', armor()], ['최대 HP', maxHP()], ['HP 회복', `${regen()} / 2초`], ['공격 속도', `초당 ${(1 / gap(rush)).toFixed(2)}회`], ['이동 속도', `+${Math.round((mv - 1) * 100)}%`], ...(drain() ? [['흡혈', `${fmt(drain() * 100)}%`]] : []), ...(trunk('feast') ? [['처치 회복', `HP ${fmt(trunk('feast'))}%`]] : []), ...(acc('cdr') ? [['스킬 다시 쓰기', `-${fmt(acc('cdr'))}초`]] : [])]; }
+export function detail() { const [a, b] = weaponRange(P.eq.weapon), s = strBonus(), m = enMul(P.eq.weapon), mv = 1.2 * pace(); return [['공격 데미지', `${Math.round((a + s) * m)}~${Math.round((b + s) * m)}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${critRate()}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', armor()], ['최대 HP', maxHP()], ['HP 회복', `${regen()} / 2초`], ['공격 속도', `초당 ${(1 / gap()).toFixed(2)}회`], ['이동 속도', `+${Math.round((mv - 1) * 100)}%`], ...(drain() ? [['흡혈', `${fmt(drain() * 100)}%`]] : []), ...(trunk('feast') ? [['처치 회복', `HP ${fmt(trunk('feast'))}%`]] : []), ...(acc('cdr') ? [['스킬 다시 쓰기', `-${fmt(acc('cdr'))}초`]] : [])]; }

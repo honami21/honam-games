@@ -1,4 +1,4 @@
-// 들판의 요괴: 먼지 요괴, 둔갑쥐, 먼지 대왕의 겉모습과 몸짓. 부위마다 한 번에 그린다(mob.js 와 같은 방법). 눈과 입은 몸에 붙는 조각이라 때에 맞춰 바꿔 끼운다
+// 들판의 요괴: 먼지 요괴, 둔갑쥐, 먼지 대왕의 겉모습과 몸짓. 부위마다 한 번에 그린다(InstancedMesh). 가까우면 촘촘한 모형, 멀면 줄인 모형, 그림자는 늘 줄인 모형. 눈과 입은 몸에 붙는 조각이라 때에 맞춰 바꿔 끼운다
 import { T, skin, crowd, shadeOnly, thin } from './lib.js';
 export const U = .025, D = Math.PI / 180, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
 export const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, hump = (a, b, c, d, x) => ss(a, b, x) * (1 - ss(c, d, x));

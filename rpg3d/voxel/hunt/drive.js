@@ -11,7 +11,7 @@ export class Drive {
   slain(f) { if (!this.on || f.r.boss) return; this.n++; if (this.idle >= ONCE) { this.burst = 0; this.idle = 0; } this.burst++; }
   /** 둘레에 모자란 만큼 부른다: 쓰러진 것부터, 그다음은 멀리서 노는 것을 데려온다 */
   gather(dt) {
-    if ((this.due -= dt) > 0) return; this.due = .1; const { g } = this, { me, foes, W } = g, most = this.D.many[g.phone ? 1 : 0] * Math.min(1, .45 + Math.max(0, this.t) / 13); let n = 0; const spare = [];
+    if ((this.due -= dt) > 0) return; this.due = .1; const { g } = this, { me, foes } = g, most = this.D.many[g.phone ? 1 : 0] * Math.min(1, .45 + Math.max(0, this.t) / 13); let n = 0; const spare = [];
     for (const f of foes) { if (f.r.boss || f.guest) continue; const d = Math.hypot(f.x - me.x, f.z - me.z); if (f.state === 'gone') { if (f.t > .35) spare.push([0, f]); } else if (d < 22 && (f.angry || f.state === 'rise')) n++; else if (d > 22 && g.alive(f)) spare.push([d, f]); }
     spare.sort((a, b) => (a[0] > 0) - (b[0] > 0) || b[0] - a[0]); const b = g.boss(); for (let k = Math.min(g.phone ? 3 : 5, Math.ceil(most - n), spare.length); k-- > 0;) { const at = this.spot(b); if (!at) break; const f = g.summon(spare.shift()[1], at.x, at.z, Math.atan2(me.x - at.x, me.z - at.z)); f.hp = f.full *= g.tough(); }
   }
