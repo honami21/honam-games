@@ -2,7 +2,7 @@
 import glob, os, subprocess, sys, zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-KEEP = ['tools/rpg3d/voxel-hunt', *(f'rpg3d/voxel/{p}.html' for p in ('index', 'village', 'field', 'paddy', 'hunt')), 'rpg3d/voxel/hunt', 'rpg3d/voxel/font']
+KEEP = ['tools/rpg3d/voxel-hunt', *(f'rpg3d/voxel/{p}.html' for p in ('index', 'village', 'field', 'paddy', 'trial', 'hunt')), 'rpg3d/voxel/hunt', 'rpg3d/voxel/font']
 
 
 def main(out, game):

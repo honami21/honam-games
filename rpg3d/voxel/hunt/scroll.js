@@ -61,7 +61,7 @@ export function scroll(g) {
   function read(el) { const h = book(); if (el.was !== h) el.innerHTML = el.was = h; if (!el.heard) { el.heard = true; el.addEventListener('click', e => { const s = e.target.closest('[data-skip]'); if (s) return g.skip(s.dataset.skip); const b = e.target.closest('[data-lead]'); if (b) g.lead(b.dataset.lead); }); } }
 
   /* ---- 몰이 의뢰 */
-  const hud = add(`<div id="drive" hidden><b></b><div class="run"><i></i>${MEDAL.map((m, i) => `<img src="${pic(m)}" alt="">`).join('')}</div><u></u></div>`), D = { time: hud.children[0], bar: hud.querySelector('i'), meds: [...hud.querySelectorAll('img')], n: hud.children[2] }, sheet = add('<div id="score" class="win" hidden></div>'); let was = {};
+  const hud = add(`<div id="drive" class="watch" hidden><b></b><div class="run"><i></i>${MEDAL.map((m, i) => `<img src="${pic(m)}" alt="">`).join('')}</div><u></u></div>`), D = { time: hud.children[0], bar: hud.querySelector('i'), meds: [...hud.querySelectorAll('img')], n: hud.children[2] }, sheet = add('<div id="score" class="win" hidden></div>'); let was = {};
   /** 징 앞의 물음: 메달마다 몇 마리인지, 가장 많이 잡은 수 */
   const terms = map => `<span class="top">${TALE.drives[map].sec / 60}분 처치 수</span><span class="terms">${TALE.drives[map].medal.map((v, i) => `<span class="${i < Q.medals(map) ? 'won' : ''}">${img(MEDAL[i])}${v}</span>`).join('')}</span>${Q.best(map) ? `<span class="top">최고 ${Q.best(map)}</span>` : ''}`;
   const drive = {
@@ -74,9 +74,16 @@ export function scroll(g) {
   };
   sheet.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; drive.close(); g.play('page'); if (b.dataset.score === 'again') g.lead('drive:' + drive.map); }); addEventListener('resize', () => { if (!sheet.hidden) drive.fit(); });
 
+  /* ---- 승급 시험: 남은 시간과, 눈을 뜬 장승(다섯 불) */
+  const FIVE = ['wood', 'fire', 'earth', 'metal', 'water'], night = add(`<div id="vigil" class="watch" hidden><b></b><div class="run"><i></i>${FIVE.map((k, i) => `<img src="${pic('n-' + k)}" alt="" style="left:${(i + 1) * 20}%">`).join('')}</div><u></u></div>`), vigil = {
+    terms: () => `<span class="top">${TRIAL.sec / 60}분 버티기</span><span class="terms"><span class="won">${img('i-lamp')}+1</span></span>`,
+    show() { for (const e of night.querySelectorAll('img')) e.className = ''; night.hidden = false; vigil.was = ''; vigil.set(0); root.classList.add('driving'); }, hide() { night.hidden = true; root.classList.remove('driving'); },
+    set(s) { const left = TRIAL.sec - s, v = clock(left); if (v !== vigil.was) { vigil.was = v; night.children[0].textContent = v; night.classList.toggle('last', left <= 10 && left > 0); } night.querySelector('i').style.width = Math.min(100, s / TRIAL.sec * 100).toFixed(2) + '%'; }, ring(i) { const e = night.querySelectorAll('img')[i]; e.className = 'on'; },
+  };
+
   /* ---- 당산제: 위아래의 검은 띠와 자막 */
   const film = add('<div id="film" hidden><p><b></b><span></span></p></div>'), screen = { on(v) { if (v) { film.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => film.classList.add('on'))); } else { film.classList.remove('on'); setTimeout(() => { film.hidden = true; }, 500); } root.classList.toggle('film', v); }, line(who, text) { const p = film.firstChild; p.children[0].textContent = who || ''; p.children[1].textContent = text || ''; p.classList.toggle('on', !!text); if (text) again(p, 'come'); }, el: film };
 
   track();
-  return { track, talk, hush, next, read, drive, screen, gift: i => (T?.deal ? T.got : sheet.hidden ? [] : drive.got)?.[i]?.item || null, get talking() { return !!T; }, get offering() { return !!T?.deal && T.all && last(); }, get line() { return T && T.lines[T.i]; }, step(dt) { write(dt); hurry(); if ((slow += dt) > .4) { slow = 0; track(); } }, name };
+  return { track, talk, hush, next, read, drive, vigil, screen, gift: i => (T?.deal ? T.got : sheet.hidden ? [] : drive.got)?.[i]?.item || null, get talking() { return !!T; }, get offering() { return !!T?.deal && T.all && last(); }, get line() { return T && T.lines[T.i]; }, step(dt) { write(dt); hurry(); if ((slow += dt) > .4) { slow = 0; track(); } }, name };
 }

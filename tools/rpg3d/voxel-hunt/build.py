@@ -2,6 +2,7 @@
 python build.py --village → rpg3d/voxel/village/pack.bin (마을)
 python build.py --field → rpg3d/voxel/field/pack.bin (첫 사냥터 "마을 앞 들판". 페이지는 hunt/pack.bin 과 함께 읽는다)
 python build.py --paddy → rpg3d/voxel/paddy/pack.bin (둘째 사냥터 "허수아비 논밭")
+python build.py --trial → rpg3d/voxel/trial/pack.bin (승급 시험장 "장승고개")
 python build.py --folk → rpg3d/voxel/village/folk.bin (마을 사람. 따로 두어, 사람을 고칠 때 큰 마을 묶음을 다시 올리지 않는다)
 python build.py --five → rpg3d/voxel/village/five.bin (다섯 도깨비불의 항아리와, 불이 돌아오면 살아나는 것들)
 python build.py --loot → rpg3d/voxel/hunt/loot.bin (떨어지는 엽전과 물건. 사냥하는 곳마다 함께 읽는다)
@@ -17,7 +18,7 @@ import numpy as np
 import people, vox
 from pack import Pack
 from vox import mesh
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/pack.bin'); ONLY = '--people' in sys.argv; VILLAGE = '--village' in sys.argv; FIELD = '--field' in sys.argv; PADDY = '--paddy' in sys.argv; FAST = '--fast' in sys.argv          # --fast: 멀리용을 빼고 그늘도 대강(모양을 보며 고칠 때). --small: 끝까지 눌러 담기(20초쯤 더 걸린다. 올릴 때)
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/pack.bin'); ONLY = '--people' in sys.argv; VILLAGE = '--village' in sys.argv; FIELD = '--field' in sys.argv; PADDY = '--paddy' in sys.argv; TRIAL = '--trial' in sys.argv; FAST = '--fast' in sys.argv          # --fast: 멀리용을 빼고 그늘도 대강(모양을 보며 고칠 때). --small: 끝까지 눌러 담기(20초쯤 더 걸린다. 올릴 때)
 if FAST: vox.RAYS = vox.RAYS[:12]
 
 def tint(v, t):
@@ -26,7 +27,7 @@ def tint(v, t):
 def person(who): return [(who + '.' + n, mesh(v, ease=getattr(v, 'ease', 1)), people.U) for n, v in getattr(people, who)().items()]
 def beast(who):
     """들판의 몬스터. 눈과 입 같은 얇은 조각은 줄이지 않는다"""
-    import beasts as B, straw; B = straw if who in straw.WHO else B; out = []
+    import beasts as B, gloom, straw; B = straw if who in straw.WHO else gloom if who in gloom.WHO else B; out = []
     for n, v in getattr(B, who)().items():
         thin = n in B.THIN; h = None if FAST or thin else v.half(); h = h.calm(4, 2) if h is not None and h.on.sum() > 30 else None; out.append((f'{who}.{n}', mesh(v, ease=getattr(v, 'ease', 1)), B.U)); out += [] if h is None else [(f'{who}_far.{n}', mesh(h, ease=1), B.U * 2)]
     return out
@@ -47,12 +48,13 @@ def five(n): return thing(n, 'five')
 def arms(n): return thing(n, 'arms')
 def errand(n): return thing(n, 'errand')
 def title(n): return thing(n, 'title')
+def guard(n): return thing(n, 'guard')
 def gods(who): import gods as G; return [(who + '.' + n, mesh(v, ease=1), G.U) for n, v in getattr(G, who)().items()]
 def loot(n):
     import loot as L; f, u = L.ALL[n]; return [('loot.' + n, mesh(f(), ease=1), u)]
 def run(job):
     """고치지 않은 파일의 모형은 지난번에 빚어 둔 것을 쓴다(임시 폴더)"""
-    f, a = job; src = b''.join(open(os.path.join(HERE, n), 'rb').read() for n in ('vox.py', 'pic.py', *dict(thing=['things.py'], town=['things.py', 'craft.py', 'town.py'], yard=['things.py', 'craft.py', 'yard.py'], wild=['things.py', 'craft.py', 'town.py', 'people.py', 'beasts.py', 'wild.py'], crop=['things.py', 'craft.py', 'town.py', 'people.py', 'beasts.py', 'wild.py', *(['straw.py'] if a in ('dummy', 'nutheap') else []), 'crop.py'], five=['things.py', 'craft.py', 'five.py'], arms=['things.py', 'craft.py', *(['town.py', 'people.py', 'beasts.py', 'wild.py', 'straw.py'] if a in ('raven', 'raven_wing', 'double') else []), 'arms.py'], gods=['people.py', 'beasts.py', 'gods.py'], errand=['things.py', 'craft.py', 'people.py', 'beasts.py', 'straw.py', 'errand.py'], folk=['people.py', 'folk.py'], beast=['people.py', 'beasts.py', 'straw.py'], loot=['loot.py']).get(f, ['people.py']))); at = os.path.join(tempfile.gettempdir(), 'voxel-hunt'); os.makedirs(at, exist_ok=True)
+    f, a = job; src = b''.join(open(os.path.join(HERE, n), 'rb').read() for n in ('vox.py', 'pic.py', *dict(thing=['things.py'], town=['things.py', 'craft.py', 'town.py'], yard=['things.py', 'craft.py', 'yard.py'], wild=['things.py', 'craft.py', 'town.py', 'people.py', 'beasts.py', 'wild.py'], crop=['things.py', 'craft.py', 'town.py', 'people.py', 'beasts.py', 'wild.py', *(['straw.py'] if a in ('dummy', 'nutheap') else []), 'crop.py'], five=['things.py', 'craft.py', 'five.py'], arms=['things.py', 'craft.py', *(['town.py', 'people.py', 'beasts.py', 'wild.py', 'straw.py'] if a in ('raven', 'raven_wing', 'double') else []), 'arms.py'], gods=['people.py', 'beasts.py', 'gods.py'], errand=['things.py', 'craft.py', 'people.py', 'beasts.py', 'straw.py', 'errand.py'], folk=['people.py', 'folk.py'], beast=['people.py', 'beasts.py', *(['gloom.py'] if a in ('gloom', 'shade') else ['straw.py'])], loot=['loot.py'], guard=['things.py', 'craft.py', 'people.py', 'beasts.py', 'guard.py']).get(f, ['people.py']))); at = os.path.join(tempfile.gettempdir(), 'voxel-hunt'); os.makedirs(at, exist_ok=True)
     keep = os.path.join(at, f'{f}-{a}-{"fast-" * FAST}{hashlib.sha1(src).hexdigest()[:12]}.pkl')
     if os.path.exists(keep): return pickle.load(open(keep, 'rb'))
     made = globals()[f](a); pickle.dump(made, open(keep + '.part', 'wb')); os.replace(keep + '.part', keep); return made
@@ -60,10 +62,11 @@ def run(job):
 if __name__ == '__main__':
     t = time.time(); jobs = [('person', 'hero')]
     if not ONLY:
-        import things, town as T, yard as Y, folk as F, beasts as B, straw, wild as W, crop as R, five as V, arms as AR, errand as Q, gods as GD; BEAST = B.WHO + straw.WHO; pick = [('thing' if a in things.ALL else 'town' if a in T.ALL else 'folk' if a in F.WHO else 'beast' if a in BEAST else 'wild' if a in W.ALL else 'crop' if a in R.ALL else 'five' if a in V.ALL else 'arms' if a in AR.ALL else 'errand' if a in Q.ALL else 'gods' if a in GD.WHO else 'yard', a) for a in sys.argv[1:] if a in things.ALL or a in T.ALL or a in Y.ALL or a in F.WHO or a in BEAST or a in W.ALL or a in R.ALL or a in V.ALL or a in AR.ALL or a in Q.ALL or a in GD.WHO]; jobs = pick or jobs + [('thing', n) for n in shared()]; ONLY = bool(pick)
+        import things, town as T, yard as Y, folk as F, beasts as B, straw, wild as W, crop as R, five as V, arms as AR, errand as Q, gods as GD, gloom, guard as GU; BEAST = B.WHO + straw.WHO + gloom.WHO; pick = [('thing' if a in things.ALL else 'town' if a in T.ALL else 'folk' if a in F.WHO else 'beast' if a in BEAST else 'wild' if a in W.ALL else 'crop' if a in R.ALL else 'five' if a in V.ALL else 'arms' if a in AR.ALL else 'errand' if a in Q.ALL else 'gods' if a in GD.WHO else 'guard' if a in GU.ALL else 'yard', a) for a in sys.argv[1:] if a in things.ALL or a in T.ALL or a in Y.ALL or a in F.WHO or a in BEAST or a in W.ALL or a in R.ALL or a in V.ALL or a in AR.ALL or a in Q.ALL or a in GD.WHO or a in GU.ALL]; jobs = pick or jobs + [('thing', n) for n in shared()]; ONLY = bool(pick)
         if VILLAGE: import village; need = village.names(); jobs = [('person', 'hero')] + [(f, n) for f, M in (('town', T), ('yard', Y), ('thing', things)) for n in M.ALL if n in need]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/village/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)
         if FIELD: import meadow; need = meadow.names(); jobs = [('beast', n) for n in B.WHO] + [(f, n) for f, M in (('yard', Y), ('wild', W)) for n in M.ALL if n in need]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/field/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)          # 나머지 모형은 첫 묶음(hunt/pack.bin)의 것을 함께 쓴다
         if PADDY: import paddy; need = paddy.names(); jobs = [('beast', n) for n in straw.WHO] + [(f, n) for f, M in (('yard', Y), ('wild', W), ('crop', R)) for n in M.ALL if n in need]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/paddy/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        if TRIAL: import trial; need = trial.names(); jobs = [('beast', n) for n in gloom.WHO] + [(f, n) for f, M in (('wild', W), ('five', V), ('guard', GU)) for n in M.ALL if n in need]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/trial/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)
         if '--loot' in sys.argv: import loot as L; jobs = [('loot', n) for n in L.ALL]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/loot.bin')
         if '--five' in sys.argv: jobs = [('five', n) for n in V.ALL]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/village/five.bin')
         if '--arms' in sys.argv: jobs = [('arms', n) for n in AR.ALL]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/arms.bin')
@@ -73,11 +76,12 @@ if __name__ == '__main__':
         if '--folk' in sys.argv: jobs = [('folk', n) for n in F.WHO]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/village/folk.bin')
     K = Pack()
     with Pool(max(2, os.cpu_count() or 2)) as pool: made = pool.map(run, jobs, chunksize=1)
-    for (f, a), parts in zip(jobs, made): print(a if f in ('thing', 'town', 'yard', 'wild', 'crop', 'five', 'arms', 'errand', 'loot', 'title') else f'{a}({f})', ' '.join(str(K.add(*p)) for p in parts), end=' | ')
+    for (f, a), parts in zip(jobs, made): print(a if f in ('thing', 'town', 'yard', 'wild', 'crop', 'five', 'arms', 'errand', 'loot', 'title', 'guard') else f'{a}({f})', ' '.join(str(K.add(*p)) for p in parts), end=' | ')
     if any(f == 'folk' for f, _ in jobs): K.head['folk'] = {n: (getattr(F, n)(), F.RIG[n])[1] for f, n in jobs if f == 'folk'}; from plan import FOLK, TREE; K.head['people'] = FOLK; K.head['trunk'] = [TREE[k] for k in ('x', 'z', 'trunk', 'low')]
     if '--five' in sys.argv: V.add(K)
     if VILLAGE: village.add(K)
     elif FIELD: meadow.add(K)
     elif PADDY: paddy.add(K)
+    elif TRIAL: trial.add(K)
     if ONLY: OUT = os.path.join(sys.argv[-1] if os.path.isdir(sys.argv[-1]) else HERE, 'people.bin')
     print('\n', K.save(OUT, 9 if '--small' in sys.argv else 6) / 1e6, 'MB,', os.path.getsize(OUT) / 1e6, 'MB packed,', K.many, 'rects', K.base, 'cells', round(time.time() - t), 's')

@@ -89,13 +89,21 @@ export function strike(foe, mult = 1, sure = 0, many = 1) {
 }
 /** 몬스터가 나를 때릴 때. 빗나가면 0 */
 export function struck(foe) { return Math.random() * 100 >= clamp(60 + armor() * 3 + (foe.lv - P.lv) * 2, 5, 95) ? 0 : Math.max(1, rnd(...foe.dmg) - soak(armor())); }
+/** 승급 시험의 몬스터는 차림에 따라 세기를 고른다: 그때쯤의 방어도 ac 로 받을 아픔과 지금 받을 아픔을 견주어, 그 차이를 열에 여섯쯤 메운다(방어도 하나에 아픔이 크게 갈린다). 미리보기에서는 갑옷이 없어도 ac 인 것처럼 */
+const dent = (foe, a) => { const low = a < 0 ? Math.ceil(-a / 2) : 0, more = a < 0 ? Math.floor(-a / 2) : 0; let sum = 0, n = 0; for (let d = foe.dmg[0]; d <= foe.dmg[1]; d++) for (let q = 0; q <= more; q++, n++) sum += Math.max(1, d - low - q); return sum / n; }, pain = (foe, a) => clamp(60 + a * 3 + (foe.lv - P.lv) * 2, 5, 95) * dent(foe, a);
+export function mild(foe, ac) { const a = armor(), by = k => foe.dmg.map(v => Math.max(1, Math.round(v * k))); return TRY && a > ac ? { ...foe, lv: foe.lv - Math.round((a - ac) * 1.5), dmg: by(dent(foe, ac) / dent(foe, a)) } : { ...foe, dmg: by(Math.min(1.6, (pain(foe, ac) / pain(foe, a)) ** .6)) }; }
 export function addSp(n) { P.sp = Math.min(COURAGE.max, P.sp + (n > 0 ? n * spMul(P.eq.weapon) * (1 + (trunk('rage') + worn('rage')) / 100) : n)); }
 export function gainExp(n) {
   if (P.lv >= MAX_LV) return; P.exp += n; let up = 0; while (P.lv < MAX_LV && P.exp >= NEED(P.lv)) { P.exp -= NEED(P.lv); P.lv++; up++; if (P.lv % 5 === 0) P.pts++; } if (P.lv >= MAX_LV) P.exp = 0;
   if (up) { P.hp = maxHP(); tell.level(P.lv, Math.floor(P.lv / 5) > Math.floor((P.lv - up) / 5)); } change();
 }
-/** 쓰러지면 다음 레벨까지의 5%를 잃는다. 잃은 만큼을 돌려준다 */
-export function fall() { const n = Math.min(P.exp, Math.floor(NEED(P.lv) * .05)); P.exp -= n; P.deaths++; P.hp = 0; change(); return n; }
+/** 쓰러지면 다음 레벨까지의 5%를 잃는다(승급 시험에서는 잃지 않는다: free). 잃은 만큼을 돌려준다 */
+export function fall(free) { const n = free ? 0 : Math.min(P.exp, Math.floor(NEED(P.lv) * .05)); P.exp -= n; P.deaths++; P.hp = 0; change(); return n; }
+/* ---- 승급 시험(table.js 의 TRIAL). P.rank 통과한 수 */
+/** trialNo 다음에 볼 시험의 차례(0~3). trialOk 지금 볼 수 있는지: 미리보기에서는 늘, 모두 통과했으면 마지막 것을 다시 */
+export const trialNo = () => Math.min(TRIAL.at.length - 1, P.rank || 0), trialOk = () => TRY || P.lv >= TRIAL.at[trialNo()].lv;
+/** 통과했다. 새로 오른 단계를 돌려준다. 이미 모두 올랐거나 레벨이 모자라면 0 */
+export function promote() { const n = P.rank || 0; if (n >= TRIAL.at.length || P.lv < TRIAL.at[n].lv && !TRY) return 0; P.rank = n + 1; if (!TRY) P.extra = (P.extra || 0) + 1; change(); save(true); return P.rank; }
 export const earn = n => { P.coins += n; change(); };
 export function raise(k) { if (P.pts <= 0) return; const was = maxHP(); P[k]++; P.pts--; P.hp = Math.min(maxHP(), P.hp + Math.max(0, maxHP() - was)); tell.play('tick'); change(); }
 
@@ -114,7 +122,7 @@ export const main = () => P.main && pt(P.main + '.m') ? P.main : best(), title =
 function sprout() { const old = P.tree, t = P.tree = {}; for (const id in old || (TRY ? { 'whirl.m': 5 } : {})) { const d = NODES[id], n = Math.min(d?.max || 0, Math.floor(old ? +old[id] : 5) || 0); if (n > 0 && !(d.row === 1 && turnOf(d.limb) >= 0)) t[id] = n; } if (left() < 0) P.tree = {};
   /* 미리보기에서는 새로 생긴 스킬도 하나씩 배운 채로 시작한다 */ const K = Object.keys(TREE.side); if (TRY && P.hung !== K.length) { P.hung = K.length; for (const k of K) { if (pt(k)) continue; if (left() < 1) { const q = Object.keys(TREE.trunk).reverse().find(q => pt(q)); if (!q) continue; if (!--P.tree[q]) delete P.tree[q]; } P.tree[k] = 1; } } }
 /** 지금 찍을 수 없는 까닭: max 다 찍음, lv 레벨 n, need 앞 마디에 n 점, sum 모두 더해 n 점, none 점수가 없음. 찍을 수 있으면 null */
-export function bar(id) { const d = NODES[id]; if (pt(id) >= d.max) return { why: 'max' }; if (d.side && spent() < d.of.need) return { why: 'sum', n: d.of.need, have: spent() }; if (d.row >= 0) { const [lv, n] = TREE.rows[d.row], have = d.row === 3 ? grown(d.limb) : pt(d.limb + '.m'); if (!TRY && P.lv < lv) return { why: 'lv', n: lv }; if (have < n) return { why: 'need', n, have }; } return left() < 1 ? { why: 'none' } : null; }
+export function bar(id) { const d = NODES[id]; if (pt(id) >= d.max) return { why: 'max' }; if (d.side && spent() < d.of.need) return { why: 'sum', n: d.of.need, have: spent() }; if (d.row >= 0) { const [lv, n] = TREE.rows[d.row], have = d.row === 3 ? grown(d.limb) : pt(d.limb + '.m'); if (!TRY && (P.rank || 0) < d.row) return { why: 'rank', n: lv }; if (have < n) return { why: 'need', n, have }; } return left() < 1 ? { why: 'none' } : null; }
 const grow = f => { const was = title(), hp = maxHP(); f(); P.hp = clamp(P.hp + Math.max(0, maxHP() - hp), 1, maxHP()); const now = title(); change(); save(true); if (now !== was && best()) tell.title(now); return true; };
 /** 마디에 점수를 하나(n 이 있으면 그만큼까지) 건다. 같은 가지의 다른 변형을 누르면 걸어 둔 점수가 그리로 옮겨 간다 */
 export function learn(id, n = 1) { const d = NODES[id], o = d.row === 1 ? turnOf(d.limb) : -1; if (o >= 0 && o !== d.turn) return grow(() => { const was = d.limb + '.' + o; P.tree[id] = P.tree[was]; delete P.tree[was]; tell.play('swap'); }); if (bar(id)) { tell.play('no'); return false; } return grow(() => { for (; n > 0 && !bar(id); n--) P.tree[id] = pt(id) + 1; tell.play(pt(id) >= d.max ? 'bloom' : 'lamp'); }); }

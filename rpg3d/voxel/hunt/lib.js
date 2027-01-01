@@ -2,6 +2,11 @@
 import * as T from '../../../closet/three.module.min.js';
 export { T };
 let WHITE = 0; const WIDE = 2048, AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+/* 그래픽 장치로 올라간 뒤에는 이쪽의 사본을 놓아 준다. 마을만 해도 모형이 160MB, 칸의 그림이 94MB 라 휴대폰에서는 둘 다 들고 있을 수 없다 */
+const once = a => a.onUpload(function () { this.array = null; });
+/** 네모마다 세모 둘. 잇는 차례가 모두 같아 모형끼리 한 벌을 함께 쓴다(큰 모형의 것은 readPack 이 가장 큰 모형에 맞춰 만든다) */
+const turns = (n, kind) => { const x = new kind(n * 6); for (let f = 0, a = 0, i = 0; f < n; f++, a += 4) { x[i++] = a; x[i++] = a + 1; x[i++] = a + 2; x[i++] = a; x[i++] = a + 2; x[i++] = a + 3; } return once(new T.BufferAttribute(x, 1)); }, LINKS = { small: turns(16383, Uint16Array), large: null };
+const links = (g, n) => { g.setIndex(n > 16383 ? LINKS.large : LINKS.small); g.setDrawRange(0, n * 6); }, like = (g, geo) => { g.setIndex(geo.index); g.setDrawRange(geo.drawRange.start, geo.drawRange.count); g.boundingSphere = geo.boundingSphere; return g; };
 const picture = (data, w, h, filter = T.NearestFilter) => { const t = new T.DataTexture(data, w, h, T.RGBAFormat, T.UnsignedByteType); t.magFilter = t.minFilter = filter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 
 /** 모든 재질이 함께 쓰는 값 */
@@ -17,21 +22,21 @@ export async function readPack(urls, seen) {          // urls 여러 묶음이�
   const got = [], all = [], parts = await Promise.all(urls.map((url, i) => open(url, (g, a) => { got[i] = g; all[i] = a; const sum = l => l.reduce((a, b) => a + b, 0); if (all.length === urls.length && all.every(a => a)) seen?.(Math.min(1, sum(got) / sum(all))); })));
   /* 칸의 값: 색과 모서리, 구석 그늘, 부드러운 방향. 그림 석 장에 나누어 담아 칸 번호로 꺼내 쓴다 */
   const N = parts.reduce((n, p) => n + p.head.cells.count, 0), tall = Math.ceil((N + 12) / WIDE), cells = ['uCellA', 'uCellB', 'uCellC'].map(() => new Uint8Array(WIDE * tall * 4)); let from = 0;
-  for (const p of parts) { const c = p.head.cells; p.from = from; p.quads = unpack(p.buf, p.base, p.head, new Uint8Array(p.buf, p.base + c.at, c.bytes), cells.map(a => a.subarray(from * 4))); from += c.count; }
-  cells.forEach((a, i) => { for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), f > 5 && f < 10 ? 15 : 0], (N + f) * 4); shared[['uCellA', 'uCellB', 'uCellC'][i]].value = picture(a, WIDE, tall); }); WHITE = N;
-  const made = {}, back = [...parts].reverse(), has = n => back.find(p => p.head[n]);          /* 같은 이름이 여러 묶음에 있으면 뒤의 것 */ return { head: Object.assign({}, ...parts.map(p => p.head)), raw(name) { const p = has(name), h = p.head[name]; return new Uint8Array(p.buf, p.base + h.at, h.bytes); }, geo(name) { const p = has(name); return made[name] ||= geometry(p?.head[name], name, p?.quads, p?.from); } };
+  for (const p of parts) { const c = p.head.cells; p.from = from; p.quads = unpack(p.buf, p.base, p.head, new Uint8Array(p.buf, p.base + c.at, c.bytes), cells.map(a => a.subarray(from * 4))); from += c.count; p.own = Object.fromEntries(Object.entries(p.head).filter(([k, h]) => h?.bytes && !['rects', 'pal', 'cells'].includes(k)).map(([k, h]) => [k, new Uint8Array(p.buf, p.base + h.at, h.bytes).slice()])); p.buf = null; }          /* 풀고 난 큰 덩어리(마을은 82MB)는 놓아 준다. 땅의 자료만 따로 남긴다 */
+  cells.forEach((a, i) => { for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), f > 5 && f < 10 ? 15 : 0], (N + f) * 4); shared[['uCellA', 'uCellB', 'uCellC'][i]].value = picture(a, WIDE, tall); shared[['uCellA', 'uCellB', 'uCellC'][i]].value.onUpdate = t => { t.image.data = null; }; }); WHITE = N; LINKS.large = turns(Math.max(16384, ...parts.flatMap(p => Object.values(p.head).map(h => h?.n || 0))), Uint32Array);
+  const made = {}, back = [...parts].reverse(), has = n => back.find(p => p.head[n]);          /* 같은 이름이 여러 묶음에 있으면 뒤의 것 */ return { head: Object.assign({}, ...parts.map(p => p.head)), raw: name => has(name).own[name], geo(name) { const p = has(name); return made[name] ||= geometry(p?.head[name], name, p?.quads, p?.from); } };
 }
 async function open(url, seen) {
-  const own = window.PACKS?.[url.split('?')[0]], r = await fetch(own ? 'data:application/octet-stream;base64,' + own : url); if (!r.ok) throw new Error(url + ' ' + r.status);          /* 인터넷 없이 여는 판(offline.py)은 묶음을 글자로 담아 온다 */
-  const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let got = 0; seen(0, all);
-  for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); got += value.length; seen(got, all); }
-  let blob = new Blob(bits); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-  const buf = await blob.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); return { buf, head, base: 4 + n };
+  const own = window.PACKS?.[url.split('?')[0]], sent = window.SENT?.[url], r = await (sent || fetch(own ? 'data:application/octet-stream;base64,' + own : url)); if (sent) delete window.SENT[url]; if (!r.ok) throw new Error(url + ' ' + r.status);          /* 쪽의 머리에서 미리 받기 시작한 것(links.py)이 있으면 그것을. 인터넷 없이 여는 판(offline.py)은 묶음을 글자로 담아 온다 */
+  /* 다 받기를 기다리지 않고, 받는 대로 압축을 푼다 */
+  const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), one = await rd.read(), b0 = one.value || new Uint8Array(); let got = b0.length; seen(got, all);
+  const src = new ReadableStream({ start(c) { c.enqueue(b0); }, async pull(c) { const { done, value } = await rd.read(); if (done) return c.close(); got += value.length; seen(got, all); c.enqueue(value); } });
+  const buf = await new Response(b0[0] === 0x1f && b0[1] === 0x8b ? src.pipeThrough(new DecompressionStream('gzip')) : src).arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); return { buf, head, base: 4 + n };
 }
 /** 묶음 풀기: 색은 모형마다 색표의 번호로, 그늘과 자리는 옆 칸과의 차이로 적혀 있다(tools/rpg3d/voxel-hunt/pack.py) */
 const TAN = [[1, 2], [2, 1], [2, 0], [0, 2], [0, 1], [1, 0]];
 function unpack(buf, base, head, src, [ca, cb, cc]) {
-  const R = head.rects, n = R.count, rb = new Uint8Array(buf, base + R.at, R.bytes), at = new Int16Array(n * 3), kind = rb.subarray(n * 6, n * 7), wide = rb.subarray(n * 7, n * 8), high = rb.subarray(n * 8, n * 9), pal = new Uint8Array(buf, base + head.pal.at, head.pal.bytes), N = head.cells.count;
+  const R = head.rects, n = R.count, rb = new Uint8Array(buf, base + R.at, R.bytes), at = new Int16Array(n * 3), kind = rb.slice(n * 6, n * 7), wide = rb.slice(n * 7, n * 8), high = rb.slice(n * 8, n * 9), pal = new Uint8Array(buf, base + head.pal.at, head.pal.bytes), N = head.cells.count;
   for (let q = 0; q < 3; q++) { let v = 0; for (let i = 0; i < n; i++) at[i * 3 + q] = v = v + (rb[q * n + i] | rb[(q + 3) * n + i] << 8) << 16 >> 16; }
   const col = src.subarray(0, N), code = src.subarray(N, N * 2), worn = src.subarray(N * 2, N * 3), c0 = src.subarray(N * 3, N * 4), c1 = src.subarray(N * 4, N * 5), c3 = src.subarray(N * 5, N * 6), c2 = src.subarray(N * 6, N * 7), lean = src.subarray(N * 7, N * 8), shade = new Uint8Array(256), root = new Uint8Array(225 * 4); for (let i = 0; i < 17; i++) shade[i] = i / 16 * 255 + .5;
   for (let i = 0; i < 225; i++) { const a = (Math.floor(i / 15) - 7) / 7, b = (i % 15 - 7) / 7, d = Math.max(1, Math.hypot(a, b)), f = Math.sqrt(Math.max(0, 1 - (a * a + b * b) / d / d)); root[i * 4] = (a / d * .5 + .5) * 255 + .5; root[i * 4 + 1] = (b / d * .5 + .5) * 255 + .5; root[i * 4 + 2] = (f * .5 + .5) * 255 + .5; root[i * 4 + 3] = (.5 - f * .5) * 255 + .5; }
@@ -42,13 +47,13 @@ function unpack(buf, base, head, src, [ca, cb, cc]) {
 }
 function geometry(h, name, quads, from) {
   if (!h) throw new Error('no part ' + name);
-  const n = h.n, pos = new Float32Array(n * 12), quad = new Uint8Array(n * 16), base = new Float32Array(n * 4), idx = n * 4 < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), e = .015; let o = h.at, at = h.base + from;
+  const n = h.n, pos = new Float32Array(n * 12), quad = new Uint8Array(n * 16), base = new Float32Array(n * 4), e = .015; let o = h.at, at = h.base + from;
   for (let f = 0; f < n; f++, o++) {
     const p = quads.at.subarray(o * 3, o * 3 + 3), k = quads.kind[o], w = quads.wide[o], t = quads.high[o], [N, A, B] = AX[k];
     for (let c = 0; c < 4; c++) { const s = c === 1 || c === 2 ? 1 : 0, r = c > 1 ? 1 : 0, v = f * 4 + c; for (let q = 0; q < 3; q++) pos[v * 3 + q] = (p[q] + .5 + N[q] / 2 + A[q] * (s ? w - .5 + e : -.5 - e) + B[q] * (r ? t - .5 + e : -.5 - e)) * h.u; quad[v * 4] = s | r << 1 | k << 2; quad[v * 4 + 1] = w; quad[v * 4 + 2] = t; base[v] = at; }
-    const a = f * 4; idx.set([a, a + 1, a + 2, a, a + 2, a + 3], f * 6); at += w * t;
+    at += w * t;
   }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(quad, 4)); g.setAttribute('aBase', new T.BufferAttribute(base, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.unit = h.u; return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', once(new T.BufferAttribute(pos, 3))); g.setAttribute('aQuad', once(new T.BufferAttribute(quad, 4))); g.setAttribute('aBase', once(new T.BufferAttribute(base, 1))); links(g, n); g.computeBoundingSphere(); g.unit = h.u; return g;
 }
 /** 낱칸 하나(흰색). cloth: 모서리를 깎지 않아 이어 붙이면 한 장의 천으로 보인다 */
 export function cube(u, cloth = false) {
@@ -57,14 +62,14 @@ export function cube(u, cloth = false) {
 }
 /** 여러 조각을 한 모형으로 묶는다: 점마다 몇 번째 조각인지 적어 두어, 한 사람을 부위마다가 아니라 한 번에 그린다(skin 의 bones) */
 export function weld(geos) {
-  const n = geos.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), quad = new Uint8Array(n * 4), base = new Float32Array(n), idx = n < 65536 ? new Uint16Array(n * 1.5) : new Uint32Array(n * 1.5); let v = 0, i = 0;
-  geos.forEach((g, k) => { const a = g.attributes, c = a.position.count, x = g.index.array; pos.set(a.position.array, v * 3); quad.set(a.aQuad.array, v * 4); base.set(a.aBase.array, v); for (let j = 0; j < c; j++) quad[(v + j) * 4 + 3] = k; for (let j = 0; j < x.length; j++) idx[i + j] = x[j] + v; v += c; i += x.length; });
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(quad, 4)); g.setAttribute('aBase', new T.BufferAttribute(base, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); return g;
+  const n = geos.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), quad = new Uint8Array(n * 4), base = new Float32Array(n); let v = 0;
+  geos.forEach((g, k) => { const a = g.attributes, c = a.position.count; pos.set(a.position.array, v * 3); quad.set(a.aQuad.array, v * 4); base.set(a.aBase.array, v); for (let j = 0; j < c; j++) quad[(v + j) * 4 + 3] = k; v += c; });
+  const g = new T.BufferGeometry(); g.setAttribute('position', once(new T.BufferAttribute(pos, 3))); g.setAttribute('aQuad', once(new T.BufferAttribute(quad, 4))); g.setAttribute('aBase', once(new T.BufferAttribute(base, 1))); links(g, n / 4); return g;
 }
 /** 뼈마디로 움직이는 모형의 그림자 */
 export function boneShade(bones) { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), n = bones.length / 16; m.onBeforeCompile = s => { s.uniforms.uBone = { value: bones }; s.vertexShader = `attribute vec4 aQuad; uniform mat4 uBone[${n}];\n` + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = (uBone[int(aQuad.w + .5)] * vec4(position, 1.)).xyz;'); }; m.customProgramCacheKey = () => 'boneShade' + n; return m; }
 /** 같은 모형을 쓰되 마리마다 다른 값(비침, 번쩍임)을 따로 갖는 묶음 */
-export function crowd(geo, max) { const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aMood', new T.InstancedBufferAttribute(new Float32Array(max * 2), 2)); return g; }
+export function crowd(geo, max) { const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); like(g, geo); g.setAttribute('aMood', new T.InstancedBufferAttribute(new Float32Array(max * 2), 2)); return g; }
 /** 겉면을 d 만큼 안으로 들인 모형: 그림자를 질 때 제 앞면이 제 그림자에 묻혀 얼룩지지 않게 한다. 면마다 따로 들이면 층계진 자리마다 틈이 벌어져 볕이 새므로, 격자점마다 맞닿은 면의 방향을 모아 이웃한 면이 함께 물러나게 한다 */
 export function thin(geo, d) {
   const g = new T.BufferGeometry(), p = geo.attributes.position.array, q = geo.attributes.aQuad.array, u = geo.unit, n = p.length / 12, a = new Float32Array(p.length); let sum = 0; for (let f = 0; f < n; f++) sum += 2 * (q[f * 16 + 1] + q[f * 16 + 2]);
@@ -74,7 +79,7 @@ export function thin(geo, d) {
     for (let i = 0; i <= w; i++) { put(i, 0); put(i, t); } for (let j = 1; j < t; j++) { put(0, j); put(w, j); }
   }
   for (let v = 0; v < a.length; v += 3) { const m = side[slot(Math.round(p[v] / u), Math.round(p[v + 1] / u), Math.round(p[v + 2] / u))]; for (let k = 0; k < 3; k++) a[v + k] = p[v + k] + d * ((m >> k * 2 + 1 & 1) - (m >> k * 2 & 1)); }
-  g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; return g;
+  g.setAttribute('position', once(new T.BufferAttribute(a, 3))); return like(g, geo);
 }
 /** 비치거나 흩어지는 동안만 그쪽 재질로 바꿔 단다 */
 export const sheer = (m, on) => { const a = m.plain ||= m.material, b = on ? a.faint : a; if (m.material !== b) m.material = b; };

@@ -2,9 +2,9 @@
 // table.js 뒤에 읽는다. 이야기: 고개를 지키던 금줄이 끊긴 날 당산나무의 다섯 불이 흩어졌다. 금줄은 저절로 끊어진 것이 아니라 누군가 칼로 벴다
 'use strict';
 /* 일감 하나
-   kind main 큰 줄기, ask 마을 부탁 · by 맡기는 사람, to 마치고 찾아갈 사람(없으면 맡긴 사람) · lv 받을 수 있는 레벨 · after 먼저 마쳐야 하는 일 · img 그림
+   kind main 큰 줄기, ask 마을 부탁 · by 맡기는 사람, to 마치고 찾아갈 사람(없으면 맡긴 사람) · lv 받을 수 있는 레벨 · after 먼저 마쳐야 하는 일 · img 그림 · opens, ends 이 일로 열리고 끝나는 장
    ask 맡길 때의 말, still 아직일 때, done 마칠 때(who: 말 앞에 '이름:' 이 있으면 곁의 그 사람이 말한다)
-   goals [할 일]: on 무엇을(slay 쓰러뜨림, take 주움, kindle 항아리에 켬, light 횃불에 붙임, bring 가져다줌, reap 벰, gong 징을 침), what 누구를·무엇을, ko 이름, hint 화면의 할 일에 이름 대신 보일 말, n 몇, map 어디서, from 어느 몬스터가 얼마의 확률로 떨어뜨리는지, then 앞의 할 일을 마쳐야 나타남
+   goals [할 일]: on 무엇을(slay 쓰러뜨림, take 주움, kindle 항아리에 켬, light 횃불에 붙임, bring 가져다줌, reap 벰, gong 징을 침, trial 승급 시험을 통과함), what 누구를·무엇을, ko 이름, hint 화면의 할 일에 이름 대신 보일 말, n 몇, map 어디서, from 어느 몬스터가 얼마의 확률로 떨어뜨리는지, then 앞의 할 일을 마쳐야 나타남
    gift 보상: exp, coin, pt 스킬 점수, bag [[물건, 몇 개]], acc 장신구(직업에 맞는 것: neck 목걸이, ring 반지) */
 const TALE = {
   chapters: [{ id: 'gogae', no: 1, ko: '고갯마을' }, { id: 'daesup', no: 2, ko: '대숲마을', soon: true }],
@@ -40,7 +40,13 @@ const TALE = {
     m5: {
       kind: 'main', ko: '당산제', by: 'elder', lv: 9, after: ['m4'], img: 'm-quest', rite: true, go: '당산제 올리기',
       ask: ['오늘 밤 마을 사람을 모두 모으겠네.', '불을 데려온 건 자네이니, 맨 앞에 서 주게.'], goals: [],
-      pray: ['당산님, 고개를 굽어살피소서.', '돌아온 불로 길을 밝히고, 금줄로 담을 세웠나이다.', '흩어진 불이 다 모일 때까지 이 마을을 지켜 주소서.'], tail: ['막둥이', '길손 아저씨가 없어졌어.'], done: [], gift: { exp: 1500, coin: 500, pt: 1 },
+      pray: ['당산님, 고개를 굽어살피소서.', '돌아온 불로 길을 밝히고, 금줄로 담을 세웠나이다.', '흩어진 불이 다 모일 때까지 이 마을을 지켜 주소서.'], tail: ['막둥이', '길손 아저씨가 없어졌어.'], done: [], gift: { exp: 1500, coin: 500 },
+    },
+    m6: {
+      kind: 'main', ko: '장승고개', by: 'elder', lv: 10, after: ['m5'], img: 'q-trial', ends: 'gogae',
+      ask: ['길손은 고개 너머 사람이라네. 제 발로 갔든 끌려갔든, 길은 하나뿐이야.', '장승고개일세. 장승 다섯이 눈을 감은 뒤로, 밤에 그 고개를 넘은 사람은 없네.', '하룻밤만 버텨 주게. 어둠을 이긴 자 앞에서만 장승은 눈을 뜬다네.'], still: ['어둠은 무서워할수록 커진다네. 맞서게.'],
+      goals: [{ on: 'trial', what: 'trial', ko: '승급 시험', n: 1, map: 'trial' }],
+      done: ['장승이 눈을 떴군. 이제 고개가 열렸네.', '자네는 이제 이 고개가 인정한 기사일세.'], gift: { exp: 2000, coin: 1000, pt: 1 },
     },
     iron: {
       kind: 'ask', ko: '쥐가 물어 간 쇠', by: 'smithy', lv: 2, img: 'q-iron', ask: ['둔갑쥐 놈들이 쇠란 쇠는 다 물어 갔어.', '무쇠 조각 열 개만 되찾아 와라.'], still: ['쇠가 있어야 두드리지.'],

@@ -10,8 +10,8 @@ export function open() {
   Q = L.P.quest ||= {}; for (const k of ['on', 'done', 'best', 'won', 'late', 'seen']) if (!Q[k] || typeof Q[k] !== 'object') Q[k] = {}; for (const k of ['on', 'done']) for (const id in Q[k]) if (!T[id]) delete Q[k][id];
   for (const id in Q.on) { const o = Q.on[id], g = T[id].goals; if (Q.done[id]) { delete Q.on[id]; continue; } o.n = g.map((d, i) => Math.max(0, Math.min(d.n, Math.floor(+o.n?.[i]) || 0))); o.got = Array.isArray(o.got) ? o.got : []; sync(id); if (T[id].time && !full(id)) delete Q.on[id]; }          /* 때를 재는 일은 마을을 나가면 처음부터 */
 }
-/** 도깨비불에 얽힌 할 일은 살림에서 읽는다: 먼저 되찾아 켜 두었으면 받자마자 다 한 것 */
-function sync(id) { const o = Q.on[id]; T[id].goals.forEach((d, i) => { const k = d.flame || d.on === 'kindle' && d.what; if (k && L.P.flames[k] >= (d.flame ? 1 : 2)) o.n[i] = d.n; }); }
+/** 도깨비불과 승급 시험에 얽힌 할 일은 살림에서 읽는다: 먼저 되찾아 켜 두었거나 먼저 통과했으면 받자마자 다 한 것 */
+function sync(id) { const o = Q.on[id]; T[id].goals.forEach((d, i) => { const k = d.flame || d.on === 'kindle' && d.what; if (d.on === 'trial' && L.P.rank) o.n[i] = d.n; if (k && L.P.flames[k] >= (d.flame ? 1 : 2)) o.n[i] = d.n; }); }
 export const is = id => !!Q.done[id], full = id => { const o = Q.on[id]; return !!o && T[id].goals.every((d, i) => o.n[i] >= d.n); };
 const ready = id => (T[id].after || []).every(k => Q.done[k]) && (L.TRY || L.P.lv >= T[id].lv);
 /** done 마침, full 다 채워 찾아갈 차례, on 하는 중, open 받을 수 있음, shut 아직 */

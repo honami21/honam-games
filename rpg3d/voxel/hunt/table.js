@@ -17,6 +17,11 @@ WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3',
 const NEED = lv => Math.round(lv ** 2.5 * 1.2) * 10;
 MONS.kdust.exp = 250; MONS.kscare.exp = 700;
 
+// 승급 시험(장승고개, trial.js): 레벨 10, 20, 30, 40 에 한 번씩 밤을 버틴다. beat 초마다 장승 하나가 눈을 뜨고, 그때마다 HP 를 heal 만큼 돌려준다. 통과하면 스킬 점수 하나와 나무의 다음 줄
+// many 마디마다 한꺼번에 깨어 있는 수(휴대폰), big 그 가운데 큰 어둑시니, grow 그냥 두면 다 자라는 데 걸리는 초. at 차례마다의 레벨과 체력, 데미지의 곱, 방어도에 더하는 몫, 그때쯤 사람의 방어도(armor)
+Object.assign(MONS, { gloom: { name: '어둑시니', lv: 12, hp: 60, ac: 3, dmg: [9, 13], exp: 0, aggro: 1 }, shade: { name: '큰 어둑시니', lv: 14, hp: 560, ac: 1, dmg: [14, 20], exp: 0, aggro: 1 } });
+const TRIAL = { sec: 180, beat: 36, heal: .2, many: [[10, 8], [15, 11], [20, 15], [25, 18], [30, 22]], big: [0, 0, 1, 2, 2], grow: 18, bite: 3.2, at: [{ lv: 10, hp: 1, dmg: 1, ac: 0, armor: -13 }, { lv: 20, hp: 2.6, dmg: 1.9, ac: 3, armor: -19 }, { lv: 30, hp: 5.5, dmg: 3, ac: 6, armor: -25 }, { lv: 40, hp: 10, dmg: 4.4, ac: 9, armor: -31 }] };
+
 // 걸어 들어갈 수 있는 사냥터. 나머지는 마을 길과 게시판, 순간이동 문에 '준비 중'으로 보인다. 새 사냥터를 여는 날 여기에 더한다
 const UNLOCKED = ['near', 'paddy'];
 // 허수아비 논밭: 새 맵에는 새 몬스터만(들쥐는 빠짐). 왕 허수아비는 내 직업의 무쇠 무기를 꼭 떨어뜨린다

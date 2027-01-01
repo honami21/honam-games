@@ -10,7 +10,7 @@ import base64, glob, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 VOXEL = os.path.join(ROOT, 'rpg3d', 'voxel')
 SKILL = ['hunt/arms.bin', 'hunt/quest.bin', 'hunt/gods.bin']
-PACKS = {'village': ['village/pack.bin', 'village/folk.bin', 'village/five.bin', 'village/title.bin', *SKILL], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin', *SKILL], 'paddy': ['hunt/pack.bin', 'paddy/pack.bin', 'hunt/loot.bin', *SKILL]}
+PACKS = {'village': ['village/pack.bin', 'village/folk.bin', 'village/five.bin', 'village/title.bin', *SKILL], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin', *SKILL], 'paddy': ['hunt/pack.bin', 'paddy/pack.bin', 'hunt/loot.bin', *SKILL], 'trial': ['hunt/pack.bin', 'trial/pack.bin', 'hunt/loot.bin', *SKILL]}
 # 물건 그림은 icon.py 가 빚은 hunt/item, 창 틀은 frames.py 가 빚은 hunt/ui. 아직 안 만든 우두머리의 그림자만 지금 게임(rpg/img)의 것. 표(data.js, table.js, tree.js, tale.js), 글꼴도 옆에 함께 둔다
 IMG = ['m-*-0']
 # 곡은 쓸 때 가서 읽는다(hunt/music.js 의 read)
@@ -59,6 +59,7 @@ def main(out, code=None):
         write(os.path.join(game, c), css)
     for page, packs in PACKS.items():
         s = read(os.path.join(VOXEL, page + '.html'))
+        s = re.sub(r'<!-- 한꺼번에 -->.*?<!-- 끝 -->\n', '', s, flags=re.S)          # 한꺼번에 받기(links.py)는 인터넷으로 열 때만
         s = s.replace('../../icons/icon-192.png', 'icon.png')
         s = re.sub(r'hunt/(page|wins)\.css\?v=\d+', r'\1.css', s)
         s = re.sub(r'<script src="\.\./\.\./rpg/data\.js\?v=\d+"></script>', '<script>var ART = "item/", SELF = "img/", OLD = "img/";</script>\n<script src="data.js"></script>', s)

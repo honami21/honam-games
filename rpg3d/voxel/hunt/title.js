@@ -33,8 +33,8 @@ export class Title {
   }
   /** 눈: 기사의 등 뒤 낮은 데서 나무를 올려다보며 천천히 숨 쉬듯 흔들린다 */
   aim(cam, eye) {
-    const { W } = this.g, t = this.t, tall = innerWidth < innerHeight, q = (this.q0 ||= new T.Quaternion()).copy(cam.quaternion), to = (this.e0 ||= new T.Vector3()).copy(eye), dt = Math.min(.05, t - (this.seen ?? t)); this.seen = t; this.sx += (this.mx - this.sx) * damp(3.2, dt); this.sy += (this.my - this.sy) * damp(3.2, dt); const y = W.height(-3.9, 2.2), far = .42 * (1 - ease(clamp(t / 6, 0, 1)));
-    eye.set(-4.02 + .10 * Math.sin(t * .23) + this.sx * .30, y + .92 + .05 * Math.sin(t * .31) - this.sy * .12 + (tall ? .25 : 0), 2.15 + far); LOOK.set(-4.28, y + (tall ? 1.15 : 2.2), TREE[1]); cam.position.copy(eye); cam.lookAt(LOOK); const k = ease(clamp(this.out / LONG, 0, 1)); if (k) { eye.lerp(to, k); cam.position.copy(eye); cam.quaternion.slerp(q, k); }
+    const { W } = this.g, t = this.t, tall = innerWidth < innerHeight, q = (this.q0 ||= new T.Quaternion()).copy(cam.quaternion), to = (this.e0 ||= new T.Vector3()).copy(eye), dt = Math.min(.05, t - (this.seen ?? t)); this.seen = t; this.sx += (this.mx - this.sx) * damp(3.2, dt); this.sy += (this.my - this.sy) * damp(3.2, dt); const y = W.height(-3.9, 2.2), far = .15 * (1 - ease(clamp(t / 6, 0, 1)));          /* 왼쪽 뒤에 화로가 있어 더 물러나면 눈앞을 가린다 */
+    eye.set(-4.02 + .10 * Math.sin(t * .23) + this.sx * .30, y + .92 + 1.6 * far + .05 * Math.sin(t * .31) - this.sy * .12 + (tall ? .25 : 0), 2.15 + far); LOOK.set(-4.28, y + (tall ? 1.15 : 2.2), TREE[1]); cam.position.copy(eye); cam.lookAt(LOOK); const k = ease(clamp(this.out / LONG, 0, 1)); if (k) { eye.lerp(to, k); cam.position.copy(eye); cam.quaternion.slerp(q, k); }
   }
   /** 마을을 그린 위에 제목을 그린다 */
   over(R, w, h) {

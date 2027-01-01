@@ -112,6 +112,16 @@ def oakfall():
         k = r.random() ** 1.1; a, b, q = 8 + 18 * k, 5 + 9 * k * (.6 + .6 * r.random()), (r.random() - .5) * 1.2; tone = r.random(); pile(c, r, x, z, a, b, q, [0x8a5a2c, 0x9a6830, 0xa97636, 0xb7843c, 0xc49144] if tone < .55 else [0x7c4a28, 0x8e562b, 0x9e632f, 0xac7034] if tone < .85 else [0x6d6a32, 0x7c783a, 0x8b8642], (3., 4.8), (1.5, 2.3))
     for x, z in scatter(r, 150, 22): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xc99a4a], [0xb5652f], [0x9a7434]][int(r.random() * 3)], (2.6, 3.9), (1.4, 2.), .1)
     return c
+def slab():
+    """박석: 크기가 제각각인 넓적한 돌을 깐 마당. 돌마다 빛깔과 모서리의 빛이 다르고, 틈에는 흙과 이끼가 찼다"""
+    r = np.random.default_rng(41); P = np.array(scatter(r, 330, 23)); K = np.stack([1. + .5 * r.random(len(P)), 1. + .2 * r.random(len(P))], 1); tone = r.random(len(P)); X, Z = np.meshgrid(np.arange(N), np.arange(N), indexing='ij'); wx, wz = smooth(r, 5) * 1.5 + smooth(r, 1.6) * .5, smooth(r, 5) * 1.5 + smooth(r, 1.6) * .5; one = np.full((N, N), 1e9); two = one.copy(); who = np.zeros((N, N), int); dx, dz = np.zeros((N, N)), np.zeros((N, N))
+    for n, (a, b) in enumerate(P): u, w = (X + wx - a + N / 2) % N - N / 2, (Z + wz - b + N / 2) % N - N / 2; d = np.maximum(np.abs(u) * .86 + np.abs(w) * .30, np.abs(w) * 1.12 + np.abs(u) * .22); m = d < one; two = np.where(m, one, np.minimum(two, d)); one = np.where(m, d, one); who = np.where(m, n, who); dx = np.where(m, u, dx); dz = np.where(m, w, dz)
+    gap = two - one; t = (tone[who] - .5) * 2.5 + smooth(r, 7) * .50 + smooth(r, 1.8) * .45 + smooth(r, .9) * .30; c = lay([0x6b5e5c, 0x7a6c68, 0x897a74, 0x988880, 0xa7978c, 0xb6a698, 0xc4b4a4], 3.4 + t); up = -(dx + dz * .8) / np.maximum(np.hypot(dx, dz), 1); rim = (gap >= 2.6) & (gap < 5.4); c[rim] *= (1 + .15 * np.sign(up) * (np.abs(up) > .2))[rim][:, None]
+    crack = np.zeros((N, N), bool)
+    for x, z in scatter(r, 60, 50):          # 금 간 돌
+        a = r.random() * 6.283
+        for k in range(int(9 + 15 * r.random())): a += (r.random() - .5) * .7; x += np.cos(a); z += np.sin(a); crack[int(x) % N, int(z) % N] = True
+    c[crack] *= .72; worn = smooth(r, 11, 9) + .35 * smooth(r, 2.); sand = worn > 1.25; c[sand] = lay([0xa87a58, 0xb58562, 0xc2906a, 0xcd9a72], 2 + smooth(r, 2.) * .9)[sand]; joint = gap < 2.6 + .5 * smooth(r, 3); moss = smooth(r, 9) > .35; c[joint] = np.where(moss[..., None], lay([0x4b4a30, 0x5b5a36, 0x6c6a3e], 1.5 + smooth(r, 1.2)), lay([0x4c3a34, 0x5a463c, 0x6a5244], 1.5 + smooth(r, 1.2)))[joint]; return c
 def tiles(names=('dirt', 'litter', 'road')): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(globals()[n](), 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for n in names])
 def pictures(K, names=('dirt', 'litter', 'road')):
     """땅의 무늬와 바위 결"""

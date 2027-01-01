@@ -1,0 +1,4 @@
+// 1장을 맺는 이름이 뜨는 모습: REAL=1 node play.js endtitle.js 1280 720 1
+module.exports=async T=>{const fs=require('fs');const k=JSON.parse(fs.readFileSync('/tmp/w/knight_whirl.json','utf8'));await T.p.addInitScript(k=>{try{if(!sessionStorage.sown){sessionStorage.sown=1;for(const [a,b] of Object.entries(k))localStorage.setItem(a,b)}}catch{}},k);T.p.on('pageerror',e=>T.log('pageerror',String(e).slice(0,400)));
+await T.go('village','&go');T.log(await T.ev(()=>{const Q=D.Task,P=D.L.P;D.start();run(.5);Q.accept('m6');P.quest.on.m6.n=Q.tale('m6').goals.map(d=>d.n);P.rank=1;run(.3);const e=D.C.list.find(p=>p.id==='elder');D.call(e);const t=run(60,()=>D.roll.talking);let n=0;while(D.roll.talking&&n++<30){D.roll.next(true);run(.3)}return [t,n,Q.state('m6')]}));
+for(let i=0;i<5;i++){await T.p.waitForTimeout(700);await T.ev(()=>{D.mute=false;run(.25);D.draw(.016)});await T.shot('et'+i)}};

@@ -81,6 +81,13 @@
 | `loud.js` | 소리마다의 크기를 견주기 |
 | `t.js "쿼리" '[[x,z,각도,기울기,거리,"이름"],…]' 가로 세로 배율` | `v.js` 와 같은 것의 마을판. 각도 0 은 북쪽을 봄 |
 | `look.js 나올파일 '[["shop+shop_roof",x,z,돌림,크기,높이]]' '[[방향,높이각,거리,x,y,z,시야각]]' 가로 세로 줄 "&pack=/rpg3d/voxel/village/pack.bin"` | 모형만 따로 세워 보기 |
+| `trialflow.js`, `quest6.js`, `trialrun.js`, `trialv.js`, `mawrun.js` (모두 `play.js` 로, 쓰는 법은 파일 첫 줄) | 승급 시험: 묻는 창에서 통과와 쓰러짐까지 / 1장을 마친 기사로 촌장의 부탁부터 상까지(`REAL=1`) / 정한 때까지 돌려 찍기 / 시험장 둘러보기 / 마지막의 큰 어둠 |
+| `REAL=1 node play.js trialbot.js 500 300 1 '' '{"who":"whirl","limb":"gust","seeds":[1,2]}'`, `tb5.sh '{더할 것}' 씨앗…` | 승급 시험의 세기: 1장을 마친 기사(`knight_whirl.json`, `first.js` 의 `dump` 로 만든다)로 저절로 치른다. 통과했는지, 물약, 가장 낮은 HP, 잡은 수 / 다섯 가지를 나란히 |
+| `bosses.sh field\|paddy 레벨 '{"real":4,"en":3,"nogods":1}' 씨앗…` | 다섯 가지가 우두머리 하나를 잡는 시간을 나란히(`lordb.js`). `real` 은 주력에 찍은 점수(그 레벨의 진짜 나무), 안 적으면 나무를 다 찍은 것 |
+| `heard.js` (`play.js` 로), `chroma.py 파일…` | 어떤 소리가 몇 번 불리는지와 없는 이름을 부르지 않는지 / 곡마다 어느 음이 많이 울리는지(효과음의 음을 고를 때) |
+| `loadprof.js village '?still'`, `[ROOT=옛 나무] lag.js village '?still' 늦음(ms) Mbps` | 여는 동안 어디에 시간이 드는지와 메모리 / 집의 인터넷처럼 늦게 오게 해 놓고 여는 시간, 두 번 받는 파일이 없는지 |
+| `pairs.sh 쪽 '쿼리' [x,z,각도,거리 …]` (`oldnew.js`) | 모습을 바꾸지 않아야 하는 고침을 점의 수로: `/tmp/w/old` 에 옛 나무를 풀어 두고(`git archive HEAD rpg3d/voxel rpg/data.js closet/three.module.min.js icons rpg/img \| tar x -C /tmp/w/old`) 같은 장면을 견준다 |
+| `packstat.py 묶음` | 묶음 속 자료마다의 크기와, 빛이 거의 안 드는 칸이 얼마나 되는지 |
 | `tris.js "" village` | 첫 화면에서 무엇이 삼각형을 많이 쓰는지 |
 | `thing.js 나올파일 "pack=/w/pt/people.bin&n=pine%2Bpine_leaf&angs=0,.9&px=118"` , `plants.sh`, `trees.sh` | 물건만 따로 보기. `python3 build.py 이름들 /tmp/w/pt` 로 그 물건만 빚어 볼 수 있다 |
 | `nearfar.sh 묶음 이름` | 억새의 가까운 모형과 먼 모형을 크게, 그리고 멀리 있는 크기로 나란히(이름 줄을 바꾸면 다른 풀도) |

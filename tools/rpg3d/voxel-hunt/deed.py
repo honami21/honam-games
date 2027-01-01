@@ -91,6 +91,18 @@ def bell(v, cols, x=0., y=-1., R=9.2, z=0.):
 def gong():
     """징과 징채"""
     v = grid(13, 13, 6, 209); bell(v, BRONZE, -1.6, -1.6); [dye(v, v.cap((-1.6 + s * 4.6, 6.0, 0), (-1.6 + s * 2.4, 12.4, 0), .9), (RED[1:4], {})) for s in (-1, 1)]; dye(v, v.cap((11, -10.5, 3.6), (5.6, .2, 4.4), 1.1), (WOOD, {})); dye(v, v.ell((4.6, 2.2, 4.6), (3.1, 3.3, 2.6)), (RED, dict(bias=.06, blot=.05))); return v
+@icon('q-trial', (.20, .10, 0), halo=.7)
+def trial():
+    """눈 뜬 장승의 얼굴"""
+    v = grid(13, 14, 10, 212); q = np.hypot(v.X, v.Z); log = (q < 6.9 + .25 * np.sin(np.arctan2(v.X, v.Z) * 5)) & (v.Y < 6); dye(v, log & (v.Y > -14), ([0x3c1612, 0x64231a, 0x8f3523, 0xb34c30, 0xd06a44], dict(bias=.02, blot=.12))); v.nudge(log & ((v.X * 1.3 + np.sin(v.Y * .5)) % 3.4 < .6), -1)
+    for s in (-1, 1): dye(v, v.cap((s * .9, 2.6, 6.6), (s * 6.6, 6.2, 4.), 1.9, 1.2), ([0x561814, 0x7c281c, 0xa8402a, 0xcc6440], dict(bias=.10))); v.cut(v.ell((s * 3.5, 1.3, 7.4), (2.3, 1.5, 2.2))); v.put(v.ell((s * 3.5, 1.2, 5.2), (2.1, 1.3, 1.4)), [0xffb52a, 0xffe88a, 0xffffff], .2, glow=1.); dye(v, v.ell((s * 6.9, .6, .4), (1.3, 3.2, 1.9)), ([0x561814, 0x7c281c, 0xa8402a], {})); dye(v, v.cap((s * 4.6, -2.0, 5.2), (s * 5.4, -6.4, 4.2), 1.1, .8), ([0x7c281c, 0xa8402a, 0xcc6440], {}))
+    dye(v, v.cap((0, 2.8, 6.6), (0, -1.2, 7.8), 1.3, 2.2), ([0x7c281c, 0xa8402a, 0xcc6440, 0xe08458], dict(bias=.10, gloss=.3))); m = (abs(v.X) < 4.8 - .12 * (v.Y + 5) ** 2) & (abs(v.Y + 5.2) < 2.5) & (v.Z > 2.6); v.cut(m); v.put((abs(v.X) < 4.8) & (abs(v.Y + 5.2) < 2.5) & (abs(v.Z - 2.6) < 1.1), [0xd8600c, 0xffa82a, 0xffe070], .3, glow=.9)
+    for x, n in ((-3, 1.5), (-1, 1.2), (1, 1.2), (3, 1.5)): v.put(v.box(x - .8, x + .8, -2.8 - n, -2.3, 4.2, 6.6), WHITE[1:4])
+    for s in (-1, 1): dye(v, v.cap((s * 3.9, -7.6, 5.8), (s * 4.5, -3.8, 7.), 1.1, .5), (WHITE[1:], dict(bias=.1)))
+    for x in range(-5, 6, 2): dye(v, v.cap((x, -7.8, 5.6 - abs(x) * .3), (x * .8, -12.6 + abs(x) * .4, 6.4 - abs(x) * .3), .9, .5), ([0x2b2622, 0x433c36, 0x635a50, 0x877c6e], dict(bias=.08)))
+    HORSE = [0x0f0c11, 0x191419, 0x262028, 0x383038, 0x4e454b]; dye(v, v.rod(5.4, 8.6, 7.6, 7.3), (HORSE, dict(bias=.06, blot=.05))); dye(v, v.ell((0, 9.6, -.8), (5.8, 4.2, 5.2)) & (v.Y > 7.6), (HORSE, dict(bias=.10, blot=.05))); dye(v, v.rod(5.2, 6.4, 7.9, 7.9), (GILT[:4], dict(bias=.04, gloss=.4))); dye(v, v.ell((0, 7.6, 7.2), (1.7, 1.7, 1.2)), (GILT[1:], dict(bias=.10, gloss=.6)))
+    for s in (-1, 1): dye(v, (((v.X - s * 10) / 3.8) ** 2 + ((v.Y - 7.8 - .06 * abs(v.X)) / 1.9) ** 2 < 1) & (abs(v.Z + 1.5) < 1.1), (HORSE[1:], dict(bias=.14, blot=.06)))
+    return v
 def medal(cols, n):
     """몰이 의뢰의 징: 동, 은, 금. 매듭 끈의 빛깔도 다르다"""
     v = grid(12, 13, 6, 210 + n); R = (RED, NAVY + [0x94a8dc], VIOLET)[n - 1]; [dye(v, v.cap((s * 4.4, 5, 0), (s * 1.6, 10.6, 0), 1.0), (R[1:], {})) for s in (-1, 1)]; dye(v, v.ell((0, 11, 0), (3.0, 1.6, 1.8)), (R[1:], dict(bias=.1))); bell(v, cols, 0, -2.6, 9.6, 0)

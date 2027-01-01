@@ -18,7 +18,7 @@ const TREE = {
   limbs: {
     whirl: { name: '회오리', skill: '회오리 베기', mult: .54, grow: .07, beat: .42, reach: 2.6, say: m => `둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
       turns: [{ name: '빨아들이는 바람', pull: n => 3.6 + .5 * n, say: n => `둘레 ${far1(3.6 + .5 * n)}에서 끌어당김` }, { name: '몰아치는 바람', fast: n => .09 * n, say: n => `빠르기 +${pct(.09 * n)}` }, { name: '흩날리는 칼날', mult: n => .26 + .05 * n, many: 3, say: n => `칼날 셋 · 데미지 ${pct(.26 + .05 * n)}` }],
-      leaf: { name: '넓은 바람', wide: n => .03 * n, say: n => `베는 넓이 +${pct(.03 * n)}` }, top: { name: '태풍의 눈', per: n => .007 * n, most: 15, say: n => `한 마리마다 데미지 +${pct(.007 * n)}` } },
+      leaf: { name: '넓은 바람', wide: n => .03 * n, say: n => `베는 넓이 +${pct(.03 * n)}` }, top: { name: '태풍의 눈', per: n => .007 * n, most: 15, boss: 8, say: n => `한 마리마다 데미지 +${pct(.007 * n)} · 우두머리는 여덟 몫` } },
     quake: { name: '태산', skill: '태산 내려찍기', mult: 1.85, grow: .07, beat: .84, reach: 2.7, say: m => `앞쪽 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
       turns: [{ name: '갈라지는 땅', mult: n => .5 + .07 * n, long: n => 5 + .5 * n, say: n => `앞으로 ${far1(5 + .5 * n)} · 데미지 ${pct(.5 + .07 * n)}` }, { name: '짓누르기', stun: n => .6 + .18 * n, say: n => `기절 ${Math.round((.6 + .18 * n) * 10) / 10}초` }, { name: '여진', mult: n => .35 + .07 * n, say: n => `한 번 더 · 데미지 ${pct(.35 + .07 * n)}` }],
       leaf: { name: '급소 부수기', cdmg: n => 6 * n, say: n => `치명타 데미지 +${6 * n}%` }, top: { name: '산울림', echo: n => .16 * n, say: n => `한 방에 잡으면 둘레에 ${pct(.16 * n)}` } },
