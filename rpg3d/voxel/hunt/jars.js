@@ -21,6 +21,12 @@ export class Jars {
     this.o = new T.Object3D(); for (const j of this.list) if (j.on) { j.lamp[3] = 2; this.wake(j.k, true); } if (my.flames.earth !== 2) W.sprout('mum', true); if (W.alive) W.alive.mill = my.flames.water === 2 ? 1 : 0; W.relight();
   }
   get lit() { return this.list.filter(j => j.on).length; }
+  /** 여는 장면(prologue.js)에서만: 다섯 불이 모두 켜져 있던 밤을 꾸미거나 모두 끈다. 살림은 건드리지 않는다 */
+  feign(on) { for (const j of this.list) { j.on = on; j.fire = on ? 1 : 0; j.m.geometry = on ? j.b : j.a; j.m.rotation.z = 0; j.lamp[3] = on ? 2 : 0; } this.swell = []; this.hang = on ? 99 : null; this.lanterns.visible = on; this.shade[3] = on ? .55 : 0; this.forging = on ? 1 : 0; this.hearth[3] = on ? 1.3 : 0; this.burn = on ? this.pits.map(() => 1) : []; for (const p of this.pits) p[3] = on ? .9 : 0; this.g.W.relight(); }
+  /** 항아리 하나의 불이 떠난다 */
+  snuff(j) {
+    j.on = false; j.fire = 0; j.m.geometry = j.a; j.m.rotation.z = 0; j.hop = 0; this.raise(j.lamp, 0, .5); if (j.k === 'wood') { this.hang = null; this.lanterns.visible = false; this.raise(this.shade, 0, .6); } else if (j.k === 'metal') { this.forging = 0; this.raise(this.hearth, 0, .5); } else if (j.k === 'fire') { this.burn = []; for (const p of this.pits) this.raise(p, 0, .5); }
+  }
   top(j) { return { x: j.x, y: j.y + TOP, z: j.z }; }
   /** 불빛이 차오르게 한다 */
   raise(lamp, to, long = 1, wait = 0) { this.swell.push({ lamp, to, long, t: -wait, seen: -1 }); }

@@ -25,6 +25,8 @@ export class Music {
     if (old) { old.bus.gain.setValueAtTime(old.bus.gain.value, t); old.bus.gain.linearRampToValueAtTime(0, t + slow); for (const s of old.live) s.stop(t + slow); this.now = null; } if (!bufs) { this.want = null; return; }
     const s = SONGS[name], bus = ctx.createGain(); bus.gain.value = s.gain; bus.connect(this.out); this.now = { name, s, bus, bufs, live: new Set(), from: t, next: t, mix: bufs.map((b, i) => { const g = ctx.createGain(); g.gain.value = i && !this.thick ? FAR : 1; g.connect(bus); return g; }) }; this.plan(t + .1);
   }
+  /** 곡을 그친다. 다시 부르면 처음부터 */
+  stop(slow = 1.2) { const old = this.now, t = this.ctx.currentTime; this.want = this.now = null; if (!old) return; old.bus.gain.setValueAtTime(old.bus.gain.value, t); old.bus.gain.linearRampToValueAtTime(0, t + slow); for (const s of old.live) s.stop(t + slow); }
   /** until 까지 시작할 것을 미리 걸어 둔다 */
   plan(until) { const n = this.now, { ctx } = this; if (!n) return; while (n.next < until) { const at = Math.max(n.next, ctx.currentTime + .01); n.bufs.forEach((b, i) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(n.mix[i]); s.start(at); n.live.add(s); s.onended = () => { s.disconnect(); n.live.delete(s); }; }); n.from = at; n.next = at + n.s.lap; } }
   /** 떼가 몰렸는지. 북은 다음 마디의 첫 박에 들어오고, 흩어지면 천천히 멀어진다 */

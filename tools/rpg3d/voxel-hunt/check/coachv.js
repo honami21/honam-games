@@ -1,0 +1,5 @@
+// 첫걸음 안내: 새 기사로 여는 장면을 건너뛰고 마을에서 가만히, 걷기, 들판에서 만나기, 배우기. 인자 {"name":…}
+module.exports=async T=>{const o=JSON.parse(T.rest[0]||'{}'),{p}=T,N=o.name||'co';const run=async(s)=>{await T.ev(s=>{for(let i=0;i<s*60;i++){DBG.step(1/60);DBG.draw(1/60)}},s)};let n=0;const snap=async()=>{await T.ev(()=>{DBG.mute=false;DBG.step(1/600);DBG.draw(.001);DBG.mute=true});await T.snap(N+'_'+n++)},now=async w=>T.log(w,await T.ev(()=>JSON.stringify({now:document.querySelector('#hint')?.className,t:document.querySelector('#hint')?.textContent,taught:DBG.my.taught,me:[+DBG.me.x.toFixed(1),+DBG.me.z.toFixed(1)]})));
+ await T.go('village','&new');await run(1);await p.keyboard.press('Escape');await run(1.2);await now('막 걷힘');await run(1.6);await now('가만히');await snap();
+ await T.ev(()=>{DBG.keysDown=1});await p.keyboard.down('KeyW');await run(1.2);await now('걷는 중');await p.keyboard.up('KeyW');await run(1);await now('걷고 나서');await run(8);await now('할 일');await snap();
+ T.log('오류',JSON.stringify(T.errors||[]))};

@@ -8,6 +8,7 @@ python build.py --loot → rpg3d/voxel/hunt/loot.bin (떨어지는 엽전과 물
 python build.py --arms → rpg3d/voxel/hunt/arms.bin (스킬에 나오는 물건. 스킬을 쓰는 곳마다 함께 읽는다)
 python build.py --gods → rpg3d/voxel/hunt/gods.bin (오방신. 스킬을 쓰는 곳마다 함께 읽는다)
 python build.py --errand → rpg3d/voxel/hunt/quest.bin (퀘스트에 나오는 물건. 마을과 사냥터가 함께 읽는다)
+python build.py --title → rpg3d/voxel/village/title.bin (첫 화면의 제목. 마을만 읽는다)
 python build.py --people 폴더 → 사람만 담은 people.bin,  python build.py house pine 폴더 → 고른 물건만 담은 people.bin (보면서 고칠 때)"""
 import hashlib, os, pickle, sys, tempfile, time
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
@@ -45,6 +46,7 @@ def crop(n): return thing(n, 'crop')
 def five(n): return thing(n, 'five')
 def arms(n): return thing(n, 'arms')
 def errand(n): return thing(n, 'errand')
+def title(n): return thing(n, 'title')
 def gods(who): import gods as G; return [(who + '.' + n, mesh(v, ease=1), G.U) for n, v in getattr(G, who)().items()]
 def loot(n):
     import loot as L; f, u = L.ALL[n]; return [('loot.' + n, mesh(f(), ease=1), u)]
@@ -67,10 +69,11 @@ if __name__ == '__main__':
         if '--arms' in sys.argv: jobs = [('arms', n) for n in AR.ALL]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/arms.bin')
         if '--gods' in sys.argv: jobs = [('gods', n) for n in GD.WHO]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/gods.bin')
         if '--errand' in sys.argv: jobs = [('errand', n) for n in Q.ALL]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/quest.bin')
+        if '--title' in sys.argv: import title as TT; jobs = [('title', n) for n in TT.ALL]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/village/title.bin')
         if '--folk' in sys.argv: jobs = [('folk', n) for n in F.WHO]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/village/folk.bin')
     K = Pack()
     with Pool(max(2, os.cpu_count() or 2)) as pool: made = pool.map(run, jobs, chunksize=1)
-    for (f, a), parts in zip(jobs, made): print(a if f in ('thing', 'town', 'yard', 'wild', 'crop', 'five', 'arms', 'errand', 'loot') else f'{a}({f})', ' '.join(str(K.add(*p)) for p in parts), end=' | ')
+    for (f, a), parts in zip(jobs, made): print(a if f in ('thing', 'town', 'yard', 'wild', 'crop', 'five', 'arms', 'errand', 'loot', 'title') else f'{a}({f})', ' '.join(str(K.add(*p)) for p in parts), end=' | ')
     if any(f == 'folk' for f, _ in jobs): K.head['folk'] = {n: (getattr(F, n)(), F.RIG[n])[1] for f, n in jobs if f == 'folk'}; from plan import FOLK, TREE; K.head['people'] = FOLK; K.head['trunk'] = [TREE[k] for k in ('x', 'z', 'trunk', 'low')]
     if '--five' in sys.argv: V.add(K)
     if VILLAGE: village.add(K)

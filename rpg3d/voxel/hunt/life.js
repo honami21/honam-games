@@ -2,7 +2,9 @@
 // 표는 지금 게임의 것(rpg/data.js)에 table.js 를 더해 읽고, 셈은 rpg/game.js 에서 검사(복셀판에서는 기사)의 것을 옮겼다. 화면은 모른다: 알릴 일은 tell 로 부른다
 import { BORN, FIERCE, isNight } from './day.js';
 const KEY = 'rpg-voxel-save', clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => Math.floor(a + Math.random() * (b - a + 1)), odds = p => Math.random() < p, pick = l => l[rnd(0, l.length - 1)];
-export const BAG = 60, PAGE = 30, VAULT = 200, SHELF = 40, MELT = 100, HASTE = 1.33, TRY = !['game.ggaebi.kr', 'honam-games.pages.dev'].includes(location.hostname);          /* TRY: 미리보기. 확인할 것을 처음부터 열어 둔다 */
+export const BAG = 60, PAGE = 30, VAULT = 200, SHELF = 40, MELT = 100, HASTE = 1.33, MANY = 4;
+/** TRY: 미리보기의 도움을 받는 기사. 확인할 것을 처음부터 열어 둔다. 첫 화면의 '새로 시작' 으로 만든 기사(real)는 미리보기에서도 정식 사이트와 똑같이 맨손으로 시작한다 */
+const PREVIEW = !['game.ggaebi.kr', 'honam-games.pages.dev'].includes(location.hostname); export let TRY = PREVIEW;
 /** 바깥에서 갈아 끼우는 귀: log(글, 빛깔) got(물건, 몇 개) 얻음 coin(냥) banner(글, 작은 글) play(소리) change() 살림이 바뀜 level(레벨) title(별명) 키운 가지가 바뀜
     사용자 규칙(2027-01-01): 게임 안에 설명하는 글을 띄우지 않는다. 이름, 숫자, 단추만. 못 하는 일은 소리와 단추의 도리질로 알리고, 그래도 까닭을 모를 것만 한마디 */
 export const tell = { log() { }, got() { }, coin() { }, banner() { }, play() { }, change() { }, level() { }, title() { } };
@@ -13,9 +15,10 @@ const change = () => { dirty = true; tell.change(); };
 /** 퀘스트의 장부(quest.js)가 바뀌었을 때 */
 export const touch = () => change();
 
-/* ---- 저장: 지금 게임과 같은 꼴 { v: 2, chars: [캐릭터], store: 창고, t }. 이름만 달라 진짜 기록은 건드리지 않는다 */
-let dirty = false, savedAt = 0;
-function born() { return { v: 1, name: '', cls: 'sword', lv: 1, exp: 0, hp: 30, sp: TRY ? 100 : 0, str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: 'sword1', en: 0 }, armor: { g: 'a', k: 'armor1', en: 0 } }, kills: 0, deaths: 0, hour: BORN, t: Date.now() }; }
+/* ---- 저장: 지금 게임과 같은 꼴 { v: 2, chars: [기사], at 지금 하는 기사의 번호, store: 창고, t }. 이름만 달라 진짜 기록은 건드리지 않는다
+   store2: 미리보기에서 '새로 시작' 으로 만든 기사들의 창고. 본보기 장비가 든 창고와 섞이지 않게 따로 둔다 */
+let dirty = false, savedAt = 0, book = null, seat = 0;
+function born() { return { v: 1, name: '', cls: 'sword', lv: 1, exp: 0, hp: 30, sp: TRY ? 100 : 0, ...(TRY ? {} : { taught: [] }), str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: 'sword1', en: 0 }, armor: { g: 'a', k: 'armor1', en: 0 } }, kills: 0, deaths: 0, hour: BORN, t: Date.now() }; }
 /** 미리보기에서는 가게와 강화를 바로 해 볼 수 있게 밑천을 더 준다 */
 function gift(p) { p.coins = 5000; p.inv = [{ i: 'potion', n: 30 }, { i: 'haste', n: 3 }, { i: 'ret', n: 5 }, { i: 'tele', n: 5 }, { i: 'wscroll', n: 10 }, { i: 'ascroll', n: 10 }]; return p; }
 function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.v === 2 && Array.isArray(d.chars) ? d : null; } catch { return null; } }
@@ -27,9 +30,23 @@ function show() {
 }
 /** 없어진 물건이나 망가진 칸이 섞여 있어도 나머지는 살린다. 손도끼는 한손검으로 바뀐다 */
 const sound = it => { if (it?.g === 'w' && it.k.startsWith('axe')) it.k = it.k.replace('axe', 'blade'); if (it?.w) { it.w = Array.isArray(it.w) && GDEF(it) ? it.w.filter(([k, v]) => WORD[k] && v > 0).slice(0, 3).map(([k, v]) => [k, Math.min(v, span(k, it)[1])]) : []; if (!it.w.length) delete it.w; } return it && (it.i ? ITEMS[it.i] && it.n > 0 : GDEF(it)) ? it : null; };
-export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); sprout(); if (!(P.hour >= 0 && P.hour < 24)) P.hour = BORN; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
-export function save(now) { if (!P) return; const t = Date.now(); if (!now && (!dirty || t - savedAt < 5000)) return; dirty = false; savedAt = P.t = t; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, chars: [P], store: STORE, t })); } catch { } }
-export function wipe() { P = null; try { localStorage.removeItem(KEY); } catch { } }
+/** 저장을 열어 지금 하는 기사를 앉힌다 */
+export function open() {
+  const d = read(); book = { ...d, v: 2, chars: (d?.chars || []).filter(Boolean) }; fresh = !book.chars.length; seat = clamp(Math.floor(+book.at) || 0, 0, Math.max(0, book.chars.length - 1)); if (PREVIEW && book.chars.every(c => c.real)) { if (book.chars.length) seat++; delete book.store; book.chars.unshift(gift(born())); }          /* 미리보기에는 도움을 받는 기사가 늘 맨 앞에 있다 */ if (!book.chars.length) book.chars.push(born()); P = book.chars[seat]; TRY = PREVIEW && !P.real;
+  const k = PREVIEW && !TRY ? 'store2' : 'store'; STORE = book[k] = Array.isArray(book[k]?.items) ? book[k] : { items: [], coins: 0 }; STORE.items = STORE.items.filter(sound); ready(); show(); return P;
+}
+/** 옛 판에서 저장했거나 망가진 데가 있어도 P 를 쓸 수 있게 다듬는다 */
+function ready() { P.inv = (P.inv || []).filter(sound); P.eq ||= {}; for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); sprout(); if (!(P.hour >= 0 && P.hour < 24)) P.hour = BORN; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); }
+const write = () => { savedAt = book.t = Date.now(); book.at = seat; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { } };
+export function save(now) { if (!P || !book || !now && (!dirty || Date.now() - savedAt < 5000)) return; dirty = false; P.t = Date.now(); write(); }
+/* ---- 첫 화면에서 기사를 고르고, 새로 세우고, 지운다. 고른 뒤에는 쪽을 다시 열어야 그 기사로 바뀐다(P 를 붙들고 있는 곳이 많다) */
+/** 기사들: [{ lv, title 별명, arm 손에 든 무기, on 지금 앉은 기사 }] */
+export function roster() { const was = [P, TRY]; try { return book.chars.map((c, i) => { P = c; TRY = PREVIEW && !c.real; if (c !== was[0]) ready(); return { lv: c.lv, title: title(), arm: c.eq.weapon.k, on: i === seat, aid: TRY }; }); } finally { [P, TRY] = was; } }
+export function sit(i) { if (!book.chars[i]) return false; seat = i; write(); return true; }
+/** 새 기사를 세울 자리가 있는지(미리보기의 도움을 받는 기사는 세지 않는다). 맨손의 새 기사를 세우고 앉힌다 */
+export const room = () => book.chars.filter(c => !PREVIEW || c.real).length < MANY;
+export function enlist() { if (!room()) return false; const was = TRY; TRY = false; const c = born(); TRY = was; if (PREVIEW) c.real = 1; seat = book.chars.push(c) - 1; write(); return true; }
+export function dismiss(i) { if (!book.chars[i]) return; book.chars.splice(i, 1); if (seat > i || seat >= book.chars.length) seat = Math.max(0, seat - 1); write(); }
 
 /* ---- 도깨비불(table.js 의 FLAMES). P.flames 되찾은 불: 1 아직 품고 있음, 2 마을 항아리에 켜 둠, .5 미리보기에서 빌려 쓰는 것(담을 수는 있어도 되찾은 것은 아님). P.flame 무기에 담은 불 */
 /** 미리보기에서는 다섯을 모두 담아 볼 수 있다. 흙과 나무는 빌려 쓰는 것이라, 먼지 대왕과 왕 허수아비를 쓰러뜨려 되찾는 것도 그대로 볼 수 있다 */
@@ -74,11 +91,11 @@ export function strike(foe, mult = 1, sure = 0, many = 1) {
 export function struck(foe) { return Math.random() * 100 >= clamp(60 + armor() * 3 + (foe.lv - P.lv) * 2, 5, 95) ? 0 : Math.max(1, rnd(...foe.dmg) - soak(armor())); }
 export function addSp(n) { P.sp = Math.min(COURAGE.max, P.sp + (n > 0 ? n * spMul(P.eq.weapon) * (1 + (trunk('rage') + worn('rage')) / 100) : n)); }
 export function gainExp(n) {
-  if (P.lv >= MAX_LV) return; P.exp += n; let up = 0; while (P.lv < MAX_LV && P.exp >= needExp(P.lv)) { P.exp -= needExp(P.lv); P.lv++; up++; if (P.lv % 5 === 0) P.pts++; } if (P.lv >= MAX_LV) P.exp = 0;
+  if (P.lv >= MAX_LV) return; P.exp += n; let up = 0; while (P.lv < MAX_LV && P.exp >= NEED(P.lv)) { P.exp -= NEED(P.lv); P.lv++; up++; if (P.lv % 5 === 0) P.pts++; } if (P.lv >= MAX_LV) P.exp = 0;
   if (up) { P.hp = maxHP(); tell.level(P.lv, Math.floor(P.lv / 5) > Math.floor((P.lv - up) / 5)); } change();
 }
 /** 쓰러지면 다음 레벨까지의 5%를 잃는다. 잃은 만큼을 돌려준다 */
-export function fall() { const n = Math.min(P.exp, Math.floor(needExp(P.lv) * .05)); P.exp -= n; P.deaths++; P.hp = 0; change(); return n; }
+export function fall() { const n = Math.min(P.exp, Math.floor(NEED(P.lv) * .05)); P.exp -= n; P.deaths++; P.hp = 0; change(); return n; }
 export const earn = n => { P.coins += n; change(); };
 export function raise(k) { if (P.pts <= 0) return; const was = maxHP(); P[k]++; P.pts--; P.hp = Math.min(maxHP(), P.hp + Math.max(0, maxHP() - was)); tell.play('tick'); change(); }
 
@@ -194,7 +211,7 @@ export function bounty() {
   while (pool.length > 3) pool.splice(Math.floor(R() * (pool.length - 1)), 1); pool.sort((a, b) => MONS[a].lv - MONS[b].lv); P.bounty = { day, list: pool, done: [0, 0, 0], got: 0 }; return P.bounty;
 }
 export const wanted = k => { const b = bounty(), i = b.list.indexOf(k); return i >= 0 && !b.done[i]; }, caught = () => bounty().done.filter(Boolean).length;
-export function claim(k) { if (!wanted(k)) return false; const b = bounty(), exp = Math.round(needExp(P.lv) * .05), coin = MONS[k].lv * 30; b.done[b.list.indexOf(k)] = 1; P.coins += coin; tell.banner('현상수배 완료!', `엽전 ${coin.toLocaleString()} · 경험치 ${exp.toLocaleString()}`); tell.play('coin'); gainExp(exp); save(true); return true; }
+export function claim(k) { if (!wanted(k)) return false; const b = bounty(), exp = Math.round(NEED(P.lv) * .05), coin = MONS[k].lv * 30; b.done[b.list.indexOf(k)] = 1; P.coins += coin; tell.banner('현상수배 완료!', `엽전 ${coin.toLocaleString()} · 경험치 ${exp.toLocaleString()}`); tell.play('coin'); gainExp(exp); save(true); return true; }
 export function reward(k) { const b = bounty(); if (b.got || caught() < 3 || !BOUNTY.reward.includes(k)) return false; const it = inscribe({ g: 'w', k, en: 0 }, 'boss'); if (!give(it)) return no('가방이 가득 찼어요'); b.got = k; tell.got(it, 1); tell.banner(WEAPONS[k].name); tell.play('win'); change(); save(true); return true; }
 
 /* ---- 떨어지는 것. [{ coin } 또는 { item }, rare 드문 것, tone 빛기둥의 빛깔, lord 우두머리 무기] */

@@ -13,6 +13,10 @@ const PRIZE = { rate: .12, sure: 8 };
 Object.assign(WEAPONS, { totem: { name: '먼지 대왕의 장승', dmg: 7, spd: .6, type: 'sword', tier: 2, two: true, lord: 'kdust' }, scythe: { name: '왕 허수아비의 낫', dmg: 9, spd: .6, type: 'sword', tier: 2, two: true, lord: 'kscare' } });
 WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3', 'bow3', 'staff3', 'blade3']; delete ITEMS.rename;
 
+// 다음 레벨까지의 경험치. 떼로 몰아 잡으면 지금 게임보다 예닐곱 배 빨리 잡으므로 그만큼 늘렸다(지금 게임은 레벨의 세제곱). 1장(Lv 10)을 마치는 데 저절로 하는 손으로 20분, 사람으로 50분쯤
+const NEED = lv => Math.round(lv ** 2.5 * 1.2) * 10;
+MONS.kdust.exp = 250; MONS.kscare.exp = 700;
+
 // 걸어 들어갈 수 있는 사냥터. 나머지는 마을 길과 게시판, 순간이동 문에 '준비 중'으로 보인다. 새 사냥터를 여는 날 여기에 더한다
 const UNLOCKED = ['near', 'paddy'];
 // 허수아비 논밭: 새 맵에는 새 몬스터만(들쥐는 빠짐). 왕 허수아비는 내 직업의 무쇠 무기를 꼭 떨어뜨린다

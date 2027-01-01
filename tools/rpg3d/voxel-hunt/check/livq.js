@@ -1,7 +1,7 @@
 // 진짜로 돌아가는 화면에서 진짜 마우스와 글자판으로 퀘스트 받기: node livq.js
 const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_l'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
 let bad=0;const ok=(w,v,f=x=>!!x)=>{const y=f(v);if(!y)bad++;console.log(y?'  ':'틀림',w,JSON.stringify(v))};
-require(ff)('/rpg3d/voxel/village.html',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:90000});
+require(ff)('/rpg3d/voxel/village.html?still',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:90000});
 const ev=(f,a)=>p.evaluate(f,a),until=async(f,ms=30000)=>{const T=Date.now();f=typeof f==='string'?f:'('+f+')()';while(Date.now()-T<ms){if(await ev(f=>{for(let i=0;i<20;i++)DBG.step(1/60);return !!eval(f)},f))return true;await p.waitForTimeout(40)}return false};/* 그래픽카드가 없어 느리므로 기다리는 동안 걸음을 더 밟는다 */
 await p.mouse.click(300,220);ok('시작',await until('document.body.classList.contains("begun")'));await p.waitForTimeout(1500);
 ok('하는 일',await ev(()=>document.querySelector('#guide').innerText.replace(/\n+/g,' ')),v=>/끊어진 금줄/.test(v));

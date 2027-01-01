@@ -103,6 +103,7 @@ export async function world(P, scene, phone, weak) {
   function veil(cam, me, dt) {
     const c = cam.position, bx = me.x - c.x, bz = me.z - c.z, l2 = bx * bx + bz * bz || 1, soon = 1 - Math.exp(-dt * (9 + clamp(c.distanceTo(trail) / Math.max(dt, .004) - 7, 0, 16) * 1.7)), late = 1 - Math.exp(-dt * 5); trail.copy(c); let moved = false;          /* 카메라가 빠르게 날아갈 때는 그만큼 얼른 비킨다 */
     for (const i of veils) {
+      if (W.plain) { if (i.fade) { i.fade = 0; moved = true; } continue; }          /* 첫 화면과 여는 장면에서는 아무것도 비쳐 보이지 않는다 */
       if (i.hut) {          /* 집을 등지고 서면 카메라가 집 안으로 들어가므로, 당기지 않고 집을 비쳐 보이게 한다 */
         const m = i.fade > .3 ? .3 : 0, wide = 1.5 / Math.sqrt(l2); let want = 0; if (l2 < 400) { if (under(i, c.x, c.y, c.z, m + 1.2)) want = 1; else for (let o = -1; o < 2 && !want; o++) for (let k = 0; k < 1 && !want; k += .05) { const j = o * wide * (1 - k); if (under(i, lerp(me.x, c.x, k) + bz * j, lerp(me.y + 1.1, c.y, k), lerp(me.z, c.z, k) - bx * j, m - (o ? .4 : .1))) want = .86; } }
         if (Math.abs(want - i.fade) > .004) { i.fade += (want - i.fade) * (want > i.fade ? soon : late); if (Math.abs(want - i.fade) <= .004) i.fade = want; moved = true; } continue; }

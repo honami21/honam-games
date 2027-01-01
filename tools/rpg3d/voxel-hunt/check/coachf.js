@@ -1,0 +1,5 @@
+module.exports=async T=>{const o=JSON.parse(T.rest[0]||'{}'),{p}=T,N=o.name||'cf';const run=async(s)=>{await T.ev(s=>{for(let i=0;i<s*60;i++){DBG.step(1/60);DBG.draw(1/60)}},s)};let n=0;const snap=async()=>{await T.ev(()=>{DBG.mute=false;DBG.step(1/600);DBG.draw(.001);DBG.mute=true});await T.snap(N+'_'+n++)},now=async w=>T.log(w,await T.ev(()=>JSON.stringify({now:document.querySelector('#hint')?.className,t:document.querySelector('#hint')?.textContent,taught:DBG.my.taught,hp:DBG.my.hp,lv:DBG.my.lv})));
+ await T.go('field','&go');await run(.6);await now('들판');await T.ev(()=>{const D=DBG,f=D.foes.filter(f=>f.state==='on'||!f.r?.boss).sort((a,b)=>Math.hypot(a.x-D.me.x,a.z-D.me.z)-Math.hypot(b.x-D.me.x,b.z-D.me.z))[0];D.me.x=f.x+3.5;D.me.z=f.z+1});await run(.6);await now('만남');await snap();
+ await T.ev(()=>{DBG.L.gainExp?.(0)});await T.ev(()=>{DBG.my.hp=9});await run(.4);await now('아픔');await snap();
+ await T.ev(()=>{DBG.L.P.lv=2;DBG.L.P.hp=40;for(const f of DBG.foes)if(!f.r.boss){f.x+=60}});await run(2.5);await now('점수');await snap();
+ T.log('오류',JSON.stringify(T.errors||[]))};

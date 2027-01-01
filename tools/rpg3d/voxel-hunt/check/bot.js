@@ -4,7 +4,7 @@ const [,,how,seed,sec,lv]=process.argv;
 require(ff)('/rpg3d/voxel/field.html?still',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:60000});
 console.log(how,seed,JSON.stringify(await p.evaluate(([how,seed,sec,lv])=>{const D=DBG,W=D.W,m=D.me,L=D.L,P=L.P;let s=seed;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;D.mute=true;D.start();
 /* 레벨을 올려 놓고 시작하면 점수는 힘과 체력에 나누어 준다 */
-while(P.lv<lv)L.gainExp(needExp(P.lv)-P.exp);while(P.pts>0)L.raise(P.pts%2?'str':'con');P.hp=L.maxHP();const c0=P.coins,inv0=JSON.stringify(P.inv),got={};const give=L.give;for(let i=0;i<60;i++)D.step(1/60);
+while(P.lv<lv)L.gainExp(NEED(P.lv)-P.exp);while(P.pts>0)L.raise(P.pts%2?'str':'con');P.hp=L.maxHP();const c0=P.coins,inv0=JSON.stringify(P.inv),got={};const give=L.give;for(let i=0;i<60;i++)D.step(1/60);
 const out={lv0:P.lv,hp0:P.hp,potions:0,modes:{},bossDead:null,hurt:0,gone:0,lvAt:[]};let was=D.hp,down=0,last='',t=0,lvl=P.lv;const b=D.boss;if(how!=='hunt'){const q=W.near({x:2,z:-31});m.x=q.x;m.z=q.z}
 for(let i=0;i<sec*60;i++){t=i/60;D.step(1/60);if(D.hp<was)out.hurt+=was-D.hp;was=D.hp;if(P.lv!==lvl){lvl=P.lv;out.lvAt.push([lvl,+t.toFixed(0)]);while(P.pts>0)L.raise(P.pts%2?'str':'con')}if(D.gone){out.gone=+t.toFixed(1);break}if((b.mode||'')!==last){last=b.mode||'';out.modes[last]=(out.modes[last]||0)+1}
 if(b.state==='gone'&&out.bossDead===null){out.bossDead=+t.toFixed(1)}if(out.bossDead!==null&&how!=='hunt'&&t>out.bossDead+4)break;
