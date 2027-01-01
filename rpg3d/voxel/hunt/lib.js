@@ -13,16 +13,20 @@ export const shared = {
 };
 
 /* ---- 모형 묶음 */
-export async function readPack(url, seen) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
-  const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let got = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); got += value.length; if (all) seen?.(Math.min(1, got / all)); }
-  let blob = new Blob(bits); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-  const buf = await blob.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
+export async function readPack(urls, seen) {          // urls 여러 묶음이면 한 묶음처럼 이어 붙인다(마을과 마을 사람)
+  const got = [], all = [], parts = await Promise.all(urls.map((url, i) => open(url, (g, a) => { got[i] = g; all[i] = a; const sum = l => l.reduce((a, b) => a + b, 0); if (all.length === urls.length && all.every(a => a)) seen?.(Math.min(1, sum(got) / sum(all))); })));
   /* 칸의 값: 색과 모서리, 구석 그늘, 부드러운 방향. 그림 석 장에 나누어 담아 칸 번호로 꺼내 쓴다 */
-  const c = head.cells, N = c.count, tall = Math.ceil((N + 12) / WIDE), src = new Uint8Array(buf, base + c.at, c.bytes), cells = ['uCellA', 'uCellB', 'uCellC'].map(() => new Uint8Array(WIDE * tall * 4)), quads = unpack(buf, base, head, src, cells);
+  const N = parts.reduce((n, p) => n + p.head.cells.count, 0), tall = Math.ceil((N + 12) / WIDE), cells = ['uCellA', 'uCellB', 'uCellC'].map(() => new Uint8Array(WIDE * tall * 4)); let from = 0;
+  for (const p of parts) { const c = p.head.cells; p.from = from; p.quads = unpack(p.buf, p.base, p.head, new Uint8Array(p.buf, p.base + c.at, c.bytes), cells.map(a => a.subarray(from * 4))); from += c.count; }
   cells.forEach((a, i) => { for (let f = 0; f < 12; f++) a.set(i === 0 ? [255, 255, 255, f < 6 ? 15 : 0] : i === 1 ? [255, 255, 255, 255] : [...AX[f % 6][0].map(v => v * 127 + 128), f > 5 && f < 10 ? 15 : 0], (N + f) * 4); shared[['uCellA', 'uCellB', 'uCellC'][i]].value = picture(a, WIDE, tall); }); WHITE = N;
-  const made = {}; return { head, raw(name) { const h = head[name]; return new Uint8Array(buf, base + h.at, h.bytes); }, geo(name) { return made[name] ||= geometry(head[name], name, quads); } };
+  const made = {}, has = n => parts.find(p => p.head[n]); return { head: Object.assign({}, ...parts.map(p => p.head)), raw(name) { const p = has(name), h = p.head[name]; return new Uint8Array(p.buf, p.base + h.at, h.bytes); }, geo(name) { const p = has(name); return made[name] ||= geometry(p?.head[name], name, p?.quads, p?.from); } };
+}
+async function open(url, seen) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let got = 0; seen(0, all);
+  for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); got += value.length; seen(got, all); }
+  let blob = new Blob(bits); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  const buf = await blob.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); return { buf, head, base: 4 + n };
 }
 /** 묶음 풀기: 색은 모형마다 색표의 번호로, 그늘과 자리는 옆 칸과의 차이로 적혀 있다(tools/rpg3d/voxel-hunt/pack.py) */
 const TAN = [[1, 2], [2, 1], [2, 0], [0, 2], [0, 1], [1, 0]];
@@ -36,9 +40,9 @@ function unpack(buf, base, head, src, [ca, cb, cc]) {
     const o = i * 4, p = p0 + col[i] * 3, l = lean[i] * 4, a = c0[i] & 127, last = i + 1 === h.base + h.cells, d = c3[i] + a & 255, next0 = last ? 0 : c0[i + 1] & 127, next3 = last ? 0 : c3[i + 1] + next0 & 255; ca[o] = pal[p]; ca[o + 1] = pal[p + 1]; ca[o + 2] = pal[p + 2]; ca[o + 3] = code[i]; cb[o] = shade[a]; cb[o + 1] = shade[c1[i] + next0 & 255]; cb[o + 2] = shade[c2[i] + next3 & 255]; cb[o + 3] = shade[d]; cc[o + A] = root[l]; cc[o + B] = root[l + 1]; cc[o + N0] = root[l + (down ^ c0[i] >> 7 ? 3 : 2)]; cc[o + 3] = worn[i]; } } }
   return { at, kind, wide, high };
 }
-function geometry(h, name, quads) {
+function geometry(h, name, quads, from) {
   if (!h) throw new Error('no part ' + name);
-  const n = h.n, pos = new Float32Array(n * 12), quad = new Uint8Array(n * 16), base = new Float32Array(n * 4), idx = n * 4 < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), e = .015; let o = h.at, at = h.base;
+  const n = h.n, pos = new Float32Array(n * 12), quad = new Uint8Array(n * 16), base = new Float32Array(n * 4), idx = n * 4 < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), e = .015; let o = h.at, at = h.base + from;
   for (let f = 0; f < n; f++, o++) {
     const p = quads.at.subarray(o * 3, o * 3 + 3), k = quads.kind[o], w = quads.wide[o], t = quads.high[o], [N, A, B] = AX[k];
     for (let c = 0; c < 4; c++) { const s = c === 1 || c === 2 ? 1 : 0, r = c > 1 ? 1 : 0, v = f * 4 + c; for (let q = 0; q < 3; q++) pos[v * 3 + q] = (p[q] + .5 + N[q] / 2 + A[q] * (s ? w - .5 + e : -.5 - e) + B[q] * (r ? t - .5 + e : -.5 - e)) * h.u; quad[v * 4] = s | r << 1 | k << 2; quad[v * 4 + 1] = w; quad[v * 4 + 2] = t; base[v] = at; }
@@ -51,6 +55,14 @@ export function cube(u, cloth = false) {
   const pos = [], quad = [], base = [], idx = []; AX.forEach(([N, A, B], k) => { for (let c = 0; c < 4; c++) { const s = c === 1 || c === 2 ? 1 : 0, r = c > 1 ? 1 : 0; for (let q = 0; q < 3; q++) pos.push((N[q] / 2 + A[q] * (s - .5) + B[q] * (r - .5)) * u); quad.push(s | r << 1 | k << 2, 1, 1, 0); base.push(WHITE + k + (cloth ? 6 : 0)); } const a = k * 4; idx.push(a, a + 1, a + 2, a, a + 2, a + 3); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(new Uint8Array(quad), 4)); g.setAttribute('aBase', new T.Float32BufferAttribute(base, 1)); g.setIndex(idx); return g;
 }
+/** 여러 조각을 한 모형으로 묶는다: 점마다 몇 번째 조각인지 적어 두어, 한 사람을 부위마다가 아니라 한 번에 그린다(skin 의 bones) */
+export function weld(geos) {
+  const n = geos.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), quad = new Uint8Array(n * 4), base = new Float32Array(n), idx = n < 65536 ? new Uint16Array(n * 1.5) : new Uint32Array(n * 1.5); let v = 0, i = 0;
+  geos.forEach((g, k) => { const a = g.attributes, c = a.position.count, x = g.index.array; pos.set(a.position.array, v * 3); quad.set(a.aQuad.array, v * 4); base.set(a.aBase.array, v); for (let j = 0; j < c; j++) quad[(v + j) * 4 + 3] = k; for (let j = 0; j < x.length; j++) idx[i + j] = x[j] + v; v += c; i += x.length; });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aQuad', new T.BufferAttribute(quad, 4)); g.setAttribute('aBase', new T.BufferAttribute(base, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); return g;
+}
+/** 뼈마디로 움직이는 모형의 그림자 */
+export function boneShade(bones) { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), n = bones.length / 16; m.onBeforeCompile = s => { s.uniforms.uBone = { value: bones }; s.vertexShader = `attribute vec4 aQuad; uniform mat4 uBone[${n}];\n` + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = (uBone[int(aQuad.w + .5)] * vec4(position, 1.)).xyz;'); }; m.customProgramCacheKey = () => 'boneShade' + n; return m; }
 /** 같은 모형을 쓰되 마리마다 다른 값(비침, 번쩍임)을 따로 갖는 묶음 */
 export function crowd(geo, max) { const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aMood', new T.InstancedBufferAttribute(new Float32Array(max * 2), 2)); return g; }
 /** 겉면을 d 만큼 안으로 들인 모형: 그림자를 질 때 제 앞면이 제 그림자에 묻혀 얼룩지지 않게 한다. 면마다 따로 들이면 층계진 자리마다 틈이 벌어져 볕이 새므로, 격자점마다 맞닿은 면의 방향을 모아 이웃한 면이 함께 물러나게 한다 */
@@ -122,18 +134,27 @@ export function lit(s) {
       #endif`);
 }
 const SIDES = `const vec3 NN[6] = vec3[6](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1)); const vec3 AA[6] = vec3[6](vec3(0,1,0), vec3(0,0,1), vec3(0,0,1), vec3(1,0,0), vec3(1,0,0), vec3(0,1,0)); const vec3 BB[6] = vec3[6](vec3(0,0,1), vec3(0,1,0), vec3(1,0,0), vec3(0,0,1), vec3(0,1,0), vec3(1,0,0));\n`;
-const HEAD = `\n#ifdef ROCK\nvarying vec3 vLocal;\n#endif\n#ifdef MELT\nflat varying float vSeed;\n#endif\nattribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;\n` + SIDES;
+const HEAD = `\n#ifdef ROCK\nvarying vec3 vLocal;\n#endif\n#ifdef MELT\nflat varying float vSeed;\n#endif\n#ifdef BONES\nuniform mat4 uBone[BONES]; uniform vec2 uMood;\n#endif\nattribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;\n` + SIDES;
 /** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
- *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기 */
-export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false } = {}) {
-  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { MELT: '' } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines;
+ *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기, bones 뼈마디의 수(weld 로 묶은 모형) */
+export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0 } = {}) {
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { MELT: '' } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (bones) { m.bones = new Float32Array(bones * 16); m.mood = new T.Vector2(); }
   m.onBeforeCompile = s => {
-    lit(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uMe;\n' + HEAD).replace('#include <beginnormal_vertex>', `int code = int(aQuad.x + .5), kk = code >> 2; vec2 corner = vec2(float(code & 1), float((code >> 1) & 1)); vec3 objectNormal = NN[kk]; mat3 turn = mat3(1.);
+    lit(s); if (bones) Object.assign(s.uniforms, { uBone: { value: m.bones }, uMood: { value: m.mood } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uMe;\n' + HEAD).replace('#include <beginnormal_vertex>', `int code = int(aQuad.x + .5), kk = code >> 2; vec2 corner = vec2(float(code & 1), float((code >> 1) & 1)); vec3 objectNormal = NN[kk]; mat3 turn = mat3(1.);
+      #ifdef BONES
+        mat4 bone = uBone[int(aQuad.w + .5)]; turn = mat3(bone);
+      #endif
       #ifdef USE_INSTANCING
         turn = mat3(instanceMatrix);
       #endif
-      vTurn = normalMatrix * turn; vRect = vec4(aBase, aQuad.y, aQuad.z, float(kk)); vST = corner * aQuad.yz; vMood = aMood;`)
+      vTurn = normalMatrix * turn; vRect = vec4(aBase, aQuad.y, aQuad.z, float(kk)); vST = corner * aQuad.yz; vMood = aMood;
+      #ifdef BONES
+        vMood = uMood;
+      #endif`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
+      #ifdef BONES
+        transformed = (bone * vec4(position, 1.)).xyz;
+      #endif
       #ifdef ROCK
         vLocal = position * length(turn[0]) / .025;
       #endif

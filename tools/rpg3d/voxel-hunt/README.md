@@ -1,6 +1,6 @@
 # 도깨비전 복셀판: 마을과 몰이사냥 시험판
 
-보는 곳: 마을 `rpg3d/voxel/village.html`, 몰이사냥 `rpg3d/voxel/hunt.html`. 놀이 코드는 `rpg3d/voxel/hunt/` 를 함께 쓰고(마을인지는 `body` 의 `data-map`), 모형은 `village/pack.bin` 과 `hunt/pack.bin` 한 파일씩.
+보는 곳: 마을 `rpg3d/voxel/village.html`, 몰이사냥 `rpg3d/voxel/hunt.html`. 놀이 코드는 `rpg3d/voxel/hunt/` 를 함께 쓰고(마을인지는 `body` 의 `data-map`), 모형은 `village/pack.bin`(땅, 집, 물건)과 `village/folk.bin`(사람), `hunt/pack.bin`. 올릴 때는 `--small` 을 붙여 더 작게 누르고, 고친 파일의 `?v=` 를 올린다.
 
 ## 정한 것
 - 레퍼런스 그림의 도트 하나 = 복셀 하나 = 2.5cm. 주인공은 72칸, 도깨비는 67칸.
@@ -12,6 +12,7 @@
 ```
 python3 build.py                      # 몰이사냥 (고치지 않은 파일의 모형은 지난번 것을 쓴다. 처음이면 1분쯤)
 python3 build.py --village             # 마을 (처음이면 3분쯤, 땅과 자리만 고쳤으면 30초)
+python3 build.py --folk                # 마을 사람 → village/folk.bin (5초. 마을 묶음과 따로라 사람만 고칠 때 16MB 를 다시 올리지 않는다)
 python3 build.py rock_a pine /폴더     # 고른 물건만 /폴더/people.bin 으로
 ```
 필요한 것: numpy, scipy, pillow. 레퍼런스 그림은 저장소가 공개라 넣지 않았다. `VOXEL_REF`(크기표 sizes.png), `VOXEL_ART`(도트판 마을 재료 묶음 work.zip, 도깨비의 옷과 얼굴도 여기서 꺼낸다), `VOXEL_HERO`(도트판 검사 그림 묶음 figures.zip, 머리칼을 여기서 꺼낸다)로 자리를 알려 준다.
@@ -23,6 +24,7 @@ python3 build.py rock_a pine /폴더     # 고른 물건만 /폴더/people.bin �
 | `craft.py` | 마을 모형의 재료: 나무결, 판자, 회벽, 기와, 돌쌓기, 창살, 항아리 같은 것 |
 | `town.py` | 마을 집 열한 채와 지붕(`이름_roof` 로 따로 두어 집을 등지면 비쳐 보이게). `cover` 는 지붕 속처럼 안 보이는 면을 뺀다 |
 | `yard.py` | 당산나무, 우물, 다리, 돌계단, 장독 등, 살림살이 |
+| `folk.py` | 마을 사람 열한 명. 사람마다 부위(아랫몸, 가슴, 머리, 팔 넷, 손에 든 것, 눈꺼풀, 말하는 입)를 따로 빚고, 뼈마디의 자리는 `RIG` 에 적는다 |
 | `plan.py` | 마을 배치도. 자리를 옮기려면 여기만 고친다. 배치도와 다르게 한 곳은 `복셀:` 이라고 적었다 |
 | `village.py` | 배치도를 땅의 높이, 걷는 높이, 막힌 자리(벽까지의 거리), 길과 낙엽, 불빛으로 굽는다 |
 | `people.py` | 검사와 도깨비. 관절마다 한 조각. `dress` 는 도트 그림을 옷과 살에 네 방향에서 비추고, `face_small` 은 멀리서 쓰는 반 크기 얼굴을 다시 찍는다 |
@@ -31,7 +33,7 @@ python3 build.py rock_a pine /폴더     # 고른 물건만 /폴더/people.bin �
 | `ground.py` | 흙, 낙엽, 길, 벼랑의 무늬. `pile` 은 손톱만 한 잎을 겹쳐 무더기를 만든다(그림은 비스듬히 본 땅이라, 그림의 무더기를 위에서 본 모양으로 세 배 늘여 그린다) |
 | `pic.py` | 크기표에서 물건 그림을 도트 그대로 꺼내기 |
 
-놀이 코드: `main.js`(규칙, 카메라, 조작), `hero.js`(검사의 뼈대, 자세, 망토), `mob.js`(도깨비 무리), `world.js`(땅, 하늘, 물건, 밤 불빛), `fx.js`(스킬 빛), `marks.js`(숫자와 체력 막대), `sound.js`, `lib.js`(모형 읽기와 재질), `water.js`(마을의 개울, 폭포, 물레, 연기, 순간이동 문의 소용돌이).
+놀이 코드: `main.js`(규칙, 카메라, 조작), `hero.js`(검사의 뼈대, 자세, 망토), `mob.js`(도깨비 무리), `world.js`(땅, 하늘, 물건, 밤 불빛), `fx.js`(스킬 빛), `marks.js`(숫자와 체력 막대), `sound.js`, `lib.js`(모형 읽기와 재질), `water.js`(마을의 개울, 폭포, 물레, 연기, 순간이동 문의 소용돌이), `folk.js`(마을 사람의 말 `SAY`, 몸짓 `DO`. 부위를 `weld` 로 하나로 묶어 한 사람을 한 번에 그린다).
 
 ## 가볍게 그리는 법 (모습을 바꾸지 않고)
 - 가까운 것부터 그린다(`renderOrder`: 주인공, 도깨비, 집과 바위, 나무와 풀, 벼랑, 땅). 가려진 땅은 칠하지 않는다. 땅의 칠이 가장 비싸다.
@@ -42,5 +44,5 @@ python3 build.py rock_a pine /폴더     # 고른 물건만 /폴더/people.bin �
 
 ## 확인할 때
 - 주소 뒤에 `?still` 을 붙이면 저절로 움직이지 않는다. `DBG.step(1/60)` 과 `DBG.draw(1/60)` 으로 한 장씩 넘긴다.
-- `?n=100` 도깨비 수, `?night` 밤.
+- `?n=100` 도깨비 수, `?night` 밤, `?go` 바로 시작, 마을의 `?from=n` 은 북쪽 고갯길에서 시작, `?mute` 소리 끔.
 - 화면 찍기, 아무렇게나 눌러 보기, 속도 재기 도구는 `check/README.md`.

@@ -1,0 +1,3 @@
+// node fv.js out.png '[["granny",0,0,0]]' '[[0,.1,3]]' W H rows more
+const [,,out,n,c,W=1500,H=800,rows=1,more='']=process.argv,port=8300+process.pid%900,s=require('fs').readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',String(port)).replace("const f=","if(u==='/pk')u='/w/fk/people.bin';const f="),f='/tmp/w/shot_f'+port+'.js';require('fs').writeFileSync(f,s);process.on('exit',()=>{try{require('fs').unlinkSync(f)}catch{}});
+require(f)('/w/folkv.html?n='+encodeURIComponent(n)+'&c='+encodeURIComponent(c)+`&rows=${rows}`+more,async p=>{await p.waitForFunction('window.ok',null,{timeout:60000});await p.screenshot({path:'/tmp/w/'+out})},{width:+W,height:+H})

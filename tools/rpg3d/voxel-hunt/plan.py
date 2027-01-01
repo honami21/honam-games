@@ -83,9 +83,17 @@ def before(id, out, side=0.):
     h = HOUSE[id]; d, t = axis(h['face']); p = np.array([h['x'], h['z']]) + d * (h['body'][1] / 2 + out) + t * side; return round(float(p[0]), 2), round(float(p[1]), 2)
 FOLK = {}
 def folk(id, ko, at, face, tall, y=0., **more): FOLK[id] = dict(ko=ko, x=at[0], z=at[1], y=y, face=face, tall=tall, **more)
-folk('granny', '꽃분 할머니', before('shop', 1.25, -1.2), 38, 1.55, role='shop'); folk('smithy', '쇠돌 아저씨', before('smith', 1.05, -.9), -50, 1.95, role='smith'); folk('keeper', '복덩 할아버지', before('store', 1.25, 1.6), 62, 1.65, role='store')
-folk('elder', '촌장', (1.9, -21.0), 10, 1.68, 2.0); folk('host', '주모', before('inn', 1.35, 2.5), 40, 1.62); folk('miller', '방앗간 아이', (-22.9, -20.7), 30, 1.25, .3); folk('farmer', '농부', (16.6, .2), -70, 1.72, .15)
-folk('kid_a', '아이', (-2.0, -5.9), 60, 1.12); folk('kid_b', '아이', (-1.0, -5.3), -110, 1.05); folk('washer', '빨래하는 이', (-9.9, 7.6), 10, 1.2, -1.02); folk('traveler', '길손', before('inn', 3.3, .2), 100, 1.75)
+folk('granny', '꽃분 할머니', before('shop', 1.25, -1.2), 38, 1.55, role='shop')
+folk('smithy', '쇠돌 아저씨', before('smith', .47), -40, 1.95, role='smith')          # 복셀: 모루 뒤에 서서 광장을 보며 두드린다
+folk('keeper', '복덩 할아버지', before('store', 1.25, 1.6), 62, 1.65, role='store')
+folk('elder', '촌장', (1.9, -21.0), 10, 1.68, 2.0)
+folk('host', '주모', before('inn', 1.35, 2.5), 40, 1.62)
+folk('miller', '방앗간 아이', (-22.9, -20.7), 30, 1.25, .3)
+folk('farmer', '농부', (16.9, .61), -84, 1.72, .15)          # 복셀: 배추 이랑 사이에 선다
+folk('kid_a', '달래', (-2.0, -5.9), 60, 1.12)
+folk('kid_b', '막둥이', (-1.376, -5.539), -120, 1.05)          # 복셀: 마주 서서 손뼉이 닿게 가까이
+folk('washer', '빨래하는 이', (-9.9, 7.6), 10, 1.2, -1.02)
+folk('traveler', '길손', before('inn', 3.3, .2), 100, 1.75)
 
 # ---- 물건 --------------------------------------------------------------------
 PUT = {}                                                   # 이름 → [x, z, 돌림(라디안), 크기]

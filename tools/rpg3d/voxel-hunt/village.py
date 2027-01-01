@@ -98,7 +98,7 @@ def add(K):
         parts={**{k: [k, k + '_roof'] for k in ROOFED}, 'tree': ['tree', 'tree_crown']}, hut=hut, shade=shade,
         veil=dict({k: [max(o['roof']) / 2, 0, max(o['roof']) / 2] for k, o in T.HOUSE.items() if k not in ('farm', 'shed')}, tree=[1.1, 5.2, 6., 5.], well=[.9, 0, 1.], polelamp=[.3, 0, .3], pole=[.2, 0, .3], jarlamp=[.35, 0, .4], dry=[1.2, 0, 1.2], cart=[1., 0, 1.], rack=[.9, 0, .9]),
         near={**{k: [15, 36] for k in ROOFED}, 'chief': [17, 38], 'tree': [22, 46], 'seat': [15, 99], 'portal': [14, 34], 'arch': [14, 34], 'plank': [13, 99], 'steps': [14, 99], 'cabbage': [9, 99], 'radish': [9, 99]}, small=dict(cabbage=46, radish=46, flag_a=60, flag_b=60, flag_c=60, flag_d=60, slab=50, basket=44, mortar=44, bucket=44, pebbles=34),
-        start=[T.START['x'], T.START['z'], round(np.pi, 4)], view=[T.START['dist'], T.START['pitch'], T.START['fov']], folk=T.FOLK, exit=T.EXIT, house={k: dict(x=o['x'], z=o['z'], face=o['face'], body=o['body'], role=o.get('role'), y=o.get('y', 0)) for k, o in T.HOUSE.items()},
+        start=[T.START['x'], T.START['z'], round(np.pi, 4)], view=[T.START['dist'], T.START['pitch'], T.START['fov']], exit=T.EXIT, house={k: dict(x=o['x'], z=o['z'], face=o['face'], body=o['body'], role=o.get('role'), y=o.get('y', 0)) for k, o in T.HOUSE.items()},
         haze=[.60, .82], stream=dict(half=T.WET, line=line), pool=T.POOL, fall=F, wheel=T.WHEEL, flume=[T.FLUME, T.FLUME_Y])
 def names():
     """이 마을에 나오는 모형들"""

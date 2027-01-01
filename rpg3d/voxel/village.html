@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../../icons/icon-192.png"><title>고갯마을</title>
-<link rel="stylesheet" href="hunt/page.css?v=1">
+<link rel="stylesheet" href="hunt/page.css?v=2">
 </head>
 <body data-map="village">
 <canvas id="c"></canvas>
 <nav id="bar"><span data-what="time"><button type="button" value="day" class="on">낮</button><button type="button" value="night">밤</button></span><span data-what="ear"><button type="button" class="on">소리</button></span></nav>
 <p id="speed"></p><div id="knob"><i></i></div>
 <div id="veil"></div><p id="fallen">쓰러졌어요</p><div id="dock"><div id="health" title="체력"><i></i><b></b></div><div id="courage" title="용기"><i></i></div><div id="skills"></div></div><button type="button" id="fight" aria-label="공격"><i></i></button>
+<div id="names"></div><p id="say"><b></b><span></span></p><p id="note">아직 갈 수 없는 길이에요</p>
 <p id="tip"></p>
 <div id="loading"><i><b id="progress"></b></i></div>
-<script>document.getElementById('tip').textContent = matchMedia('(pointer:coarse)').matches ? '왼쪽은 달리기, 오른쪽은 둘러보기' : '땅을 누르면 달려요. 오른쪽 버튼을 끌면 둘러보고, 휠을 굴리면 멀고 가까워져요';</script>
-<script type="module" src="hunt/main.js?v=31"></script>
+<script>document.getElementById('tip').textContent = matchMedia('(pointer:coarse)').matches ? '왼쪽은 달리기, 오른쪽은 둘러보기, 사람을 누르면 말 걸기' : '땅을 누르면 달리고, 사람을 누르면 말을 걸어요. 오른쪽 버튼을 끌면 둘러봐요';</script>
+<script type="module" src="hunt/main.js?v=33"></script>
 </body>
 </html>
