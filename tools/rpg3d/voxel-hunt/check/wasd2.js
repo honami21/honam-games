@@ -8,6 +8,6 @@ module.exports=async T=>{const {p,log,ev}=T,errs=[];p.on('pageerror',e=>errs.pus
  await p.mouse.move(800,300);await p.mouse.down({button:'right'});await ev(()=>run(.3));await walk('오른쪽 누른 채');await p.mouse.up({button:'right'});await walk('오른쪽 놓은 뒤');
  await p.mouse.down();await ev(()=>run(.3));await walk('왼쪽 누른 채');await p.mouse.up();await walk('왼쪽 놓은 뒤');
  await p.mouse.click(1000,250);await walk('한 번 찍은 뒤');
- for(const k of ['Digit1','Digit2','Digit3','Space','KeyQ','KeyE','KeyG','KeyF']){await p.keyboard.press(k);await ev(()=>run(.2));await walk(k+' 바로 뒤');}
+ for(const k of ['Digit1','Digit2','Digit3','Space','KeyQ','KeyE','KeyF','Tab']){await p.keyboard.press(k);await ev(()=>run(.2));await walk(k+' 바로 뒤');}
  await p.keyboard.down('Control');await p.mouse.down();await p.mouse.move(900,300,{steps:5});await walk('Ctrl+왼쪽 누른 채');await p.mouse.up();await p.keyboard.up('Control');await walk('Ctrl 놓은 뒤');
  log(errs)};

@@ -4,7 +4,7 @@ module.exports=async T=>{const {p,log,ev}=T,page=process.env.PAGE||'field';const
  log('start',await st());
  for(const k of ['fire','wood','earth','metal','water']){await ev(k=>{D.L.hold(k);D.cool[3]=0;},k);await p.keyboard.press('KeyR');await ev(()=>run(.1));const a=await st();await ev(()=>run(3.2));const b=await st();await p.keyboard.press('KeyR');await ev(()=>run(.1));const c=await st();log(k,JSON.stringify([a,b,c]))}
  // 부르는 사이에 불을 바꾸기(F)
- await ev(()=>{D.L.hold('fire');D.cool[3]=0});await p.keyboard.press('KeyR');await ev(()=>run(.5));await p.keyboard.press('KeyF');await ev(()=>run(.2));log('swap while out',JSON.stringify(await st()));await ev(()=>run(3));log('after',JSON.stringify(await st()));
+ await ev(()=>{D.L.hold('fire');D.cool[3]=0});await p.keyboard.press('KeyR');await ev(()=>run(.5));await p.keyboard.press('Tab');await ev(()=>run(.2));log('swap while out',JSON.stringify(await st()));await ev(()=>run(3));log('after',JSON.stringify(await st()));
  // 부르는 사이에 구르기
  await ev(()=>{D.L.hold('earth');D.cool[3]=0});await p.keyboard.press('KeyR');await ev(()=>run(.15));await p.keyboard.press('Space');await ev(()=>run(.3));log('roll during invoke',JSON.stringify(await st()));await ev(()=>run(3));log('after',JSON.stringify(await st()));
  // 부르는 사이에 쓰러지기
