@@ -22,7 +22,7 @@ export async function readPack(urls, seen) {          // urls 여러 묶음이�
   const made = {}, back = [...parts].reverse(), has = n => back.find(p => p.head[n]);          /* 같은 이름이 여러 묶음에 있으면 뒤의 것 */ return { head: Object.assign({}, ...parts.map(p => p.head)), raw(name) { const p = has(name), h = p.head[name]; return new Uint8Array(p.buf, p.base + h.at, h.bytes); }, geo(name) { const p = has(name); return made[name] ||= geometry(p?.head[name], name, p?.quads, p?.from); } };
 }
 async function open(url, seen) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const own = window.PACKS?.[url.split('?')[0]], r = await fetch(own ? 'data:application/octet-stream;base64,' + own : url); if (!r.ok) throw new Error(url + ' ' + r.status);          /* 인터넷 없이 여는 판(offline.py)은 묶음을 글자로 담아 온다 */
   const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let got = 0; seen(0, all);
   for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); got += value.length; seen(got, all); }
   let blob = new Blob(bits); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();

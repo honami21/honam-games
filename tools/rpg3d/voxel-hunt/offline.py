@@ -1,0 +1,67 @@
+"""인터넷 없이, 두 번 누르면 바로 열리는 판 만들기.
+
+    python3 offline.py <낼 폴더> [미리 묶어 둔 game.js]
+
+브라우저는 컴퓨터에 있는 파일로 연 쪽에서 모듈(import)과 fetch 를 막는다. 그래서 코드는 한 파일로 묶고(esbuild),
+모형 묶음(pack.bin)은 글자로 바꿔 스크립트에 담는다. 읽는 쪽은 hunt/lib.js 의 open() 에 있는 window.PACKS.
+낼 폴더에는 "게임 시작.html" 과 "게임/" 이 생긴다. 있던 파일은 지우지 않고 덮어쓴다."""
+import base64, glob, os, re, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+VOXEL = os.path.join(ROOT, 'rpg3d', 'voxel')
+PACKS = {'village': ['village/pack.bin', 'village/folk.bin'], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin'], 'hunt': ['hunt/pack.bin']}
+# 창과 가방의 그림은 지금 게임(rpg/img)의 것을 그대로 쓴다. 표(data.js), 음악, 글꼴도 옆에 함께 둔다
+IMG = ['w-*', 'a-*', 'c-*', 'i-*', 'sk-sword-*', 'm-*-0', 'ui-dock', 'ui-slot2', 'ui-panel', 'btn-blank']
+MUSIC = ['bgm-town', 'bgm-field', 'bgm-boss']
+name = lambda p: p.replace('/', '-').replace('.bin', '.js')
+
+
+def read(p):
+    with open(p, encoding='utf8') as f:
+        return f.read()
+
+
+def write(p, s):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf8', newline='\n') as f:
+        f.write(s)
+
+
+def bundle():
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, 'game.js')
+        subprocess.run(['npx', '--yes', 'esbuild@0.24', os.path.join(VOXEL, 'hunt', 'main.js'), '--bundle', '--format=esm', '--charset=utf8', '--log-level=warning', '--outfile=' + out], check=True)
+        return read(out)
+
+
+def main(out, code=None):
+    game = os.path.join(out, '게임')
+    write(os.path.join(game, 'game.js'), '(async () => {\n' + (read(code) if code else bundle()) + '\n})();\n')
+    for p in sorted({p for v in PACKS.values() for p in v}):
+        with open(os.path.join(VOXEL, p), 'rb') as f:
+            write(os.path.join(game, 'data', name(p)), f"(window.PACKS ||= {{}})['{p}'] = '{base64.b64encode(f.read()).decode()}';\n")
+    take = [('rpg3d/voxel/hunt/page.css', 'page.css'), ('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('audio/bgm.js', 'bgm.js')]
+    take += [('rpg/audio/' + m + '.mp3', 'music/' + m + '.mp3') for m in MUSIC]
+    take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for g in IMG for f in sorted(glob.glob(os.path.join(ROOT, 'rpg', 'img', g + '.png')))]
+    take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', 'pic-*.png')))]
+    take += [(os.path.relpath(f, ROOT), 'font/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'font', '*')))]
+    for a, b in take:
+        os.makedirs(os.path.dirname(os.path.join(game, b)), exist_ok=True)
+        shutil.copyfile(os.path.join(ROOT, a), os.path.join(game, b))
+    css = re.sub(r'(\.png|\.woff2)\?v=\d+', r'\1', read(os.path.join(VOXEL, 'hunt', 'wins.css'))).replace('../../../rpg/img/', 'img/').replace('../font/', 'font/')
+    assert '../' not in css
+    write(os.path.join(game, 'wins.css'), css)
+    for page, packs in PACKS.items():
+        s = read(os.path.join(VOXEL, page + '.html'))
+        s = s.replace('../../icons/icon-192.png', 'icon.png')
+        s = re.sub(r'hunt/(page|wins)\.css\?v=\d+', r'\1.css', s)
+        s = re.sub(r'<script src="\.\./\.\./rpg/data\.js\?v=\d+"></script>', '<script>var ART = "img/", SELF = "img/", BGM = "music/";</script>\n<script src="data.js"></script>', s)
+        s = s.replace('../../audio/bgm.js', 'bgm.js')
+        s, n = re.subn(r'<script type="module" src="hunt/main\.js\?v=\d+"></script>', ''.join(f'<script src="data/{name(p)}"></script>\n' for p in packs) + '<script src="game.js"></script>', s)
+        assert n == 1 and '../' not in s, page
+        write(os.path.join(game, page + '.html'), s)
+    write(os.path.join(out, '게임 시작.html'), '<!doctype html><meta charset="utf-8"><title>도깨비전 복셀판</title><body style="margin:0;background:#1b1712"><script>location.replace(encodeURI("게임/village.html"))</script>\n')
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])

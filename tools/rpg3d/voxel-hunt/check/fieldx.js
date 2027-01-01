@@ -1,7 +1,0 @@
-// 마을 ↔ 들판 오가기: 마을 북쪽 고갯길 → 들판, 들판 남쪽 고개 → 마을, 들판의 마을 단추. 밤과 소리 끔이 그대로 이어지는지
-const port=8300+process.pid%900,ff='/tmp/w/shot_t'+port+'.js',fs=require('fs');fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
-const ready=p=>p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:60000}),where=p=>p.evaluate(()=>[location.pathname.split('/').pop()+location.search,+DBG.me.x.toFixed(1),+DBG.me.z.toFixed(1),DBG.W.nightTo,document.title]);
-require(ff)('/rpg3d/voxel/village.html?from=n&night&mute',async p=>{await ready(p);console.log('마을',JSON.stringify(await where(p)));
-const go=async(k)=>{const from=p.url();await p.evaluate(k=>{const e=DBG.W.L.exit[k];DBG.start();DBG.rally({x:e.x,z:e.z})},k);const r=Promise.race([p.waitForURL(u=>u.href!==from,{timeout:45000}).then(()=>1,()=>0)]);await p.evaluate(()=>{window.T=setInterval(()=>{for(let i=0;i<8;i++)DBG.step(1/60)},30)}).catch(()=>{});const ok=await r;await ready(p);return ok};
-console.log(await go('n'),'고갯길 →',JSON.stringify(await where(p)));await p.waitForTimeout(300);console.log(await go('s'),'남쪽 고개 →',JSON.stringify(await where(p)));
-await p.goto(p.url().replace(/village.*/,'field.html'));await ready(p);await Promise.all([p.waitForURL(/village/,{timeout:20000}),p.click('[data-what=home] button')]);await ready(p);console.log('마을 단추 →',JSON.stringify(await where(p)))},{width:640,height:360})

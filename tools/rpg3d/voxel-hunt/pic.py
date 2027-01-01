@@ -2,7 +2,10 @@
 import os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-REF = os.environ.get('VOXEL_REF', '/mnt/project-files/rpg-3d/dot/reference/sizes.png')
+def stuff(env, path):
+    """재료의 자리: 환경 변수, 저장소 뿌리의 재료/(내 컴퓨터에 받아 둔 판), 프로젝트 파일 차례로 찾는다"""
+    own = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '재료', os.path.basename(path)); return os.environ.get(env) or (own if os.path.exists(own) else '/mnt/project-files/rpg-3d/dot/' + path)
+REF = stuff('VOXEL_REF', 'reference/sizes.png')
 BOX = dict(shed=(22, 114, 155, 241), house=(174, 65, 450, 241), pine=(468, 22, 578, 241), maple=(596, 40, 703, 241), persimmon=(722, 56, 832, 241), angry=(383, 319, 427, 425), gentle=(453, 331, 483, 425), sotdae=(509, 297, 542, 425), post=(568, 349, 596, 425), wall=(622, 387, 742, 425), pagoda=(768, 371, 832, 425),
     jars=(22, 489, 144, 553), jar_big=(165, 515, 199, 553), jar_small=(219, 526, 245, 553), jar_open=(266, 530, 284, 553), logs=(305, 521, 358, 553), mortar=(379, 511, 400, 553), basket=(420, 533, 445, 553), bucket=(466, 527, 485, 553), rock_a=(539, 502, 608, 553), pebbles=(629, 535, 667, 553), reed=(688, 518, 712, 553), bush=(733, 531, 759, 553), daisy=(779, 541, 796, 553), grass=(817, 540, 832, 553))
 _ref = None
@@ -28,14 +31,14 @@ def balls(on):
 def art(name):
     """마을 재료 묶음(work.zip)의 투명한 그림 한 장: [색 (x, 땅에서부터 y, 3), 그림이 있는 자리]"""
     import zipfile, io; from PIL import Image
-    z = zipfile.ZipFile(os.environ.get('VOXEL_ART', '/mnt/project-files/rpg-3d/dot/village/work.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'things/{name}.png'))).convert('RGBA'))[::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
+    z = zipfile.ZipFile(stuff('VOXEL_ART', 'village/work.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'things/{name}.png'))).convert('RGBA'))[::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
 
 def stand(d):
     """도트 검사가 서 있는 그림(d: s n e w 쪽을 본 모습): [색 (가로, 땅에서부터 높이, 3), 그림이 있는 자리]. 눈높이를 맞춰 네 방향의 높이가 같다"""
     import zipfile, io
-    z = zipfile.ZipFile(os.environ.get('VOXEL_HERO', '/mnt/project-files/rpg-3d/dot/step2/figures.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'figures/hero/frames/stand_{d}_0.png'))).convert('RGBA'))[:94 if d == 'n' else 95][::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
+    z = zipfile.ZipFile(stuff('VOXEL_HERO', 'step2/figures.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'figures/hero/frames/stand_{d}_0.png'))).convert('RGBA'))[:94 if d == 'n' else 95][::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
 
 def goblin(d):
     """도트 도깨비가 서 있는 그림(d: s n e 쪽을 본 모습): [색 (가로, 땅에서부터 높이, 3), 그림이 있는 자리]"""
     import zipfile, io
-    z = zipfile.ZipFile(os.environ.get('VOXEL_ART', '/mnt/project-files/rpg-3d/dot/village/work.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'figures/goblin/frames/stand_{d}_0.png'))).convert('RGBA'))[:73][::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
+    z = zipfile.ZipFile(stuff('VOXEL_ART', 'village/work.zip')); a = np.asarray(Image.open(io.BytesIO(z.read(f'figures/goblin/frames/stand_{d}_0.png'))).convert('RGBA'))[:73][::-1].transpose(1, 0, 2); return a[..., :3].astype(np.float32), a[..., 3] > 127
