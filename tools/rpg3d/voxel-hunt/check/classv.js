@@ -1,0 +1,4 @@
+// 첫 화면에서 직업 고르기. 인자: {"at":[초…], "pick":[번호…]}
+module.exports=async T=>{const o=JSON.parse(T.rest[0]||'{}');await T.go('village','&title');const run=s=>T.ev(([d])=>{const D=DBG;for(let i=0;i<d*60;i++){D.step(1/60);D.draw(1/60)}},[s]),snap=async n=>{await T.ev(()=>{D=DBG;D.mute=false;D.step(1/600);D.draw(.001);D.mute=true});await T.snap(n)};
+await run(3);await snap('cl_0');await T.ev(()=>document.querySelector('#title [data-t="1"]')?.click());await run(.6);await snap('cl_1');await T.ev(()=>document.querySelector('#title [data-t="new"]').click());await run(.45);await snap('cl_2');await run(2);await snap('cl_3');await T.ev(()=>document.querySelector('#title [data-t="1"]').click());await run(1.4);await snap('cl_4');
+T.log(await T.ev(()=>JSON.stringify({film:DBG.film?.constructor.name,who:document.querySelector('#title p').textContent,line:document.querySelector('#title .line').textContent,me:[DBG.me.x,DBG.me.z,DBG.me.yaw],kids:DBG.film.list.length})))};
