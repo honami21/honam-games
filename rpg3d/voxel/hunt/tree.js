@@ -1,9 +1,12 @@
 // 스킬트리의 표. 마을 당산나무에 등불(점수)을 하나씩 건다. 누구나 찍는 줄기(trunk), 줄기 한가운데의 스킬(side, Q E R 에 놓인다), 주력 스킬마다 뻗은 가지 다섯(limbs)
 // 가지 하나는 아래에서부터 주력(노랑) → 변형 셋 가운데 하나(파랑) → 가지 패시브(빨강) → 핵심 패시브(보라)이고, 끝까지 찍으면 35점이다. 점수가 가장 많은 가지가 별명이 된다(회오리 기사)
 // 주력은 기다리는 시간 없이 용기만 쓴다. 한 번에 cost 를 쓰고 맞은 몬스터마다 back 을 돌려받아, 네 마리부터는 끊기지 않는다. 크게 몰수록 이득
+// 직업마다 한 그루(TREES). 뼈대와 줄기, 오랏줄과 오방신은 함께 쓰고, 가지 다섯과 첫 스킬(Q), 우두머리 무기의 모양이 다르다. 지금 하는 직업의 것이 TREE 이고 life.js 가 저장을 읽으며 갈아 끼운다
 'use strict';
 const pct = v => (v < .1 ? Math.round(v * 1000) / 10 : Math.round(v * 100)) + '%', far1 = v => Math.round(v * 10) / 10 + 'm';
-const TREE = {
+const TREES = {};
+/* 모든 직업이 함께 쓰는 것 */
+const ROOTS = {
   all: 58,                    // 레벨마다 하나(49), 승급 시험 넷, 이야기 다섯 장
   cost: 10, back: 2.5, bossBack: 7, calm: 50, fee: 40,                    // 주력이 쓰는 용기와 돌려받는 용기(우두머리에게서는 더), 싸우지 않을 때 머무는 용기, 다시 찍는 값(레벨마다)
   rows: [[1, 0], [10, 5], [20, 5], [30, 20]],                    // 주력, 변형, 가지, 핵심이 열리는 [레벨, 먼저 찍을 점수]. 변형과 가지는 주력에, 핵심은 그 가지 전체에 찍은 점수를 본다
@@ -14,6 +17,25 @@ const TREE = {
     crit: { name: '치명타율', max: 5, per: 2, say: v => `+${v}%` }, cdmg: { name: '치명타 데미지', max: 5, per: 8, say: v => `+${v}%` }, hp: { name: '최대 HP', max: 5, per: 4, say: v => `+${v}%` }, ac: { name: '방어', max: 5, per: 1, say: v => `AC -${v}` },
     rage: { name: '용기 회복', max: 5, per: 8, say: v => `+${v}%` }, feast: { name: '처치 회복', max: 5, per: .3, say: v => `HP +${Math.round(v * 10) / 10}%` },
   },
+  /* 주력 말고 Q E R 에 놓이는 스킬. 용기를 쓰지 않고 기다렸다 쓴다. 찍은 점수를 모두 더해 need 가 되면 열린다. 함수로 적은 것은 점수마다 자란다 */
+  side: {
+    rope: { name: '오랏줄', img: 'sk-rope', hue: 'blue', max: 5, need: 4, reach: n => 7.5 + .5 * n, mult: n => .4 + .1 * n, bind: n => 1 + .2 * n, most: 40, cd: n => 12.5 - .5 * n, say: n => `둘레 ${far1(7.5 + .5 * n)}에서 끌어모음 · ${Math.round((1 + .2 * n) * 10) / 10}초 묶음` },
+    /* 오방신: 무기에 담은 도깨비불에 따라 다른 신수가 나온다. 세기(mult)는 점수마다 자라고, 신수마다의 몫은 forms. 몫의 합은 떼 하나를 치울 만큼(6 안팎), 백호만 하나를 노려 두 배 */
+    gods: { name: '오방신', img: 'sk-gods', hue: 'violet', max: 5, need: 10, mult: n => 1 + .15 * (n - 1), cd: n => 33.5 - 1.5 * n, forms: {
+      fire: { name: '주작', img: 'sk-jujak', reach: 14, wide: 3, mult: 4.8, burn: .35, long: 4, say: (f, m) => `앞으로 ${far1(f.reach)} · 데미지 ${pct(f.mult * m)}<br>불길 ${f.long}초 · 0.4초마다 ${pct(f.burn * m)}` },
+      wood: { name: '청룡', img: 'sk-cheong', far: 9, r: 4.4, times: 6, mult: 1, bind: 3, heal: .03, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 여섯 번<br>${f.bind}초 묶음 · HP ${pct(f.heal * f.times)}` },
+      earth: { name: '황룡', img: 'sk-hwang', far: 9, r: 5.6, mult: 3, stun: 1.5, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 두 번<br>기절 ${f.stun}초` },
+      metal: { name: '백호', img: 'sk-baekho', far: 11, r: 2.9, mult: 4, side: 1.5, stun: 1, say: (f, m) => `하나에게 데미지 ${pct(f.mult * m)} 세 번<br>곁에는 ${pct(f.side * m)}` },
+      water: { name: '현무', img: 'sk-hyeonmu', ahead: 3.2, r: 8, mult: 2.8, slow: 4, ward: .3, keep: 6, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 두 번<br>끌어모음 · 방패 HP ${pct(f.ward)}` },
+    }, say: () => '' },
+  },
+};
+/** 직업의 나무를 뼈대에 접붙인다. quick 은 Q 에 놓이는 그 직업의 스킬 */
+const graft = (cls, { limbs, lords, quick }) => { TREES[cls] = { ...ROOTS, cls, limbs, lords, side: { ...quick, ...ROOTS.side } }; };
+
+/* ---- 기사(양손검): 몰고 다니거나, 꿰거나, 한가운데 서서 벤다 */
+graft('sword', {
+  quick: { rush: { name: '몰이 돌진', img: 'sk-rush', hue: 'gold', max: 5, need: 1, reach: 5, call: n => 6 + .8 * n, cd: n => 6.4 - .4 * n, say: n => `앞으로 5m 돌진 · 둘레 ${far1(6 + .8 * n)}에서 부름` } },
   /* mult 데미지 배수, grow 한 점마다 세지는 몫, beat 한 번 쓰는 데 걸리는 초, reach 닿는 거리(m) */
   limbs: {
     whirl: { name: '회오리', skill: '회오리 베기', mult: .54, grow: .07, beat: .42, reach: 2.6, say: m => `둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
@@ -44,17 +66,39 @@ const TREE = {
       dash: { many: 3, mult: .6, r: 2.3, say: m => `멈출 때 짚 분신 셋이 함께 벰 · 데미지 ${pct(m.mult)}` }, gore: { mult: .22, r: 3.9, say: m => `커다란 낫이 둘레를 한 바퀴 · 데미지 ${pct(m.mult)}` },
     },
   },
-  /* 주력 말고 Q E R 에 놓이는 스킬. 용기를 쓰지 않고 기다렸다 쓴다. 찍은 점수를 모두 더해 need 가 되면 열린다. 함수로 적은 것은 점수마다 자란다 */
-  side: {
-    rush: { name: '몰이 돌진', img: 'sk-rush', hue: 'gold', max: 5, need: 1, reach: 5, call: n => 6 + .8 * n, cd: n => 6.4 - .4 * n, say: n => `앞으로 5m 돌진 · 둘레 ${far1(6 + .8 * n)}에서 부름` },
-    rope: { name: '오랏줄', img: 'sk-rope', hue: 'blue', max: 5, need: 4, reach: n => 7.5 + .5 * n, mult: n => .4 + .1 * n, bind: n => 1 + .2 * n, most: 40, cd: n => 12.5 - .5 * n, say: n => `둘레 ${far1(7.5 + .5 * n)}에서 끌어모음 · ${Math.round((1 + .2 * n) * 10) / 10}초 묶음` },
-    /* 오방신: 무기에 담은 도깨비불에 따라 다른 신수가 나온다. 세기(mult)는 점수마다 자라고, 신수마다의 몫은 forms. 몫의 합은 떼 하나를 치울 만큼(6 안팎), 백호만 하나를 노려 두 배 */
-    gods: { name: '오방신', img: 'sk-gods', hue: 'violet', max: 5, need: 10, mult: n => 1 + .15 * (n - 1), cd: n => 33.5 - 1.5 * n, forms: {
-      fire: { name: '주작', img: 'sk-jujak', reach: 14, wide: 3, mult: 4.8, burn: .35, long: 4, say: (f, m) => `앞으로 ${far1(f.reach)} · 데미지 ${pct(f.mult * m)}<br>불길 ${f.long}초 · 0.4초마다 ${pct(f.burn * m)}` },
-      wood: { name: '청룡', img: 'sk-cheong', far: 9, r: 4.4, times: 6, mult: 1, bind: 3, heal: .03, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 여섯 번<br>${f.bind}초 묶음 · HP ${pct(f.heal * f.times)}` },
-      earth: { name: '황룡', img: 'sk-hwang', far: 9, r: 5.6, mult: 3, stun: 1.5, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 두 번<br>기절 ${f.stun}초` },
-      metal: { name: '백호', img: 'sk-baekho', far: 11, r: 2.9, mult: 4, side: 1.5, stun: 1, say: (f, m) => `하나에게 데미지 ${pct(f.mult * m)} 세 번<br>곁에는 ${pct(f.side * m)}` },
-      water: { name: '현무', img: 'sk-hyeonmu', ahead: 3.2, r: 8, mult: 2.8, slow: 4, ward: .3, keep: 6, say: (f, m) => `둘레 ${far1(f.r)} · 데미지 ${pct(f.mult * m)} 두 번<br>끌어모음 · 방패 HP ${pct(f.ward)}` },
-    }, say: () => '' },
+});
+
+/* ---- 궁수(활): 멀리서 떼의 자리를 골라 쏜다. far 는 겨눌 수 있는 거리(m), reach 는 화살이 퍼지거나 날아가는 거리 */
+graft('bow', {
+  quick: { call: { name: '우는살', img: 'sk-call', hue: 'gold', max: 5, need: 1, reach: 13, call: n => 7 + .8 * n, long: 2.6, cd: n => 7.4 - .4 * n, say: n => `소리 난 곳으로 둘레 ${far1(7 + .8 * n)}에서 몰려옴` } },
+  limbs: {
+    rain: { name: '소나기', skill: '화살비', mult: 1.16, grow: .07, beat: .62, reach: 2.5, far: 11, say: m => `겨눈 곳 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
+      turns: [{ name: '머무는 먹구름', long: n => 1 + .2 * n, every: .3, mult: n => .08 + .016 * n, say: n => `${Math.round((1 + .2 * n) * 10) / 10}초 더 내림 · 0.3초마다 ${pct(.08 + .016 * n)}` }, { name: '못 박는 비', root: n => .5 + .15 * n, say: n => `${Math.round((.5 + .15 * n) * 100) / 100}초 발 묶임` }, { name: '갈라지는 구름', mult: n => .25 + .05 * n, say: n => `곁의 떼에도 내림 · 데미지 ${pct(.25 + .05 * n)}` }],
+      leaf: { name: '넓은 비', wide: n => .03 * n, say: n => `쏟아지는 넓이 +${pct(.03 * n)}` }, top: { name: '장대비', per: n => .012 * n, most: 8, near: 2.6, say: n => `같은 자리에 이을 때마다 데미지 +${pct(.012 * n)}, 8번까지` } },
+    pierce: { name: '관통', skill: '꿰뚫는 화살', mult: 1.95, grow: .07, beat: .64, reach: 13, wide: .95, say: m => `앞으로 ${far1(m.reach)} 꿰뚫음 · 데미지 ${pct(m.mult)}`,
+      turns: [{ name: '꼬치 꿰기', drag: n => 2 + .5 * n, say: n => `꿴 몬스터를 ${far1(2 + .5 * n)} 끌고 감` }, { name: '되튀는 화살', mult: n => .4 + .08 * n, say: n => `끝에서 되튐 · 데미지 ${pct(.4 + .08 * n)}` }, { name: '갈라지는 살촉', mult: n => .22 + .04 * n, say: n => `꿸 때마다 조각 둘 · 데미지 ${pct(.22 + .04 * n)}` }],
+      leaf: { name: '급소 꿰기', cdmg: n => 6 * n, say: n => `치명타 데미지 +${6 * n}%` }, top: { name: '줄줄이', per: n => .016 * n, most: 12, say: n => `한 마리 꿸 때마다 데미지 +${pct(.016 * n)}, 12마리까지` } },
+    fan: { name: '부채', skill: '다발 화살', mult: 1.12, grow: .07, beat: .54, reach: 6, many: 7, open: 76, most: 3, say: m => `화살 일곱 · 데미지 ${pct(m.mult)}`, more: '한 마리에 세 대까지',
+      turns: [{ name: '물러서며 쏘기', hop: n => 1.6 + .16 * n, slip: .35, say: n => `뒤로 ${far1(1.6 + .16 * n)} 뛰며 무적` }, { name: '사방 쏘기', mult: n => .5 + .08 * n, every: 3, many: 14, say: n => `세 번째마다 둘레로 · 데미지 ${pct(.5 + .08 * n)}` }, { name: '튕기는 살', mult: n => .3 + .06 * n, far: 3.6, say: n => `맞고 옆으로 튕김 · 데미지 ${pct(.3 + .06 * n)}` }],
+      leaf: { name: '빠른 손', aspd: n => 2.5 * n, say: n => `공격 속도 +${2.5 * n}%` }, top: { name: '코앞', close: 2.6, near: n => .08 * n, say: n => `2.6m 안 데미지 +${pct(.08 * n)}` } },
+    trap: { name: '덫', skill: '도깨비 덫', mult: 1.9, grow: .07, beat: .46, reach: 2.4, far: 8, near: .9, arm: .26, most: 6, long: 15, say: m => `밟으면 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: '여섯까지 · 15초',
+      turns: [{ name: '빨아들이는 덫', pull: n => 2.4 + .2 * n, say: n => `터지며 둘레 ${far1(2.4 + .2 * n)}에서 끌어당김` }, { name: '연달아 덫', per: n => .15 + .04 * n, far: 3.4, say: n => `곁의 덫도 함께 터짐 · 하나마다 데미지 +${pct(.15 + .04 * n)}` }, { name: '도깨비불 덫', mult: n => .18 + .034 * n, say: n => `2.4초 불길 · 0.4초마다 ${pct(.18 + .034 * n)}` }],
+      leaf: { name: '가벼운 발', run: n => .015 * n, say: n => `이동 속도 +${pct(.015 * n)}` }, top: { name: '묵은 덫', per: n => .02 * n, most: 8, say: n => `1초 묵을 때마다 데미지 +${pct(.02 * n)}, 8초까지` } },
+    hawk: { name: '매부리', skill: '매 부리기', mult: .56, grow: .07, beat: .66, reach: 1.35, far: 12, every: .86, long: 6, most: 3, say: m => `6초 동안 둘레 ${far1(m.reach)} 낚아챔 · 데미지 ${pct(m.mult)}`, more: '매 셋까지',
+      turns: [{ name: '낚아채기', pull: n => 2 + .3 * n, say: n => `내리꽂으며 둘레 ${far1(2 + .3 * n)}에서 모음` }, { name: '매 한 쌍', more: 1, long: n => .5 * n, say: n => `매 하나 더 · ${Math.round(5 * n) / 10}초 더` }, { name: '사냥감 표시', mark: n => .08 + .024 * n, long: 4, say: n => `맞은 몬스터가 받는 데미지 +${pct(.08 + .024 * n)}` }],
+      leaf: { name: '매의 눈', crit: n => n, say: n => `치명타율 +${n}%` }, top: { name: '사냥 본능', per: n => .01 * n, most: 10, long: 6, say: n => `매가 잡을 때마다 매 데미지 +${pct(.01 * n)}, 10번까지` } },
   },
-};
+  lords: {
+    kdust: {
+      rain: { many: 3, mult: .4, r: 1.5, say: m => `돌덩이 셋이 함께 떨어짐 · 데미지 ${pct(m.mult)}` }, pierce: { step: 1.6, mult: .45, r: 1.6, say: m => `지나간 땅에서 돌기둥 · 데미지 ${pct(m.mult)}` }, fan: { many: 3, mult: .8, far: 6, r: .6, say: m => `돌덩이 셋이 함께 구름 · 데미지 ${pct(m.mult)}` },
+      trap: { times: 2, mult: .3, gap: .5, r: 2.7, say: m => `장승이 솟아 두 번 더 울림 · 데미지 ${pct(m.mult)}` }, hawk: { every: 3, mult: 1.3, r: 1.9, say: m => `세 번째마다 돌덩이를 떨굼 · 데미지 ${pct(m.mult)}` },
+    },
+    kscare: {
+      rain: { times: 3, every: .24, mult: .22, r: 2.7, say: m => `낫이 내려와 세 번 벰 · 데미지 ${pct(m.mult)}` }, pierce: { times: 3, every: .22, mult: .34, r: 1.7, say: m => `낫이 따라가 떼에서 세 번 돎 · 데미지 ${pct(m.mult)}` }, fan: { many: 2, mult: .4, far: 5.5, say: m => `짚 분신 둘이 함께 쏨 · 데미지 ${pct(m.mult)}` },
+      trap: { many: 4, mult: .3, far: 5, r: .8, say: m => `까마귀 넷이 튀어나옴 · 데미지 ${pct(m.mult)}` }, hawk: { many: 2, mult: .35, r: 1.3, say: m => `까마귀 둘이 매를 따름 · 데미지 ${pct(m.mult)}` },
+    },
+  },
+});
+
+/** 지금 하는 직업의 나무와, 모든 직업의 가지(장비의 글에는 다른 직업의 가지도 적혀 있다) */
+let TREE = TREES.sword; const BRANCH = Object.assign({}, ...Object.values(TREES).map(t => t.limbs));

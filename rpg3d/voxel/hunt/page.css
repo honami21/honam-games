@@ -21,4 +21,4 @@ canvas.ask { cursor: pointer; }
 #loading { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #1a1420; transition: opacity .6s; pointer-events: none; } .ready #loading { opacity: 0; } #loading i { display: block; width: min(240px, 60vw); height: 6px; background: #342a3c; } #loading b { display: block; width: 0; height: 100%; background: #f2c46a; transition: width .2s; }
 @media (max-width: 720px) and (orientation: portrait) { #boss { top: calc(max(8px, env(safe-area-inset-top)) + 62px); width: 76vw; } #boss b { font-size: var(--t3); font-family: var(--f3); margin-bottom: 5px; } #boss i { height: 16px; } #names .gap { font-size: var(--t4); font-family: var(--f4); } }
 @media (max-height: 480px) { #boss { top: max(10px, env(safe-area-inset-top)); width: 38vw; } #boss b { font-size: var(--t3); font-family: var(--f3); margin-bottom: 4px; } #boss i { height: 14px; } }
-#fight i { background-image: url(item/w-sword1.webp?v=2); }
+#fight i { background-image: url(item/w-sword1.webp?v=2); } body[data-cls=bow] #fight i { background-image: url(item/w-bow1.webp?v=2); }

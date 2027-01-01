@@ -11,6 +11,10 @@ for (const t of ['sword', 'bow', 'staff', 'blade']) for (const n of [1, 2, 3]) {
 // 우두머리가 들고 싸우던 것을 빼앗아 든다. 들고 있으면 주력 스킬의 모양이 바뀐다(tree.js 의 TREE.lords). rate 의 확률로 떨어지고, sure 번째에는 꼭 떨어진다
 const PRIZE = { rate: .12, sure: 8 };
 Object.assign(WEAPONS, { totem: { name: '먼지 대왕의 장승', dmg: 7, spd: .6, type: 'sword', tier: 2, two: true, lord: 'kdust' }, scythe: { name: '왕 허수아비의 낫', dmg: 9, spd: .6, type: 'sword', tier: 2, two: true, lord: 'kscare' } });
+// 활로 만든 것도 둘. 궁수가 들면 다발 화살, 화살비 같은 궁수의 주력이 달라진다
+Object.assign(WEAPONS, { bowtotem: { name: '먼지 대왕의 장승 활', dmg: 5, spd: .65, type: 'bow', tier: 2, range: 8, two: true, lord: 'kdust' }, bowsickle: { name: '왕 허수아비의 낫날 활', dmg: 6, spd: .65, type: 'bow', tier: 2, range: 8, two: true, lord: 'kscare' } });
+// 지금 할 수 있는 직업: 쓰는 무기, 처음 드는 것과 입는 것, 천 방어구를 입는지, 그냥 치기가 닿는 거리(m). 새 직업을 만들면 여기에 더한다(tree.js 의 나무, 몸 모형과 함께)
+const CLASSES = { sword: { type: 'sword', first: 'sword1', robe: 'armor1', reach: 2.35 }, bow: { type: 'bow', first: 'bow1', robe: 'robe1', cloth: true, reach: 9 } };
 WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3', 'bow3', 'staff3', 'blade3']; delete ITEMS.rename;
 
 // 다음 레벨까지의 경험치. 떼로 몰아 잡으면 지금 게임보다 예닐곱 배 빨리 잡으므로 그만큼 늘렸다(지금 게임은 레벨의 세제곱). 1장(Lv 10)을 마치는 데 저절로 하는 손으로 20분, 사람으로 50분쯤

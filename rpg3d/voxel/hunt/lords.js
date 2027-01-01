@@ -4,18 +4,18 @@
 import { T } from './lib.js';
 import { U, D, sin, cos, clamp, mix, ss, hump } from './beast.js';
 import { Puppet } from './gods.js';
-const TAU = 2 * Math.PI, some = (a, b) => a + Math.random() * (b - a), damp = (k, dt) => 1 - Math.exp(-k * dt), eu = new T.Euler(0, 0, 0, 'YXZ'), M = new T.Matrix4(), N = new T.Matrix4(), SC = new T.Vector3(), Ax = new T.Vector3(), Ay = new T.Vector3(), Az = new T.Vector3(), Side = new T.Vector3(), Qt = new T.Quaternion();
+export const TAU = 2 * Math.PI, some = (a, b) => a + Math.random() * (b - a), damp = (k, dt) => 1 - Math.exp(-k * dt), eu = new T.Euler(0, 0, 0, 'YXZ'), M = new T.Matrix4(), N = new T.Matrix4(); const SC = new T.Vector3(), Ax = new T.Vector3(), Ay = new T.Vector3(), Az = new T.Vector3(), Side = new T.Vector3(), Qt = new T.Quaternion();
 /** 선 것: 자리(m), 향한 쪽(라디안), 앞으로 숙인 각과 옆으로 기운 각(도), 크기 */
-const stand = (x, y, z, yaw, pitch = 0, roll = 0, s = 1) => { eu.set(pitch * D, yaw, roll * D); return M.makeRotationFromEuler(eu).scale(SC.setScalar(s)).setPosition(x, y, z); };
+export const stand = (x, y, z, yaw, pitch = 0, roll = 0, s = 1) => { eu.set(pitch * D, yaw, roll * D); return M.makeRotationFromEuler(eu).scale(SC.setScalar(s)).setPosition(x, y, z); };
 /** 눕힌 낫: 자루가 a 쪽으로 뻗고 날 끝이 도는 쪽(a 가 커지는 쪽)을 본다. 자루에서 [up, out] 칸 되는 곳이 (x, y, z) 에 온다. tilt 도는 판이 way 쪽으로 숙인 각(도) */
-const flat = (x, y, z, a, s, up, out, tilt, way) => { Qt.setFromAxisAngle(Side.set(cos(way), 0, -sin(way)), tilt * D); Ax.set(0, 1, 0).applyQuaternion(Qt); Ay.set(sin(a), 0, cos(a)).applyQuaternion(Qt); Az.set(cos(a), 0, -sin(a)).applyQuaternion(Qt); M.makeBasis(Ax, Ay, Az).scale(SC.setScalar(s)); const k = U * s; return M.setPosition(x - (Ay.x * up + Az.x * out) * k, y - (Ay.y * up + Az.y * out) * k, z - (Ay.z * up + Az.z * out) * k); };
+export const flat = (x, y, z, a, s, up, out, tilt, way) => { Qt.setFromAxisAngle(Side.set(cos(way), 0, -sin(way)), tilt * D); Ax.set(0, 1, 0).applyQuaternion(Qt); Ay.set(sin(a), 0, cos(a)).applyQuaternion(Qt); Az.set(cos(a), 0, -sin(a)).applyQuaternion(Qt); M.makeBasis(Ax, Ay, Az).scale(SC.setScalar(s)); const k = U * s; return M.setPosition(x - (Ay.x * up + Az.x * out) * k, y - (Ay.y * up + Az.y * out) * k, z - (Ay.z * up + Az.z * out) * k); };
 /* 부서져 튀는 조각의 빛깔: 돌, 지푸라기와 마른 잎 */
-const STONES = [0x8f877f, 0x6d655f, 0xb3a99d, 0x554e4a], STRAW = [0xd8b25c, 0xb78a3c, 0x8a6a30, 0x6f8a3a];
+export const STONES = [0x8f877f, 0x6d655f, 0xb3a99d, 0x554e4a], STRAW = [0xd8b25c, 0xb78a3c, 0x8a6a30, 0x6f8a3a];
 export class Lords {
-  /** art: arts.js 의 Arts(smite, around, along, after, look), g: Arts 와 같은 것 */
-  constructor(P, S, art, g) {
+  /** art: arts.js 의 Arts(smite, around, along, after, look), g: Arts 와 같은 것, n: 한 번에 그리는 수(돌덩이, 장승, 까마귀, 낫, 분신) */
+  constructor(P, S, art, g, n = [22, 4, 6, 16, 9]) {
     Object.assign(this, { art, g, t: 0, ring: null, poles: [], jobs: [] }); const shade = !g.phone;
-    this.cast = { kdust: new Puppet(P, S, '', FLAMES.earth.hue[1], [['boulder', 22], ['held.totem', 4]], shade), kscare: new Puppet(P, S, '', FLAMES.wood.hue[1], [['raven', 6], ['raven_wing', 12], ['held.scythe', 16], ['double', 9]], shade) };
+    this.cast = { kdust: new Puppet(P, S, '', FLAMES.earth.hue[1], [['boulder', n[0]], ['held.totem', n[1]]], shade), kscare: new Puppet(P, S, '', FLAMES.wood.hue[1], [['raven', n[2]], ['raven_wing', n[2] * 2], ['held.scythe', n[3]], ['double', n[4]]], shade) };
     for (const k in this.cast) this.cast[k].mat.ghost.multiplyScalar(.5);          /* 가장자리에 도는 빛은 신수보다 옅게: 돌과 짚과 쇠로 보이도록 */
   }
   rest() { this.ring = null; this.poles = []; this.jobs = []; }
@@ -35,15 +35,17 @@ export class Lords {
     for (let i = 0; i < m.many; i++) {          /* 저마다 가까워졌다 멀어졌다 하며 떼의 안팎을 모두 지난다 */
       const a = o.a + i / m.many * TAU, r = o.r * (m.at + m.sway * sin(o.t * 2.9 + i * 2.1)), x = me.x + sin(a) * r, z = me.z + cos(a) * r; if (!this.open(x, z)) continue; if (on) for (const f of art.around(x, z, m.r)) if (o.t - (o.last.get(f) ?? -9) >= m.again) met.add(f);
       if (rock) { const y = W.height(x, z), high = o.k * (.86 + .26 * sin(o.t * 3.7 + i * 2.4)); cast.kdust.put('boulder', stand(x, y + rad * .9 + high, z, a + TAU / 4 + i, o.a * 1.5 / D + i * 50, 24 * sin(o.t * 2.2 + i), s), on ? 0 : gone); if (on && Math.random() < dt * (phone ? 9 : 24)) F.dust({ x, y, z }, 1); if (Math.random() < dt * (phone ? 8 : 20)) F.fire.add(x + some(-.3, .3), y + high + some(.1, .6), z + some(-.3, .3), 0, some(.2, .9), 0, some(.04, .08), some(.25, .5), FLAMES.earth.bits[Math.random() * 3 | 0]); }
-      else { const y = me.y + 1.42 + .22 * sin(o.t * 4.3 + i * 2) + 2.4 * (on ? 0 : gone), w = 50 * sin(o.t * 21 + i * 1.7) + 9, B = N.copy(stand(x, y, z, a + TAU / 4, -5, 27, s)); cast.kscare.put('raven', B, gone); for (const q of [0, 1]) { eu.set(0, 0, (q ? 180 - w : w) * D); M.makeRotationFromEuler(eu).setPosition(q ? -.05 : .05, .22, .04); cast.kscare.put('raven_wing', M.premultiply(B), gone); } if (Math.random() < dt * 5) F.bits.add(x, y, z, some(-.6, .6), some(0, .8), some(-.6, .6), some(.05, .10), some(.5, 1), 0x2a2638, me.y); }
+      else { const y = me.y + 1.42 + .22 * sin(o.t * 4.3 + i * 2) + 2.4 * (on ? 0 : gone); this.raven(x, y, z, a + TAU / 4, -5, 27, o.t * 21 + i * 1.7, gone, s, dt); }
     }
     if (met.size) { for (const f of met) o.last.set(f, o.t); this.hit(c, [...met], { push: rock ? 1.5 : .3, soft: true, mute: true }); const q = g.side([...met][0]); Ear.play(rock ? 'thud' : 'claw', q, rock ? 1 : .5); if (!rock && Math.random() < .25) Ear.play('caw', q, .6); }
   }
+  /** 까마귀 하나. beat 날갯짓(라디안) */
+  raven(x, y, z, yaw, pitch, roll, beat, gone, s, dt) { const { cast, g } = this, w = 50 * sin(beat) + 9, B = N.copy(stand(x, y, z, yaw, pitch, roll, s)); cast.kscare.put('raven', B, gone); for (const q of [0, 1]) { eu.set(0, 0, (q ? 180 - w : w) * D); M.makeRotationFromEuler(eu).setPosition(q ? -.05 : .05, .22, .04); cast.kscare.put('raven_wing', M.premultiply(B), gone); } if (Math.random() < dt * 5) g.F.bits.add(x, y, z, some(-.6, .6), some(0, .8), some(-.6, .6), some(.05, .10), some(.5, 1), 0x2a2638, g.me.y); }
   /* ---- 태산: 내려찍은 자리(x, z)에서 */
   quake(c, x, z, yaw) { this[c.lord.lord === 'kdust' ? 'rise' : 'sprout'](c, x, z, yaw); }
   /** 커다란 장승이 솟아 두 번 더 땅을 울린다. 같은 자리에 거듭 찍으면 서 있던 장승이 이어서 울린다 */
   rise(c, x, z, yaw) {
-    const { art, g } = this, { W, F, Ear, side } = g, m = c.lord, gap = m.gap / c.fast; x += sin(yaw) * .35; z += cos(yaw) * .35; const y = W.height(x, z); let q = this.poles.find(q => q.end - q.t > .1 && Math.hypot(q.x - x, q.z - z) < 1.3); if (!q) { if (this.poles.length > 2) this.poles.shift(); this.poles.push(q = { x, y, z, yaw: yaw + Math.PI, t: 0, beats: [] }); this.chips(x, y, z, 16, 3.5, STONES); Ear.play('stake', side({ x, z })); }
+    const { art, g } = this, { W, F, Ear, side } = g, m = c.lord, gap = m.gap / c.fast; x += sin(yaw) * .35; z += cos(yaw) * .35; const y = W.height(x, z); let q = this.poles.find(q => q.end - q.t > .1 && Math.hypot(q.x - x, q.z - z) < 1.3); if (!q) { if (this.poles.length >= this.cast.kdust.m['held.totem'].instanceMatrix.count - 1) this.poles.shift(); this.poles.push(q = { x, y, z, yaw: yaw + Math.PI, t: 0, beats: [] }); this.chips(x, y, z, 16, 3.5, STONES); Ear.play('stake', side({ x, z })); }
     q.end = q.t + gap * m.times + .30; for (let i = 1; i <= m.times; i++) { q.beats.push(q.t + gap * i); art.after(gap * i, () => { const { look } = art; look.ring(q.x, q.z, m.r, 'earth'); look.shine(q.x, q.z, 'earth', 1.2); for (let j = 0; j < 5; j++) { const a = some(0, TAU), r = m.r * some(.45, .85), X = q.x + sin(a) * r, Z = q.z + cos(a) * r; look.rocks.add(X, W.height(X, Z), Z, a, some(.7, 1.05), 'earth', r * .03, .3); } this.chips(q.x, q.y, q.z, 12, 4, STONES, .6); F.dust(q, 6); Ear.play('slam2', side(q)); g.mow(q.x, q.z, m.r, 2); this.hit(c, art.around(q.x, q.z, m.r), { push: 1, mute: true }); }); }
   }
   pole(q, dt) { q.t += dt; const { t } = q; q.beats = q.beats.filter(b => b > t - .2); let hop = 0, sq = 0; for (const b of q.beats) { const u = (t - b + .26) / .26; if (u > 0 && u < 1) hop = Math.max(hop, .62 * 4 * u * (1 - u) * (.6 + .4 * u)); if (t >= b) sq = Math.max(sq, 1 - (t - b) / .2); } const up = t < .15 ? 1 - (1 - t / .15) ** 2 : 1, down = clamp((t - q.end) / .34, 0, 1), s = 2.0, lean = 5 * sin(t * 37) * sq; this.cast.kdust.put('held.totem', stand(q.x, q.y + (17 * U * s) * .1 - 2.3 * (1 - up) - 2.1 * down * down + hop, q.z, q.yaw, lean * .6, lean, s), down * down, .5 * sq); return t > q.end + .34; }
@@ -69,10 +71,10 @@ export class Lords {
   }
   /* ---- 질풍: 멈춘 자리에서 */
   halt(c, yaw) { this[c.lord.lord === 'kdust' ? 'scatter' : 'doubles'](c, yaw); }
-  /** 돌덩이 여덟이 사방으로 튀어 구른다 */
-  scatter(c, yaw) {
+  /** 돌덩이 여덟이 사방으로 튀어 구른다. open 이 있으면 앞쪽 그 너비로(라디안) */
+  scatter(c, yaw, open = 0) {
     const { art, g } = this, { me, W, F, Ear } = g, m = c.lord, x0 = me.x, z0 = me.z, long = .62, s = .92, rad = 11.4 * U * s; Ear.play('split'); this.chips(x0, me.y, z0, 14, 4, STONES, .5);
-    for (let i = 0; i < m.many; i++) { const a = yaw + (i + .5) / m.many * TAU, S = sin(a), K = cos(a), at = t => .55 + (m.far - .55) * (1 - (1 - Math.min(1, t / long)) ** 1.8); let d = .55, stuck = 0; this.job((t, dt) => { if (t < 0) return; if (!stuck) { const e = at(t), x1 = x0 + S * e, z1 = z0 + K * e; if (!this.open(x1, z1)) stuck = t || .01; else { const l = this.once(c, art.along(x0 + S * d, z0 + K * d, x1, z1, m.r)); if (l.length) { this.hit(c, l, { push: 1.8, way: [S, K] }); Ear.play('thud', g.side(l[0])); } d = e; } }
+    for (let i = 0; i < m.many; i++) { const a = yaw + (open ? (i / (m.many - 1) - .5) * open : (i + .5) / m.many * TAU), S = sin(a), K = cos(a), at = t => .55 + (m.far - .55) * (1 - (1 - Math.min(1, t / long)) ** 1.8); let d = .55, stuck = 0; this.job((t, dt) => { if (t < 0) return; if (!stuck) { const e = at(t), x1 = x0 + S * e, z1 = z0 + K * e; if (!this.open(x1, z1)) stuck = t || .01; else { const l = this.once(c, art.along(x0 + S * d, z0 + K * d, x1, z1, m.r)); if (l.length) { this.hit(c, l, { push: 1.8, way: [S, K] }); Ear.play('thud', g.side(l[0])); } d = e; } }
       const x = x0 + S * d, z = z0 + K * d, y = W.height(x, z), b = Math.abs(sin(t * 8.5 + .4)) * .55 * Math.max(0, 1 - t / long), end = stuck || long, gone = ss(end, end + .24, t); this.cast.kdust.put('boulder', stand(x, y + rad * .94 + b - .3 * gone, z, a, d / rad / D + i * 40, 0, s), gone); if (Math.random() < dt * (g.phone ? 5 : 14)) F.dust({ x, y, z }, 1); if (t >= end && t - dt < end) this.chips(x, y, z, 5, 2, STONES, .2); return t > end + .24; }); }
   }
   /** 짚 분신 셋이 둘레에 서서 한 바퀴 돌며 함께 벤다 */

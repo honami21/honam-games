@@ -1,9 +1,9 @@
 // 오랏줄: 손에서 날아간 붉은 줄이 둘레의 몬스터를 감고, 앞으로 한데 끌어모아 묶는다. 누구를 어디로 끄는지는 arts.js 가 정하고 여기서는 줄만 그린다
 import { T, skin, cube } from './lib.js';
 const some = (a, b) => a + Math.random() * (b - a), V = () => new T.Vector3(), C = new T.Color(), RED = [0x7a1712, 0xb8281e, 0xe2482e, 0xffb080].map(h => new T.Color(h)), GOLD = [0xd99a2a, 0xffdc78].map(h => new T.Color(h)), LINK = .17, H45 = Math.SQRT1_2;
-/** n 마리가 설 자리 [앞을 z 로 한 x, z]. 촘촘한 벌집 칸 가운데 주력 스킬 k 가 한 번에 가장 많이 맞히는 곳부터: 꿰뚫는 것은 길게, 내려찍는 것은 그 자리에, 휘두르는 것은 앞을 에워싸게. free 는 비어 있는 자리인지 */
+/** n 마리가 설 자리 [앞을 z 로 한 x, z]. 촘촘한 벌집 칸 가운데 주력 스킬 k 가 한 번에 가장 많이 맞히는 곳부터: 꿰뚫는 것은 길게, 내려찍거나 쏟아붓는 것은 그 자리에 둥글게, 휘두르는 것은 앞을 에워싸게. free 는 비어 있는 자리인지 */
 export function nooks(n, k, wide, free) {
-  const lane = (x, z) => Math.abs(x) <= wide + .15 && z > 1 ? z : 0, ring = back => (x, z) => z > back ? Math.hypot(x, z) : 0, cost = { gust: lane, dash: lane, quake: (x, z) => z > .3 ? .01 + Math.hypot(x, z - 1.9) : 0, whirl: ring(-.5) }[k] || ring(.25), out = [];
+  const lane = (x, z) => Math.abs(x) <= wide + .15 && z > 1 ? z : 0, ring = back => (x, z) => z > back ? Math.hypot(x, z) : 0, heap = (x, z) => z > 1.6 ? .01 + Math.hypot(x, z - 3.8) : 0, cost = { gust: lane, dash: lane, pierce: lane, rain: heap, trap: heap, hawk: heap, quake: (x, z) => z > .3 ? .01 + Math.hypot(x, z - 1.9) : 0, whirl: ring(-.5) }[k] || ring(.25), out = [];
   for (let j = -1; j < 14; j++) for (let i = -7; i < 8; i++) { const x = (i + (j & 1) / 2) * .74, z = j * .64 + .3, c = Math.hypot(x, z) > 1 && cost(x, z); if (c) out.push([x, z, c]); }
   const got = []; for (const q of out.sort((a, b) => a[2] - b[2])) { if (got.length >= n) break; if (free(q[0], q[1])) got.push(q); } return got;
 }
@@ -25,7 +25,7 @@ export class Ropes {
   /** 몸을 두른 고리 */
   ring(f, y, R, tip, turn, hot) { const n = 12, l = R * .58; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + turn, s = Math.sin(a), c = Math.cos(a), b = tip * Math.cos(a + 1), q = Math.hypot(1, b); C.copy(RED[i % 2 ? 1 : 2]).lerp(RED[3], hot); this.put(f.x + s * R, y + tip * R * Math.sin(a + 1), f.z + c * R, c / q, b / q, -s / q, .072, l, i % 2, C); } }
   step(dt) {
-    this.n = 0; if (this.list.length) { const { H, alive, F } = this.g, b = V(); H.J.handL.getWorldPosition(this.hand); const keep = [];
+    this.n = 0; if (this.list.length) { const { H, alive, F } = this.g, b = V(); H.J[H.B.rope].getWorldPosition(this.hand); const keep = [];
       for (const r of this.list) {
         r.t += dt; const { f, t, seed } = r, body = f.r, size = f.size || 1, live = alive(f), R = (body.girth || body.body * .98) * size; if (!live || t >= r.end) { for (let i = 0; i < (body.boss ? 16 : 5); i++) { const a = some(0, 6.283); F.bits.add(f.x + Math.sin(a) * R, f.y + body.hit * some(.5, 1.1), f.z + Math.cos(a) * R, Math.sin(a) * 1.4, some(.6, 2.4), Math.cos(a) * 1.4, some(.05, .09), some(.4, .8), i % 4 ? 0xb8281e : 0xd99a2a, f.y); } continue; } keep.push(r); b.set(f.x, f.y + body.hit * size * .9, f.z);
         const u = Math.min(1, t / r.fly), hot = Math.max(0, 1 - Math.abs(t - r.yank - .03) * 9); if (t < r.fly) { this.line(b, 0, u, .55 * (1 - u) + .06, 0, seed + t * 22); const h = this.hand, x = h.x + (b.x - h.x) * u, y = h.y + (b.y - h.y) * u, z = h.z + (b.z - h.z) * u, l = Math.hypot(b.x - h.x, b.y - h.y, b.z - h.z) || 1; this.put(x, y, z, (b.x - h.x) / l, (b.y - h.y) / l, (b.z - h.z) / l, .10, .20, 1, GOLD[1]); continue; }
