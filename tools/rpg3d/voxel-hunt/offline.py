@@ -10,8 +10,8 @@ import base64, glob, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 VOXEL = os.path.join(ROOT, 'rpg3d', 'voxel')
 PACKS = {'village': ['village/pack.bin', 'village/folk.bin'], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin'], 'hunt': ['hunt/pack.bin']}
-# 창과 가방의 그림은 지금 게임(rpg/img)의 것을 그대로 쓴다. 표(data.js), 음악, 글꼴도 옆에 함께 둔다
-IMG = ['w-*', 'a-*', 'c-*', 'i-*', 'sk-sword-*', 'm-*-0', 'ui-dock', 'ui-slot2', 'ui-panel', 'btn-blank']
+# 물건 그림은 지금 게임(rpg/img)의 것을 그대로 쓴다. 창 틀은 frames.py 가 빚은 hunt/ui. 표(data.js), 음악, 글꼴도 옆에 함께 둔다
+IMG = ['w-*', 'a-*', 'c-*', 'i-*', 'sk-sword-*', 'm-*-0']
 MUSIC = ['bgm-town', 'bgm-field', 'bgm-boss']
 name = lambda p: p.replace('/', '-').replace('.bin', '.js')
 
@@ -40,17 +40,19 @@ def main(out, code=None):
     for p in sorted({p for v in PACKS.values() for p in v}):
         with open(os.path.join(VOXEL, p), 'rb') as f:
             write(os.path.join(game, 'data', name(p)), f"(window.PACKS ||= {{}})['{p}'] = '{base64.b64encode(f.read()).decode()}';\n")
-    take = [('rpg3d/voxel/hunt/page.css', 'page.css'), ('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('audio/bgm.js', 'bgm.js')]
+    take = [('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('audio/bgm.js', 'bgm.js')]
     take += [('rpg/audio/' + m + '.mp3', 'music/' + m + '.mp3') for m in MUSIC]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for g in IMG for f in sorted(glob.glob(os.path.join(ROOT, 'rpg', 'img', g + '.png')))]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', 'pic-*.png')))]
+    take += [(os.path.relpath(f, ROOT), 'ui/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', 'ui', '*.png')))]
     take += [(os.path.relpath(f, ROOT), 'font/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'font', '*')))]
     for a, b in take:
         os.makedirs(os.path.dirname(os.path.join(game, b)), exist_ok=True)
         shutil.copyfile(os.path.join(ROOT, a), os.path.join(game, b))
-    css = re.sub(r'(\.png|\.woff2)\?v=\d+', r'\1', read(os.path.join(VOXEL, 'hunt', 'wins.css'))).replace('../../../rpg/img/', 'img/').replace('../font/', 'font/')
-    assert '../' not in css
-    write(os.path.join(game, 'wins.css'), css)
+    for c in ('page.css', 'wins.css'):
+        css = re.sub(r'(\.png|\.woff2)\?v=\d+', r'\1', read(os.path.join(VOXEL, 'hunt', c))).replace('../font/', 'font/')
+        assert '../' not in css, c
+        write(os.path.join(game, c), css)
     for page, packs in PACKS.items():
         s = read(os.path.join(VOXEL, page + '.html'))
         s = s.replace('../../icons/icon-192.png', 'icon.png')
