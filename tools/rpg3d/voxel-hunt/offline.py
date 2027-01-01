@@ -9,7 +9,7 @@ import base64, glob, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 VOXEL = os.path.join(ROOT, 'rpg3d', 'voxel')
-PACKS = {'village': ['village/pack.bin', 'village/folk.bin'], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin'], 'hunt': ['hunt/pack.bin']}
+PACKS = {'village': ['village/pack.bin', 'village/folk.bin', 'village/five.bin'], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin'], 'hunt': ['hunt/pack.bin']}
 # 물건 그림은 icon.py 가 빚은 hunt/item, 창 틀은 frames.py 가 빚은 hunt/ui. 아직 안 만든 우두머리의 그림자만 지금 게임(rpg/img)의 것. 표(data.js, table.js), 음악, 글꼴도 옆에 함께 둔다
 IMG = ['m-*-0']
 MUSIC = ['bgm-town', 'bgm-field', 'bgm-boss']

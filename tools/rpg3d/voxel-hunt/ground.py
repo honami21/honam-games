@@ -98,6 +98,20 @@ def soil():
     r = np.random.default_rng(23); t = smooth(r, 12, 9) * .55 + smooth(r, 3.6) * .42 + smooth(r, 1.) * .22; c = lay([0x62493a, 0x6b5040, 0x745845, 0x7d604a, 0x86684f], 2.4 + t * 1.0); P = np.array(scatter(r, 62, 48)); X, Z = np.meshgrid(np.arange(N), np.arange(N), indexing='ij'); wx, wz = smooth(r, 7) * 3.2 + smooth(r, 2) * 1.1, smooth(r, 7) * 3.2 + smooth(r, 2) * 1.1; one = np.full((N, N), 1e9); two = one.copy()
     for a, b in P: d = np.hypot((X + wx - a + N / 2) % N - N / 2, (Z + wz - b + N / 2) % N - N / 2); two = np.minimum(two, np.maximum(one, d)); one = np.minimum(one, d)
     gap = two - one; crack = gap < 1.5 + .7 * smooth(r, 9); c[crack] = rgb(0x4a352c); c[(gap < 3.4) & ~crack] *= 1.06; strokes(c, r, 620, [0xc19a5c, 0xd0aa68, 0xb08a50, 0xdcb978], (4, 10), 3.); strokes(c, r, 260, [0x584034, 0x503a30], (2, 5), 3.); return c
+def sod():
+    """논두렁의 풀: 누르스름한 초록 위에 금빛 마른 풀이 섞였다"""
+    r = np.random.default_rng(31); t = smooth(r, 16, 11) * .60 + smooth(r, 5, 4) * .42 + smooth(r, 1.3) * .28; c = lay([0x69683a, 0x75723d, 0x827c42, 0x908848, 0x9e944e, 0xac9f55], 2.8 + t * 1.15)
+    strokes(c, r, 2600, [0x626835, 0x586132, 0x716f3c], (3, 7), .7); strokes(c, r, 3900, [0x8c9146, 0x99994c, 0xa8a252, 0x7f8a42], (3, 8), .6); strokes(c, r, 1300, [0xc2ac5a, 0xd0b763, 0xb59c50], (3, 8), .5); strokes(c, r, 420, [0x6d8a3e, 0x7d9a48], (3, 6), .7)
+    for x, z in scatter(r, 14, 100): k = r.random(); pile(c, r, x, z, 6 + 9 * k, 4 + 4.5 * k, (r.random() - .5) * 1.1, [0x8f7148, 0x9b7a4c, 0xa88452], (2.4, 3.6), (1.5, 2.2), 1.1, .96)
+    for x, z in scatter(r, 40, 50): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xc88a34], [0xb9702e], [0xa8532c]][int(r.random() * 3)], (2.2, 3.2), (1.3, 1.8), .1, .90)
+    return c
+def oakfall():
+    """참나무 숲의 바닥: 검은 흙 위에 누런 떡갈잎이 켜켜이"""
+    r = np.random.default_rng(33); t = smooth(r, 9, 6) * .6 + smooth(r, 2.6) * .42 + smooth(r, 1.) * .2; c = lay([0x4c382a, 0x54402e, 0x5d4733, 0x664e37, 0x70573c], 2.3 + t * 1.05)
+    for x, z in scatter(r, 175, 28):
+        k = r.random() ** 1.1; a, b, q = 8 + 18 * k, 5 + 9 * k * (.6 + .6 * r.random()), (r.random() - .5) * 1.2; tone = r.random(); pile(c, r, x, z, a, b, q, [0x8a5a2c, 0x9a6830, 0xa97636, 0xb7843c, 0xc49144] if tone < .55 else [0x7c4a28, 0x8e562b, 0x9e632f, 0xac7034] if tone < .85 else [0x6d6a32, 0x7c783a, 0x8b8642], (3., 4.8), (1.5, 2.3))
+    for x, z in scatter(r, 150, 22): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xc99a4a], [0xb5652f], [0x9a7434]][int(r.random() * 3)], (2.6, 3.9), (1.4, 2.), .1)
+    return c
 def tiles(names=('dirt', 'litter', 'road')): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(globals()[n](), 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for n in names])
 if __name__ == '__main__':
     import sys; from PIL import Image

@@ -20,6 +20,14 @@ function wet(kind, opt = {}) {
       vec3 eye = normalize(cameraPosition - vWorld); c = mix(c, uSky, pow(1. - clamp(eye.y, 0., 1.), 4.) * .55); diffuseColor = vec4(c * c, mix(mix(.62, .88, deep), .92, foam));`);
   }; m.customProgramCacheKey = () => 'wet' + kind + !!opt.soft; return m;
 }
+/** 물 댄 논의 잔잔한 물낯: 하늘을 비추고, 바람결에 잔물결이 지나가며 햇살이 부서진다 */
+function still(opt = {}) {
+  const m = new T.MeshLambertMaterial({ transparent: true, depthWrite: false }); m.defines = opt.soft ? { SOFT_SHADOW: '' } : {}; m.onBeforeCompile = s => {
+    lit(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime; uniform vec3 uSky;\n${NOISE}`).replace('#include <color_fragment>', `
+      vec2 g = floor(vWorld.xz / .05) * .05; float t = floor(uTime * 8.) / 8., a = n2(vec2(g.x * .9 + t * .35, g.y * 3.4 - t * .2)), b = n2(vec2(g.x * 2.6 - t * .5, g.y * 7.)), k = a * .65 + b * .35, gust = smoothstep(.45, .75, n2(g * .16 + vec2(t * .22, 0.)));
+      vec3 eye = normalize(cameraPosition - vWorld); float slant = pow(1. - clamp(eye.y, 0., 1.), 2.2); vec3 c = mix(vec3(.30, .40, .36), sqrt(uSky) * .97, .30 + .62 * slant); c = mix(c, vec3(.16, .27, .33), smoothstep(.40, .26, k) * .45 * (.35 + .65 * gust)); c = mix(c, vec3(.97, .98, .95), smoothstep(.70, .74, k) * (.18 + .62 * gust)); diffuseColor = vec4(c * c, .74 + .18 * slant);`);
+  }; m.customProgramCacheKey = () => 'still' + !!opt.soft; return m;
+}
 /** 고인돌 사이에서 도는 푸른 소용돌이. 5cm 칸으로 끊어 네 빛깔로만 칠하고, 돌에 닿는 가장자리는 불길처럼 이지러진다 */
 function swirl() {
   const m = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }); m.onBeforeCompile = s => {
@@ -35,23 +43,39 @@ function sheet(rows, wide) {          /* 줄마다 [자리들], 줄과 줄을 �
   const p = [], f = [], n = [], x = []; rows.forEach((row, i) => { row.forEach(([a, b, c, u, v, w, k, nx = 0, ny = 1, nz = 0], j) => { p.push(a, b, c); f.push(u, v, w, k); n.push(nx, ny, nz); if (i && j) { const o = i * wide + j; x.push(o - wide - 1, o - 1, o, o - wide - 1, o, o - wide); } }); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aFlow', new T.Float32BufferAttribute(f, 4)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex(x); return g;
 }
+/** 바위 턱을 넘어 아래로 떨어지는 물 한 장. out 만큼 앞으로 나와, 위는 물러난 데서 흘러온다 */
+const curtain = (F, top, foot, wide, out, seed) => { const r = [], N = 22, fa = F.face * Math.PI / 180, fx = Math.sin(fa), fz = Math.cos(fa); for (let i = 0; i <= N; i++) { const k = i / N, y = k < .14 ? top - .25 * (k / .14) ** 2 : top - .25 - (k - .14) / .86 * (top - .25 - foot), o = out + (k < .14 ? -1.5 + 1.75 * (k / .14) : .25 + .45 * Math.sqrt((k - .14) / .86)); r.push([-1, -.5, 0, .5, 1].map(j => [F.x + fz * j * wide / 2 + fx * o, y, F.z - fx * j * wide / 2 + fz * o, j * wide / 2 + seed, top - y + (k < .14 ? 1.6 * (.14 - k) / .14 : 0), j, k, fx, .35, fz])); } return sheet(r, 5); };
+/** 들판의 물길: 여울진 턱마다 끊어 층층이 놓고 사이에 떨어지는 물을 세운다. 물 댄 논은 하늘을 비추는 물낯 */
+function brook(L, B, group, add, flow, drop, calm, rows) {
+  const { falls = [], source: F, half } = L.stream; let from = 0; const end = i => { if (i - from > 1) add(sheet(rows.slice(from, i), 5), flow); };
+  for (let i = 1; i < rows.length; i++) { const a = rows[i - 1][2], b = rows[i][2]; if (a[1] - b[1] < .15) continue; rows.splice(i, 0, rows[i].map((p, j) => { const q = p.slice(); q[1] = a[1]; return q; })); end(i + 1); from = i + 1; rows[from] = rows[from].map((p, j) => { const q = p.slice(), u = rows[i - 1][j]; q[0] = u[0]; q[2] = u[2]; q[3] = u[3]; return q; }); } end(rows.length);
+  const spray = []; for (const [x, z, y0, y1, dx, dz] of falls) { const wide = half * 2 + .5, r = [], N = 9; for (let i = 0; i <= N; i++) { const k = i / N, u = k < .2 ? -.28 + .30 * (k / .2) : .02 + .30 * Math.sqrt((k - .2) / .8), y = k < .2 ? y0 + .012 - .05 * (k / .2) ** 2 : y0 - .04 - (k - .2) / .8 * (y0 - .04 - y1 + .03); r.push([-1, -.5, 0, .5, 1].map(j => [x - dz * j * wide / 2 + dx * u, y + B, z + dx * j * wide / 2 + dz * u, j * wide / 2 + x, (y0 - y) + .3 * (k < .2 ? k : .2), j * .86, .25 + .75 * k, dx, .5, dz])); } add(sheet(r, 5), drop, 2); spray.push([x + dx * .42, y1 + B, z + dz * .42, dx, dz, wide, 8]); }
+  if (F) { const top = F.top + B, foot = F.y + B; add(curtain(F, top, foot, F.wide, 0, 3), drop, 2); add(curtain(F, top, foot, F.wide * .42, .22, 11), drop, 3); const a = F.face * Math.PI / 180; spray.push([F.x + Math.sin(a) * .8, foot, F.z + Math.cos(a) * .8, Math.sin(a), Math.cos(a), F.wide, 26]); }
+  for (const { y, rows: q } of L.flood || []) { const p = [], n = [], x = []; q.forEach(([a, b, c], i) => { p.push(a, y, b, a, y, c); n.push(0, 1, 0, 0, 1, 0); if (i) { const o = i * 2; x.push(o - 2, o - 1, o + 1, o - 2, o + 1, o); } }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex(x); const m = add(g, calm); m.name = 'flood'; }
+  const N = spray.reduce((a, q) => a + q[6], 0), foam = new T.InstancedMesh(cube(1), skin({ lift: .16 }), N), o = new T.Object3D(), at = (k, seed) => { const q = Math.sin(k * 127.1 + seed * 311.7) * 43758.5453; return q - Math.floor(q); }; foam.frustumCulled = false; group.add(foam);
+  return { group, step(dt, t, me, cam) {
+    let k = 0, id = 0; for (const [x, y, z, dx, dz, wide, many] of spray) { const d = Math.hypot(x - cam.position.x, z - cam.position.z); if (d > (many > 9 ? 60 : 24)) { id += many; continue; } for (let i = 0; i < many; i++, id++) { const big = many > 9 ? 1 : .45, life = .45 + .4 * at(id, 1), f = t / life + at(id, 2), u = f % 1, n = Math.floor(f), s = (at(id, n + 7) - .5) * wide * .9, w = at(id, n + 3) * 6.283, r = (.15 + .6 * u * at(id, n + 5)) * big; o.position.set(x - dz * s + Math.cos(w) * r * .5 + dx * r, y + .03 + 2.4 * big * u * (1 - u) * (.3 + .7 * at(id, n + 9)), z + dx * s + Math.sin(w) * r * .5 + dz * r); o.rotation.set(0, w, 0); o.scale.setScalar((.04 + .07 * at(id, 11)) * (.6 + .5 * big) * (1 - u * .7)); o.updateMatrix(); foam.setMatrixAt(k++, o.matrix); } }
+    foam.count = k; foam.visible = k > 0; if (k) foam.instanceMatrix.needsUpdate = true;
+  } };
+}
 export function alive(P, scene, W, soft) {
   const L = W.L, B = L.base, group = new T.Group(), flow = wet(0, { soft }), drop = wet(1, { soft }), add = (g, m, order = 1) => { const q = new T.Mesh(g, m); q.renderOrder = order; q.receiveShadow = true; q.matrixAutoUpdate = false; group.add(q); return q; }; scene.add(group);
   /* 개울: 가운데 줄을 따라 띠를 두른다. 웅덩이 안의 토막은 뺀다 */
   const { line, half } = L.stream, H = half + .5, pool = L.pool, rows = []; let s = 0; line.forEach(([x, z, y], i) => {
     const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; if (i) s += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]); if (pool && Math.hypot(x - pool.x, z - pool.z) < pool.r - .25) return;
     rows.push([1, .5, 0, -.5, -1].map(k => [x + nx * H * k, y + B, z + nz * H * k, s, k * H, half, 1.])); });
-  add(sheet(rows, 5), flow); if (!pool) return { group, step() { } }; { const ring = [], N = 40; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, c = Math.cos(a), q = Math.sin(a); ring.push([0, .5, 1.12].map(k => [pool.x + c * pool.r * k, pool.y + B + (k ? 0 : 0), pool.z + q * pool.r * k, a * pool.r * .8, pool.r * (1 - k) * 1. + 0, 0, .35])); }
+  if (!pool) return brook(L, B, group, add, flow, drop, still({ soft }), rows); add(sheet(rows, 5), flow); { const ring = [], N = 40; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, c = Math.cos(a), q = Math.sin(a); ring.push([0, .5, 1.12].map(k => [pool.x + c * pool.r * k, pool.y + B + (k ? 0 : 0), pool.z + q * pool.r * k, a * pool.r * .8, pool.r * (1 - k) * 1. + 0, 0, .35])); }
     /* 웅덩이: 물가까지의 거리만 알면 되므로 '반너비 - 옆 자리' 가 반지름의 나머지가 되게 넣는다 */
     for (const r of ring) for (const p of r) { const d = Math.hypot(p[0] - pool.x, p[2] - pool.z); p[4] = d; p[5] = pool.r; } add(sheet(ring, 3), flow); }
   /* 물레 밑의 물길 */
   const wh = L.wheel, pit = [-1, 1].map(k => [-1, 1].map(j => [wh.x + .25 + j * .85, B - .43, wh.z + k * (wh.r + .4), k * 1.7, j * .85, 1.4, .8])); add(sheet(pit, 2), flow);
   /* 폭포: 바위 턱을 넘어와 웅덩이로 떨어지는 물 한 장과, 그 앞뒤의 성긴 물줄기 */
-  const F = L.fall, fa = F.face * Math.PI / 180, fx = Math.sin(fa), fz = Math.cos(fa), top = F.top + B, foot = pool.y + B; const curtain = (wide, out, from, seed) => { const r = [], N = 22; for (let i = 0; i <= N; i++) { const k = i / N, y = k < .14 ? top - .25 * (k / .14) ** 2 : top - .25 - (k - .14) / .86 * (top - .25 - foot), o = out + (k < .14 ? -1.5 + 1.75 * (k / .14) : .25 + .45 * Math.sqrt((k - .14) / .86)); r.push([-1, -.5, 0, .5, 1].map(j => [F.x + fz * j * wide / 2 + fx * o, y, F.z - fx * j * wide / 2 + fz * o, j * wide / 2 + seed, top - y + (k < .14 ? 1.6 * (.14 - k) / .14 : 0), j, k, fx, .35, fz])); } return sheet(r, 5); };
+  const F = L.fall, fa = F.face * Math.PI / 180, fx = Math.sin(fa), fz = Math.cos(fa), top = F.top + B, foot = pool.y + B;
+
   { const hole = new T.Mesh(new T.PlaneGeometry(3.4, 1.7), new T.MeshBasicMaterial({ color: 0x211d2a })); hole.position.set(F.x - fx * .12, top + .35, F.z - fz * .12); hole.rotation.y = fa; group.add(hole); }          /* 물이 나오는 바위굴의 어둠 */
-  add(curtain(F.wide, 0, 0, 3), drop, 2); add(curtain(F.wide * .42, .22, 0, 11), drop, 3);
+  add(curtain(F, top, foot, F.wide, 0, 3), drop, 2); add(curtain(F, top, foot, F.wide * .42, .22, 11), drop, 3);
   const small = (x, y0, y1, z, wide, push, seed) => { const r = [], N = 8; for (let i = 0; i <= N; i++) { const k = i / N; r.push([-1, 1].map(j => [x + j * wide / 2, y0 + (y1 - y0) * k * k * .35 + (y1 - y0) * k * .65, z + push * Math.sqrt(k), j * wide / 2 + seed, k * (y0 - y1), j * .8, k * .7, 0, .35, 1])); } return sheet(r, 2); };
-  const [fl, fy] = L.flume; add(small(wh.x, fy + B + .06, wh.y + wh.r + B - .25, fl[0][1] + 1.78, .40, .34, 5), drop, 2); add(small(wh.x, wh.y + B - .4, B - .43, wh.z + wh.r * .96, .5, .12, 8), drop, 2);
+  const [fl, fy] = L.flume; const run = [add(small(wh.x, fy + B + .06, wh.y + wh.r + B - .25, fl[0][1] + 1.78, .40, .34, 5), drop, 2), add(small(wh.x, wh.y + B - .4, B - .43, wh.z + wh.r * .96, .5, .12, 8), drop, 2)];
   /* 물레 */
   const wheel = new T.Mesh(P.geo('wheel'), skin()); wheel.position.set(wh.x, wh.y + B, wh.z); wheel.castShadow = wheel.receiveShadow = true; group.add(wheel);
   /* 순간이동 문의 소용돌이와, 거기서 떠오르는 푸른 빛가루 */
@@ -59,8 +83,9 @@ export function alive(P, scene, W, soft) {
   /* 물보라, 연기, 김: 네모칸 덩이 하나하나를 때마다 자리 잡아 준다. 연기는 네 칸이 한 뭉치로 굴러가며 바람에 흩어진다 */
   const N1 = 54, N2 = 84, N3 = 18, foam = new T.InstancedMesh(cube(1), skin({ lift: .16 }), N1 + N2), dust = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0x8fd4ff }), N3), o = new T.Object3D(), c = new T.Color(), at = (k, seed) => { const q = Math.sin(k * 127.1 + seed * 311.7) * 43758.5453; return q - Math.floor(q); }; foam.instanceColor = new T.InstancedBufferAttribute(new Float32Array((N1 + N2) * 3), 3); foam.frustumCulled = dust.frustumCulled = false; foam.receiveShadow = false; group.add(foam, dust);
   const spot = (id, x, y, z) => { const h = L.house[id], a = h.face * Math.PI / 180; return [h.x + Math.cos(a) * x + Math.sin(a) * z, h.y + B + y, h.z - Math.sin(a) * x + Math.cos(a) * z]; }, SMOKE = [[...spot('smith', 1.95, 5.62, -1.05), 1, 11, 0], [...spot('inn', -2.35, 1.12, 2.95), .42, 5, 1], [...spot('inn', -2.35, 1.12, 3.95), .42, 5, 1]];
-  return { group, step(dt, t, me, cam, night) {
-    wheel.rotation.x = t * .62; let k = 0; const nearFall = Math.hypot(cam.position.x - F.x, cam.position.z - F.z) < 60;
+  /* mill: 물레가 도는지(1). 물의 불이 꺼져 있으면 물이 끊겨 멈춰 선다 */ let spin = null, turn = 0;
+  return { group, mill: 1, step(dt, t, me, cam, night) {
+    if (spin === null) spin = this.mill; spin += (this.mill - spin) * (1 - Math.exp(-dt * .9)); turn += dt * .62 * spin; wheel.rotation.x = turn; for (const m of run) m.visible = this.mill > 0; let k = 0; const nearFall = Math.hypot(cam.position.x - F.x, cam.position.z - F.z) < 60;
     if (nearFall) for (let i = 0; i < N1; i++) { const life = .55 + .5 * at(i, 1), u = (t / life + at(i, 2)) % 1, n = Math.floor(t / life + at(i, 2)), w = at(i, n + 3) * 6.283, d = .25 + 1.25 * u * at(i, n + 5), x = F.x + fx * .75 + (at(i, n + 7) - .5) * F.wide * .95; o.position.set(x + Math.cos(w) * d * .6, foot + .05 + 2.6 * u * (1 - u) * (.35 + .8 * at(i, n + 9)), F.z + fz * .75 + Math.abs(Math.sin(w)) * d); o.rotation.set(0, w, 0); o.scale.setScalar((.05 + .13 * at(i, 11)) * (1 - u * .7)); o.updateMatrix(); foam.setMatrixAt(k, o.matrix); c.setRGB(.82, .94, 1.).multiplyScalar(1 - .5 * night); foam.setColorAt(k++, c); }
     for (const [x, y, z, size, many, steam] of SMOKE) for (let i = 0; i < many; i++) { const life = steam ? 2.2 : 7.5, f = t / life + (i + .55 * at(i, 1)) / many, u = f % 1, n = Math.floor(f), a = at(i, n + 2) * 6.283 + u * 2., r = u * (steam ? .10 : .42) * (.3 + at(i, n + 4)), px = x + Math.cos(a) * r + u * u * (steam ? .15 : 1.9), py = y + (steam ? 1.05 * u : 4.1 * Math.pow(u, .82)), pz = z + Math.sin(a) * r - u * u * (steam ? .1 : .7), q = size * (.13 + .34 * u) * Math.min(1, u * 8) * Math.pow(1 - u, .7) * (.8 + .4 * at(i, n + 6));
       for (let j = 0; j < 4; j++) { const w = j * 1.571 + a * .6, d = j ? q * (.52 + .3 * at(i * 4 + j, n)) : 0; o.position.set(px + Math.cos(w) * d, py + (at(i * 4 + j, n + 3) - .4) * q * .8, pz + Math.sin(w) * d); o.rotation.set(0, a * .5, 0); o.scale.setScalar(q * (j ? .55 + .35 * at(i * 4 + j, n + 8) : 1)); o.updateMatrix(); foam.setMatrixAt(k, o.matrix); const g = (steam ? .70 : .27 + .20 * u) * (1 - .1 * at(i * 4 + j, 5)); c.setRGB(g * 1.02, g * .95, g * .95).multiplyScalar(1 - .55 * night); foam.setColorAt(k++, c); } }

@@ -682,6 +682,66 @@ def skill4():
     for x, y in ((-8.6, -5), (8.2, -3.6), (-10.8, -1)): dye(v, v.ell((x, y, 2), (1.3, 1.3, 1.2), 4), ([0x6a452c, 0x8c6040], {}))
     return v
 
+# ---- 다섯 도깨비불(f-*)과, 몬스터 이름 옆에 붙는 속성 표시(n-*). 빛깔은 table.js 의 FLAMES
+FIVE = dict(fire=[0xb02412, 0xf2541c, 0xff8c2a, 0xffc858, 0xfff6c8], metal=[0x66769e, 0x9fb0d2, 0xd0dcf2, 0xf0f5ff, 0xffffff], wood=[0x14702e, 0x2ea944, 0x5fd95c, 0xaef590, 0xf2ffdc], earth=[0x8a5208, 0xcf8616, 0xf0ae2a, 0xffd768, 0xfff6c8], water=[0x153fa4, 0x2a78ea, 0x4fabff, 0xa2dcff, 0xf2fbff])
+LEAF = [0x1d6a2e, 0x2f9640, 0x58c94f, 0x9cec78, 0xd6ffb0]; CLOD = [0x5c3a1c, 0x85562a, 0xb07c3e, 0xd6a558, 0xf2cf86]; DROP = [0x1b57c0, 0x2f86f0, 0x62b8ff, 0xb0e2ff, 0xf0fbff]; STEEL = [0x56607c, 0x8490b0, 0xb6c2dc, 0xe2e9f8, 0xffffff]
+def leaf(v, c, a, L, w, thick=1.1, cols=LEAF, z=0.):
+    """잎 한 장: 가운데가 넓고 두 끝이 뾰족하다. 가운데에 밝은 잎맥"""
+    x, y = v.X - c[0], v.Y - c[1]; u = x * np.cos(a) + y * np.sin(a); q = -x * np.sin(a) + y * np.cos(a); k = np.clip(u / L, -1, 1); b = w * (1 - np.abs(k) ** 1.7) * (1 + .25 * k); m = (np.abs(u) < L) & (np.abs(q) < b) & (np.abs(v.Z - z - .16 * np.abs(q)) < thick); dye(v, m, (cols[:4], dict(bias=.10, blot=.10))); v.tint(m & (np.abs(q) < .55) & (k > -.95), cols[4]); return m
+def chunk(v, c, r, cols=CLOD, seed=1):
+    """모난 돌 한 덩이"""
+    g = np.random.default_rng(seed); m = np.ones(v.n, bool); P = np.stack([v.X - c[0], v.Y - c[1], v.Z - c[2]], -1)
+    for n in g.normal(size=(18, 3)): n = n / np.linalg.norm(n); m &= P @ n < r * g.uniform(.80, 1.0)
+    dye(v, m, (cols, dict(bias=.08, deep=1.25, blot=.10))); return m
+def shard(v, a, b, r, cols=STEEL[1:]): dye(v, v.cap(a, b, r, .35), (cols, dict(bias=.16, glow=.22)))
+def blob(v, c, r, cols=DROP):
+    """물방울: 아래는 둥글고 위는 뾰족하다"""
+    h = v.Y - c[1]; w = np.where(h < 0, np.sqrt(np.maximum(0, r * r - h * h)), r * np.clip(1 - h / (r * 2.1), 0, 1) ** .8); m = (np.hypot(v.X - c[0], v.Z - c[2]) < w) & (h > -r); dye(v, m, (cols[:4], dict(bias=-.02, blot=.04))); front(v, (np.hypot(v.X - c[0] + r * .34, v.Y - c[1] - r * .05) < r * .26), cols[4]); return m
+def flame5(k, seed):
+    v = grid(13, 16, 5, seed); m = tongue(v, ((0, -7.2), (4.6, 3), (-1.6, 15.4)), 7.9) | (np.hypot(v.X, (v.Y + 7.2) * 1.05) < 7.9) | tongue(v, ((-4, -6), (-9.4, 0), (-6.4, 7.6)), 4.0) | tongue(v, ((4.2, -6), (9.8, -1), (7.0, 5.2)), 3.8); layers(v, m, -3, -.2, FIVE[k], 1.5, .62); return v
+@icon('f-fire', (.2, .12, 0), halo=.75)
+def f_fire():
+    """불: 둘레로 불티가 튄다"""
+    v = flame5('fire', 131)
+    for x, y, r in ((-9.6, 11, 1.3), (6.4, 12.6, 1.3), (10.8, 9, 1.0), (-11, 3.4, 1.0)): v.put(v.box(x - r, x + r, y - r, y + r, 0, 2 * r), FIVE['fire'][3], glow=.7)
+    return v
+@icon('f-metal', (.2, .12, 0), halo=.6)
+def f_metal():
+    """쇠: 쇳조각이 사방으로 뻗는다"""
+    v = flame5('metal', 132)
+    for x0, y0, x1, y1 in ((6.6, 9.4, 9.0, 14.8), (9.8, 4.6, 12.6, 8.4), (-7.6, 10.4, -10.0, 15.2), (-10.4, 5.2, -12.6, 8.8), (10.6, -3.6, 12.8, -2.8), (-10.6, -3.6, -12.8, -2.8)): shard(v, (x0, y0, 1), (x1, y1, 1), 1.0)
+    return v
+@icon('f-wood', (.2, .12, 0), halo=.65)
+def f_wood():
+    """나무: 잎이 맴돈다"""
+    v = flame5('wood', 133)
+    for c, a, L, w in (((-9.6, 9.6), .7, 3.9, 2.1), ((9.4, 10.6), 2.3, 3.7, 2.0), ((10.0, -10.6), .5, 3.5, 1.9)): leaf(v, c, a, L, w, 1.0, z=1.5)
+    return v
+@icon('f-earth', (.2, .12, 0), halo=.65)
+def f_earth():
+    """흙: 돌덩이가 맴돈다"""
+    v = flame5('earth', 134)
+    for c, r, s in (((-9.6, 8.8, 1), 3.1, 4), ((9.6, 9.4, 1), 2.8, 7), ((9.4, -10.8, 2), 2.8, 9), ((-9.8, -11.4, 2), 2.2, 12)): chunk(v, c, r, seed=s)
+    return v
+@icon('f-water', (.2, .12, 0), halo=.65)
+def f_water():
+    """물: 물방울이 튄다"""
+    v = flame5('water', 135)
+    for c, r in (((-9.6, 8.4, 1), 2.4), ((9.4, 9.2, 1), 2.2), ((10.2, -9.4, 2), 1.9)): blob(v, c, r)
+    return v
+@icon('n-fire', (.2, .1, 0), halo=.35)
+def n_fire(): v = grid(9, 11, 5, 136); layers(v, tongue(v, ((0, -4.4), (3.6, 3), (-1.2, 10.6)), 5.9) | (np.hypot(v.X, v.Y + 4.4) < 5.9) | tongue(v, ((-3, -4), (-7.6, 1), (-5.2, 6.2)), 3.2) | tongue(v, ((3.2, -4), (7.8, 0), (5.8, 4.6)), 3.0), -3, -.2, FIVE['fire'][:4], 1.5, .4); return v
+@icon('n-metal', (.45, .42, 0))
+def n_metal():
+    """쇳덩이 한 개(아래가 넓은 네모꼴)"""
+    v = grid(12, 8, 8, 137); t = (v.Y + 4.6) / 9.2; m = (np.abs(v.X) < 10.2 - 2.9 * t) & (np.abs(v.Z) < 5.6 - 1.9 * t) & (t > 0) & (t < 1); dye(v, m, (STEEL, dict(bias=.12, deep=1.2, blot=.08))); v.tint(m & (v.Y > 3.6) & (np.abs(v.X) < 4.6) & (np.abs(v.Z) < 1.9), [0x8490b0, 0xa0acca]); return v
+@icon('n-wood', (.25, .2, 0))
+def n_wood(): v = grid(12, 12, 4, 138); dye(v, v.line([(-10.2, -10.2, 0), (-7.4, -7.6, 0), (-3, -3, 0)], 1.2, 1.0), ([0x6b3a1c, 0x8f5427, 0xb47335], {})); leaf(v, (1.0, 1.0), .785, 10.6, 5.6, 1.5); return v
+@icon('n-earth', (.4, .36, 0))
+def n_earth(): v = grid(11, 9, 9, 139); chunk(v, (-1.6, .4, -1), 8.2, seed=33); chunk(v, (6.4, -4.2, 3.0), 4.2, seed=5); chunk(v, (-6.6, -5.2, 4.4), 3.0, seed=8); v.cut(v.Y < -7.5); return v
+@icon('n-water', (.25, .16, 0))
+def n_water(): v = grid(9, 12, 9, 140); blob(v, (0, -3.2, 0), 7.2); return v
+
 # ---- 휴대폰 메뉴
 @icon('m-bag', (.42, .26, 0))
 def bag():

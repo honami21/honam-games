@@ -1,15 +1,16 @@
 // 들판의 몬스터: 먼지 꼬마, 들쥐, 먼지 대왕의 겉모습과 몸짓. 부위마다 한 번에 그린다(mob.js 와 같은 방법). 눈과 입은 몸에 붙는 조각이라 때에 맞춰 바꿔 끼운다
 import { T, skin, crowd, shadeOnly, thin } from './lib.js';
-const U = .025, D = Math.PI / 180, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
-const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, hump = (a, b, c, d, x) => ss(a, b, x) * (1 - ss(c, d, x));
-const eu = new T.Euler(0, 0, 0, 'YXZ'), tmp = new T.Matrix4(), root = new T.Matrix4(), SC = new T.Vector3(), R = {}, on = {};
-const set = (out, par, x, y, z, rx, ry, rz, sx = 1, sy = sx, sz = sx) => { eu.set(rx * D, ry * D, rz * D); tmp.makeRotationFromEuler(eu); if (sx !== 1 || sy !== 1 || sz !== 1) tmp.scale(SC.set(sx, sy, sz)); tmp.setPosition(x * U, y * U, z * U); out.multiplyMatrices(par, tmp); };
+export const U = .025, D = Math.PI / 180, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
+export const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, hump = (a, b, c, d, x) => ss(a, b, x) * (1 - ss(c, d, x));
+const eu = new T.Euler(0, 0, 0, 'YXZ'), tmp = new T.Matrix4(), SC = new T.Vector3(); export const root = new T.Matrix4(), R = {}, on = {};
+export const set = (out, par, x, y, z, rx, ry, rz, sx = 1, sy = sx, sz = sx) => { eu.set(rx * D, ry * D, rz * D); tmp.makeRotationFromEuler(eu); if (sx !== 1 || sy !== 1 || sz !== 1) tmp.scale(SC.set(sx, sy, sz)); tmp.setPosition(x * U, y * U, z * U); out.multiplyMatrices(par, tmp); };
 /** 몸의 뿌리: 선 자리에서 앞으로 fwd(m), 위로 up(칸). sq 만큼 눌리거나 늘어난다 */
-function plant(f, fwd, up, sq, turn = 0) { const z = f.size, s = 1 + sq, w = z / Math.sqrt(s), a = f.yaw + turn; eu.set(0, a, 0); root.makeRotationFromEuler(eu); root.scale(SC.set(w, z * s, w)); root.setPosition(f.x + sin(f.yaw) * fwd, f.y + up * U, f.z + cos(f.yaw) * fwd); }
+export function plant(f, fwd, up, sq, turn = 0) { const z = f.size, s = 1 + sq, w = z / Math.sqrt(s), a = f.yaw + turn; eu.set(0, a, 0); root.makeRotationFromEuler(eu); root.scale(SC.set(w, z * s, w)); root.setPosition(f.x + sin(f.yaw) * fwd, f.y + up * U, f.z + cos(f.yaw) * fwd); }
 /** 가운데(땅에서 c 칸)를 붙들고 앞뒤로 기울인다 */
-const tip = (out, c, rx, ry, rz) => { const a = rx * D, b = rz * D; set(out, root, c * sin(b) * cos(a), c - c * cos(a) * cos(b), -c * sin(a), rx, ry, rz); };
+export const tip = (out, c, rx, ry, rz) => { const a = rx * D, b = rz * D; set(out, root, c * sin(b) * cos(a), c - c * cos(a) * cos(b), -c * sin(a), rx, ry, rz); };
 
-const POSE = {
+/** 몬스터마다의 몸짓. 둘째 사냥터의 것은 straw.js 가 더한다 */
+export const POSE = {
   dust(f, t) {
     const w = f.pace, i = 1 - w, p = f.phase, br = sin(t * 2.6 + f.id), air = p < .62 ? p / .62 : 0, high = 4 * air * (1 - air) * w, land = p < .62 ? 0 : sin((p - .62) / .38 * Math.PI) * w, hurt = f.flinch; let up = 11 * high, sq = .10 * high - .24 * land + .022 * br * i, lean = (air ? mix(-16, 20, air) : 0) * w - 16 * hurt, fwd = 0, bow = 0;
     const skip = (t * .23 + f.id * .37) % 1; if (i > .6 && skip < .10 && !f.swing) { const k = skip / .10, h = 4 * k * (1 - k); up += 3.4 * h * i; sq += (.10 * h - .07) * i; }          // 가만히 있을 때도 가끔 통 튄다

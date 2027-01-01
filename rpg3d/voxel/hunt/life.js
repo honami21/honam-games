@@ -20,9 +20,20 @@ function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'
 function show() { if (!TRY || STORE.all === 1) return; STORE.all = 1; for (const [g, T] of [['w', WEAPONS], ['a', ARMORS], ['c', ACCS]]) for (const k in T) if (STORE.items.length < VAULT) STORE.items.push({ g, k, en: 0 }); }
 /** 없어진 물건이나 망가진 칸이 섞여 있어도 나머지는 살린다. 손도끼는 한손검으로 바뀐다 */
 const sound = it => { if (it?.g === 'w' && it.k.startsWith('axe')) it.k = it.k.replace('axe', 'blade'); return it && (it.i ? ITEMS[it.i] && it.n > 0 : GDEF(it)) ? it : null; };
-export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
+export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
 export function save(now) { if (!P) return; const t = Date.now(); if (!now && (!dirty || t - savedAt < 5000)) return; dirty = false; savedAt = P.t = t; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, chars: [P], store: STORE, t })); } catch { } }
 export function wipe() { P = null; try { localStorage.removeItem(KEY); } catch { } }
+
+/* ---- 도깨비불(table.js 의 FLAMES). P.flames 되찾은 불: 1 아직 품고 있음, 2 마을 항아리에 켜 둠. P.flame 무기에 담은 불 */
+/** 미리보기에서는 흙의 불만 빼고 켜져 있다: 먼지 대왕을 쓰러뜨려 되찾는 것까지 바로 볼 수 있게 */
+function lamps() { P.flames ||= TRY ? { fire: 2, metal: 2, wood: 2, water: 2 } : {}; for (const k in P.flames) if (!FLAMES[k]) delete P.flames[k]; if (P.flame === undefined && TRY) P.flame = 'wood'; if (!P.flames[P.flame]) P.flame = Object.keys(FLAMES).find(k => P.flames[k]) || null; }
+export const flame = () => FLAMES[P?.flame] || null, owned = () => Object.keys(FLAMES).filter(k => P.flames[k]), suits = foe => !!P.flame && FLAMES[P.flame].beats === NATURE[foe.id];
+/** 불 k 를 무기에 담는다 */
+export function hold(k) { if (!P.flames[k] || P.flame === k) return false; P.flame = k; change(); return true; }
+/** 우두머리에게서 되찾음. 처음이면 참 */
+export function regain(k) { if (!k || P.flames[k]) return false; P.flames[k] = 1; P.flame ||= k; change(); save(true); return true; }
+/** 품고 온 불을 마을 항아리에 켠다 */
+export function kindle(k) { if (P.flames[k] !== 1) return false; P.flames[k] = 2; change(); save(true); return true; }
 
 /* ---- 능력치 */
 export const GDEF = it => (it.g === 'w' ? WEAPONS : it.g === 'c' ? ACCS : ARMORS)[it.k], bless = it => it?.bl ? BLESS.mul : 1, fmt = v => String(Math.round(v * 10) / 10);
@@ -30,7 +41,7 @@ export const acc = k => ['neck', 'ring', 'ear'].reduce((v, s) => { const it = P.
 export const conHP = () => Math.round((stat('con') - 10) * (P.lv + 2)), maxHP = () => 30 + (P.lv - 1) * 8 + conHP() + acc('hp');
 export function armor() { let gear = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it?.g === 'a') gear += (ARMORS[it.k].ac + it.en) * bless(it); else if (it?.g === 'c') gear += (ACCS[it.k].ac || 0) * bless(it); } return 10 - Math.round(gear) - Math.floor((stat('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0); }
 export const strBonus = () => Math.floor((stat('str') - 10) / 2) + acc('dmg'), dexHit = () => (stat('dex') - 10) * 2, dexCrit = () => Math.floor((stat('dex') - 10) / 2), wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * bless(it)) : 0;
-export const hitBonus = () => dexHit() + acc('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0), critRate = () => 5 + dexCrit() + acc('crit') + (setCount('jeo') >= 3 ? 3 : 0), critMul = () => 1.5 + acc('critdmg') / 100;
+export const hitBonus = () => dexHit() + acc('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0), critRate = () => 5 + dexCrit() + acc('crit') + (setCount('jeo') >= 3 ? 3 : 0) + (flame()?.crit || 0), critMul = () => 1.5 + acc('critdmg') / 100;
 export function weaponRange(it) { if (!it) return [1, 2]; const en = Math.min(it.en, 8), base = WEAPONS[it.k].dmg + en, m = bless(it); return [Math.round(base * m), Math.round((base + (en >= 7 ? 2 * (en - 6) : 0)) * m)]; }
 /** +9 는 +8 보다 25%, +10 은 +9 보다 35% 더 세고, 용기도 1.2배와 1.5배로 찬다 */
 export const enMul = it => !it ? 1 : it.en >= 10 ? 1.25 * 1.35 : it.en >= 9 ? 1.25 : 1, spMul = it => !it ? 1 : it.en >= 10 ? 1.5 : it.en >= 9 ? 1.2 : 1;
@@ -41,7 +52,7 @@ const soak = ac => ac < 0 ? Math.ceil(-ac / 2) + rnd(0, Math.floor(-ac / 2)) : 0
 /** 내가 때릴 때. 스킬은 거의 빗나가지 않고, 아무리 단단해도 1은 들어간다 */
 export function strike(foe, mult = 1, skill = false) {
   if (Math.random() * 100 >= clamp(HITF.base + foe.ac * HITF.ac + (P.lv - foe.lv) * HITF.lv + hitBonus() + (skill ? 100 : 0), HITF.min, 95)) return { miss: true, n: 0 };
-  const w = P.eq.weapon, crit = Math.random() * 100 < critRate(); let n = Math.round((rnd(...weaponRange(w)) + strBonus()) * enMul(w)); if (crit) n = Math.floor(n * critMul()); n = Math.max(0, n - soak(foe.ac)); if (skill) n = Math.max(1, Math.floor(Math.max(1, n) * mult)); if (foe.undead && n && setCount('jeo') >= 5) n = Math.ceil(n * 1.2); return { n, crit, block: !n };
+  const w = P.eq.weapon, crit = Math.random() * 100 < critRate(); let n = Math.round((rnd(...weaponRange(w)) + strBonus()) * enMul(w)); if (crit) n = Math.floor(n * critMul()); n = Math.max(0, n - soak(foe.ac)); if (skill) n = Math.max(1, Math.floor(Math.max(1, n) * mult)); if (foe.undead && n && setCount('jeo') >= 5) n = Math.ceil(n * 1.2); const fit = suits(foe); if (fit) n = Math.ceil(n * FIT); return { n, crit, fit, block: !n };
 }
 /** 몬스터가 나를 때릴 때. 빗나가면 0 */
 export function struck(foe) { return Math.random() * 100 >= clamp(60 + armor() * 3 + (foe.lv - P.lv) * 2, 5, 95) ? 0 : Math.max(1, rnd(...foe.dmg) - soak(armor())); }

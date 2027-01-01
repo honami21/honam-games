@@ -83,8 +83,8 @@ export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, m
 /* ---- 빛: 해와 하늘빛은 three 의 것, 도깨비불은 땅 위의 빛 지도에서, 기술의 빛은 한 점에서 */
 const LIGHT = `varying vec3 vWorld; uniform sampler2D uLampMap, uFloor; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim, uHalo, uBlush; uniform vec2 uFill; uniform float uMark;
 vec3 moreLight(vec3 n) {
-  vec2 at = (vWorld.xz - uLampBox.xy) * uLampBox.zw; vec4 l = texture2D(uLampMap, at); vec2 d = l.xy * 2. - 1.; float up = vWorld.y - texture2D(uFloor, at).r * 12.75, high = 1. - smoothstep(2.05, 2.75, up);          // up: 그 자리 땅에서 잰 높이
-  vec3 sum = (uFire * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - up) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
+  vec2 at = (vWorld.xz - uLampBox.xy) * uLampBox.zw; vec4 l = texture2D(uLampMap, at), f = texture2D(uFloor, at); vec2 d = l.xy * 2. - 1.; float up = vWorld.y - f.r * 12.75, high = 1. - smoothstep(2.05, 2.75, up);          // up: 그 자리 땅에서 잰 높이
+  vec3 sum = (uFire * f.gba * f.gba * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - up) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
   vec3 v = uFxAt - vWorld; float q = dot(v, v); return sum + uFxCol * max(dot(n, normalize((viewMatrix * vec4(v, 0.)).xyz)) * .6 + .4, 0.) * max(0., 1. - q / 40.) / (1. + q * .4);
 }`;
 const SHADOW = `uniform highp sampler2DShadow uSun; float getShadow(sampler2D map, vec2 size, float strong, float bias, float radius, vec4 at) {          // 그림 장치가 네 칸을 한꺼번에 견주어 섞어 주는 깊이 그림을 쓴다(열여섯 번 읽던 것을 네 번에)
@@ -134,11 +134,11 @@ export function lit(s) {
       #endif`);
 }
 const SIDES = `const vec3 NN[6] = vec3[6](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1)); const vec3 AA[6] = vec3[6](vec3(0,1,0), vec3(0,0,1), vec3(0,0,1), vec3(1,0,0), vec3(1,0,0), vec3(0,1,0)); const vec3 BB[6] = vec3[6](vec3(0,0,1), vec3(0,1,0), vec3(1,0,0), vec3(0,0,1), vec3(0,1,0), vec3(1,0,0));\n`;
-const HEAD = `\n#ifdef ROCK\nvarying vec3 vLocal;\n#endif\n#ifdef MELT\nflat varying float vSeed;\n#endif\n#ifdef BONES\nuniform mat4 uBone[BONES]; uniform vec2 uMood;\n#endif\nattribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;\n` + SIDES;
+const HEAD = `\n#ifdef ROCK\nvarying vec3 vLocal;\n#endif\n#ifdef MELT\nflat varying float vSeed;\n#endif\n#ifdef BONES\nuniform mat4 uBone[BONES]; uniform vec2 uMood;\n#endif\n#ifdef GUST\nvarying float vGust;\n#endif\nattribute vec4 aQuad; attribute float aBase; attribute vec2 aMood; flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;\n` + SIDES;
 /** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
- *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기, bones 뼈마디의 수(weld 로 묶은 모형) */
-export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0 } = {}) {
-  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { MELT: '' } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (bones) { m.bones = new Float32Array(bones * 16); m.mood = new T.Vector2(); }
+ *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기, gust 바람결이 지나가며 밝아지는 정도, bones 뼈마디의 수(weld 로 묶은 모형) */
+export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0, gust = 0 } = {}) {
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { MELT: '' } : {}), ...(gust ? { GUST: gust.toFixed(3) } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (bones) { m.bones = new Float32Array(bones * 16); m.mood = new T.Vector2(); }
   m.onBeforeCompile = s => {
     lit(s); if (bones) Object.assign(s.uniforms, { uBone: { value: m.bones }, uMood: { value: m.mood } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uMe;\n' + HEAD).replace('#include <beginnormal_vertex>', `int code = int(aQuad.x + .5), kk = code >> 2; vec2 corner = vec2(float(code & 1), float((code >> 1) & 1)); vec3 objectNormal = NN[kk]; mat3 turn = mat3(1.);
       #ifdef BONES
@@ -170,11 +170,18 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       #ifdef WIND
         float sway = WIND * max(0., transformed.y) * max(0., transformed.y); transformed.x += sway * sin(uTime * 1.7 + where.x * .35 + where.z * .22 + transformed.y * .6); transformed.z += sway * .6 * sin(uTime * 1.3 + where.z * .4);
       #endif
+      #ifdef GUST
+        { vec2 q = where.xz + (turn * position).xz; vGust = sin(q.x * .24 + q.y * .15 - uTime * 1.25 + 1.6 * sin(q.y * .11 - q.x * .05 + uTime * .23)) * .75 + .25 * sin(q.x * .71 - uTime * 2.1); transformed += transpose(turn) * vec3(1., 0., .5) * .13 * smoothstep(-.1, 1., vGust) * position.y * position.y; }          /* 논을 쓸고 지나가는 바람결 */
+      #endif
       #ifdef BEND
         { vec2 d = where.xz - uMe.xz; float near = length(d) + .001, k = max(0., 1. - near / .95) * step(abs(where.y - uMe.y), 1.) * BEND * max(0., position.y); vec3 push = transpose(turn) * vec3(d.x / near, 0., d.y / near); transformed += push * k / max(.01, dot(turn[0], turn[0])); transformed.y *= 1. - .45 * min(1., k / max(.05, position.y)); }
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      ${SIDES} flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn; uniform highp sampler2D uCellA, uCellB, uCellC; uniform float uGlow, uLift; uniform vec3 uShade;
+      ${SIDES} flat varying vec4 vRect; varying vec2 vST; flat varying vec2 vMood; flat varying mat3 vTurn;
+      #ifdef GUST
+        varying float vGust;
+      #endif
+      uniform highp sampler2D uCellA, uCellB, uCellC; uniform float uGlow, uLift; uniform vec3 uShade;
       #ifdef ROCK
         varying vec3 vLocal; uniform sampler2D uRock;
       #endif
@@ -210,6 +217,10 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
         { vec2 q = kk == 2 || kk == 3 ? vLocal.xz : kk < 2 ? vLocal.zy : vLocal.xy, dx = dFdx(q) / 256., dy = dFdy(q) / 256., w = max(fwidth(q), 1e-4), fr = fract(q); vec3 k = textureGrad(uRock, (floor(q) + clamp(fr / w, 0., .5) + clamp((fr - 1.) / w + .5, 0., .5)) / 256., dx, dy).rgb; paint *= kk == 2 ? k.g * 2. : k.r * 2.;
           if (kk == 2) { int i = int(k.b * 5.1 - 1.); paint = mix(paint, i < 1 ? vec3(.288, .051, .028) : i < 2 ? vec3(.392, .069, .036) : i < 3 ? vec3(.584, .122, .056) : vec3(.687, .254, .080), smoothstep(.10, .24, k.b) * step(sleek, .3)); } }          // 낙엽은 넓고 판판한 윗면에만(비탈의 좁은 턱에 얹으면 붉은 줄로 보인다)
       #endif
+      
+      #ifdef GUST
+        paint *= 1. + GUST * vGust;
+      #endif
       paint *= 1. - SEAM * fine * max(max(seam.x, seam.y), max(seam.z, seam.w)); diffuseColor.rgb *= paint * mix(uShade, vec3(1.), smoothstep(.0, 1., pit)) * mix(.32, 1., pit) * (1. + .10 * max(max(lip.x, lip.y), max(lip.z, lip.w)));`)
       .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 normal = normalize(mix(vAxN, softN, mix(SOFT, max(SOFT, .9), sleek)) + (vAxA * (lip.y - lip.x) + vAxB * (lip.w - lip.z)) * LIP); vec3 nonPerturbedNormal = normal;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += paint * shine * 2. * uGlow + paint * lift + diffuseColor.rgb * LIFT;
@@ -225,11 +236,16 @@ export function skin({ wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim 
       .replace('#include <opaque_fragment>', `outgoingLight = outgoingLight * (1. + 1.5 * vMood.y) + vec3(1., .96, .88) * vMood.y * vMood.y * .42;\n#include <opaque_fragment>\n#ifdef SOFT_VEIL\n gl_FragColor.a = min(seen, 1.);\n#endif`);
   }; m.customProgramCacheKey = () => JSON.stringify(m.defines); return m;
 }
-/** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 푸른 불의 세기, 집 불빛의 세기 */
+/** 도깨비불이 땅에 드리우는 빛 지도: 가장 센 불의 쪽(빨강, 초록), 도깨비불의 세기, 집 불빛의 세기. 땅 높이를 담은 그림의 남는 세 자리에는 그 불의 빛깔을 담는다.
+    lamps 한 줄은 [x, y, z, 세기, 넓이, 켜짐, 빛깔(적지 않으면 푸른 빛)]. 돌려주는 것은 x, z 둘레 r 만 다시 굽는 일(불이 새로 켜질 때) */
 export function lampMap(L, lamps, warms, floor) {
-  const n = 256, a = new Uint8Array(n * n * 4), W = L.nx * L.cell, H = L.nz * L.cell; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0; for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1] of list) { const u = lx - x, v = lz - z, d = Math.hypot(u, v), g = k * Math.max(0, 1 - (d / (4.3 * r)) ** 2) ** 2; if (warm) w += g; else f = Math.max(f, g); const h = g / Math.max(.6, d); dx += u * h; dz += v * h; s += g; } const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s);
-    a[o] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dx * q)); a[o + 1] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dz * q)); a[o + 2] = 255 * Math.min(1, Math.sqrt(f / 2)); a[o + 3] = 255 * Math.min(1, Math.sqrt(w / 2)); }
-  if (floor) { const b = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) b[(j * n + i) * 4] = floor[Math.floor((j + .5) / n * L.nz) * L.nx + Math.floor((i + .5) / n * L.nx)]; shared.uFloor.value = picture(b, n, n, T.LinearFilter); }
-  shared.uLampMap.value = picture(a, n, n, T.LinearFilter); shared.uLampBox.value.set(L.x, L.z, 1 / W, 1 / H);
+  const n = 256, a = new Uint8Array(n * n * 4), b = new Uint8Array(n * n * 4), W = L.nx * L.cell, H = L.nz * L.cell, hues = new Map(), hue = v => { let c = hues.get(v); if (!c) { c = new T.Color(v); hues.set(v, c = [c.r, c.g, c.b]); } return c; }, blue = hue(0x5cb0ff);
+  const bake = (i0, i1, j0, j1) => { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+    const x = L.x + (i + .5) / n * W, z = L.z + (j + .5) / n * H; let dx = 0, dz = 0, s = 0, f = 0, w = 0, tr = 0, tg = 0, tb = 0, tw = 0;
+    for (const [list, warm] of [[lamps, 0], [warms, 1]]) for (const [lx, ly, lz, k, r = 1, , v] of list) { const u = lx - x, q = lz - z, far = 4.3 * r; if (k <= 0 || Math.abs(u) > far || Math.abs(q) > far) continue; const d = Math.hypot(u, q), g = k * Math.max(0, 1 - (d / far) ** 2) ** 2; if (warm) w += g; else { f = Math.max(f, g); const c = v === undefined ? blue : hue(v), m = g * g * g; tr += c[0] * m; tg += c[1] * m; tb += c[2] * m; tw += m; } const h = g / Math.max(.6, d); dx += u * h; dz += q * h; s += g; }
+    const o = (j * n + i) * 4, q = 1 / Math.max(.0001, s), c = tw > 1e-9 ? [tr / tw, tg / tw, tb / tw] : blue;
+    a[o] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dx * q)); a[o + 1] = 127.5 + 127.5 * Math.max(-1, Math.min(1, dz * q)); a[o + 2] = 255 * Math.min(1, Math.sqrt(f / 2)); a[o + 3] = 255 * Math.min(1, Math.sqrt(w / 2)); for (let k = 0; k < 3; k++) b[o + 1 + k] = 255 * Math.sqrt(c[k]); } };
+  bake(0, n, 0, n); if (floor) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) b[(j * n + i) * 4] = floor[Math.floor((j + .5) / n * L.nz) * L.nx + Math.floor((i + .5) / n * L.nx)];
+  const A = shared.uLampMap.value = picture(a, n, n, T.LinearFilter), B = shared.uFloor.value = picture(b, n, n, T.LinearFilter); shared.uLampBox.value.set(L.x, L.z, 1 / W, 1 / H); const cell = (v, o, w) => Math.max(0, Math.min(n, Math.round((v - o) / w * n)));
+  return (x = 0, z = 0, r = 1e4) => { bake(cell(x - r, L.x, W), cell(x + r, L.x, W), cell(z - r, L.z, H), cell(z + r, L.z, H)); A.needsUpdate = B.needsUpdate = true; };
 }
