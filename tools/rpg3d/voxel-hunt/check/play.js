@@ -1,0 +1,7 @@
+// 놀이를 대본대로 돌린다. node play.js 대본.js [가로] [세로] [배율] [더 넣을 쿼리] : 대본은 module.exports = async T => {…}
+const fs=require('fs'),path=require('path'),port=8300+process.pid%1500,ff='/tmp/w/shot_p'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
+const [,,file,w=1280,h=720,d=1,more='',...rest]=process.argv;
+require(ff)('/rpg3d/voxel/hunt/table.js',async p=>{
+  const ready=async()=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:90000});await p.addStyleTag({content:'#names p,#note,#veil,#say,#drive i{transition:none!important} *{animation-duration:.001s!important;animation-delay:0s!important}'});await p.evaluate(()=>{const D=window.D=DBG;D.mute=true;window.run=(sec,stop)=>{for(let i=0;i<sec*60;i++){D.step(1/60);D.draw(1/60);if(stop&&stop(i))return i/60}return sec};window.show=()=>{D.mute=false;D.step(1/600);D.draw(.001);D.mute=true}})};
+  const T={p,port,rest,ready,ev:(f,a)=>p.evaluate(f,a),go:async(page,q='')=>{await p.goto(`http://localhost:${port}/rpg3d/voxel/${page}.html?still${more}${q}`);await ready()},shot:async n=>{await p.evaluate(()=>show());await p.screenshot({path:`/tmp/w/${n}.png`})},snap:n=>p.screenshot({path:`/tmp/w/${n}.png`}),wait:ms=>p.waitForTimeout(ms),log:(...a)=>console.log(...a.map(x=>typeof x==='string'?x:JSON.stringify(x)))};
+  await require(path.resolve(file))(T)},{width:+w,height:+h},{deviceScaleFactor:+d,...(+w<1000&&/phone/.test(more)?{hasTouch:true,isMobile:true}:{})});
