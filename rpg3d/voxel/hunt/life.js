@@ -1,5 +1,5 @@
 // 주인공의 살림: 레벨, 능력치, 장비, 가방, 창고, 강화, 가게, 현상수배, 저장
-// 표는 지금 게임의 것(rpg/data.js)을 그대로 읽고, 셈은 rpg/game.js 에서 검사의 것을 옮겼다. 화면은 모른다: 알릴 일은 tell 로 부른다
+// 표는 지금 게임의 것(rpg/data.js)에 table.js 를 더해 읽고, 셈은 rpg/game.js 에서 검사(복셀판에서는 기사)의 것을 옮겼다. 화면은 모른다: 알릴 일은 tell 로 부른다
 const KEY = 'rpg-voxel-save', clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => Math.floor(a + Math.random() * (b - a + 1)), odds = p => Math.random() < p, pick = l => l[rnd(0, l.length - 1)];
 export const BAG = 60, PAGE = 30, VAULT = 200, SHELF = 40, MELT = 100, HASTE = 1.33, TRY = !['game.ggaebi.kr', 'honam-games.pages.dev'].includes(location.hostname);          /* TRY: 미리보기. 확인할 것을 처음부터 열어 둔다 */
 /** 바깥에서 갈아 끼우는 귀: log(글, 빛깔) got(물건, 몇 개) 얻음 coin(냥) banner(글, 작은 글) play(소리) change() 살림이 바뀜 level(레벨)
@@ -16,9 +16,11 @@ function born() { return { v: 1, name: '', cls: 'sword', lv: 1, exp: 0, hp: 30, 
 /** 미리보기에서는 가게와 강화를 바로 해 볼 수 있게 밑천을 더 준다 */
 function gift(p) { p.coins = 5000; p.inv = [{ i: 'potion', n: 30 }, { i: 'haste', n: 3 }, { i: 'ret', n: 5 }, { i: 'tele', n: 5 }, { i: 'wscroll', n: 10 }, { i: 'ascroll', n: 10 }]; return p; }
 function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.v === 2 && Array.isArray(d.chars) ? d : null; } catch { return null; } }
-/** 없어진 물건이나 망가진 칸이 섞여 있어도 나머지는 살린다 */
-const sound = it => it && (it.i ? ITEMS[it.i] && it.n > 0 : GDEF(it)) ? it : null;
-export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
+/** 미리보기에서는 창고에 장비를 하나씩 모두 넣어 둔다 */
+function show() { if (!TRY || STORE.all === 1) return; STORE.all = 1; for (const [g, T] of [['w', WEAPONS], ['a', ARMORS], ['c', ACCS]]) for (const k in T) if (STORE.items.length < VAULT) STORE.items.push({ g, k, en: 0 }); }
+/** 없어진 물건이나 망가진 칸이 섞여 있어도 나머지는 살린다. 손도끼는 한손검으로 바뀐다 */
+const sound = it => { if (it?.g === 'w' && it.k.startsWith('axe')) it.k = it.k.replace('axe', 'blade'); return it && (it.i ? ITEMS[it.i] && it.n > 0 : GDEF(it)) ? it : null; };
+export function open() { const d = read(), c = d?.chars[0]; fresh = !c; P = c || (TRY ? gift(born()) : born()); STORE = d?.store && Array.isArray(d.store.items) ? d.store : { items: [], coins: 0 }; P.inv = (P.inv || []).filter(sound); STORE.items = STORE.items.filter(sound); show(); for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; P.eq.weapon ||= { g: 'w', k: 'sword1', en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); return P; }
 export function save(now) { if (!P) return; const t = Date.now(); if (!now && (!dirty || t - savedAt < 5000)) return; dirty = false; savedAt = P.t = t; try { localStorage.setItem(KEY, JSON.stringify({ v: 2, chars: [P], store: STORE, t })); } catch { } }
 export function wipe() { P = null; try { localStorage.removeItem(KEY); } catch { } }
 
@@ -60,12 +62,12 @@ export function give(it) { if (full(it)) return false; const s = it.i && P.inv.f
 export function take(id, n = 1) { const s = P.inv.find(x => x.i === id); if (!s || s.n < n) return false; s.n -= n; if (!s.n) P.inv.splice(P.inv.indexOf(s), 1); change(); return true; }
 const no = text => { if (text) tell.log(text, 'warn'); tell.play('no'); return false; };
 export function wear(ix) {
-  const it = P.inv[ix]; if (!it?.g) return false; if (it.g === 'w' && WEAPONS[it.k].type !== 'sword') return no('양손검만 쓸 수 있어요'); const d = GDEF(it), slot = it.g === 'w' ? 'weapon' : d.slot; if (it.g === 'a' && d.cloth) return no('검사는 입을 수 없어요'); if (slot === 'shield') return no('양손검과 함께 들 수 없어요');
+  const it = P.inv[ix]; if (!it?.g) return false; if (it.g === 'w' && WEAPONS[it.k].type !== 'sword') return no('양손검만 쓸 수 있어요'); const d = GDEF(it), slot = it.g === 'w' ? 'weapon' : d.slot; if (it.g === 'a' && d.cloth) return no('기사는 입을 수 없어요'); if (slot === 'shield') return no('양손검과 함께 들 수 없어요');
   P.inv.splice(ix, 1); if (P.eq[slot]) P.inv.push(P.eq[slot]); P.eq[slot] = it; P.hp = Math.min(P.hp, maxHP()); tell.play('wear'); change(); return true;
 }
 export function strip(slot) { if (!P.eq[slot] || slot === 'weapon') return false; if (full()) return no('가방이 가득 찼어요'); P.inv.push(P.eq[slot]); P.eq[slot] = null; P.hp = Math.min(P.hp, maxHP()); tell.play('wear'); change(); return true; }
 /* 정렬: 물약, 주문서, 부적, 무기, 방어구(칸 순서), 장신구. 같은 종류는 좋은 것 먼저 */
-const ORDER = ['potion', 'haste', 'ret', 'tele', 'rename', 'wscroll', 'ascroll'], rank = it => { if (it.i) return [0, ORDER.indexOf(it.i), 0, 0]; const d = GDEF(it); return [{ w: 1, a: 2, c: 3 }[it.g], it.g === 'w' ? 0 : SLOTS.indexOf(d.slot), -(d.tier || 0), -(it.en || 0)]; };
+const ORDER = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], rank = it => { if (it.i) return [0, ORDER.indexOf(it.i), 0, 0]; const d = GDEF(it); return [{ w: 1, a: 2, c: 3 }[it.g], it.g === 'w' ? 0 : SLOTS.indexOf(d.slot), -(d.tier || 0), -(it.en || 0)]; };
 export function sort(list) { list.sort((a, b) => { const x = rank(a), y = rank(b), i = x.findIndex((v, i) => v !== y[i]); return i < 0 ? 0 : x[i] - y[i]; }); tell.play('tick'); change(); }
 /* 단축키 1~4 */
 export const USES = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], keys = () => P.keys?.length === 4 ? P.keys : P.keys = ['potion', 'haste', 'ret', 'tele'];
@@ -113,7 +115,7 @@ export function spoils(foe) {
 const dim = t => `<span class="dim">${t}</span>`, blest = it => it.bl ? `<br><b class="gold">축복 · 능력치 ${BLESS.mul}배</b>` : '';
 function setText(d) { const S = d.set && SETS[d.set]; if (!S) return ''; const n = setCount(d.set); return `<br><b class="blue">${S.name} (${n}/${S.n})</b>` + S.fx.map(([k, t]) => `<br><span class="${n >= k ? 'blue' : 'dim'}">${k}개: ${t}</span>`).join(''); }
 export function about(it) {
-  if (it.i) return `<b>${ITEMS[it.i].name}</b><br>` + { potion: `HP ${ITEMS.potion.heal} 회복`, haste: `걷기·공격 속도 +${Math.round((HASTE - 1) * 100)}% · ${ITEMS.haste.sec / 60}분`, ret: '마을로', tele: '사냥터 안 아무 곳으로', wscroll: '무기 강화 +1', ascroll: '방어구 강화 +1', rename: '아이디 바꾸기' }[it.i];
+  if (it.i) return `<b>${ITEMS[it.i].name}</b><br>` + { potion: `HP ${ITEMS.potion.heal} 회복`, haste: `걷기·공격 속도 +${Math.round((HASTE - 1) * 100)}% · ${ITEMS.haste.sec / 60}분`, ret: '마을로', tele: '사냥터 안 아무 곳으로', wscroll: '무기 강화 +1', ascroll: '방어구 강화 +1' }[it.i];
   const d = GDEF(it), head = `<b>${itemName(it)}</b><br>`;
   if (it.g === 'w') return head + `${WTYPE[d.type]} · ${d.tier}단계<br>데미지 ${it.bl ? weaponRange(it)[0] : d.dmg + (it.en ? '+' + Math.min(it.en, 8) : '')} · 한 대 ${d.spd}초` + (enMul(it) > 1 ? `<br>최종 데미지 +${Math.round((enMul(it) - 1) * 100)}%` : '') + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>용기 충전 ${spMul(it)}배` : '') + blest(it) + setText(d) + '<br>' + dim(`안전 강화 +${ENCH.w.safe} · 최대 +${ENCH.w.max}`);
   if (it.g === 'c') { const v = k => d[k] && fmt(d[k] * bless(it)), on = [['hp', '최대 HP +'], ['str', '힘 +'], ['dex', '민첩 +'], ['con', '체력 +'], ['hit', '명중 +', '%'], ['crit', '치명타 +', '%'], ['dmg', '데미지 +'], ['regen', '회복 +'], ['ac', '방어도 '], ['aspd', '공격 속도 +', '%'], ['cdr', '스킬 대기 시간 -', '초']].filter(([k]) => v(k)).map(([k, a, b = '']) => a + v(k) + b); return head + `${SLOT_NAME[d.slot]}<br>${on.join(' · ')}${blest(it)}`; }

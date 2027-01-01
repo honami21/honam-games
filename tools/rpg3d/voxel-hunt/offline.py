@@ -10,8 +10,8 @@ import base64, glob, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 VOXEL = os.path.join(ROOT, 'rpg3d', 'voxel')
 PACKS = {'village': ['village/pack.bin', 'village/folk.bin'], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin'], 'hunt': ['hunt/pack.bin']}
-# 물건 그림은 지금 게임(rpg/img)의 것을 그대로 쓴다. 창 틀은 frames.py 가 빚은 hunt/ui. 표(data.js), 음악, 글꼴도 옆에 함께 둔다
-IMG = ['w-*', 'a-*', 'c-*', 'i-*', 'sk-sword-*', 'm-*-0']
+# 물건 그림은 icon.py 가 빚은 hunt/item, 창 틀은 frames.py 가 빚은 hunt/ui. 아직 안 만든 우두머리의 그림자만 지금 게임(rpg/img)의 것. 표(data.js, table.js), 음악, 글꼴도 옆에 함께 둔다
+IMG = ['m-*-0']
 MUSIC = ['bgm-town', 'bgm-field', 'bgm-boss']
 name = lambda p: p.replace('/', '-').replace('.bin', '.js')
 
@@ -40,24 +40,25 @@ def main(out, code=None):
     for p in sorted({p for v in PACKS.values() for p in v}):
         with open(os.path.join(VOXEL, p), 'rb') as f:
             write(os.path.join(game, 'data', name(p)), f"(window.PACKS ||= {{}})['{p}'] = '{base64.b64encode(f.read()).decode()}';\n")
-    take = [('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('audio/bgm.js', 'bgm.js')]
+    take = [('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('rpg3d/voxel/hunt/table.js', 'table.js'), ('audio/bgm.js', 'bgm.js')]
     take += [('rpg/audio/' + m + '.mp3', 'music/' + m + '.mp3') for m in MUSIC]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for g in IMG for f in sorted(glob.glob(os.path.join(ROOT, 'rpg', 'img', g + '.png')))]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', 'pic-*.png')))]
-    take += [(os.path.relpath(f, ROOT), 'ui/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', 'ui', '*.png')))]
+    take += [(os.path.relpath(f, ROOT), d + '/' + os.path.basename(f)) for d in ('ui', 'item') for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', d, '*.*')))]
     take += [(os.path.relpath(f, ROOT), 'font/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'font', '*')))]
     for a, b in take:
         os.makedirs(os.path.dirname(os.path.join(game, b)), exist_ok=True)
         shutil.copyfile(os.path.join(ROOT, a), os.path.join(game, b))
     for c in ('page.css', 'wins.css'):
-        css = re.sub(r'(\.png|\.woff2)\?v=\d+', r'\1', read(os.path.join(VOXEL, 'hunt', c))).replace('../font/', 'font/')
+        css = re.sub(r'(\.png|\.webp|\.woff2)\?v=\d+', r'\1', read(os.path.join(VOXEL, 'hunt', c))).replace('../font/', 'font/')
         assert '../' not in css, c
         write(os.path.join(game, c), css)
     for page, packs in PACKS.items():
         s = read(os.path.join(VOXEL, page + '.html'))
         s = s.replace('../../icons/icon-192.png', 'icon.png')
         s = re.sub(r'hunt/(page|wins)\.css\?v=\d+', r'\1.css', s)
-        s = re.sub(r'<script src="\.\./\.\./rpg/data\.js\?v=\d+"></script>', '<script>var ART = "img/", SELF = "img/", BGM = "music/";</script>\n<script src="data.js"></script>', s)
+        s = re.sub(r'<script src="\.\./\.\./rpg/data\.js\?v=\d+"></script>', '<script>var ART = "item/", SELF = "img/", OLD = "img/", BGM = "music/";</script>\n<script src="data.js"></script>', s)
+        s = re.sub(r'hunt/table\.js\?v=\d+', 'table.js', s)
         s = s.replace('../../audio/bgm.js', 'bgm.js')
         s, n = re.subn(r'<script type="module" src="hunt/main\.js\?v=\d+"></script>', ''.join(f'<script src="data/{name(p)}"></script>\n' for p in packs) + '<script src="game.js"></script>', s)
         assert n == 1 and '../' not in s, page

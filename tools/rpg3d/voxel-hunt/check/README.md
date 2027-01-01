@@ -10,6 +10,7 @@
 | `JS='{"1":"js"}' shots.js 이름 배율 가로 세로 village\|field\|hunt` | 진짜 화면 배율(1, 1.25, 1.75 …)로 창과 글자를 찍기. `TOUCH=1` 은 손가락 |
 | `fade.js 이름` | 마을 사람이 주인공 앞을 가릴 때 얼마나 비치는지 네 장면 |
 | `sizes.js` | 화면 크기 열두 가지에서 창이 체력 막대, 단추, 화면 끝을 침범하는지 |
+| `miss.js village\|field\|hunt` | 없는 파일을 부르지 않는지(창을 모두 열어 봄), 물건 그림 몇 개를 미리 받는지 |
 | `fuzzr.js field\|village 씨앗 초 [touch]` | 아무렇게나 눌러 보기(창, 물건, 강화, 사고팔기까지). `bad` 가 비고 `inBox`, `under`, `foeWall`, `foeY` 가 0 이어야 한다 |
 | `bot.js hunt\|boss\|dodge 씨앗 초 [시작 레벨]` | 저절로 싸워 보기: 몇 마리를 잡고 몇 레벨이 되는지, 무엇이 떨어지는지, 대왕을 몇 초에 잡는지 |
 | `g.js field\|village\|hunt 가로 세로 'js @@이름 js @@이름' [touch] ["&night"]` | 아무 장면이나 만들어 찍기. js 안에서 `D`(=DBG), `L`(살림), `UI`(창), `run(초)`, `wait(ms)`, `$` 를 쓴다. `@@` 마다 그림 한 장이고, 마디끼리 변수는 이어지지 않는다 |
