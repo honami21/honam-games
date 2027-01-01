@@ -194,6 +194,19 @@ def altar():
     for s in (-1, 1): x = s * 27; v.clay(v.rod(y, y + 2, 4., 3.6, c=(x, -9)) | v.rod(y + 2, y + 12, 1.3, 1.3, c=(x, -9)) | v.rod(y + 12, y + 13.4, 3.2, 3.4, c=(x, -9)), BRASS, bias=.05, blot=.05, gloss=.5); v.clay(v.rod(y + 13.4, y + 23, 1.9, 1.8, c=(x, -9)), [0xa82a24, 0xcc4432, 0xe87254], bias=.1); v.put(v.ell((x, y + 25, -9), (1.1, 2.3, 1.1)), [0xffc040, 0xfff0b0], glow=1)
     return v
 
+# ---- 머리 위의 표시: 맡길 일이 있으면 느낌표, 다 마쳤으면 물음표. 금빛 쇠붙이에 짙은 테를 둘렀고, 밤에도 보이게 조금 빛난다
+MARK = [0x8a4a10, 0xc27a1a, 0xeaa42a, 0xffcb4e, 0xffe894, 0xfffbe0]
+def sign(rows):
+    """글자 그림 한 칸을 3칸으로 키워 빚는다"""
+    k = 3; w, h = len(rows[0]) * k, len(rows) * k; v = Vox((-w / 2 - 4, -4, -7), (w / 2 + 4, h + 4, 7), 7); X, Y, Z = v.X, v.Y, v.Z; on = np.zeros(v.n, bool)
+    for j, r in enumerate(rows):
+        for i, ch in enumerate(r):
+            if ch == 'o': on |= (np.abs(X + w / 2 - (i + .5) * k) < k / 2 + .01) & (np.abs(Y - h + (j + .5) * k) < k / 2 + .01)
+    wide = nd.distance_transform_edt(on); body = on & (np.abs(Z) < 2.1 + np.minimum(wide, 2.2) * .55); rim = nd.binary_dilation(on, iterations=2) & (np.abs(Z) < 1.6); shade(v, rim, [0x2a160c, 0x472410, 0x5f3414], .5 + .04 * Y / h); shade(v, body, MARK, .34 + .42 * Y / h - .03 * X + .10 * (wide > 1.4), gloss=.6, glow=.34); return v
+SIGN1 = ('.oo.', 'oooo', 'oooo', 'oooo', '.oo.', '.oo.', '....', '.oo.', '.oo.'); SIGN2 = ('.oooo.', 'oooooo', 'oo..oo', '...ooo', '..ooo.', '..oo..', '......', '..oo..', '..oo..')
+def sign_new(): return sign(SIGN1)
+def sign_end(): return sign(SIGN2)
+
 def seal(f):
     """종이와 새끼 사이에 갇힌 빈 칸은 채워지면서 까맣게 비친다. 가장 가까운 칸의 빛깔을 입힌다"""
     def make():
@@ -201,6 +214,6 @@ def seal(f):
         if gap.any(): i = tuple(nd.distance_transform_edt(~v.on, return_distances=False, return_indices=True)[:, gap]); v.c[gap] = v.c[i]; v.on |= gap
         return v
     return make
-ALL = dict(rope_a=(rope_a, .025), rope_b=(rope_b, .025), line_cut=(line_cut, .025), line_tied=(line_tied, .025), torch=(torch, .025), gong=(gong, .025), gong_disc=(gong_disc, .025), washline=(washline, .025), toy=(toy, .025), soup=(soup, .025), altar=(altar, .025),
+ALL = dict(rope_a=(rope_a, .025), rope_b=(rope_b, .025), line_cut=(line_cut, .025), line_tied=(line_tied, .025), torch=(torch, .025), gong=(gong, .025), gong_disc=(gong_disc, .025), washline=(washline, .025), toy=(toy, .025), soup=(soup, .025), altar=(altar, .025), sign_new=(sign_new, .025), sign_end=(sign_end, .025),
            **{f'wash_{k}': ((lambda k=k: snag(k)), .025) for k in 'abcd'}, **{f'hung_{k}': ((lambda k=k: hung(k)), .025) for k in 'abcd'})
-ALL = {k: (seal(f), u) for k, (f, u) in ALL.items()}; HIGH = {'gong_disc', 'line_cut', 'line_tied', *(f'hung_{k}' for k in 'abcd')}; TINT = {}; SHADY = {}; EASE = dict(rope_a=1, rope_b=1, torch=1, gong=0, gong_disc=1, line_cut=1, line_tied=1, toy=1, soup=1, altar=1, washline=1, **{f'wash_{k}': 1 for k in 'abcd'}, **{f'hung_{k}': 1 for k in 'abcd'}); FAR = {}
+ALL = {k: (seal(f), u) for k, (f, u) in ALL.items()}; HIGH = {'sign_new', 'sign_end', 'gong_disc', 'line_cut', 'line_tied', *(f'hung_{k}' for k in 'abcd')}; TINT = {}; SHADY = {}; EASE = dict(sign_new=0, sign_end=0, rope_a=1, rope_b=1, torch=1, gong=0, gong_disc=1, line_cut=1, line_tied=1, toy=1, soup=1, altar=1, washline=1, **{f'wash_{k}': 1 for k in 'abcd'}, **{f'hung_{k}': 1 for k in 'abcd'}); FAR = {}

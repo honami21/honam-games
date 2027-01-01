@@ -9,6 +9,8 @@ export let P = null, STORE = null, fresh = false;
 /** 낱말 뒤에 맞는 토씨를 붙인다. 꾸민 글이면 by 에 마지막 글자를 준다 */
 export const josa = (w, p, by = w) => { const c = by.charCodeAt(by.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? p[0] : p[1]); };
 const change = () => { dirty = true; tell.change(); };
+/** 퀘스트의 장부(quest.js)가 바뀌었을 때 */
+export const touch = () => change();
 
 /* ---- 저장: 지금 게임과 같은 꼴 { v: 2, chars: [캐릭터], store: 창고, t }. 이름만 달라 진짜 기록은 건드리지 않는다 */
 let dirty = false, savedAt = 0;
@@ -75,7 +77,7 @@ export function raise(k) { if (P.pts <= 0) return; const was = maxHP(); P[k]++; 
    마디의 이름: 줄기는 crit, hp …, 가지는 '가지.자리'(m 주력, 0~2 변형, l 가지 패시브, t 핵심). 변형은 셋 가운데 하나에만 점수가 들어간다 */
 export const NODES = (() => { const o = {}, add = (id, d) => o[id] = { id, ...d }; for (const k in TREE.trunk) add(k, { row: -1, max: TREE.trunk[k].max, of: TREE.trunk[k] }); for (const k in TREE.limbs) { const l = TREE.limbs[k]; add(k + '.m', { limb: k, row: 0, max: 15, of: l }); l.turns.forEach((of, i) => add(k + '.' + i, { limb: k, row: 1, max: 5, of, turn: i })); add(k + '.l', { limb: k, row: 2, max: 10, of: l.leaf }); add(k + '.t', { limb: k, row: 3, max: 5, of: l.top }); } return o; })();
 const sum = of => Object.entries(P.tree).reduce((n, [id, v]) => of(id) ? n + v : n, 0);
-export const pt = id => P.tree[id] || 0, spent = () => sum(() => true), grown = k => sum(id => id.startsWith(k + '.')), points = () => TRY ? TREE.all : P.lv - 1 + (P.extra || 0), left = () => points() - spent();
+export const pt = id => P.tree[id] || 0, spent = () => sum(() => true), grown = k => sum(id => id.startsWith(k + '.')), points = () => (TRY ? TREE.all : P.lv - 1) + (P.extra || 0), left = () => points() - spent();
 const trunk = k => pt(k) * TREE.trunk[k].per, leaf = (k, what) => { const n = pt(k + '.l'); return n ? TREE.limbs[k].leaf[what](n) : 0; };
 /** 가지 k 에서 고른 변형의 번호. 없으면 -1 */
 export const turnOf = k => [0, 1, 2].findIndex(i => pt(k + '.' + i) > 0);

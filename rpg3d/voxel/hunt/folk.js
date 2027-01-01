@@ -7,7 +7,7 @@ export const SAY = {
   elder: ['어서 오게. 북쪽 고갯길이 소란하다네.', '장독의 불이 꺼지면 어둠이 고개를 넘어온다네.', '저 은행나무는 나보다 나이가 많지.'], host: ['뜨끈한 국밥 한 그릇 하고 가요!', '길손이 많은 날은 솥이 쉴 틈이 없어요.', '고개 넘기 전에 든든히 먹어야죠.'], miller: ['눈 맞은 거 아니야, 밀가루야!', '물레방아는 밤에도 안 자.', '이 자루, 나보다 무거워.'],
   farmer: ['올해 배추가 아주 실하네.', '밤이면 허수아비가 걸어 다닌다니까.', '들쥐 때문에 골치야.'], kid_a: ['손뼉치기 열 번만 더!', '내가 또 이겼다!', '너도 같이 할래?'], kid_b: ['누나가 자꾸 먼저 해.', '나 어젯밤에 도깨비 봤다!', '도깨비는 메밀묵을 좋아한대.'], washer: ['방망이 소리 시원하지?', '물이 차도 빨래는 해야지.', '폭포에서 내려온 물이라 참 맑아.'], traveler: ['고개 하나만 넘으면 되는데 해가 지네.', '봇짐에 뭐가 들었는지는 비밀이오.', '나루에서 배를 기다리는 중이라오.'],
 };
-const ROLE = { shop: '잡화점', smith: '대장간', store: '창고' }, A = V(), B = V(), C = V(), G = V(), P = V(), K = V(), E = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), eu = new T.Euler(), NONE = new T.Matrix4().makeScale(0, 0, 0);
+/* 손에 들거나 메고 있는 것 */ const HELD = ['basket', 'hammer', 'tongs', 'book', 'brush', 'staff', 'tray', 'sack', 'hoe', 'bat'], ROLE = { shop: '잡화점', smith: '대장간', store: '창고' }, A = V(), B = V(), C = V(), G = V(), P = V(), K = V(), E = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), eu = new T.Euler(), NONE = new T.Matrix4().makeScale(0, 0, 0);
 /* -y 가 a 를 보고 +z 가 되도록 f 를 보게 */
 const bone = (m, a, f, at) => { Y.copy(a).negate(); Z.copy(f).addScaledVector(Y, -f.dot(Y)).normalize(); X.crossVectors(Y, Z); return m.makeBasis(X, Y, Z).setPosition(at); };
 
@@ -29,6 +29,10 @@ class Person {
   }
   /** 손에 쥔 것: 쥐는 자리(at)에서 dir 쪽으로 뻗는다. up 은 등이 향하는 쪽 */
   hold(n, at, dir, ux = 0, uy = 1, uz = 0) { Z.copy(dir).normalize(); Y.set(ux, uy, uz); X.crossVectors(Y, Z).normalize(); Y.crossVectors(Z, X); this.b[n].makeBasis(X, Y, Z).setPosition(at); }
+  /** 다른 자리에 세운다(당산제) */
+  place(x, y, z, face) { Object.assign(this, { x, y, z, face, turn: 0 }); this.mesh.position.set(x, y, z); }
+  /** 두 손을 모은다. bow 1 이면 깊이 숙인다. 손에 들었던 것은 내려놓은 셈 */
+  pray(t, bow) { const br = Math.sin(t * 1.5 + this.x * 3), b = this.b, c = V(); for (const n of HELD) if (b[n]) b[n].copy(NONE); if (b.keys) this.set(b.keys, b.chest, -7.4, -4.6, 8); this.body(2 + .7 * br + 50 * bow - this.lean * .8, 0, 0, -1.4 * bow, 1.2 * bow); this.skull(4 + 16 * bow - this.ly, -this.lx, 0); for (const s of [1, -1]) this.hand(s, this.at(s * .7, this.H - 5.6 + .2 * br, 9.4, c), .95, .1); }
   /** 발밑에서 잰 자리(칸)를 마을의 자리로 */
   world(x, y, z, o) { const a = this.face + this.turn, c = Math.cos(a), s = Math.sin(a); return o.set(this.x + (x * c + z * s) * U, this.y + y * U, this.z + (z * c - x * s) * U); }
 }
@@ -92,10 +96,10 @@ export class Folk {
   step(dt, t, me, chat, seen) {
     const kids = chat && (chat.id === 'kid_a' || chat.id === 'kid_b'); if (!kids) this.beat += dt;
     for (const p of this.list) {
-      const dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz), mine = p === chat, with2 = mine || kids && p.partner === chat, close = d < 5.4 ? 1 : 0, busy = BUSY[p.id]; p.dist = d; p.t += dt; if ((p.wink -= dt) < 0) p.wink = Math.random() < .2 ? .3 : 1.6 + Math.random() * 3.6; p.say = Math.max(0, p.say - dt);
+      if (p.mesh.visible === !!p.away) p.mesh.visible = !p.away; if (p.away) continue; const dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz), mine = p === chat, with2 = mine || kids && p.partner === chat, close = d < 5.4 ? 1 : 0, busy = BUSY[p.id]; p.dist = d; p.t += dt; if ((p.wink -= dt) < 0) p.wink = Math.random() < .2 ? .3 : 1.6 + Math.random() * 3.6; p.say = Math.max(0, p.say - dt);
       if (d < 7 && !p.met) { p.met = true; p.hail = 2.3; } else if (d > 12) p.met = false; p.hail = Math.max(0, p.hail - dt); p.near += (close * (busy ? with2 ? 1 : 0 : 1) - p.near) * damp(4, dt); p.talk += ((mine ? 1 : 0) - p.talk) * damp(6, dt); p.work += ((with2 ? 0 : 1) - p.work) * damp(with2 ? 7 : 4, dt);
-      const a = wrap(Math.atan2(dx, dz) - p.face), spin = mine ? clamp(a, -(busy || 70) * D, (busy || 70) * D) : 0; p.turn += (spin - p.turn) * damp(5, dt); const h = clamp(wrap(a - p.turn), -1.15, 1.15) / D; if (p.near > .01) p.eye = h; p.lx += ((Math.abs(a - p.turn) < 2.3 ? p.eye || 0 : 0) * p.near - p.lx) * damp(6, dt); p.ly += ((d < 3.4 ? clamp((p.tall - 1.75) * 14, -16, 8) : 0) * p.near - p.ly) * damp(6, dt);
-      p.mesh.rotation.y = p.face + p.turn; if (!seen(p)) continue; DO[p.id](p, p.t, this.on, this); const b = p.mat.bones; p.list.forEach((m, i) => { b.set(m.elements, i * 16); b[i * 16 + 12] *= U; b[i * 16 + 13] *= U; b[i * 16 + 14] *= U; });
+      const a = wrap(Math.atan2(dx, dz) - p.face), spin = mine && !p.rite ? clamp(a, -(busy || 70) * D, (busy || 70) * D) : 0; p.turn += (spin - p.turn) * damp(5, dt); const h = clamp(wrap(a - p.turn), -1.15, 1.15) / D; if (p.near > .01) p.eye = h; p.lx += ((Math.abs(a - p.turn) < 2.3 ? p.eye || 0 : 0) * p.near - p.lx) * damp(6, dt); p.ly += ((d < 3.4 ? clamp((p.tall - 1.75) * 14, -16, 8) : 0) * p.near - p.ly) * damp(6, dt);
+      p.mesh.rotation.y = p.face + p.turn; if (!seen(p)) continue; if (p.rite) { p.bow = (p.bow || 0) + (p.rite - 1 - (p.bow || 0)) * damp(3.2, dt); p.pray(p.t, p.bow); } else DO[p.id](p, p.t, this.on, this); const b = p.mat.bones; p.list.forEach((m, i) => { b.set(m.elements, i * 16); b[i * 16 + 12] *= U; b[i * 16 + 13] *= U; b[i * 16 + 14] *= U; });
     }
   }
 }

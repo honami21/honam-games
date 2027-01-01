@@ -1,4 +1,4 @@
-"""퀘스트 창, 안내, 보상에 나오는 그림을 복셀로 빚는다. python3 deed.py [이름 …] → rpg3d/voxel/hunt/item/q-*.webp, g-1~3.webp, m-quest.webp
+"""퀘스트 창, 안내, 보상에 나오는 그림을 복셀로 빚는다. python3 deed.py [이름 …] → rpg3d/voxel/hunt/item/q-*.webp, g-1~3.webp, m-quest.webp, i-exp.webp
 
 빚는 법과 찍는 법은 icon.py 와 같다. q-: 모으거나 나르는 것, g-: 몰이 의뢰의 징(동, 은, 금), m-quest: 메뉴의 두루마리."""
 import sys
@@ -98,6 +98,12 @@ def medal(cols, n):
     if n == 3: v.put(v.ell((0, -2.6, 2.7), (1.7, 1.7, 1.1)), [0xffdf70, 0xfff6c8], .3, glow=.5)
     return v
 icon('g-1', (.2, .1, 0))(lambda: medal(BRONZE, 1)); icon('g-2', (.2, .1, 0))(lambda: medal(SILVER, 2)); icon('g-3', (.2, .1, 0), halo=.5)(lambda: medal(GILT, 3))
+@icon('i-exp', (.35, .30, 0))
+def bead():
+    """경험치: 속에서 빛이 도는 구슬"""
+    v = grid(10, 11, 9, 231); d = np.sqrt((v.X / 8.6) ** 2 + (v.Y / 8.6) ** 2 + (v.Z / 8.6) ** 2); m = d < 1; a = np.arctan2(v.X + .4 * v.Z, v.Y); flow = .5 + .5 * np.sin(a * 2 + v.Y * .42 + v.X * .25)
+    from things import shade
+    shade(v, m, [0x4d5a14, 0x6f8a1c, 0x98b62a, 0xc6dc48, 0xecf58c, 0xffffd8], .20 + .34 * flow + .30 * (v.Y / 8.6 * .6 - v.X / 8.6 * .4 + v.Z / 8.6 * .3), grain=.08, gloss=.8, glow=.3); v.put(v.ell((-3.4, 4.2, 6.2), (1.9, 1.5, 1.6)), [0xffffff], glow=.5); v.put(v.ell((4.6, -4.4, 5.6), (1.1, .9, 1.2)), [0xf4ffb8], glow=.4); return v
 @icon('m-quest', (.3, .2, -.14))
 def scroll():
     """펼친 두루마리와 붉은 도장"""
@@ -107,4 +113,4 @@ def scroll():
     for s in (-1, 1): w = v.rod(-8.6, 8.6, 2.5, 2.5, c=(s * 9.6, .4 * s)); dye(v, w, (PAPER, dict(bias=.04, blot=.08))); dye(v, v.rod(-11, 11, 1.35, 1.35, c=(s * 9.6, .4 * s)), (WOOD[:4], {})); [dye(v, v.ell((s * 9.6, t * 10.6, .4 * s), (1.9, 1.4, 1.9)), (GOLD[1:], dict(bias=.05))) for t in (-1, 1)]
     return v
 if __name__ == '__main__':
-    mine = [n for n in _ALL if n[:2] in ('q-', 'g-') or n == 'm-quest']; a = sys.argv[1:]; out = a.pop() if a and '/' in a[-1] else OUT; make(a or mine, out)
+    mine = [n for n in _ALL if n[:2] in ('q-', 'g-') or n in ('m-quest', 'i-exp')]; a = sys.argv[1:]; out = a.pop() if a and '/' in a[-1] else OUT; make(a or mine, out)
