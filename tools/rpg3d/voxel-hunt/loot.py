@@ -74,4 +74,15 @@ def box():
     for x in (-7.5, 7.5): edge(shell & (abs(v.X - x) < .6) & ((v.Z > 4.9) | (v.Z < -4.9))); edge(shell & (abs(v.X - x) < 1.2) & (v.Y < 2) & ((v.Z > 3.9) | (v.Z < -3.9)))
     v.put((abs(v.Y - 8) < .6) & (abs(v.X) < 9) & (abs(v.Z) < 7), GOLD[1:4], .4, gloss=.6); v.put(v.ell((0, 7.4, 6.2), (2.2, 2.6, 1.2)), GOLD[2:], .3, gloss=.8); v.put(v.box(-.6, .6, 5.6, 7.6, 6.6, 8), 0x4c1018)
     return v
-ALL = {n: (globals()[n], U) for n in ('coin', 'coins', 'potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll', 'sack1', 'sack2', 'sack3', 'box')}
+def iron():
+    """무쇠 조각: 깨진 솥 조각. 쥐가 물고 있던 것이라 녹이 슬었다"""
+    v = Vox((-9, 0, -6), (9, 15, 6), 17); P = np.array([(-7, 3), (-5, 11), (1.4, 13.4), (7, 9.4), (4.4, 6), (6.4, 1.6), (-1.6, .6)]); ins = np.zeros(v.n, bool); d = np.full(v.n, 1e9, np.float32)
+    for (x0, y0), (x1, y1) in zip(P, np.roll(P, -1, 0)): ins ^= ((y0 > v.Y) != (y1 > v.Y)) & (v.X < (x1 - x0) * (v.Y - y0) / (y1 - y0 + 1e-9) + x0); ex, ey = x1 - x0, y1 - y0; t = np.clip(((v.X - x0) * ex + (v.Y - y0) * ey) / (ex * ex + ey * ey), 0, 1); d = np.minimum(d, np.hypot(v.X - x0 - t * ex, v.Y - y0 - t * ey))
+    m = ins & (abs(v.Z + .03 * (v.X ** 2 + (v.Y - 7) ** 2) - 1) < 1.3); v.clay(m, [0x343644, 0x4a4d5e, 0x656a7e, 0x8a90a4], .06, 1., .12, gloss=.5); v.put(m & (d < 1.4), [0xa5adbf, 0xd2d8e4], .5, gloss=.5); v.put(m & (d > 1.4) & (d < 3.2) & (v.soft > .5), [0x7a3a1e, 0xa8562a, 0xcc7a40], .6); return v
+def nut():
+    """도토리 셋"""
+    v = Vox((-10, 0, -8), (10, 13, 9), 19)
+    for x, y, z, k in ((-4, 4.2, -1, -.5), (4.4, 4.2, 0, .6), (0, 4.4, 4, .1)):
+        c, n = np.cos(k), np.sin(k); X, Y, Z = (v.X - x) * c + (v.Y - y) * n, -(v.X - x) * n + (v.Y - y) * c, v.Z - z; v.clay(((X / 3.2) ** 2 + ((Y + .6) / 4.2) ** 2 + (Z / 3.2) ** 2 < 1) & (v.Y > 0), [0x8a4418, 0xb8651f, 0xdc8d34, 0xf4b860], .04, 1., .05, gloss=.8); q = (X / 3.9) ** 2 + ((Y - 1.9) / 2.5) ** 2 + (Z / 3.9) ** 2 < 1; v.clay(q & (Y > 1.2), [0x3a2416, 0x5c3a20, 0x80542e, 0xa8743e], .1, 1., .2); v.put((np.hypot(X, Z) < .9) & (Y > 3.6) & (Y < 6), [0x5c3a20, 0x80542e])
+    return v
+ALL = {n: (globals()[n], U) for n in ('iron', 'nut', 'coin', 'coins', 'potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll', 'sack1', 'sack2', 'sack3', 'box')}
