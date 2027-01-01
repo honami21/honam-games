@@ -92,7 +92,15 @@ class Vox:
         s.finish(); lo = np.floor(s.lo / 2).astype(int); pad = s.lo - lo * 2; n = np.ceil((np.array(s.n) + pad) / 2).astype(int); v = Vox(lo, lo + n, s.seed); full = nd.binary_fill_holes(s.on)
         on = np.zeros(n * 2, bool); w = np.zeros(n * 2); sl = tuple(slice(p, p + q) for p, q in zip(pad, s.n)); on[sl] = full; w[sl] = s.on & ~nd.binary_erosion(full)
         f = lambda a: a.reshape(n[0], 2, n[1], 2, n[2], 2, *a.shape[3:]).sum((1, 3, 5)); big = lambda a: (lambda b: (b.__setitem__(sl, a), b)[1])(np.zeros(tuple(n * 2) + a.shape[3:])); k, e = f(on * 1.), f(w); E = np.maximum(e, 1)
-        v.on = k >= 3; v.c = f(big(s.c) * w[..., None]) / E[..., None]; v.g = f(big(s.g) * w) / E; v.s = f(big(s.s) * w) / E; v.on &= (e > 0) | (k >= 8); v.on = nd.binary_fill_holes(v.on); v.shut = f(big(s.shut * 1.)) >= 5 if s.shut is not None else None; v.more = f(big(s.more * 1.)) >= 4 if s.more is not None else None; return v
+        v.on = k >= 3; v.c = f(big(s.c) * w[..., None]) / E[..., None]; v.g = f(big(s.g) * w) / E; v.s = f(big(s.s) * w) / E; v.on &= (e > 0) | (k >= 8); v.on = nd.binary_fill_holes(v.on); v.shut = f(big(s.shut * 1.)) >= 5 if s.shut is not None else None; v.more = f(big(s.more * 1.)) >= 4 if s.more is not None else None
+        bare = v.on & (e <= 0)          # 앞 칸이 비면서 드러난 속 칸은 색이 없다: 가장 가까운 겉칸의 색을 입힌다
+        if bare.any(): i = tuple(nd.distance_transform_edt(e <= 0, return_distances=False, return_indices=True)[:, bare]); v.c[bare] = v.c[i]; v.g[bare] = v.g[i]; v.s[bare] = v.s[i]
+        return v
+    def calm(s, fill=4, peel=1):
+        """멀리서 그릴 모형: 한 칸씩 패이거나 튀어나온 자리를 골라 면의 수를 줄인다"""
+        k = np.zeros((3, 3, 3)); k[1, 1, [0, 2]] = k[1, [0, 2], 1] = k[[0, 2], 1, 1] = 1; n = nd.convolve(s.on.astype(np.int8), k.astype(np.int8), mode='constant'); add = ~s.on & (n >= fill); c = nd.convolve(s.on.astype(float), k, mode='constant')
+        for q in (s.c[..., 0], s.c[..., 1], s.c[..., 2], s.g, s.s): q[add] = (nd.convolve(q * s.on, k, mode='constant') / np.maximum(c, 1))[add]
+        s.on |= add; s.on &= ~(s.on & ~add & (n <= peel)); return s
 
 AXES = [((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), ((0, -1, 0), (1, 0, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (0, 1, 0), (1, 0, 0))]
 RAYS = [v / np.linalg.norm(v) for v in np.random.default_rng(3).normal(size=(56, 3))]

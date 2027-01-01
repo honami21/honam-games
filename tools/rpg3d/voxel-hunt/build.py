@@ -24,7 +24,7 @@ def beast(who):
     """들판의 몬스터. 눈과 입 같은 얇은 조각은 줄이지 않는다"""
     import beasts as B, straw; B = straw if who in straw.WHO else B; out = []
     for n, v in getattr(B, who)().items():
-        thin = n in B.THIN; h = None if FAST or thin else v.half(); h = h if h is not None and h.on.sum() > 30 else None; out.append((f'{who}.{n}', mesh(v, ease=getattr(v, 'ease', 1)), B.U)); out += [] if h is None else [(f'{who}_far.{n}', mesh(h, ease=1), B.U * 2)]
+        thin = n in B.THIN; h = None if FAST or thin else v.half(); h = h.calm(4, 2) if h is not None and h.on.sum() > 30 else None; out.append((f'{who}.{n}', mesh(v, ease=getattr(v, 'ease', 1)), B.U)); out += [] if h is None else [(f'{who}_far.{n}', mesh(h, ease=1), B.U * 2)]
     return out
 def folk(who):
     import folk as F; return [(who + '.' + n, mesh(v, ease=1), F.U) for n, v in getattr(F, who)().items()]

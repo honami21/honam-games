@@ -25,8 +25,8 @@ export function save(now) { if (!P) return; const t = Date.now(); if (!now && (!
 export function wipe() { P = null; try { localStorage.removeItem(KEY); } catch { } }
 
 /* ---- 도깨비불(table.js 의 FLAMES). P.flames 되찾은 불: 1 아직 품고 있음, 2 마을 항아리에 켜 둠. P.flame 무기에 담은 불 */
-/** 미리보기에서는 흙의 불만 빼고 켜져 있다: 먼지 대왕을 쓰러뜨려 되찾는 것까지 바로 볼 수 있게 */
-function lamps() { P.flames ||= TRY ? { fire: 2, metal: 2, wood: 2, water: 2 } : {}; for (const k in P.flames) if (!FLAMES[k]) delete P.flames[k]; if (P.flame === undefined && TRY) P.flame = 'wood'; if (!P.flames[P.flame]) P.flame = Object.keys(FLAMES).find(k => P.flames[k]) || null; }
+/** 미리보기에서는 흙과 나무의 불만 꺼져 있다: 먼지 대왕과 왕 허수아비를 쓰러뜨려 되찾는 것까지 바로 볼 수 있게(논밭이 열리기 전에는 나무의 불도 켜 둔다). 나무의 불을 켜 준 채 시작했던 앞 판의 저장은 한 번만 꺼 둔다 */
+function lamps() { const old = P.flames; P.flames ||= TRY ? { fire: 2, metal: 2, water: 2, ...(UNLOCKED.includes('paddy') ? {} : { wood: 2 }) } : {}; if (TRY && P.tried !== 2 && UNLOCKED.includes('paddy')) { P.tried = 2; if (old?.wood === 2) { delete P.flames.wood; if (P.flame === 'wood') P.flame = 'metal'; } } for (const k in P.flames) if (!FLAMES[k]) delete P.flames[k]; if (P.flame === undefined && TRY) P.flame = P.flames.wood ? 'wood' : 'metal'; if (!P.flames[P.flame]) P.flame = Object.keys(FLAMES).find(k => P.flames[k]) || null; }
 export const flame = () => FLAMES[P?.flame] || null, owned = () => Object.keys(FLAMES).filter(k => P.flames[k]), suits = foe => !!P.flame && FLAMES[P.flame].beats === NATURE[foe.id];
 /** 불 k 를 무기에 담는다 */
 export function hold(k) { if (!P.flames[k] || P.flame === k) return false; P.flame = k; change(); return true; }
@@ -34,6 +34,9 @@ export function hold(k) { if (!P.flames[k] || P.flame === k) return false; P.fla
 export function regain(k) { if (!k || P.flames[k]) return false; P.flames[k] = 1; P.flame ||= k; change(); save(true); return true; }
 /** 품고 온 불을 마을 항아리에 켠다 */
 export function kindle(k) { if (P.flames[k] !== 1) return false; P.flames[k] = 2; change(); save(true); return true; }
+
+/** 미리보기에서만: 레벨이 모자란 채 높은 사냥터에 들어서면 그 사냥터에 맞게 올려 준다 */
+export function lift(lv) { if (!TRY || P.lv >= lv) return; for (let n = P.lv + 1; n <= lv; n++) if (n % 5 === 0) P.pts++; P.lv = lv; P.exp = 0; P.hp = maxHP(); change(); save(true); }
 
 /* ---- 능력치 */
 export const GDEF = it => (it.g === 'w' ? WEAPONS : it.g === 'c' ? ACCS : ARMORS)[it.k], bless = it => it?.bl ? BLESS.mul : 1, fmt = v => String(Math.round(v * 10) / 10);
@@ -118,7 +121,7 @@ export function reward(k) { const b = bounty(); if (b.got || caught() < 3 || !BO
 export function spoils(foe) {
   const z = ZONES.find(q => q.id === foe.zone), d = z.drop, rm = foe.rare ? RARE.drop : 1, bag = [], k = foe.boss ? 20 : foe.rare ? RARE.coin : 1, gear = () => { const k = pick(Object.keys(ARMORS).filter(k => ARMORS[k].tier === z.tier)); return { item: { g: 'a', k, en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, rare: 1 }; }, one = (i, rare) => ({ item: { i, n: 1 }, ...(rare ? { rare: 1 } : {}) });
   if (k > 1 || odds(.7)) bag.push({ coin: rnd(d.coin[0] * k, d.coin[1] * k) });
-  if (foe.boss) { bag.push(gear()); if (odds(ACC_DROP)) bag.push({ item: { g: 'c', k: pick(Object.keys(ACCS).filter(k => !ACCS[k].boss)), en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, rare: 1 }); for (let i = rnd(3, 5); i--;) bag.push(one(odds(1 / 3) ? 'wscroll' : 'ascroll', 1)); return bag; }
+  if (foe.boss) { bag.push(gear()); if (d.bossWpn && odds(d.bossWpn)) bag.push({ item: { g: 'w', k: WEAPONS[P.eq.weapon.k].type + d.wpnTier, en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, rare: 1 }); if (odds(ACC_DROP)) bag.push({ item: { g: 'c', k: pick(Object.keys(ACCS).filter(k => !ACCS[k].boss)), en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, rare: 1 }); for (let i = rnd(3, 5); i--;) bag.push(one(odds(1 / 3) ? 'wscroll' : 'ascroll', 1)); return bag; }
   if (odds(d.w * rm)) bag.push(one('wscroll', 1)); if (odds(d.a * rm)) bag.push(one('ascroll', 1)); if (odds(d.gear * rm)) bag.push(gear()); if (odds(.03)) bag.push(one('potion')); if (odds(foe.rare ? .3 : .035)) bag.push(one('haste', 1)); if (odds(.02)) bag.push(one('ret')); if (odds(.02)) bag.push(one('tele')); return bag;
 }
 

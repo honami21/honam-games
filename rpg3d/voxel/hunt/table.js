@@ -10,6 +10,11 @@ WEAPONS.sword2.name = '무쇠 대검'; WEAPONS.bow3.name = '저승 활'; WEAPONS
 for (const t of ['sword', 'bow', 'staff', 'blade']) for (const n of [1, 2, 3]) { const d = WEAPONS[t + n]; delete WEAPONS[t + n]; WEAPONS[t + n] = d; }          // 창고와 정렬에서 직업끼리 모이게
 WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3', 'bow3', 'staff3', 'blade3']; delete ITEMS.rename;
 
+// 걸어 들어갈 수 있는 사냥터. 나머지는 마을 길과 게시판, 순간이동 문에 '준비 중'으로 보인다. 논밭을 여는 날 'paddy' 를 더한다
+const UNLOCKED = ['near'];
+// 허수아비 논밭: 새 맵에는 새 몬스터만(들쥐는 빠짐). 왕 허수아비는 내 직업의 무쇠 무기를 꼭 떨어뜨린다
+{ const z = ZONES.find(z => z.id === 'paddy'); z.mons = [['acorn', 6], ['scare', 4]]; Object.assign(z.drop, { bossWpn: 1, wpnTier: 2 }); }
+
 // 다섯 도깨비불 (2027-01-01 사용자가 고름). 우두머리가 삼킨 불을 되찾아 하나를 무기에 담는다. 맞는 상대(beats)에게는 데미지 FIT 배, 맞지 않아도 손해는 없다
 // 불은 쇠를 녹이고, 쇠는 나무를 베고, 나무는 흙을 뚫고, 흙은 물을 막고, 물은 불을 끈다. 적힌 차례가 곧 이기는 차례
 // hue 불꽃의 [테, 속, 심지], light 둘레를 비추는 빛, ink 숫자의 빛깔, bits 튀는 조각의 빛깔, boss 그 불을 삼킨 우두머리. 나머지는 불마다의 성질

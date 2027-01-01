@@ -266,7 +266,7 @@ def stands():
     for x, z, a, d in zip(X, Z, q, far):
         if a < 1.15 or d < 2.6 or any(np.hypot(x - u, z - v) < 4.4 for u, v in out) or np.any(np.hypot(SR[:, 0] - x, SR[:, 1] - z) < SR[:, 2] + .8): continue
         out.append((round(float(x), 2), round(float(z), 2)))
-    return out
+    P = np.array([q for _, pts in ROAD.values() for q in pts]); return [(x, z, round(float(np.arctan2(*(P[np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - z))] - (x, z)))), 2)) for x, z in out]
 def place(): [q.clear() for q in (S, BOX, ROUND, LAMP, FLOOD)]; props(); reap(); woods(); sow(); sorghum()
 FAIRY = [(21.6, -23.4, 3.2, 8), (30.6, -19.4, 2.8, 6), (26.6, -8.0, 4.0, 11), (21.4, -4.4, 2.2, 5), (26.8, 4.4, 3.2, 8), (33.2, 6.6, 2.6, 5), (22.0, 12.6, 2.4, 5), (-24.6, -1.2, 2.6, 4), (-30.6, 15.8, 2.8, 4)]          # 도토리 요정이 노는 자리: [x z 너비, 몇]
 def add(K):
@@ -277,12 +277,12 @@ def add(K):
         parts=dict(lookout=['lookout', 'lookout_roof'], oak=['oak', 'oak_leaf'], oakb=['oak', 'oakb_leaf'], oldoak=['oldoak', 'oldoak_crown'], bamboo=['bamboo', 'bamboo_leaf']), hut=hut, shade=dict(lookout_roof=[round(2.55 / 3.5 * 1.03, 3)] * 2),
         veil=dict(lookout=[1.9, 0, 1.9], polelamp=[.3, 0, .3], jarlamp=[.35, 0, .4], cart=[1., 0, 1.], stack=[1.15, 0, 1.1], shock=[.6, 0, .6], dummy=[.3, 0, .6], oak=[.45, 3.1, 2.2], oakb=[.45, 3.1, 2.2], oldoak=[1.6, 5., 5.6], bamboo=[.9, 2., 1.7], strawheap=[1.7, 0, 1.6], sheafgate=[2.9, 0, 2.8], drum=[1., 0, 1.], nonggi=[.3, 2., 1.5], yongdure=[.8, 0, .7], susu=[.3, 0, .5], jige=[.5, 0, .5]),
         near=dict(lookout=[15, 36], seop=[13, 99], plank=[13, 99], stack=[12, 32], shock=[10, 99], oak=[10, 30], oakb=[10, 30], oldoak=[17, 42], bamboo=[9, 26], strawheap=[12, 34], sheafgate=[13, 36], drum=[12, 32], nonggi=[13, 99], yongdure=[12, 99], dummy=[11, 99], scareline=[11, 99], jige=[11, 99], mulkko=[10, 99], holtae=[11, 99], nalgari=[11, 99], nutheap=[11, 99], stump=[11, 99], mosslog=[11, 99], bank_a=[9, 99], bank_b=[9, 99], pumpkin_a=[11, 99], pumpkin_b=[11, 99]),
-        small=dict(pebbles=34, basket=40, nutheap=60, shroom_a=34, shroom_b=34, mulkko=60, nalgari=70, pumpkin_a=70, pumpkin_b=70), plant=dict(rice=[9, 999, 25], memil=[9, 999, 25], cosmos=[12, 60, 99], susu=[12, 90, 99], stub=[9, 44], hay=[11, 40], grass=[12, 32], reed=[13, 60]),
-        sway=['rice', 'memil', 'cosmos', 'susu'], tree=['oak', 'oakb', 'oldoak', 'bamboo'], bare=['rice', 'memil', 'cosmos', 'shroom', 'nalgari'],
+        small=dict(pebbles=34, basket=40, nutheap=60, shroom_a=34, shroom_b=34, mulkko=60, nalgari=70, pumpkin_a=70, pumpkin_b=70), plant=dict(rice=[9, 999, 25], memil=[9, 999, 25], cut=[9, 44], cosmos=[12, 60, 99], susu=[12, 90, 24], stub=[9, 44], hay=[11, 40], grass=[12, 32], reed=[13, 60]),
+        sway=dict(rice='crop', memil='crop', cosmos='grass', susu='tall'), tree=['oak', 'oakb', 'oldoak', 'bamboo'], bare=['rice', 'memil', 'cut', 'cosmos', 'shroom', 'nalga'], reap=dict(of=['rice', 'memil'], cut='cut'), air=[0xd9a441, 0xc07a30, 0xe6c46a, 0xa8642e],
         start=[START['x'], START['z'], 0.], view=[START['dist'], START['pitch'], START['fov']], exit=dict(n=dict(ko='고갯마을', x=.05, z=-40.0)), haze=[.80, 1.0], hang=HANG, stream=dict(half=WET, line=line, falls=FALLS, source=dict(x=27.9, z=-44.2, face=12, top=9.4, wide=2.2, y=line[0][2] if line else 0)), flood=FLOOD, court=[c['x'], c['z'], c['r']], lair=[c['x'], round(c['z'] + 4.4, 2), 180], stand=stand, camp=FAIRY,
-        perch=[[x, z] for x, z in stand[::2]], day=DAY, sun=dict(at=[-8.5, 11, -5.5], dome=[-.86, .34, -.36]))
+        perch=[[x, z] for x, z, _ in stand[::2]], day=DAY, sun=dict(at=[-8.5, 11, -5.5], dome=[-.86, .34, -.36]))
 DAY = dict(top=0x4f86d2, mid=0xbcd6ea, low=0xf9e9bf, fog=0xe9dcb4, sun=0xfff0cf, sunK=3.35, sky=0xdcecff, earth=0xb59a5e, hemi=1.55, glow=.22, lift=.30, shade=0x6b5448, rim=0xffe2a4, rimK=.30)          # 갠 가을 한낮: 파란 하늘, 금빛 아지랑이
-HANG = f'normalize(vec2(0., 1.) + vec2(.0001, 0.)) * (vWorld.y - {BASE:.2f}) * -1.2'          # 비탈의 무늬는 남쪽(내리막)으로 흐른다
+HANG = f'normalize(vec2(-sign(vWorld.x) * smoothstep(37., 45., abs(vWorld.x)) + .0001, mix(1., -1., smoothstep(44., 48., vWorld.z)))) * (vWorld.y - {BASE:.2f}) * 2.'          # 비탈의 무늬는 내리막으로 흐른다: 다랑논은 남쪽, 양옆은 안쪽, 마당 뒤 벼랑은 북쪽
 def names():
     """이 사냥터에 나오는 모형들"""
-    place(); out = set(S); return out | {'crow', 'crow_wing', 'lookout_roof', 'oak', 'oak_leaf', 'oakb_leaf', 'oldoak', 'oldoak_crown', 'bamboo', 'bamboo_leaf'} | {k + t for k in ('hay_', 'stub_') for t in 'abc'[:2 if k == 'stub_' else 3]} | {f'{k}_{t}' for k, n in (('cut', 2), ('cosmos', 3), ('susu', 2), ('rice', 3), ('memil', 2)) for t in 'abc'[:n]}
+    place(); out = set(S); return out | {'crow', 'sheaf', 'crow_wing', 'lookout_roof', 'oak', 'oak_leaf', 'oakb_leaf', 'oldoak', 'oldoak_crown', 'bamboo', 'bamboo_leaf'} | {k + t for k in ('hay_', 'stub_') for t in 'abc'[:2 if k == 'stub_' else 3]} | {f'{k}_{t}' for k, n in (('cut', 2), ('cosmos', 3), ('susu', 2), ('rice', 3), ('memil', 2)) for t in 'abc'[:n]}
