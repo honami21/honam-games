@@ -43,7 +43,7 @@ export class Arts {
   quake(c) {
     const { g } = this, { me } = g, [t, p] = turned('quake'), T = LIMB.quake.turns[t], yaw = g.aim(), e = top('quake'), boom = (x, z, mult, first) => {
       const all = this.around(x, z, c.reach * (first ? 1 : .92)); g.mow(x, z, c.reach, 3.4); this.smite(c, all, mult, { push: first ? 2 : 1, stun: t === 1 && first ? T.stun(p) : 0, quiet: !first, each: (f, d, one) => { if (e && one && first) this.echo(c, f, LIMB.quake.top.echo(e)); } }); if (first) g.stop(all.length ? .07 : .02); };
-    this.move('slam', c, { yaw, lit: () => g.Ear.play('heavy'), land: () => {
+    this.move('slam', c, { yaw, free: .3, lit: () => g.Ear.play('heavy'), land: () => {
       const s = Math.sin(me.yaw), k = Math.cos(me.yaw), x = me.x + s * 1.9, z = me.z + k * 1.9; this.look.slam(c, x, z, me.yaw, { big: 1, stun: t === 1 }); g.Ear.play('slam'); boom(x, z, c.mult, true);
       if (t === 0) { const L0 = T.long(p), from = c.reach * .55; g.Ear.play('split'); for (let i = 0; i * .9 < L0; i++) { const r = from + i * .9; this.after(.05 + i * .035, () => { const X = x + s * r, Z = z + k * r; if (g.W.roof(X, Z) > me.y + 1.6) return; this.look.split(c, X, Z, me.yaw, i); c.cut ||= new Set(); const hit = this.around(X, Z, .95).filter(f => !c.cut.has(f)); hit.forEach(f => c.cut.add(f)); this.smite(c, hit, c.mult * T.mult(p), { push: .8, quiet: true }); }); } }
       if (t === 2) this.after(.46 / c.fast, () => { this.look.slam(c, x, z, me.yaw, { big: .8, late: 1 }); g.Ear.play('slam2'); boom(x, z, c.mult * T.mult(p), false); });
@@ -54,7 +54,7 @@ export class Arts {
   /* ---- 칼바람 날리기: 초승달 칼날이 줄지어 선 몬스터를 꿰뚫고 날아간다 */
   gust(c) {
     const { g } = this, { me } = g, [t, p] = turned('gust'), T = LIMB.gust.turns[t], yaw = g.aim(), e = top('gust'), by = e ? f => 1 + LIMB.gust.top.per(e) * Math.max(0, g.far(f, me.x, me.z)) : null;
-    this.move(c.n % 2 ? 'b' : 'a', c, { yaw, lit: () => g.Ear.play('cut'), land: () => {
+    this.move(c.n % 2 ? 'b' : 'a', c, { yaw, free: .65, lit: () => g.Ear.play('cut'), land: () => {
       const a = me.aim ?? me.yaw, one = (da, k, o) => this.fling({ c, x: me.x, z: me.z, a: a + da, v: 15, left: c.reach, half: c.wide, mult: c.mult * k, size: c.wide, off: .8, by, twin: t === 0, push: t === 2 ? T.push(p) * 7 : 1.1, tilt: c.n % 2 ? .52 : -.52, ...o }); g.Ear.play('moon'); one(0, 1, { back: t === 1 ? T.mult(p) : 0 }); if (t === 0) for (const s of [-1, 1]) one(s * 15 * D, T.mult(p), { size: c.wide * .82, half: c.wide * .85 });
     } });
   }
@@ -74,10 +74,15 @@ export class Arts {
     const go = (share, last) => { const yaw = g.aim(), cut = new Set(), haul = v => { for (const f of cut) if (g.alive(f) && !f.r.boss) { const q = v * Math.min(1, f.r.light); f.kx = Math.sin(yaw) * q; f.kz = Math.cos(yaw) * q; } }; me.aim = me.yaw = yaw; g.Ear.play('dash'); this.look.dash(c, yaw, { slip, last }); this.slide({ yaw, left: c.reach, v: 23 * Math.min(1.35, c.fast), slip, flame: t === 1 && { mult: c.mult * T.mult(p) }, c, pass: (x0, z0, x1, z1) => { const hit = this.along(x0, z0, x1, z1, c.wide).filter(f => !cut.has(f)); g.mow(x1, z1, c.wide, 1.8); if (hit.length) { hit.forEach(f => cut.add(f)); this.smite(c, hit, c.mult * share, { push: 6, way: [Math.sin(yaw), Math.cos(yaw)] }); g.Ear.play(hit.length > 2 ? 'many' : 'hit'); } haul(20); }, done: () => { haul(4); this.chainT = 2; this.look.reap(c, yaw); { const end = this.around(me.x, me.z, LIMB.dash.end).filter(f => !f.r.boss || !cut.has(f)); if (this.smite(c, end, c.mult * share * LIMB.dash.last, { push: .8, soft: true }) && end.some(f => !cut.has(f))) g.Ear.play('hit'); } if (t === 0 && !last && !me.down) this.after(.05, () => { if (!me.down && !me.dash) { me.act && (me.act.t = Math.min(me.act.t, .10)); go(T.mult(p), true); } }); } }); };
     this.move('dash', c, { yaw: g.aim(), free: .1, land: () => go(1, false) });
   }
+  /** 구르기: 하던 스킬을 끊고 yaw 쪽으로 long 초 동안 far 만큼. 처음이 빠르다. 벽에 닿아도 그 자리에서 마저 구른다 */
+  tumble(yaw, far, long, slip) { const { me } = this.g; this.spin = 0; this.wish = null; this.want = undefined; me.dash = { s: Math.sin(yaw), k: Math.cos(yaw), roll: true, far, long, t: 0 }; me.slip = Math.max(me.slip || 0, slip); }
+  /** d 쪽으로 l 만큼 미끄러진다. 비스듬한 벽은 타고 가고, 마주 보는 벽에서는 멈춰 참을 돌려준다 */
+  glide(d, l) { const { me, W } = this.g; for (; l > 0; l -= .12) { const q = Math.min(.12, l), p = W.push({ x: me.x + d.s * q, z: me.z + d.k * q }, .34); if ((p.x - me.x) * d.s + (p.z - me.z) * d.k < q * .4 || W.edge(p.x, p.z) > Math.max(.995, W.edge(me.x, me.z))) return true; me.x = p.x; me.z = p.z; } return false; }
   /** 몸이 쏜살같이 미끄러진다. 벽 앞에서 멈춘다 */
   slide(o) { const { me } = this.g; me.dash = { s: Math.sin(o.yaw), k: Math.cos(o.yaw), ...o }; me.slip = Math.max(me.slip || 0, o.slip ? o.left / o.v + o.slip : .06); }
   slip(dt) {
-    const { g } = this, { me, W } = g, d = me.dash; let l = Math.min(d.left, d.v * dt); d.left -= l; const x0 = me.x, z0 = me.z; for (; l > 0; l -= .12) { const q = Math.min(.12, l), p = W.push({ x: me.x + d.s * q, z: me.z + d.k * q }, .34); if ((p.x - me.x) * d.s + (p.z - me.z) * d.k < q * .4 || W.edge(p.x, p.z) > Math.max(.995, W.edge(me.x, me.z))) { d.left = 0; break; } me.x = p.x; me.z = p.z; }          /* 비스듬한 벽은 타고 미끄러지고, 마주 보는 벽에서 멈춘다 */
+    const { g } = this, { me, W } = g, d = me.dash; if (d.roll) { const gone = u => u * (1.3 - .3 * u), a = gone(d.t / d.long); d.t = Math.min(d.long, d.t + dt); this.glide(d, d.far * (gone(d.t / d.long) - a)); if (d.t >= d.long) me.dash = null; return; }
+    const l = Math.min(d.left, d.v * dt), x0 = me.x, z0 = me.z; d.left -= l; if (this.glide(d, l)) d.left = 0;
     d.pass?.(x0, z0, me.x, me.z); if (d.flame) { const p = d.mark ||= { x: x0, z: z0 }; if (Math.hypot(me.x - p.x, me.z - p.z) > .62) { this.paths.push({ x: me.x, z: me.z, y: W.height(me.x, me.z), t: 0, c: d.c, mult: d.flame.mult, seed: some(0, 9), size: some(.85, 1.2) }); d.mark = { x: me.x, z: me.z }; if (this.paths.length > 70) this.paths.shift(); } } this.look.rush(dt, d); if (d.left <= 0) { me.dash = null; d.done?.(); }
   }
   /** 도깨비불 길: 지나간 자리에 불길이 남아 밟은 몬스터를 태운다 */
@@ -85,7 +90,7 @@ export class Arts {
   /* ---- 피의 검: HP를 조금 쓰고, 앞쪽을 크게 그어 빨아들인다 */
   gore(c) {
     const { g } = this, { me, my } = g, [t, p] = turned('gore'), T = LIMB.gore.turns[t], M = LIMB.gore, yaw = g.aim(), e = top('gore'), full = L.maxHP(), low = e ? M.top.low(e) * (1 - my.hp / full) : 0; my.hp = Math.max(1, my.hp - full * M.pay); this.ache = .3;
-    this.move(c.n % 2 ? 'heavy2' : 'heavy', c, { yaw, lit: () => { g.Ear.play('gore'); this.look.gore(c, me.aim ?? me.yaw, c.n % 2); }, land: () => {
+    this.move(c.n % 2 ? 'heavy2' : 'heavy', c, { yaw, free: .5, lit: () => { g.Ear.play('gore'); this.look.gore(c, me.aim ?? me.yaw, c.n % 2); }, land: () => {
       const a = me.yaw, all = this.around(me.x, me.z, c.reach).filter(f => Math.abs(wrap(Math.atan2(f.x - me.x, f.z - me.z) - a)) < 1.95 || g.far(f, me.x, me.z) < .9); g.mow(me.x, me.z, c.reach, 2.6); let fed = 0;
       this.smite(c, all, c.mult * (1 + low), { push: 1, soft: true, each: (f, d) => { if (fed++ < 14) { this.look.sip(f); } if (t === 0) f.bleed = { n: Math.max(1, Math.round(d * T.mult(p))), left: 4, t: .5 }; if (t === 1 && f.hp <= 0) this.pop(c, f, T.mult(p)); } }); if (fed) { this.heal(full * M.suck * fed); g.Ear.play(fed > 2 ? 'many' : 'hit'); g.stop(fed > 2 ? .03 : .015); }
     } });
@@ -94,7 +99,7 @@ export class Arts {
   /** 낫는다. 넘친 몫은 피 방패(변형)로 두른다 */
   heal(v) { const { my } = this.g, full = L.maxHP(), over = my.hp + v - full; my.hp = Math.min(full, my.hp + v); const [t, p] = turned('gore'); if (over > 0 && t === 2 && L.main() === 'gore') { this.ward = Math.min(full * LIMB.gore.turns[2].ward(p), this.ward + over); this.wardT = 6; } }
   /** 맞기 바로 앞: 잔상과 피 방패가 덜어 내고 남은 아픔 */
-  guard(n) { if (this.g.me.slip > 0) { this.look.dodge(); return 0; } const w = Math.min(this.ward, n); if (w) { this.ward -= w; this.look.block(); } return n - w; }
+  guard(n) { const { me } = this.g; if (me.slip > 0) { this.look.dodge(); if (me.dash?.roll && !me.dash.saved) { me.dash.saved = true; this.g.saved(); } return 0; } const w = Math.min(this.ward, n); if (w) { this.ward -= w; this.look.block(); } return n - w; }
   /* ---- 나머지 세 자리 */
   side(i) {
     const { g } = this, { me, my } = g, s = L.arts()[i]; if (!s.open || g.cool[i] > 0 || my.sp < s.cost || me.act?.s && !me.act.s.art || me.dash) return g.refuse(i); if (me.act?.s && i !== 1 && !me.act.done) { this.want = i; return; }

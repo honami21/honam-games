@@ -444,6 +444,18 @@ def rush():
     """몰이 돌진: 몰이꾼의 꽹과리와 퍼지는 소리"""
     v = grid(15, 14, 6, 261); x0 = -3.4; d = np.hypot(v.X - x0, v.Y + .6); g = (d < 9.4) & (abs(v.Z - .09 * np.clip(7 - d, 0, 3)) < 1.5) | (abs(d - 8.9) < 1.1) & (abs(v.Z) < 2.6); dye(v, g, (GOLD, dict(bias=.06, blot=.10, gloss=.35))); v.tint(g & (abs(d - 5.6) < .6) & (v.Z > 0), GOLD[:2]); v.tint(g & (d < 2.6) & (v.Z > 0), GOLD[3:]); dye(v, v.line([(x0 - 5, 8.0, 0), (x0 - 2.6, 12.6, 0), (x0 + 2.6, 12.6, 0), (x0 + 5, 8.0, 0)], .8), ([0x8a1a20, 0xb42c28, 0xd24a38], {}))
     dye(v, v.cap((2.0, -12.6, 4.4), (-1.6, -3.0, 4.0), .95), (WOOD[1:], {})); bulb(v, (-2.2, -1.6, 3.8), 2.3, ([0x8a1a20, 0xb42c28, 0xd24a38, 0xf07a60])); ripple(v, x0 + 1.6, -.6, 0, FAST, (10.8, 15.2), .74, 1.7); return v
+CAPE = [0x3a2236, 0x53304c, 0x704566, 0x8e5c80, 0xad7a9c]; HAIR = [0x12111c, 0x1e1c2b, 0x2d2a3e, 0x403c55]; SKIN = [0xb06a48, 0xd8926a, 0xf2b48c, 0xffd0aa]; BOOT = [0x351e18, 0x50302a, 0x6e4634, 0x8c5f44]; DUSK = [0x16151f, 0x23222f, 0x343344, 0x4a495e]
+@icon('sk-roll', (.16, .12, 0), halo=.7)
+def roll():
+    """구르기: 망토를 두르고 몸을 둥글게 만 기사를 감아 도는 바람"""
+    v = grid(15, 15, 9, 266); a = np.arctan2(v.Y, v.X); r = np.hypot(v.X, v.Y); C = (CAPE, dict(bias=.08, blot=.08)); dye(v, v.ell((.6, -.4, 0), (6.6, 6.6, 5.4)), (DUSK, {}))
+    shell = (r < 9.3) & (r > 5.8) & (abs(v.Z) < 6.6 - .05 * r * r * .5) & (((a > 1.9) | (a < -1.15))); dye(v, shell, C); v.tint(shell & (np.sin(a * 7 + v.Z * .35) > .45), CAPE[:3]); dye(v, v.ell((6.2, -4.6, 0), (4.9, 4.7, 4.8), 2.3), (HAIR, dict(bias=.1, blot=.22)))
+    for z in (-2.8, 2.8): dye(v, v.cap((8.6, -7.0, z), (11.6, -9.4, z * 1.1), 1.5, .8), (BONE[1:], dict(bias=.1)))
+    dye(v, v.ell((2.9, -1.8, 2.2), (2.6, 2.3, 2.6), 2.4), (SKIN, dict(bias=.06)))
+    for z in (-2.9, 2.9): dye(v, v.cap((6.4, 1.6, z), (1.0, 6.4, z), 2.6, 2.4), (DUSK, dict(bias=.08))); dye(v, v.cap((-.6, 7.0, z), (-3.4, 8.8, z), 2.5, 2.1), (BOOT, dict(bias=.08)))
+    dye(v, v.cap((-1.0, .6, 5.0), (4.6, 3.2, 5.2), 1.9, 1.7), (DUSK[1:], dict(bias=.1))); dye(v, v.ell((6.4, 3.8, 5.0), (1.9, 1.9, 1.9)), (SKIN[1:], dict(bias=.1)))
+    for a0 in (.50, .50 + PI): P = [(12.6 * np.cos(q), 12.6 * np.sin(q)) for q in np.linspace(a0 + 1.9, a0 + .28, 26)]; lines(v, P, .7, 2.2, WIND, .6); head(v, 12.6 * np.cos(a0 + .30), 12.6 * np.sin(a0 + .30), a0 + .30 - PI / 2 - .12, 1.55, WIND[2:])
+    return v
 @icon('sk-roar', (.2, .1, 0), halo=.85)
 def roar():
     """기합: 불길 속에 곧게 세운 칼"""
