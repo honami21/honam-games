@@ -13,7 +13,7 @@ const picture = (data, w, h, filter = T.NearestFilter) => { const t = new T.Data
 export const shared = {
   uTime: { value: 0 }, uGlow: { value: 1 }, uLift: { value: .3 }, uShade: { value: new T.Color(.46, .30, .36) }, uMe: { value: new T.Vector3(0, -99, 0) },
   uLampMap: { value: picture(new Uint8Array([128, 128, 0, 0]), 1, 1) }, uLampBox: { value: new T.Vector4(0, 0, 1, 1) }, uFloor: { value: picture(new Uint8Array([0, 0, 0, 0]), 1, 1) }, uFire: { value: new T.Color(0, 0, 0) }, uWarm: { value: new T.Color(0, 0, 0) },
-  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uBlush: { value: new T.Color(1, 1, 1) }, uFill: { value: new T.Vector2() }, uSky: { value: new T.Color(0, 0, 0) }, uMark: { value: 0 }, uPix: { value: new T.Vector2(1, 1) },
+  uFxAt: { value: new T.Vector3() }, uFxCol: { value: new T.Color(0, 0, 0) }, uRim: { value: new T.Color(0, 0, 0) }, uMelt: { value: new T.Vector2(0, 0) }, uHalo: { value: new T.Color(0, 0, 0) }, uBlush: { value: new T.Color(1, 1, 1) }, uFill: { value: new T.Vector2() }, uSky: { value: new T.Color(0, 0, 0) }, uMark: { value: 0 }, uEdge: { value: new T.Color(.055, .05, .115) }, uPix: { value: new T.Vector2(1, 1) },
   uCellA: { value: null }, uCellB: { value: null }, uCellC: { value: null }, uRock: { value: null }, uSun: { value: null },
 };
 
@@ -88,7 +88,7 @@ const DARK = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function shadeOnly(geo, max) { const m = new T.InstancedMesh(geo, DARK, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.many = 0; m.onBeforeShadow = () => { m.count = m.many; }; m.onAfterShadow = () => { m.count = 0; }; return m; }
 
 /* ---- 빛: 해와 하늘빛은 three 의 것, 도깨비불은 땅 위의 빛 지도에서, 기술의 빛은 한 점에서 */
-const LIGHT = `uniform sampler2D uLampMap, uFloor; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim, uHalo, uBlush; uniform vec2 uFill; uniform float uMark;
+const LIGHT = `uniform sampler2D uLampMap, uFloor; uniform vec4 uLampBox; uniform vec3 uFire, uWarm, uFxAt, uFxCol, uRim, uHalo, uBlush, uEdge; uniform vec2 uFill; uniform float uMark;
 vec3 moreLight(vec3 n) {
   vec2 at = (vWorld.xz - uLampBox.xy) * uLampBox.zw; vec4 l = texture2D(uLampMap, at), f = texture2D(uFloor, at); vec2 d = l.xy * 2. - 1.; float up = vWorld.y - f.r * 12.75, high = 1. - smoothstep(2.05, 2.75, up);          // up: 그 자리 땅에서 잰 높이
   vec3 sum = (uFire * f.gba * f.gba * l.z * l.z + uWarm * l.w * l.w) * high * max(dot(n, normalize((viewMatrix * vec4(d.x, (1.5 - up) * .5, d.y, 0.)).xyz)) * .5 + .5, 0.);
@@ -152,7 +152,7 @@ export function lit(s, { world = 'varying vec3 vWorld;', up = 'normalize((vec4(v
             ) * diffuseColor.rgb * max(dot(normal, geometryViewDir), 0.);          /* x: 해를 등진 쪽을 볼 때 인물이 까맣게 묻히지 않게, y: 밤에 주인공만 더 밝게 */
           reflectedLight.directDiffuse += uRim * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.6) * smoothstep(-.25, .75, dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * (.12 + diffuseColor.rgb);
           #ifdef HERO
-            reflectedLight.directDiffuse += uMark * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.) * (min(diffuseColor.rgb * 5., vec3(.30)) + vec3(.055, .05, .115));          /* 에워싸이면 주인공의 테두리가 밝아져 떼 속에서도 바로 보인다 */
+            reflectedLight.directDiffuse += uMark * pow(1. - clamp(dot(softN, geometryViewDir), 0., 1.), 2.) * (min(diffuseColor.rgb * 5., vec3(.30)) + uEdge);          /* 에워싸이면 주인공의 테두리가 밝아져 떼 속에서도 바로 보인다 */
           #endif
           if (halo > 0. && dot(softN, geometryViewDir) < .28 && dot(softN, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) > .10) { reflectedLight.directDiffuse = uHalo; reflectedLight.indirectDiffuse = vec3(0.); }          /* 머리카락 둘레의 금빛 테두리 */
         #endif
@@ -165,10 +165,11 @@ uint oct(vec3 v) { v /= abs(v.x) + abs(v.y) + abs(v.z); return packSnorm2x16(v.z
 const SENT = (most, turned) => `varying vec4 vA; varying ${most ? 'vec4' : 'vec2'} vB; flat varying ${turned ? 'uvec4' : 'uvec2'} vC;\n${turned ? '#define TURNED\n' : ''}#define vWorld vA.xyz`;
 /** 바깥 모서리마다 둥글게 깎인 듯 빛을 받는 복셀 재질.
  *  faint: 비쳐 보이거나 흩어지는 쪽의 같은 재질. 화소를 골라 버리는 재질은 그래픽카드가 가려질 것을 미리 걸러 내지 못해 한 장에 두 배가 걸리므로, 지금 비치는 것에만 쓴다(sheer)
+ *  peek: 비칠 때 몸 전체가 아니라 주인공을 가린 자리만 그만큼 비친다(몬스터). 떼는 그대로 묵직하고 주인공은 늘 보인다. 카메라 코앞에 온 몸도 비친다
  *  lip 모서리가 깎인 정도, wind 바람에 흔들리는 정도, bend 주인공이 지나가면 눕는 정도, soft 칸의 층을 부드럽게 보이게 하는 정도, lift 스스로 밝은 정도, rim 테두리 빛, leaf 잎이 볕을 비쳐 내는 정도, rock 바위 결을 도트로 덧칠, flame 빛깔 그대로 빛나는 불, melt 칸칸이 푸른 불로 흩어지기, gust 바람결이 지나가며 밝아지는 정도, bones 뼈마디의 수(weld 로 묶은 모형), ghost 도깨비불로 이루어진 몸(신수): 가장자리가 그 빛깔로 빛나고, 칸칸이 타오르며 나타나고 사라진다. 빛깔은 m.ghost 에 */
 export function skin(o = {}, of = null) {
-  const { wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0, gust = 0, ghost = false } = o;
-  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { HERO: '' } : {}), ...(gust ? { GUST: gust.toFixed(3) } : {}), ...(ghost ? { GHOST: '' } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(of ? { VEIL: '', ...(melt ? { MELT: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (ghost) m.ghost = new T.Color(); if (bones) { m.bones = of?.bones || new Float32Array(bones * 16); m.mood = of?.mood || new T.Vector2(); } let twin; if (of) m.color = of.color; else Object.defineProperty(m, 'faint', { get: () => twin ||= skin(o, m) });
+  const { wind = 0, bend = 0, soft = .34, lip = .95, lift = 0, rim = false, leaf = 0, rock = false, flame = false, melt = false, bones = 0, gust = 0, ghost = false, peek = 0 } = o;
+  const m = new T.MeshLambertMaterial(); m.defines = { CELLS: '', SOFT: soft.toFixed(3), LIP: lip.toFixed(3), LIFT: lift.toFixed(3), ...(wind ? { WIND: wind.toFixed(4) } : {}), ...(bend ? { BEND: bend.toFixed(3) } : {}), ...(rim ? { RIM: '' } : {}), ...(leaf ? { LEAF: leaf.toFixed(3) } : {}), ...(rock ? { ROCK: '' } : {}), ...(flame ? { FLAME: '' } : {}), ...(melt ? { HERO: '' } : {}), ...(gust ? { GUST: gust.toFixed(3) } : {}), ...(ghost ? { GHOST: '' } : {}), ...(bones ? { BONES: bones } : {}), SEAM: rock ? '0.0' : '0.16', STAIR: '0.70', ...(softly.on ? { SOFT_SHADOW: '' } : {}), ...(of ? { VEIL: '', ...(peek ? { PEEK: peek.toFixed(2) } : {}), ...(melt ? { MELT: '' } : {}), ...(softly.veil && !melt && !flame && !bend ? { SOFT_VEIL: '' } : {}) } : {}) }; m.alphaToCoverage = 'SOFT_VEIL' in m.defines; if (ghost) m.ghost = new T.Color(); if (bones) { m.bones = of?.bones || new Float32Array(bones * 16); m.mood = of?.mood || new T.Vector2(); } let twin; if (of) m.color = of.color; else Object.defineProperty(m, 'faint', { get: () => twin ||= skin(o, m) });
   m.onBeforeCompile = s => {
     lit(s, { world: SENT(rock || s.instancingColor, bones || s.instancing), up: '(vec4(face, 0.) * viewMatrix).xyz' }); if (bones) Object.assign(s.uniforms, { uBone: { value: m.bones }, uMood: { value: m.mood } }); if (ghost) s.uniforms.uGhost = { value: m.ghost };
     for (const k of ['color_pars_vertex', 'color_vertex', 'normal_pars_vertex', 'normal_vertex', 'defaultnormal_vertex']) s.vertexShader = less(s.vertexShader, k); for (const k of ['color_pars_fragment', 'normal_pars_fragment']) s.fragmentShader = less(s.fragmentShader, k);
@@ -221,6 +222,9 @@ export function skin(o = {}, of = null) {
       #ifdef ROCK
         uniform sampler2D uRock;
       #endif
+      #ifdef PEEK
+        uniform vec3 uMe;
+      #endif
       #ifdef MELT
         flat varying float vSeed; uniform vec2 uMelt;
       #endif
@@ -237,6 +241,10 @@ export function skin(o = {}, of = null) {
       float flash = float(vC.y >> 19) / 4095.; int kk = int(vC.y >> 16 & 7u); vec2 wide = vec2(vC.y & 255u, vC.y >> 8 & 255u), vST = vec2(vA.w, vB.x);
       #ifdef VEIL
       float veil = float(vC.x >> 24) / 255., seen = 1.;
+      #ifdef PEEK
+        { vec3 d = vWorld - cameraPosition; vec2 m = uMe.xz - cameraPosition.xz; float s = dot(m, d.xz) / max(dot(d.xz, d.xz), 1e-4), y = cameraPosition.y + d.y * s - uMe.y;          /* 눈에서 이 점을 지나 주인공의 몸 한가운데 높이까지 뻗은 줄이 몸에서 얼마나 비켜 가는지 */
+          veil *= max(PEEK * smoothstep(1., 1.03, s) * (1. - smoothstep(.30, .62, length(vec2(length(d.xz * s - m), y - clamp(y, .35, 1.6))))), .6 * (1. - smoothstep(1.5, 2.1, length(vViewPosition)))); }
+      #endif
       #ifdef ROCK
         veil = max(veil, 1. - smoothstep(2.6, 4.6, length(vViewPosition)));          /* 카메라 코앞의 벼랑은 비쳐 보인다 */
       #endif

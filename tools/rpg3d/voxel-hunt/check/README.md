@@ -86,6 +86,9 @@
 | `bosses.sh field\|paddy 레벨 '{"real":4,"en":3,"nogods":1}' 씨앗…` | 다섯 가지가 우두머리 하나를 잡는 시간을 나란히(`lordb.js`). `real` 은 주력에 찍은 점수(그 레벨의 진짜 나무), 안 적으면 나무를 다 찍은 것 |
 | `heard.js` (`play.js` 로), `chroma.py 파일…` | 어떤 소리가 몇 번 불리는지와 없는 이름을 부르지 않는지 / 곡마다 어느 음이 많이 울리는지(효과음의 음을 고를 때) |
 | `loadprof.js village '?still'`, `[ROOT=옛 나무] lag.js village '?still' 늦음(ms) Mbps` | 여는 동안 어디에 시간이 드는지와 메모리 / 집의 인터넷처럼 늦게 오게 해 놓고 여는 시간, 두 번 받는 파일이 없는지 |
+| `play.js amid.js 1280 720 1 '&go' '{"map":"trial","at":[4,7,10]}'`, `play.js bossv.js 1280 720 1 '&go' '{"map":"field"}'` | 떼에 에워싸였을 때, 우두머리가 앞을 가렸을 때 주인공이 보이는지(놀 때의 카메라 그대로) |
+| `node smoke.js 'village.html' 'trial.html?go' …` | 쪽마다 탈 없이 열리는지(`BUNDLE=1` 이면 올리는 묶음으로) |
+| `play.js progtrial.js`, `play.js endtitle.js`, `play.js nearcam.js` | 시험 동안 셰이더가 새로 만들어지지 않는지 / 통과한 뒤의 글씨 / 첫 화면에서 카메라 앞을 가리는 것 |
 | `pairs.sh 쪽 '쿼리' [x,z,각도,거리 …]` (`oldnew.js`) | 모습을 바꾸지 않아야 하는 고침을 점의 수로: `/tmp/w/old` 에 옛 나무를 풀어 두고(`git archive HEAD rpg3d/voxel rpg/data.js closet/three.module.min.js icons rpg/img \| tar x -C /tmp/w/old`) 같은 장면을 견준다 |
 | `packstat.py 묶음` | 묶음 속 자료마다의 크기와, 빛이 거의 안 드는 칸이 얼마나 되는지 |
 | `tris.js "" village` | 첫 화면에서 무엇이 삼각형을 많이 쓰는지 |

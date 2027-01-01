@@ -65,7 +65,7 @@ export const PARTS = {
 };
 export class Beasts {
   constructor(pack, scene, who, max, near = 14) {
-    this.who = who; this.near = near; this.sets = []; this.mats = [0, 1].map(() => skin({ soft: .66, lip: .6, rim: true }));
+    this.who = who; this.near = near; this.sets = []; this.mats = [0, 1].map(() => skin({ soft: .66, lip: .6, rim: true, peek: .82 }));
     for (const [name, geo, thinly] of PARTS[who]) {
       const make = (g, mat, k) => { const m = new T.InstancedMesh(crowd(g, max), mat, max); m.frustumCulled = false; m.count = 0; m.receiveShadow = true; m.renderOrder = -5; m.name = who + '.' + name + k; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); scene.add(m); return m; };
       const full = pack.geo(`${who}.${geo}`); let low = pack.head[`${who}_far.${geo}`] ? pack.geo(`${who}_far.${geo}`) : full; if (thinly) { low = crowd(low, 1); low.setAttribute('position', full.attributes.position.clone()); low.attributes.position.applyMatrix4(new T.Matrix4().makeTranslation(0, 0, U * 1.3)); }

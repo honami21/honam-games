@@ -1,0 +1,4 @@
+// 우두머리와 떼가 주인공 앞을 가릴 때: node play.js bossv.js W H dpr '&go' '{"map":"field","name":"bv"}'
+module.exports=async T=>{const o={map:'field',name:'bv',hour:13,...JSON.parse(T.rest[0]||'{}')};T.p.on('pageerror',e=>T.log('pageerror',String(e).slice(0,500)));await T.go(o.map,'');
+T.log(JSON.stringify(await T.ev(o=>{const D=DBG;D.mute=true;D.L.fill('whirl',0);D.start();D.W.hour=o.hour;D.W.paint?.();run(.3);const b=D.boss||D.foes.find(f=>f.r.boss);const m=D.me;m.x=b.x;m.z=b.z+2.6;m.yaw=m.head=Math.PI;b.mode==='nap'&&D.wake?.(b);for(let i=0;i<240;i++){D.hp=D.full();D.step(1/60);D.draw(1/60)}
+const a=Math.atan2(m.x-b.x,m.z-b.z);Object.assign(D.view,{a:a+Math.PI+.1,ta:a+Math.PI+.1});/* 우두머리가 카메라와 주인공 사이 */for(let i=0;i<30;i++)D.draw(1/60);D.mute=false;D.draw(.001);D.mute=true;const e=D.cam.position,bx=m.x-e.x,bz=m.z-e.z,l2=bx*bx+bz*bz;return {mode:b.mode,k:((b.x-e.x)*bx+(b.z-e.z)*bz)/l2,fade:b.fade,d:Math.hypot(b.x-m.x,b.z-m.z)}},o)));await T.shot(o.name)};

@@ -1,7 +1,7 @@
 // 승급 시험(장승고개): 해가 지고 다시 뜰 때까지 밀려오는 어둠을 혼자 버틴다. 수치는 table.js 의 TRIAL, 맵은 trial.py, 모형은 gloom.py 와 guard.py, 몸짓은 gloom.js
 // 글 없이 알아보는 시계: 불빛이 마당에 새긴 오행의 고리를 따라 기어가다, 장승에 닿을 때마다 그 장승이 눈을 뜬다(나무, 불, 흙, 쇠, 물). 눈 뜬 장승의 빛은 어둠을 밀어내고, 그 둘레에서는 어둠이 탄다
 // 어둑시니는 내버려 두면 자라고, 맞거나 빛에 들면 줄어든다. 멀어지면 땅에 스며 미끄러져 와 발밑에서 솟는다(dive). 큰 어둑시니는 울부짖고(wail), 쓰러지면 둘로 갈라진다
-import { T, skin, crowd } from './lib.js';
+import { T, skin, crowd, shared } from './lib.js';
 import { KIND, Sign } from './wild.js';
 import './gloom.js';
 const some = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), pick = l => l[Math.random() * l.length | 0], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -102,7 +102,7 @@ export class Trial {
   /** g: me, foes, W, F, Ear, five, phone, alive, summon(f, x, z, 바라보는 쪽) 솟게 함, ache(f, n, 빛깔) 빛이 준 아픔, blow(f, 배) 때림, hurt(아픔, 그 몬스터) 기술에 맞음, heal(몫) 나음, side(자리), call(종류) 모자라면 하나 더,
    *  hud(scroll.js 의 vigil), rank() 이번 시험의 차례(0~3), tough() 체력의 곱, mild(몬스터) 차림에 따라 세기를 고른 몬스터, soft() 막을 수 없는 기술의 곱(미리보기에서 봐준다), can() 시험을 볼 수 있는지, song() 음악, dawn() 날이 밝음, won() 통과, missed() 쓰러짐 */
   constructor(P, S, g) {
-    Object.assign(this, { g, on: false, over: false, after: 0, t: 0, n: 0, due: 0, big: 0, dips: 0, wave: null, swell: [], from: EVE, h0: 0, h1: 0, burn: 0, still: 0 }); const { W } = g, mat = this.mats = [];
+    Object.assign(this, { g, on: false, over: false, after: 0, t: 0, n: 0, due: 0, big: 0, dips: 0, wave: null, swell: [], from: EVE, h0: 0, h1: 0, burn: 0, still: 0 }); const { W } = g, mat = this.mats = []; shared.uEdge.value.setRGB(1.05, .62, .16);          /* 검보라 떼 속의 검은 옷: 테두리를 불빛으로 */
     this.posts = W.L.guard.map(([k, x, z, yaw, pots], i) => { const m = new T.InstancedMesh(crowd(P.geo('lit_' + i), 1), mat[i] = skin({ soft: .5, lift: .5, ghost: true }), 1); mat[i].ghost.set(FLAMES[k].hue[1]); m.setMatrixAt(0, new T.Matrix4().makeRotationY(yaw).setPosition(x, W.height(x, z), z)); m.frustumCulled = false; m.visible = false; S.add(m); return { k, i, x, z, y: W.height(x, z), yaw, pots: pots.map(([a, b]) => [a, W.height(a, b) + .80, b]), m, on: false, u: 0, lamps: W.L.lamp.slice(i * 3, i * 3 + 3) }; });
     this.floor = new Floor(S, W, this.posts); this.signs = Array.from({ length: 5 }, () => new Sign(S, 0xff4a34, 0xffb08a, 10)); this.fans = [0, 1, 2].map(() => new Sign(S, 0xff4a34, 0xffb08a, 24)); this.maw = new Maw(P, S, { ...g, lit: (x, z) => this.lit(x, z), bold: () => this.R.dmg }, this.floor);
     this.gate = { id: 'trial', ko: '승급 시험', tall: 1.5, x: 0, z: 0, y: W.height(0, 0), face: 0, size: 1, state: 'on', way: true, quiet: true, hail: true, cls: 'task big', spot: { tall: .5, wide: 1.9 }, act: () => g.open() };
