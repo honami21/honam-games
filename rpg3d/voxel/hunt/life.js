@@ -101,7 +101,7 @@ export function restore(s) { if (same(s)) return false; return grow(() => { P.tr
 export function fill(k, turn = 0) { if (!TRY) return false; return grow(() => { P.tree = { [k + '.m']: 15, [k + '.' + turn]: 5, [k + '.l']: 10, [k + '.t']: 5, crit: 5, cdmg: 5, hp: 5, rage: 5, feast: 3 }; delete P.main; tell.play('bloom'); }); }
 /** 주력 스킬의 지금 값. 무기 +7 부터 한 단계씩 더 센 것으로 친다. at 을 주면 그 점수일 때의 값 */
 export const extra = () => { const w = P.eq.weapon; return w ? clamp(w.en - 6, 0, 4) : 0; };
-export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() : 0, wide = 1 + leaf('whirl', 'wide'); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: k === 'dash' ? l.reach : l.reach * (k === 'gust' ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, beat: l.beat }; }
+export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() : 0, wide = 1 + leaf('whirl', 'wide'); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: k === 'dash' ? l.reach : l.reach * (k === 'gust' ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, beat: l.beat, back: l.back || TREE.back }; }
 /** 주력이 얼마나 자랐는지: 0 주력, 1 변형, 2 가지 패시브, 3 핵심. 이펙트의 빛깔이 된다 */
 export const stage = k => pt(k + '.t') ? 3 : pt(k + '.l') ? 2 : turnOf(k) >= 0 ? 1 : 0;
 /** 지금 쓰는 네 자리 */

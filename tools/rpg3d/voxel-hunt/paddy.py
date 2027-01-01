@@ -1,5 +1,5 @@
 """둘째 사냥터 "허수아비 논밭": 자리를 정하고(미터, x 동쪽, z 남쪽) 땅을 구워 묶음에 담는다. python build.py --paddy 가 부른다.
-북쪽 고개(0, -33)에서 시작해 남으로 내려간다. 서쪽과 가운데는 추수를 못 한 황금 다랑논(허수아비), 개울 건너 동쪽은 참나무 숲(도토리 요정),
+북쪽 고개(0, -33)에서 시작해 남으로 내려간다. 서쪽과 가운데는 추수를 못 한 황금 다랑논(허수아비), 개울 건너 동쪽은 참나무 숲(도토리 요괴),
 남쪽 끝의 타작마당에는 왕 허수아비가 여느 허수아비처럼 매달려 잔다."""
 import numpy as np
 import land as L
@@ -54,7 +54,7 @@ def along(X, Z, pts, vals=None, reach=9.):
 def water(X, Z): d, y = along(X, Z, RIVER, DEEP, 7.); return d - WET, y
 def roads(X, Z): return np.minimum.reduce([along(X, Z, p)[0] - w / 2 for w, p in ROAD.values()])
 def way(X, Z, wob=0.):
-    """길까지의 거리(안쪽은 음수). 원두막 앞, 요정의 빈터도 맨흙이다"""
+    """길까지의 거리(안쪽은 음수). 원두막 앞, 숲속 빈터도 맨흙이다"""
     d = np.full(np.shape(X), 99.)
     for w, pts in ROAD.values(): d = melt(d, along(X, Z, pts)[0] - w / 2 - .14 * wob, 1.2)
     d = melt(d, (np.hypot((X + 22.4) / 2.9, (Z + 6.2) / 1.9) - 1) * 1.9 - .2 * wob, 1.); return melt(d, np.hypot(X - GLADE['x'], Z - GLADE['z']) - 3.7 - .35 * wob, 1.)
@@ -145,10 +145,10 @@ def props():
             for x in np.arange(x0 + 1, x1, 1.94):
                 z = EDGE[b] + .46 - bend(x)
                 if inside(np.array([x]), np.array([z]))[0] > .5: put('bank_' + 'ab'[k % 2], x, z, np.degrees(np.arctan(tilt(x))), 1.02, LEVEL[b + 1] - .02); k += 1
-    # 숲: 늙은 참나무와 요정들의 살림
+    # 숲: 늙은 참나무와 도토리 더미
     put('oldoak', OLD['x'], OLD['z'], OLD['face']); solid(OLD['x'], OLD['z'], 1.75)
     for a in range(8): t = rad(OLD['face']) + a * .785 + .39; x, z = OLD['x'] + np.sin(t) * 1.75, OLD['z'] + np.cos(t) * 1.75; solid(x, z, .5)
-    f, t = axis(OLD['face']); LAMP.append([round(float(OLD['x'] + f[0] * 1.35 - t[0] * 1.1), 2), BASE + 2.35 + 1.75, round(float(OLD['z'] + f[1] * 1.35 - t[1] * 1.1), 2), 1.1, .9, 0])
+    f, t = axis(OLD['face']); LAMP.append([round(float(OLD['x'] + f[0] * 1.7), 2), BASE + 2.35 + .75, round(float(OLD['z'] + f[1] * 1.7), 2), 1.7, 1.3, 0, 0x58e046])          # 찢어진 밑동에서 새는 나무의 불
     for n, x, z, a, s, q in (('nutheap', 28.9, -5.3, 20, 1., .6), ('nutheap', 24.0, -6.6, 80, .9, .55), ('nutheap', 22.0, -21.2, 10, .95, .58), ('nutheap', 25.2, 8.0, 50, 1., .6), ('stump', 25.4, -11.9, 0, 1., .55), ('stump', 22.8, -2.0, 120, 1.05, .58), ('stump', 20.4, -18.6, 60, .95, .52), ('stump', 31.2, 4.4, 200, 1., .55), ('mosslog', 29.2, -14.6, 28, 1., 0), ('mosslog', 20.9, 4.0, 64, .95, 0), ('mosslog', 33.0, 9.4, -30, 1., 0)):
         put(n, x, z, a, s); solid(x, z, q) if q else block(x, z, 2.5 * s, .55, a)
     for i, (x, z) in enumerate(((27.0, -12.6), (30.4, -12.4), (23.4, -9.4), (21.8, -2.9), (19.4, -18.0), (24.6, -20.4), (19.6, -23.0), (30.3, 3.6), (26.9, 5.0), (21.6, 9.0), (28.0, -14.0), (34.0, -4.4), (31.0, 10.0), (21.0, 5.2), (25.6, 2.0), (34.6, -14.0), (29.6, -18.6))): put('shroom_' + 'aab'[i % 3], x, z, i * 77, .9 + .14 * (i % 4))
@@ -268,7 +268,7 @@ def stands():
         out.append((round(float(x), 2), round(float(z), 2)))
     P = np.array([q for _, pts in ROAD.values() for q in pts]); return [(x, z, round(float(np.arctan2(*(P[np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - z))] - (x, z)))), 2)) for x, z in out]
 def place(): [q.clear() for q in (S, BOX, ROUND, LAMP, FLOOD)]; props(); reap(); woods(); sow(); sorghum()
-FAIRY = [(21.6, -23.4, 3.2, 8), (30.6, -19.4, 2.8, 6), (26.6, -8.0, 4.0, 11), (21.4, -4.4, 2.2, 5), (26.8, 4.4, 3.2, 8), (33.2, 6.6, 2.6, 5), (22.0, 12.6, 2.4, 5), (-24.6, -1.2, 2.6, 4), (-30.6, 15.8, 2.8, 4)]          # 도토리 요정이 노는 자리: [x z 너비, 몇]
+FAIRY = [(21.6, -23.4, 3.2, 8), (30.6, -19.4, 2.8, 6), (26.6, -8.0, 4.0, 11), (21.4, -4.4, 2.2, 5), (26.8, 4.4, 3.2, 8), (33.2, 6.6, 2.6, 5), (22.0, 12.6, 2.4, 5), (-24.6, -1.2, 2.6, 4), (-30.6, 15.8, 2.8, 4)]          # 도토리 요괴이 노는 자리: [x z 너비, 몇]
 def add(K):
     place(); X, Z, h, walk, field, wall, d, w, house, e, plot, what, tree = ground(); byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); H = byte((h + BASE) / UP)
     L.pictures(K, ('sod', 'oakfall', 'road', 'soil')); K.raw('ground.h', H.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy()); stand = stands(); plants(X, Z, d, w, house, e, h, plot, tree); print('\n물건', sum(map(len, S.values())), {k: len(v) for k, v in S.items() if len(v) > 40}, '허수아비 자리', len(stand))

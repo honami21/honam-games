@@ -1,4 +1,4 @@
-"""허수아비 논밭의 물건: 익은 벼, 메밀꽃, 코스모스, 수수, 호박, 참나무와 늙은 참나무(요정의 집), 대나무, 버섯, 도토리 더미, 그루터기,
+"""허수아비 논밭의 물건: 익은 벼, 메밀꽃, 코스모스, 수수, 호박, 참나무와 늙은 참나무(불이 스민 고목), 대나무, 버섯, 도토리 더미, 그루터기,
 용두레, 물꼬, 지게, 북, 농기, 새 쫓는 줄, 서 있는 허수아비, 짚더미, 타작마당 어귀, 섶다리, 축대 돌, 멍석의 나락, 홀태.
 빚는 손은 마을, 들판과 같다(craft.py, things.py). 주인공 키가 72칸(1.8m)이다."""
 import numpy as np
@@ -7,7 +7,7 @@ from craft import shade, wood, planks, pal, even, crag, beam, pillar, rockfoot, 
 from things import Sprig, both_sizes, leaves
 from town import thatch, THATCH
 from wild import noise, bundle, BUTT
-from beasts import GILT, RUBY
+from beasts import GILT, RUBY, spike
 import straw as M
 EAR = [0x8a6424, 0xb5872e, 0xd9a93a, 0xf2c750, 0xffe07c]; HUSKY = [0x604a20, 0x7f6628, 0xa08332, 0xc09e3c, 0xdab94a]; BLADE = [0x67702a, 0x868e35, 0xa8a840, 0xc9c052, 0xe6d468]
 ROPE = [0x7a4a20, 0xa46c2c, 0xcc9540, 0xe8b85e]; RED = [0x7c1d1c, 0xa62c27, 0xcb4234, 0xe5654a]; INDIGO = [0x243a66, 0x34548e, 0x4b74b8, 0x74a0dc]; WHITE = [0xbfae98, 0xdccfb8, 0xf1e8d6, 0xfffaf0]; AMBER = [0xa86e18, 0xd2962a, 0xf0ba44, 0xffdc78]; JADE = [0x1f5a48, 0x2f8264, 0x4fa67e, 0x84cda2]
@@ -130,23 +130,44 @@ def oak():
     g, _ = rind(v, m, 5); edge = nd.binary_dilation(~v.on, iterations=1) & v.on; v.cut(edge & (g < .18) & (v.Y < 76)); moss = v.on & (v.Y < 40) & (noise(v, 4, 8) - v.Y / 26 > .1) & (v.Z < 3); shade(v, moss, [0x46521f, 0x5f6c2c, 0x7d883a], .5 + .2 * noise(v, 2, 9), grain=.2)
     x, y, z = 11, 66, 4; d = np.hypot((v.Y - y) * .8, v.Z - z); v.cut((d < 4.2) & (v.X > 6) & (v.X < 22)); return v          # 옹이구멍
 def oak_leaf(cols=ACORNY, seed=3): return leaves(Vox((-76, 128, -72), (76, 244, 72), seed), puffs(OK, seed, 4), cols, seed, leaf=(4.8, 2.4), edge=.22, wob=.15, side=.12, base=.02, rise=.90, bend=1.45, mess=.09, tip=.30)
+DEEP = [0x0c0705, 0x1b100a, 0x2e1c11, 0x46301f]; SPLIT = [0x3e2818, 0x5e4026, 0x845f3a, 0xa98354, 0xc9a673]; BALE = [0x0e3314, 0x1f7a2a, 0x46bd3c, 0x9cf06a, 0xeaffc8]; CONK = [0x2c1b12, 0x4a2f1e, 0x6d4a2e, 0x94704a, 0xbd9c70]
+STUB = ((1.18, 92, 36, 20), (-1.02, 116, 32, 15), (2.5, 84, 36, 24), (-2.3, 104, 28, 18))          # 부러진 가지: 방향, 높이, 길이, 들린 만큼
 def oldoak():
-    """늙은 참나무(요정들의 집): 줄기 둘레가 어른 다섯이 안을 만하다. 속이 빈 밑동에 문과 창이 나 있고 등불이 켜져 있다"""
+    """나무의 불이 스민 늙은 참나무: 줄기 둘레가 어른 다섯이 안을 만하다. 밑동이 입처럼 찢어져 속에서 초록불이 타고, 옹이 둘이 눈처럼 파였다.
+    마을 사람들이 금줄을 둘렀지만 한쪽이 끊겼고, 부러진 가지에는 누가 매단 짚 인형이 걸려 있다"""
     v = Vox((-112, 0, -104), (112, 236, 112), 23); X, Y, Z = v.X, v.Y, v.Z; a = np.arctan2(X, Z); q = np.hypot(X, Z); base = np.interp(Y, [0, 10, 28, 70, 120, 160, 200], [68, 54, 45, 39, 36, 38, 24]); lobe = 1 + (.08 + .10 * np.exp(-Y / 24)) * np.sin(a * 5 + Y * .010 + 2.) + .04 * np.sin(a * 9 - Y * .02); m = (q < base * lobe) & (Y < 184)
     for i in range(8): t = i * .785 + .39; m |= v.cap((np.sin(t) * 88, -3, np.cos(t) * 84), (np.sin(t + .14) * 40, 24, np.cos(t + .14) * 40), 5., 13.)
     for t, up, out, r0 in ELBOW: P = [np.array([np.sin(t + .15 * j) * (8 + (out - 8) * (j / 5) ** 1.3), 140 + (up - 140) * (j / 5) ** .8, np.cos(t + .15 * j) * (8 + (out - 8) * (j / 5) ** 1.3)]) for j in range(6)]; m |= np.any([v.cap(P[j], P[j + 1], r0 * (1 - .14 * j), r0 * (1 - .14 * (j + 1))) for j in range(5)], 0)
-    g, G = rind(v, m, 5, wide=5.4); skin = nd.binary_dilation(~v.on, iterations=1) & v.on; v.cut(skin & (g < .18)); moss = v.on & (Y < 70) & (noise(v, 5, 8) + (G[..., 1] > .35) * 1.1 - Y / 44 > .35); shade(v, moss, [0x3f4c1e, 0x566628, 0x738236, 0x94a048], .45 + .2 * noise(v, 2, 9) + .15 * G[..., 1], grain=.2)
-    front = lambda x, y: Z[int(x - v.lo[0]), int(y), :][np.flatnonzero(v.on[int(x - v.lo[0]), int(y), :])[-1]] if v.on[int(x - v.lo[0]), int(y), :].any() else 40.
-    zf = float(np.median([front(x, y) for x in (-9, 0, 9) for y in (12, 24, 36)])); hole = (np.abs(X) < 15) & (Y > 3) & (Y < 34) | (np.hypot(X, Y - 34) < 15) & (Y >= 34); v.cut(hole & (Z > zf - 9)); p = v.part(-22, 22, 0, 60, zf - 24, zf + 10)
-    door = (np.abs(p.X) < 15) & (p.Y > 3) & ((p.Y < 34) | (np.hypot(p.X, p.Y - 34) < 15)) & (p.Z > zf - 12) & (p.Z < zf - 8); planks(p, door, p.Y, p.X + 300, 6., [0x7a3a1e, 0x98502a, 0xb56838, 0xcd8450], 2.); ring = ((np.abs(np.abs(p.X) - 16.5) < 2.4) & (p.Y < 34) | (np.abs(np.hypot(p.X, p.Y - 34) - 16.5) < 2.4) & (p.Y >= 34)) & (p.Z > zf - 11) & (p.Z < zf + 1.5); wood(p, ring, p.Y + p.X, np.arctan2(p.Y - 34, p.X) * 4 + 30, OAK, 3.)
-    for y in (12, 30): h = door & (np.abs(p.Y - y) < 1.6) & (p.X < 9); h2 = (np.abs(p.Y - y) < 1.6) & (p.X < 9) & (p.X > -15) & (p.Z > zf - 9) & (p.Z < zf - 6.6); shade(p, h2, [0x24232e, 0x3a3944, 0x5c5a66], .55 + 0 * p.X)
-    p.clay(p.ell((9.6, 21, zf - 6.6), (1.9, 1.9, 1.9)), GILT, bias=.2, gloss=.7); w = (np.hypot(p.X, p.Y - 39) < 5.2) & (p.Z > zf - 9.5) & (p.Z < zf - 7); p.put(w, [0xffc860, 0xffe49a], glow=.85); p.put(w & ((np.abs(p.X) < .9) | (np.abs(p.Y - 39) < .9)), [0x5a3320])
-    n = q - base * lobe; rs = base * lobe
-    for i, (t, y, R) in enumerate(((-.28, 92, 7.2), (.37, 84, 6.6), (.27, 124, 6.2))):          # 둥근 창 셋. 속이 환하다
-        u = (a - t) * rs; d = np.hypot(u, Y - y); near = (Z > 0) & (d < R + 12); v.cut(near & (d < R) & (n > -5)); v.put(near & (d < R) & (n > -9) & (n < -5), [0xffb44a, 0xffd27c, 0xffe6a4], glow=.9); wood(v, near & (np.abs(d - R - 1.3) < 1.8) & (n > -9) & (n < 2.6), Y + X, np.arctan2(Y - y, u) * 4 + 30, OAK, 5. + i); v.put(near & (d < R) & ((np.abs(u) < .9) | (np.abs(Y - y) < .9)) & (n > -5.5) & (n < -3.4), [0x5a3320]); r = float(np.interp(y, [0, 10, 28, 70, 120, 160], [68, 54, 45, 39, 36, 38])); cap(v, np.sin(t) * (r + 2), y + R + 1.6, np.cos(t) * (r + 2), R + 5.5, 7.5, [RUST, M.BAND, RUST][i])
-    for i in range(9):          # 밑동을 감고 오르는 버섯 계단
-        t = .75 + i * .32; y = 10 + i * 8.4; r = float(np.interp(y, [0, 10, 28, 70, 120], [68, 54, 45, 39, 36]) * (1 + (.08 + .10 * np.exp(-y / 24)) * np.sin(t * 5 + y * .01 + 2.) + .04 * np.sin(t * 9 - y * .02))); x, z = np.sin(t) * (r + 3), np.cos(t) * (r + 3); s = v.part(x - 13, x + 13, y - 5, y + 5, z - 13, z + 13); d = np.hypot(s.X - x, s.Z - z); k = (d < 9.5) & (np.abs(s.Y - y - .02 * d * d * -1) < 1.8); s.clay(k, [0x9a5a30, 0xc07f46, 0xdda765, 0xf3cf96], bias=.10, blot=.1); s.nudge(k & (np.abs(d - 6) < .7), -1)
-    x, y, z = -44, 70, zf + 2; v.put(v.line([(-32, 82, zf - 14), (-38, 83, zf - 6), (x, 81, z)], 1.8, 1.3), [0x4a3428, 0x6a4c38]); v.put(v.cap((x, 81, z), (x, 74, z), .7), [0xb87632]); s = v.part(x - 7, x + 7, y - 9, y + 9, z - 7, z + 7); d = np.hypot(s.X - x, s.Z - z); s.put((d < 4.6) & (np.abs(s.Y - y) < 4.8), [0xffc860, 0xffe49a], glow=.9); wood(s, (d < 5.6) & ((np.abs(s.Y - y - 5.6) < 1.1) | (np.abs(s.Y - y + 5.6) < 1.1)), s.X, s.Z + 40, OAK, 2.); return v
+    for t, y, L, up in STUB: c, d = np.sin(t), np.cos(t); m |= v.line([(c * 30, y, d * 30), (c * (34 + L * .5), y + up * .3, d * (34 + L * .5)), (c * (34 + L), y + up, d * (34 + L))], 6.4, 2.2)
+    for x0, y0, x1, y1, k in ((-27, 118, -4, 106, 5.2), (25, 117, 3, 107, 5.2)): z0 = [np.sqrt(max(0, 39. ** 2 - x ** 2)) for x in (x0, x1)]; m |= v.cap((x0, y0, z0[0]), (x1, y1, z0[1] + 1), k, k * .8)          # 눈두덩
+    g, G = rind(v, m, 5, wide=5.4); skin = nd.binary_dilation(~v.on, iterations=1) & v.on; v.cut(skin & (g < .18)); moss = v.on & (Y < 60) & (noise(v, 5, 8) + (G[..., 1] > .35) * .9 - Y / 40 > .5); shade(v, moss, [0x2c3616, 0x414f1f, 0x5b6a2c, 0x7a8740], .42 + .2 * noise(v, 2, 9) + .15 * G[..., 1], grain=.2)
+    rs = base * lobe; n = q - rs; top = lambda x, y: float(Z[0, 0, np.flatnonzero(v.on[int(round(x - v.lo[0])), int(y - v.lo[1]), :])[-1]]) if v.on[int(round(x - v.lo[0])), int(y - v.lo[1]), :].any() else 36.
+    # 찢어진 밑동: 속이 깊게 비고 안쪽 벽에서 불이 탄다
+    mid = lambda y: 4.5 * np.sin(y * .06) - 1.; half = lambda y: np.interp(y, [2, 9, 22, 36, 50, 62, 74], [9, 14, 18, 15, 10, 6, 0]); w = half(Y) + 4.4 * (hsh(np.floor(Y / 4.6), (X > mid(Y)) * 1., 3.) - .5) * (Y < 70); u = X - mid(Y); hole = (np.abs(u) < w) & (Y > 2) & (Y < 74) & (Z > 8); v.cut(hole)
+    wall = nd.binary_dilation(hole, iterations=3) & v.on; lip = wall & (n > -5.5); shade(v, wall & ~lip, DEEP, .25 + .4 * noise(v, 3, 11) + .2 * hsh(np.floor(X / 2.2), np.floor(Y / 7), 4.), grain=.08); shade(v, lip, SPLIT, .42 + .36 * noise(v, 2, 12) + .25 * (hsh(np.floor(Y / 2.), 7.) - .5), grain=.08)
+    heat = np.clip(1.16 - np.hypot(u / (w + 1.5), (Y - 24) / 34.), 0, 1) * (.72 + .5 * noise(v, 4, 13)) * np.clip((26 - Z) / 15., 0, 1); back = wall & ~lip
+    for lo, k, e in ((.10, 0, .3), (.24, 1, .5), (.44, 2, .7), (.62, 3, .9), (.80, 4, 1.)): v.put(back & (heat > lo), BALE[k:k + 2], glow=e)
+    for x, h, z in ((-7, 24, 18), (-1, 36, 15), (5, 27, 19), (10, 17, 22), (-12, 15, 22)):          # 속에서 타는 불
+        b = mid(8) + x; s = v.part(b - 9, b + 9, 0, h + 8, z - 7, z + 7)
+        for k, r, e in ((1, 1., .6), (2, .78, .8), (4, .46, 1.)): s.put(s.line([(b, 3, z), (b + 2.2, 3 + h * .4 * r, z + .6), (b - 1., 3 + h * .75 * r, z), (b + .8, 3 + h * r, z)], 4.6 * r, .7), BALE[k:k + 1] if k == 4 else BALE[k:k + 2], glow=e)
+    for y, k, L, dy in ((65, -1, 8, -13), (60, 1, 9, -14), (54, -1, 11, -12), (47, 1, 12, -12), (41, -1, 12, -8), (34, 1, 13, -6), (28, -1, 11, 1), (21, 1, 12, 5), (15, -1, 13, 10), (10, 1, 12, 12), (7, -1, 8, 13)):          # 안으로 뻗은 부러진 나무 이빨
+        c = mid(y); x0 = c + k * (half(y) + 2.5); z0 = top(x0 + k * 1.5, y) - 2.5; spike(v.part(x0 - 20, x0 + 20, y - 20, y + 20, z0 - 8, z0 + 11), (x0, y, z0), (x0 - k * L, y + dy, z0 + 3.5), 3.3, SPLIT, bias=.06 + .12 * hsh(y, 1.), blot=.16)
+    # 옹이 눈: 바깥이 들리고 안쪽이 처진다
+    for t, y, A, B, tilt in ((-.46, 104, 12., 5.6, -.44), (.44, 102, 10., 4.8, .52)):
+        c, d = np.cos(tilt), np.sin(tilt); e = (a - t) * rs; h = Y - y; p = e * c + h * d; r = h * c - e * d; f = np.hypot(p / A, r / B) + .10 * (hsh(np.floor(e / 2.5), np.floor(h / 2.5), 5.) - .5); near = (Z > 0) & (f < 2.)
+        shade(v, near & v.on & (f > 1) & (f < 1.5) & (n > -4), SPLIT, .30 + .3 * noise(v, 2, 14) - .2 * (f - 1)); v.cut(near & (f < 1) & (n > -14)); pit = near & v.on & (f < 1.3) & (n > -18) & (n < -3); shade(v, pit, DEEP, .3 + .3 * noise(v, 2, 15)); fire = near & v.on & (n <= -12) & (n > -19); k = 1 - f + .22 * np.sign(.5 - (t > 0)) * p / A + .25 * noise(v, 2, 16)
+        for lo, i, g0 in ((.12, 1, .5), (.34, 2, .8), (.62, 3, 1.)): v.put(fire & (k > lo), BALE[i:i + 2], glow=g0)
+    for off, ph, y0, y1 in ((-15, .4, 62, 132), (4, 1.7, 72, 98), (19, 2.9, 54, 138)):          # 불이 새는 금
+        c = off + 5.5 * np.sin(Y * .085 + ph) + 2.2 * np.sin(Y * .31 + ph * 3); k = (Y - y0) / (y1 - y0); v.put(v.on & (Z > 0) & (k > 0) & (k < 1) & (np.abs(a * rs - c) < 1.5 * (1 - k) + .35) & (n > -5) & nd.binary_dilation(~v.on, iterations=1), BALE[1:3], glow=.6)
+    # 끊긴 금줄
+    hang = lambda t: 84 + 3.4 * np.sin(t * 1.5 + .9) + 1.6 * np.sin(t * 4); gap = (a > .92) & (a < 1.52); M.twine(v, (np.hypot(n - 2.8, Y - hang(a)) < 3.5) & ~gap & (Y > 60), 1.)
+    for t, k in ((.92, 1), (1.52, -1)): c, d = np.sin(t), np.cos(t); r = float(np.interp(84, [70, 120], [39, 36])) * (1 + .04 * np.sin(t * 9 - 1.7) + .11 * np.sin(t * 5 + 2.84)); s = v.part(c * (r + 3) - 14, c * (r + 3) + 14, hang(t) - 36, hang(t) + 6, d * (r + 3) - 14, d * (r + 3) + 14); M.twine(s, s.line([(c * (r + 3), hang(t), d * (r + 3)), (np.sin(t + k * .07) * (r + 7), hang(t) - 7, np.cos(t + k * .07) * (r + 7)), (np.sin(t + k * .09) * (r + 8), hang(t) - (30 if k > 0 else 18), np.cos(t + k * .09) * (r + 8))], 3.3, 2.4))
+    for i, t in enumerate((-2.7, -2.2, -1.62, -1.2, -.78, -.36, .06, .5, 1.9, 2.45, 2.95)): r = float(np.interp(84, [70, 120], [39, 36])) * (1 + .11 * np.sin(t * 5 + 2.84) + .04 * np.sin(t * 9 - 1.7)) + 6.6; x, y, z = np.sin(t) * r, hang(t) - 1, np.cos(t) * r; M.charm(v.part(x - 9, x + 9, y - 28, y + 2, z - 9, z + 9), x, y, z, 2.7, 15 + 5 * (i % 3), t, seed=i)
+    for j, (t, y, L, up) in enumerate(STUB[:3]):          # 부러진 가지에 매단 짚 인형
+        c, d = np.sin(t) * (31 + L), np.cos(t) * (31 + L); y1 = y + up * .9; long = (20, 27, 22)[j]; s = v.part(c - 13, c + 13, y1 - long - 24, y1 + 2, d - 13, d + 13); s.put(s.cap((c, y1, d), (c, y1 - long, d), .75), [0x5a3a20, 0x8a6236]); M.doll(s, (c, y1 - long - 9, d), t * .7, (.16, -.12, .1)[j], .95, (0x8cf05a, 1.))
+    for t, y, R in ((1.9, 16, 12), (2.12, 27, 9.5), (1.78, 38, 8), (-1.5, 20, 11), (-1.72, 33, 9), (-1.42, 44, 7), (-2.6, 24, 11), (-2.84, 37, 8)):          # 죽은 쪽에 붙은 말굽버섯
+        r = float(np.interp(y, [0, 10, 28, 70, 120], [68, 54, 45, 39, 36]) * (1 + (.08 + .10 * np.exp(-y / 24)) * np.sin(t * 5 + y * .01 + 2.) + .04 * np.sin(t * 9 - y * .02))); x, z = np.sin(t) * (r - .5), np.cos(t) * (r - .5); s = v.part(x - 15, x + 15, y - 6, y + 9, z - 15, z + 15); d = np.hypot(s.X - x, s.Z - z); k = (d < R) & (s.Y > y - 1.5) & (s.Y < y + 5.5 * np.sqrt(np.clip(1 - (d / R) ** 2, 0, 1))); s.clay(k, CONK, bias=.02, blot=.12); s.nudge(k & (np.floor(d / 2.4) % 2 < 1), -1); s.nudge(k & (d > R - 1.6), 2)
+    return v
 def cap(v, x, y, z, R, H, cols):
     """버섯 갓"""
     m = (np.hypot(v.X - x, v.Z - z) / R) ** 2 + ((v.Y - y) / H) ** 2 < 1; m &= v.Y > y; v.clay(m, cols[-5:], bias=.08, blot=.1); d = hsh(np.floor((v.X - x + 60) / 4.5), np.floor((v.Z - z + 60) / 4.5), 3.); v.nudge(m & (d > .80), 2); u = (np.hypot(v.X - x, v.Z - z) < R - 1.5) & (np.abs(v.Y - y) < 1); v.put(u & ~v.on, [0xd8b48c, 0xeed2ae])
@@ -197,7 +218,7 @@ def turned(q, k, flip=False):
     """모형을 눕히거나 돌린 것. k 네 방향"""
     q.finish(); o = object.__new__(Vox); f = lambda A: np.rot90(np.rot90(A, 1, (1, 2)) if flip else A, k, (0, 2)).copy(); o.on, o.c, o.g, o.s = (f(getattr(q, t)) for t in ('on', 'c', 'g', 's')); o.n = o.on.shape; o.lo = -np.array(o.n) // 2; o.clays = []; o.done = True; return o
 def nutheap(seed=3):
-    """도토리 더미: 요정이 모아 둔 것. 밑에 떡갈잎을 깔았다"""
+    """도토리 더미: 도토리 요괴가 모아 둔 것. 밑에 떡갈잎을 깔았다"""
     v = Vox((-30, 0, -28), (30, 30, 28), seed); r = np.random.default_rng(seed); q = np.hypot(v.X / 27, v.Z / 24) + .08 * np.sin(np.arctan2(v.X, v.Z) * 7); v.clay((q < 1) & (v.Y < 2.4 - 1.2 * q), ACORNY[1:5], blot=.9, grain=.2); k = 0
     for ring, (many, far, y) in enumerate(((8, 16.5, 5.5), (5, 8.5, 6), (5, 8.2, 14), (1, 0, 21))):
         for i in range(many): t = i * 6.283 / many + ring * .5 + r.uniform(-.1, .1); paste(v, turned(M.nut(), int(round(-t / 1.5708)) % 4, k % 3 != 1), np.sin(t) * far, y, np.cos(t) * far * .92); k += 1
@@ -278,7 +299,7 @@ def scareline():
 def dummy():
     """서 있기만 하는 허수아비: 몬스터와 똑같이 생겼다"""
     P = M.scare(); v = Vox((-46, 0, -30), (46, 90, 30), 5)
-    for n, (x, y, z) in dict(post=(0, 0, 0), body=(0, 13, 0), armL=(7, 30, 0), armR=(-7, 30, 0), head=(0, 34, 1), eyes=(0, 34, 1), hat=(0, 48, 0)).items(): paste(v, P[n], x, y, z)
+    for n, (x, y, z) in dict(post=(0, 0, 0), body=(0, 15, 0), armL=(7, 31, 0), armR=(-7, 31, 0), head=(0, 35, 1), eyes=(0, 35, 1), hat=(0, 47, 0)).items(): paste(v, P[n], x, y, z)
     return v
 def paste(v, q, x, y, z):
     """다른 모형을 옮겨 붙인다"""

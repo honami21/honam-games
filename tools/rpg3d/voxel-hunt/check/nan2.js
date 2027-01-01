@@ -1,0 +1,3 @@
+// 여러 번 새로 열어 처음 자리가 NaN 인지 본다
+const fs=require('fs'),port=8300+process.pid%1500,ff='/tmp/w/shot_n'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
+require(ff)('/rpg3d/voxel/paddy.html?still',async p=>{for(let n=0;n<+process.argv[2];n++){if(n)await p.reload();await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:60000});const r=await p.evaluate(()=>{const m=DBG.me;return [m.x,m.z,m.y,m.yaw,m.speed,m.head,DBG.foes.filter(f=>f.x!==f.x||f.z!==f.z).map(f=>f.kind+f.nth).join()]});process.stdout.write(JSON.stringify(r)+'\n')}},{width:500,height:300})

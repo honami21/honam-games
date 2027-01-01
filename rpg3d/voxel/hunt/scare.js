@@ -1,16 +1,16 @@
 // 둘째 사냥터 "허수아비 논밭"의 싸움: 도토리 요괴가 던지는 도토리, 숨어 있는 허수아비, 왕 허수아비. 수치는 지금 게임(rpg/data.js)의 것이고 몸짓은 straw.js
 import { T, skin, cube } from './lib.js';
-import { KIND, Sign, Breath, Wisps, Crown } from './wild.js';
+import { KIND, Sign, Breath, Wisps, Crown, fit } from './wild.js';
 import './straw.js';
 const TILE = 1.35, D = Math.PI / 180, some = (a, b) => a + Math.random() * (b - a), whole = (a, b) => Math.floor(some(a, b + 1)), clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = l => l[Math.random() * l.length | 0], O = new T.Object3D();
-const NUT = [0x8a5a2c, 0xb07a3c, 0x6a4220, 0xd8a860, 0x7f9a3c], STRAW = [0xd8a552, 0xb98240, 0xf0c87a, 0x9a6a34, 0xe8b860], GOLD = [0xffd45e, 0xfff0b0, 0xe8a020], GREEN = [0x4fd35a, 0xe9ffd0, 0x0f8b3c];
+const NUT = [0x5a3a1e, 0x80542a, 0x3a2618, 0xa2733c, 0x6c9436], STRAW = [0x94763f, 0x6f5229, 0xb89a5c, 0x523a20, 0x83632f], GOLD = [0xffd45e, 0xfff0b0, 0xe8a020], GREEN = [0x4fd35a, 0xe9ffd0, 0x0f8b3c];
 /* toss 멀리서 던진다(near 까지는 던지는 사이사이 다가온다), mask 깨어나기 전에는 여느 허수아비로 서 있다. 나머지 값의 뜻은 wild.js */
 Object.assign(KIND, {
-  acorn: { ko: '도토리 요괴', hp: 35, speed: 2.22, every: 1.9, dmg: [3, 5], see: 0, lose: 12 * TILE, hits: .6, body: .44, wall: .32, tall: 1.5, wide: .42, cover: 1.3, more: .05, bite: 5.2, land: 0, top: 1.74, hit: .85, chip: 0xb07a3c, light: 1.3, give: -.2, roam: [1.2, 4.2], stroll: .7, rest: [1.4, 5], step: 1, run: 1.6, rise: .6, cry: 'tink', spot: .40, ring: .74, toss: true, near: 2.5, ash: { tones: NUT, wide: .30, tall: 1.3, fire: 0 },
+  acorn: { ko: '도토리 요괴', hp: 35, speed: 2.22, every: 1.9, dmg: [3, 5], see: 0, lose: 12 * TILE, hits: .6, body: .44, wall: .32, tall: 1.5, wide: .42, cover: 1.3, more: .05, bite: 5.2, land: 0, top: 1.74, hit: .85, chip: 0x80542a, light: 1.3, give: -.2, roam: [1.2, 4.2], stroll: .7, rest: [1.4, 5], step: 1, run: 1.6, rise: .6, cry: 'tink', spot: .40, ring: .74, toss: true, near: 2.5, ash: { tones: NUT, wide: .30, tall: 1.3, fire: 0 },
     home(f, L) { const all = L.fairy ||= L.camp.flatMap(([x, z, r, n]) => Array(n).fill([x, z, r])), [x, z, r] = all[f.nth * 37 % all.length], a = some(0, 6.283), d = r * Math.sqrt(Math.random()); return [x + Math.sin(a) * d, z + Math.cos(a) * d, x, z]; } },
-  scare: { ko: '허수아비', hp: 55, speed: 2.0, every: 1.35, dmg: [4, 7], see: 4, lose: 12 * TILE, hits: .6, body: .52, wall: .34, tall: 1.75, wide: .55, cover: 1.8, more: .08, bite: 1.5, land: 2.05, top: 2.02, hit: .95, chip: 0xd8a552, light: .8, give: -.12, roam: [0, 0], stroll: .8, rest: [9, 9], hop: .58, run: 1, rise: .6, cry: 'crunch', tread: 'tok', spot: .42, ring: .8, mask: true, big: [.95, 1.05], ash: { tones: STRAW, wide: .42, tall: 1.6, fire: 0 },
+  scare: { ko: '허수아비', hp: 55, speed: 2.0, every: 1.35, dmg: [4, 7], see: 4, lose: 12 * TILE, hits: .6, body: .52, wall: .34, tall: 1.75, wide: .55, cover: 1.8, more: .08, bite: 1.5, land: 2.05, top: 2.02, hit: .95, chip: 0x94763f, light: .8, give: -.12, roam: [0, 0], stroll: .8, rest: [9, 9], hop: .58, run: 1, rise: .6, cry: 'crunch', tread: 'tok', spot: .42, ring: .8, mask: true, big: [.95, 1.05], ash: { tones: STRAW, wide: .42, tall: 1.6, fire: 0 },
     home(f, L) { const [x, z, face] = L.stand[f.nth * 17 % L.stand.length]; f.face = face; return [x, z]; } },
-  kscare: { ko: '왕 허수아비', boss: true, hp: 700, speed: 1.82, every: 1.7, dmg: [8, 12], see: 8.6, lose: 15 * TILE, hits: .7, body: 1.05, wall: .9, tall: 3.2, wide: .9, cover: 3.1, more: .68, bite: 2.75, land: 3.5, top: 3.72, hit: 1.55, chip: 0xd8a552, light: .06, give: -.03, hop: .80, run: 1.4, rise: 1.4, cry: 'crunch', tread: 'stake', spot: 1.1, ring: 1.75, ash: { tones: STRAW, wide: .9, tall: 3.1, fire: 0 }, home(f, L) { f.face = L.lair[2] * D; return [L.lair[0], L.lair[1]]; } },
+  kscare: { ko: '왕 허수아비', boss: true, hp: 1200, speed: 1.82, every: 1.7, dmg: [8, 12], see: 8.6, lose: 15 * TILE, hits: .7, body: 1.05, wall: .9, tall: 3.2, wide: .9, cover: 3.1, more: .68, bite: 2.75, land: 3.5, top: 3.72, hit: 1.55, chip: 0x94763f, light: .06, give: -.03, hop: .80, run: 1.4, rise: 1.4, cry: 'crunch', tread: 'stake', spot: 1.1, ring: 1.75, ash: { tones: STRAW, wide: .9, tall: 3.1, fire: 0 }, home(f, L) { f.face = L.lair[2] * D; return [L.lair[0], L.lair[1]]; } },
 });
 for (const k of ['acorn', 'scare', 'kscare']) KIND[k].foe = { ...MONS[k], id: k, zone: 'paddy' };
 
@@ -49,16 +49,16 @@ export class Lord {
   face(a) { this.wisps.a = a; }
   signs() { return [this.fan, this.gold, ...this.steps, ...this.drops]; }
   to(f, mode) { f.mode = mode; f.mt = 0; f.k = 0; }
-  wake(f) { if (f.mode !== 'nap') return; this.to(f, 'wake'); Object.assign(f, { angry: true, cast: LONG.wake + 3, fight: 0, home: false }); this.g.Ear.play('rattle', this.g.side(f)); }
+  wake(f) { if (f.mode !== 'nap') return; this.to(f, 'wake'); fit(f, this.g.heft()); Object.assign(f, { angry: true, cast: LONG.wake + 3, fight: 0, home: false }); this.g.Ear.play('rattle', this.g.side(f)); }
   /** 맞았을 때: 새끼줄이 지켜 주는 동안에는 금빛이 튄다 */
-  struck(f) { this.wake(f); if (!f.half && f.hp > 0 && f.hp <= f.r.hp * .6) f.calls = f.half = true; if (f.guard) { for (let i = 0; i < 4; i++) this.g.F.fire.add(f.x + some(-.7, .7), f.y + some(.8, 2.4), f.z + some(-.7, .7), some(-1, 1), some(.4, 1.6), some(-1, 1), some(.04, .09), some(.25, .5), pick(GOLD)); this.g.Ear.play('chink', this.g.side(f)); } }
+  struck(f) { this.wake(f); if (!f.half && f.hp > 0 && f.hp <= f.full * .6) f.calls = f.half = true; if (f.guard) { for (let i = 0; i < 4; i++) this.g.F.fire.add(f.x + some(-.7, .7), f.y + some(.8, 2.4), f.z + some(-.7, .7), some(-1, 1), some(.4, 1.6), some(-1, 1), some(.04, .09), some(.25, .5), pick(GOLD)); this.g.Ear.play('chink', this.g.side(f)); } }
   calm(f) { this.g.clear(); this.quiet(); Object.assign(f, { mode: 'nap', mt: 0, k: 0, hop: 0, angry: false, home: false, rage: false, half: false, calls: false, guard: false, hard: false, again: 0, fight: 0, wait: .6, cast: 3 }); }
   /** 땅의 표시와 떨어지던 볏단, 새끼줄을 거둔다 */
   quiet() { for (const s of this.signs()) s.off(); this.rain = []; this.hands = []; this.last = ''; }
   harm(f, k) { const { r } = f; this.g.hurt(whole(...r.dmg) * k * (f.rage ? 2 : 1), f, true); }
   step(f, dt) {
     const { g } = this, { me, W, F, Ear } = g, r = f.r, dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz) || 1, at = Math.atan2(dx, dz), long = f.mode === 'crouch' && f.n ? .28 : LONG[f.mode], was = f.mt; let sp = 0, look = f.yaw, gx = 0, gz = 0; f.mt += dt; f.wait -= dt; f.k = long ? Math.min(1, f.mt / long) : 0; const over = long && f.mt >= long, past = s => was < s && f.mt >= s; f.ox = f.x; f.oz = f.z; this.fall1(f, dt); this.bind(f, dt);
-    if (f.mode === 'nap') { look = f.face; f.hp = Math.min(r.hp, f.hp + r.hp * dt); if (g.ready() && !me.down && !me.safe && d < r.see) this.wake(f); if (Math.floor(f.mt / 3.2) !== Math.floor(was / 3.2)) Ear.play('snore', g.side(f), clamp(1.2 - d / 16, 0, 1)); }
+    if (f.mode === 'nap') { look = f.face; f.hp = Math.min(f.full, f.hp + f.full * dt); if (g.ready() && !me.down && !me.safe && d < r.see) this.wake(f); if (Math.floor(f.mt / 3.2) !== Math.floor(was / 3.2)) Ear.play('snore', g.side(f), clamp(1.2 - d / 16, 0, 1)); }
     else if (f.mode === 'wake') { look = f.k > .4 ? at : f.yaw; if (past(.7)) { Ear.play('roar', g.side(f)); F.ash(f.x, f.y + 1, f.z, 1.1, 30, STRAW); } if (over) this.to(f, null); }
     else if (f.mode === 'reap') { look = at; f.cast -= dt; f.fight += dt; if (past(.48)) { Ear.play('sweep', g.side(f)); if (d < r.land) g.blow(f, f.rage ? 2 : 1); else Ear.play('miss', g.side(f)); } if (over) this.to(f, null); }
     else if (f.mode === 'wind') { look = f.aim; if (Math.random() < dt * 26) { const a = f.aim + some(-WIDE, WIDE), q = FAN * some(.5, 1); F.bits.add(f.x + Math.sin(a) * q, f.y + .1, f.z + Math.cos(a) * q, Math.cos(a) * 1.8, some(.8, 2), -Math.sin(a) * 1.8, some(.05, .10), .7, pick(STRAW), f.y); } if (over) { this.to(f, 'sweep'); Ear.play('reap', g.side(f)); } }

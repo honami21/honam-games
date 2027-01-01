@@ -18,7 +18,7 @@ export class Arts {
   smite(c, list, mult, o = {}) {
     const { g } = this, n = list.length; let sum = 0, hit = 0; for (const f of list) {
       if (!g.alive(f)) continue; const fresh = f.hp >= f.full, d = g.strike(f, mult * (o.by ? o.by(f) : 1), n, { ...o, art: true }); if (!d) continue; sum += d; hit++;
-      if (!c.seen.has(f)) { c.seen.add(f); g.gain(f.r.boss ? TREE.bossBack : TREE.back); } o.each?.(f, d, fresh && f.hp <= 0);
+      if (!c.seen.has(f)) { c.seen.add(f); g.gain(f.r.boss ? TREE.bossBack : c.back || TREE.back); } o.each?.(f, d, fresh && f.hp <= 0);
     } if (hit && !c.fed && !o.quiet) { c.fed = true; g.heal(c.beat); } return hit ? sum : 0;
   }
   /* ---- 누르기 */
@@ -35,7 +35,7 @@ export class Arts {
   whirl(c) {
     const { g, look } = this, { me } = g, [t, p] = turned('whirl'), T = LIMB.whirl.turns[t], e = top('whirl'); if (t === 1) c.fast *= 1 + T.fast(p);
     this.spin = .26; this.pull = t === 0 ? T.pull(p) * c.reach / LIMB.whirl.reach : 0; this.move(c.n % 2 ? 'b' : 'a', c, { free: 1, yaw: me.speed > 1 ? undefined : g.aim(), lit: () => g.Ear.play('gale', some(-.3, .3)), land: () => {
-      const all = this.around(me.x, me.z, c.reach), eye = e ? Math.min(all.length, LIMB.whirl.top.most) * LIMB.whirl.top.per(e) : 0; this.eye = e ? Math.min(1, all.length / LIMB.whirl.top.most) : 0; g.mow(me.x, me.z, c.reach, 2.4); if (this.smite(c, all, c.mult * (1 + eye), { push: .5, soft: true })) g.Ear.play(all.length > 2 ? 'slash2' : 'slash');
+      const all = this.around(me.x, me.z, c.reach), eye = e ? Math.min(all.length, LIMB.whirl.top.most) * LIMB.whirl.top.per(e) : 0; this.eye = e ? Math.min(1, all.length / LIMB.whirl.top.most) : 0; g.mow(me.x, me.z, c.reach, 2.4); if (this.smite(c, all, c.mult * (1 + eye), { push: .5, soft: true })) g.Ear.play(all.length > 2 ? 'slash2' : 'slash'); const big = all.filter(f => f.r.boss); if (big.length) this.after(.11, () => { if (this.smite(c, big, c.mult, { push: .5, soft: true, quiet: true })) g.Ear.play('slash'); });          /* 몸집이 큰 우두머리는 한 바퀴에 두 번 베인다 */
       if (t === 2) { const a0 = c.n * 2.4; for (let i = 0; i < T.many; i++) this.fling({ c, x: me.x, z: me.z, a: a0 + i * 6.283 / T.many, v: 13, left: 5.2, half: .5, mult: c.mult * T.mult(p), size: .5, off: .9, curl: 1.6 }); g.Ear.play('shard'); }
     } }); this.look.gale(c, { fast: t === 1, pull: this.pull });
   }
@@ -55,14 +55,15 @@ export class Arts {
   gust(c) {
     const { g } = this, { me } = g, [t, p] = turned('gust'), T = LIMB.gust.turns[t], yaw = g.aim(), e = top('gust'), by = e ? f => 1 + LIMB.gust.top.per(e) * Math.max(0, g.far(f, me.x, me.z)) : null;
     this.move(c.n % 2 ? 'b' : 'a', c, { yaw, lit: () => g.Ear.play('cut'), land: () => {
-      const a = me.aim ?? me.yaw, one = (da, k, o) => this.fling({ c, x: me.x, z: me.z, a: a + da, v: 15, left: c.reach, half: c.wide, mult: c.mult * k, size: c.wide, off: .8, by, push: t === 2 ? T.push(p) * 7 : 1.1, tilt: c.n % 2 ? .52 : -.52, ...o }); g.Ear.play('moon'); one(0, 1, { back: t === 1 ? T.mult(p) : 0 }); if (t === 0) for (const s of [-1, 1]) one(s * 15 * D, T.mult(p), { size: c.wide * .82, half: c.wide * .85 });
+      const a = me.aim ?? me.yaw, one = (da, k, o) => this.fling({ c, x: me.x, z: me.z, a: a + da, v: 15, left: c.reach, half: c.wide, mult: c.mult * k, size: c.wide, off: .8, by, twin: t === 0, push: t === 2 ? T.push(p) * 7 : 1.1, tilt: c.n % 2 ? .52 : -.52, ...o }); g.Ear.play('moon'); one(0, 1, { back: t === 1 ? T.mult(p) : 0 }); if (t === 0) for (const s of [-1, 1]) one(s * 15 * D, T.mult(p), { size: c.wide * .82, half: c.wide * .85 });
     } });
   }
   /** 날아가는 칼날 하나. off 몸에서 떨어져 나는 거리, curl 휘는 정도, back 되돌아올 때의 몫 */
   fling(o) { const { me, W } = this.g, s = Math.sin(o.a), k = Math.cos(o.a); this.flies.push({ seen: new Set(), t: 0, y: me.y + .95, ...o, x: o.x + s * o.off, z: o.z + k * o.off, far: o.left }); if (this.flies.length > 60) this.flies.shift(); }
   fly(dt) {
     const { g } = this, { me, W } = g; for (const q of this.flies) {
-      q.t += dt; if (q.curl) q.a += q.curl * dt; if (q.home) { const a = Math.atan2(me.x - q.x, me.z - q.z); q.a += wrap(a - q.a) * (1 - Math.exp(-dt * 14)); } const s = Math.sin(q.a), k = Math.cos(q.a), l = q.v * dt, x = q.x + s * l, z = q.z + k * l; const hit = this.along(q.x, q.z, x, z, q.half).filter(f => !q.seen.has(f)); q.x = x; q.z = z; q.left -= l; q.y += (W.height(x, z) + .95 - q.y) * (1 - Math.exp(-dt * 10));
+      q.t += dt; if (q.curl) q.a += q.curl * dt; if (q.home) { const a = Math.atan2(me.x - q.x, me.z - q.z); q.a += wrap(a - q.a) * (1 - Math.exp(-dt * 14)); } const s = Math.sin(q.a), k = Math.cos(q.a), l = q.v * dt, x = q.x + s * l, z = q.z + k * l; const hit = this.along(q.x, q.z, x, z, q.half).filter(f => { if (q.seen.has(f)) return false; if (q.twin && f.r.boss) { const big = q.c.big ||= new Set(); if (big.has(f)) return false; big.add(f); } return true; }); q.x = x;          /* 세 갈래가 겹쳐도 우두머리는 한 갈래에만 베인다 */
+      q.z = z; q.left -= l; q.y += (W.height(x, z) + .95 - q.y) * (1 - Math.exp(-dt * 10));
       if (hit.length) { hit.forEach(f => q.seen.add(f)); this.smite(q.c, hit, q.mult, { by: q.by, push: q.push ?? .5, way: [s, k], soft: !q.push, quiet: q.curl > 0 }); g.Ear.play(hit.length > 2 ? 'many' : 'hit', g.side(hit[0])); } g.mow(x, z, q.half, 1.2); this.look.trail(q, dt);
       if (q.home ? q.left <= 0 || g.far(me, q.x, q.z) < .9 : q.left <= 0 || W.roof(x, z) > q.y + .5) { if (q.back && !q.home) Object.assign(q, { home: true, a: q.a + Math.PI, mult: q.mult * q.back, left: q.far * 1.5, seen: new Set(), by: null, v: 17 }); else { q.over = true; this.look.fade(q); } }
     } this.flies = this.flies.filter(q => !q.over);
@@ -70,13 +71,13 @@ export class Arts {
   /* ---- 돌진 베기: 떼를 꿰고 끌고 가서, 멈춘 자리에서 한 번 더 벤다 */
   dash(c) {
     const { g } = this, { me } = g, [t, p] = turned('dash'), T = LIMB.dash.turns[t], e = top('dash'); if (e) { this.chain = this.chainT > 0 ? Math.min(this.chain + 1, LIMB.dash.top.most) : 0; c.mult *= 1 + this.chain * LIMB.dash.top.per(e); } if (t === 0) c.beat += .20; const slip = t === 2 ? T.slip(p) : 0;
-    const go = (share, last) => { const yaw = g.aim(), cut = new Set(); me.aim = me.yaw = yaw; g.Ear.play('dash'); this.look.dash(c, yaw, { slip, last }); this.slide({ yaw, left: c.reach, v: 23 * Math.min(1.35, c.fast), slip, flame: t === 1 && { mult: c.mult * T.mult(p) }, c, pass: (x0, z0, x1, z1) => { const hit = this.along(x0, z0, x1, z1, c.wide).filter(f => !cut.has(f)); g.mow(x1, z1, c.wide, 1.8); if (!hit.length) return; hit.forEach(f => cut.add(f)); this.smite(c, hit, c.mult * share, { push: 6, way: [Math.sin(yaw), Math.cos(yaw)] }); g.Ear.play(hit.length > 2 ? 'many' : 'hit'); }, done: () => { this.chainT = 2; this.look.reap(c, yaw); { const end = this.around(me.x, me.z, LIMB.dash.end); if (this.smite(c, end, c.mult * share * LIMB.dash.last, { push: .8, soft: true }) && end.some(f => !cut.has(f))) g.Ear.play('hit'); } if (t === 0 && !last && !me.down) this.after(.05, () => { if (!me.down && !me.dash) { me.act && (me.act.t = Math.min(me.act.t, .10)); go(T.mult(p), true); } }); } }); };
+    const go = (share, last) => { const yaw = g.aim(), cut = new Set(), haul = v => { for (const f of cut) if (g.alive(f) && !f.r.boss) { const q = v * Math.min(1, f.r.light); f.kx = Math.sin(yaw) * q; f.kz = Math.cos(yaw) * q; } }; me.aim = me.yaw = yaw; g.Ear.play('dash'); this.look.dash(c, yaw, { slip, last }); this.slide({ yaw, left: c.reach, v: 23 * Math.min(1.35, c.fast), slip, flame: t === 1 && { mult: c.mult * T.mult(p) }, c, pass: (x0, z0, x1, z1) => { const hit = this.along(x0, z0, x1, z1, c.wide).filter(f => !cut.has(f)); g.mow(x1, z1, c.wide, 1.8); if (hit.length) { hit.forEach(f => cut.add(f)); this.smite(c, hit, c.mult * share, { push: 6, way: [Math.sin(yaw), Math.cos(yaw)] }); g.Ear.play(hit.length > 2 ? 'many' : 'hit'); } haul(20); }, done: () => { haul(4); this.chainT = 2; this.look.reap(c, yaw); { const end = this.around(me.x, me.z, LIMB.dash.end).filter(f => !f.r.boss || !cut.has(f)); if (this.smite(c, end, c.mult * share * LIMB.dash.last, { push: .8, soft: true }) && end.some(f => !cut.has(f))) g.Ear.play('hit'); } if (t === 0 && !last && !me.down) this.after(.05, () => { if (!me.down && !me.dash) { me.act && (me.act.t = Math.min(me.act.t, .10)); go(T.mult(p), true); } }); } }); };
     this.move('dash', c, { yaw: g.aim(), free: .1, land: () => go(1, false) });
   }
   /** 몸이 쏜살같이 미끄러진다. 벽 앞에서 멈춘다 */
   slide(o) { const { me } = this.g; me.dash = { s: Math.sin(o.yaw), k: Math.cos(o.yaw), ...o }; me.slip = Math.max(me.slip || 0, o.slip ? o.left / o.v + o.slip : .06); }
   slip(dt) {
-    const { g } = this, { me, W } = g, d = me.dash; let l = Math.min(d.left, d.v * dt); d.left -= l; const x0 = me.x, z0 = me.z; for (; l > 0; l -= .12) { const q = Math.min(.12, l), x = me.x + d.s * q, z = me.z + d.k * q; if (W.blocked(x, z) || W.edge(x, z) > .99) { d.left = 0; break; } me.x = x; me.z = z; }
+    const { g } = this, { me, W } = g, d = me.dash; let l = Math.min(d.left, d.v * dt); d.left -= l; const x0 = me.x, z0 = me.z; for (; l > 0; l -= .12) { const q = Math.min(.12, l), p = W.push({ x: me.x + d.s * q, z: me.z + d.k * q }, .34); if ((p.x - me.x) * d.s + (p.z - me.z) * d.k < q * .4 || W.edge(p.x, p.z) > Math.max(.995, W.edge(me.x, me.z))) { d.left = 0; break; } me.x = p.x; me.z = p.z; }          /* 비스듬한 벽은 타고 미끄러지고, 마주 보는 벽에서 멈춘다 */
     d.pass?.(x0, z0, me.x, me.z); if (d.flame) { const p = d.mark ||= { x: x0, z: z0 }; if (Math.hypot(me.x - p.x, me.z - p.z) > .62) { this.paths.push({ x: me.x, z: me.z, y: W.height(me.x, me.z), t: 0, c: d.c, mult: d.flame.mult, seed: some(0, 9), size: some(.85, 1.2) }); d.mark = { x: me.x, z: me.z }; if (this.paths.length > 70) this.paths.shift(); } } this.look.rush(dt, d); if (d.left <= 0) { me.dash = null; d.done?.(); }
   }
   /** 도깨비불 길: 지나간 자리에 불길이 남아 밟은 몬스터를 태운다 */

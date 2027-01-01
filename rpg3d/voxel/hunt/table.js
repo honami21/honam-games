@@ -10,8 +10,8 @@ WEAPONS.sword2.name = '무쇠 대검'; WEAPONS.bow3.name = '저승 활'; WEAPONS
 for (const t of ['sword', 'bow', 'staff', 'blade']) for (const n of [1, 2, 3]) { const d = WEAPONS[t + n]; delete WEAPONS[t + n]; WEAPONS[t + n] = d; }          // 창고와 정렬에서 직업끼리 모이게
 WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3', 'bow3', 'staff3', 'blade3']; delete ITEMS.rename;
 
-// 걸어 들어갈 수 있는 사냥터. 나머지는 마을 길과 게시판, 순간이동 문에 '준비 중'으로 보인다. 논밭을 여는 날 'paddy' 를 더한다
-const UNLOCKED = ['near'];
+// 걸어 들어갈 수 있는 사냥터. 나머지는 마을 길과 게시판, 순간이동 문에 '준비 중'으로 보인다. 새 사냥터를 여는 날 여기에 더한다
+const UNLOCKED = ['near', 'paddy'];
 // 허수아비 논밭: 새 맵에는 새 몬스터만(들쥐는 빠짐). 왕 허수아비는 내 직업의 무쇠 무기를 꼭 떨어뜨린다
 { const z = ZONES.find(z => z.id === 'paddy'); z.mons = [['acorn', 6], ['scare', 4]]; Object.assign(z.drop, { bossWpn: 1, wpnTier: 2 }); }
 

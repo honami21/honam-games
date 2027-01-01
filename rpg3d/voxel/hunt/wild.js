@@ -10,10 +10,12 @@ export const KIND = {
     home(f, L, later) { const [x, z] = L.nest[f.id % L.nest.length], a = some(0, 6.283), r = later ? some(.9, 1.7) : some(1, 5.2); return [x + Math.sin(a) * r, z + Math.cos(a) * r, x, z]; } },
   rat: { ko: '둔갑쥐', hp: 25, speed: TILE / .567, every: 1.3, dmg: [2, 4], see: 0, lose: 12 * TILE, hits: .6, body: .44, wall: .3, tall: .5, wide: .44, cover: .55, more: .08, bite: 1.35, land: 1.9, top: .78, hit: .38, chip: 0x48362d, light: 1, give: -.16, roam: [1.6, 5.4], stroll: 1.05, rest: [1.6, 6], step: .62, run: 1.2, rise: .45, cry: 'squeak', spot: .42, ring: .74, ash: { tones: FUR, wide: .36, tall: .5, fire: .4, glow: EMBER },
     home(f, L) { const [cx, cz, face, plots] = L.paddy[f.id % 5 < 3 ? 0 : 1], [u0, v0, w, d] = plots[(f.id * 7) % plots.length], u = u0 + some(-.48, .48) * w, v = v0 + some(-.48, .48) * d, a = face * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); return [cx + c * u + s * v, cz - s * u + c * v]; } },
-  king: { ko: '먼지 대왕', boss: true, hp: 500, speed: 2.0, every: 1.5, dmg: [4, 7], see: 8.6, lose: 15 * TILE, hits: .7, body: 1.16, wall: .9, tall: 2.5, wide: 1.05, cover: 2.5, more: .78, bite: 2.5, land: 3.3, top: 3.05, hit: 1.25, chip: 0x504449, light: .08, give: -.035, step: 1.7, run: 1.5, rise: 1.4, cry: 'poof', spot: 1.45, ring: 1.95, ash: { tones: [...ASH, 0x8a7d6c, 0x5a3c28], wide: 1.05, tall: 2.5, fire: .5, glow: EMBER }, home: (f, L) => [L.court[0], L.court[1] - 4.5] },
+  king: { ko: '먼지 대왕', boss: true, hp: 800, speed: 2.0, every: 1.5, dmg: [4, 7], see: 8.6, lose: 15 * TILE, hits: .7, body: 1.16, wall: .9, tall: 2.5, wide: 1.05, cover: 2.5, more: .78, bite: 2.5, land: 3.3, top: 3.05, hit: 1.25, chip: 0x504449, light: .08, give: -.035, step: 1.7, run: 1.5, rise: 1.4, cry: 'poof', spot: 1.45, ring: 1.95, ash: { tones: [...ASH, 0x8a7d6c, 0x5a3c28], wide: 1.05, tall: 2.5, fire: .5, glow: EMBER }, home: (f, L) => [L.court[0], L.court[1] - 4.5] },
 };
 /* 레벨 셈(life.js)에 쓰는 값은 지금 게임의 표에서 그대로 */
 for (const [k, id] of [['dust', 'dust'], ['rat', 'rat'], ['king', 'kdust']]) KIND[k].foe = { ...MONS[id], id, zone: 'near' };
+/** 깨어날 때 우두머리의 HP 를 표의 k 배로 맞춘다. 스킬 점수를 다 준 미리보기에서만 1보다 크다(안 그러면 기술을 보기도 전에 쓰러진다) */
+export const fit = (f, k) => { const lost = f.full - f.hp; f.full = Math.round(f.r.hp * k); f.hp = Math.max(1, f.full - lost); };
 /** 먼지 대왕이 하는 일과 걸리는 시간(초) */
 const LONG = { wake: 1.3, swat: .95, wind: 1.5, spin: 1.15, crouch: .62, air: 1.08, land: .5, tired: 2.5, call: 1.3 }, WHIRL = 2.4 * TILE, SMASH = 1.5 * TILE, RAGE = 180;
 /** g 바깥의 것: me, W, F, Ear, hurt(아픔, 그 몬스터) 기술에 맞음, blow(그 몬스터, 배) 그냥 때림, say(글, 작은 글) 크게 알림, side(소리 나는 쪽), kid(먼지 요괴 하나를 x, z 로 던진다), clear(던진 요괴를 거둔다), ready() 놀이가 시작되었는지 */
@@ -23,14 +25,14 @@ export class King {
   }
   /** 새어 나온 불이 늘 카메라를 보게 */
   face(a) { this.wisps.a = a; }
-  wake(f) { if (f.mode !== 'nap') return; this.to(f, 'wake'); f.angry = true; f.cast = LONG.wake + 3; f.fight = 0; f.home = false; this.g.Ear.play('roar', this.g.side(f)); this.g.F.ash(f.x, f.y, f.z, 1.2, 26, ASH); }
+  wake(f) { if (f.mode !== 'nap') return; this.to(f, 'wake'); fit(f, this.g.heft()); f.angry = true; f.cast = LONG.wake + 3; f.fight = 0; f.home = false; this.g.Ear.play('roar', this.g.side(f)); this.g.F.ash(f.x, f.y, f.z, 1.2, 26, ASH); }
   to(f, mode) { f.mode = mode; f.mt = 0; f.k = 0; }
   /** 맞았을 때 */
-  struck(f) { this.wake(f); if (!f.half && f.hp > 0 && f.hp <= f.r.hp / 2) f.calls = true; }
+  struck(f) { this.wake(f); if (!f.half && f.hp > 0 && f.hp <= f.full / 2) f.calls = true; }
   calm(f) { this.g.clear(); Object.assign(f, { mode: 'nap', mt: 0, k: 0, hop: 0, spin: 0, angry: false, home: false, rage: false, half: false, calls: false, fight: 0, wait: .6 }); this.red.off(); this.gold.off(); }
   step(f, dt) {
     const { g } = this, { me, W, F, Ear } = g, r = f.r, dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz) || 1, at = Math.atan2(dx, dz), long = LONG[f.mode]; let sp = 0, look = f.yaw, gx = 0, gz = 0; f.mt += dt; f.wait -= dt; f.k = long ? Math.min(1, f.mt / long) : 0; const over = long && f.mt >= long; f.ox = f.x; f.oz = f.z;
-    if (f.mode === 'nap') { look = 0; f.hp = Math.min(r.hp, f.hp + r.hp * dt); if (g.ready() && !me.down && !me.safe && d < r.see) this.wake(f); if (Math.floor(f.mt / 3.2) !== Math.floor((f.mt - dt) / 3.2)) Ear.play('snore', g.side(f), clamp(1.2 - d / 16, 0, 1)); }
+    if (f.mode === 'nap') { look = 0; f.hp = Math.min(f.full, f.hp + f.full * dt); if (g.ready() && !me.down && !me.safe && d < r.see) this.wake(f); if (Math.floor(f.mt / 3.2) !== Math.floor((f.mt - dt) / 3.2)) Ear.play('snore', g.side(f), clamp(1.2 - d / 16, 0, 1)); }
     else if (f.mode === 'wake') { look = at; if (over) this.to(f, null); }
     else if (f.mode === 'swat') { look = at; f.cast -= dt; f.fight += dt; if (f.mt >= .5 && f.mt - dt < .5) { Ear.play('sweep', g.side(f)); this.puff(f, 1.9, 7); if (d < r.land) g.blow(f, f.rage ? 2 : 1); else Ear.play('miss', g.side(f)); } if (over) this.to(f, null); }
     else if (f.mode === 'wind') { look = f.yaw; if (Math.random() < dt * 30) { const a = some(0, 6.283); F.bits.add(f.x + Math.sin(a) * WHIRL, f.y + .1, f.z + Math.cos(a) * WHIRL, -Math.sin(a) * 2.4, some(.8, 2), -Math.cos(a) * 2.4, some(.06, .12), .8, pick(ASH), f.y); } if (over) { this.to(f, 'spin'); this.red.fire(); F.storm(f, WHIRL, LONG.spin, .62 - .30 * W.night); Ear.play('storm', g.side(f)); if (d <= WHIRL) g.hurt(whole(...r.dmg) * 2 * (f.rage ? 2 : 1), f, true); } }
