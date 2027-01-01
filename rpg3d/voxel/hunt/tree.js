@@ -16,7 +16,7 @@ const TREE = {
   },
   /* mult 데미지 배수, grow 한 점마다 세지는 몫, beat 한 번 쓰는 데 걸리는 초, reach 닿는 거리(m) */
   limbs: {
-    whirl: { name: '회오리', skill: '회오리 베기', mult: .58, grow: .07, beat: .42, reach: 2.6, say: m => `둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
+    whirl: { name: '회오리', skill: '회오리 베기', mult: .54, grow: .07, beat: .42, reach: 2.6, say: m => `둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
       turns: [{ name: '빨아들이는 바람', pull: n => 3.6 + .5 * n, say: n => `둘레 ${far1(3.6 + .5 * n)}에서 끌어당김` }, { name: '몰아치는 바람', fast: n => .09 * n, say: n => `빠르기 +${pct(.09 * n)}` }, { name: '흩날리는 칼날', mult: n => .26 + .05 * n, many: 3, say: n => `칼날 셋 · 데미지 ${pct(.26 + .05 * n)}` }],
       leaf: { name: '넓은 바람', wide: n => .03 * n, say: n => `베는 넓이 +${pct(.03 * n)}` }, top: { name: '태풍의 눈', per: n => .007 * n, most: 15, say: n => `한 마리마다 데미지 +${pct(.007 * n)}` } },
     quake: { name: '태산', skill: '태산 내려찍기', mult: 1.85, grow: .07, beat: .84, reach: 2.7, say: m => `앞쪽 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`,
@@ -25,7 +25,7 @@ const TREE = {
     gust: { name: '검풍', skill: '칼바람 날리기', mult: .96, grow: .07, beat: .48, reach: 10, wide: 1, say: m => `앞으로 ${far1(m.reach)} 꿰뚫음 · 데미지 ${pct(m.mult)}`,
       turns: [{ name: '세 갈래 바람', mult: n => .35 + .07 * n, say: n => `양옆 데미지 ${pct(.35 + .07 * n)}` }, { name: '되돌아오는 바람', mult: n => .45 + .08 * n, say: n => `돌아올 때 데미지 ${pct(.45 + .08 * n)}` }, { name: '밀어내는 바람', push: n => 1 + .35 * n, say: n => `${far1(1 + .35 * n)} 밀어냄` }],
       leaf: { name: '빠른 손', aspd: n => 2.5 * n, say: n => `공격 속도 +${2.5 * n}%` }, top: { name: '먼 바람', per: n => .01 * n, say: n => `1m 멀 때마다 데미지 +${n}%` } },
-    dash: { name: '질풍', skill: '돌진 베기', mult: 1.35, grow: .07, beat: .52, reach: 5.6, wide: 1.6, end: 2.2, last: .5, say: m => `앞으로 ${far1(m.reach)} 돌진 · 데미지 ${pct(m.mult)}`, more: '멈출 때 둘레에 50%',
+    dash: { name: '질풍', skill: '돌진 베기', mult: 1.4, grow: .07, beat: .52, reach: 5.6, wide: 1.6, end: 2.2, last: .5, say: m => `앞으로 ${far1(m.reach)} 돌진 · 데미지 ${pct(m.mult)}`, more: '멈출 때 둘레에 50%',
       turns: [{ name: '두 번 달리기', mult: n => .5 + .08 * n, say: n => `한 번 더 돌진 · 데미지 ${pct(.5 + .08 * n)}` }, { name: '도깨비불 길', mult: n => .16 + .03 * n, say: n => `2.4초 · 0.4초마다 ${pct(.16 + .03 * n)}` }, { name: '잔상', slip: n => .2 + .08 * n, say: n => `돌진과 그 뒤 ${Math.round((.2 + .08 * n) * 100) / 100}초 무적` }],
       leaf: { name: '가벼운 발', run: n => .015 * n, say: n => `이동 속도 +${pct(.015 * n)}` }, top: { name: '멎지 않는 바람', per: n => .012 * n, most: 8, say: n => `이어 쓸 때마다 데미지 +${pct(.012 * n)}, 8번까지` } },
     gore: { name: '혈검', skill: '피의 검', mult: 1.4, grow: .07, beat: .58, reach: 3.1, pay: .03, suck: .008, say: m => `앞쪽 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: 'HP 3% 씀 · 한 마리마다 0.8% 흡수',
