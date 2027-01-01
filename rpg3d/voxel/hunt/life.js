@@ -92,7 +92,7 @@ export function bar(id) { const d = NODES[id]; if (pt(id) >= d.max) return { why
 const grow = f => { const was = title(), hp = maxHP(); f(); P.hp = clamp(P.hp + Math.max(0, maxHP() - hp), 1, maxHP()); const now = title(); change(); save(true); if (now !== was && best()) tell.title(now); return true; };
 /** 마디에 점수를 하나(n 이 있으면 그만큼까지) 건다. 같은 가지의 다른 변형을 누르면 걸어 둔 점수가 그리로 옮겨 간다 */
 export function learn(id, n = 1) { const d = NODES[id], o = d.row === 1 ? turnOf(d.limb) : -1; if (o >= 0 && o !== d.turn) return grow(() => { const was = d.limb + '.' + o; P.tree[id] = P.tree[was]; delete P.tree[was]; tell.play('swap'); }); if (bar(id)) { tell.play('no'); return false; } return grow(() => { for (; n > 0 && !bar(id); n--) P.tree[id] = pt(id) + 1; tell.play(pt(id) >= d.max ? 'bloom' : 'lamp'); }); }
-/** 오른쪽 단추에 둘 주력을 고른다. 1 2 3 의 스킬이면 다음 번호와 자리를 바꾼다 */
+/** 오른쪽 단추에 둘 주력을 고른다. Q E R 의 스킬이면 다음 글쇠와 자리를 바꾼다 */
 export function wield(k) { if (TREE.side[k]) { const b = belt(), i = b.indexOf(k), j = (i + 1) % b.length; if (i < 0 || i === j) return false; [b[i], b[j]] = [b[j], b[i]]; tell.trade?.(i + 1, j + 1); tell.play('wear'); change(); return true; } if (!pt(k + '.m') || main() === k) return false; P.main = k; tell.play('wear'); change(); return true; }
 /** 등불을 모두 거둔다. 미리보기에서는 거저 */
 export const price = () => TRY ? 0 : P.lv * TREE.fee;
@@ -107,7 +107,7 @@ export const extra = () => { const w = P.eq.weapon; return w ? clamp(w.en - 6, 0
 export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() : 0, wide = 1 + leaf('whirl', 'wide'); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: k === 'dash' ? l.reach : l.reach * (k === 'gust' ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, beat: l.beat, back: l.back || TREE.back }; }
 /** 주력이 얼마나 자랐는지: 0 주력, 1 변형, 2 가지 패시브, 3 핵심. 이펙트의 빛깔이 된다 */
 export const stage = k => pt(k + '.t') ? 3 : pt(k + '.l') ? 2 : turnOf(k) >= 0 ? 1 : 0;
-/** 1 2 3 에 놓인 스킬: 배운 차례대로 */
+/** Q E R 에 놓인 스킬: 배운 차례대로 */
 export function belt() { const own = Object.keys(TREE.side).filter(k => pt(k)), b = (P.belt || []).filter(k => own.includes(k)); for (const k of own) if (!b.includes(k)) b.push(k); return P.belt = b; }
 /** 그 스킬의 지금 값(at 을 주면 그 점수일 때) */
 export function craft(k, at = pt(k)) { const o = { id: k, cost: 0 }; for (const [q, v] of Object.entries(TREE.side[k])) o[q] = typeof v === 'function' && q !== 'say' ? v(at) : v; return o; }
@@ -128,7 +128,7 @@ export function strip(slot) { if (!P.eq[slot] || slot === 'weapon') return false
 /* 정렬: 물약, 주문서, 부적, 무기, 방어구(칸 순서), 장신구. 같은 종류는 좋은 것 먼저 */
 const ORDER = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], rank = it => { if (it.i) return [0, ORDER.indexOf(it.i), 0, 0]; const d = GDEF(it); return [{ w: 1, a: 2, c: 3 }[it.g], it.g === 'w' ? 0 : SLOTS.indexOf(d.slot), -(d.tier || 0), -(it.en || 0)]; };
 export function sort(list) { list.sort((a, b) => { const x = rank(a), y = rank(b), i = x.findIndex((v, i) => v !== y[i]); return i < 0 ? 0 : x[i] - y[i]; }); tell.play('tick'); change(); }
-/* 물건의 단축키 Q E R T. 디아블로 4 처럼 Q 는 물약, T 는 마을로 */
+/* 물건의 단축키 1 2 3 4 */
 export const USES = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], keys = () => { if (P.keys?.length !== 4 || P.keys.join() === 'potion,haste,ret,tele') P.keys = ['potion', 'haste', 'tele', 'ret']; return P.keys; };
 export function setKey(k, id) { const ks = keys(); if (id && !USES.includes(id)) return no(); const was = id ? ks.indexOf(id) : -1; if (was >= 0) ks[was] = ks[k] === id ? null : ks[k]; ks[k] = id; tell.play('tick'); change(); return true; }
 

@@ -52,7 +52,7 @@ export function grove(box, g) {
     /** 바뀐 점수대로 다시 켠다 */
     draw() {
       pick ||= L.main() || LIMBS[0]; lay(); const main = L.main(), left = L.left(), belt = L.belt();
-      for (const id in lamps) { const e = lamps[id], d = L.NODES[id], n = L.pt(id), why = L.bar(id), lock = why && /^(lv|need|sum)$/.test(why.why), cls = `nd r${d.side ? 's' : d.row < 0 ? 'x' : d.row} ${n ? 'on' : lock ? 'shut' : left ? 'can' : 'off'}${n >= d.max ? ' full' : ''}`; if (e.className !== cls) e.className = cls; e.dataset.lamp = `${big(d)}-${n ? hue(d) : 'off'}`; const text = !n && why?.why === 'lv' ? 'Lv ' + why.n : n + '/' + d.max; if (e.children[1].textContent !== text) e.children[1].textContent = text; if (d.row === 0) { const q = e.lastElementChild; q.hidden = !n; q.classList.toggle('now', main === d.limb); } else if (d.side) { const q = e.lastElementChild, i = belt.indexOf(id); q.hidden = i < 0; q.textContent = i + 1; } }
+      for (const id in lamps) { const e = lamps[id], d = L.NODES[id], n = L.pt(id), why = L.bar(id), lock = why && /^(lv|need|sum)$/.test(why.why), cls = `nd r${d.side ? 's' : d.row < 0 ? 'x' : d.row} ${n ? 'on' : lock ? 'shut' : left ? 'can' : 'off'}${n >= d.max ? ' full' : ''}`; if (e.className !== cls) e.className = cls; e.dataset.lamp = `${big(d)}-${n ? hue(d) : 'off'}`; const text = !n && why?.why === 'lv' ? 'Lv ' + why.n : n + '/' + d.max; if (e.children[1].textContent !== text) e.children[1].textContent = text; if (d.row === 0) { const q = e.lastElementChild; q.hidden = !n; q.classList.toggle('now', main === d.limb); } else if (d.side) { const q = e.lastElementChild, i = belt.indexOf(id); q.hidden = i < 0; q.textContent = 'QER'[i]; } }
       paint();
     },
     /** 마디 id 에서 불티가 튄다 */

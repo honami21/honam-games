@@ -1,4 +1,4 @@
-// 기사의 스킬: 누르고 있으면 이어지는 주력 다섯(회오리, 태산, 검풍, 질풍, 혈검)과 1 2 3 에 놓이는 스킬(몰이 돌진, 오랏줄)
+// 기사의 스킬: 누르고 있으면 이어지는 주력 다섯(회오리, 태산, 검풍, 질풍, 혈검)과 Q E R 에 놓이는 스킬(몰이 돌진, 오랏줄)
 // 수치는 tree.js 의 TREE, 찍은 점수의 셈은 life.js, 모습은 blades.js. 여기서는 언제 누구를 어떻게 맞히는지만 정한다
 import { Blades } from './blades.js';
 import { Ropes, nooks } from './ropes.js';
@@ -101,7 +101,7 @@ export class Arts {
   heal(v) { const { my } = this.g, full = L.maxHP(), over = my.hp + v - full; my.hp = Math.min(full, my.hp + v); const [t, p] = turned('gore'); if (over > 0 && t === 2 && L.main() === 'gore') { this.ward = Math.min(full * LIMB.gore.turns[2].ward(p), this.ward + over); this.wardT = 6; } }
   /** 맞기 바로 앞: 잔상과 피 방패가 덜어 내고 남은 아픔 */
   guard(n) { const { me } = this.g; if (me.slip > 0) { this.look.dodge(); if (me.dash?.roll && !me.dash.saved) { me.dash.saved = true; this.g.saved(); } return 0; } const w = Math.min(this.ward, n); if (w) { this.ward -= w; this.look.block(); } return n - w; }
-  /* ---- 1 2 3 에 놓이는 스킬 */
+  /* ---- Q E R 에 놓이는 스킬 */
   side(i) {
     const { g } = this, { me, my } = g, s = L.arts()[i]; if (!s) return; if (!s.open || g.cool[i] > 0 || my.sp < s.cost || me.act?.s && !me.act.s.art || me.dash) return g.refuse(i); if (me.act?.s && s.id !== 'rush' && !me.act.done) { this.want = i; return; }
     if (this[s.id](s) === false) return g.refuse(i); my.sp -= s.cost; g.cool[i] = L.rest(s);
