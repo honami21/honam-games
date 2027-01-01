@@ -107,9 +107,9 @@ def ground():
     line = lambda L: (lambda f: (f(px) - py) / np.hypot(1, (f(px + 9) - f(px - 9)) / 18 * 3.15))(lambda v: np.interp(v, *zip(*L)))          # 줄까지의 거리(가로는 땅에서 세 배 짧다)
     pic = np.maximum(line(LITTER[0]), -line(LITTER[1])) / 34; w = np.clip((np.minimum(px + 160, 2722 - px) + n1 * 60 + n2 * 50) / 220, 0, 1) * np.clip((1460 - py + n1 * 40) / 200, 0, 1); leaf = leaf * (1 - w) + w * (np.clip(pic, -1.7, 1.7) + n1 * .20 + n2 * .24)
     byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); return h.astype(np.uint8), np.stack([byte(128 + d * 80), byte(128 + leaf * 60), byte(s * 128), byte(rut * 255)])
-def pictures(K):
+def pictures(K, names=('dirt', 'litter', 'road')):
     """땅의 무늬와 바위 결"""
-    import io; from PIL import Image; T = paint.tiles(); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=paint.N, many=len(T)); b = io.BytesIO(); Image.fromarray(paint.rock().transpose(1, 0, 2)).save(b, 'PNG', optimize=True); K.raw('rock.png', np.frombuffer(b.getvalue(), np.uint8), size=256)
+    import io; from PIL import Image; T = paint.tiles(names); b = io.BytesIO(); Image.fromarray(np.concatenate(T[..., :3], 0).transpose(1, 0, 2)).quantize(128, dither=0).save(b, 'PNG', optimize=True); K.raw('ground.png', np.frombuffer(b.getvalue(), np.uint8), size=paint.N, many=len(T)); b = io.BytesIO(); Image.fromarray(paint.rock().transpose(1, 0, 2)).save(b, 'PNG', optimize=True); K.raw('rock.png', np.frombuffer(b.getvalue(), np.uint8), size=256)
 def add(K):
     village(); field(); h, f = ground()
     for n, a, E, d in PIC:                          # 비탈에 선 풀은 비탈 높이까지 재어 그림의 그 점에 세운다

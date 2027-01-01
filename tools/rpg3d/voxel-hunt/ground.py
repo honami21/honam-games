@@ -81,7 +81,24 @@ def rock(M=256):
     v = (np.floor(tone * 5) / 4 - .5) * .20 + np.clip(np.round(lean * .9), -1, 1) * .045; t = smooth(r, 4) * .6 + smooth(r, 1.4) * .5; u = np.clip(np.round(t), -1.5, 1.5) * .06; leaf = np.zeros((M, M, 3))
     for x, z in scatter(r, 15, 44): patch(leaf, r, x, z, 5 + r.random() * 9, [0x000050, 0x000082, 0x0000b4, 0x0000e6], 0x000000, (3.4, 6.2))
     N = keep; return np.dstack([128 * (1 + v), 128 * (1 + u), np.sqrt(leaf[..., 2] / 255) * 255 if leaf.max() <= 1.5 else leaf[..., 2]]).clip(0, 255).astype(np.uint8)
-def tiles(): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(c, 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for c in (dirt(), litter(), road())])
+def strokes(c, r, n, cols, L=(3, 8), lean=.5, gap=None):
+    """가는 풀잎이나 지푸라기: 한 칸 굵기의 짧은 줄을 흩뿌린다. lean 은 눕는 쪽의 흐트러짐(3 이면 아무 쪽)"""
+    for i in range(n):
+        x, z, a, l = r.random() * N, r.random() * N, 1.5708 + (r.random() - .5) * 2 * lean, L[0] + r.random() * (L[1] - L[0]); k = rgb(cols[int(r.random() * len(cols))]); m = int(l)
+        for q in range(m): c[int(x + np.cos(a) * q) % N, int(z + np.sin(a) * q) % N] = k * (1 - .10 * (q > m * .7))
+def turf():
+    """마른 풀밭: 금빛 잔디. 넓은 얼룩 위에 잔디 잎을 결대로 눕히고, 군데군데 맨흙과 붉은 잎"""
+    r = np.random.default_rng(21); t = smooth(r, 16, 11) * .60 + smooth(r, 5, 4) * .42 + smooth(r, 1.3) * .28; c = lay([0x8a6242, 0x976c44, 0xa47646, 0xb08049, 0xbb8a4c, 0xc5934f], 2.9 + t * 1.15); big = smooth(r, 20, 15)
+    strokes(c, r, 2600, [0x8f6a42, 0x86603f, 0x9a7244], (3, 7), .7); strokes(c, r, 4200, [0xc4924e, 0xcd9c54, 0xd6a65b, 0xbd8a49], (3, 8), .6); strokes(c, r, 900, [0xdfb267, 0xe6bb72], (3, 7), .5); strokes(c, r, 420, [0x8d8448, 0x9a8f4c, 0x7e7743], (3, 6), .7)
+    for x, z in scatter(r, 16, 90): k = r.random(); pile(c, r, x, z, 7 + 10 * k, 4.5 + 5 * k, (r.random() - .5) * 1.1, [0x9a6a4a, 0xa4714d, 0xad7950], (2.4, 3.6), (1.5, 2.2), 1.1, .96)
+    for x, z in scatter(r, 46, 46): pile(c, r, x, z, 1, 1, r.random() * 6.283, [[0xb15239], [0xc8703c], [0x9a4030]][int(r.random() * 3)], (2.2, 3.2), (1.3, 1.8), .1, .90)
+    return c
+def soil():
+    """벼를 벤 논바닥: 짙은 흙에 마른 금이 가고 지푸라기가 흩어졌다"""
+    r = np.random.default_rng(23); t = smooth(r, 12, 9) * .55 + smooth(r, 3.6) * .42 + smooth(r, 1.) * .22; c = lay([0x62493a, 0x6b5040, 0x745845, 0x7d604a, 0x86684f], 2.4 + t * 1.0); P = np.array(scatter(r, 62, 48)); X, Z = np.meshgrid(np.arange(N), np.arange(N), indexing='ij'); wx, wz = smooth(r, 7) * 3.2 + smooth(r, 2) * 1.1, smooth(r, 7) * 3.2 + smooth(r, 2) * 1.1; one = np.full((N, N), 1e9); two = one.copy()
+    for a, b in P: d = np.hypot((X + wx - a + N / 2) % N - N / 2, (Z + wz - b + N / 2) % N - N / 2); two = np.minimum(two, np.maximum(one, d)); one = np.minimum(one, d)
+    gap = two - one; crack = gap < 1.5 + .7 * smooth(r, 9); c[crack] = rgb(0x4a352c); c[(gap < 3.4) & ~crack] *= 1.06; strokes(c, r, 620, [0xc19a5c, 0xd0aa68, 0xb08a50, 0xdcb978], (4, 10), 3.); strokes(c, r, 260, [0x584034, 0x503a30], (2, 5), 3.); return c
+def tiles(names=('dirt', 'litter', 'road')): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(globals()[n](), 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for n in names])
 if __name__ == '__main__':
     import sys; from PIL import Image
-    T = tiles(); o = np.concatenate([t[:330, :330, :3] for t in T], 0).transpose(1, 0, 2); Image.fromarray(o).resize((o.shape[1] * 2, o.shape[0] * 2), 0).save(sys.argv[1])
+    T = tiles(sys.argv[2:] or ('dirt', 'litter', 'road')); o = np.concatenate([t[:330, :330, :3] for t in T], 0).transpose(1, 0, 2); Image.fromarray(o).resize((o.shape[1] * 2, o.shape[0] * 2), 0).save(sys.argv[1])

@@ -1,4 +1,4 @@
-// 나가는 곳: 고갯길과 순간이동 문은 사냥터로, 나머지 셋은 안내 한 번. 사냥터의 마을 단추로 돌아오기
+// 나가는 곳: 고갯길은 들판으로, 순간이동 문은 사냥 시험판으로, 나머지 셋은 안내 한 번. 시험판의 마을 단추로 돌아오기
 const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_x'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
 const ready=p=>p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:60000});
 require(ff)('/rpg3d/voxel/village.html?still',async p=>{await ready(p);const T0=Date.now(),say=(...a)=>console.log(((Date.now()-T0)/1000).toFixed(1),...a);
@@ -8,4 +8,4 @@ const w=await p.evaluate(()=>{const D=DBG,W=D.W,m=D.me,o=W.L.house.portal,S=W.L.
 await p.waitForURL(/hunt\.html/,{timeout:20000});say(p.url().replace(/.*voxel\//,''));await ready(p);await p.waitForTimeout(600);say(JSON.stringify(await p.evaluate(()=>({begun:document.body.classList.contains('begun'),k:+DBG.view.k.toFixed(2),n:DBG.foes.length}))));await p.screenshot({path:'/tmp/w/xb.png'});
 const b=await p.$('[data-what=home] button');say('마을 단추',!!b);await b.click();await p.waitForURL(/village\.html/,{timeout:20000});say(p.url().replace(/.*voxel\//,''));await ready(p);await p.waitForTimeout(500);say(JSON.stringify(await p.evaluate(()=>({at:[+DBG.me.x.toFixed(2),+DBG.me.z.toFixed(2)],yaw:DBG.me.yaw,blocked:DBG.W.blocked(DBG.me.x,DBG.me.z),gone:DBG.gone,begun:document.body.classList.contains('begun')}))));await p.screenshot({path:'/tmp/w/xc.png'});
 /* 고갯길 */
-const n=await p.evaluate(()=>{const D=DBG,W=D.W,m=D.me,e=W.L.exit.n;D.start();D.mute=true;D.rally(e);let k=0;for(;k<60*20&&!D.gone;k++)D.step(1/60);return {sec:+(k/60).toFixed(1),gone:D.gone}});say('고갯길',JSON.stringify(n));await p.waitForURL(/hunt\.html/,{timeout:20000});say(p.url().replace(/.*voxel\//,''))},{width:1280,height:720})
+const n=await p.evaluate(()=>{const D=DBG,W=D.W,m=D.me,e=W.L.exit.n;D.start();D.mute=true;D.rally(e);let k=0;for(;k<60*20&&!D.gone;k++)D.step(1/60);return {sec:+(k/60).toFixed(1),gone:D.gone}});say('고갯길',JSON.stringify(n));await p.waitForURL(/field\.html/,{timeout:20000});say(p.url().replace(/.*voxel\//,''))},{width:1280,height:720})

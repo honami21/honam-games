@@ -1,4 +1,4 @@
-// 마을에서 저절로 움직이는 것: 개울과 웅덩이, 폭포, 홈통에서 떨어지는 물, 물레, 굴뚝 연기와 가마솥 김
+// 저절로 움직이는 것: 개울과 웅덩이, 폭포, 홈통에서 떨어지는 물, 물레, 굴뚝 연기와 가마솥 김. 들판에는 개울만 있다
 import { T, lit, skin, cube, shared } from './lib.js';
 const NOISE = `float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n2(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }`;
@@ -39,9 +39,9 @@ export function alive(P, scene, W, soft) {
   const L = W.L, B = L.base, group = new T.Group(), flow = wet(0, { soft }), drop = wet(1, { soft }), add = (g, m, order = 1) => { const q = new T.Mesh(g, m); q.renderOrder = order; q.receiveShadow = true; q.matrixAutoUpdate = false; group.add(q); return q; }; scene.add(group);
   /* 개울: 가운데 줄을 따라 띠를 두른다. 웅덩이 안의 토막은 뺀다 */
   const { line, half } = L.stream, H = half + .5, pool = L.pool, rows = []; let s = 0; line.forEach(([x, z, y], i) => {
-    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; if (i) s += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]); if (Math.hypot(x - pool.x, z - pool.z) < pool.r - .25) return;
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; if (i) s += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]); if (pool && Math.hypot(x - pool.x, z - pool.z) < pool.r - .25) return;
     rows.push([1, .5, 0, -.5, -1].map(k => [x + nx * H * k, y + B, z + nz * H * k, s, k * H, half, 1.])); });
-  add(sheet(rows, 5), flow); { const ring = [], N = 40; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, c = Math.cos(a), q = Math.sin(a); ring.push([0, .5, 1.12].map(k => [pool.x + c * pool.r * k, pool.y + B + (k ? 0 : 0), pool.z + q * pool.r * k, a * pool.r * .8, pool.r * (1 - k) * 1. + 0, 0, .35])); }
+  add(sheet(rows, 5), flow); if (!pool) return { group, step() { } }; { const ring = [], N = 40; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, c = Math.cos(a), q = Math.sin(a); ring.push([0, .5, 1.12].map(k => [pool.x + c * pool.r * k, pool.y + B + (k ? 0 : 0), pool.z + q * pool.r * k, a * pool.r * .8, pool.r * (1 - k) * 1. + 0, 0, .35])); }
     /* 웅덩이: 물가까지의 거리만 알면 되므로 '반너비 - 옆 자리' 가 반지름의 나머지가 되게 넣는다 */
     for (const r of ring) for (const p of r) { const d = Math.hypot(p[0] - pool.x, p[2] - pool.z); p[4] = d; p[5] = pool.r; } add(sheet(ring, 3), flow); }
   /* 물레 밑의 물길 */
