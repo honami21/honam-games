@@ -5,54 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../../icons/icon-192.png"><title>허수아비 논밭</title>
-<link rel="stylesheet" href="hunt/page.css?v=14">
-<link rel="stylesheet" href="hunt/wins.css?v=16">
-<!-- 한꺼번에 -->
-<script>SENT = Object.fromEntries(['hunt/pack.bin?v=22', 'paddy/pack.bin?v=2', 'hunt/loot.bin?v=2', 'hunt/arms.bin?v=2', 'hunt/quest.bin?v=1', 'hunt/gods.bin?v=1'].map(u => { const r = fetch(u); r.catch(() => 0); return [u, r]; }));</script>
-<link rel="modulepreload" href="hunt/main.js?v=65">
-<link rel="modulepreload" href="hunt/lib.js">
-<link rel="modulepreload" href="../../closet/three.module.min.js">
-<link rel="modulepreload" href="hunt/world.js">
-<link rel="modulepreload" href="hunt/water.js">
-<link rel="modulepreload" href="hunt/day.js">
-<link rel="modulepreload" href="hunt/hero.js">
-<link rel="modulepreload" href="hunt/fx.js">
-<link rel="modulepreload" href="hunt/marks.js">
-<link rel="modulepreload" href="hunt/sound.js">
-<link rel="modulepreload" href="hunt/folk.js">
-<link rel="modulepreload" href="hunt/beast.js">
-<link rel="modulepreload" href="hunt/wild.js">
-<link rel="modulepreload" href="hunt/scare.js">
-<link rel="modulepreload" href="hunt/straw.js">
-<link rel="modulepreload" href="hunt/birds.js">
-<link rel="modulepreload" href="hunt/loot.js">
-<link rel="modulepreload" href="hunt/flames.js">
-<link rel="modulepreload" href="hunt/jars.js">
-<link rel="modulepreload" href="hunt/air.js">
-<link rel="modulepreload" href="hunt/music.js">
-<link rel="modulepreload" href="hunt/arts.js">
-<link rel="modulepreload" href="hunt/blades.js">
-<link rel="modulepreload" href="hunt/ropes.js">
-<link rel="modulepreload" href="hunt/gods.js">
-<link rel="modulepreload" href="hunt/lords.js">
-<link rel="modulepreload" href="hunt/life.js">
-<link rel="modulepreload" href="hunt/props.js">
-<link rel="modulepreload" href="hunt/quest.js">
-<link rel="modulepreload" href="hunt/drive.js">
-<link rel="modulepreload" href="hunt/trial.js">
-<link rel="modulepreload" href="hunt/gloom.js">
-<link rel="modulepreload" href="hunt/rite.js">
-<link rel="modulepreload" href="hunt/reel.js">
-<link rel="modulepreload" href="hunt/rest.js">
-<link rel="modulepreload" href="hunt/coach.js">
-<link rel="modulepreload" href="hunt/title.js">
-<link rel="modulepreload" href="hunt/prologue.js">
-<link rel="modulepreload" href="hunt/scroll.js">
-<link rel="modulepreload" href="hunt/wins.js">
-<link rel="modulepreload" href="hunt/type.js">
-<link rel="modulepreload" href="hunt/grove.js">
-<link rel="modulepreload" href="hunt/dial.js">
-<!-- 끝 -->
+<link rel="stylesheet" href="hunt/page.css?v=c6e7fa25">
+<link rel="stylesheet" href="hunt/wins.css?v=72e0069f">
+<!-- 먼저 --><script>SENT = Object.fromEntries(['hunt/pack.bin?v=22', 'paddy/pack.bin?v=2', 'hunt/loot.bin?v=2', 'hunt/arms.bin?v=2', 'hunt/quest.bin?v=1', 'hunt/gods.bin?v=1'].map(u => { const r = fetch(u); r.catch(() => 0); return [u, r]; }));</script>
 </head>
 <body data-map="paddy">
 <canvas id="c"></canvas>
@@ -60,10 +15,6 @@
 <div id="veil"></div><p id="fallen">쓰러졌어요</p><div id="dock"></div><button type="button" id="fight" aria-label="공격"><i></i></button>
 <div id="names"></div><div id="boss"><b></b><i><u></u></i></div>
 <div id="loading"><i><b id="progress"></b></i></div>
-<script src="../../rpg/data.js?v=7"></script>
-<script src="hunt/table.js?v=9"></script>
-<script src="hunt/tree.js?v=9"></script>
-<script src="hunt/tale.js?v=3"></script>
-<script type="module" src="hunt/main.js?v=65"></script>
+<script defer src="game.js?v=bfaf4618"></script>
 </body>
 </html>

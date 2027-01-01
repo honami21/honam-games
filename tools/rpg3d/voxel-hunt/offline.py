@@ -59,12 +59,11 @@ def main(out, code=None):
         write(os.path.join(game, c), css)
     for page, packs in PACKS.items():
         s = read(os.path.join(VOXEL, page + '.html'))
-        s = re.sub(r'<!-- 한꺼번에 -->.*?<!-- 끝 -->\n', '', s, flags=re.S)          # 한꺼번에 받기(links.py)는 인터넷으로 열 때만
+        s = re.sub(r'<!-- 먼저 -->.*?</script>\n', '', s, flags=re.S)          # 미리 받기(publish.py)는 인터넷으로 열 때만
         s = s.replace('../../icons/icon-192.png', 'icon.png')
-        s = re.sub(r'hunt/(page|wins)\.css\?v=\d+', r'\1.css', s)
-        s = re.sub(r'<script src="\.\./\.\./rpg/data\.js\?v=\d+"></script>', '<script>var ART = "item/", SELF = "img/", OLD = "img/";</script>\n<script src="data.js"></script>', s)
-        s = re.sub(r'hunt/(table|tree|tale)\.js\?v=\d+', r'\1.js', s)
-        s, n = re.subn(r'<script type="module" src="hunt/main\.js\?v=\d+"></script>', ''.join(f'<script src="data/{name(p)}"></script>\n' for p in packs) + '<script src="game.js"></script>', s)
+        s = re.sub(r'hunt/(page|wins)\.css\?v=\w+', r'\1.css', s)
+        tags = ['<script>var ART = "item/", SELF = "img/", OLD = "img/";</script>', *(f'<script src="{n}.js"></script>' for n in ('data', 'table', 'tree', 'tale')), *(f'<script src="data/{name(p)}"></script>' for p in packs), '<script src="game.js"></script>']
+        s, n = re.subn(r'<script defer src="game\.js\?v=\w+"></script>', '\n'.join(tags), s)
         assert n == 1 and '../' not in s, page
         write(os.path.join(game, page + '.html'), s)
     write(os.path.join(out, '게임 시작.html'), '<!doctype html><meta charset="utf-8"><title>도깨비전 복셀판</title><body style="margin:0;background:#1b1712"><script>location.replace(encodeURI("게임/village.html"))</script>\n')
