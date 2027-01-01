@@ -265,6 +265,7 @@ def rampart():
         n = max(1, round((b - a) / 2.)); w = (b - a) / n
         for i in range(n): p, q = at(a + i * w), at(a + (i + 1) * w); c = (p + q) / 2; face = float(np.degrees(np.arctan2(-(q[1] - p[1]), q[0] - p[0]))); RAMPART.append([round(float(c[0]), 2), round(float(c[1]), 2), round(face, 1), round(w / 2., 3)]); block(c[0], c[1], w + .1, .7, round(face, 1))
 rampart()
+WING = [[round(STAIR['x'] + k * 2.07, 2), -19.7, -90 * k] for k in (-1, 1)]          # 복셀: 계단을 바라보는 옆벽. 난간 너머로 높은 터의 흙이 드러나지 않게 한다. [x, z, 도]
 
 def data():
     line = lambda P: [[round(float(v), 2) for v in p] for p in P]

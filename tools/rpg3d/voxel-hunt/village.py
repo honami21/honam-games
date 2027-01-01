@@ -34,6 +34,7 @@ def ground():
     solid |= wet
     for a, b, p, q, f in T.BOX: fr, t = T.axis(f); solid |= (np.abs((X - a) * t[0] + (Z - b) * t[1]) < p) & (np.abs((X - a) * fr[0] + (Z - b) * fr[1]) < q)
     for a, b, k in T.ROUND: solid |= np.hypot(X - a, Z - b) < k
+    for a, b, f in T.WING: solid |= (np.abs(X - a) < .35) & (np.abs(Z - b) < 1.05)
     wall = (nd.distance_transform_edt(~solid) - nd.distance_transform_edt(solid)) * C; wall -= np.sign(wall) * C / 2
     return X, Z, h, walk, np.stack([128 + d * 80, 128 + leaf * 60, s * 128, rut * 255]), wall, d, w, house, e
 
@@ -78,6 +79,7 @@ def place(h):
     for k, o in T.HOUSE.items(): put(MODEL.get(k, k), o['x'], o['z'], o['face'])
     t = T.TREE; [put(n, t['x'], t['z'], 20) for n in ('tree', 'seat')]; b = T.STAIR; put('steps', b['x'], (b['z0'] + b['z1']) / 2, y=0)
     for i, (p, q, a, w) in enumerate(T.RAMPART): put('rampart_' + 'ab'[i % 2], p, q, a, 1., 0)
+    for i, (p, q, a) in enumerate(T.WING): put('rampart_' + 'ab'[i], p, q, a, 1., 0)
     for k, o in T.BRIDGE.items(): put(k, o['x'], o['z'], o['turn'], 1., o['y'])
     for x, z in T.FLUME: put('flume', x, z, 0, 1., T.FLUME_Y)
     # 폭포가 나오는 바위굴: 물이 넘는 턱, 양옆과 위의 바위, 떨어진 자리의 바위 (앞으로 나온 거리, 옆, 모형, 돌림, 크기, 높이)
@@ -85,8 +87,9 @@ def place(h):
     for out, side, n, a, s, y in ((-.95, .05, 'rock_c', 4, 1.75, F['top'] - 1.24), (-.05, -2.5, 'rock_a', 14, 1.85, F['top'] - 1.15), (-.1, 2.45, 'rock_a', 196, 1.75, F['top'] - 1.0), (-.35, -.2, 'rock_c', -6, 2.7, F['top'] + .62), (.7, -2.75, 'rock_a', 60, 1.45, None), (.95, 2.6, 'rock_b', 20, 2.1, None), (1.9, 3.1, 'rock_a', 130, 1.0, None), (2.2, -3.25, 'rock_b', 80, 1.4, None)): put(n, F['x'] + f[0] * out + t[0] * side, F['z'] + f[1] * out + t[1] * side, F['face'] + a, s, y)
 ROOFED = ('shop', 'smith', 'store', 'board', 'chief', 'pavilion', 'inn', 'mill', 'gate', 'house')
 def add(K):
-    X, Z, h, walk, field, wall, d, w, house, e = ground(); byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); H = byte((h + BASE) / UP)
-    L.pictures(K); K.raw('ground.h', H.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy())
+    X, Z, h, walk, field, wall, d, w, house, e = ground(); byte = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8); H = byte((h + BASE) / UP); b = T.STAIR
+    low = H.copy(); low[(np.abs(X - b['x']) < 1.9) & (Z < b['z0']) & (Z > b['z1'] - .2)] = byte(BASE / UP)          # 돌계단 밑의 흙은 돌 속으로 낮춘다. 계단 모양 그대로 두면 단의 앞면에서 돌과 흙이 번갈아 보여 깜빡인다. 걷는 높이는 그대로
+    L.pictures(K); K.raw('ground.h', low.T.copy()); K.raw('ground.walk', byte((walk + BASE) / UP).T.copy()); K.raw('ground.wall', byte(128 + wall * 50).T.copy()); K.raw('ground.field', byte(field).transpose(0, 2, 1).copy())
     place(h); plants(d, w, house, e, h); paving(H * UP - BASE); print('\n물건', sum(map(len, S.values())))
     hut = {}
     for k, o in T.HOUSE.items():                    # 지붕: [가운데 x z, 반너비, 반깊이, 처마, 용마루]. 집을 등지고 섰을 때 비쳐 보이게 하는 데 쓴다
@@ -97,7 +100,7 @@ def add(K):
     K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, base=BASE, center=T.CENTER, radius=T.RADIUS, put=S, box=[], round=[], slant=T.BOX, lamp=[[a, round(b + BASE, 3), c, *q] for a, b, c, *q in T.LAMP], warm=warm(),
         parts={**{k: [k, k + '_roof'] for k in ROOFED}, 'tree': ['tree', 'tree_crown']}, hut=hut, shade=shade,
         veil=dict({k: [max(o['roof']) / 2, 0, max(o['roof']) / 2] for k, o in T.HOUSE.items() if k not in ('farm', 'shed')}, tree=[1.1, 5.2, 6., 5.], well=[.9, 0, 1.], polelamp=[.3, 0, .3], pole=[.2, 0, .3], jarlamp=[.35, 0, .4], dry=[1.2, 0, 1.2], cart=[1., 0, 1.], rack=[.9, 0, .9]),
-        near={**{k: [15, 36] for k in ROOFED}, 'chief': [17, 38], 'tree': [22, 46], 'seat': [15, 99], 'portal': [14, 34], 'arch': [14, 34], 'plank': [13, 99], 'steps': [14, 99], 'cabbage': [9, 99], 'radish': [9, 99]}, small=dict(cabbage=46, radish=46, flag_a=60, flag_b=60, flag_c=60, flag_d=60, slab=50, basket=44, mortar=44, bucket=44, pebbles=34),
+        near={**{k: [15, 36] for k in ROOFED}, 'chief': [17, 38], 'tree': [22, 46], 'seat': [15, 99], 'portal': [14, 34], 'arch': [14, 34], 'plank': [13, 99], 'steps': [24, 99], 'cabbage': [9, 99], 'radish': [9, 99]}, small=dict(cabbage=46, radish=46, flag_a=60, flag_b=60, flag_c=60, flag_d=60, slab=50, basket=44, mortar=44, bucket=44, pebbles=34),
         start=[T.START['x'], T.START['z'], round(np.pi, 4)], view=[T.START['dist'], T.START['pitch'], T.START['fov']], exit=T.EXIT, house={k: dict(x=o['x'], z=o['z'], face=o['face'], body=o['body'], role=o.get('role'), y=o.get('y', 0)) for k, o in T.HOUSE.items()},
         haze=[.60, .82], stream=dict(half=T.WET, line=line), pool=T.POOL, fall=F, wheel=T.WHEEL, flume=[T.FLUME, T.FLUME_Y])
 def names():
