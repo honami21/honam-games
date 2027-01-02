@@ -2,6 +2,7 @@
 그 무덤을 지키던 군사들의 진터(목책, 거마창, 군막, 창가, 군기, 삭은 갑옷 더미), 빗자루를 내다 버린 낡은 사당, 댓잎 더미. 모두 수백 년을 묵어 이끼가 앉고 기울었다."""
 from works import *
 from works import hsh, nd, rgb
+import canes
 from canes import sprout, strew, even, SLAB, plume, clumps, culm, FROND
 from revel import rag, cordy, stamp, aged, FADE, EARTHY
 from prowl import HAN, WINE, STRAW as STRAWC
@@ -248,7 +249,7 @@ def twin(k=0):
 # ---- 대나무 장군의 기술에 나오는 것: 쓰러지는 대, 솟는 대창
 def topple():
     """베여 쓰러지는 왕대(12m, 5cm 칸): 밑동이 비스듬히 잘렸다. 발치가 원점이다"""
-    v = Vox((-44, 0, -44), (44, 250, 44), 71); r = np.random.default_rng(72); at = lambda y: (4 * np.sin(y * .008), 3 * np.sin(y * .011)); plume(v, clumps(at, 480, r, .44, 2., .95, n=10), FROND, 73, p=2, t=(6, 13)); culm(v, at, 6.2, 1.5, 480, 74, GREEN, ring=480, k=2., raw=True); cut = v.on & (v.Y < 4 + .8 * v.X) & (np.hypot(v.X, v.Z) < 5); v.cut(cut); shade(v, v.on & (v.Y < 7 + .8 * v.X) & (np.hypot(v.X, v.Z) < 5), [0xc4b47a, 0xe2d49a, 0xf6edc4], .5 + 0 * v.Y); return v
+    v = Vox((-44, 0, -44), (44, 250, 44), 71); r = np.random.default_rng(72); at = lambda y: (4 * np.sin(y * .008), 3 * np.sin(y * .011)); plume(v, clumps(at, 480, r, .44, 2., .95, n=10), FROND, 73, p=1, t=(4, 10), rise=.62, base=.03, bare=.42, tips=0.); culm(v, at, 6.2, 1.5, 480, 74, GREEN, ring=480, k=2., raw=True); cut = v.on & (v.Y < 4 + .8 * v.X) & (np.hypot(v.X, v.Z) < 5); v.cut(cut); shade(v, v.on & (v.Y < 7 + .8 * v.X) & (np.hypot(v.X, v.Z) < 5), [0xc4b47a, 0xe2d49a, 0xf6edc4], .5 + 0 * v.Y); return v
 def stakes():
     """땅을 뚫고 솟은 대창 한 무더기(1.8m, 5cm 칸. 수십 무더기가 한꺼번에 솟으므로 가볍게): 쇠처럼 굳은 대. 비스듬히 벤 끝이 희게 달았다"""
     v = Vox((-15, 0, -15), (15, 41, 15), 75); X, Y, Z = v.X, v.Y, v.Z
@@ -257,7 +258,16 @@ def stakes():
     g = np.random.default_rng(5)
     for i in range(9): a = i * 2.4; d = 7 + 5 * g.random(); s = 1.6 + 1.6 * g.random(); shade(v, v.ell((np.sin(a) * d, s * .3, np.cos(a) * d), (s * 1.2, s, s), 3.) & ~v.on & (Y > -1), [0x2e2a22, 0x453e31, 0x605743, 0x7c7057], .5 + .2 * (v.soft - .5))
     return v
-NAMES = ('muin_a', 'muin_b', 'munin_a', 'munin_b', 'seokho', 'seokyang', 'mangju_a', 'mangju_b', 'jangmyeong', 'sangseok', 'hoseok_a', 'hoseok_b', 'hoseok_c', 'nangan_a', 'nangan_b', 'gokjang_a', 'gokjang_b', 'bibak', 'doltap_a', 'doltap_b', 'hongsal', 'geumcut', 'mokchaek_a', 'mokchaek_b', 'geoma', 'changga', 'gunki_a', 'gunki_b', 'gunki_c', 'gunmak', 'gapju_a', 'gapju_b', 'leafheap_a', 'leafheap_b', 'brooms', 'sadang', 'geobuk', 'twin_a', 'twin_b', 'topple', 'stakes', 'signpost_b')
+def veil(k):
+    """흰망태버섯: 가는 대 위의 까만 갓 밑으로 흰 그물치마가 넓게 퍼진다. 밤이면 은은히 빛난다"""
+    v = Vox((-26, 0, -26), (26, 32, 26), 33 if k == 'c' else 35); LACE = [0x6a7670, 0x93a097, 0xbdc8bd, 0xe6ecdf]
+    for i, (x, z, h) in enumerate([(-3, 2, 29), (11, -5, 20), (-13, -10, 15)] if k == 'c' else [(2, 0, 23), (-11, 8, 16)]):
+        m = h / 24; q = v.part(x - 13 * m - 2, x + 13 * m + 2, 0, h + 4, z - 13 * m - 2, z + 13 * m + 2); X, Z = q.X - x - (q.Y * .06 * (i - 1)), q.Z - z; d, a, y = np.hypot(X, Z), np.arctan2(X, Z), q.Y / m
+        shade(q, (d < max(1.5, 1.9 * m)) & (y < 21), [0x8d8f80, 0xb9baa8, 0xdcdccb], .45 + .2 * (-X + Z) / 3 - .25 * (y < 5), glow=.05); R = np.interp(y, [7, 9, 12, 16, 19, 21], [11.6, 10.6, 8.4, 5.6, 3.8, 3.0]) * m * (1 + .06 * np.sin(a * 5 + i)); skirt = (np.abs(d - R) < .9) & (y > 7.6 + 1.5 * np.sin(a * 4 + i * 2)) & (y < 21); n = np.round(np.interp(y, [7, 20], [12, 9])); hole = (((a / 6.283 * n + .5 * (np.floor(y / 2.9) % 2)) % 1) < .56) & ((y / 2.9) % 1 > .30) & (y < 19.4)
+        shade(q, skirt & ~hole, LACE, .18 + .042 * y + .12 * (-X + Z) / 8, glow=.13); c = q.ell((x + h * .06 * (i - 1), 21.6 * m, z), (4.5 * m, 4.6 * m, 4.5 * m)) & (y > 20); shade(q, c, [0x14170f, 0x24281b, 0x3a3f29, 0x585b3c], .35 + .10 * (y - 21) + .25 * (-X + Z) / 5); shade(q, c & (y > 24.9), [0xa9a994, 0xdedec8], .6 + 0 * y)
+    return v
+veil_c, veil_d = (lambda: veil('c')), (lambda: veil('d'))
+NAMES = ('muin_a', 'muin_b', 'munin_a', 'munin_b', 'seokho', 'seokyang', 'mangju_a', 'mangju_b', 'jangmyeong', 'sangseok', 'hoseok_a', 'hoseok_b', 'hoseok_c', 'nangan_a', 'nangan_b', 'gokjang_a', 'gokjang_b', 'bibak', 'doltap_a', 'doltap_b', 'hongsal', 'geumcut', 'mokchaek_a', 'mokchaek_b', 'geoma', 'changga', 'gunki_a', 'gunki_b', 'gunki_c', 'gunmak', 'gapju_a', 'gapju_b', 'leafheap_a', 'leafheap_b', 'brooms', 'sadang', 'geobuk', 'twin_a', 'twin_b', 'topple', 'stakes', 'signpost_b', 'veil_c', 'veil_d')
 for _n in NAMES:
     if _n[-2] == '_' and _n not in globals(): globals()[_n] = (lambda f=_n[:-2], k='abc'.index(_n[-1]): globals()[f](k))
 ALL = {n: (globals()[n], .05 if n in ('topple', 'stakes') else .025) for n in NAMES}; HIGH = set(); TINT = {}; SHADY = {}; EASE = {}

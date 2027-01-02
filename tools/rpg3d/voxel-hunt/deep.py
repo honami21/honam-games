@@ -135,16 +135,16 @@ def torch(x, z, a=0.):
     """장명등: 속의 흰 도깨비불이 둘레를 비춘다"""
     set_('jangmyeong', x, z, a); LAMP.append([round(float(x), 2), round(BASE + at(x, z) + 1.5, 3), round(float(z), 2), 1.1, 1.2, .62, 0xd6e6ff])
 # 줄지어 선 댓잎 병사들: [x z 보는 쪽(도. 0 남쪽, 90 동쪽) 가로 몇 명 세로 몇 줄]. 가까이 가면 한 부대가 한꺼번에 깬다
-SQUAD = [(-2.95, -7.75, 90, 5, 1), (2.95, -7.75, -90, 5, 1), (-2.95, -16.8, 90, 5, 1), (2.95, -16.8, -90, 5, 1), (-27.6, 12.6, 20, 3, 2), (-19.4, 21.6, -60, 3, 2), (-6.6, 10.0, 34, 3, 2), (-21.0, -11.4, 42, 3, 2), (-29.6, 20.4, 78, 3, 2), (2.2, 17.4, -20, 3, 2), (-25.8, -6.6, 86, 3, 2), (-22.6, 16.4, 4, 3, 2), (-3.4, 31.4, 8, 4, 1)]
+SQUAD = [(-2.95, -7.72, 90, 6, 1), (2.95, -7.72, -90, 6, 1), (-2.95, -16.8, 90, 6, 1), (2.95, -16.8, -90, 6, 1), (-27.6, 12.6, 20, 4, 2), (-19.4, 21.6, -60, 4, 2), (-6.6, 10.0, 34, 4, 2), (-21.0, -11.4, 42, 4, 2), (-29.3, 21.1, 78, 4, 2), (2.2, 17.4, -20, 4, 2), (-25.8, -6.6, 86, 4, 2), (-22.6, 16.4, 4, 4, 2), (-3.4, 31.4, 8, 4, 1)]
 # 몽당빗자루 도깨비: [x z 너비 마리 수]
-NEST = [(20.6, 4.2, 2.6, 7), (28.0, 6.0, 2.6, 6), (18.8, -2.6, 2.4, 5), (17.0, 31.6, 2.6, 5), (21.0, 19.8, 2.4, 5), (29.6, 35.0, 2.4, 4), (9.4, 13.0, 2.2, 4), (-20.0, -14.6, 2.0, 3), (9.4, -10.6, 2.0, 3)]
+NEST = [(20.6, 4.2, 2.8, 8), (28.0, 6.0, 2.8, 7), (18.8, -2.6, 2.6, 6), (17.0, 31.6, 2.8, 6), (21.0, 19.8, 2.6, 6), (29.6, 35.0, 2.6, 5), (9.4, 13.0, 2.4, 5), (-20.0, -14.6, 2.2, 4), (9.4, -10.6, 2.2, 3)]
 def ranks():
     """부대마다 선 자리: [x z 보는 쪽(라디안) 부대 번호]"""
     out = []
     for k, (x, z, a, n, m) in enumerate(SQUAD):
         f, t = axis(a)
         for j in range(m):
-            for i in range(n): u, v = (i - (n - 1) / 2) * 1.18, -j * 1.35; out.append((round(float(x + t[0] * u + f[0] * v), 2), round(float(z + t[1] * u + f[1] * v), 2), round(float(rad(a)), 3), k))
+            for i in range(n): u, v = (i - (n - 1) / 2) * (.95 if n == 6 else 1.18), -j * 1.35; out.append((round(float(x + t[0] * u + f[0] * v), 2), round(float(z + t[1] * u + f[1] * v), 2), round(float(rad(a)), 3), k))
     return out
 def props():
     c = COURT; X, Z = c['x'], c['z']; tx, tz = TOMB
@@ -204,7 +204,7 @@ def woods():
 def plants(X, Z, d, w, q, e, h, cane, leaf):
     r = np.random.default_rng(79); cloud = lambda n, s: (lambda a: (a - a.min()) / np.ptp(a))(nd.gaussian_filter(r.random((n, n)), s)); clump, tuft = cloud(130, 2.2), cloud(280, 1.9); pick = lambda a, x, z: a[int((x - X0) / (X1 - X0) * (len(a) - 1)), int((z - Z0) / (Z1 - Z0) * (len(a) - 1))]; SR = np.array(ROUND); cr, tr = np.hypot(X - COURT['x'], Z - COURT['z']), np.hypot(X - TOMB[0], Z - TOMB[1]); R = np.array([p[:2] for p in ranks()]); grave = np.minimum.reduce([np.hypot(X - a, Z - b) / c for a, b, c, _ in GRAVES])
     def boxed(x, z): return any(abs((x - a) * np.cos(rad(f)) - (z - b) * np.sin(rad(f))) < p + .2 and abs((x - a) * np.sin(rad(f)) + (z - b) * np.cos(rad(f))) < o + .2 for a, b, p, o, f in BOX) or np.any(np.hypot(SR[:, 0] - x, SR[:, 1] - z) < SR[:, 2] * .8 + .06)
-    for kinds, want in ((('sasa_a', 'sasa_b', 'sasa_c'), 470), (('fern_a', 'fern_b'), 340), (('shoot_a', 'shoot_b', 'shoot_c'), 46), (('stubs_a', 'stubs_b'), 70), (('rush_a', 'rush_b', 'rush_c'), 150), (('mgrass_a', 'mgrass_b', 'mgrass_c'), 1500), (('veil_a', 'veil_b'), 24), (('gpebbles',), 40)):
+    for kinds, want in ((('sasa_a', 'sasa_b', 'sasa_c'), 470), (('fern_a', 'fern_b'), 340), (('shoot_a', 'shoot_b', 'shoot_c'), 46), (('stubs_a', 'stubs_b'), 70), (('rush_a', 'rush_b', 'rush_c'), 150), (('mgrass_a', 'mgrass_b', 'mgrass_c'), 1500), (('veil_c', 'veil_d'), 24), (('gpebbles',), 40)):
         k = 0; n = kinds[0].split('_')[0]; spots = []
         for i in range(130000):
             x, z = X0 + 3 + r.random() * (X1 - X0 - 6), Z0 + 4 + r.random() * (Z1 - Z0 - 7); i, j = int((x - X0) / C), int((z - Z0) / C); o = q[i, j]; c = cane[i, j]; moss = leaf[i, j] < -1.1; tomb = tr[i, j] < 4.3; low = grave[i, j] < 1.
@@ -222,7 +222,7 @@ def plants(X, Z, d, w, q, e, h, cane, leaf):
             spots.append((x, z)); put(kinds[k % len(kinds)], x, z, r.random() * 360, (.85 + r.random() * (.5 if n in ('sasa', 'shoot') else .35)) * (.62 if n == 'veil' else 1.)); k += 1
             if k >= want: break
 def place(): [q.clear() for q in (S, BOX, ROUND, LAMP, WARM)]; props(); woods()
-SHAFT = [(23.4, 24.0, 5.4, 5), (-24.6, 16.0, 6.0, 4), (1.0, -34.0, 6.4, 5), (22.0, 3.0, 4.6, 3), (-3.0, 12.0, 4.0, 2), (-23.0, -10.0, 5.0, 3)]          # 안개를 뚫고 내려오는 빛줄기: [x z 퍼진 너비, 몇 줄기]
+SHAFT = [(23.4, 24.0, 5.4, 5), (-24.6, 16.0, 6.0, 4), (.3, -43.8, .4, 1), (-7.2, -35.4, 2.4, 2), (7.6, -32.6, 2.4, 2), (22.0, 3.0, 4.6, 3), (-3.0, 12.0, 4.0, 2), (-23.0, -10.0, 5.0, 3)]          # 안개를 뚫고 내려오는 빛줄기: [x z 퍼진 너비, 몇 줄기]
 WISP = [(-30.0, -12.0), (-20.4, -7.4), (21.6, 30.8), (28.6, 24.0), (-10.0, 4.4), (7.0, -4.0), (-7.6, -30.0), (7.8, -37.2), (-27.0, 21.0), (26.4, 2.2)]          # 떠도는 흰 도깨비불
 DAY = dict(top=0x486671, mid=0x8fa8a2, low=0xb6c6b8, fog=0x8aa39c, sun=0xe6eeea, sunK=2.45, sky=0xb8d0ce, earth=0x5f6c4f, hemi=1.34, glow=.20, lift=.28, shade=0x2c403b, fogA=10, fogB=57, rim=0xdcecdf, rimK=.36)          # 대나무 골보다 차고 짙은 안개 속의 한낮
 def add(K):
@@ -233,9 +233,9 @@ def add(K):
     K.head['land'] = dict(cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, base=BASE, center=CENTER, radius=RADIUS, put=S, box=[], round=[], slant=BOX, lamp=LAMP, warm=WARM, parts={}, hut={}, shade={}, shafts=SHAFT, wisp=WISP,
         veil=dict(sadang=[2.9, 2.3, 4.2], gunmak=[2.1, 0, 2.2], hongsal=[2.3, 0, 2.4], bibak=[1.0, 0, 1.2], jangmyeong=[.5, 0, .6], muin_a=[.55, 0, .6], muin_b=[.55, 0, .6], munin_a=[.5, 0, .55], munin_b=[.5, 0, .55], mangju_a=[.35, 0, .4], changga=[1.3, 0, 1.3], gunki_a=[.3, 2., 1.2], gunki_b=[.3, 2., 1.2], gunki_c=[.3, 2., 1.2], mokchaek_a=[1.3, 0, 1.3], mokchaek_b=[1.3, 0, 1.3], geoma=[1.2, 0, 1.2], geumcut=[2.7, 0, 2.7], signpost_b=[1.3, 0, 1.3], maple=[.36, 2.3, 1.6], twin_a=[.5, 3., 1.5], twin_b=[.4, 3., 1.5], **{f'cane_{k}': [1.45 if k != 'd' else .6, 0, 1.45 if k != 'd' else .6] for k in 'abcd'}, **{f'crown_{k}': [0, 4.4, 3.2] for k in 'abcd'}),
         near={'gpebbles': [10, 99], 'sadang': [13, 34], 'gunmak': [10, 26], 'hongsal': [14, 36], 'bibak': [10, 28], 'muin_a': [8, 22], 'muin_b': [8, 22], 'munin_a': [8, 22], 'munin_b': [8, 22], 'seokho': [8, 99], 'seokyang': [8, 99], 'mangju_a': [10, 99], 'mangju_b': [10, 99], 'jangmyeong': [8, 22], 'sangseok': [12, 99], 'hoseok_a': [12, 30], 'hoseok_b': [12, 30], 'hoseok_c': [12, 30], 'nangan_a': [12, 30], 'nangan_b': [12, 30], 'gokjang_a': [10, 26], 'gokjang_b': [10, 26], 'doltap_a': [9, 99], 'doltap_b': [9, 99], 'mokchaek_a': [8, 22], 'mokchaek_b': [8, 22], 'geoma': [8, 22], 'changga': [8, 22], 'gunki_a': [13, 32], 'gunki_b': [13, 32], 'gunki_c': [13, 32], 'gapju_a': [8, 99], 'gapju_b': [8, 99], 'leafheap_a': [8, 99], 'leafheap_b': [8, 99], 'brooms': [8, 99], 'geumcut': [10, 26], 'signpost_b': [14, 99], 'gcross': [13, 99], 'fallcane_a': [9, 24], 'fallcane_b': [9, 24], 'rock_d': [9, 26], 'rock_e': [9, 26], 'rock_f': [9, 26], 'thicket_a': [24, 999], 'thicket_b': [24, 999], 'maple': [10, 28], 'twin_a': [14, 34], 'twin_b': [14, 34], 'geobuk': [9, 99], **{f'cane_{k}': [10, 26] for k in 'abcd'}, **{f'crown_{k}': [7.5, 18, 32] for k in 'abcd'}},
-        small=dict(stubs_a=34, stubs_b=34, veil_a=40, veil_b=40, shoot_a=46, shoot_b=46, shoot_c=46, gpebbles=34), plant=dict(sasa=[10, 42], fern=[9, 32], mgrass=[11, 30], rush=[13, 48]), sway=dict(sasa='grass', fern='grass', mgrass='grass', rush='grass'), tree=[f'crown_{k}' for k in 'abcd'] + ['maple'], bare=['fern', 'mgrass', 'veil', 'gcross'], moss=1,
+        small=dict(stubs_a=34, stubs_b=34, veil_c=40, veil_d=40, shoot_a=46, shoot_b=46, shoot_c=46, gpebbles=34), plant=dict(sasa=[10, 42], fern=[9, 32], mgrass=[11, 30], rush=[13, 48]), sway=dict(sasa='grass', fern='grass', mgrass='grass', rush='grass'), tree=[f'crown_{k}' for k in 'abcd'] + ['maple'], bare=['fern', 'mgrass', 'veil', 'gcross'], moss=1,
         start=[START['x'], START['z'], round(np.pi, 4)], plain=7., view=[START['dist'], START['pitch'], START['fov']], exit=dict(s=dict(ko='대숲마을', x=-6.2, z=51.6)), haze=[1., 1.], stream=dict(half=WET, line=line, falls=FALLS), flood=[dict(y=round(BASE + P['y'] + .005, 3), rows=rows)], pond=[P['x'], P['z'], P['rx'], P['rz']],
         hours=dict(twin_a='day', twin_b='night'), court=[c['x'], c['z'], c['r']], lair=[c['x'], -41.4, 0], stand=stand, nest=NEST, roost=['gunki_a', 'gunki_b', 'gunki_c', 'hongsal', 'mangju_a', 'signpost_b'], perch=[[-20.4, 14.4], [-9.0, 29.6], [14.4, 30.0], [20.4, 8.4], [-22.6, -13.6], [8.6, 15.6]], air=[0xc9c4a0, 0x93a570, 0xdcdcc4, 0xbfd0cc], day=DAY)
 def names():
     """이 사냥터에 나오는 모형들"""
-    place(); out = set(S); S.clear(); return out | {f'{k}_{t}' for k, n in (('sasa', 3), ('fern', 2), ('shoot', 3), ('stubs', 2), ('rush', 3), ('mgrass', 3), ('veil', 2)) for t in 'abcd'[:n]} | {'topple', 'stakes', 'crow', 'crow_wing', 'pebbles', 'gpebbles', 'maple_leaf', *(f'fire_{a}{i}' for a in 'ab' for i in range(4))}
+    place(); out = set(S); S.clear(); return out | {f'{k}_{t}' for k, n in (('sasa', 3), ('fern', 2), ('shoot', 3), ('stubs', 2), ('rush', 3), ('mgrass', 3), ('veil', 0)) for t in 'abcd'[:n]} | {'veil_c', 'veil_d'} | {'topple', 'stakes', 'crow', 'crow_wing', 'pebbles', 'gpebbles', 'maple_leaf', *(f'fire_{a}{i}' for a in 'ab' for i in range(4))}
