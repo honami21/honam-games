@@ -19,10 +19,10 @@ const SUNSET = { top: 0x46559a, mid: 0xee8a64, low: 0xffae68, fog: 0xd08468, sun
 const DUSKING = { top: 0x222a5a, mid: 0x7c527c, low: 0xcc7468, fog: 0x564468, sun: 0xa890c0, sunK: .7, sky: 0x8480c6, earth: 0x54425a, hemi: 1.24, glow: 1.05, lift: .33, shade: 0x40325a, fogA: 24, fogB: 104, rim: 0xa890e4, rimK: .40, halo: 0xe0a070, puff: 0x8c6290, ember: 0x5a2420, dark: .58, lamp: .9 };
 const TINTS = ['top', 'mid', 'low', 'fog', 'sun', 'sky', 'earth', 'shade', 'rim', 'halo', 'puff', 'ember'], blend = (a, b, k) => { let c = 0; for (const s of [16, 8, 0]) c |= Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k) << s; return c; };
 const lean = (base, to, k) => { const o = { ...base }; for (const n in to) o[n] = TINTS.includes(n) ? blend(base[n], to[n], k) : base[n] + (to[n] - base[n]) * k; return o; };
-/** 그 맵의 낮 빛깔(논밭은 볕이 더 희다)로 하루치의 열쇠를 만든다: [시각, 빛깔] */
+/** 그 맵의 낮 빛깔(논밭은 볕이 더 희다)로 하루치의 열쇠를 만든다: [시각, 빛깔]. 안개의 빛깔이 따로 있는 맵(대숲)은 아침과 한낮에도 제 빛깔을 지킨다 */
 export function hours(own) {
-  const day = { ...DAY, ...own }, up = lean(day, SUNRISE, .9), down = lean(day, SUNSET, .92);
-  return [[0, NIGHT], [4, NIGHT], [5.1, DAWNING], [6.1, up], [7.7, lean(day, MORNING, .75)], [12.2, lean(day, NOON, .7)], [15.2, day], [16.7, day], [18.1, down], [19.1, DUSKING], [20, NIGHT], [24, NIGHT]];
+  const day = { ...DAY, ...own }, mist = own?.fog !== undefined && own.fogB < 100, up = lean(day, SUNRISE, mist ? .7 : .9), down = lean(day, SUNSET, mist ? .8 : .92);
+  return [[0, NIGHT], [4, NIGHT], [5.1, DAWNING], [6.1, up], [7.7, lean(day, MORNING, mist ? .22 : .75)], [12.2, lean(day, NOON, mist ? .12 : .7)], [15.2, day], [16.7, day], [18.1, down], [19.1, DUSKING], [20, NIGHT], [24, NIGHT]];
 }
 /** 그 시각이 어느 두 열쇠 사이인지: [앞, 뒤, 얼마나] */
 export function between(keys, h) { let i = 1; while (i < keys.length - 1 && keys[i][0] <= h) i++; const [a, A] = keys[i - 1], [b, B] = keys[i]; return [A, B, clamp((h - a) / (b - a), 0, 1)]; }
