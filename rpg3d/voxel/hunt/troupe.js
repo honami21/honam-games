@@ -26,7 +26,7 @@ export function prowl(f, dt, d, g, foes) {
   f.hid = true; f.x = f.hx; f.z = f.hz; still(); f.yaw += wrap(f.face - f.yaw) * (1 - Math.exp(-dt * 4)); return true;
 }
 /** 둔갑이 풀리거나 걸리는 자리의 연기와 댓잎 */
-function puff(g, f, n = 14, k = 1) { const { F } = g; for (let i = 0; i < n; i++) { const a = some(0, 6.283), v = some(.5, 2.4) * k; F.bits.add(f.x + Math.sin(a) * .3 * k, f.y + some(.1, .9) * k, f.z + Math.cos(a) * .3 * k, Math.sin(a) * v, some(.4, 2.2), Math.cos(a) * v, some(.06, .15) * Math.sqrt(k), some(.4, .9), i % 3 ? pick([0xb9b3a4, 0x9c968a, 0xd6d0c2]) : pick(LEAF), f.y); } }
+export function puff(g, f, n = 14, k = 1) { const { F } = g; for (let i = 0; i < n; i++) { const a = some(0, 6.283), v = some(.5, 2.4) * k; F.bits.add(f.x + Math.sin(a) * .3 * k, f.y + some(.1, .9) * k, f.z + Math.cos(a) * .3 * k, Math.sin(a) * v, some(.4, 2.2), Math.cos(a) * v, some(.06, .15) * Math.sqrt(k), some(.4, .9), i % 3 ? pick([0xb9b3a4, 0x9c968a, 0xd6d0c2]) : pick(LEAF), f.y); } }
 
 /* ---- 땅속을 달리는 죽순 */
 const DIG = { from: 3.3, to: 12, in: .40, warn: .50, speed: 5.6, most: 1.9, hit: .92, mult: 1.15, stuck: .95, rest: [5, 9], many: 7 };

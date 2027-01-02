@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 /* 올리는 쪽은 묶은 game.js 를 부르지만(publish.py), 여기서는 hunt/ 의 모듈을 그대로 연다. 묶은 것을 보려면 BUNDLE=1 */
-const LOOSE='<script src="../../rpg/data.js"></script>\n'+['table','tree','tale'].map(n=>`<script src="hunt/${n}.js"></script>\n`).join('')+'<script type="module" src="hunt/main.js"></script>';
+const LOOSE='<script src="../../rpg/data.js"></script>\n'+['table','tree','tale','tale2'].map(n=>`<script src="hunt/${n}.js"></script>\n`).join('')+'<script type="module" src="hunt/main.js"></script>';
 const root=process.env.ROOT||'/home/user/honam-games';http.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';const f=process.env.PACK&&u.endsWith('village/pack.bin')?process.env.PACK:u.startsWith('/w/')?'/tmp'+u:root+u;fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}if(f.endsWith('.html')&&!process.env.BUNDLE)b=Buffer.from(String(b).replace(/<script defer [^>]*src="game\.js\?v=\w+"><\/script>/,LOOSE));s.writeHead(200,{'content-type':{'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png'}[path.extname(f)]||'application/octet-stream','content-length':b.length});s.end(b)})}).listen(8123);
 /* opt.dpr: 진짜 화면 배율. playwright 의 deviceScaleFactor 는 그림만 키우고 글자 높이는 1 배로 반올림해 글자가 1~2px 어긋나 보인다 */
 /* REAL=1: 정식 사이트의 이름으로 연다(미리보기의 도움이 없다). 이름만 빌리고 모두 이 컴퓨터에서 읽는다 */

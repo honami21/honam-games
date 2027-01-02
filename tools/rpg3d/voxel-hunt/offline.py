@@ -46,7 +46,7 @@ def main(out, code=None):
     for m in MUSIC:
         with open(os.path.join(VOXEL, 'hunt', 'music', m + '.mp3'), 'rb') as f:
             write(os.path.join(game, 'data', m + '.js'), f"(window.PACKS ||= {{}})['{m}'] = '{base64.b64encode(f.read()).decode()}';\n")
-    take = [('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('rpg3d/voxel/hunt/table.js', 'table.js'), ('rpg3d/voxel/hunt/tree.js', 'tree.js'), ('rpg3d/voxel/hunt/tale.js', 'tale.js')]
+    take = [('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('rpg3d/voxel/hunt/table.js', 'table.js'), ('rpg3d/voxel/hunt/tree.js', 'tree.js'), ('rpg3d/voxel/hunt/tale.js', 'tale.js'), ('rpg3d/voxel/hunt/tale2.js', 'tale2.js')]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for g in IMG for f in sorted(glob.glob(os.path.join(ROOT, 'rpg', 'img', g + '.png')))]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', 'pic-*.png')))]
     take += [(os.path.relpath(f, ROOT), d + '/' + os.path.basename(f)) for d in ('ui', 'item', 'load') for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', d, '*.*'))) if not f.endswith('-s.webp')]          # 로딩 화면의 작은 그림(-s)은 쪽에 글자로 들어 있다
@@ -64,7 +64,7 @@ def main(out, code=None):
         s = re.sub(r'(\.webp)\?v=\w+', r'\1', s).replace('hunt/load/', 'load/').replace('hunt/item/', 'item/')          # 쪽에 박힌 로딩 화면의 그림도 옆에서
         s = s.replace('../../icons/icon-192.png', 'icon.png')
         s = re.sub(r'hunt/(page|wins)\.css\?v=\w+', r'\1.css', s)
-        tags = ['<script>var ART = "item/", SELF = "img/", OLD = "img/";</script>', *(f'<script src="{n}.js"></script>' for n in ('data', 'table', 'tree', 'tale')), *(f'<script src="data/{name(p)}"></script>' for p in packs), '<script src="game.js"></script>']
+        tags = ['<script>var ART = "item/", SELF = "img/", OLD = "img/";</script>', *(f'<script src="{n}.js"></script>' for n in ('data', 'table', 'tree', 'tale', 'tale2')), *(f'<script src="data/{name(p)}"></script>' for p in packs), '<script src="game.js"></script>']
         s, n = re.subn(r'<script defer fetchpriority="high" src="game\.js\?v=\w+"></script>', '\n'.join(tags), s)
         assert n == 1 and '../' not in s, page
         write(os.path.join(game, page + '.html'), s)

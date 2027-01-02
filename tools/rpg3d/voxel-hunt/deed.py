@@ -110,6 +110,92 @@ def medal(cols, n):
     if n == 3: v.put(v.ell((0, -2.6, 2.7), (1.7, 1.7, 1.1)), [0xffdf70, 0xfff6c8], .3, glow=.5)
     return v
 icon('g-1', (.2, .1, 0))(lambda: medal(BRONZE, 1)); icon('g-2', (.2, .1, 0))(lambda: medal(SILVER, 2)); icon('g-3', (.2, .1, 0), halo=.5)(lambda: medal(GILT, 3))
+# ---- 2장 대숲마을의 일감
+EARTH = [0x17110d, 0x2a2019, 0x413327, 0x5b4936, 0x77614a, 0x957e60]; PITH = [0xb89a70, 0xd8bf94, 0xeeddb8, 0xfbf2da]; BUD = [0x6a2038, 0x94304e, 0xbc4a66]; EDGE = [0x6a7288, 0x9aa6bc, 0xd0d9e8, 0xf4f8ff]; HIDE = [0x1a1410, 0x2c231b, 0x43362a, 0x5c4b3a, 0x77634e]; WEAVE = [0x7a5c22, 0xa8863a, 0xcfae56, 0xe8cd7c, 0xf8e8ac]; CULM = [0x1f4a22, 0x2f6a2c, 0x468a38, 0x66aa4a, 0x94cc6c]; SHEATH = [0x3a2213, 0x5a371f, 0x7c5030, 0x9f6f44, 0xc2945f]
+def culm(v, a, b, r, cols=CULM, gap=6.5, at=.4, **k):
+    """대나무 한 도막: 마디마다 테를 두른다"""
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); u = (b - a) / L; t = (v.X - a[0]) * u[0] + (v.Y - a[1]) * u[1] + (v.Z - a[2]) * u[2]; d = np.sqrt(np.maximum(0, (v.X - a[0]) ** 2 + (v.Y - a[1]) ** 2 + (v.Z - a[2]) ** 2 - t ** 2)); q = ((t / gap + at) % 1) * gap; node = q < .9; m = (t > 0) & (t < L) & (d < r + .55 * node); dye(v, m, (cols, dict(bias=.05, blot=.05, gloss=.35, **k))); v.nudge(m & (q > .9) & (q < 1.9), -2); v.tint(m & node, cols[3:], grain=.3); return m
+def leafy(v, x, y, z, a, long=6., cols=CULM[2:]):
+    """댓잎 하나"""
+    c, s = np.cos(a), np.sin(a); X, Y = (v.X - x) * c + (v.Y - y) * s, -(v.X - x) * s + (v.Y - y) * c; m = (X > 0) & (X < long) & (abs(Y) < 1.5 * np.sin(np.clip(X / long, 0, 1) * np.pi) ** .6) & (abs(v.Z - z) < .8); dye(v, m, (cols, dict(bias=.06, blot=.08))); v.nudge(m & (abs(Y) < .5), 1); return m
+@icon('q-root', (.20, .12, 0), halo=.35)
+def root():
+    """어미 뿌리의 발톱: 마디진 뿌리가 땅을 움켜쥔다. 끝은 쇠"""
+    v = grid(13, 13, 8, 221)
+    for pts, r0, r1, z, tip in (([(7.0, -11.5), (9.2, -4), (6.0, 4.2), (-1.4, 7.6), (-7.4, 4.2), (-8.8, -2.2)], 4.9, 2.8, 0, (-7.2, -10.6)), ([(9.4, -11.5), (11, -6), (9.6, -.4), (5, 1.4), (2.4, -2.4)], 2.4, 1.3, 3.4, (2.0, -7.6)), ([(4, -11.8), (.4, -7.4), (-3.6, -6.8), (-5, -9)], 2.0, 1.2, 4.0, (-4.6, -12.4))):
+        P = [(x, y, z + 1.2 * np.sin(i * 1.4)) for i, (x, y) in enumerate(pts)]; m = v.line(P, r0, r1); dye(v, m, (EARTH[:5], dict(bias=.06, blot=.20))); Q = np.array(P); t = np.linspace(0, 1, 40); S = np.stack([np.interp(t, np.linspace(0, 1, len(Q)), Q[:, i]) for i in range(3)], 1); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]; D = np.stack([v.X, v.Y, v.Z], -1)[..., None, :] - S; i = np.linalg.norm(D, axis=-1).argmin(-1); g = (L[i] % 4.2) < .95; v.tint(m & g, EARTH[5:] + PITH[:1], grain=.3); v.nudge(m & g, 1); e = Q[-1]; dye(v, v.cap(tuple(e), (tip[0], tip[1], e[2] + .8), r1 + .5, .4), (IRON[1:], dict(bias=.06, blot=.05, gloss=.5))); v.put(v.ell((tip[0], tip[1] + .6, e[2] + 1), (.9, 1.5, .9)), [0xf4f8ff, 0xffffff], .2, glow=.6)
+    for x, y, z in ((8.6, .6, 3.6), (1.8, 8.4, 3.6), (-7.4, 6.8, 1.6), (10.6, -6.6, 5.2)): dye(v, v.cap((x, y, z), (x + .8, y + 1.9, z + 1.4), 1.3, .4), (BUD, dict(bias=.10)))
+    return v
+@icon('q-trace', (.72, .52, 0))
+def shoe():
+    """길손의 짚신 한 짝"""
+    v = grid(13, 7, 8, 222); X, Y, Z = v.X, v.Y, v.Z; w = np.interp(X, [-12, -9, 0, 7, 12], [1.5, 4.4, 4.9, 5.6, 1.6]); inn = abs(Z) < w; a = np.arctan2(Z, X)
+    sole = inn & (Y > -5) & (Y < -2.6) & (abs(X) < 12); dye(v, sole, (STRAW, dict(bias=.02, blot=.06))); v.nudge(sole & (np.floor((X + abs(Z) * .5) / 1.3) % 2 < 1), -1); rim = (abs(abs(Z) - w + .8) < 1.3) & (abs(X) < 11.4) & (Y > -3) & (Y < np.interp(X, [-12, -8, -4, 3, 12], [1.6, 1.2, -1.0, -.8, -1.8])); dye(v, rim, (STRAW[1:], dict(bias=.06, blot=.05))); v.nudge(rim & (np.floor((X + Y) * .9) % 2 < 1), -1)
+    heel = (X < -8.2) & (X > -11.6) & (abs(Z) < 4.0) & (Y > -3) & (Y < 3.4 - .12 * Z ** 2); dye(v, heel, (STRAW[1:], dict(bias=.08))); v.nudge(heel & (np.floor(Z * .9 + Y) % 2 < 1), -1); dye(v, v.cap((-10.4, 2.6, 0), (-12.6, 4.8, 0), 1.0, .7), (RED[1:4], {}))
+    for k in range(-4, 5): dye(v, v.line([(2.0 - abs(k) * .5, 2.3 - .09 * k * k, k * 1.05), (6.4, 1.2 - .06 * k * k, k * .9), (11.4, -2.6, k * .28)], .62, .55), (STRAW[2:] if k % 2 else STRAW[1:4], dict(bias=.08)))
+    dye(v, v.line([(1.2, -1.2, -5.0), (1.9, 1.7, -3.2), (2.2, 2.6, 0), (1.9, 1.7, 3.2), (1.2, -1.2, 5.0)], 1.0, 1.0), (STRAW[1:], dict(bias=.10))); dye(v, v.ell((2.2, 3.0, 0), (1.3, 1.2, 1.5)), (RED[1:], dict(bias=.06))); return v
+@icon('q-mask', (.18, .14, 0), halo=.5)
+def mask():
+    """길손의 탈: 패랭이를 쓴 사람의 얼굴 절반이 깨지고 그 속에서 짐승이 본다"""
+    v = grid(14, 14, 9, 223); X, Y, Z = v.X, v.Y, v.Z; fur = v.ell((0, -3.0, -1.4), (8.2, 9.0, 6.6), 2.2); dye(v, fur, (HIDE, dict(bias=.02, blot=.22))); v.nudge(fur & ((np.floor(X * .9 + Y * .6) + np.floor(Y * .8)) % 3 < 1), 1); dye(v, v.cap((3.6, -6.4, 4.2), (3.0, -8.0, 7.6), 3.0, 1.7), (HIDE[1:], dict(bias=.10, blot=.14))); dye(v, v.ell((2.8, -6.9, 9.0), (1.5, 1.1, .9)), (HIDE[:2], dict(gloss=.6)))
+    crack = X < .7 + 1.5 * np.sin(Y * 1.15) + .7 * np.sign(np.sin(Y * 2.3)); face = v.ell((0, -3.0, -.4), (8.7, 9.6, 7.4), 2.3) & ~v.ell((0, -3.0, -1.4), (7.4, 8.6, 6.4), 2.2) & (Z > .2) & crack; dye(v, face, (PALE, dict(bias=.10, blot=.07, gloss=.25))); v.tint(face & (X > .7 + 1.5 * np.sin(Y * 1.15) + .7 * np.sign(np.sin(Y * 2.3)) - 1.5), [0x6a4422, 0x8c6032], grain=.4)
+    front(v, crack & (abs(Y + 1.0 + .10 * (X + 4) ** 2 * .3) < .8) & (abs(X + 4.3) < 2.3), 0x24160f); front(v, crack & (abs(Y - 1.7 - .05 * (X + 4)) < .8) & (abs(X + 4.3) < 2.6), 0x3a2416); dye(v, v.cap((-.6, .2, 6.6), (-.8, -4.2, 8.2), 1.0, 1.5) & crack, (PALE[1:], dict(bias=.14))); front(v, crack & (abs(Y + 7.6 - .06 * (X + 1) ** 2) < .75) & (abs(X + 2.4) < 2.6), 0x7a1f1a)
+    v.cut(v.ell((4.3, -1.3, 6.2), (2.5, 1.7, 2.4)) & ~crack); v.put(v.cap((2.7, -2.0, 4.3), (6.1, -.3, 3.3), 1.3, .9) & ~crack, [0xe8f4ff, 0xffffff], .2, glow=1.); dye(v, v.cap((1.6, .6, 5.6), (7.2, 2.6, 3.0), 1.3, 1.0) & ~crack, (HIDE[:3], {}))
+    for x, n in ((2.4, 2.2), (5.0, 2.7)): dye(v, v.cap((x, -9.0, 6.4 - .2 * x), (x + .2, -9.0 - n, 7.0 - .2 * x), .95, .3), (BONE[2:], dict(bias=.1)))
+    brim = v.rod(4.2, 5.6, 13.0, 12.6); dye(v, brim, (WEAVE, dict(bias=.04, blot=.05))); v.nudge(brim & (np.floor(np.hypot(X, Z) * .9) % 2 < 1), -1); cone = v.rod(5.4, 11.0, 7.2, 5.6); dye(v, cone, (WEAVE, dict(bias=.08, blot=.05))); v.nudge(cone & ((np.floor(Y * .9) + np.floor(np.arctan2(X, Z) * 5)) % 2 < 1), -1); dye(v, v.rod(5.4, 7.2, 7.6, 7.5), (BLACK[:3], {}))
+    for x, z in ((-6.2, 5.0), (4.6, 6.4)): bulb(v, (x, 8.6, z), 2.7, WHITE[1:], bias=.14, blot=.05)
+    return v
+@icon('q-shoot', (.24, .10, 0))
+def shoots():
+    """갓 뽑은 죽순 둘"""
+    v = grid(12, 13, 8, 224)
+    for x, y, z, s, k in ((4.6, -1.6, -2.4, .84, -.26), (-3.0, -.4, 1.6, 1.08, .16)):
+        c, n = np.cos(k), np.sin(k); X, Y, Z = ((v.X - x) * c + (v.Y - y) * n) / s, (-(v.X - x) * n + (v.Y - y) * c) / s, (v.Z - z) / s; R = np.interp(Y, [-10.5, -8.5, -4, 3, 8, 11], [3.4, 5.2, 5.6, 4.1, 2.0, .3]); r = np.hypot(X, Z); a = np.arctan2(X, Z); m = (r < R) & (Y > -10.5) & (Y < 11); q = (Y + 1.5 * np.cos(a * 1.5 + np.floor((Y + 20) / 3.4) * 2.1) + 20) % 3.4; dye(v, m, (SHEATH, dict(bias=.04, blot=.08))); v.nudge(m & (q < .8), -2); v.nudge(m & (q > 2.7), 1); v.tint(m & (Y < -8.2), PITH[1:], grain=.3); v.tint(m & (Y < -8.2) & (np.floor(a * 4) % 3 < 1), BUD[1:], grain=.2)
+        for i, h in enumerate((3.4, 6.4, 8.8)): b = i * 2.3 + .7; rr = float(np.interp(h, [-10.5, -4, 3, 8, 11], [3.4, 5.6, 4.1, 2.0, .3])); f = ((X - np.sin(b) * rr * 1.02) ** 2 + (Z - abs(np.cos(b)) * rr * 1.02) ** 2 < 1.1) & (Y > h - .6) & (Y < h + 2.9); dye(v, f, (CULM[2:], dict(bias=.08)))
+    return v
+@icon('q-basket', (.44, .12, .05), halo=.3)
+def disguise():
+    """너구리가 둔갑한 소쿠리: 짜인 틈으로 눈이 번득이고 꼬리를 못 감췄다"""
+    v = grid(14, 11, 11, 225); d = np.hypot(v.X + 1.5, v.Z); a = np.arctan2(v.X + 1.5, v.Z); m = (d < np.interp(v.Y, [-9, -7, 2, 3.4], [5.6, 7.4, 10.8, 11.2])) & (v.Y > -9) & (v.Y < 3.4); dye(v, m, (WEAVE, dict(bias=.02, blot=.05))); v.nudge(m & ((np.floor(v.Y / 1.9) + np.floor(a * 7)) % 2 < 1), -1); v.nudge(m & (abs(((v.Y + 30) / 1.9) % 1 - .5) > .36), -1)
+    rim = np.hypot(d - 11.0, v.Y - 3.4) < 1.6; dye(v, rim, (WEAVE[1:], dict(bias=.08))); v.nudge(rim & (np.floor(a * 9 + v.Y) % 2 < 1), -2); v.cut((d < 9.4) & (v.Y > .4)); lid = (d < 9.5) & (v.Y > .0) & (v.Y < 1.3); dye(v, lid, (HIDE[:3], dict(bias=-.04, blot=.14)))
+    for s in (-1, 1): v.put(v.cap((-1.5 + s * 2.9, -2.6, 9.0), (-1.5 + s * 5.9, -1.0, 7.9), 1.15, .7), [0xe8f4ff, 0xffffff], .2, glow=1.); v.put(v.cap((-1.5 + s * 2.3, -.5, 9.6), (-1.5 + s * 6.0, 1.0, 8.4), .8, .6), [0x3a2a10, 0x59421a], .3)
+    t = v.line([(7.2, -3.4, -1), (11.0, -5.4, 1.4), (12.2, -1.6, 2.6), (11.0, 3.4, 3.2)], 1.9, 2.5); dye(v, t, (HIDE[1:], dict(bias=.08, blot=.22))); v.nudge(t & ((np.floor(v.X + v.Y * .7)) % 3 < 1), 1); dye(v, v.ell((10.6, 5.0, 3.3), (2.0, 2.5, 2.0)), (HIDE[:2], dict(blot=.1))); return v
+@icon('q-tube', (.34, .18, .10))
+def rice_tube():
+    """대통밥"""
+    v = grid(10, 13, 8, 226); m = culm(v, (0, -11.5, 0), (0, 5.6, 0), 6.0, gap=8.6, at=.24); d = np.hypot(v.X, v.Z); v.cut((d < 4.6) & (v.Y > 1.0)); v.tint(m & (v.Y > 4.2), PITH[1:], grain=.3); v.tint((d < 6) & (d > 4.4) & (v.Y > 3.4), PITH[1:], grain=.3)
+    top = (v.X ** 2 + v.Z ** 2) / 4.6 ** 2 + ((v.Y - 3.6) / 4.4) ** 2 < 1; r = nd.gaussian_filter(v.rough, .9); r = (r - r.mean()) / r.std(); dye(v, top & (v.Y > 2), (WHITE[1:], dict(bias=.10, blot=.10))); v.nudge(top & (r > .6), -1)
+    for x, z, c in ((-1.8, 2.4, 0xb3452c), (1.6, 2.0, 0x6a3a1c), (.2, -1.4, 0xb3452c), (2.6, -.8, 0xe0b23a), (-2.6, -.6, 0x3c2a1c)): y = 3.6 + 4.4 * np.sqrt(max(0, 1 - (x * x + z * z) / 21)); v.put(v.ell((x, y, z), (1.2, .9, 1.2)), c)
+    dye(v, v.rod(-1.4, .6, 6.9, 6.9), (STRAW[1:], dict(bias=.04))); v.nudge((abs(v.Y + .4) < 1.0) & (d > 5.9) & (np.floor(np.arctan2(v.X, v.Z) * 6 + v.Y * .8) % 2 < 1), -2); dye(v, v.ell((0, -.4, 7.0), (2.0, 1.6, 1.2)), (STRAW[2:], {})); leafy(v, 1.4, -1, 7.2, -.75, 7.2); leafy(v, -1.2, -1.2, 7.2, 3.95, 6.4); return v
+@icon('q-twin', (.14, .10, 0), halo=.7)
+def twins():
+    """낮에는 둘, 밤에는 하나가 되는 대"""
+    v = grid(13, 15, 7, 227); r = np.hypot(v.X + .2, v.Y - 6.2); moon = (r < 7.6) & (abs(v.Z + 4.4) < 1.2); v.put(moon, [0xb9c9e8, 0xd9e4f8, 0xf2f7ff], .3, glow=.45); v.put(moon & (r > 6.3), [0x9fb4de, 0xc2d1f0], .3, glow=.3); blue = [0x143c30, 0x1f5a46, 0x31805f, 0x52a682, 0x9ad8b8]
+    culm(v, (-9.6, -14, 0), (-.7, .6, 0), 1.9, blue, 5.6, .3); culm(v, (9.6, -14, 0), (.7, .6, 0), 1.9, blue, 5.6, .55); culm(v, (0, .2, 0), (0, 14.4, 0), 2.3, blue, 5.4, .2); dye(v, v.rod(-.6, 1.2, 3.1, 3.1), (WHITE[1:], dict(bias=.10))); v.put(v.ell((0, .3, 2.9), (1.1, 1.1, 1.0)), [0xf4f8ff, 0xffffff], .2, glow=.9)
+    for x, y, a, n in ((1.8, 9.2, .35, 6.4), (1.8, 9.2, -.35, 5), (-1.8, 6.2, 2.8, 6.0), (-1.8, 6.2, 3.5, 4.6), (-7.0, -9.0, 2.7, 4.6), (7.0, -9.0, .45, 4.6)): leafy(v, x, y, 1.8, a, n, blue[2:])
+    return v
+@icon('q-axe', (.24, .10, .22))
+def axe():
+    """쇠도끼"""
+    v = grid(12, 13, 4, 228); X, Y, Z = v.X, v.Y, v.Z; dye(v, v.cap((1.6, -13, 0), (.6, 11.6, 0), 1.7, 1.5), (WOOD, dict(blot=.14))); dye(v, (np.hypot(X - 1.5, Z) < 2.1) & (Y > -12.6) & (Y < -8.4), (STRAW[1:4], dict(bias=.04))); v.nudge((Y > -12.6) & (Y < -8.4) & (np.floor(Y * .9) % 2 < 1) & (np.hypot(X - 1.5, Z) < 2.2), -1)
+    t = np.clip((3.8 - X) / 13.0, 0, 1); top, bot = 10.0 + 2.2 * t ** 2, 3.6 - 6.0 * t ** 1.7; head = (X < 3.8) & (X > -10.6 + .035 * (Y - 5) ** 2) & (Y < top) & (Y > bot) & (abs(Z) < 3.0 - 2.4 * t ** .8); dye(v, head, (BLACK[1:] + IRON[3:4], dict(bias=.06, blot=.14, gloss=.35))); edge = head & (X < -8.0 + .035 * (Y - 5) ** 2); v.tint(edge, IRON[3:], grain=.3); v.tint(head & (X > 1.4) & (Y > 6.6), RUST[1:3], grain=.6); return v
+@icon('q-lath', (.30, .16, -.5))
+def laths():
+    """댓살 한 묶음"""
+    v = grid(9, 14, 7, 229); g = np.random.default_rng(3)
+    for i in range(19):
+        a = i * 2.4; r = 1.15 * np.sqrt(i); x, z = np.sin(a) * r, np.cos(a) * r * .85; h = 12.6 - 1.5 * g.random(); m = (abs(v.X - x * (1 + .05 * abs(v.Y))) < .95) & (abs(v.Z - z * (1 + .05 * abs(v.Y))) < .8) & (v.Y > -h) & (v.Y < h); dye(v, m, ((CULM[2:] if i % 3 == 0 else PITH if i % 3 == 1 else WEAVE[1:]), dict(bias=.07 * (i % 3 - 1), blot=.05)))
+    for y in (-4.4, 4.4): dye(v, (np.hypot(v.X, v.Z * 1.1) < 5.9) & (abs(v.Y - y) < 1.1), (RED[1:4], dict(bias=.05)))
+    return v
+@icon('q-stilt', (.22, .30, 0))
+def stilts():
+    """죽마"""
+    v = grid(11, 15, 6, 230)
+    for s, R in ((-1, RED), (1, NAVY)):
+        x = s * 5.4; z = -s * .8; culm(v, (x, -15, z), (x + s * .9, 14.6, z), 1.35, CULM, 6.6, .2 + .2 * (s > 0)); dye(v, v.box(x - 2.2, x + 2.2, -7.2, -5.4, z - .2, z + 6.4), (WOOD, dict(bias=.08, blot=.10))); dye(v, v.cap((x, -11.0, z + .8), (x, -7.0, z + 5.0), .95), (WOOD[:4], {}))
+        for y in (-4.4, -8.6): m = (np.hypot(v.X - x, v.Z - z) < 2.35) & (abs(v.Y - y) < 1.0); dye(v, m, (STRAW[1:], {})); v.nudge(m & (np.floor(v.Y * .9 + np.arctan2(v.X - x, v.Z - z)) % 2 < 1), -1)
+        h = (np.hypot(v.X - x - s * .7, v.Z - z) < 2.05) & (v.Y > 7.2) & (v.Y < 11.4); dye(v, h, (R[1:], dict(bias=.04))); v.nudge(h & (np.floor(v.Y * .8 + np.arctan2(v.X - x, v.Z - z) * .6) % 2 < 1), -1); dye(v, v.cap((x + s * 2.0, 8.0, z), (x + s * 4.4, 4.4, z + .6), .7, 1.1), (R[1:], dict(bias=.06)))
+    return v
 @icon('i-exp', (.35, .30, 0))
 def bead():
     """경험치: 속에서 빛이 도는 구슬"""

@@ -2,7 +2,7 @@
 const fs=require('fs'),D='/home/user/honam-games/rpg3d/voxel/hunt/',vm=require('vm');
 const src=fs.readdirSync(D).filter(f=>/\.(js|css)$/.test(f)).map(f=>fs.readFileSync(D+f,'utf8')).join('\n');
 const c=vm.createContext({window:{},location:{hostname:'x'},document:{},localStorage:{getItem(){}},Math,Object,Array,console});
-for(const f of ['/home/user/honam-games/rpg/data.js',D+'table.js',D+'tree.js',D+'tale.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace(/\bconst\b (?=[A-Z])/g,'var '),c);
+for(const f of ['/home/user/honam-games/rpg/data.js',D+'table.js',D+'tree.js',D+'tale.js',D+'tale2.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace(/\bconst\b (?=[A-Z])/g,'var '),c);
 const used=new Set();const add=(p,o)=>{for(const k in o||{})used.add(p+k)};add('w-',c.WEAPONS);add('a-',c.ARMORS);add('c-',c.ACCS);for(const k in c.ITEMS)used.add(c.ITEMS[k].img);add('f-',c.FLAMES);add('n-',c.FLAMES);
 for(const k in c.TREE.limbs){used.add('sk-'+k);for(const t of [0,1,2,'l','t'])used.add('sk-'+k+'-'+t)}for(const k in c.TREE.side){used.add('sk-'+k);for(const f of Object.values(c.TREE.side[k].forms||{}))used.add(f.img)}for(const k in c.TREE.trunk)used.add('tr-'+k);
 const all=fs.readdirSync(D+'item').map(f=>f.replace('.webp',''));

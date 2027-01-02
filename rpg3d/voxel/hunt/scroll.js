@@ -1,5 +1,5 @@
 // 퀘스트가 화면에 보이는 것: 오른쪽 위의 하는 일(누르면 그리로 달려간다), 말풍선에서 맡고 마치기, 퀘스트 창(J)의 속, 몰이 의뢰의 시간과 성적표, 당산제의 자막
-// 누가 무엇을 맡겼는지는 quest.js, 대사와 이름은 tale.js. 사용자 규칙: 설명하는 글 없이 이름, 숫자, 단추만
+// 누가 무엇을 맡겼는지는 quest.js, 대사와 이름은 tale.js 와 tale2.js. 사용자 규칙: 설명하는 글 없이 이름, 숫자, 단추만
 import * as L from './life.js';
 import * as Q from './quest.js';
 import { pic } from './wins.js';
@@ -10,17 +10,17 @@ export const PICS = ['m-quest', 'i-exp', 'q-gong', ...MEDAL, ...Q.ids.map(id => 
 /** 지금 할 일을 한 줄로: 모을 것과 수, 찾아갈 사람, 남은 시간 */
 function line(id) {
   const T = Q.tale(id), s = Q.state(id); if (s === 'open') return name(T.by); if (s === 'shut') return 'Lv ' + T.lv; if (s === 'full') return name(Q.who(id)) + '에게'; const all = Q.goals(id), left = Q.left(id);
-  if (left !== undefined) return all.filter(d => d.have < d.n).map(d => d.ko).join(' · '); const d = all.find(d => d.have < d.n) || all.at(-1); return d ? d.n > 1 ? `${d.ko} ${num(d.have)} / ${num(d.n)}` : d.hint || d.ko : '';
+  if (left !== undefined && all.length > 1) return all.filter(d => d.have < d.n).map(d => d.ko).join(' · '); const d = all.find(d => d.have < d.n) || all.at(-1); return d ? d.n > 1 ? `${d.ko} ${num(d.have)} / ${num(d.n)}` : d.hint || d.ko : '';
 }
 const gifts = list => `<div class="gifts">${list.map((g, i) => `<div class="slot" data-at="gift:${i}">${img(g.img)}${g.n > 1 || g.pt ? `<i class="cnt">${num(g.n)}</i>` : ''}</div>`).join('')}</div>`;
 
-/** g: play(소리) phone · lead(일감) 길 안내 · act(무엇) 말풍선의 단추 · skip(일감) 미리보기의 건너뛰기 · shown() 화면에 보여도 되는지 */
+/** g: play(소리) phone · era 이 맵이 이야기의 몇 장인지 · lead(일감) 길 안내 · act(무엇) 말풍선의 단추 · skip(일감) 미리보기의 건너뛰기 · shown() 화면에 보여도 되는지 */
 export function scroll(g) {
   const root = document.body, add = html => root.appendChild(make(html)), guide = add('<div id="guide"></div>');
 
   /* ---- 하는 일: 큰 줄기가 먼저. 맡은 큰 줄기가 없으면 다음 것을 맡길 사람을 보인다 */
   let face = '', rows = new Map(), slow = 0; const most = () => g.phone ? 2 : 4;
-  function list() { const on = Q.going(), next = Q.mains().find(id => !Q.is(id)); return [...(on.some(id => Q.tale(id).kind === 'main') || !next ? [] : [next]), ...on].slice(0, most()); }
+  function list() { const on = Q.going(), next = Q.next(g.era); return [...(on.some(id => Q.tale(id).kind === 'main') || !next ? [] : [next]), ...on].slice(0, most()); }
   function track(loud) {
     const ids = list(), now = ids.map(id => [id, Q.state(id), line(id)].join()).join('|'); if (now === face) return; face = now; for (const [id, e] of rows) if (!ids.includes(id)) { rows.delete(id); e.classList.add('gone'); setTimeout(() => e.remove(), 260); }
     for (const id of ids) { const T = Q.tale(id), s = Q.state(id); let e = rows.get(id); if (!e) { e = make(`<button type="button" class="q" data-lead="${id}">${img(T.img)}<span><b>${T.ko}</b><small></small></span><u></u></button>`); rows.set(id, e); } guide.append(e); const t = line(id), m = e.querySelector('small'); if (m.textContent !== t) { m.textContent = t; if (loud && e.now) again(e, 'hit'); } if (e.now !== s) { e.className = `q ${T.kind} ${s}`; e.querySelector('u').textContent = s === 'full' ? '?' : s === 'open' ? '!' : ''; tick = ''; if (loud && e.now) again(e, 'hit'); e.now = s; } }
@@ -48,17 +48,17 @@ export function scroll(g) {
   say?.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { b.blur(); return press(b.dataset.say); } if (T && !e.target.closest('.slot')) { g.play('tick'); next(false); } });
   const write = dt => { if (!T || T.all) return; T.t += dt; const n = Math.floor(T.t * SPEED); if (n !== T.n) { T.n = n; lay(); } };
 
-  /* ---- 퀘스트 창의 속: 왼쪽은 이야기, 오른쪽은 마을 부탁, 아래는 몰이 의뢰 */
+  /* ---- 퀘스트 창의 속: 왼쪽은 이야기, 오른쪽은 마을 부탁, 아래는 몰이 의뢰. 장이 둘 넘게 열렸으면 위에서 장을 고른다(처음에는 지금 있는 곳의 장) */
   function card(id) {
     const q = Q.tale(id), s = Q.state(id), main = q.kind === 'main', low = s === 'shut' && !L.TRY && L.P.lv < q.lv, live = /^(full|on|open)$/.test(s), text = s === 'done' ? '' : s === 'shut' ? low ? 'Lv ' + q.lv : '' : line(id);
     return `<div class="quest row9 ${q.kind} ${s}" ${live ? `data-lead="${id}" role="button"` : ''}>${img(q.img)}<div><b>${q.ko}</b>${main ? `<small>${text}</small>` : ''}</div>${main ? L.TRY && live && !q.rite ? `<button type="button" class="btn" data-skip="${id}">건너뛰기</button>` : '' : `<small>${text}</small>`}${s === 'done' ? '<u>완료</u>' : s === 'full' ? '<i>?</i>' : s === 'open' ? '<i>!</i>' : ''}</div>`;
   }
   const medals = (map, n = Q.best(map)) => `<span class="meds">${MEDAL.map((m, i) => img(m, i < Q.medals(map, n) ? '' : 'class="off"')).join('')}</span>`;
   function book() {
-    const C = TALE.chapters, done = Q.ended(), sec = (t, n) => `<div class="sec">${t}${n ? `<span class="many">${n}</span>` : ''}</div>`, M = Q.mains(), A = Q.asks(), count = l => `${l.filter(Q.is).length} / ${l.length}`, D = Object.keys(TALE.drives).filter(k => UNLOCKED.includes({ field: 'near' }[k] || k));
-    return `<div class="pair"><div>${sec(`${C[0].no}장 ${C[0].ko}`, count(M))}${M.map(card).join('')}</div><div>${sec('마을 부탁', count(A))}${A.map(card).join('')}</div></div>${sec('몰이 의뢰')}<div class="pair">${D.map(k => `<div class="quest row9 drive" data-lead="drive:${k}" role="button">${img('q-gong')}<div><b>${TALE.drives[k].ko}</b>${medals(k)}</div><em>${Q.best(k) || ''}</em></div>`).join('')}</div>${done ? `<div class="sec soon">${C[1].no}장 ${C[1].ko}<span class="many">준비 중</span></div>` : ''}`;
+    const all = TALE.chapters.filter(c => c.map && Q.reached(c)), C = all.find(c => c.no === (page || g.era)) || all[0], more = TALE.chapters.find(c => c.no === C.no + 1), soon = more && !more.map && Q.ended(C.no), sec = (t, n) => `<div class="sec">${t}${n ? `<span class="many">${n}</span>` : ''}</div>`, M = Q.mains(C.no), A = Q.asks(C.no), count = l => `${l.filter(Q.is).length} / ${l.length}`, D = Object.keys(TALE.drives).filter(k => (TALE.drives[k].ch || 1) === C.no && UNLOCKED.includes({ field: 'near' }[k] || k)), tabs = all.length > 1 ? `<div class="tabs">${all.map(c => `<button type="button" class="btn${c === C ? ' ok' : ''}" data-ch="${c.no}">${c.no}장 ${c.ko}</button>`).join('')}</div>` : '';
+    return `${tabs}<div class="pair"><div>${sec(tabs ? '이야기' : `${C.no}장 ${C.ko}`, count(M))}${M.map(card).join('')}</div><div>${sec('마을 부탁', count(A))}${A.map(card).join('')}</div></div>${sec('몰이 의뢰')}<div class="pair">${D.map(k => `<div class="quest row9 drive" data-lead="drive:${k}" role="button">${img('q-gong')}<div><b>${TALE.drives[k].ko}</b>${medals(k)}</div><em>${Q.best(k) || ''}</em></div>`).join('')}</div>${soon ? `<div class="sec soon">${more.no}장 ${more.ko}<span class="many">준비 중</span></div>` : ''}`;
   }
-  function read(el) { const h = book(); if (el.was !== h) el.innerHTML = el.was = h; if (!el.heard) { el.heard = true; el.addEventListener('click', e => { const s = e.target.closest('[data-skip]'); if (s) return g.skip(s.dataset.skip); const b = e.target.closest('[data-lead]'); if (b) g.lead(b.dataset.lead); }); } }
+  let page = 0; function read(el) { const h = book(); if (el.was !== h) el.innerHTML = el.was = h; if (!el.heard) { el.heard = true; el.addEventListener('click', e => { const s = e.target.closest('[data-skip]'), c = e.target.closest('[data-ch]'); if (s) return g.skip(s.dataset.skip); if (c) { page = +c.dataset.ch; g.play('tick'); return read(el); } const b = e.target.closest('[data-lead]'); if (b) g.lead(b.dataset.lead); }); } }
 
   /* ---- 몰이 의뢰 */
   const hud = add(`<div id="drive" class="watch" hidden><b></b><div class="run"><i></i>${MEDAL.map((m, i) => `<img src="${pic(m)}" alt="">`).join('')}</div><u></u></div>`), D = { time: hud.children[0], bar: hud.querySelector('i'), meds: [...hud.querySelectorAll('img')], n: hud.children[2] }, sheet = add('<div id="score" class="win" hidden></div>'); let was = {};

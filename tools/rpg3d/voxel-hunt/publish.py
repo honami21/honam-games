@@ -3,7 +3,7 @@
     python3 publish.py
 
 모듈이 마흔셋이라 그대로 올리면 파일이 몇 개씩 줄을 서서 온다(사용자 기기에서 여는 데 드는 7초 가운데 4초가 기다리는 시간이었다).
-- game.js = 표 넷(rpg/data.js, hunt/table.js, tree.js, tale.js) + main.js 와 거기서 이어지는 모듈을 esbuild 로 묶은 것.
+- game.js = 표 다섯(rpg/data.js, hunt/table.js, tree.js, tale.js, tale2.js) + main.js 와 거기서 이어지는 모듈을 esbuild 로 묶은 것.
 - 번호(?v=)는 내용에서 뽑는다. 코드와 css 는 손으로 올릴 일이 없다. 모형 묶음(.bin)의 번호만 main.js 에서 손으로 올린다.
 - 모형 묶음과 로딩 화면의 그림은 쪽의 머리에서 곧바로 받기 시작한다(SENT, SHOT). 읽는 쪽은 hunt/lib.js 의 open() 과 hunt/load.js. 직업의 묶음은 저장된 기록에서 앉은 사람의 직업을 보고 고른다.
 - 로딩 화면(hunt/load.js, load.css)은 쪽의 첫 장부터 보여야 해서 몸(body)의 맨 앞에 그대로 박는다. 세로 27칸짜리 작은 그림도 글자로 바꿔 함께 담는다. 바깥의 css 는 그 뒤에 부른다: 앞에 있으면 스크립트가 css 를 기다리느라 빈 화면이 한 장 나간다.
@@ -13,7 +13,7 @@ from places import kin, places
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 HERE = os.path.join(ROOT, 'rpg3d', 'voxel')
-TABLES = ['rpg/data.js', 'rpg3d/voxel/hunt/table.js', 'rpg3d/voxel/hunt/tree.js', 'rpg3d/voxel/hunt/tale.js']
+TABLES = ['rpg/data.js', 'rpg3d/voxel/hunt/table.js', 'rpg3d/voxel/hunt/tree.js', 'rpg3d/voxel/hunt/tale.js', 'rpg3d/voxel/hunt/tale2.js']
 
 
 def read(p, root=HERE):
