@@ -19,7 +19,7 @@ class Motes {
   end() { const { m, n } = this; this.n = 0; if (!n && !m.count) return; m.count = n; m.visible = n > 0; if (n) for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * w); a.needsUpdate = true; } }
 }
 /* ---- 칼바람: 고리를 도는 바람 줄기. 줄마다 길이와 빠르기가 달라 붓으로 그은 듯 갈라진다. 보는 쪽(cam)에 가까운 바람은 옅게 비쳐, 몸과 떼가 가려지지 않는다 */
-const CLOT = { red: [0x8a0c1c, 0xc41424, 0xf43a34, 0xffa898], water: [0x143f9c, 0x2468d4, 0x4fa6f6, 0xd6f4ff] };          /* 몸을 도는 방패 조각: 피 방패와 현무의 물 방패 */
+const CLOT = { red: [0x8a0c1c, 0xc41424, 0xf43a34, 0xffa898], water: [0x143f9c, 0x2468d4, 0x4fa6f6, 0xd6f4ff], gold: [0x8a5208, 0xc9811a, 0xffc23e, 0xfff2b8] };          /* 몸을 도는 방패 조각: 피 방패, 현무의 물 방패, 호통을 친 전사 */
 const WIND = `varying vec2 q; uniform float head, tail, fade, seg, rows, many, dim, seed; uniform vec2 cam; uniform vec3 c0, c1, c2; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() { vec2 g = floor(q * vec2(seg, rows)), u = (g + .5) / vec2(seg, rows); float n = h(vec2(g.y, seed)), a = fract((head - u.x) * many + .13 * n) / tail; if (a > 1. || (n < .44 && a > .16 + n * .8)) discard; float k = 1. - a, d = (1. - u.y) / max(pow(k, .62) * (1. - fade), .001) + (h(g) - .5) * .30; if (d > 1. || fade >= 1.) discard;
     float near = .5 + .5 * dot(vec2(sin(u.x * 6.28318), cos(u.x * 6.28318)), cam); gl_FragColor = vec4(d < .13 ? c2 : d < .48 ? c1 : c0, (d < .13 ? .92 : d < .48 ? .62 : .28) * min(1., k * 4.) * mix(1., .40, smoothstep(.45, .95, near)) * dim);\n#include <colorspace_fragment>\n }`;
@@ -78,6 +78,11 @@ export class Blades {
   }
   /** 휘두른 자리에 남는 초승달 빛. tilt 기울기, size 닿는 거리, flip 반대쪽에서, at 가운데(적지 않으면 내 자리) */
   sweep(hue, yaw, { size = 3, y = .95, tilt = 0, flip = false, long = .30, dim = 1, late = 0, at = this.g.me } = {}) { const { F } = this.g, m = F.show(SWEEP, F.mat(SLASH, hue, Math.round(size * 74), 30, some(0, 9)), V(at.x, at.y + y, at.z), yaw, long + late, (m, u, k) => { k = Math.max(0, k * (long + late) - late) / long; u.head.value = k * 3.4; u.tail.value = 1.35; u.fade.value = Math.max(0, k - .30) * 1.45; u.dim.value = k ? dim : 0; }); m.rotation.order = 'YXZ'; m.rotation.z = tilt; m.scale.set(flip ? -size : size, 1.6, size); }
+  /** a 에서 b 까지의 곧은 빛줄기(한 장). 흰 속이 굵은 겉에 묻히지 않게, 겉은 보는 쪽에서 조금 뒤로 물려 놓는다. H 빛깔 셋 [짙은 것, 가운데, 밝은 것] */
+  beam(ax, ay, az, bx, by, bz, w, H, k = 1, layers = 3) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz); if (l < .01) return; const x = (ax + bx) / 2, y = (ay + by) / 2, z = (az + bz) / 2, yaw = Math.atan2(dx, dz), tip = Math.asin(clamp(-dy / l, -1, 1)), e = this.g.cam.position, ex = x - e.x, ey = y - e.y, ez = z - e.z, q = 1 / (Math.hypot(ex, ey, ez) || 1), { motes } = this;
+    motes.put(x, y, z, w, w, l + w * .7, yaw, tip, H[2], k); const b = w * 1.5; motes.put(x + ex * q * b, y + ey * q * b, z + ez * q * b, w * 2.2, w * 2.2, l + w * 1.1, yaw, tip, H[1], k); if (layers > 2 && !this.few) { const c = w * 2.8; motes.put(x + ex * q * c, y + ey * q * c, z + ez * q * c, w * 3.3, w * 3.3, l + w * 1.1, yaw, tip, H[0], k * .9); }
+  }
   /** 발톱이 지나간 자국 넷: 보는 쪽(eye)을 마주한 채 비스듬히 그어진다. side 기운 쪽(1, -1) */
   claws(hue, x, y, z, side, size = 1) { const { F } = this.g, e = this.eye, a = e ? Math.atan2(e.x - x, e.z - z) : 0, up = e ? Math.atan2(e.y - y, Math.hypot(e.x - x, e.z - z)) : 0; for (let i = 0; i < 4; i++) { const long = .34, late = .018 * i, s = size * (1.08 - .10 * Math.abs(i - 1.5)), m = F.show(CLAW, F.mat(SLASH, hue, 120, 11, some(0, 9)), V(x, y, z), a, long + late, (m, u, k) => { k = Math.max(0, k * (long + late) - late) / long; u.head.value = k * 4.2; u.tail.value = 2.1; u.fade.value = Math.max(0, k - .30) * 1.45; u.dim.value = k ? 1 : 0; }); m.rotation.order = 'YXZ'; m.rotation.x = -up; m.rotation.z = side * .92; m.scale.set(side * s, s, s); m.translateY((i - 1.5) * .40 * size); m.renderOrder = 5; } }
   /* ---- 회오리 */

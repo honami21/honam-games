@@ -11,6 +11,8 @@ export const tell = { log() { }, got() { }, coin() { }, banner() { }, play() { }
 export let P = null, STORE = null, fresh = false;
 /** 지금 셈하는 사람의 직업(table.js 의 CLASSES)과 스킬트리. 첫 화면에서 다른 사람을 셈할 때는 P 를 따라 바뀐다 */
 const mine = () => CLASSES[P.cls] || CLASSES.sword, tree = () => TREES[P.cls] || TREES.sword; export const cloth = () => !!mine().cloth;
+/** 방패를 드는 직업(전사)이 처음 드는 방패. 방패를 들지 않는 직업이면 null */
+const board = (cls = P.cls) => { const k = CLASSES[cls]?.shield; return k ? { g: 'a', k, en: 0 } : null; };
 /** 낱말 뒤에 맞는 토씨를 붙인다. 꾸민 글이면 by 에 마지막 글자를 준다 */
 export const josa = (w, p, by = w) => { const c = by.charCodeAt(by.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? p[0] : p[1]); };
 const change = () => { dirty = true; tell.change(); };
@@ -20,15 +22,16 @@ export const touch = () => change();
 /* ---- 저장: 지금 게임과 같은 꼴 { v: 2, chars: [기사], at 지금 하는 기사의 번호, store: 창고, t }. 이름만 달라 진짜 기록은 건드리지 않는다
    store2: 미리보기에서 '새로 시작' 으로 만든 기사들의 창고. 본보기 장비가 든 창고와 섞이지 않게 따로 둔다 */
 let dirty = false, savedAt = 0, book = null, seat = 0;
-function born(cls = 'sword') { return { v: 1, name: '', cls, lv: 1, exp: 0, hp: 30, sp: TRY ? 100 : 0, ...(TRY ? {} : { taught: [] }), str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: CLASSES[cls].first, en: 0 }, armor: { g: 'a', k: CLASSES[cls].robe, en: 0 } }, kills: 0, deaths: 0, hour: BORN, t: Date.now() }; }
+function born(cls = 'sword') { return { v: 1, name: '', cls, lv: 1, exp: 0, hp: 30, sp: TRY ? 100 : 0, ...(TRY ? {} : { taught: [] }), str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: CLASSES[cls].first, en: 0 }, armor: { g: 'a', k: CLASSES[cls].robe, en: 0 }, ...(CLASSES[cls].shield ? { shield: board(cls) } : {}) }, kills: 0, deaths: 0, hour: BORN, t: Date.now() }; }
 /** 미리보기에서는 가게와 강화를 바로 해 볼 수 있게 밑천을 더 준다 */
 function gift(p) { p.coins = 5000; p.inv = [{ i: 'potion', n: 30 }, { i: 'haste', n: 3 }, { i: 'ret', n: 5 }, { i: 'tele', n: 5 }, { i: 'wscroll', n: 10 }, { i: 'ascroll', n: 10 }]; return p; }
 function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.v === 2 && Array.isArray(d.chars) ? d : null; } catch { return null; } }
 /** 미리보기에서는 창고에 장비를 하나씩 모두 넣어 두고, 가방에는 우두머리 무기 둘과 글이 붙은 장비를 넣어 준다 */
 const SAMPLE = { sword: [{ g: 'w', k: 'totem', en: 0, w: [['whirl.m', 2], ['whirl.w', 8], ['dmg', 6]] }, { g: 'w', k: 'scythe', en: 0, w: [['gore.m', 3], ['cdmg', 16], ['rage', 8]] }, { g: 'w', k: 'sword2', en: 10, w: [['quake.m', 3], ['cdmg', 18]] }, { g: 'a', k: 'helm2', en: 0, w: [['whirl.m', 2], ['hp', 7], ['crit', 3]] }, { g: 'a', k: 'cloak2', en: 0, w: [['rope', 2], ['crowd', 8]] }, { g: 'a', k: 'glove2', en: 0, w: [['whirl.w', 8]] }],
   bow: [{ g: 'w', k: 'bowtotem', en: 0, w: [['rain.m', 2], ['rain.w', 8], ['dmg', 6]] }, { g: 'w', k: 'bowsickle', en: 0, w: [['fan.m', 3], ['cdmg', 16], ['rage', 8]] }, { g: 'w', k: 'bow2', en: 10, w: [['pierce.m', 3], ['cdmg', 18]] }, { g: 'a', k: 'hood2', en: 0, w: [['rain.m', 2], ['hp', 7], ['crit', 3]] }, { g: 'a', k: 'cloak2', en: 0, w: [['rope', 2], ['crowd', 8]] }, { g: 'a', k: 'glove2', en: 0, w: [['hawk.w', 8]] }],
-  mage: [{ g: 'w', k: 'stafftotem', en: 0, w: [['bolt.m', 2], ['bolt.w', 8], ['dmg', 6]] }, { g: 'w', k: 'staffsickle', en: 0, w: [['soul.m', 3], ['cdmg', 16], ['rage', 8]] }, { g: 'w', k: 'staff2', en: 10, w: [['star.m', 3], ['cdmg', 18]] }, { g: 'a', k: 'hood2', en: 0, w: [['bolt.m', 2], ['hp', 7], ['crit', 3]] }, { g: 'a', k: 'cloak2', en: 0, w: [['rope', 2], ['crowd', 8]] }, { g: 'a', k: 'glove2', en: 0, w: [['ice.w', 8]] }] },
-  SHELVED = { sword: [{ g: 'w', k: 'sword1', en: 7, w: [['dash.m', 2]] }, { g: 'w', k: 'sword2', en: 8, w: [['gust.m', 3], ['gust.w', 11]] }, { g: 'w', k: 'sword3', en: 9, w: [['gore.m', 4], ['gore.w', 11], ['dmg', 10]] }], bow: [{ g: 'w', k: 'bow1', en: 7, w: [['trap.m', 2]] }, { g: 'w', k: 'bow2', en: 8, w: [['hawk.m', 3], ['hawk.w', 8]] }, { g: 'w', k: 'bow3', en: 9, w: [['pierce.m', 4], ['pierce.w', 15], ['dmg', 10]] }], mage: [{ g: 'w', k: 'staff1', en: 7, w: [['fire.m', 2]] }, { g: 'w', k: 'staff2', en: 8, w: [['ice.m', 3], ['ice.w', 8]] }, { g: 'w', k: 'staff3', en: 9, w: [['star.m', 4], ['star.w', 11], ['dmg', 10]] }] };
+  mage: [{ g: 'w', k: 'stafftotem', en: 0, w: [['bolt.m', 2], ['bolt.w', 8], ['dmg', 6]] }, { g: 'w', k: 'staffsickle', en: 0, w: [['soul.m', 3], ['cdmg', 16], ['rage', 8]] }, { g: 'w', k: 'staff2', en: 10, w: [['star.m', 3], ['cdmg', 18]] }, { g: 'a', k: 'hood2', en: 0, w: [['bolt.m', 2], ['hp', 7], ['crit', 3]] }, { g: 'a', k: 'cloak2', en: 0, w: [['rope', 2], ['crowd', 8]] }, { g: 'a', k: 'glove2', en: 0, w: [['ice.w', 8]] }],
+  tank: [{ g: 'w', k: 'bladetotem', en: 0, w: [['stomp.m', 2], ['stomp.w', 8], ['dmg', 6]] }, { g: 'w', k: 'bladesickle', en: 0, w: [['flag.m', 3], ['cdmg', 16], ['rage', 8]] }, { g: 'w', k: 'blade2', en: 10, w: [['thorn.m', 3], ['cdmg', 18]] }, { g: 'a', k: 'shield2', en: 0, w: [['hp', 7], ['ward', 4]] }, { g: 'a', k: 'helm2', en: 0, w: [['thorn.m', 2], ['hp', 7], ['crit', 3]] }, { g: 'a', k: 'cloak2', en: 0, w: [['rope', 2], ['crowd', 8]] }, { g: 'a', k: 'glove2', en: 0, w: [['thorn.w', 8]] }] },
+  SHELVED = { sword: [{ g: 'w', k: 'sword1', en: 7, w: [['dash.m', 2]] }, { g: 'w', k: 'sword2', en: 8, w: [['gust.m', 3], ['gust.w', 11]] }, { g: 'w', k: 'sword3', en: 9, w: [['gore.m', 4], ['gore.w', 11], ['dmg', 10]] }], bow: [{ g: 'w', k: 'bow1', en: 7, w: [['trap.m', 2]] }, { g: 'w', k: 'bow2', en: 8, w: [['hawk.m', 3], ['hawk.w', 8]] }, { g: 'w', k: 'bow3', en: 9, w: [['pierce.m', 4], ['pierce.w', 15], ['dmg', 10]] }], mage: [{ g: 'w', k: 'staff1', en: 7, w: [['fire.m', 2]] }, { g: 'w', k: 'staff2', en: 8, w: [['ice.m', 3], ['ice.w', 8]] }, { g: 'w', k: 'staff3', en: 9, w: [['star.m', 4], ['star.w', 11], ['dmg', 10]] }], tank: [{ g: 'w', k: 'blade1', en: 7, w: [['disc.m', 2]] }, { g: 'w', k: 'blade2', en: 8, w: [['ram.m', 3], ['ram.w', 11]] }, { g: 'w', k: 'blade3', en: 9, w: [['flag.m', 4], ['flag.w', 11], ['dmg', 10]] }, { g: 'a', k: 'shield3', en: 0, w: [['ward', 6], ['hp', 10], ['regen', 5]] }] };
 function show() {
   if (!TRY) return; if (STORE.all && typeof STORE.all !== 'object') { const had = STORE.all === 2; STORE.all = had ? { sword: 1 } : { list: 1 }; if (had) for (const c of book.chars) if (!c.real && c.cls === 'sword') c.sample = 1; } const all = STORE.all ||= {}, cls = P.cls, put = (to, l) => { for (const it of l) if (to.length < (to === P.inv ? BAG : VAULT)) to.push(JSON.parse(JSON.stringify(it))); };
   if (!Object.keys(all).length) put(STORE.items, [['w', WEAPONS], ['a', ARMORS], ['c', ACCS]].flatMap(([g, T]) => Object.keys(T).filter(k => !T[k].lord).map(k => ({ g, k, en: 0 })))); if (!all[cls]) { all[cls] = 1; put(STORE.items, SHELVED[cls]); } if (!P.sample) { P.sample = 1; put(P.inv, SAMPLE[cls]); }
@@ -46,12 +49,12 @@ export function open() {
   const k = PREVIEW && !TRY ? 'store2' : 'store'; STORE = book[k] = Array.isArray(book[k]?.items) ? book[k] : { items: [], coins: 0 }; STORE.items = STORE.items.filter(sound); ready(); show(); return P;
 }
 /** 옛 판에서 저장했거나 망가진 데가 있어도 P 를 쓸 수 있게 다듬는다 */
-function ready() { P.inv = (P.inv || []).filter(sound); P.eq ||= {}; for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; if (P.eq.weapon && WEAPONS[P.eq.weapon.k].type !== mine().type) P.eq.weapon = null; P.eq.weapon ||= { g: 'w', k: mine().first, en: 0 }; for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); sprout(); if (!(P.hour >= 0 && P.hour < 24)) P.hour = BORN; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); }
+function ready() { P.inv = (P.inv || []).filter(sound); P.eq ||= {}; for (const s in P.eq) if (!sound(P.eq[s])) P.eq[s] = null; if (P.eq.weapon && WEAPONS[P.eq.weapon.k].type !== mine().type) P.eq.weapon = null; P.eq.weapon ||= { g: 'w', k: mine().first, en: 0 }; if (board()) P.eq.shield ||= board(); for (const k of ['sp', 'haste', 'coins', 'exp', 'kills', 'deaths']) P[k] = +P[k] || 0; lamps(); sprout(); if (!(P.hour >= 0 && P.hour < 24)) P.hour = BORN; P.hp = P.hp > 0 ? Math.min(P.hp, maxHP()) : maxHP(); }
 const write = () => { savedAt = book.t = Date.now(); book.at = seat; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { } };
 export function save(now) { if (!P || !book || !now && (!dirty || Date.now() - savedAt < 5000)) return; dirty = false; P.t = Date.now(); write(); }
 /* ---- 첫 화면에서 기사를 고르고, 새로 세우고, 지운다. 고른 뒤에는 쪽을 다시 열어야 그 기사로 바뀐다(P 를 붙들고 있는 곳이 많다) */
 /** 기사들: [{ lv, title 별명, arm 손에 든 무기, on 지금 앉은 기사 }] */
-export function roster() { const was = [P, TRY]; try { return book.chars.map((c, i) => { P = c; TRY = PREVIEW && !c.real; if (c !== was[0]) ready(); return { lv: c.lv, cls: c.cls, title: title(), arm: c.eq.weapon.k, on: i === seat, aid: TRY }; }); } finally { [P, TRY] = was; } }
+export function roster() { const was = [P, TRY]; try { return book.chars.map((c, i) => { P = c; TRY = PREVIEW && !c.real; if (c !== was[0]) ready(); return { lv: c.lv, cls: c.cls, title: title(), arm: c.eq.weapon.k, board: c.eq.shield?.k, on: i === seat, aid: TRY }; }); } finally { [P, TRY] = was; } }
 export function sit(i) { if (!book.chars[i]) return false; seat = i; write(); return true; }
 /** 새로 세울 자리가 있는지(미리보기의 도움을 받는 사람은 세지 않는다). 그 직업의 맨손인 사람을 세우고 앉힌다 */
 export const room = () => book.chars.filter(c => !PREVIEW || c.real).length < MANY;
@@ -79,7 +82,9 @@ export function lift(lv) { if (!TRY || P.lv >= lv) return; for (let n = P.lv + 1
 /* ---- 능력치 */
 export const GDEF = it => (it.g === 'w' ? WEAPONS : it.g === 'c' ? ACCS : ARMORS)[it.k], bless = it => it?.bl ? BLESS.mul : 1, fmt = v => String(Math.round(v * 10) / 10);
 export const acc = k => ['neck', 'ring', 'ear'].reduce((v, s) => { const it = P.eq[s]; return it?.g === 'c' ? v + (ACCS[it.k][k] || 0) * bless(it) : v; }, 0), stat = k => P[k] + acc(k), setCount = id => SLOTS.filter(s => P.eq[s]?.g === 'a' && ARMORS[P.eq[s].k].set === id).length;
-export const conHP = () => Math.round((stat('con') - 10) * (P.lv + 2)), maxHP = () => Math.round((30 + (P.lv - 1) * 8 + conHP() + acc('hp')) * (1 + (trunk('hp') + worn('hp')) / 100));
+export const conHP = () => Math.round((stat('con') - 10) * (P.lv + 2)), maxHP = () => Math.round((30 + (P.lv - 1) * 8 + conHP() + acc('hp')) * (mine().hp || 1) * (1 + (trunk('hp') + worn('hp')) / 100));
+/** 방패로 막을 확률(%): 방패에 적힌 것과, 체력 10 을 넘는 만큼(15 까지) */
+export const shut = () => { const it = P.eq.shield; return board() && it ? ARMORS[it.k].blk * bless(it) + clamp(stat('con') - 10, 0, 15) : 0; };
 export function armor() { let gear = 0; for (const s of SLOTS) { const it = P.eq[s]; if (it?.g === 'a') gear += (ARMORS[it.k].ac + it.en) * bless(it); else if (it?.g === 'c') gear += (ACCS[it.k].ac || 0) * bless(it); } return 10 - Math.round(gear) - Math.floor((stat('dex') - 10) / 3) - (setCount('jeo') >= 2 ? 2 : 0) - trunk('ac') - Math.round(worn('ac')); }
 export const strBonus = () => Math.floor((stat('str') - 10) / 2) + acc('dmg'), dexHit = () => (stat('dex') - 10) * 2, dexCrit = () => Math.floor((stat('dex') - 10) / 2), wpnHit = it => it ? Math.round((ENCH.w.hit[Math.min(it.en, ENCH.w.hit.length - 1)] || 0) * bless(it)) : 0;
 export const hitBonus = () => dexHit() + acc('hit') + wpnHit(P.eq.weapon) + (setCount('jeo') >= 4 ? 10 : 0), critRate = () => 5 + dexCrit() + acc('crit') + (setCount('jeo') >= 3 ? 3 : 0) + (flame()?.crit || 0) + trunk('crit') + leaf('crit') + worn('crit'), critMul = () => 1.5 + (acc('critdmg') + trunk('cdmg') + leaf('cdmg') + worn('cdmg')) / 100;
@@ -93,7 +98,7 @@ export const pace = () => quick() * (1 + leaf('run') + worn('run') / 100), brisk
 /** 글로 더해지는 데미지의 곱. many 는 한 번에 맞힌 수 */
 const might = (foe, many) => 1 + (worn('dmg') + (foe.boss ? worn('lord') : 0) + (isNight(P.hour) ? worn('night') : 0) + (many > 4 ? worn('crowd') : 0)) / 100;
 /** 맞을 때 덜 아픈 곱, 잡아서 얻는 경험치 */
-export const soften = () => 1 - Math.min(50, worn('ward')) / 100, learned = n => Math.round(n * (1 + worn('exp') / 100));
+export const soften = () => (1 - Math.min(50, worn('ward')) / 100) * (1 - leaf('hard')), learned = n => Math.round(n * (1 + worn('exp') / 100));
 /** 방어도가 0 아래로 내려간 만큼 아픔을 덜어 낸다 */
 const soak = ac => ac < 0 ? Math.ceil(-ac / 2) + rnd(0, Math.floor(-ac / 2)) : 0;
 /** 내가 때릴 때. 스킬(sure 가 0보다 크다)은 sure 만큼 더 잘 맞고, 아무리 단단해도 1은 들어간다. many 는 한 번에 맞힌 수 */
@@ -132,7 +137,7 @@ const trunk = k => pt(k) * TREE.trunk[k].per, leaf = what => { let v = 0; const 
 export const turnOf = k => [0, 1, 2].findIndex(i => pt(k + '.' + i) > 0);
 /** 가장 많이 키운 가지. 주력을 하나도 안 배웠으면 null */
 export const best = () => { let b = null, most = 0; for (const k in tree().limbs) { const n = pt(k + '.m') ? grown(k) : 0; if (n > most || n && n === most && k === P.main) { most = n; b = k; } } return b; };
-export const main = () => P.main && pt(P.main + '.m') ? P.main : best(), title = () => { const k = best(), f = flame(); return k ? (f ? f.tag + ' ' : '') + tree().limbs[k].name + ' ' + CLS_NAME[P.cls] : CLS_NAME[P.cls]; };
+export const main = () => P.main && pt(P.main + '.m') ? P.main : best(), title = () => { const k = best(), f = flame(); const n = k && tree().limbs[k].name; return k ? (f ? f.tag === n ? n + '덤불 ' : f.tag + ' ' + n + ' ' : n + ' ') + CLS_NAME[P.cls] : CLS_NAME[P.cls]; };          /* 가시 가지에 가시 불이면 '가시덤불 전사' */
 /** 저장에서 읽은 점수를 다듬는다. 미리보기에서는 첫 가지의 주력을 배운 채 시작한다 */
 function sprout() { const N = GROVE[P.cls], old = P.tree, t = P.tree = {}; for (const id in old || (TRY ? { [Object.keys(tree().limbs)[0] + '.m']: 5 } : {})) { const d = N[id], n = Math.min(d?.max || 0, Math.floor(old ? +old[id] : 5) || 0); if (n > 0 && !(d.row === 1 && turnOf(d.limb) >= 0)) t[id] = n; } if (left() < 0) P.tree = {};
   /* 미리보기에서는 새로 생긴 스킬도 하나씩 배운 채로 시작한다 */ const K = Object.keys(tree().side); if (TRY && P.hung !== K.length) { P.hung = K.length; for (const k of K) { if (pt(k)) continue; if (left() < 1) { const q = Object.keys(TREE.trunk).reverse().find(q => pt(q)); if (!q) continue; if (!--P.tree[q]) delete P.tree[q]; } P.tree[k] = 1; } } }
@@ -152,8 +157,8 @@ export function restore(s) { if (same(s)) return false; return grow(() => { P.tr
 /** 미리보기에서만: 가지 k 를 끝까지 키우고, 남는 점수는 줄기에 고루 */
 export function fill(k, turn = 0) { if (!TRY) return false; return grow(() => { P.tree = { [k + '.m']: 15, [k + '.' + turn]: 5, [k + '.l']: 10, [k + '.t']: 5, [Object.keys(TREE.side)[0]]: 3, rope: 3, gods: 5, crit: 5, cdmg: 5, hp: 2 }; delete P.main; tell.play('bloom'); }); }
 /* ---- 장비에 붙는 글(table.js 의 WORDS, POOL). 이름은 가지.m 주력 +n, 가지.w 주력의 넓이(질풍은 거리), rush rope gods 곁의 스킬 +n, 나머지는 WORDS 의 것. 창고를 함께 쓰므로 다른 직업의 글도 모두 안다 */
-const LIMBS = Object.keys(TREE.limbs);
-export const WORD = (() => { const o = { ...WORDS }; for (const k in BRANCH) { const l = BRANCH[k]; o[k + '.m'] = { limb: k, level: true, say: plus(l.skill, ''), v: LEVELS }; o[k + '.w'] = { limb: k, say: plus(l.name + (k === 'dash' ? ' 거리' : ' 넓이')), v: WIDTH[+/gust|dash|pierce|fan/.test(k)] }; } for (const T of Object.values(TREES)) for (const k in T.side) o[k] = { level: true, say: plus(T.side[k].name, ''), v: LEVELS }; return o; })();
+const LIMBS = Object.keys(TREE.limbs), RUNS = { dash: 1, ram: 1 };          /* 내달리는 주력: 넓이의 글이 거리를 늘인다 */
+export const WORD = (() => { const o = { ...WORDS }; for (const k in BRANCH) { const l = BRANCH[k]; o[k + '.m'] = { limb: k, level: true, say: plus(l.skill, ''), v: LEVELS }; o[k + '.w'] = { limb: k, say: plus(l.name + (RUNS[k] || k === 'disc' ? ' 거리' : ' 넓이')), v: WIDTH[+/gust|dash|pierce|fan|ram|disc/.test(k)] }; } for (const T of Object.values(TREES)) for (const k in T.side) o[k] = { level: true, say: plus(T.side[k].name, ''), v: LEVELS }; return o; })();
 export const slotOf = it => it.g === 'w' ? 'weapon' : GDEF(it).slot;
 /** 그 장비에 그 글이 붙을 때의 [적어도, 많아도] */
 const span = (k, it) => { const v = WORD[k].v, n = clamp(GDEF(it).tier, 1, 3) - 1; return (v[slotOf(it)] || v.other || v)[n]; };
@@ -179,7 +184,7 @@ export const extra = () => { const w = P.eq.weapon; return w ? clamp(w.en - 6, 0
 export const boost = id => { const d = NODES[id]; return d.side ? worn(id) : d.row === 0 ? extra() + worn(id) : 0; };
 /* 글 가지.w 는 질풍이면 돌진하는 거리, 날아가는 주력(검풍, 관통, 부채)이면 너비와 그 절반만큼의 거리, 나머지는 닿는 둘레를 넓힌다 */
 const FLYING = { gust: 1, pierce: 1, fan: 1 };
-export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() + worn(k + '.m') : 0, wide = 1 + leaf('wide') + (k === 'dash' ? 0 : worn(k + '.w') / 100); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: k === 'dash' ? l.reach * (1 + worn('dash.w') / 100) : l.reach * (FLYING[k] ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, more: wide, beat: l.beat, back: l.back || TREE.back }; }
+export function force(k, at = pt(k + '.m')) { const l = TREE.limbs[k], n = at ? at + extra() + worn(k + '.m') : 0, wide = 1 + leaf('wide') + (RUNS[k] ? 0 : worn(k + '.w') / 100); return { n, mult: l.mult * (1 + l.grow * Math.max(0, n - 1)), reach: RUNS[k] ? l.reach * (1 + worn(k + '.w') / 100) : l.reach * (FLYING[k] ? 1 + (wide - 1) / 2 : wide), wide: (l.wide || 0) * wide, more: wide, beat: l.beat, back: l.back || TREE.back }; }
 /** 주력이 얼마나 자랐는지: 0 주력, 1 변형, 2 가지 패시브, 3 핵심. 이펙트의 빛깔이 된다 */
 export const stage = k => pt(k + '.t') ? 3 : pt(k + '.l') ? 2 : turnOf(k) >= 0 ? 1 : 0;
 /** Q E R 에 놓인 스킬: 배운 차례대로 */
@@ -196,12 +201,12 @@ export function give(it) { if (full(it)) return false; const s = it.i && P.inv.f
 export function take(id, n = 1) { const s = P.inv.find(x => x.i === id); if (!s || s.n < n) return false; s.n -= n; if (!s.n) P.inv.splice(P.inv.indexOf(s), 1); change(); return true; }
 const no = text => { if (text) tell.log(text, 'warn'); tell.play('no'); return false; };
 /** 입을 수 없는 까닭 */
-const unfit = it => { const { type } = mine(), d = GDEF(it), ko = WTYPE[type]; return it.g === 'w' ? d.type === type ? '' : ko + '만 쓸 수 있어요' : it.g === 'c' ? '' : d.slot === 'shield' ? josa(ko, ['과', '와']) + ' 함께 들 수 없어요' : !ANY_SLOT[d.slot] && !!d.cloth !== cloth() ? josa(CLS_NAME[P.cls], ['은', '는']) + ' 입을 수 없어요' : ''; }, wearable = it => !unfit(it);
+const unfit = it => { const { type } = mine(), d = GDEF(it), ko = WTYPE[type]; return it.g === 'w' ? d.type === type ? '' : ko + '만 쓸 수 있어요' : it.g === 'c' ? '' : d.slot === 'shield' ? board() ? '' : josa(ko, ['과', '와']) + ' 함께 들 수 없어요' : !ANY_SLOT[d.slot] && !!d.cloth !== cloth() ? josa(CLS_NAME[P.cls], ['은', '는']) + ' 입을 수 없어요' : ''; }, wearable = it => !unfit(it);
 export function wear(ix) {
   const it = P.inv[ix], why = it?.g && unfit(it); if (!it?.g) return false; if (why) return no(why); const slot = slotOf(it);
   P.inv.splice(ix, 1); if (P.eq[slot]) P.inv.push(P.eq[slot]); P.eq[slot] = it; P.hp = Math.min(P.hp, maxHP()); tell.play('wear'); change(); return true;
 }
-export function strip(slot) { if (!P.eq[slot] || slot === 'weapon') return false; if (full()) return no('가방이 가득 찼어요'); P.inv.push(P.eq[slot]); P.eq[slot] = null; P.hp = Math.min(P.hp, maxHP()); tell.play('wear'); change(); return true; }
+export function strip(slot) { if (!P.eq[slot] || slot === 'weapon' || slot === 'shield' && board()) return false; if (full()) return no('가방이 가득 찼어요'); P.inv.push(P.eq[slot]); P.eq[slot] = null; P.hp = Math.min(P.hp, maxHP()); tell.play('wear'); change(); return true; }
 /* 정렬: 물약, 주문서, 부적, 무기, 방어구(칸 순서), 장신구. 같은 종류는 좋은 것 먼저 */
 const ORDER = ['potion', 'haste', 'ret', 'tele', 'wscroll', 'ascroll'], rank = it => { if (it.i) return [0, ORDER.indexOf(it.i), 0, 0]; const d = GDEF(it); return [{ w: 1, a: 2, c: 3 }[it.g], it.g === 'w' ? 0 : SLOTS.indexOf(d.slot), -(d.tier || 0), -(it.en || 0), -grade(it)]; };
 export function sort(list) { list.sort((a, b) => { const x = rank(a), y = rank(b), i = x.findIndex((v, i) => v !== y[i]); return i < 0 ? 0 : x[i] - y[i]; }); tell.play('tick'); change(); }
@@ -213,7 +218,7 @@ export function setKey(k, id) { const ks = keys(); if (id && !USES.includes(id))
 export function charm(it, scroll) {
   const kind = scroll === 'wscroll' ? 'w' : 'a'; if (!it?.g) return null; const rule = ENCH[kind]; if (it.g !== kind || it.en >= rule.max || !take(scroll)) return no();
   const risky = it.en >= rule.safe, chance = enchOdds(kind, it.en), r = Math.random() * 100, res = !risky || r < chance[0] ? 'ok' : r < chance[0] + chance[1] ? 'none' : r < chance[0] + chance[1] + chance[2] ? 'down' : 'break';
-  return { it, risky, chance, res, done() { if (res === 'ok') it.en++; else if (res === 'down') it.en--; else if (res === 'break') { const s = SLOTS.find(s => P.eq[s] === it), i = P.inv.indexOf(it); if (s) P.eq[s] = s === 'weapon' ? { g: 'w', k: mine().first, en: 0 } : null; else if (i >= 0) P.inv.splice(i, 1); } P.hp = Math.min(P.hp, maxHP()); change(); save(true); } };
+  return { it, risky, chance, res, done() { if (res === 'ok') it.en++; else if (res === 'down') it.en--; else if (res === 'break') { const s = SLOTS.find(s => P.eq[s] === it), i = P.inv.indexOf(it); if (s) P.eq[s] = s === 'weapon' ? { g: 'w', k: mine().first, en: 0 } : s === 'shield' ? board() : null; else if (i >= 0) P.inv.splice(i, 1); } P.hp = Math.min(P.hp, maxHP()); change(); save(true); } };
 }
 
 /* ---- 가게: 꽃분 할머니(잡화점), 쇠돌 아저씨(대장간) */
@@ -241,7 +246,7 @@ export function reward(k) { const b = bounty(); if (b.got || caught() < 3 || !BO
 
 /* ---- 떨어지는 것. [{ coin } 또는 { item }, rare 드문 것, tone 빛기둥의 빛깔, lord 우두머리 무기] */
 /** 내 직업이 쓰는 장비 하나: 방어구 다섯 칸과 무기가 고루 나온다. only 면 방어구만 */
-function gear(tier, who, only) { const fits = d => d.tier === tier && d.slot !== 'shield' && (ANY_SLOT[d.slot] || !!d.cloth === cloth()), k = pick([...Object.keys(ARMORS).filter(k => fits(ARMORS[k])), ...(only ? [] : [''])]); return found(k ? { g: 'a', k } : { g: 'w', k: WEAPONS[P.eq.weapon.k].type + tier }, who); }
+function gear(tier, who, only) { const fits = d => d.tier === tier && (d.slot !== 'shield' || board()) && (ANY_SLOT[d.slot] || !!d.cloth === cloth()), k = pick([...Object.keys(ARMORS).filter(k => fits(ARMORS[k])), ...(only ? [] : [''])]); return found(k ? { g: 'a', k } : { g: 'w', k: WEAPONS[P.eq.weapon.k].type + tier }, who); }
 const found = (it, who) => { const item = inscribe({ ...it, en: 0, ...(odds(BLESS.rate) ? { bl: 1 } : {}) }, who); return { item, rare: 1, tone: ink(item), ...(GDEF(item).lord ? { lord: 1 } : {}) }; };
 export function spoils(foe) {
   const z = ZONES.find(q => q.id === foe.zone), d = z.drop, rm = foe.rare ? RARE.drop : 1, bag = [], k = foe.boss ? 20 : foe.rare ? RARE.coin : 1, one = (i, rare) => ({ item: { i, n: 1 }, ...(rare ? { rare: 1 } : {}) }), tier = z.tier + (d.fine && odds(d.fine) ? 1 : 0);
@@ -260,7 +265,7 @@ function punch() {
   return hit * Math.max(1, one - soakOn(ac)) * (1 + .15 * (trunk('rage') + worn('rage')) / 100 + .02 * soon()) * (f ? f.mult / f.beat * (f.reach / l.reach) ** 1.2 * ((f.wide || 1) / (l.wide || 1)) ** .8 * brisk() * more : 1 / gap());
 }
 const soakOn = ac => ac < 0 ? -ac * .75 : 0;
-function bear() { const lv = P.lv, hit = clamp(60 + armor() * 3, 5, 95) / 100, one = Math.max(1, 1.5 + .53 * lv - soakOn(armor())) * soften(); return maxHP() * (1 + .03 * regen() + .12 * feast()) / (hit * one); }
+function bear() { const lv = P.lv, hit = clamp(60 + armor() * 3, 5, 95) / 100, one = Math.max(1, 1.5 + .53 * lv - soakOn(armor())) * soften(); return maxHP() * (1 + .03 * regen() + .12 * feast()) / (hit * one * (1 - shut() / 100)); }
 /** [공격, 방어] 가 얼마나 달라지는지(0.12 는 12% 좋아짐). 입을 수 없거나 이미 입은 것이면 null */
 export function weigh(it) { if (!it?.g || !wearable(it)) return null; const s = slotOf(it), was = P.eq[s]; if (was === it) return null; const a = punch(), b = bear(); P.eq[s] = it; const c = punch(), d = bear(); P.eq[s] = was; return [c / a - 1, d / b - 1]; }
 
@@ -285,7 +290,7 @@ export function about(it) {
   const d = GDEF(it), c = ink(it), head = `<b style="color:${c || '#efe6d6'}">${itemName(it)}</b><br>`, tale = it.w ? `<span class="words" style="color:${c}">${verses(it)}</span>` : '';
   if (it.g === 'w') return head + `${WTYPE[d.type]} · ${d.lord ? MONS[d.lord].name : d.tier + '단계'}<br>데미지 ${it.bl ? weaponRange(it)[0] : d.dmg + (it.en ? '+' + Math.min(it.en, 8) : '')} · 한 대 ${d.spd}초` + (enMul(it) > 1 ? `<br>최종 데미지 +${Math.round((enMul(it) - 1) * 100)}%` : '') + (wpnHit(it) ? `<br>명중 +${wpnHit(it)}%` : '') + (spMul(it) > 1 ? `<br>용기 충전 ${spMul(it)}배` : '') + (it.en > ENCH.w.safe ? `<br>주력 스킬 +${clamp(it.en - 6, 0, 4)}` : '') + tale + twist(it) + after(blest(it) + setText(d) + '<br>' + dim(`안전 강화 +${ENCH.w.safe} · 최대 +${ENCH.w.max}`), it);
   if (it.g === 'c') { const v = k => d[k] && fmt(d[k] * bless(it)), on = [['hp', '최대 HP +'], ['str', '힘 +'], ['dex', '민첩 +'], ['con', '체력 +'], ['hit', '명중 +', '%'], ['crit', '치명타 +', '%'], ['dmg', '데미지 +'], ['regen', '회복 +'], ['ac', '방어도 '], ['aspd', '공격 속도 +', '%'], ['cdr', '스킬 대기 시간 -', '초']].filter(([k]) => v(k)).map(([k, a, b = '']) => a + v(k) + b); return head + `${SLOT_NAME[d.slot]}<br>${on.join(' · ')}${tale}${after(blest(it), it)}`; }
-  return head + `${d.cloth && CLOTH_SLOT_NAME[d.slot] || SLOT_NAME[d.slot]} · ${d.tier}단계${d.cloth ? ' · 궁수·마법사용' : ''}<br>방어도 ${it.bl ? fmt((d.ac + it.en) * bless(it)) : d.ac + (it.en ? '+' + it.en : '')}${tale}` + after(blest(it) + setText(d) + '<br>' + dim(`안전 강화 +${ENCH.a.safe} · 최대 +${ENCH.a.max}`), it);
+  return head + `${d.cloth && CLOTH_SLOT_NAME[d.slot] || SLOT_NAME[d.slot]} · ${d.tier}단계${d.cloth ? ' · 궁수·마법사용' : ''}<br>방어도 ${it.bl ? fmt((d.ac + it.en) * bless(it)) : d.ac + (it.en ? '+' + it.en : '')}${d.blk ? `<br>막기 확률 ${fmt(d.blk * bless(it))}%` : ''}${tale}` + after(blest(it) + setText(d) + '<br>' + dim(`안전 강화 +${ENCH.a.safe} · 최대 +${ENCH.a.max}`), it);
 }
 /** 세부 능력치: 능력치, 장비, 장신구, 세트, 물약을 모두 합친 값 */
-export function detail() { const [a, b] = weaponRange(P.eq.weapon), s = strBonus(), m = enMul(P.eq.weapon), up = 1 + worn('dmg') / 100, mv = 1.2 * pace(); return [['공격 데미지', `${Math.round((a + s) * m * up)}~${Math.round((b + s) * m * up)}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${fmt(critRate())}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', armor()], ['최대 HP', maxHP()], ['HP 회복', `${regen()} / 2초`], ['공격 속도', `초당 ${(1 / gap()).toFixed(2)}회`], ['이동 속도', `+${Math.round((mv - 1) * 100)}%`], ...(drain() ? [['흡혈', `${fmt(drain() * 100)}%`]] : []), ...(feast() ? [['처치 회복', `HP ${fmt(feast())}%`]] : []), ...(soon() ? [['스킬 다시 쓰기', `-${fmt(soon())}초`]] : []), ...[['rage', '용기 회복', trunk('rage')], ['ward', '받는 데미지', 0, '-'], ['lord', '우두머리 데미지'], ['fit', '상성 데미지'], ['crowd', '다섯 마리부터'], ['night', '밤에 데미지'], ['coin', '엽전'], ['exp', '경험치'], ['luck', '장비 발견']].map(([k, ko, more = 0, sign = '+']) => [ko, worn(k) + more, sign]).filter(([, v]) => v).map(([ko, v, sign]) => [ko, `${sign}${fmt(v)}%`])]; }
+export function detail() { const [a, b] = weaponRange(P.eq.weapon), s = strBonus(), m = enMul(P.eq.weapon), up = 1 + worn('dmg') / 100, mv = 1.2 * pace(); return [['공격 데미지', `${Math.round((a + s) * m * up)}~${Math.round((b + s) * m * up)}`], ['명중', `+${hitBonus()}%`], ['치명타 확률', `${fmt(critRate())}%`], ['치명타 데미지', `${Math.round(critMul() * 100)}%`], ['AC', armor()], ...(board() ? [['막기 확률', `${fmt(shut())}%`]] : []), ['최대 HP', maxHP()], ['HP 회복', `${regen()} / 2초`], ['공격 속도', `초당 ${(1 / gap()).toFixed(2)}회`], ['이동 속도', `+${Math.round((mv - 1) * 100)}%`], ...(drain() ? [['흡혈', `${fmt(drain() * 100)}%`]] : []), ...(feast() ? [['처치 회복', `HP ${fmt(feast())}%`]] : []), ...(soon() ? [['스킬 다시 쓰기', `-${fmt(soon())}초`]] : []), ...[['rage', '용기 회복', trunk('rage')], ['ward', '받는 데미지', 0, '-'], ['lord', '우두머리 데미지'], ['fit', '상성 데미지'], ['crowd', '다섯 마리부터'], ['night', '밤에 데미지'], ['coin', '엽전'], ['exp', '경험치'], ['luck', '장비 발견']].map(([k, ko, more = 0, sign = '+']) => [ko, worn(k) + more, sign]).filter(([, v]) => v).map(([ko, v, sign]) => [ko, `${sign}${fmt(v)}%`])]; }

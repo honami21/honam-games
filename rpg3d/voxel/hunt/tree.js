@@ -132,5 +132,38 @@ graft('mage', {
   },
 });
 
+/* ---- 전사(한손검과 방패): 떼의 한가운데에 서서 받아 낸다. 맞으며 돌려주거나, 방패를 튕기거나, 밀어붙이거나, 밟아 울리거나, 깃발로 불러 모은다 */
+graft('tank', {
+  quick: { roar: { name: '호통', img: 'sk-roar', hue: 'gold', max: 5, need: 1, call: n => 8 + .8 * n, long: 3, ward: n => .2 + .03 * n, cd: n => 7.4 - .4 * n, say: n => `둘레 ${far1(8 + .8 * n)}에서 부름 · 3초 받는 데미지 -${pct(.2 + .03 * n)}` } },
+  /* hard 그 스킬을 쓰는 동안 덜 아픈 몫, rebound 때린 몬스터가 되받는 몫 */
+  limbs: {
+    thorn: { name: '가시', skill: '가시 방패', mult: 1, grow: .07, beat: .56, reach: 2.8, hard: .35, rebound: 1.5, say: m => `둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}<br>때린 몬스터에게 ${pct(m.mult * 1.5)}`, more: '쓰는 동안 받는 데미지 -35%',
+      turns: [{ name: '피어나는 가시', mult: n => .5 + .1 * n, r: 1.5, say: n => `맞을 때마다 그 둘레에 가시가 솟음 · 데미지 ${pct(.5 + .1 * n)}` }, { name: '쏘아 내는 가시', mult: n => .4 + .08 * n, many: 8, far: 6.4, say: n => `가시 여덟이 날아가 박힘 · 데미지 ${pct(.4 + .08 * n)}` }, { name: '가시덩굴', pull: n => 3.6 + .4 * n, say: n => `둘레 ${far1(3.6 + .4 * n)}에서 끌어당김` }],
+      leaf: { name: '질긴 가죽', hard: n => .02 * n, say: n => `받는 데미지 -${pct(.02 * n)}` }, top: { name: '고슴도치', per: n => .012 * n, most: 10, long: 3, say: n => `맞을 때마다 데미지 +${pct(.012 * n)}, 10번까지` } },
+    disc: { name: '원반', skill: '방패 던지기', mult: 1.05, grow: .07, beat: .6, reach: 5, far: 11, many: 6, lone: .8, say: m => `여섯 마리까지 튕김 · 데미지 ${pct(m.mult)}`, more: '떨어져 있어도 5m까지 튕김',
+      turns: [{ name: '둘로 갈라지는 방패', mult: n => .5 + .08 * n, say: n => `맞으며 둘로 갈라짐 · 둘째 데미지 ${pct(.5 + .08 * n)}` }, { name: '맴도는 방패', mult: n => .26 + .05 * n, times: 3, every: .2, r: 1.8, say: n => `끝에서 맴돌며 세 번 벰 · 데미지 ${pct(.26 + .05 * n)}` }, { name: '돌아와 울리는 방패', mult: n => .5 + .1 * n, r: 2.5, say: n => `돌아온 방패가 내 둘레를 울림 · 데미지 ${pct(.5 + .1 * n)}` }],
+      leaf: { name: '멀리 튕기기', wide: n => .03 * n, say: n => `튕기는 거리 +${pct(.03 * n)}` }, top: { name: '먼 길', per: n => .006 * n, most: 15, say: n => `1m 날 때마다 데미지 +${pct(.006 * n)}, 15m까지` } },
+    ram: { name: '황소', skill: '들이받기', mult: 1.35, grow: .07, beat: .78, reach: 5.2, wide: 1.7, end: 2.5, last: 1, wall: 1.6, stun: .8, back: 4, say: m => `앞으로 ${far1(m.reach)} 떼를 밀고 감 · 데미지 ${pct(m.mult)}<br>끝에서 들이받음 · 데미지 ${pct(m.mult)}`, more: '벽에 박으면 1.6배와 기절',
+      turns: [{ name: '떠받기', mult: n => .5 + .1 * n, high: 2, stun: .7, say: n => `들이받은 떼가 떠올랐다 떨어짐 · 데미지 ${pct(.5 + .1 * n)}` }, { name: '갈라지는 길', mult: n => .4 + .08 * n, step: 1.3, r: 1.3, say: n => `지나온 길에서 바위가 솟음 · 데미지 ${pct(.4 + .08 * n)}` }, { name: '돌담', more: n => .07 * n, say: n => `멈추는 곳에 돌담이 솟아 늘 박음 · 데미지 +${pct(.07 * n)}` }],
+      leaf: { name: '황소걸음', run: n => .015 * n, say: n => `이동 속도 +${pct(.015 * n)}` }, top: { name: '밀어붙이기', per: n => .012 * n, most: 12, say: n => `민 몬스터 하나마다 데미지 +${pct(.012 * n)}, 12마리까지` } },
+    stomp: { name: '땅울림', skill: '발 구르기', mult: 1.1, grow: .07, beat: .62, reach: 2.9, stun: .5, say: m => `둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: '0.5초 기절',
+      turns: [{ name: '겹물결', mult: n => .4 + .08 * n, out: 2.2, say: n => `바깥으로 한 번 더 번짐 · 데미지 ${pct(.4 + .08 * n)}` }, { name: '솟는 바위', mult: n => .4 + .08 * n, many: 5, r: 1.2, say: n => `몬스터 다섯의 발밑에서 바위가 솟음 · 데미지 ${pct(.4 + .08 * n)}` }, { name: '얼얼한 땅', stun: n => .1 + .1 * n, more: n => .08 * n, say: n => `${Math.round((.1 + .1 * n) * 10) / 10}초 더 기절 · 기절한 몬스터에게 데미지 +${pct(.08 * n)}` }],
+      leaf: { name: '넓은 울림', wide: n => .03 * n, say: n => `울리는 넓이 +${pct(.03 * n)}` }, top: { name: '지신밟기', every: 4, mult: n => .3 * n, wide: 1.35, say: n => `네 번째마다 크게 울림 · 데미지 +${pct(.3 * n)}` } },
+    flag: { name: '깃발', skill: '깃발 꽂기', mult: .85, grow: .07, beat: .62, reach: 2.5, far: 9, tick: .5, every: .7, long: 6, most: 3, call: 7, say: m => `겨눈 곳 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}<br>6초 동안 0.7초마다 ${pct(m.mult * .5)}`, more: '둘레 7m의 떼를 불러 모음 · 셋까지',
+      turns: [{ name: '휘몰아치는 깃발', pull: n => 3 + .4 * n, say: n => `꽂을 때 둘레 ${far1(3 + .4 * n)}에서 끌어모음` }, { name: '깃발 사이 불줄', mult: n => .22 + .045 * n, say: n => `깃발과 깃발 사이가 탐 · 0.4초마다 ${pct(.22 + .045 * n)}` }, { name: '승리의 깃발', heal: n => .003 + .001 * n, ward: n => .05 + .02 * n, r: 5, say: n => `깃발 곁에서 0.7초마다 HP +${pct(.003 + .001 * n)} · 받는 데미지 -${pct(.05 + .02 * n)}` }],
+      leaf: { name: '드높은 사기', aspd: n => 2.5 * n, say: n => `공격 속도 +${2.5 * n}%` }, top: { name: '군기', per: n => .01 * n, most: 12, say: n => `깃발 곁의 몬스터 하나마다 데미지 +${pct(.01 * n)}, 12마리까지` } },
+  },
+  lords: {
+    kdust: {
+      thorn: { many: 8, mult: .3, r: 1.2, say: m => `둘레로 돌기둥 여덟 · 데미지 ${pct(m.mult)}` }, disc: { every: 3, mult: .5, r: 1.5, say: m => `세 마리마다 돌덩이가 떨어짐 · 데미지 ${pct(m.mult)}` }, ram: { many: 7, mult: .55, far: 5, r: .6, say: m => `멈출 때 돌 일곱이 앞으로 튐 · 데미지 ${pct(m.mult)}` },
+      stomp: { times: 1, mult: .5, gap: .42, r: 3, say: m => `장승이 솟아 한 번 더 울림 · 데미지 ${pct(m.mult)}` }, flag: { times: 2, mult: .35, gap: .5, r: 2.7, say: m => `깃발 곁에 장승이 솟아 두 번 울림 · 데미지 ${pct(m.mult)}` },
+    },
+    kscare: {
+      thorn: { many: 3, mult: .35, far: 4.6, r: .8, say: m => `까마귀 셋이 튀어나옴 · 데미지 ${pct(m.mult)}` }, disc: { many: 2, mult: .4, far: 5, r: .8, say: m => `까마귀 둘이 방패를 따름 · 데미지 ${pct(m.mult)}` }, ram: { many: 3, mult: .55, r: 2.3, say: m => `멈출 때 짚 분신 셋이 함께 벰 · 데미지 ${pct(m.mult)}` },
+      stomp: { many: 4, mult: .35, far: 1.7, r: 1.3, say: m => `낫 넷이 함께 솟아 벰 · 데미지 ${pct(m.mult)}` }, flag: { times: 3, every: .24, mult: .22, r: 2.6, say: m => `낫이 내려와 깃발 둘레를 세 번 벰 · 데미지 ${pct(m.mult)}` },
+    },
+  },
+});
+
 /** 지금 하는 직업의 나무와, 모든 직업의 가지(장비의 글에는 다른 직업의 가지도 적혀 있다) */
 let TREE = TREES.sword; const BRANCH = Object.assign({}, ...Object.values(TREES).map(t => t.limbs));

@@ -1,9 +1,9 @@
 // 저절로 싸우는 손: window.mkbot({limb,turn,lv,en,flame,points}) 를 쪽 안에 심는다. raw 면 살림을 건드리지 않는다(정말 처음부터). bot.tick() 을 한 걸음마다 부른다
-// 궁수(CLS=bow)의 손은 bowhand.js, 마법사(CLS=mage)의 손은 magehand.js
-module.exports=async p=>{await require(__dirname+'/bowhand.js')(p);await require(__dirname+'/magehand.js')(p);return p.evaluate(()=>{window.mkbot=({limb='whirl',turn=0,lv=8,en=4,flame=null,points,seed=7,keep=0,raw=0}={})=>{
+// 궁수(CLS=bow)의 손은 bowhand.js, 마법사(CLS=mage)의 손은 magehand.js, 전사(CLS=tank)의 손은 tankhand.js
+module.exports=async p=>{for(const k of ['bow','mage','tank'])await require(__dirname+`/${k}hand.js`)(p);return p.evaluate(()=>{window.mkbot=({limb='whirl',turn=0,lv=8,en=4,flame=null,points,seed=7,keep=0,raw=0}={})=>{
 const D=DBG,L=D.L,W=D.W,m=D.me,P=L.P;let s=seed;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;
 if(!raw){P.lv=lv;P.str=10+Math.floor(lv/5)*2+3;P.dex=12;P.con=10+Math.floor(lv/5)*2;P.pts=0;P.eq.weapon.en=en;L.fill(limb,turn);if(points!==undefined){P.tree={[limb+'.m']:Math.min(15,points),...(points>15?{[limb+'.'+turn]:Math.min(5,points-15)}:{})};P.main=undefined;L.touch?.()}P.flame=flame;P.hp=L.maxHP();P.sp=60;if(P.inv.find(x=>x.i==='potion'))P.inv.find(x=>x.i==='potion').n=9999;}
-if(P.cls==='bow')return mkbow({limb:TREES.bow.limbs[limb]?limb:'rain',turn});if(P.cls==='mage')return mkmage({limb:TREES.mage.limbs[limb]?limb:'bolt',turn});
+if(P.cls==='bow')return mkbow({limb:TREES.bow.limbs[limb]?limb:'rain',turn});if(P.cls==='mage')return mkmage({limb:TREES.mage.limbs[limb]?limb:'bolt',turn});if(P.cls==='tank')return mktank({limb:TREES.tank.limbs[limb]?limb:'thorn',turn});
 const foes=D.foes,on=f=>f.state==='on'&&f.hp>0&&f!==D.boss;let yaw=0,hold=false,force=null,hop=null,idle=0,i=0;const B={deaths:0,lost:0,low:1,drank:0,was:D.hp,down:0,limb};
 const lane=(f,a,l,w)=>{const x=f.x-m.x,z=f.z-m.z,u=x*Math.sin(a)+z*Math.cos(a),v=Math.abs(x*Math.cos(a)-z*Math.sin(a));return u>-.3&&u<l&&v<w+f.r.more};
 const F0=L.force(limb),fit={whirl:(f,a)=>D.close(f)<F0.reach-.2,quake:(f,a)=>Math.hypot(f.x-m.x-Math.sin(a)*1.9,f.z-m.z-Math.cos(a)*1.9)-f.r.more<F0.reach-.1,gust:(f,a)=>lane(f,a,F0.reach-1,F0.wide),dash:(f,a)=>lane(f,a,F0.reach+.2,F0.wide-.05),gore:(f,a)=>{const d=Math.hypot(f.x-m.x,f.z-m.z);let w=Math.atan2(f.x-m.x,f.z-m.z)-a;w=Math.abs(Math.atan2(Math.sin(w),Math.cos(w)));return d-f.r.more<3&&w<1.5}}[limb];

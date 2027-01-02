@@ -30,11 +30,6 @@ export class Sparks {
   }
   rest() { this.arcs = []; this.ice = []; this.bits = []; this.falls = []; this.papers = []; }
   /* ---- 밑감 */
-  /** a 에서 b 까지의 곧은 빛줄기. 흰 속이 굵은 겉에 묻히지 않게, 겉은 보는 쪽에서 조금 뒤로 물려 놓는다 */
-  line(ax, ay, az, bx, by, bz, w, H, k = 1, layers = 3) {
-    const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz); if (l < .01) return; const x = (ax + bx) / 2, y = (ay + by) / 2, z = (az + bz) / 2, yaw = Math.atan2(dx, dz), tip = Math.asin(clamp(-dy / l, -1, 1)), e = this.g.cam.position, ex = x - e.x, ey = y - e.y, ez = z - e.z, q = 1 / (Math.hypot(ex, ey, ez) || 1), { motes } = this.look;
-    motes.put(x, y, z, w, w, l + w * .7, yaw, tip, H[2], k); const b = w * 1.5; motes.put(x + ex * q * b, y + ey * q * b, z + ez * q * b, w * 2.2, w * 2.2, l + w * 1.1, yaw, tip, H[1], k); if (layers > 2 && !this.few) { const c = w * 2.8; motes.put(x + ex * q * c, y + ey * q * c, z + ez * q * c, w * 3.3, w * 3.3, l + w * 1.1, yaw, tip, H[0], k * .9); }
-  }
   /** 사방으로 튀는 빛줄기 */
   burst(x, y, z, hue, { n = 12, v = 6, size = 1, late = 0, floor } = {}) { const H = COL[hue], { look } = this; for (let i = 0; i < (this.few ? n >> 1 : n); i++) { const a = some(0, TAU), p = some(-.5, 1.15), q = some(.5, 1) * v, c = cos(p); look.motes.add({ x: x + sin(a) * .12, y: y + sin(p) * .12, z: z + cos(a) * .12, vx: sin(a) * c * q, vy: sin(p) * q, vz: cos(a) * c * q, air: 5, s: [.045 * size, .045 * size, some(.18, .42) * size], yaw: a, tip: -p, l: some(.16, .34), late, c: H[i % 3 ? 1 : 2], floor }); } }
   /* ---- 그냥 치기: 도깨비불 한 알. 둘레에 네모 조각이 도는 둥근 불에 꼬리가 길다 */
@@ -52,8 +47,8 @@ export class Sparks {
   bolt(q) {
     const A = q.A, B = q.B, H = COL[q.hue], dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, L = Math.hypot(dx, dy, dz) || .01, n = clamp(Math.round(L / .46), 2, this.few ? 7 : 12), h = Math.hypot(dx, dz) || 1, sx = dz / h, sz = -dx / h, beat = Math.floor(q.t / .05), R = i => hash(q.seed + beat * 17.3 + i * 3.1) * 2 - 1, amp = Math.min(.42, .11 + L * .06) * q.wild, k = q.t / q.l, w = .055 * q.w * (k < .4 ? 1 : 1 - (k - .4) * 1.3); let px = A.x, py = A.y, pz = A.z;
     if (k > .55 && beat % 2) return; for (let i = 1; i <= n; i++) {          /* 다 그은 뒤에는 깜빡이며 사라진다 */
-      const u = i / n, e = i < n ? amp * Math.min(1, 4 * u * (1 - u) + .35) : 0, s = R(i) * e, y = R(i + 40) * e * .8 + .22 * q.wild * L * .2 * u * (1 - u) * 4, x = A.x + dx * u + sx * s, Y = A.y + dy * u + y, z = A.z + dz * u + sz * s; this.line(px, py, pz, x, Y, z, w, H, 1); px = x; py = Y; pz = z;
-      if (i < n && R(i + 9) > 1 - q.twigs * .42) { let a = Math.atan2(dx, dz) + R(i + 5) * 1.5, tx = x, ty = Y, tz = z; for (let j = 0; j < 3; j++) { const l = .30 - j * .07, nx = tx + sin(a) * l, ny = ty + R(i * 7 + j) * .22 - .03, nz = tz + cos(a) * l; this.line(tx, ty, tz, nx, ny, nz, w * (.62 - .16 * j), H, 1, 2); tx = nx; ty = ny; tz = nz; a += R(i + j * 11) * 1.1; } }
+      const u = i / n, e = i < n ? amp * Math.min(1, 4 * u * (1 - u) + .35) : 0, s = R(i) * e, y = R(i + 40) * e * .8 + .22 * q.wild * L * .2 * u * (1 - u) * 4, x = A.x + dx * u + sx * s, Y = A.y + dy * u + y, z = A.z + dz * u + sz * s; this.look.beam(px, py, pz, x, Y, z, w, H, 1); px = x; py = Y; pz = z;
+      if (i < n && R(i + 9) > 1 - q.twigs * .42) { let a = Math.atan2(dx, dz) + R(i + 5) * 1.5, tx = x, ty = Y, tz = z; for (let j = 0; j < 3; j++) { const l = .30 - j * .07, nx = tx + sin(a) * l, ny = ty + R(i * 7 + j) * .22 - .03, nz = tz + cos(a) * l; this.look.beam(tx, ty, tz, nx, ny, nz, w * (.62 - .16 * j), H, 1, 2); tx = nx; ty = ny; tz = nz; a += R(i + j * 11) * 1.1; } }
     }
   }
   /** 벼락을 맞은 몸: 흰 번쩍임과 땅으로 흐르는 잔가지 */
@@ -106,7 +101,7 @@ export class Sparks {
   fall(x, z, from, { long = .34, size = 1, hue, late = 0 }) { this.falls.push({ kind: 'star', x, y: this.g.W.height(x, z), z, from, t: -late, l: long, size, hue, seed: some(0, 9) }); }
   drop(q, dt) {
     const u = q.t / q.l, H = COL[q.hue], { look } = this, { F, cam } = this.g, x = mix(q.from.x, q.x, u), y = mix(q.from.y, q.y + .2, u), z = mix(q.from.z, q.z, u), dx = q.x - q.from.x, dy = q.y - q.from.y, dz = q.z - q.from.z, L = Math.hypot(dx, dy, dz), X = dx / L, Y = dy / L, Z = dz / L, s = q.size; this.cast.put('meteor', lay(x, y, z, X, Y, Z, this.t * 9, 1.9 * s), 0, .35);
-    const tail = Math.min(u * L, 5.5 * s); this.line(x, y, z, x - X * tail, y - Y * tail, z - Z * tail, .17 * s, H, 1); for (let i = 0; i < (this.few ? 5 : 11); i++) { const a = i * 2.4 + this.t * 30, d = some(.2, 1) * tail * .8, r = .42 * s * (1 - d / (tail + .1)), yaw = Math.atan2(X, Z), ox = cos(yaw) * cos(a) * r, oz = -sin(yaw) * cos(a) * r; look.motes.put(x - X * d + ox, y - Y * d + sin(a) * r, z - Z * d + oz, .07 * s, .07 * s, some(.4, .9) * s, yaw, Math.asin(-Y), H[i % 3 ? 1 : 0], 1.1); } for (let i = 0; i < 4; i++) look.blaze.put(q.hue, x - X * (.25 + i * .42) * s, y - Y * (.25 + i * .42) * s - .35 * s, z - Z * (.25 + i * .42) * s, (1.7 - i * .3) * s, this.t, cam.position, q.seed + i); if (Math.random() < dt * 60) F.fire.add(x, y, z, some(-1, 1), some(0, 2), some(-1, 1), some(.05, .12) * s, some(.3, .7), H[Math.random() * 3 | 0]);
+    const tail = Math.min(u * L, 5.5 * s); this.look.beam(x, y, z, x - X * tail, y - Y * tail, z - Z * tail, .17 * s, H, 1); for (let i = 0; i < (this.few ? 5 : 11); i++) { const a = i * 2.4 + this.t * 30, d = some(.2, 1) * tail * .8, r = .42 * s * (1 - d / (tail + .1)), yaw = Math.atan2(X, Z), ox = cos(yaw) * cos(a) * r, oz = -sin(yaw) * cos(a) * r; look.motes.put(x - X * d + ox, y - Y * d + sin(a) * r, z - Z * d + oz, .07 * s, .07 * s, some(.4, .9) * s, yaw, Math.asin(-Y), H[i % 3 ? 1 : 0], 1.1); } for (let i = 0; i < 4; i++) look.blaze.put(q.hue, x - X * (.25 + i * .42) * s, y - Y * (.25 + i * .42) * s - .35 * s, z - Z * (.25 + i * .42) * s, (1.7 - i * .3) * s, this.t, cam.position, q.seed + i); if (Math.random() < dt * 60) F.fire.add(x, y, z, some(-1, 1), some(0, 2), some(-1, 1), some(.05, .12) * s, some(.3, .7), H[Math.random() * 3 | 0]);
   }
   /** 별이 박힌 자리 */
   crash(c, x, z, yaw, r, k) {

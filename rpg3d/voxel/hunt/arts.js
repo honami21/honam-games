@@ -1,5 +1,5 @@
 // 스킬의 뼈대: 누르고 있으면 이어지는 주력, Q E R 에 놓이는 스킬 가운데 모든 직업이 쓰는 오랏줄과 오방신, 몸 빼기(스페이스)와 미끄러지기, 방패
-// 주력 다섯과 첫 스킬은 직업마다 다르다(knight.js, archer.js, mage.js 가 이것을 물려받는다). 수치는 tree.js 의 TREE, 찍은 점수의 셈은 life.js, 모습은 blades.js. 여기서는 언제 누구를 어떻게 맞히는지만 정한다
+// 주력 다섯과 첫 스킬은 직업마다 다르다(knight.js, archer.js, mage.js, warrior.js 가 이것을 물려받는다). 수치는 tree.js 의 TREE, 찍은 점수의 셈은 life.js, 모습은 blades.js. 여기서는 언제 누구를 어떻게 맞히는지만 정한다
 import { Blades } from './blades.js';
 import { Ropes, nooks } from './ropes.js';
 import { Gods } from './gods.js';
@@ -23,6 +23,8 @@ export class Arts {
       if (!c.seen.has(f)) { c.seen.add(f); g.gain(f.r.boss ? TREE.bossBack : c.back || TREE.back); } o.each?.(f, d, fresh && f.hp <= 0);
     } if (hit && !c.fed && !o.quiet) { c.fed = true; g.heal(c.beat); } return hit ? sum : 0;
   }
+  /** 한데 끌어모은다: 묶음 list 를 (x, z) 쪽으로 far 만큼. 서로 겹치지 않게 안에서부터 자리를 잡는다 */
+  gather(list, x, z, far, long = .16) { const { g } = this; let n = 0; for (const f of list.filter(f => !f.r.boss && !f.tow && g.alive(f)).sort((a, b) => g.far(a, x, z) - g.far(b, x, z))) { const r = g.far(f, x, z), to = Math.min(r, Math.max(r - far, .35 + .27 * Math.sqrt(n++))); if (r - to < .12) continue; Object.assign(f, { angry: true, awake: true, rouse: 0, swing: 0, boast: 0, show: 4, tow: { x, z, yaw: 0, r0: r, a0: Math.atan2(f.x - x, f.z - z), dr: to - r, da: 0, t: 0, long, done() { } } }); } }
   /* ---- 누르기 */
   /** 몇째 칸(i)을 눌렀다(down) 뗐다. 주력은 누르고 있는 동안 이어진다 */
   press(i, down = true) { if (i) return down && this.side(i); this.hold = down; if (down) { this.wish = .22; this.dry = false; } }
@@ -44,7 +46,7 @@ export class Arts {
   slide(o) { const { me } = this.g; me.dash = { s: Math.sin(o.yaw), k: Math.cos(o.yaw), ...o }; me.slip = Math.max(me.slip || 0, o.slip ? o.left / o.v + o.slip : .06); }
   slip(dt) {
     const { g } = this, { me, W } = g, d = me.dash; if (d.roll) { const a = d.ease(d.t / d.long), x = me.x, z = me.z; d.t = Math.min(d.long, d.t + dt); const u = d.t / d.long; this.glide(d, d.far * (d.ease(u) - a)); d.run?.(u, Math.hypot(me.x - x, me.z - z), dt); if (u >= 1) { me.dash = null; d.done?.(); } return; }
-    const l = Math.min(d.left, d.v * dt), x0 = me.x, z0 = me.z; d.left -= l; if (this.glide(d, l)) d.left = 0;
+    const l = Math.min(d.left, d.v * dt), x0 = me.x, z0 = me.z; d.left -= l; if (this.glide(d, l)) { d.left = 0; d.wall = true; }
     d.pass?.(x0, z0, me.x, me.z); if (d.flame) { const p = d.mark ||= { x: x0, z: z0 }; if (Math.hypot(me.x - p.x, me.z - p.z) > .62) { this.paths.push({ x: me.x, z: me.z, y: W.height(me.x, me.z), t: 0, c: d.c, mult: d.flame.mult, seed: some(0, 9), size: some(.85, 1.2) }); d.mark = { x: me.x, z: me.z }; if (this.paths.length > 70) this.paths.shift(); } } this.look.rush(dt, d); if (d.left <= 0) { me.dash = null; d.done?.(); }
   }
   /** 도깨비불 길: 지나간 자리에 불길이 남아 밟은 몬스터를 태운다 */
@@ -52,6 +54,8 @@ export class Arts {
   /** 낫는다. over 는 넘친 몫 */
   heal(v) { const { my } = this.g, full = L.maxHP(), over = my.hp + v - full; my.hp = Math.min(full, my.hp + v); if (over > 0) this.brim(over, full); }
   brim() { }
+  /** 몸을 감싸고 도는 조각: ward 남은 방패(최대 HP 의 몫), shell 그 빛깔 */
+  cover() { return { ward: this.ward / L.maxHP(), shell: this.shell }; }
   /** 맞기 바로 앞: 잔상과 피 방패가 덜어 내고 남은 아픔 */
   guard(n) { const { me } = this.g; if (me.slip > 0) { this.look.dodge(); if (me.dash?.roll && !me.dash.saved) { me.dash.saved = true; this.g.saved(); } return 0; } const w = Math.min(this.ward, n); if (w) { this.ward -= w; this.look.block(); } return n - w; }
   /* ---- Q E R 에 놓이는 스킬 */
@@ -98,6 +102,6 @@ export class Arts {
     if (this.want !== undefined && !me.act?.s) { const i = this.want; this.want = undefined; this.side(i); }
     /* 짧게 눌러도 한 번은 나가고(wish), 누르고 있으면 앞의 것이 끝나는 대로 이어진다. 용기가 모자라면 가까운 몬스터에게 다가가 그냥 벤다 */
     if ((this.hold || this.wish !== null) && !me.down && !me.act?.s && !me.dash) { const r = this.cast(); this.wish = null; if (r === 'dry') g.poke(); } else if (this.wish !== null && (this.wish -= real) < 0) this.wish = null;
-    this.run(dt); this.burn(dt); this.look.step(dt, { spin: this.spin > 0, eye: this.eye, pull: this.pull, ward: this.ward / L.maxHP(), shell: this.shell, paths: this.paths }); this.ropes.step(dt);
+    this.run(dt); this.burn(dt); this.look.step(dt, { spin: this.spin > 0, eye: this.eye, pull: this.pull, ...this.cover(), paths: this.paths }); this.ropes.step(dt);
   }
 }

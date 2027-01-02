@@ -22,8 +22,6 @@ export class Mage extends Arts {
   mouth(a) { const { me, H } = this.g, p = H.tip, x = me.x + sin(a) * .7, y = me.y + 1.02, z = me.z + cos(a) * .7; return { x, y, z, sx: p.x - x, sy: p.y - y, sz: p.z - z }; }
   /** 처음 노릴 몬스터: 커서 위의 것, 없으면 겨눈 땅에서 가장 가까운 것, 그것도 없으면 겨눈 쪽의 가장 가까운 것 */
   aimed(r) { const { g } = this, { me } = g, at = g.spot(r), a = g.aim(); let best = null, least = 9; for (const f of g.foes) { if (!g.alive(f)) continue; const d = g.far(f, me.x, me.z) - f.r.more; if (d > r) continue; const near = g.far(f, at.x, at.z) - f.r.more, off = Math.abs(wrap(Math.atan2(f.x - me.x, f.z - me.z) - a)), c = near < 2.6 ? near + d * .08 : off < .7 ? 3 + off * 2 + d * .2 : 99; if (c < least) { least = c; best = f; } } return best; }
-  /** 한데 끌어모은다: 묶음 list 를 (x, z) 쪽으로 far 만큼. 서로 겹치지 않게 안에서부터 자리를 잡는다 */
-  gather(list, x, z, far, long = .16) { const { g } = this; let n = 0; for (const f of list.filter(f => !f.r.boss && !f.tow && g.alive(f)).sort((a, b) => g.far(a, x, z) - g.far(b, x, z))) { const r = g.far(f, x, z), to = Math.min(r, Math.max(r - far, .35 + .27 * Math.sqrt(n++))); if (r - to < .12) continue; Object.assign(f, { angry: true, awake: true, rouse: 0, swing: 0, boast: 0, show: 4, tow: { x, z, yaw: 0, r0: r, a0: Math.atan2(f.x - x, f.z - z), dr: to - r, da: 0, t: 0, long, done() { } } }); } }
   /* ---- 그냥 치기: 담은 불의 빛깔로 한 알을 날린다. 처음 맞은 몬스터에서 터져 바로 곁의 것까지 덴다 */
   loose(a) { const { g } = this, { me, my } = g, yaw = me.aim ?? me.yaw; g.Ear.play('wisp'); this.flies.push({ orb: true, hue: my.flame || 'pale', a: yaw, v: 16, left: CLASSES.mage.reach + 1.6, prey: a.f || null, t: 0, seed: some(0, 9), ...this.mouth(yaw) }); if (this.flies.length > 40) this.flies.shift(); }
   fly(dt) {

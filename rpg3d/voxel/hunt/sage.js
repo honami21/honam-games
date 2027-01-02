@@ -2,6 +2,7 @@
 // 도포는 옆이 트인 앞자락과 뒷자락 두 장, 묶은 머리는 이어진 네 토막이 매달려 흔들린다. 모형은 tools/rpg3d/voxel-hunt/mage.py
 import { T } from './lib.js';
 import { Hero, Sheet, P, U, V, arm, balls, ready, CORE, BACK } from './hero.js';
+import { Tail } from './tail.js';
 const D = Math.PI / 180, { sin, cos } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 /* g 지팡이를 쥔 오른손, d 지팡이 머리 쪽, e 지팡이의 앞, h 왼손. two 1 이면 왼손도 함께 쥐고, pull 은 쥔 자리를 지팡이의 가운데에서 머리 쪽으로 옮긴 거리(m) */
 const REST = P([-.440, -.070, .140], [-.02, .99, .06], [0, -.06, 1], { yaw: -5, h: [.325, -.190, .09] }), CARRY = P([-.335, -.150, .060], [-.18, .68, .71], [0, -.72, .68], { yaw: -5, pull: .05, h: [.30, -.2, .05] }), GUARD = P([-.235, -.02, .30], [-.26, .87, .42], [.1, -.42, .9], { yaw: -24, hip: -10, lean: 6, low: .05, step: .2, pull: .02, h: [.15, .10, .40] }), SEAT = P([-.02, .02, .37], [.02, .98, .20], [0, -.2, .98], { lean: 17, two: 1 });
@@ -38,20 +39,6 @@ const [C1, C2, C3, C4, C5, C6, C7, C8, N1, N2, N3] = Array.from({ length: 11 }, 
 const LAID = (() => { const d = V(-.40, .12, -.90).normalize(), e = V(0, -1, 0); e.addScaledVector(d, -e.dot(d)).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(d, e), d, e)); })();
 /* 도포의 앞자락과 뒷자락: 한 빛깔의 넓은 천에 세로로 접힌 줄만 어둡게. 밑단은 여섯 칸의 금빛 띠에 짙은 별 넷이고, 옆트임을 따라 금빛이 조금 올라간다 */
 const STAR = ['..#..', '#####', '.###.', '.#.#.'], robe = shift => (i, j, w, h, r) => { const k = h - 1 - j, side = Math.min(i, w - 1 - i), c = i - (w - 26) / 2; if (k > 0 && k < 5 && c >= 0 && c < 26 && STAR[4 - k][c % 7] === '#') return 0x3a2a5c; if (k < 6 || side < 1 && k < 13 || side < 2 && k < 9) return k ? side < 1 ? 0xf2b363 : 0xfcc971 : 0xe2a255; const f = sin(i * .62 + shift) + .42 * sin(i * 1.37 + 1.9 * shift) + (r() - .5) * .06; return j < 1 ? 0x2f1e47 : f > 1.12 ? 0x4d3c79 : f > -.80 ? 0x43336a : f > -1.14 ? 0x35274f : 0x2a1b3f; };
-/** 묶은 머리: 이어진 토막들이 매달려 흔들린다. hit 몸에 닿는 공 [마디, x, y, z, 반지름](칸) */
-class Tail {
-  constructor(pack, mat, root, names, long, thick = .075) { this.thick = thick; this.seg = names.map(n => { const m = new T.Mesh(pack.geo(n), mat); m.castShadow = m.receiveShadow = true; m.renderOrder = -6; m.matrixAutoUpdate = false; root.add(m); return m; }); this.root = root; this.long = long; this.p = names.map(() => V()).concat(V()); this.q = this.p.map(() => V()); this.last = V(); this.live = false; this.hit = []; }
-  step(dt, at, way, wind, hits, J, floor) {
-    const { p, q, long } = this, n = p.length; C1.copy(at).sub(this.last); this.last.copy(at); if (!this.live || C1.lengthSq() > 1.4) { for (let i = 0; i < n; i++) { p[i].copy(at); p[i].y -= i * long; p[i].addScaledVector(way, .02 * i); q[i].copy(p[i]); } this.live = true; } else for (let i = 1; i < n; i++) { p[i].addScaledVector(C1, .72); q[i].addScaledVector(C1, .72); }
-    hits.forEach(([j, x, y, z, r], i) => { const b = this.hit[i] ||= { p: V(), r: 0 }; b.p.set(x * U, y * U, z * U).applyMatrix4(J[j].matrixWorld); b.r = r * U; }); const two = dt > .02 ? 2 : 1, h = clamp(dt, 1e-4, .04) / two;
-    for (let s = 0; s < two; s++) {
-      const keep = Math.exp(-h * 3.2) * Math.min(3, h / (this.pace || h)); this.pace = h; for (let i = 1; i < n; i++) { const a = p[i], b = q[i], k = i / n; C2.copy(a); a.x += (a.x - b.x) * keep + wind.x * k * h * h; a.y += (a.y - b.y) * keep + (wind.y * k - 9.8) * h * h; a.z += (a.z - b.z) * keep + wind.z * k * h * h; b.copy(C2); } p[0].copy(at);
-      for (let it = 0; it < 4; it++) { for (let i = 1; i < n; i++) { const a = p[i - 1], b = p[i], w = i === 1 ? 1 : .5; C2.copy(b).sub(a); const l = C2.length() || 1; C2.multiplyScalar((l - long) / l); if (i > 1) a.addScaledVector(C2, .5); b.addScaledVector(C2, -w); if (i > 1) { C3.copy(a).multiplyScalar(2).sub(p[i - 2]).sub(b); b.addScaledVector(C3, .025); } else { C3.copy(at).addScaledVector(way, long * .30); C3.y -= long * .95; b.addScaledVector(C3.sub(b), .2); } }          /* 묶은 자리에서는 조금 뒤로 뻗었다가 떨어진다 */
-        for (let i = 1; i < n; i++) { const a = p[i]; for (const b of this.hit) { C2.copy(a).sub(b.p); const d = C2.length(), R = b.r + this.thick * (1 - .4 * i / n); if (d < R) { C2.multiplyScalar((R - d) / (d || 1)); a.add(C2).addScaledVector(way, (R - d) * .3); } } if (a.y < floor + .05) a.y = floor + .05; } }
-    }
-    M2.copy(this.root.matrixWorld).invert(); this.seg.forEach((m, i) => { C2.copy(p[i]).sub(p[i + 1]).normalize(); C3.copy(way).addScaledVector(C2, -way.dot(C2)); if (C3.lengthSq() < 1e-4) C3.set(1, 0, 0); C3.normalize(); C4.crossVectors(C2, C3); M1.makeBasis(C4, C2, C3).setPosition(p[i].x, p[i].y, p[i].z); m.matrix.copy(M2).multiply(M1); m.matrixWorldNeedsUpdate = true; });
-  }
-}
 /* 자락이 비켜 갈 공: 몸통과 두 다리만(hero.js 의 cloth 가 넣는 차례). 팔과 지팡이까지 넣으면 손짓마다 자락이 들린다 */
 const LEGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 17, 18];
 /* 머리카락이 비켜 갈 자리: 뒤통수, 등, 허리, 뒷자락 */

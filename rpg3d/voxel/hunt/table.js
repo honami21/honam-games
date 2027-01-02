@@ -15,11 +15,14 @@ Object.assign(WEAPONS, { totem: { name: '먼지 대왕의 장승', dmg: 7, spd: 
 Object.assign(WEAPONS, { bowtotem: { name: '먼지 대왕의 장승 활', dmg: 5, spd: .65, type: 'bow', tier: 2, range: 8, two: true, lord: 'kdust' }, bowsickle: { name: '왕 허수아비의 낫날 활', dmg: 6, spd: .65, type: 'bow', tier: 2, range: 8, two: true, lord: 'kscare' } });
 // 지팡이로 만든 것도 둘
 Object.assign(WEAPONS, { stafftotem: { name: '먼지 대왕의 장승 지팡이', dmg: 7, spd: .75, type: 'staff', tier: 2, range: 4, two: true, lord: 'kdust' }, staffsickle: { name: '왕 허수아비의 낫 지팡이', dmg: 8, spd: .75, type: 'staff', tier: 2, range: 4, two: true, lord: 'kscare' } });
-// 지금 할 수 있는 직업: 쓰는 무기, 처음 드는 것과 입는 것, 천 방어구를 입는지, 그냥 치기가 닿는 거리(m). 새 직업을 만들면 여기에 더한다(tree.js 의 나무, 몸 모형과 함께)
+// 한손검으로 만든 것도 둘
+Object.assign(WEAPONS, { bladetotem: { name: '먼지 대왕의 장승칼', dmg: 7, spd: .6, type: 'blade', tier: 2, lord: 'kdust' }, bladesickle: { name: '왕 허수아비의 낫칼', dmg: 8, spd: .6, type: 'blade', tier: 2, lord: 'kscare' } });
+// 지금 할 수 있는 직업: 쓰는 무기, 처음 드는 것과 입는 것, 천 방어구를 입는지, 그냥 치기가 닿는 거리(m), 방패를 드는 직업이면 처음 드는 방패와 최대 HP 의 곱. 새 직업을 만들면 여기에 더한다(tree.js 의 나무, 몸 모형과 함께)
 const CLASSES = {
   sword: { type: 'sword', first: 'sword1', robe: 'armor1', reach: 2.35, hop: { name: '구르기', img: 'sk-roll', say: '구르는 동안 맞지 않음', far: 4.8, long: .52, slip: .50 } },
   bow: { type: 'bow', first: 'bow1', robe: 'robe1', cloth: true, reach: 9, hop: { name: '바람걸음', img: 'sk-dart', say: '스쳐 가는 동안 맞지 않음', far: 5.2, long: .30, slip: .42 } },
   mage: { type: 'staff', first: 'staff1', robe: 'robe1', cloth: true, reach: 7.5, hop: { name: '순간이동', img: 'sk-warp', say: '사라진 동안 맞지 않음', far: 5, long: .28, slip: .42 } },
+  tank: { type: 'blade', first: 'blade1', robe: 'armor1', shield: 'shield1', hp: 1.3, reach: 2.2, hop: { name: '방패빵', img: 'sk-charge', say: '밀고 나가는 동안 맞지 않음', far: 4.8, long: .36, slip: .48, mult: .6, stun: .5 } },
 };
 WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3', 'bow3', 'staff3', 'blade3']; delete ITEMS.rename;
 

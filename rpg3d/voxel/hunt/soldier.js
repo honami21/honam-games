@@ -1,0 +1,92 @@
+// 전사의 몸: 기사와 같은 뼈마디(hero.js)에 어깨가 넓고 팔다리가 굵다. 오른손에 한손검, 왼손에 방패. 방패는 왼손과 팔뚝을 따라 놓이고, 자세마다 보는 쪽(f)이 있다
+// 등의 범 가죽은 넓은 천 한 장, 꼬리는 이어진 네 토막이 매달려 흔들린다. 모형은 tools/rpg3d/voxel-hunt/warrior.py
+import { T } from './lib.js';
+import { Hero, Sheet, P, U, V, arm, shun, balls, ready, BACK } from './hero.js';
+import { Tail } from './tail.js';
+const D = Math.PI / 180, { sin, cos, hypot } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+/* 손의 자리는 어깨에서 뻗은 쪽과 길이(m)로 적는다: R 칼 쥔 오른손, L 방패 쥔 왼손. 방패가 보는 쪽(f)은 몸이 나아가는 쪽이 +z 인 채로 적고 여기서 가슴 기준으로 돌린다 */
+const AX = 13 * U, AY = 11.2 * U, at = s => (x, y, z, l = .47) => { const n = l / hypot(x, y, z); return [s * AX + x * n, AY + y * n, z * n]; }, R = at(-1), L = at(1), face = (yaw, [x, y, z]) => { const s = sin(yaw * D), c = cos(yaw * D); return [x * c - z * s, y, x * s + z * c]; };
+const S = (g, d, e, h, f, o = {}) => P(g, d, e, { ...o, h, f: face(o.yaw || 0, f) });
+const REST = S(R(-.34, -.92, .20, .45), [-.28, -.74, .61], [.2, -.66, -.72], L(.42, -.86, .30, .41), [.84, .03, .54], { yaw: -5 }), CARRY = S(R(-.36, -.84, -.22, .42), [-.36, -.44, -.82], [.1, -.88, .46], L(.10, -.55, .83, .40), [.62, .05, .78], { yaw: -6 }), GUARD = S(R(-.55, -.42, .52, .37), [-.20, .80, .56], [0, -.57, .82], L(-.10, -.34, .93, .42), [.16, .08, .98], { yaw: -24, hip: -10, lean: 9, low: .08, step: .2 }), SEAT = S(R(.10, -.66, .74, .42), [.05, -.80, .6], [0, -.6, -.8], L(.16, -.72, .68, .40), [.5, .2, .84], { lean: 15 });
+const WARD = L(-.10, -.34, .93, .42);          /* 칼을 휘두르는 동안 앞을 막는 방패 */
+export const BRAWL = ready({
+  // 오른쪽 위에서 왼쪽 아래로 크게 벤다
+  cut: { long: .50, hit: .20, trail: [.12, .29], keys: [[.11, S(R(-.66, .48, -.40, .46), [-.46, .66, -.60], [-.4, .5, .77], WARD, [.1, .06, .99], { yaw: -40, lean: -3, hip: -14, low: .0 })], [.20, S(R(.28, .02, .96, .47), [.14, .02, .99], [.6, -.8, 0], L(.42, -.44, .62, .40), [.66, .05, .75], { yaw: 8, lean: 17, hip: 4, low: .07, step: .6 })], [.28, S(R(.74, -.38, .58, .47), [.80, -.44, .42], [.3, -.4, -.9], L(.80, -.46, .10, .40), [.98, .04, .2], { yaw: 38, lean: 19, hip: 15, low: .09, step: .75 })], [.38, S(R(.72, -.42, .58, .47), [.82, -.44, .36], [.3, -.4, -.9], L(.74, -.50, .22, .40), [.95, .04, .3], { yaw: 33, lean: 15, hip: 12, low: .08, step: .6 })]] },
+  // 왼쪽에서 되받아 오른쪽으로
+  back: { long: .50, hit: .20, trail: [.12, .29], keys: [[.10, S(R(.74, .14, .62, .44), [.66, .50, -.30], [-.3, .1, .95], L(.66, -.46, .30, .40), [.94, .05, .35], { yaw: 36, lean: 5, hip: 12, low: .04, step: .35 })], [.20, S(R(.06, .04, .99, .47), [-.04, .0, 1], [-1, 0, 0], L(.34, -.40, .70, .40), [.6, .05, .8], { yaw: -2, lean: 13, low: .07, step: .5 })], [.29, S(R(-.74, -.04, .62, .47), [-.95, -.08, .16], [-.2, 0, -.98], WARD, [.14, .06, .98], { yaw: -38, lean: 8, hip: -15, low: .07, step: .45 })], [.38, S(R(-.76, -.14, .56, .46), [-.92, -.18, .18], [-.2, 0, -.98], WARD, [.16, .07, .98], { yaw: -33, lean: 8, hip: -13, low: .07, step: .4 })]] },
+  // 방패로 후려친다: 왼쪽 어깨를 뒤로 뺐다가 온몸으로 밀어 친다
+  bash: { long: .54, hit: .21, trail: [9, 9], keys: [[.10, S(R(-.46, -.34, .62, .42), [-.1, .84, .44], [0, -.5, .86], L(.56, -.36, -.06, .30), [.55, .05, .83], { yaw: 30, lean: 1, hip: 10, low: .05 })], [.21, S(R(-.80, -.18, -.34, .42), [-.52, .74, -.30], [-.2, .3, .9], L(.18, -.02, .98, .485), [0, .02, 1], { yaw: -46, lean: 21, hip: -16, low: .11, step: 1.1 })], [.31, S(R(-.80, -.20, -.34, .42), [-.52, .74, -.30], [-.2, .3, .9], L(.16, -.05, .98, .48), [.04, .02, 1], { yaw: -43, lean: 18, hip: -15, low: .10, step: 1.0 })], [.43, GUARD]] },
+  // 가시 방패: 방패 뒤로 몸을 움츠렸다가, 팔다리를 펴며 기운을 터뜨린다
+  thorn: { long: .55, hit: .17, trail: [9, 9], keys: [[.08, S(R(-.44, -.52, .40, .33), [-.30, .62, -.70], [-.2, .7, .6], L(-.30, -.36, .88, .34), [0, .05, 1], { yaw: -16, lean: 24, hip: -6, low: .19, step: .4 })], [.17, S(R(-.90, .22, .10, .46), [-.78, .60, .16], [0, -.3, .95], L(.06, .20, .97, .48), [0, .22, .97], { yaw: -12, lean: -7, hip: -4, low: .06, step: .7 })], [.32, S(R(-.90, .12, .10, .45), [-.80, .58, .14], [0, -.3, .95], L(.04, .10, .98, .46), [0, .16, .98], { yaw: -14, lean: -2, hip: -5, low: .07, step: .6 })], [.44, GUARD]] },
+  // 방패 던지기: 왼팔을 몸 앞으로 감았다가 원반처럼 뿌린다. 놓는 순간부터 손이 빈다
+  disc: { long: .58, hit: .20, trail: [9, 9], keys: [[.11, S(R(-.62, -.40, .30, .42), [-.44, .74, .20], [0, -.3, .95], L(-.80, -.14, .58, .40), [-.20, .90, .30], { yaw: -46, lean: 8, hip: -18, low: .08, step: .3 })], [.20, S(R(-.70, -.50, -.20, .42), [-.60, .66, -.20], [0, .3, .95], L(.32, .06, .94, .485), [0, .93, .36], { yaw: 14, lean: 16, hip: 6, low: .09, step: 1 })], [.28, S(R(-.72, -.48, -.24, .42), [-.62, .62, -.24], [0, .3, .95], L(.86, .10, .48, .48), [.2, .9, .3], { yaw: 34, lean: 13, hip: 14, low: .08, step: .95 })], [.42, S(R(-.55, -.42, .40, .38), [-.24, .80, .40], [0, -.5, .86], L(.50, -.10, .84, .44), [.4, .4, .8], { yaw: -4, lean: 8, hip: -3, low: .07, step: .5 })]] },
+  // 들이받기: 머리를 숙이고 방패를 뿔 앞에 세워 내달린다. 놓을 때까지 그대로 있다
+  ram: { long: 99, hit: .07, trail: [9, 9], keys: [[.07, S(R(-.60, -.40, -.50, .42), [-.44, -.10, -.90], [0, -.99, .1], L(-.10, -.30, .95, .38), [0, .10, 1], { yaw: -20, lean: 22, hip: -8, low: .12 })], [.15, S(R(-.62, -.22, -.66, .44), [-.40, .10, -.91], [0, -.99, -.1], L(-.24, -.16, .96, .45), [0, .16, .98], { yaw: -26, lean: 46, hip: -10, low: .17, step: .5 })]] },
+  // 들이받은 끝: 어깨와 뿔로 떠받아 올리며 선다
+  butt: { long: .40, hit: .06, trail: [9, 9], keys: [[.06, S(R(-.72, -.10, -.50, .44), [-.56, .50, -.60], [-.2, .6, .7], L(.10, .26, .96, .485), [0, .30, .95], { yaw: -24, lean: 2, hip: -8, low: .03, step: 1.1 })], [.18, S(R(-.72, -.16, -.44, .44), [-.56, .52, -.56], [-.2, .6, .7], L(.08, .16, .98, .47), [0, .24, .97], { yaw: -22, lean: 4, hip: -8, low: .06, step: 1 })], [.30, GUARD]] },
+  // 발 구르기: 무릎을 높이 들고 칼과 방패를 벌렸다가, 온몸의 무게로 땅을 밟는다
+  stomp: { long: .64, hit: .27, trail: [9, 9], keys: [[.16, S(R(-.80, .50, .20, .45), [-.62, .76, -.10], [0, .1, .99], L(.74, .40, .46, .43), [.62, .30, .72], { yaw: -6, lean: -15, low: -.02, lift: 1, step: -.2 })], [.27, S(R(-.78, -.46, .32, .44), [-.72, -.10, .60], [-.2, -.9, .2], L(.66, -.52, .52, .42), [.56, -.10, .82], { yaw: 4, lean: 24, low: .20, lift: 0, step: .7 })], [.40, S(R(-.78, -.48, .32, .44), [-.72, -.06, .60], [-.2, -.9, .2], L(.66, -.54, .52, .42), [.56, -.08, .82], { yaw: 3, lean: 21, low: .17, step: .7 })], [.52, GUARD]] },
+  // 깃발 꽂기: 깃대를 오른손에 높이 들었다가 앞의 땅에 내리꽂는다
+  plant: { long: .62, hit: .25, trail: [9, 9], keys: [[.14, S(R(-.30, .74, .58, .45), [.04, .99, -.08], [0, .1, .99], L(.30, -.30, .90, .40), [.4, .06, .9], { yaw: -18, lean: -11, hip: -6, low: -.01, lift: .5 })], [.25, S(R(.16, -.26, .95, .47), [.02, .99, .06], [0, -.1, .99], L(.60, -.44, .60, .40), [.74, .05, .66], { yaw: 8, lean: 22, hip: 4, low: .15, step: .9 })], [.36, S(R(.16, -.28, .95, .47), [.02, .99, .06], [0, -.1, .99], L(.60, -.46, .60, .40), [.74, .05, .66], { yaw: 8, lean: 19, hip: 4, low: .14, step: .9 })], [.50, GUARD]] },
+  // 호통: 숨을 들이켰다가 가슴을 펴고 온 들판에 대고 소리친다
+  roar: { long: .86, hit: .24, trail: [9, 9], keys: [[.15, S(R(-.40, -.60, .40, .34), [-.30, .70, .50], [0, -.5, .86], L(.0, -.46, .88, .34), [.1, .0, 1], { yaw: -6, lean: 27, low: .17, step: .4 })], [.25, S(R(-.90, -.10, .24, .46), [-.66, .74, .10], [0, -.1, .99], L(.84, -.10, .44, .44), [.80, .10, .60], { yaw: 0, lean: -17, low: .05, step: .5 })], [.62, S(R(-.90, -.12, .24, .46), [-.66, .74, .10], [0, -.1, .99], L(.84, -.12, .44, .44), [.80, .10, .60], { yaw: 0, lean: -15, low: .06, step: .5 })]] },
+  // 방패빵(스페이스): 왼쪽 어깨에 방패를 대고 몸째로 들이민다
+  charge: { long: 99, hit: 99, trail: [9, 9], keys: [[.05, S(R(-.60, -.46, -.20, .40), [-.50, .10, -.86], [0, -.99, -.1], L(.16, -.22, .74, .28), [.06, .03, 1], { yaw: -40, lean: 14, hip: -14, low: .12 })], [.12, S(R(-.64, -.40, -.50, .43), [-.48, .06, -.87], [0, -.99, -.1], L(.46, .0, .90, .30), [0, .04, 1], { yaw: -62, lean: 27, hip: -22, low: .17, step: .8 })]] },
+  // 오랏줄: 칼 쥔 손으로 줄을 머리 위에서 뿌리고, 방패 쪽으로 버티며 옆구리까지 당긴다
+  reel: { long: .86, hit: .22, trail: [9, 9], keys: [[.11, S(R(-.60, .66, -.40, .44), [-.40, .80, -.40], [-.2, .4, .9], WARD, [.16, .06, .98], { yaw: -34, lean: -6, hip: -10, low: .03 })], [.22, S(R(.14, .10, .98, .48), [.0, .36, .93], [0, -.93, .36], L(.60, -.44, .40, .38), [.86, .05, .5], { yaw: 20, lean: 17, hip: 6, low: .08, step: .7 })], [.44, S(R(.14, .04, .98, .48), [.0, .40, .91], [0, -.91, .4], L(.60, -.46, .40, .38), [.86, .05, .5], { yaw: 22, lean: 19, hip: 8, low: .10, step: .8 })], [.56, S(R(-.72, -.46, -.16, .38), [-.30, .80, .50], [0, -.5, .86], L(.10, -.30, .95, .42), [.3, .05, .95], { yaw: -36, lean: -9, hip: -12, low: .18, step: .9 })], [.72, S(R(-.72, -.48, -.12, .38), [-.30, .80, .50], [0, -.5, .86], L(.10, -.32, .95, .42), [.3, .05, .95], { yaw: -32, lean: -5, hip: -11, low: .15, step: .8 })]] },
+  // 오방신 부르기: 몸을 낮춰 기운을 모으고, 칼을 하늘로 치켜든 뒤, 앞을 가리킨다
+  invoke: { long: .74, hit: .28, trail: [.10, .30], keys: [[.11, S(R(-.50, -.60, .40, .36), [-.50, -.50, .70], [.4, -.7, -.2], L(-.06, -.52, .85, .36), [.2, .0, .98], { yaw: -14, lean: 20, hip: -6, low: .19, step: .5 })], [.27, S(R(-.10, .98, .10, .475), [-.04, 1, .04], [0, .04, 1], L(.70, .30, .40, .44), [.8, .35, .5], { yaw: 8, lean: -13, hip: 2, low: -.01, step: .5 })], [.42, S(R(-.08, .99, .06, .48), [-.03, 1, .0], [0, .0, 1], L(.70, .32, .40, .44), [.8, .35, .5], { yaw: 8, lean: -15, hip: 2, step: .5 })], [.53, S(R(.20, -.02, .98, .48), [.02, .04, 1], [0, -1, .04], L(.72, -.40, .10, .40), [.95, .05, .3], { yaw: 18, lean: 15, hip: 6, low: .12, step: 1 })], [.66, S(R(.20, -.06, .98, .48), [.02, .02, 1], [0, -1, .02], L(.72, -.42, .14, .40), [.95, .05, .3], { yaw: 16, lean: 12, hip: 6, low: .10, step: .9 })]] },
+  // 쓰러지기: 휘청했다가 방패를 앞에 짚고 한쪽 무릎을 꿇는다
+  fall: { long: 99, hit: 99, trail: [99, 99], keys: [[.15, S(R(-.80, .0, .0, .44), [-.75, .28, .10], [0, -.6, .8], L(.70, .10, .40, .42), [.8, .2, .5], { yaw: 18, lean: -20, hip: 8, low: .03 })], [.40, S(R(-.50, -.60, .40, .42), [-.30, -.50, .80], [0, -.8, -.5], L(.0, -.50, .86, .42), [.05, .12, .99], { yaw: -8, lean: 12, low: .12, knee: .2 })], [.64, S(R(-.42, -.74, .44, .44), [-.34, -.40, .85], [0, -.9, -.4], L(-.06, -.62, .78, .44), [0, .26, .96], { yaw: -4, lean: 30, low: .25, knee: 1 })], [.80, S(R(-.42, -.74, .44, .44), [-.34, -.38, .85], [0, -.9, -.4], L(-.06, -.60, .80, .44), [0, .22, .97], { yaw: -4, lean: 26, low: .248, knee: 1 })]] },
+});
+/* 검마다: tip mid 날끝과 날의 한가운데(쥔 자리에서, m), long 땅을 파고들지 않게 재는 길이, balls 가죽이 비켜 갈 자리, edge 불길이 피는 줄, fat 불길을 날 앞으로 내놓는 거리 */
+const sword = (top, o = {}) => ({ tip: [0, top * U, -1.4 * U], mid: [0, 17 * U, 1.5 * U], long: (top + 1) * U, left: 0, balls: [9, 15, 21, 27].map(y => [y, 0, 3.6]), edge: [[9, 2], [top - 4, 0]], fat: .05, ...o });
+export const BLADES = { blade1: sword(31), blade2: sword(33), blade3: sword(33.5), bladetotem: sword(37, { mid: [0, 20 * U, 3 * U], fat: .14, balls: [10, 17, 24, 31].map(y => [y, .8, 4.6]) }), bladesickle: sword(37, { tip: [0, 35 * U, 8 * U], mid: [0, 24 * U, -4 * U], fat: .06, edge: [[14, -2], [26, -4], [35, 4]] }) };
+export const SHIELD = { r: 13.4 * U };
+const [C1, C2, C3, C4, C5, C6, C7, N1, N2, N3] = Array.from({ length: 10 }, () => V()), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), M1 = new T.Matrix4(), M2 = new T.Matrix4(), UP = V(0, 1, 0);
+/* 칼이 비켜 갈 몸: 넓은 가슴과 뿔 난 머리 */
+const SOLID = [[0, -.04, .01, .285, .46, .235], [0, .68, .02, .27, .26, .25]];
+/* 범 가죽: 가운데가 처진 짙은 줄. 한 줄은 온 너비로, 한 줄은 양쪽 가장자리에서만. 밑단은 흰 털이 물결친다 */
+const pelt = (i, j, w, h, r) => { const x = Math.abs(i - (w - 1) / 2) / (w / 2), hem = h - 1 - 1.9 * Math.abs(sin(i * .42 + .5)) - r() * .9; if (j > hem) return null; if (j > hem - 3.4 - 1.1 * sin(i * .9)) return j > hem - 1 ? 0xd9ae82 : r() > .14 ? 0xf6d3a2 : 0xe9c28f; const s = j + 4.6 * x * x + .7 * sin(i * .8), k = Math.floor((s + 1.6) / 5.4), p = (s + 1.6) - k * 5.4 - 2.7, t = k % 2 ? 1.45 - .5 * x : 1.75 * ss(.20, .62, x); if (Math.abs(p) < t) return r() > .1 ? 0x42211f : 0x4d2926; return sin(i * .5 + j * .22) > .8 ? 0xd47826 : r() > .08 ? 0xe5892c : 0xee9634; };
+/* 가죽이 비켜 갈 공: 몸통, 두 다리와 팔의 위쪽만 */
+const TORSO = [0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 17, 18];
+const RUMP = [['hips', -3.4, 1, 0, 8.2], ['hips', 3.4, 1, 0, 8.2], ['thighL', .6, -5, 0, 8.2], ['thighR', -.6, -5, 0, 8.2], ['thighL', .6, -11, 0, 7.4], ['thighR', -.6, -11, 0, 7.4]];
+export class Soldier extends Hero {
+  static BODY = { who: 'warrior', first: 'blade1', basic: ['cut', 'back', 'bash'], gong: 'cut', rope: 'handR', arm: [13, 11.2], thigh: 6.8, gait: .222, rest: REST, carry: CARRY, guard: GUARD, seat: SEAT, breeze: .30, trim: -.7, slim: -.5, bulk: 1 }; static MOVES = BRAWL; static ARMS = BLADES;
+  armory(pack, mat) {
+    const mesh = (k, par, of = 'held.') => { const m = new T.Mesh(pack.geo(of + k), mat); m.castShadow = m.receiveShadow = true; m.renderOrder = -6; par.add(m); return m; }, J = this.J; J.shield = new T.Group(); this.root.add(J.shield); this.steel = mesh(this.kind, J.sword); this.bucklers = {}; for (const k of ['shield1', 'shield2', 'shield3']) this.bucklers[k] = pack.geo('held.' + k); this.guardKind = 'shield1'; this.plate = mesh('shield1', J.shield); this.gone = 0;
+    this.geos = {}; for (const k in this.arms) if (pack.head['held.' + k]) this.geos[k] = pack.geo('held.' + k); this.pack = pack;
+    /* 잠깐 드는 깃발: 깃대와, 앞 폭에 다음 폭이 이어 달린 천 */ this.pole = pack.geo('held.banner'); let on = this.steel; this.flag = ['a', 'b', 'c', 'd'].map((k, i) => { const m = on = mesh('flag_' + k, on, ''); m.position.z = (i ? 8 : 1) * U; return m; }); this.flag[0].visible = false;
+  }
+  grasp(geo) { this.steel.geometry = geo; }
+  /** 방패 k 를 든다. 없으면 나무 방패 */
+  bear(k) { const a = this.bucklers[k] ? k : 'shield1'; if (a === this.guardKind) return; this.guardKind = a; this.plate.geometry = this.bucklers[a]; }
+  /** 오른손에 잠깐 칼 대신 깃발을 든다 */
+  lend(on) { this.steel.geometry = on ? this.pole : this.geos[this.kind]; this.flag[0].visible = on; }
+  /** 방패가 손을 떠났다. t 초 뒤에 다시 손에 모인다 */
+  loose(t) { this.gone = t; this.plate.visible = false; }
+  reset() { super.reset(); if (this.tail) this.tail.live = false; this.gone = 0; if (this.plate) { this.plate.visible = true; this.plate.scale.setScalar(1); } }
+  rest() { super.rest(); this.lend(false); }
+  wear(scene, mat) { this.cape = new Sheet(scene, mat, { w: 27, h: 22, cols: 8, rows: 7, waist: 1, spread: .92, paint: pelt }); this.tail = new Tail(this.pack, mat, this.root, ['brush_a', 'brush_b', 'brush_c', 'brush_e'], 4.4 * U, .055); this.pack = null; }
+  /** 칼과 방패와 두 팔 */
+  wield(dt, { run, idle, q, w2, br, kn }) {
+    if (this.flag[0].visible) this.flag.forEach((m, i) => { m.rotation.y = (i ? .30 : .5) * sin(this.t * 13 - i * 1.15); });
+    const J = this.J, N = this.now, W = this.arm, ch = J.chest, ground = this.root.position.y, g = C1.copy(N.g), h = C2.copy(N.h), bob = run * .012 * cos(w2 + .8) + .006 * br * idle; g.y += bob; h.y += bob; if (!this.cut) { const s = sin(q * 6.283 + .25); g.z += run * .06 * s; h.z -= run * .03 * s; h.x += run * .012 * cos(q * 6.283); } const d = C3.copy(N.d), e = C4.copy(N.e); if (this.cut) shun(g, d, SOLID);
+    for (const [p, j] of [[g, J.armR], [h, J.armL]]) { const far = C7.copy(p).sub(j.position), l = far.length(); if (l > .485) p.copy(j.position).add(far.multiplyScalar(.485 / l)); } ch.getWorldQuaternion(Q1); d.applyQuaternion(Q1); e.applyQuaternion(Q1); const gw = C5.copy(g).applyMatrix4(ch.matrixWorld), hw = C6.copy(h).applyMatrix4(ch.matrixWorld);
+    if (d.y < 0) { const need = (gw.y - ground - .05 + .1 * kn) / W.long; if (-d.y > need || this.seat) { d.y = -Math.max(.02, need); const l = hypot(d.x, d.z) || 1, k = Math.sqrt(1 - d.y * d.y) / l; d.x *= k; d.z *= k; } }          /* 칼끝이 땅을 파고들지 않게 */
+    e.addScaledVector(d, -e.dot(d)).normalize(); N1.crossVectors(d, e); M1.makeBasis(N1, d, e); Q2.setFromRotationMatrix(M1); this.root.getWorldQuaternion(Q1).invert(); J.sword.quaternion.copy(Q1).multiply(Q2); J.sword.position.copy(gw).applyMatrix4(M2.copy(this.root.matrixWorld).invert());
+    arm(ch, J.armR, J.foreR, J.handR, gw, -1, N.d, this.cut ? .45 : .85 - .35 * idle); arm(ch, J.armL, J.foreL, J.handL, hw, 1, N.d, .8, .3); this.hug = 0; this.buckler(dt, hw, ground);
+  }
+  /** 방패: 주먹 앞에 놓고, 팔뚝이 방패와 나란하면 팔뚝 쪽으로 조금 당긴다. 아래 끝이 땅을 파고들지 않는다 */
+  buckler(dt, hw, ground) {
+    const J = this.J, f = N2.copy(this.now.f).normalize().applyQuaternion(J.chest.getWorldQuaternion(Q1)), back = N3.setFromMatrixPosition(J.foreL.matrixWorld).sub(hw); const l = back.length() || 1, k = back.dot(f) / l; back.addScaledVector(f, -back.dot(f)); const c = C7.copy(hw).addScaledVector(f, .115).addScaledVector(back, .28 * (1 - Math.abs(k))), low = SHIELD.r * Math.sqrt(Math.max(0, 1 - f.y * f.y)); c.y = Math.max(c.y, ground + .03 + low);
+    const u = ss(.55, .95, Math.abs(f.y)), up = N1.copy(UP).multiplyScalar(1 - u); if (u) up.addScaledVector(C1.set(0, 0, -Math.sign(f.y)).applyQuaternion(this.root.quaternion), u); up.addScaledVector(f, -up.dot(f)).normalize(); C2.crossVectors(up, f); M1.makeBasis(C2, up, f); Q2.setFromRotationMatrix(M1); this.root.getWorldQuaternion(Q1).invert(); J.shield.quaternion.copy(Q1).multiply(Q2); J.shield.position.copy(c).applyMatrix4(M2.copy(this.root.matrixWorld).invert());
+    if (this.gone > 0 && (this.gone -= dt) <= 0) { this.plate.visible = true; this.grow = .01; } if (this.grow) { this.grow = Math.min(1, this.grow + dt * 7); const s = this.grow; this.plate.scale.setScalar(s < 1 ? s * (1 + 1.2 * (1 - s) * s) : 1); if (s >= 1) this.grow = 0; }
+  }
+  /** 범 가죽은 어깨 가죽의 아래 끝에서 이어져 등과 허리를 덮고, 꼬리는 그 밑에서 나온다 */
+  drape(dt, { run, wind, back, hug, M }) {
+    const J = this.J, [d1, b1] = BACK, body = this.trunk ||= TORSO.map(i => balls.list[i]), floor = this.root.position.y + .03, air = wind.clone(); d1.set(0, -1, 0); b1.copy(back); wind.multiplyScalar(.8); const round = (u, o) => { const a = (2 * u - 1) * 76 * D; o.set(sin(a) * 12.5 * U, (-2.0 + .2 * cos(a)) * U, (-1.3 - cos(a) * 9.5) * U).applyMatrix4(M); };
+    this.cape.step(dt, round, body, body.length, wind, back, floor, { side: .8, flap: .7 + 1.5 * run, own: .82, off: .7, hug: Math.max(hug, .07), lay: (s, o) => o.addScaledVector(d1, s * .97).addScaledVector(b1, .10 * s) });
+    const way = N2.set(0, 0, -1).transformDirection(J.hips.matrixWorld), sway = sin(this.t * 1.3) * 1.6; air.multiplyScalar(.5); air.x += way.z * sway; air.z -= way.x * sway; this.tail.step(dt, N3.set(0, -.6 * U, -8.4 * U).applyMatrix4(J.hips.matrixWorld), way, air, RUMP, J, floor);
+  }
+}
