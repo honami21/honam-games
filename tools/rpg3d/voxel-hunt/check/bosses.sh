@@ -1,7 +1,7 @@
 # 다섯 가지가 우두머리 하나를 잡는 시간: bash bosses.sh field|paddy 레벨 '{추가}' 씨앗…
 # 궁수: CLS=bow LIMBS="rain pierce fan trap hawk" bash bosses.sh …
 cd /tmp/w; page=$1; lv=$2; more=$3; shift 3
-for s in "$@"; do for l in ${LIMBS:-whirl quake gust dash gore}; do echo "$l $s"; done; done | xargs -P 4 -L 1 bash -c 'timeout 100 node lordb.js '$page' $0 $1 '$lv' '"'$more'"' 2>&1 | grep win | sed "s/^/$1 /"' | python3 -c "
+for s in "$@"; do for l in ${LIMBS:-whirl quake gust dash gore}; do echo "$l $s"; done; done | xargs -P ${PAR:-4} -L 1 bash -c 'timeout 100 node lordb.js '$page' $0 $1 '$lv' '"'$more'"' 2>&1 | grep win | sed "s/^/$1 /"' | python3 -c "
 import sys,json,collections
 r=collections.defaultdict(list)
 for l in sys.stdin:

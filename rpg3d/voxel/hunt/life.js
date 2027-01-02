@@ -22,7 +22,7 @@ export const touch = () => change();
 /* ---- 저장: 지금 게임과 같은 꼴 { v: 2, chars: [기사], at 지금 하는 기사의 번호, store: 창고, t }. 이름만 달라 진짜 기록은 건드리지 않는다
    store2: 미리보기에서 '새로 시작' 으로 만든 기사들의 창고. 본보기 장비가 든 창고와 섞이지 않게 따로 둔다 */
 let dirty = false, savedAt = 0, book = null, seat = 0;
-function born(cls = 'sword') { return { v: 1, name: '', cls, lv: 1, exp: 0, hp: 30, sp: TRY ? 100 : 0, ...(TRY ? {} : { taught: [] }), str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: CLASSES[cls].first, en: 0 }, armor: { g: 'a', k: CLASSES[cls].robe, en: 0 }, ...(CLASSES[cls].shield ? { shield: board(cls) } : {}) }, kills: 0, deaths: 0, hour: BORN, t: Date.now() }; }
+function born(cls = 'sword') { return { v: 1, name: '', cls, lv: 1, exp: 0, hp: Math.round(30 * (CLASSES[cls].hp || 1)), sp: TRY ? 100 : 0, ...(TRY ? {} : { taught: [] }), str: 10, dex: 10, con: 10, pts: 5, coins: 50, hunt: 0, inv: [{ i: 'potion', n: 5 }, { i: 'ret', n: 3 }, { i: 'tele', n: 3 }], eq: { weapon: { g: 'w', k: CLASSES[cls].first, en: 0 }, armor: { g: 'a', k: CLASSES[cls].robe, en: 0 }, ...(CLASSES[cls].shield ? { shield: board(cls) } : {}) }, kills: 0, deaths: 0, hour: BORN, t: Date.now() }; }
 /** 미리보기에서는 가게와 강화를 바로 해 볼 수 있게 밑천을 더 준다 */
 function gift(p) { p.coins = 5000; p.inv = [{ i: 'potion', n: 30 }, { i: 'haste', n: 3 }, { i: 'ret', n: 5 }, { i: 'tele', n: 5 }, { i: 'wscroll', n: 10 }, { i: 'ascroll', n: 10 }]; return p; }
 function read() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.v === 2 && Array.isArray(d.chars) ? d : null; } catch { return null; } }
