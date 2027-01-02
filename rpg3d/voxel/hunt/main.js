@@ -32,7 +32,7 @@ const Q = new URLSearchParams(location.search), phone = matchMedia('(pointer:coa
 const WILDS = {
   field: { ko: '마을 앞 들판', lv: 'Lv 1~5', packs: ['field/pack.bin?v=2'], herd: [['dust', 60, 42, 72], ['rat', 40, 28, 44]], boss: 'king', fight: King, back: ['s', 'village.html?from=n'] },
   paddy: { ko: '허수아비 논밭', lv: 'Lv 5~10', packs: ['paddy/pack.bin?v=2'], herd: [['acorn', 56, 38, 60], ['scare', 40, 28, 52]], boss: 'kscare', fight: Lord, least: 8, back: ['n', 'village.html?from=s'] },
-  bamboo: { ko: '대나무 골', lv: 'Lv 10~15', era: 2, packs: ['bamboo/pack.bin?v=1', 'hunt/canes.bin?v=2'], herd: [['shoot', 58, 40, 62], ['tanuki', 34, 22, 40]], boss: 'tanuki2', fight: Troupe, least: 13, back: ['w', 'daesup.html?from=e'] },
+  bamboo: { ko: '대나무 골', lv: 'Lv 10~15', era: 2, packs: ['bamboo/pack.bin?v=1', 'hunt/canes.bin?v=2'], herd: [['shoot', 72, 48, 78], ['tanuki', 36, 24, 42]], boss: 'tanuki2', fight: Troupe, least: 13, back: ['w', 'daesup.html?from=e'] },
   trial: { ko: '장승고개', lv: '승급 시험', packs: ['trial/pack.bin?v=1'], herd: [['gloom', 40, 26, 40], ['shade', 3, 3, 3]], trial: true, least: 10, back: ['s', 'village.html?from=n'] },
 };
 /* 마을마다 다른 것. roads: 길목마다 걸어 나가면 닿는 곳, jars: 당산나무 아래에 불의 항아리 다섯이 있는 마을, era: 몇 장의 곡을 트는지(2장부터, music.js) */

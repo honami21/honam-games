@@ -1,0 +1,5 @@
+// 마을 길목으로 걸어 나가 사냥터로, 사냥터의 길목으로 걸어 마을로: node play.js roadv.js 800 450 1 '&go' '["daesup",[30,-4.4],[34.5,-4.4],"bamboo",[-35,-21],[-39.5,-21],"daesup"]'
+module.exports=async T=>{const [a,p1,q1,b,p2,q2,c]=JSON.parse(T.rest[0]||'["daesup",[30,-4.4],[34.5,-4.4],"bamboo",[-35,-21],[-39.5,-21],"daesup"]');const p=T.p;p.on('pageerror',e=>T.log('ERR',String(e).slice(0,300)));
+await T.go(a,'&go');await T.ev(()=>{DBG.start()});
+const walk=async(f,t,to)=>{await T.ev(([f,t])=>{const D=DBG;D.me.x=f[0];D.me.z=f[1];D.step(1/60);D.goal.x=t[0];D.goal.z=t[1];D.rally({x:t[0],z:t[1]});window.GO=setInterval(()=>{for(let i=0;i<4;i++)D.step(1/60);D.draw(1/60)},60)},[f,t]);await p.waitForURL(u=>u.pathname.endsWith('/'+to+'.html'),{timeout:25000});await T.ready();return T.ev(()=>({map:document.body.dataset.map,at:[+DBG.me.x.toFixed(1),+DBG.me.z.toFixed(1)],lv:DBG.L.P.lv,url:location.pathname.split('/').pop()+location.search}))};
+T.log(await walk(p1,q1,b));await p.waitForTimeout(1500);await T.shot('road1');await T.ev(()=>DBG.start());T.log(await walk(p2,q2,c));await p.waitForTimeout(1500);await T.shot('road2')}
