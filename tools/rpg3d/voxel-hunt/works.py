@@ -7,6 +7,14 @@ from canes import stalk, culm, noise, bow, rope, paper, mossy, GREEN, OLDER, DRY
 from things import shade as shade_
 def shade(v, m, cols, t=.5, **k): return shade_(v, m, cols, t if isinstance(t, np.ndarray) else np.broadcast_to(np.float32(t), v.n), **k)
 GREYS = [0x262a2e, 0x353a3c, 0x464b4b, 0x575d5a, 0x696e69, 0x7c8079, 0x90938a, 0xa5a79c, 0xbabaae]
+def grey(f):
+    """craft.py 의 돌 일을 이 마을의 젖은 잿빛 돌로 한다"""
+    def g(*a, **k):
+        import craft; old = craft.STONE; craft.STONE = GREYS
+        try: return f(*a, **k)
+        finally: craft.STONE = old
+    return g
+slab_top, rockfoot, footing, stones, stairs = map(grey, (slab_top, rockfoot, footing, stones, stairs))
 def rubble(*a, **k):
     """craft.py 의 돌 쌓기를 이 마을의 젖은 잿빛 돌로"""
     import craft; old = craft.STONE; craft.STONE = GREYS
@@ -514,7 +522,7 @@ def greyed(make, *a):
     finally: craft.STONE, yard.STONE = old
 def ledge(k):
     """돌벽 한 칸(너비 2m, 높이 2m): 위에서 이끼가 흘러내리고 틈에서 고사리가 자란다"""
-    v = greyed('rampart', k); X, Y, Z = v.X, v.Y, v.Z; n, f = noise(v, 5, 40 + k), noise(v, 2, 50 + k); out = v.on & ~np.pad(v.on, ((0, 0), (0, 0), (0, 1)))[:, :, 1:]; top = v.on & ~np.pad(v.on, ((0, 0), (0, 1), (0, 0)))[:, 1:]; hang = (Y > 84 - 16 * np.clip(n + .5, 0, 2.4)) & out; old = v.c.copy(); m = (hang | top & (n + .4 * f > .1)) & v.on; shade(v, m, MOSSY, .42 + .16 * f + .04 * n - .006 * (84 - Y), grain=.16); wet = out & ~m & (np.abs(noise(v, 7, 60 + k)) < .28) & (Y < 78); v.c[wet] *= .80; return v
+    v = greyed('rampart', k); X, Y, Z = v.X, v.Y, v.Z; n, f = noise(v, 5, 40 + k), noise(v, 2, 50 + k); out = v.on & ~np.pad(v.on, ((0, 0), (0, 0), (0, 1)))[:, :, 1:]; top = v.on & ~np.pad(v.on, ((0, 0), (0, 1), (0, 0)))[:, 1:]; hang = (Y > 84 - 16 * np.clip(n + .5, 0, 2.4)) & out; old = v.c.copy(); m = (hang | top & (n + .4 * f > -.75)) & v.on; shade(v, m, MOSSY, .42 + .16 * f + .04 * n - .006 * (84 - Y), grain=.16); v.c[top & ~m] *= .66; wet = out & ~m & (np.abs(noise(v, 7, 60 + k)) < .28) & (Y < 78); v.c[wet] *= .80; return v
 ledge_a = lambda: ledge(0); ledge_b = lambda: ledge(1)
 def bsteps():
     v = greyed('steps'); n, f = noise(v, 6, 43), noise(v, 2, 44); top = v.on & ~np.pad(v.on, ((0, 0), (0, 1), (0, 0)))[:, 1:]; m = top & (np.abs(v.X) > 40 - 6 * n) & (n + .5 * f > -.1); shade(v, m, MOSSY, .42 + .16 * f, grain=.16); return v

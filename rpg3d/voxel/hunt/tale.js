@@ -8,7 +8,7 @@
    goals [할 일]: on 무엇을(slay 쓰러뜨림, take 주움, kindle 항아리에 켬, light 횃불에 붙임, bring 가져다줌, reap 벰, gong 징을 침, trial 승급 시험을 통과함), what 누구를·무엇을, ko 이름, hint 화면의 할 일에 이름 대신 보일 말, n 몇, map 어디서, from 어느 몬스터가 얼마의 확률로 떨어뜨리는지, then 앞의 할 일을 마쳐야 나타남
    gift 보상: exp, coin, pt 스킬 점수, bag [[물건, 몇 개]], acc 장신구(직업에 맞는 것: neck 목걸이, ring 반지) */
 const TALE = {
-  chapters: [{ id: 'gogae', no: 1, ko: '고갯마을' }, { id: 'daesup', no: 2, ko: '대숲마을', soon: true }],
+  chapters: [{ id: 'gogae', no: 1, ko: '고갯마을', map: 'village' }, { id: 'daesup', no: 2, ko: '대숲마을', map: 'daesup', soon: true }],
   /* 여는 장면(prologue.js)의 다섯 마디 */
   opening: ['고개 너머에, 도깨비불 다섯을 모시는 마을이 있었다.', '늦가을 어느 밤, 고개를 지키던 금줄이 끊어졌다.', '다섯 불은 뿔뿔이 흩어졌고,', '그 불을 삼킨 것들이 눈을 떴다.', '사흘 뒤, {직업} 하나가 마을로 들어섰다.'],
   /* 사냥터에는 마을 사람의 묶음이 없으므로 이름만 따로 적어 둔다(village/folk.bin 과 같게) */

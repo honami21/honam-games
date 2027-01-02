@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<link rel="icon" href="../../icons/icon-192.png"><title>도깨비 마을</title>
+<link rel="icon" href="../../icons/icon-192.png"><title>고갯마을</title>
 <!-- 먼저 --><script>SHOT = Object.assign(new Image(), { fetchPriority: 'high', src: 'hunt/load/' + (/[?&](go|from|back|woke|still|hour|night)\b/.test(location.search) ? 'village.webp?v=16561bfe' : 'title.webp?v=01fce087') }); SENT = Object.fromEntries(['village/pack.bin?v=3', 'village/folk.bin?v=2', 'village/five.bin?v=1', 'hunt/arms.bin?v=2', 'hunt/quest.bin?v=1', 'hunt/gods.bin?v=1', ...(() => { try { const d = JSON.parse(localStorage.getItem('rpg-voxel-save')), k = {'bow': 'hunt/archer.bin?v=2', 'mage': 'hunt/mage.bin?v=2', 'tank': 'hunt/warrior.bin?v=1'}[d.chars[d.at].cls]; return k ? [k] : []; } catch { return []; } })()].map(u => { const r = fetch(u); r.catch(() => 0); return [u, r]; }));</script>
 </head>
 <body data-map="village">
