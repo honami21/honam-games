@@ -117,7 +117,7 @@ def tanuki():
     for s in (1, -1): tooth(v, (s * 2.5, -3.8, 15.6), (s * 2.3, -11.2, 16.4), 1.6, IRON, .35); [tooth(v, (s * x, -4.2, z), (s * x * .98, -4.2 - L0, z + .3), .95, PALE, .4) for x, z, L0 in ((.9, 17.6, 2.6), (3.6, 13., 3.), (4.1, 10.6, 3.6), (4.5, 8.4, 2.8))]          # 송곳니는 쇠로 굳었다
     v.finish(); P['head'] = v
     def look(rows): e = patch(v, rows, -5.4, 1.6, GLOW, flat=3); return add(e, v, rows, 5.4, 1.6, GLOW, flat=3, flip=True)
-    P['eyes'] = look(['r       ', 'yyr     ', ' wWwr   ', '  ywWw  ', '    yy  ']); P['brow'] = look(['yy      ', 'wWwy    ', 'ywWWwy  ', '  wWWWw ', '    ywy ']); P['shut'] = look(['        ', 'r       ', ' ryr    ', '   rryy ', '        '])
+    P['eyes'] = look(['r       ', 'yyr     ', ' wWwr   ', '  ywWw  ', '    yy  ']); P['brow'] = look(['yy      ', 'wWwy    ', 'ywWWwy  ', '  wWWWw ', '        ']); P['shut'] = look(['        ', 'r       ', ' ryr    ', '   rryy ', '        '])
     q = Vox((-8, -11, -5), (8, 8, 17), 5); m = q.cap((0, -1.8, 0), (0, -3.8, 11.6), 4.6, 2.5, .8); q.clay(m, MUZZLE, bias=-.10, blot=.14); q.clay(m & (q.Y > -2.4 - .12 * q.Z), GUM, bias=.12, only=True); q.clay(q.cap((0, -1.6, 3.), (0, -2.4, 10.6), 1.7, 1.4, .5), [0x6a2a34, 0x93414a, 0xb55d60], bias=.1)          # 늘어진 혀
     for s in (1, -1): tooth(q, (s * 2.2, -3., 11.4), (s * 2.2, 3.2, 12.4), 1.35, IRON, .35); [tooth(q, (s * x, -2.6, z), (s * x, .2, z + .2), .9, PALE, .4) for x, z in ((3., 8.6), (3.5, 6.))]
     for x, z in ((0, 8.6), (2.2, 5.6), (-2.2, 6)): spike(q, (x, -4.6, z), (x * 1.3, -9.4, z - 3.4), 1.5, PELT, bias=.04)
@@ -172,7 +172,7 @@ def muzzle(k=1.55):
     eye = ['##          ', '#####       ', '########    ', '##########  ', ' ###########', '  ##########', '    ######  ', '      ##    ']; pit(v, -5.4 * k, 1.5 * k, eye, 3); pit(v, 5.4 * k, 1.5 * k, eye, 3, flip=True); v0 = bare(v)
     for s in (1, -1): T((s * 2.6, -3.6, 16.4), (s * 2.5, -12.4, 17.2), 1.55, IRON); [T((s * x, -4.2, z), (s * x * .98, -4.2 - L0, z + .3), .9, PALE, .4) for x, z, L0 in ((.9, 18.6, 2.4), (3.6, 13.8, 3.2), (4.1, 11.4, 4.), (4.5, 9., 3.))]
     v.done = False; v.finish()
-    def look(rows): e = patch(v0, rows, -5.4 * k, 1.5 * k, GLOW, flat=3); return add(e, v0, rows, 5.4 * k, 1.5 * k, GLOW, flat=3, flip=True)
+    def look(rows): e = patch(v0, rows, -5.4 * k, 1.5 * k, GLOW, flat=9); return add(e, v0, rows, 5.4 * k, 1.5 * k, GLOW, flat=9, flip=True)
     return v, look(['r           ', 'yyr         ', 'rwwyr       ', ' ywWwwyr    ', '  ywWWWwyr  ', '   rywWWWy  ', '     ryyr   ', '            ']), look(['yy          ', 'wWwyr       ', 'ywWWwwyr    ', ' wWWWWWwwyr ', ' ywWWWWWWWwy', '  rywWWWWWwy', '    ryywwy  ', '            ']), look(['            ', 'r           ', 'yyr         ', ' rwyyr      ', '   rywwyyr  ', '      ryyyr ', '            ', '            '])
 def lion(s=17.):
     """사자탈 (원점: 얼굴 뒤 한가운데). 부리부리한 눈, 벌어진 코, 아래턱은 따로 딱딱거린다. 오색 갈기"""
@@ -223,7 +223,7 @@ def tanuki2():
     pole((-20, 20, -2), (20, 20, -2), 1.6); pole((-27, 41, -5), (27, 41, -5), 1.6); pole((-12, -10, 1.6), (12, -10, 1.6), 1.6)
     for x, y, z in ((-16.6, 20, -2.6), (16.6, 20, -2.6), (-21, 41, -5), (21, 41, -5), (-10.4, -10, 1.4), (10.4, -10, 1.4)): rope_(v, v.ell((x, y, z), (3.1, 3., 3.1)), 1.2)
     for i, (x, y, z, L0) in enumerate(((-24, 50, -7, 21), (-21.6, 50, -6, 16), (24, 50, -7, 22), (21.4, 50, -6, 17), (-34, 38, -4, 15), (34, 38, -4, 16), (0, 41, -7, 13))): strip(v, (x, y, z), L0, 2.5, np.pi, FIVE5[i % 5], i + 3, (-1) ** i * 3., 6.)
-    P['rack'] = v; small = lambda kind, j: tal(kind, 9.4, j, 0); P['hungA'] = small('yang', 3); P['hungB'] = small('om', 4); P['hungC'] = small('gak', 5)
+    P['rack'] = v; small = lambda kind, j: tal(kind, 9.4, j, 0); P['hungA'] = small('yang', 3); P['hungB'] = small('om', 4)
     # 얼굴과 탈 (원점: 목)
     P['scalp'] = scalp(); P['head'], P['eyes'], P['brow'], P['shut'] = muzzle(); q = Vox((-13, -19, -8), (13, 12, 30), 5); k = 1.55; m = q.cap((0, -2.8, 0), (0, -6., 19.), 7.4, 4.2, .8); q.clay(m, MUZZLE, bias=-.14, blot=.14); q.clay(m & (q.Y > -3.8 - .12 * q.Z), GUM, bias=.12, only=True); q.clay(q.cap((0, -2.6, 5.), (0, -3.6, 18.), 2.6, 2.1, .5), [0x6a2a34, 0x93414a, 0xb55d60], bias=.1)
     for s in (1, -1): tooth(q, (s * 3.5, -4.8, 18.4), (s * 3.5, 6., 20.), 2.2, IRON, .35); [tooth(q, (s * x, -4.2, z), (s * x, .8, z + .3), 1.3, PALE, .4) for x, z in ((1.3, 20), (4.6, 14.4), (5.4, 10.4))]
