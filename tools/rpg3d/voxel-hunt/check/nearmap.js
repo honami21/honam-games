@@ -1,0 +1,2 @@
+// 길 찾기 격자가 아는 땅: node play.js nearmap.js 320 200 1 '' 맵
+module.exports=async T=>{const map=T.rest[0]||'bamboo';await T.go(map,'&hour=12');const r=await T.ev(()=>{const D=DBG,W=D.W,L=W.L,o=[];for(let z=L.z+.5;z<L.z+L.nz*L.cell;z+=1){let s='';for(let x=L.x+.5;x<L.x+L.nx*L.cell;x+=1){const q=W.near({x,z}),near=Math.hypot(q.x-x,q.z-z)<.8;s+=W.blocked(x,z)||W.edge(x,z)>1?'#':near?'.':'?'}o.push(String(Math.round(z)).padStart(4)+' '+s)}return o});console.log(r.join('\n'))}

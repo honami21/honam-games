@@ -86,7 +86,7 @@ export class Troupe {
   /* 죽순 요괴 */ delve(f, dt, d) { return this.burrow.hide(f, dt, d); } dive(f, dt) { this.burrow.dive(f, dt); } drop(f) { if (f.r.delve) this.burrow.drop(f); }
   wake(f) { if (f.mode !== 'nap') return; this.to(f, 'wake'); fit(f, this.g.heft()); Object.assign(f, { angry: true, cast: 1.2, fight: 0, home: false }); this.g.Ear.play('drums', this.g.side(f)); }
   /** 맞았을 때. 탈이 깨질 HP 아래로는 그 탈을 벗을 때까지 내려가지 않는다 */
-  struck(f) { this.wake(f); const at = f.full * STAGES[f.stage || 0].at; if (at && f.hp < at) { f.hp = Math.max(f.hp, at); f.calls = true; } }
+  struck(f) { this.wake(f); const at = f.full * STAGES[f.stage || 0].at; if (at && f.hp < at) { f.hp = at; if (f.mode !== 'shed') f.calls = true; } }
   calm(f) { this.g.clear(); this.quiet(); Object.assign(f, { mode: 'nap', mt: 0, k: 0, long: 0, hop: 0, spin: 0, mask: 0, stage: 0, hung: 0, angry: false, home: false, rage: false, calls: false, guard: false, gone: false, fight: 0, wait: .6, cast: 1.2, n: 0 }); }
   quiet() { for (const s of this.signs()) s.off(); this.kin = []; this.last = ''; this.shove = null; }
   harm(f, k) { const { r } = f; this.g.hurt(whole(...r.dmg) * k * (f.rage ? 2 : 1), f, true); }
@@ -108,7 +108,7 @@ export class Troupe {
     else if (m === 'veil') { f.spin = f.k * f.k * 14; this.swirl(f, dt, 60); if (over) this.part(f, at); }
     else if (m === 'four') { look = Math.atan2(f.tx - f.x, f.tz - f.z); turnBy = 20; f.spin = f.k < .16 ? (1 - f.k / .16) * 9 : 0; for (const q of this.kin) { q.k = f.k; q.spin = f.spin; } if (over) { this.to(f, 'slash'); for (const q of this.kin) q.mode = 'slash'; snd('sleeve'); } }
     else if (m === 'slash') {
-      look = Math.atan2(f.tx - f.x, f.tz - f.z); for (const q of this.kin) q.k = f.k; if (past(.12)) { for (const s of this.red) s.fire(); let hit = false; for (const q of this.kin) { F.reap(q, q.yaw, SLASH, NARROW); const a = me.x - q.x, b = me.z - q.z; if (Math.hypot(a, b) < SLASH && Math.abs(wrap(Math.atan2(a, b) - q.yaw)) < NARROW) hit = true; } if (hit) this.harm(f, 2); }
+      look = Math.atan2(f.tx - f.x, f.tz - f.z); for (const q of this.kin) q.k = f.k; if (past(.12)) { for (const s of this.red) s.fire(); let hit = false; for (const q of this.kin) { F.reap(q, q.yaw, SLASH, NARROW, 'iron'); const a = me.x - q.x, b = me.z - q.z; if (Math.hypot(a, b) < SLASH && Math.abs(wrap(Math.atan2(a, b) - q.yaw)) < NARROW) hit = true; } if (hit) this.harm(f, 2); }
       if (over) { for (const q of this.kin) { puff(g, q, 30, 2); for (let i = 0; i < 16; i++) this.rag(q); } this.kin = []; snd('guise'); this.to(f, 'tired', 2.1); snd('dizzy'); }
     }
     else if (m === 'twirl') { look = at; if (over) { this.to(f, 'dance'); f.beat = .12; snd('whirl'); this.red[0].fire(); } }
@@ -124,7 +124,7 @@ export class Troupe {
     else if (m === 'roar') { look = f.aim; if (past(.06)) { this.red[0].fire(); if (this.cone(f, f.aim, ROAR, CONE)) { this.harm(f, 1.8); this.push(at, 3.2, .36); } } if (f.k < .55 && Math.random() < dt * 90) for (let i = 0; i < 3; i++) { const a = f.aim + some(-CONE, CONE), v = some(8, 13); F.fire.add(f.x + Math.sin(a) * 1.3, f.y + some(.6, 2), f.z + Math.cos(a) * 1.3, Math.sin(a) * v, some(-.5, 1), Math.cos(a) * v, some(.05, .11), some(.35, .6), pick(IRON)); F.bits.add(f.x + Math.sin(a) * some(1.5, 6), f.y + .05, f.z + Math.cos(a) * some(1.5, 6), Math.sin(a) * 4, some(.6, 2), Math.cos(a) * 4, some(.05, .11), .6, pick(i ? LEAF : SOIL), f.y); } if (over) this.to(f, 'tired', 1.0); }
     /* 맨얼굴: 번갈아 할퀴며 밀고 들어오기, 세 번 덮치기 */
     else if (m === 'rear') { look = f.aim; turnBy = 16; if (over) { this.to(f, 'claw'); snd('rip'); } }
-    else if (m === 'claw') { look = f.aim; turnBy = 16; if (past(.05)) { this.red[0].fire(); F.reap(f, f.aim, CLAW, RAKE); if (this.cone(f, f.aim, CLAW, RAKE)) this.harm(f, 1.35); } const v = 4.2 * (1 - f.k) * dt; if (d > 1.6) { f.x += Math.sin(f.aim) * v; f.z += Math.cos(f.aim) * v; } if (over) { if (++f.n < 5) this.rake(f); else this.to(f, 'tired', 1.3); } }
+    else if (m === 'claw') { look = f.aim; turnBy = 16; if (past(.05)) { this.red[0].fire(); F.reap(f, f.aim, CLAW, RAKE, 'iron'); if (this.cone(f, f.aim, CLAW, RAKE)) this.harm(f, 1.35); } const v = 4.2 * (1 - f.k) * dt; if (d > 1.6) { f.x += Math.sin(f.aim) * v; f.z += Math.cos(f.aim) * v; } if (over) { if (++f.n < 5) this.rake(f); else this.to(f, 'tired', 1.3); } }
     else if (m === 'crouch') { look = Math.atan2(f.tx - f.x, f.tz - f.z); if (over) { this.to(f, 'air', f.n ? .52 : 0); f.x0 = f.x; f.z0 = f.z; snd('leap'); F.ash(f.x, f.y, f.z, .9, 14, LEAF); } }
     else if (m === 'air') {
       const k = f.k, last = f.n === 2; f.x = mix(f.x0, f.tx, ss(0, 1, k)); f.z = mix(f.z0, f.tz, ss(0, 1, k)); f.hop = (last ? 3.4 : 2.2) * 4 * k * (1 - k);
