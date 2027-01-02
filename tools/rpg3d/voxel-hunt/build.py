@@ -24,7 +24,7 @@ import numpy as np
 import people, vox
 from pack import Pack
 from vox import mesh
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/pack.bin'); ONLY = '--people' in sys.argv; VILLAGE = '--village' in sys.argv; FIELD = '--field' in sys.argv; PADDY = '--paddy' in sys.argv; TRIAL = '--trial' in sys.argv; DAESUP = '--daesup' in sys.argv; BAMBOO = '--bamboo' in sys.argv; FAST = '--fast' in sys.argv          # --fast: 멀리용을 빼고 그늘도 대강(모양을 보며 고칠 때). --small: 끝까지 눌러 담기(20초쯤 더 걸린다. 올릴 때)
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../../rpg3d/voxel/hunt/pack.bin'); ONLY = '--people' in sys.argv; VILLAGE = '--village' in sys.argv; FIELD = '--field' in sys.argv; PADDY = '--paddy' in sys.argv; TRIAL = '--trial' in sys.argv; DAESUP = '--daesup' in sys.argv; BAMBOO = '--bamboo' in sys.argv; DEEP = '--deep' in sys.argv; FAST = '--fast' in sys.argv          # --fast: 멀리용을 빼고 그늘도 대강(모양을 보며 고칠 때). --small: 끝까지 눌러 담기(20초쯤 더 걸린다. 올릴 때)
 if FAST: vox.RAYS = vox.RAYS[:12]
 
 def tint(v, t):
@@ -104,6 +104,7 @@ if __name__ == '__main__':
         if '--folk' in sys.argv: jobs = [('folk', n) for n in F.WHO]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/village/folk.bin')
         if '--bamfolk' in sys.argv: jobs = [('bamfolk', n) for n in BF.WHO]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/daesup/folk.bin')
         if BAMBOO: import bamboo; need = bamboo.names(); kept = held('hunt/pack.bin', 'hunt/canes.bin'); jobs = [('beast', n) for n in prowl.WHO] + [(f, n) for f, M in (('thing', things), ('yard', Y), ('wild', W), ('crop', R), ('canes', CN), ('works', WK), ('revel', RV)) for n in M.ALL if n in need - kept]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/bamboo/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)          # 대나무는 대숲마을과 함께 쓰는 묶음(hunt/canes.bin)에서
+        if DEEP: import deep; need = deep.names(); kept = held('hunt/pack.bin', 'hunt/canes.bin'); jobs = [('beast', n) for n in ghost.WHO] + [(f, n) for f, M in (('thing', things), ('yard', Y), ('wild', W), ('crop', R), ('guard', GU), ('canes', CN), ('works', WK), ('revel', RV), ('tomb', TB)) for n in M.ALL if n in need - kept]; OUT = os.path.join(HERE, '../../../rpg3d/voxel/deep/pack.bin'); os.makedirs(os.path.dirname(OUT), exist_ok=True)
     K = Pack()
     with Pool(max(2, os.cpu_count() or 2)) as pool: made = pool.map(run, jobs, chunksize=1)
     for (f, a), parts in zip(jobs, made): print(a if f in ('thing', 'town', 'yard', 'wild', 'crop', 'five', 'arms', 'errand', 'loot', 'title', 'guard', 'canes', 'works', 'revel', 'tomb') or f in ('archer', 'mage', 'warrior') and a != f else f'{a}({f})', ' '.join(str(K.add(*p)) for p in parts), end=' | ')
@@ -116,5 +117,6 @@ if __name__ == '__main__':
     elif TRIAL: trial.add(K)
     elif DAESUP: daesup.add(K)
     elif BAMBOO: bamboo.add(K)
+    elif DEEP: deep.add(K)
     if ONLY: OUT = os.path.join(sys.argv[-1] if os.path.isdir(sys.argv[-1]) else HERE, 'people.bin')
     print('\n', K.save(OUT, 9 if '--small' in sys.argv else 6) / 1e6, 'MB,', os.path.getsize(OUT) / 1e6, 'MB packed,', K.many, 'rects', K.base, 'cells', round(time.time() - t), 's')

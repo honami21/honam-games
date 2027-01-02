@@ -138,6 +138,8 @@ export async function world(P, scene, phone, weak) {
   /** 늘어놓은 물건 하나를 잠시 감춘다(허수아비 시늉을 하던 몬스터가 살아날 때) */
   W.hide = (name, x, z, off = true) => { const i = sets.find(S => S.name === name)?.items.find(i => Math.hypot(i.x - x, i.z - z) < .3); if (i && !!i.off !== off) { i.off = off; stale = true; } return !!i; };
 
+  /* 낮에만(day), 밤에만(night) 서 있는 것(L.hours). 낮에는 둘이었다가 밤이면 하나가 되는 못 가운데의 대 */
+  const shifts = Object.entries(L.hours || {}).map(([n, h]) => [sets.find(S => S.name === n), h]), shift = () => { if (!shifts.length || shift.was === W.dark) return; shift.was = W.dark; for (const [S, h] of shifts) for (const i of S.items) i.off = (h === 'night') !== !!W.dark; stale = true; };
   /** kind 로 시작하는 것을 모두 감췄다가(off), x, z 에서 먼 만큼 늦게 차례로 돋아나게 한다. 돋을 때마다 each(x, y, z) */
   const buds = []; W.sprout = (kind, off, x, z, each) => { for (const S of sets) if (S.name.slice(0, -2) === kind) for (const i of S.items) { i.off = true; if (off) continue; if (x === undefined) { i.off = false; continue; } i.full = i.full || i.m.slice(); buds.push({ i, t: -Math.hypot(i.x - x, i.z - z) / 7.5 - .15 * Math.random(), each }); } stale = true; };
   W.bud = dt => { for (let n = buds.length - 1; n >= 0; n--) { const b = buds[n], { i } = b, was = b.t; if ((b.t += dt) < 0) continue; if (was < 0) { i.off = false; b.each?.(i.x, i.y, i.z); } const u = Math.min(1, b.t / .55), k = Math.max(.02, 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2); for (let q = 0; q < 11; q++) i.m[q] = i.full[q] * k; stale = true; if (u >= 1) buds.splice(n, 1); } };
@@ -160,7 +162,7 @@ export async function world(P, scene, phone, weak) {
     puff.rotation.y = W.hour / 24 * 6.28319; shared.uGlow.value = m('glow'); shared.uLift.value = m('lift'); c(shared.uShade.value, 'shade'); c(shared.uRim.value, 'rim').multiplyScalar(m('rimK')); c(shared.uHalo.value, 'halo'); shared.uBlush.value.setRGB(1.34, 1.04, 1.14).lerp(B.setRGB(1, 1, 1), W.night); c(puffM.color, 'puff');
   };
   const D = V(), F = V();
-  W.step = (dt, t, me, cam) => {
+  W.step = (dt, t, me, cam) => { shift();
     if (W.hour !== painted) W.paint(); D.copy(light).multiplyScalar(34);
     const s = R * 2 / sun.shadow.mapSize.x * 4, ax = Math.round(me.x / s) * s, az = Math.round(me.z / s) * s; sun.target.position.set(ax, BASE, az); sun.position.copy(D).add(sun.target.position); shared.uTime.value = t; shared.uMe.value.set(me.x, me.y, me.z);
     const lit = W.lamp * W.lamp * (3 - 2 * W.lamp); shared.uFire.value.setScalar(lit * (4.1 + .2 * Math.sin(t * 11) + .12 * Math.sin(t * 17.3))); shared.uWarm.value.copy(WARM).multiplyScalar(lit * (3.1 + .09 * Math.sin(t * 7.1)));

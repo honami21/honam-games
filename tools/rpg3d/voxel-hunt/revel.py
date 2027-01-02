@@ -147,14 +147,16 @@ def gcross():
     v = Vox((-44, -34, -106), (44, 5, 106), 12); r = np.random.default_rng(6)
     for i, z in enumerate(np.linspace(-91, 91, 7)): x, w, d = 6 * (-1) ** i + r.uniform(-2, 2), r.uniform(24, 30), r.uniform(12.2, 13.6); p = v.part(x - w - 6, x + w + 6, -34, 5, z - d - 4, z + d + 4); n = noise(p, 3, 60 + i); t = p.Y; m = (np.abs((p.X - x) / w) ** 2.7 + np.abs((p.Z - z) / d) ** 2.7 + n * .05 < 1 - .10 * np.clip(t - 0, 0, 9)) & (t < 1.6 + .5 * n); mossy(p, m, 70 + i, .30); wet = m & (t < -6); p.c[wet] *= .62
     return v
-def signpost():
-    """어귀의 나무판: 굵은 대 기둥 둘에 걸친 판에 이름을 새겼다. 깨진 탈 하나가 걸려 있다"""
+def signpost(name='대나무골', gap=3, helm=False):
+    """어귀의 나무판: 굵은 대 기둥 둘에 걸친 판에 이름을 새겼다(gap 번째 글자 앞을 띈다). 깨진 탈 하나가 걸려 있다. helm 이면 탈 대신 녹슨 투구와 부러진 창"""
     import guard; v = Vox((-62, 0, -14), (62, 106, 18), 5); [pole(v, (s * 45, 0, 0), (s * 44, 84 + 9 * s, -1), 4.2, 7 + s, OLDER, 15., True, 3.6) for s in (-1, 1)]; [mossy(v, v.ell((s * 45 + a, 0, b), (c, 5, c), 2.6) & ~v.on, 9 + s + i, .5) for s in (-1, 1) for i, (a, b, c) in enumerate(((6, 5, 7), (-6, 4, 6), (1, -7, 7)))]
     y0 = 47; tilt = lambda X: y0 + np.round(.035 * X); m = (np.abs(v.X) < 55 + 1.6 * hsh(np.floor(v.Y / 3), 2.)) & (np.abs(v.Y - tilt(v.X)) < 14) & (v.Z > 3) & (v.Z < 8); planks(v, m, v.X, v.Y + 100 - .035 * v.X, 9.4, PLANKC, 4.); [lash(v, s * 44.5, tilt(s * 44.5), 2, 6.4, 'y', 4.) for s in (-1, 1)]
     u, w = np.floor(v.X + 35).astype(int), np.floor(v.Y - tilt(v.X) + 8).astype(int)
-    for i, ch in enumerate('대나무골'):
-        g = guard.glyph(ch)[::-1]; b = np.pad(g, ((0, 0), (1, 1))); g = g | b[:, :16] & ~b[:, 2:]; x0 = i * 17 + (3 if i == 3 else 0); ok = (u >= x0) & (u < x0 + 16) & (w >= 0) & (w < 16); ink = np.zeros(v.n, bool); ink[ok] = g[w[ok], u[ok] - x0]; shade(v, ink & m & (v.Z > 6), [0xb8ab86, 0xcfc299, 0xe4d9b4], .5 + .2 * (v.soft - .5))
-    stamp(v, tal('gak', 9., 83, 1, cord=True), (44, 82, 6), 0, 9, 0); rag(v, -45, 75, 4, 38, 3., FADE[1], 3, -5, 3); rag(v, -40, 76, 4, 28, 2.8, FADE[2], 4, 3, 3); rag(v, 40, 91, 3, 20, 2.6, FADE[0], 6, 4, 2); return aged(v, .12, .18, 33)
+    for i, ch in enumerate(name):
+        g = guard.glyph(ch)[::-1]; b = np.pad(g, ((0, 0), (1, 1))); g = g | b[:, :16] & ~b[:, 2:]; x0 = i * 17 + (3 if i >= gap else 0); ok = (u >= x0) & (u < x0 + 16) & (w >= 0) & (w < 16); ink = np.zeros(v.n, bool); ink[ok] = g[w[ok], u[ok] - x0]; shade(v, ink & m & (v.Z > 6), [0xb8ab86, 0xcfc299, 0xe4d9b4], .5 + .2 * (v.soft - .5))
+    if helm: q = v.part(28, 62, 88, 106, -14, 18); a, b = q.X - 44, q.Z + 1; h = np.hypot(a, b); H = (q.Y - 90) / 13.; t = np.arctan2(a, b); m = (h < 10.6 * np.sqrt(np.clip(1 - H ** 2, 0, 1)) + .4) & (H > 0) | (h < 13.2) & (np.abs(q.Y - 90) < 1.2); shade(q, m & (q.Y > 88.8), [0x1c2125, 0x2e353a, 0x454e52, 0x616b6c, 0x828b89], .46 + .22 * (-a / 11) - .16 * ((((t / 6.283 + 1) * 10) % 1) < .16), grain=.06); shade(q, m & (q.soft > .58), [0x2f2321, 0x49322a, 0x664434, 0x835b43], .55)
+    else: stamp(v, tal('gak', 9., 83, 1, cord=True), (44, 82, 6), 0, 9, 0)
+    rag(v, -45, 75, 4, 38, 3., FADE[1], 3, -5, 3); rag(v, -40, 76, 4, 28, 2.8, FADE[2], 4, 3, 3); rag(v, 40, 91, 3, 20, 2.6, FADE[0], 6, 4, 2); return aged(v, .12, .18, 33)
 def chorong():
     """마당 둘레의 바랜 청사초롱: 휜 대 끝에 달렸다. 안에 흰 도깨비불이 들었다"""
     v = Vox((-12, 0, -13), (44, 124, 13), 4); stalk(v, [(0, 0, 0), (0, 74, 0), (4, 100, 0), (15, 113, 0), (27, 114, 0), (33, 110, 0)], 3.1, 1.6, 8, OLDER, 15., True, 0., False); [mossy(v, v.ell((x, 0, z), (R, R * .8, R), 2.6) & ~v.on, 7 + i, .5) for i, (x, z, R) in enumerate(((6, 3, 5.5), (-5, 5, 5), (-4, -6, 5.5), (5, -6, 4.5)))]; cx, y0 = 31, 72; X, Y, Z = v.X - cx, v.Y, v.Z; v.put(v.cap((cx, 111, 0), (cx, 99, 0), .8), CORD[2:]); d6 = np.maximum(np.abs(X) * .5 + np.abs(Z) * .866, np.abs(X)); n2 = noise(v, 2, 5)

@@ -9,9 +9,9 @@ import { StaffLords } from './lordstaffs.js';
 import * as L from './life.js';
 const { sin, cos } = Math, TAU = 2 * Math.PI, damp = (k, dt) => 1 - Math.exp(-k * dt), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), M4 = new T.Matrix4(), P1 = V();
 /* 되살린 요괴: 비쳐 보이는 푸른 몸. 몬스터의 그을린 몸빛을 밝은 넋의 빛으로 끌어올린다 */
-const WRAITH = { soft: .66, lip: .6, rim: true, lift: .42, pale: true }, PALLOR = { dust: 2.1, rat: 1.5, acorn: 1.35, scare: 1.1, gloom: 2.6, shade: 2.6, shoot: 1.15, tanuki: 1.5 };
+const WRAITH = { soft: .66, lip: .6, rim: true, lift: .42, pale: true }, PALLOR = { dust: 2.1, rat: 1.5, acorn: 1.35, scare: 1.1, gloom: 2.6, shade: 2.6, shoot: 1.15, tanuki: 1.5, bghost: 1.25, broom: 1.3 };
 /* 이마에 붙은 부적의 자리 [부위, x, y, z, 숙인 각] (그 부위에서 잰 칸) */
-const BROW = { dust: ['body', 0, 25, 17.5, -14], rat: ['head', 0, 6.4, 8, -40], acorn: ['body', 0, 30, 11, -4], scare: ['head', 0, 10, 9, 0], gloom: ['head', 0, 6, 9, 0], shade: ['head', 0, 11, 15, 0], shoot: ['cone', 0, 21, 17.4, 0], tanuki: ['head', 0, 9.2, 7.6, -42] };
+const BROW = { dust: ['body', 0, 25, 17.5, -14], rat: ['head', 0, 6.4, 8, -40], acorn: ['body', 0, 30, 11, -4], scare: ['head', 0, 10, 9, 0], gloom: ['head', 0, 6, 9, 0], shade: ['head', 0, 11, 15, 0], shoot: ['cone', 0, 21, 17.4, 0], tanuki: ['head', 0, 9.2, 7.6, -42], bghost: ['head', 0, 9, 9.4, -8], broom: ['head', 0, 15, 9.6, 0] };
 export class Mage extends Arts {
   constructor(P, S, g) { super(P, S, g); this.show = new Sparks(P, S, g, this.look); this.lords = new StaffLords(P, S, this, g); this.host = Object.fromEntries((g.kinds || []).map(k => [k, new Beasts(P, S, k, 12, g.phone ? 6 : 12, WRAITH)])); Object.assign(this, { tune: 'wisp0', now: 0, clack: 0, cold: new Set(), seas: [], charge: null, fading: null, band: [], dolls: [], trail: 0, mark: null }); }
   rest() { if (this.g.me.dash?.warp) this.g.H.melt = 0; super.rest(); this.show.rest(); for (const f of this.cold) f.ice = 0; this.cold.clear(); this.seas = []; this.charge = this.fading = null; this.band = []; this.dolls = []; this.trail = 0; }

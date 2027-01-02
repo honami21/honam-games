@@ -1,6 +1,6 @@
 // 곳의 공기: 바람과 마른 풀, 논밭에서는 마른 나무가 부딪는 소리, 밤에는 귀뚜라미와 먼 부엉이. 구역마다 다른 느낌은 곡이 아니라 이것이 낸다. 크기는 효과음을 따른다
 const some = (a, b) => a + Math.random() * (b - a);
-const PLACE = { village: { wind: .5, reed: .2, bugs: .8, owl: [26, 60] }, daesup: { wind: .55, reed: .62, clack: [7, 18], bugs: .7, owl: [22, 52] }, bamboo: { wind: .6, reed: .95, clack: [3, 9], bugs: .6, owl: [18, 44] }, field: { wind: .9, reed: .8, bugs: .8, owl: [20, 48] }, paddy: { wind: 1, reed: 1, clack: [5, 13], bugs: 1, owl: [30, 70] }, trial: { wind: 1.25, reed: .35, clack: [7, 17], bugs: .35, owl: [14, 32] } };
+const PLACE = { village: { wind: .5, reed: .2, bugs: .8, owl: [26, 60] }, daesup: { wind: .55, reed: .62, clack: [7, 18], bugs: .7, owl: [22, 52] }, bamboo: { wind: .6, reed: .95, clack: [3, 9], bugs: .6, owl: [18, 44] }, deep: { wind: .8, reed: .55, clack: [6, 15], bugs: .4, owl: [12, 30] }, field: { wind: .9, reed: .8, bugs: .8, owl: [20, 48] }, paddy: { wind: 1, reed: 1, clack: [5, 13], bugs: 1, owl: [30, 70] }, trial: { wind: 1.25, reed: .35, clack: [7, 17], bugs: .35, owl: [14, 32] } };
 /* 귀뚜라미 다섯: [소리의 높이, 아홉 초에 우는 번수, 한 번에 떠는 수, 크기, 왼쪽(-1)~오른쪽(1)] */
 const BUGS = [[4320, 13, 4, 1, -.5], [3980, 11, 3, .62, .7], [4630, 15, 4, .46, .2], [4150, 9, 5, .34, -.9], [4810, 12, 3, .26, .95]];
 

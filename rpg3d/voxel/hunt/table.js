@@ -28,7 +28,7 @@ WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3',
 
 // 다음 레벨까지의 경험치. 떼로 몰아 잡으면 지금 게임보다 예닐곱 배 빨리 잡으므로 그만큼 늘렸다(지금 게임은 레벨의 세제곱). 1장(Lv 10)을 마치는 데 저절로 하는 손으로 20분, 사람으로 50분쯤
 const NEED = lv => Math.round(lv ** 2.5 * 1.2) * 10;
-MONS.kdust.exp = 250; MONS.kscare.exp = 700; MONS.tanuki2.exp = 2000;
+MONS.kdust.exp = 250; MONS.kscare.exp = 700; MONS.tanuki2.exp = 2000; MONS.general.exp = 4500;
 
 // 승급 시험(장승고개, trial.js): 레벨 10, 20, 30, 40 에 한 번씩 밤을 버틴다. beat 초마다 장승 하나가 눈을 뜨고, 그때마다 HP 를 heal 만큼 돌려준다. 통과하면 스킬 점수 하나와 나무의 다음 줄
 // many 마디마다 한꺼번에 깨어 있는 수(휴대폰), big 그 가운데 큰 어둑시니, grow 그냥 두면 다 자라는 데 걸리는 초. at 차례마다의 레벨과 체력, 데미지의 곱, 방어도에 더하는 몫, 그때쯤 사람의 방어도(armor)
@@ -36,11 +36,13 @@ Object.assign(MONS, { gloom: { name: '어둑시니', lv: 12, hp: 60, ac: 3, dmg:
 const TRIAL = { sec: 180, beat: 36, heal: .2, many: [[10, 8], [15, 11], [20, 15], [25, 18], [30, 22]], big: [0, 0, 1, 2, 2], grow: 18, bite: 3.2, at: [{ lv: 10, hp: 1, dmg: 1, ac: 0, armor: -13 }, { lv: 20, hp: 2.6, dmg: 1.9, ac: 3, armor: -19 }, { lv: 30, hp: 5.5, dmg: 3, ac: 6, armor: -25 }, { lv: 40, hp: 10, dmg: 4.4, ac: 9, armor: -31 }] };
 
 // 걸어 들어갈 수 있는 사냥터. 나머지는 마을 길과 게시판, 순간이동 문에 '준비 중'으로 보인다. 새 사냥터를 여는 날 여기에 더한다
-const UNLOCKED = ['near', 'paddy', 'bamboo'];
+const UNLOCKED = ['near', 'paddy', 'bamboo', 'deep'];
 // 허수아비 논밭: 새 맵에는 새 몬스터만(들쥐는 빠짐). 왕 허수아비는 내 직업의 무쇠 무기를 꼭 떨어뜨린다
 { const z = ZONES.find(z => z.id === 'paddy'); z.mons = [['acorn', 6], ['scare', 4]]; Object.assign(z.drop, { bossWpn: 1, wpnTier: 2, gear: .013, fine: .2 }); }
 // 대나무 골: 2장의 첫 사냥터. 무쇠가 흔해지고 둔갑 너구리는 무쇠 무기를 꼭 떨어뜨린다
 { const z = ZONES.find(z => z.id === 'bamboo'); Object.assign(z.drop, { bossWpn: 1, wpnTier: 2, gear: .013, fine: .3 }); }
+// 깊은 대숲: 무쇠 가운데서도 글이 많이 붙은 것이 나온다
+{ const z = ZONES.find(z => z.id === 'deep'); Object.assign(z.drop, { bossWpn: 1, wpnTier: 2, gear: .014, fine: .36 }); }
 // 장비가 떨어질 확률. 떼로 몰아 잡으므로 1분에 하나쯤이 되게 한다(fine: 한 단계 높은 것이 나올 몫)
 ZONES.find(z => z.id === 'near').drop.gear = .011;
 
@@ -55,7 +57,7 @@ const FIT = 1.5, FLAMES = {
   water: { name: '물', tag: '안개', beats: 'fire', boss: 'reaper', hue: [0x123a9c, 0x3f9cff, 0xdff4ff], light: 0x4aa4ff, ink: '#8fd0ff', bits: [0x5fb4ff, 0x2f86f0, 0x9fdcff], slow: .6, long: 2.2, about: '몬스터가 40% 느려짐' },
 };
 // 몬스터의 속성은 생김새를 따른다: 먼지와 돌은 흙, 짚과 도토리는 나무, 갑옷을 입으면 쇠, 젖어 있으면 물, 타고 있으면 불
-const NATURE = { dust: 'earth', rat: 'earth', kdust: 'earth', acorn: 'wood', scare: 'wood', kscare: 'wood', shoot: 'metal', tanuki: 'metal', tanuki2: 'metal' };          // 대숲의 것은 쇠: 흩어진 쇠의 불이 깃들어 눈과 입에서 흰빛이 샌다
+const NATURE = { dust: 'earth', rat: 'earth', kdust: 'earth', acorn: 'wood', scare: 'wood', kscare: 'wood', shoot: 'metal', tanuki: 'metal', tanuki2: 'metal', bghost: 'metal', broom: 'metal', general: 'metal' };          // 대숲의 것은 쇠: 흩어진 쇠의 불이 깃들어 눈과 입에서 흰빛이 샌다
 
 /* ---- 장비에 붙는 글. 몬스터가 떨어뜨리거나 상으로 받은 장비에 한 줄에서 세 줄까지 붙고, 가게의 것에는 없다. 물건에는 w: [[글, 값], …] 으로 적힌다
    v: 장비의 단계(나무, 무쇠, 저승)마다 [적어도, 많아도], step 값의 눈금. 주력과 곁의 스킬을 올리는 글은 tree.js 의 가지에서 저절로 생긴다(life.js 의 WORD) */
