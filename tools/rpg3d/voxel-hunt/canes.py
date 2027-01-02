@@ -120,11 +120,14 @@ def oldcane_crown():
     return v
 # ---- 바닥의 것들
 SHOOT = [0x2e1d1e, 0x49302a, 0x684636, 0x8a6246, 0xae845a, 0xd2ad78]; TIPS = [0x3a5a2c, 0x5a7e38, 0x86a84c, 0xb6cc6c]
-def sprout(v, x, z, R, h, seed, lean=(0., 0.)):
-    """죽순 하나: 껍질이 비늘처럼 겹치고, 껍질마다 끝에 초록 잎이 뾰족하다"""
-    q = v.part(x - R - 8, x + R + 8, 0, h + 4, z - R - 8, z + R + 8); y = q.Y; X, Z = q.X - x - lean[0] * y, q.Z - z - lean[1] * y; u = np.clip(y / h, 0, 1); rr = R * (1 - u ** 1.7) ** .72 * (.86 + .22 * np.sin(np.clip(u * 3.2, 0, 1.57))); a = np.arctan2(X, Z); d = np.hypot(X, Z); row = np.floor(u * 7.4); w = (u * 7.4) % 1; t0 = row * 2.4 + seed; e = np.abs(np.angle(np.exp(1j * (a - t0)))); on = (d < rr + .9 * (1 - w)) & (y < h) & (y > 0)
-    shade(q, on, SHOOT, .30 + .34 * (1 - w) + .20 * (-X * .5 + Z * .46) / np.maximum(rr, 1) + .16 * (hsh(np.floor(a * 7), row) - .5) - .22 * (w < .16), grain=.06); shade(q, on & (e < .5) & (w > .72), TIPS, .3 + .6 * (w - .72) / .28)
-    for i in range(5): b = i * 2.4 + seed; yy = h * (.34 + .13 * i); p = R * (1 - (yy / h) ** 1.7) ** .72 + .6; c = (x + lean[0] * yy + np.sin(b) * p, yy, z + lean[1] * yy + np.cos(b) * p); q.put(q.cap(c, (c[0] + np.sin(b) * 2.6, yy + 4.5, c[2] + np.cos(b) * 2.6), 1., .5) & ~q.on, TIPS[1:])
+def sprout(v, x, z, R, h, seed, lean=(0., 0.), n=9):
+    """죽순 하나: 뾰족한 껍질이 좌우로 번갈아 겹친다. 바깥 껍질일수록 아래에 있고, 끝마다 작은 초록 잎이 달린다"""
+    q = v.part(x - R - 9, x + R + 9, 0, h + 6, z - R - 9, z + R + 9); y = q.Y; X, Z = q.X - x - lean[0] * y, q.Z - z - lean[1] * y; a = np.arctan2(X, Z); d = np.hypot(X, Z); u = y / h; rr = R * np.interp(u, [0, .10, .28, .55, .80, 1, 1.03], [.84, .97, 1., .74, .42, .07, 0]); which = np.full(y.shape, n); tip = np.zeros(y.shape); mid = np.zeros(y.shape); up = np.zeros(y.shape)
+    for i in range(n - 1, -1, -1):          # 안쪽(위) 껍질부터 바깥 껍질로 덮어 간다
+        y0 = h * (.90 * (i / n) ** .92 - .06); L = h * (.30 - .10 * i / n); off = np.abs(np.angle(np.exp(1j * (a - seed - i * 2.75)))) / np.pi; e = y0 + L * (1 - .92 * off ** .85) - y; m = (e > 0) & (y > y0 - h * .1); which = np.where(m, i, which); tip = np.where(m, e, tip); mid = np.where(m, off, mid); up = np.where(m, (y - y0) / L, up)
+    on = (d < rr + .5 * (tip < 2.4)) & (y < h + .5) & (which < n); light = (-X * .46 + Z * .50) / np.maximum(rr, 1.2); t = .34 + .22 * light + .16 * up + .14 * (hsh(which, seed) - .5) + .10 * (hsh(np.floor(a * 9 / 6.283 * 4), which, 2.) - .5) - .14 * mid; shade(q, on, SHOOT, t, grain=.05); shade(q, on & (tip < 1.3), SHOOT, t + .30, grain=.04); shade(q, on & (tip > 3.2) & (tip < 4.6), SHOOT, t - .14, grain=.04); shade(q, on & (tip < 3.4) & (mid < .17), TIPS, .40 + .16 * tip, grain=.05)
+    for i in range(n):          # 껍질 끝의 작은 잎
+        y0 = h * (.90 * (i / n) ** .92 - .06) + h * (.30 - .10 * i / n); b = seed + i * 2.75; p = R * np.interp(y0 / h, [0, .10, .28, .55, .80, 1], [.84, .97, 1., .74, .42, .07]); c = np.array([x + lean[0] * y0 + np.sin(b) * p, y0 - 1, z + lean[1] * y0 + np.cos(b) * p]); k = R / 7.; q.put(q.line([c, c + [np.sin(b) * 1.6 * k, 2.6 * k, np.cos(b) * 1.6 * k], c + [np.sin(b) * 3.6 * k, 4. * k, np.cos(b) * 3.6 * k]], .85) & ~q.on, TIPS)
 def shoots(k):
     v = Vox((-24, 0, -24), (24, 46, 24), 3)
     for i, (x, z, R, h, l) in enumerate(dict(a=[(0, 0, 7.6, 40, (.05, .03))], b=[(-5, 3, 6.4, 27, (-.08, .05)), (8, -4, 5., 17, (.10, 0))], c=[(1, 1, 6.8, 33, (.0, .06)), (-11, -4, 4.8, 16, (-.1, 0)), (10, 7, 4.2, 12, (.1, .1))])[k]): sprout(v, x, z, R, h, i * 1.7 + ord(k), l)
@@ -135,30 +138,30 @@ def stubs(seed=2, many=6):
     v = Vox((-26, 0, -26), (26, 26, 26), seed); r = np.random.default_rng(seed)
     for i in range(many): t = i * 2.39996; d = 0 if not i else 9 + 11 * (i / many) ** .5; x, z = np.sin(t) * d, np.cos(t) * d; R = r.uniform(2.9, 4.); h = r.uniform(5, 20); a = r.random() * 6.28; q = v.part(x - 7, x + 7, 0, 26, z - 7, z + 7); e = np.hypot(q.X - x, q.Z - z); top = h + ((q.X - x) * np.cos(a) + (q.Z - z) * np.sin(a)) * .75; c = OLDER if i % 3 == 1 else GREEN; culm(v, lambda y, x=x, z=z: (x, z), R, R, 25, seed * 9 + i, c, raw=False); q.cut((e < R + 2) & (q.Y > top)); rim = q.on & (e < R + 1) & (q.Y > top - 1.5); shade(q, rim, [0xc4b47a, 0xe2d49a, 0xf6edc4], .5 + 0 * q.Y); q.cut((e < R - 1.1) & (q.Y > top - 5)); shade(q, q.on & (e < R - .9) & (np.abs(q.Y - top + 5.6) < 1.2), [0x2a2a1c], .5 + 0 * q.Y)
     return v
-SASA = [0x17352a, 0x204a33, 0x2f6239, 0x457c40, 0x659a4c, 0xa9c070, 0xe2e0a0]
+SASA = [0x17352a, 0x1f4a33, 0x2c6239, 0x417c40, 0x62994a, 0x8fb45a, 0xc9cf8e]
 def sasa(seed, n=15, high=21.):
-    """조릿대: 넓적한 잎의 가장자리가 희게 마른 키 작은 대"""
+    """조릿대: 넓적한 잎이 겹겹이 처지고, 잎 가장자리 한쪽이 누렇게 마른 키 작은 대"""
     def make(k):
-        g = Sprig(20, 30, k, seed); r = g.r; m = n if k == 1 else 8
+        g = Sprig(24, 32, k, seed); r = g.r; m = n if k == 1 else 9
         for i in range(m):
-            q = i / m; a = i * 2.39996 + r.random() * .6; c, s = np.cos(a), np.sin(a); h = high * (1.1 - .62 * q) * r.uniform(.85, 1.12); far = 3 + 10.5 * q ** .7; L = r.uniform(9., 13.); top = np.array([c * far * .55, h, s * far * .55]); e = np.array([-s, 0, c])
-            for t in np.linspace(0, 1, int(h * 1.6 / k) + 2): g.cell(top * [t ** 1.5, t, t ** 1.5] + [.5, 0, .5], 0x4d5a2e)
-            tone = r.uniform(-.8, .8) + 2.4 - 1.3 * q
-            for t in np.arange(0, 1, .55 * k / L):
-                w = 2.3 * (t + .10) ** .45 * (1 - t) ** .6 * 1.5; p = top + np.array([c * L * t, 2.6 * t - 7.4 * t * t, s * L * t]); j = np.arange(-w, w + .01, .8 * k) if w > .5 * k else [0.]
-                for o in j: g.cell(p + e * o + [.5, -abs(o) * .25, .5], SASA[6 if abs(o) > w - .85 and k == 1 and t > .12 else int(np.clip(tone + 1.2 * t + (abs(o) < .5) * .9, 0, 5))])
+            q = i / m; a = i * 2.39996 + r.random() * .6; c, s = np.cos(a), np.sin(a); h = high * (1.12 - .66 * q) * r.uniform(.85, 1.12); far = 2.5 + 9.5 * q ** .7; L = r.uniform(11., 15.5); top = np.array([c * far * .55, h, s * far * .55]); e = np.array([-s, 0, c])
+            for t in np.linspace(0, 1, int(h * 1.6 / k) + 2): g.cell(top * [t ** 1.5, t, t ** 1.5] + [.5, 0, .5], 0x5a6a34)
+            tone = r.uniform(-.7, .9) + 2.5 - 1.5 * q; dry = r.random() < .45
+            for t in np.arange(0, 1, .5 * k / L):
+                w = 3.4 * np.sin(min(1, t * 2.6 + .12) * 1.57) * (1 - t) ** .55; p = top + np.array([c * L * t, 3.4 * t - 8.6 * t * t, s * L * t]); j = np.arange(-w, w + .01, .7 * k) if w > .5 * k else [0.]
+                for o in j: g.cell(p + e * o + [.5, -abs(o) * .30, .5], SASA[6 if dry and o > w - .8 and k == 1 and t > .25 else int(np.clip(tone + 1.5 * t - .25 * (o < -.6) + (abs(o) < .5) * .8, 0, 5))])
         return g.v
     return both_sizes(make)
-def fern(seed, n=9, high=15.):
+def fern(seed, n=9, high=19.):
     """고사리: 활처럼 휜 잎줄기 양쪽에 잔잎이 빗살처럼"""
     def make(k):
-        g = Sprig(20, 22, k, seed); r = g.r; m = n if k == 1 else 6; F = [0x1e3d28, 0x2c5730, 0x44763a, 0x659648, 0x93b95a, 0xc2d478]
+        g = Sprig(30, 28, k, seed); r = g.r; m = n if k == 1 else 7; F = [0x1e3d28, 0x2c5a30, 0x447c3a, 0x659c48, 0x93bd5a, 0xc2da78]
         for i in range(m):
-            a = i * 2.39996 + r.random() * .5; c, s = np.cos(a), np.sin(a); far = r.uniform(11, 16.5) * (1 - .25 * (i < 3)); h = high * r.uniform(.72, 1.05) * (1.2 if i < 3 else 1); at = lambda t: np.array([c * far * t, h * (1.9 * t - 1.35 * t * t), s * far * t]); tone = r.uniform(1.4, 3.0)
-            for t in np.linspace(.02, 1, int(24 / k)):
-                p = at(t) + [.5, 0, .5]; g.cell(p, F[int(np.clip(tone - .6, 0, 5))]); w = 4.6 * np.sin(min(1, (t + .05) * 1.5) * 1.57) * (1 - t) ** .7
-                if int(t * 24 / k) % 2 == 0:
-                    for o in np.arange(.8, w, .8 * k): [g.cell(p + np.array([-s * o * q - c * o * .35, -.10 * o, c * o * q - s * o * .35]), F[int(np.clip(tone + .5 + o * .3, 0, 5))]) for q in (-1, 1)]
+            a = i * 2.39996 + r.random() * .5; c, s = np.cos(a), np.sin(a); far = r.uniform(16, 24) * (1 - .3 * (i < 3)); h = high * r.uniform(.72, 1.05) * (1.2 if i < 3 else 1); at = lambda t: np.array([c * far * t, h * (1.95 * t - 1.35 * t * t), s * far * t]); tone = r.uniform(1.4, 3.0); N = int(38 / k)
+            for j, t in enumerate(np.linspace(.02, 1, N)):
+                p = at(t) + [.5, 0, .5]; g.cell(p, F[int(np.clip(tone - .8, 0, 5))]); w = 7.6 * np.sin(min(1, (t + .06) * 1.9) * 1.57) * (1 - t) ** .75
+                if j % 3 != 2 or k > 1:
+                    for o in np.arange(.7, w, .7 * k): [g.cell(p + np.array([-s * o * q + c * o * .45, -.16 * o, c * o * q + s * o * .45]), F[int(np.clip(tone + .4 + o * .28 - .5 * (j % 3 == 1), 0, 5))]) for q in (-1, 1)]
         return g.v
     return both_sizes(make)
 VEIL = [0xc07a10, 0xe8a41c, 0xffc838, 0xffe67a]
@@ -168,7 +171,7 @@ def veil(seed, L):
     for i, (x, z, h) in enumerate(L):
         k = h / 24; q = v.part(x - 13 * k - 2, x + 13 * k + 2, 0, h + 4, z - 13 * k - 2, z + 13 * k + 2); X, Z = q.X - x, q.Z - z; d, a = np.hypot(X, Z), np.arctan2(X, Z); y = q.Y / k; shade(q, (d < 2.1 * k) & (y < 20), [0xcfc8b4, 0xe9e4d2, 0xfbf8ec], .5 + .2 * (-X + Z) / 3, glow=.15); R = np.interp(y, [2, 6, 12, 17, 20], [11.2, 10.2, 7.6, 5., 3.4]) * k * (1 + .05 * np.sin(a * 6 + i)); skirt = (np.abs(d - R) < .95) & (y > 2.4 + 1.1 * np.sin(a * 5 + i)) & (y < 20.4); n = np.round(np.interp(y, [2, 20], [13, 13])); hole = (((a / 6.283 * n + .5 * (np.floor(y / 3.1) % 2)) % 1) < .52) & ((y / 3.1) % 1 > .30) & (y < 18.6); shade(q, skirt & ~hole, VEIL, .30 + .035 * y + .12 * (-X + Z) / 8, glow=.42)
         cap_ = q.ell((x, 20.5 * k, z), (4.6 * k, 5.4 * k, 4.6 * k)) & (y > 19); shade(q, cap_, [0x1c1f16, 0x2e3322, 0x474c30, 0x6a6c44], .35 + .08 * (y - 20) + .25 * (-X + Z) / 5); shade(q, cap_ & (y > 24.2), [0xd8d2b8, 0xf4f0da], .6 + 0 * y)
-    m = (np.hypot(v.X, v.Z) < 15 + noise(v, 2, 3) * 2) & (v.Y < 1.5) & ~v.on; shade(v, m, MOSSY, .45 + .2 * noise(v, 2, 4), grain=.25); return v
+    return v
 # ---- 이끼 낀 바위와 벼랑
 SLAB = [0x23292b, 0x2e3637, 0x3c4644, 0x4d5852, 0x616b62, 0x7a8276, 0x979c8c, 0xb4b6a4]
 def mossy(v, m, seed, much=.45, cols=SLAB, deep=1.):
