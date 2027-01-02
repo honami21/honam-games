@@ -55,7 +55,7 @@ export class Hero {
     joint('hips', this.root, 0, 25, 0); joint('chest', J.hips, 0, 9.5, 0, 1.012); joint('mantle', J.chest, 0, 12, 0, 1.01); joint('head', J.chest, 0, 15.5, .2); for (const [s, n] of [[1, 'L'], [-1, 'R']]) { joint('arm' + n, J.chest, s * ax, ay, 0, 1.006); joint('fore' + n, J['arm' + n], 0, -9, 0, 1.03); joint('hand' + n, J['fore' + n], 0, -8.2, 0, 1.04); joint('thigh' + n, J.hips, s * thigh, 0, 0); joint('shin' + n, J['thigh' + n], 0, -11.6, 0, 1.02); joint('foot' + n, J['shin' + n], 0, -9.6, 0); } joint('sword', this.root, 0, 0, 0);
     this.kind = B.first; this.arm = this.arms[B.first]; this.armory(pack, mat);
     this.now = copy(fresh(), B.carry); this.from = fresh(); this.aim = fresh(); this.a = copy(fresh(), B.carry); this.b = copy(fresh(), B.guard); this.r = copy(fresh(), B.rest); this.ph = 0; this.run = 0; this.v = V(); this.dir = V(0, 0, 1); this.t = 0; this.ready = 0; this.cut = null; this.tip = V(); this.mid = V(); this.lean = 0; this.sway = 0; this.tum = null;
-    this.wear(scene, mat); this.body = [this.cape.mesh, this.tailA.mesh, this.tailB.mesh]; this.root.traverse(o => { if (o.isMesh) this.body.push(o); }); this.body.forEach(m => sheer(m, false));
+    this.wear(scene, mat); this.cloths = [this.cape, this.tailA, this.tailB].filter(Boolean); this.body = this.cloths.map(c => c.mesh); this.root.traverse(o => { if (o.isMesh) this.body.push(o); }); this.body.forEach(m => sheer(m, false));
   }
   /** 그 무기의 모형 전부: [[모형, 쥐는 자리에서 얼마나 위에 놓이는지(m)], …] */
   whole(k) { return this.geos[k] && [[this.geos[k], 0]]; }
@@ -72,7 +72,7 @@ export class Hero {
   /** 맞는 몸짓: 윗몸이 젖혀졌다 돌아온다 */
   flinch() { this.jolt = 1; this.turned = Math.random() < .5 ? -1 : 1; }
   /** 칸칸이 푸른 불로 흩어진 정도(0 온몸, 1 아무것도 없음) */
-  set melt(k) { shared.uMelt.value.set(k, this.root.position.y); for (const m of this.body) sheer(m, k > 0); this.root.visible = this.cape.mesh.visible = this.tailA.mesh.visible = this.tailB.mesh.visible = k < 1; }
+  set melt(k) { shared.uMelt.value.set(k, this.root.position.y); for (const m of this.body) sheer(m, k > 0); this.root.visible = k < 1; for (const c of this.cloths) c.mesh.visible = k < 1; }
   /** 구르기를 시작한다. 하던 칼질은 거둔다. far 가 1 이면 몸을 날렸다가 구르고, 작으면 그 자리에서 낮게 구른다 */
   tumble(far = 1) { this.vault = .27 * far; const w = this.tum === null ? 0 : this.hug; this.tum = w > .01 ? .09 * (.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, w)) / 3)) : 0; this.cut = null; this.jolt = 0; this.ready = 1.2; }          /* 잇달아 구르면 몸이 덜 펴진 만큼에서 다시 만다 */
   /** speed: 땅 위의 빠르기, way: 몸에서 본 나아가는 쪽(라디안) */
@@ -136,7 +136,7 @@ export class Hero {
     const J = this.J, [d1, b1, d2, b2] = BACK; this.cape.step(dt, (u, o) => { const a = -.70 + 2.5 * u, c = Math.max(0, Math.cos(a)); o.set(Math.sin(a) * (11.3 + 1. * u) * U, (-1. - 2.5 * c * c) * U, (-1.5 - Math.cos(a) * 7.7) * U).applyMatrix4(M); }, BALLS, bn, wind, back, bed, { side: .42, flap: (2.2 + 2.6 * run) * (1 - .8 * hug), own: .75, hug, lay: (s, o) => o.addScaledVector(d1, Math.min(s, .30)).addScaledVector(b1, .03 + .16 * Math.min(s, .30)).addScaledVector(d2, Math.max(0, s - .30)).addScaledVector(b2, .22 * Math.max(0, s - .30)) });
     const K = J.hips.matrixWorld, strap = (x, z) => (u, o) => o.set((x + (u - .5) * 2.9) * U, 9.4 * U, z * U).applyMatrix4(K), fwd = W3.copy(back).negate(), lay = (s, o) => o.addScaledVector(d2, s).addScaledVector(b2, -.03 - .1 * s); wind.multiplyScalar(.28); this.tailA.step(dt, strap(-1.7, 8.2), BALLS, bn, wind, fwd, this.root.position.y + .03, { flap: .8 + run, own: .92, off: .35, hug, lay }); this.tailB.step(dt, strap(3.3, 7.8), BALLS, bn, wind, fwd, this.root.position.y + .03, { flap: .9 + run, own: .9, off: .35, hug, lay });
   }
-  reset() { this.cape.live = this.tailA.live = this.tailB.live = false; }
+  reset() { for (const c of this.cloths) c.live = false; }
   /** 하던 동작을 거두고 칼을 든 채 선다 */
   rest() { this.cut = this.tum = null; this.seat = 0; this.jolt = this.run = this.lean = this.ready = 0; copy(this.now, this.arm.rest || this.B.rest); this.reset(); }
 }
@@ -170,7 +170,7 @@ export class Sheet {
   }
   /** wind: 천을 미는 힘(왼쪽 끝일수록 세게, side 는 오른쪽 끝의 몫), out: 몸에서 멀어지는 쪽, flap: 펄럭이는 힘, own: 몸이 움직인 만큼 함께 옮겨지는 몫, off: 몸에 닿았을 때 out 쪽으로 밀리는 몫, press: 천 위에 멘 것이 점을 누르는 법 */
   step(dt, anchor, balls, bn, wind, out, floor, { side = 1, flap = 1, own = .6, off = .9, hug = 0, lay = null, press = null }) {
-    const { cols: c, rows: r, p, q } = this, dx = (this.w - 1) * U / (c - 1); if (this.live && anchorAt(anchor, .5).distanceTo(this.last) > 1.2) this.live = false;
+    const { cols: c, rows: r, p, q, waist = 1 } = this, dx = (this.w - 1) * U / (c - 1); if (this.live && anchorAt(anchor, .5).distanceTo(this.last) > 1.2) this.live = false;
     if (!this.live) { for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) { const a = p[j * c + i]; anchor(i / (c - 1), a); a.y -= j * this.dy; a.addScaledVector(out, .02 + j * .012); q[j * c + i].copy(a); } this.live = true; } else { const D3 = S1.copy(anchorAt(anchor, .5)).sub(this.last).multiplyScalar(own); for (let m = 0; m < p.length; m++) { p[m].add(D3); q[m].add(D3); } } (this.last ||= V()).copy(anchorAt(anchor, .5)); this.time ||= 0;
     if (hug) { const k = 1 - Math.exp(-dt * 42 * hug); for (let j = 1; j < r; j++) for (let i = 0; i < c; i++) { const m = j * c + i; anchor(i / (c - 1), S1); lay(j * this.dy, S1); S1.sub(p[m]).multiplyScalar(k); p[m].add(S1); q[m].add(S1); } }
     const n = dt > .02 ? 2 : 1, h = Math.max(1e-4, Math.min(dt, .04) / n), drag = Math.exp(-h * 2.6);
@@ -178,7 +178,7 @@ export class Sheet {
       for (let j = 1; j < r; j++) for (let i = 0; i < c; i++) { const m = j * c + i, a = p[m], b = q[m], air = side + (1.06 - side) * i / (c - 1), wave = flap * (.35 + .65 * j / (r - 1)) * Math.sin(j * .75 + i * .55 - this.time * 9); S1.copy(a); a.x += (a.x - b.x) * keep + (wind.x * air + out.x * wave) * h * h; a.y += (a.y - b.y) * keep + (wind.y * air - 9.8 + .3 * wave) * h * h; const over = a.y - p[i].y + j * this.dy * .3; if (over > 0) a.y -= over * .22 * firm * (1 - hug); a.z += (a.z - b.z) * keep + (wind.z * air + out.z * wave) * h * h; b.copy(S1); }
       this.time += h; for (let i = 0; i < c; i++) { const a = p[i]; anchor(i / (c - 1), a); for (let b = 0; b < bn; b++) { const B = balls[b]; if (B.k !== 1) continue; const x = a.x - B.p.x, y = a.y - B.p.y, z = a.z - B.p.z, d = Math.hypot(x, y, z), R = B.r - .004; if (d < R) { const w = (R - d) / (d || 1); a.x += x * w; a.y += y * w * .5; a.z += z * w; } } }
       for (let it = 0; it < 5; it++) {
-        for (let j = 0; j < r; j++) { const wide = dx * (1 + (this.spread - 1) * j / (r - 1)); for (let i = 0; i < c; i++) { const m = j * c + i; if (j) pull(p[m - c], p[m], this.dy, j === 1 ? 0 : .5, j === 1 ? 1 : .5); if (i && j) pull(p[m - 1], p[m], wide, .5, .5); if (j > 1 && it < 2) { S1.copy(p[m - c]).sub(p[m - c - c]).add(p[m - c]).sub(p[m]); p[m].addScaledVector(S1, .05 * firm); } if (j && i > 1 && it < 2) { S1.copy(p[m]).add(p[m - 2]).multiplyScalar(.5).sub(p[m - 1]); p[m - 1].addScaledVector(S1, .16 * firm); p[m].addScaledVector(S1, -.08 * firm); p[m - 2].addScaledVector(S1, -.08 * firm); } } }
+        for (let j = 0; j < r; j++) { const wide = dx * (waist + (this.spread - waist) * j / (r - 1)); for (let i = 0; i < c; i++) { const m = j * c + i; if (j) pull(p[m - c], p[m], this.dy, j === 1 ? 0 : .5, j === 1 ? 1 : .5); if (i && j) pull(p[m - 1], p[m], wide, .5, .5); if (j > 1 && it < 2) { S1.copy(p[m - c]).sub(p[m - c - c]).add(p[m - c]).sub(p[m]); p[m].addScaledVector(S1, .05 * firm); } if (j && i > 1 && it < 2) { S1.copy(p[m]).add(p[m - 2]).multiplyScalar(.5).sub(p[m - 1]); p[m - 1].addScaledVector(S1, .16 * firm); p[m].addScaledVector(S1, -.08 * firm); p[m - 2].addScaledVector(S1, -.08 * firm); } } }
         for (let m = c; m < p.length; m++) { const a = p[m]; for (let b = 0; b < bn; b++) { const B = balls[b], x = a.x - B.p.x, y = a.y - B.p.y, z = a.z - B.p.z, R = B.r + .022, d2 = x * x + y * y + z * z; if (d2 < R * R) { const d = Math.sqrt(d2) || 1, inside = (R - d); if (B.k === 2) { a.x += x / d * inside; a.y += y / d * inside; a.z += z / d * inside; } else { const o = B.k ? B.o : out, w = B.k ? .8 : off; a.x += (x / d * .55 + o.x * w) * inside; a.y += y / d * .3 * inside; a.z += (z / d * .55 + o.z * w) * inside; } } } press?.(a); if (a.y < floor) a.y = floor; }
       }
     }

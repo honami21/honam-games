@@ -41,7 +41,7 @@ export class Title {
   stand(dt) {
     const { cast, H, W, F, my } = this.g, n = KEYS.length, picking = this.pick >= 0, mine = this.fresh ? my.cls : this.list[this.i].cls; this.near += ((picking ? 1 : 0) - this.near) * damp(2.6, dt);
     KEYS.forEach((k, i) => {
-      const b = cast[k], q = this.spots[k], on = picking || k === mine, sel = picking && i === this.pick; if (b.root.visible !== on) for (const m of [b.root, b.cape.mesh, b.tailA.mesh, b.tailB.mesh]) m.visible = on; if (!on) return Object.assign(q, { x: SPOT[0], z: SPOT[1], yaw: FRONT, v: 0 });
+      const b = cast[k], q = this.spots[k], on = picking || k === mine, sel = picking && i === this.pick; if (b.root.visible !== on) for (const m of [b.root, ...b.cloths.map(c => c.mesh)]) m.visible = on; if (!on) return Object.assign(q, { x: SPOT[0], z: SPOT[1], yaw: FRONT, v: 0 });
       const x = SPOT[0] + (picking ? (i - (n - 1) / 2) * 2 * ROW : 0), z = SPOT[1] + (sel ? .10 : picking ? -.55 : 0), dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), v = q.v = d < .02 ? 0 : Math.min(d * 5, 3.3), go = Math.min(d, v * dt); if (d > .001) { q.x += dx / d * go; q.z += dz / d * go; } const to = v > 1.1 && Math.abs(dx) > .7 ? Math.atan2(dx, dz) : this.out ? Math.PI : Math.atan2(EYE.x - q.x, EYE.z - q.z) + (picking ? 0 : FRONT); q.yaw += wrap(to - q.yaw) * damp(7, dt); b.ready = sel && v < 1 ? .4 : 0;
       if (b === H) return; b.root.position.set(q.x, W.height(q.x, q.z), q.z); b.root.rotation.y = q.yaw; b.step(dt, v, 0);
     });
