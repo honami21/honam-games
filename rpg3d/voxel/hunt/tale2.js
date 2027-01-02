@@ -23,7 +23,7 @@ Object.assign(TALE.quests, {
     done: ['봇짐에 벤 금줄이 두 토막, 빈 매듭이 셋…', '금줄 다섯을 다 벨 셈이구나.', '두 번째 토막은 장군 무덤의 줄이다. 그래서 장군이 깨어난 게야.'], gift: { exp: 4000, coin: 800, bag: [['wscroll', 3], ['ascroll', 3]] },
   },
   shoots: {
-    ch: 2, kind: 'ask', ko: '방바닥의 죽순', by: 'digger', lv: 10, img: 'q-shoot', time: 48, lost: '죽순이 다 자라 버렸어요',
+    ch: 2, kind: 'ask', ko: '방바닥의 죽순', by: 'digger', lv: 10, img: 'q-shoot', time: 45, lost: '죽순이 다 자라 버렸어요',
     ask: ['밤새 죽순이 마을 안까지 올라왔어.', '그냥 두면 방바닥을 뚫고 대들보까지 민다니까.', '금방 크니까, 보이는 대로 뽑아 줘!'], still: ['저기 또 올라온다!'], late: ['에이, 다 커 버렸네. 다시 해 보자.'],
     goals: [{ on: 'pull', what: 'shoot', ko: '죽순', n: 12, map: 'daesup' }], done: ['손이 빠르네! 오늘 밤은 마음 놓고 자겠어.'], gift: { exp: 900, coin: 200, bag: [['haste', 3]] },
   },
@@ -32,8 +32,8 @@ Object.assign(TALE.quests, {
     goals: [{ on: 'take', what: 'sokuri', ko: '소쿠리', n: 5, map: 'bamboo' }], done: ['다섯 개, 맞소. 발 달린 것도 없고.'], gift: { exp: 1400, coin: 300, acc: 'ring' },
   },
   tubes: {
-    ch: 2, kind: 'ask', ko: '대통밥', by: 'ricecook', lv: 10, img: 'q-tube', ask: ['밥은 다 지었는데 담을 대통이 떨어졌어.', '죽순 요괴 속이 꼭 대통이거든. 열두 개만 구해 줘.'], still: ['밥 다 식겠다.'],
-    goals: [{ on: 'take', what: 'tube', ko: '대통', n: 12, map: 'bamboo', from: { shoot: .5 } }], done: ['이 향 좀 봐! 한 그릇 먹고 가.'], gift: { exp: 1000, coin: 200, bag: [['potion', 20]] },
+    ch: 2, kind: 'ask', ko: '대통밥', by: 'ricecook', lv: 10, img: 'q-tube', ask: ['밥은 다 지었는데 담을 대통이 떨어졌어.', '죽순 요괴 속이 꼭 대통이거든. 서른 개만 구해 줘.'], still: ['밥 다 식겠다.'],
+    goals: [{ on: 'take', what: 'tube', ko: '대통', n: 30, map: 'bamboo', from: { shoot: .5 } }], done: ['이 향 좀 봐! 한 그릇 먹고 가.'], gift: { exp: 1000, coin: 200, bag: [['potion', 20]] },
   },
 });
 /* 이어지는 장면의 말(acts2.js) */

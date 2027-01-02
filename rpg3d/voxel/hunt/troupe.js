@@ -174,7 +174,7 @@ export class Troupe {
   fall(f) { this.quiet(); f.guard = false; f.spin = 0; this.burrow.n = 0; }
   /** 헛것을 그린다(main.js 의 draw 가 부른다) */
   twins(add) { for (const q of this.kin) add(q); }
-  show(f, dt, t) { const on = f.state === 'on'; for (const s of this.signs()) s.step(dt); this.breath.step(dt, f, on ? f.mode : ''); this.wisps.step(dt, t, f, on && f.mode === 'tired' && (f.long || 0) > 1.4); for (const c of this.falls) c.step(dt); this.cord.step(dt, t, f, on && f.mask === 0 && !f.fake ? this.g.W : null); this.burrow.show(dt); }
+  show(f, dt, t) { const on = f.state === 'on'; for (const s of this.signs()) s.step(dt); this.breath.step(dt, f, on ? f.mode : ''); this.wisps.step(dt, t, f, on && f.mode === 'tired' && (f.long || 0) > 1.4); for (const c of this.falls) c.step(dt); this.cord.step(dt, t, f, on && f.mask === 0 && !f.fake && !f.gone ? this.g.W : null); this.burrow.show(dt); }
 }
 /* ---- 채찍의 줄: 꼬아 놓은 삼줄 끝에 쇠 발톱이 달렸다. 놀 때는 손에서 늘어져 땅에 끌리고, 내리칠 때는 줄로 뻗고, 휘두를 때는 뒤로 휘며 돈다 */
 const LINKS = 60;

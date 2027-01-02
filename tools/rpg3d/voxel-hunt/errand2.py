@@ -102,8 +102,8 @@ def botjim():
     for i, (x, z) in enumerate(((-3.5, 17.5), (1.5, 20.5), (-9.5, 21))): cord(v, [(x + np.sin(t) * 3.6, 2.6 + .5 * np.sin(t * 2 + i), z + np.cos(t) * 3.1) for t in np.linspace(.4, 5.9, 9)], 1.15, ROPE[1:], 5., 2, seed=20 + i); v.clay(v.ell((x + np.sin(.1) * 3.6, 3, z + 3.2), (1.9, 1.7, 1.7)), ROPE[1:], bias=.1)          # 빈 매듭 셋
     return v
 def paw():
-    """땅에 찍힌 발자국 하나: 쇠의 불이 스며 가장자리가 희끗하다"""
-    v = Vox((-9, 0, -10), (9, 2, 11), 3); p, c = print_(v, 0, 0, 0, 1.15); m = (p | c) & (v.Y < 1); rim = nd.binary_dilation(m, structure=np.ones((3, 1, 3), bool)) & ~m & (v.Y < 1); v.put(rim & (hsh(np.floor(v.X), np.floor(v.Z), 2.) < .55), [0x59656d, 0x8b9aa3], glow=.30); v.put(m, [0x15110e, 0x211a15]); return v
+    """땅에 찍힌 발자국 하나: 눌린 흙과, 쇠의 불이 새어 희게 빛나는 발톱 자리"""
+    v = Vox((-9, 0, -10), (9, 2, 11), 3); p, c = print_(v, 0, 0, 0, 1.15); low = v.Y < 1; v.put(p & low, [0x2a2017, 0x372a1d, 0x44352500 >> 8]); v.put(c & ~p & low, [0x93a9cc, 0xdbe6f7], glow=.62); return v
 
 # ---- 둔갑한 소쿠리
 def sokuri(fake=False):

@@ -17,23 +17,24 @@ POSE.root = (f, t) => {
   for (const [e, n] of [[1, 'L'], [-1, 'R']]) { const a = sin(t * 1.25 + q + e) * p.wave, b = cos(t * 1.6 + q + e * 2) * p.wave; set(R['arm' + n], R.core, e * 16.5, 33, 3, p.ax + 12 * a, 0, e * (p.az + 9 * b)); set(R['claw' + n], R['arm' + n], 0, -33, 0, p.ex + 14 * b, 0, -e * 10 * p.wave); }
 };
 /* still: 밀리지도 끌려오지도 않는다 */
-KIND.root = { ko: '어미 뿌리', still: true, yell: 'y-root', hp: 460, speed: 0, every: 4.2, dmg: [9, 13], see: 6.6, lose: 15 * TILE, body: .92, wall: 0, tall: 2.1, wide: .95, cover: 2.2, more: .66, bite: 0, land: 0, top: 2.45, hit: 1.1, chip: 0x6d5942, light: 0, give: -.05, roam: [0, 0], stroll: 0, rest: [9, 9], step: 1, run: 1, rise: 1.1, cry: 'rootdie', spot: .95, ring: 1.5, big: [1, 1], ash: { tones: BARK, wide: .8, tall: 1.9, fire: .4, glow: IRON }, home: () => [0, 0] };
+KIND.root = { ko: '어미 뿌리', still: true, yell: 'y-root', hp: 460, speed: 0, every: 4.2, dmg: [9, 13], see: 6.6, lose: 15 * TILE, body: 1.12, wall: 0, tall: 2.1, wide: .95, cover: 2.2, more: .86, bite: 0, land: 0, top: 2.45, hit: 1.35, chip: 0x6d5942, light: 0, give: -.05, roam: [0, 0], stroll: 0, rest: [9, 9], step: 1, run: 1, rise: 1.1, cry: 'rootdie', spot: .95, ring: 1.5, big: [1, 1], ash: { tones: BARK, wide: .8, tall: 1.9, fire: .4, glow: IRON }, home: () => [0, 0] };
 KIND.root.foe = { ...MONS.shoot, id: 'root', name: '어미 뿌리', lv: 12, exp: Math.round(MONS.shoot.exp * 9), zone: 'bamboo' };
+const SIZE = 1.25;
 /* 부르는 사이와 수(휴대폰), 둘레에 깨어 있을 수 있는 수, 창이 솟기까지의 초와 반지름 */
 const CALL = { every: 3.6, many: [5, 3], most: [15, 9] }, STAB = { every: 4.4, reach: 11, warn: .95, r: 1.25, many: 3, step: .14 };
 export class Roots {
-  /** g: me, W, F, Ear, foes, side, blow, recruit(종류, 더) swarm(종류, 수, x, z, [안, 밖]) heft() phone */
+  /** g: me, W, F, Ear, foes, side, blow, recruit(종류, 더) swarm(종류, 수, x, z, [안, 밖]) heft() phone. plates 는 머리 위의 이름 */
   constructor(P, S, g) {
-    Object.assign(this, { g, list: [], signs: [], rise: [] }); for (let i = 0; i < 9; i++) this.signs.push(new Sign(S, 0x8fb4d8, 0xffffff, 12)); const n = this.n = 18, m = this.m = new T.InstancedMesh(P.geo('root.spike'), skin({ soft: .6, lip: .4, rim: true }), n); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; S.add(m);
+    Object.assign(this, { g, list: [], signs: [], rise: [] }); for (let i = 0; i < 9; i++) this.signs.push(new Sign(S, 0x8fb4d8, 0xffffff, 12)); const n = this.n = 18, m = this.m = new T.InstancedMesh(P.geo('root.spike'), skin({ soft: .6, lip: .4, rim: true }), n); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; S.add(m); this.plates = (g.W.L.root || []).map(([x, z]) => ({ ko: KIND.root.ko, x, y: g.W.height(x, z), z, tall: KIND.root.top * SIZE + .3, size: 1, state: 'off', way: true, quiet: true, hail: false }));
   }
   /** i 번째 자리에 세운다. den 은 그 자리의 번호 */
-  add(x, z, yaw, den) { const f = this.g.recruit('root', { guest: true, den, size: 1, face: yaw }), W = this.g.W; f.full = f.hp = Math.round(f.r.hp * this.g.heft()); Object.assign(f, { state: 'on', x, z, y: W.height(x, z), hx: x, hz: z, yaw, t: 0, angry: false, called: false, mode: null, k: 0, call: .5, stab: 2.2, wait: 0, idle: 0, flash: 0, flinch: 0, squash: 0, show: 0, vx: 0, vz: 0, kx: 0, kz: 0, pace: 0, phase: 0, swing: 0, ice: 0, stun: 0, slow: 0, root: 0, mark: 0, stone: 0, tied: 0, knot: 0, jam: 0, sp: 0 }); this.list.push(f); return f; }
-  drop(f) { f.mode = null; for (const s of f.signs || []) s.off(); f.signs = null; }
+  add(x, z, yaw, den) { const f = this.g.recruit('root', { guest: true, den, size: SIZE, face: yaw }), W = this.g.W; f.full = f.hp = Math.round(f.r.hp * this.g.heft()); Object.assign(f, { state: 'on', x, z, y: W.height(x, z), hx: x, hz: z, yaw, t: 0, angry: false, called: false, mode: null, k: 0, call: .5, stab: 2.2, wait: 0, idle: 0, flash: 0, flinch: 0, squash: 0, show: 0, vx: 0, vz: 0, kx: 0, kz: 0, pace: 0, phase: 0, swing: 0, ice: 0, stun: 0, slow: 0, root: 0, mark: 0, stone: 0, tied: 0, knot: 0, jam: 0, sp: 0 }); this.list.push(f); Object.assign(this.plates[den], { state: 'on', who: f }); return f; }
+  drop(f) { f.mode = null; this.plates[f.den].state = 'off'; this.list = this.list.filter(o => o !== f); }
   /** 한 순간. 늘 제자리에 있다 */
   step(f, dt) {
     const { me, Ear, side, F, W } = this.g, d = Math.hypot(me.x - f.x, me.z - f.z); f.x = f.hx; f.z = f.hz; f.vx = f.vz = f.kx = f.kz = f.sp = f.pace = 0; f.y = W.height(f.x, f.z); f.ox = f.x; f.oz = f.z; f.lure = null; if (f.ice > 0) { f.ice -= dt; return; } f.stun = Math.max(0, f.stun - dt);
     if (!f.angry && d < f.r.see && !me.down && !me.safe && !me.hush) { f.angry = true; Ear.play('y-root', side(f)); } if (f.angry && (d > f.r.lose || me.down)) { f.angry = false; if (!f.mode) f.hp = Math.min(f.full, f.hp + f.full * .5); } const a = f.angry ? Math.atan2(me.x - f.x, me.z - f.z) : f.face; f.yaw += Math.atan2(sin(a - f.yaw), cos(a - f.yaw)) * (1 - Math.exp(-dt * 3.2));
-    if (f.angry && Math.random() < dt * 7) { const q = some(0, 6.283); F.fire.add(f.x + sin(q) * .35, f.y + some(.3, 1.1), f.z + cos(q) * .35, 0, some(.4, 1.2), 0, some(.03, .06), some(.4, .8), IRON[Math.random() * 3 | 0]); }
+    this.plates[f.den].hail = d < 18; if (d < 30 && Math.random() < dt * (f.angry ? 8 : 3)) { const q = some(0, 6.283); F.fire.add(f.x + sin(q) * .35, f.y + some(.3, 1.1), f.z + cos(q) * .35, 0, some(.4, 1.2), 0, some(.03, .06), some(.4, .8), IRON[Math.random() * 3 | 0]); }
     f.call -= dt; f.stab -= dt; if (f.mode) { const was = f.k; f.k += dt / f.long; if (f.mode === 'call' && was < .35 && f.k >= .35) this.crowd(f); if (f.mode === 'stab' && was < .6 && f.k >= .6) { Ear.play('dig2', side(f)); F.dust(f, 8); } if (f.k >= 1) { f.mode = null; f.k = 0; } return; }
     if (!f.angry || f.stun > 0) return; if (f.stab <= 0 && d < STAB.reach) { f.stab = STAB.every * some(.85, 1.15); return this.thrust(f, a, d); } if (f.call <= 0 && d < 13) { f.call = CALL.every; f.mode = 'call'; f.k = 0; f.long = .95; Ear.play('y-root', side(f), .8); }
   }

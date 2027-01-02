@@ -15,8 +15,8 @@ export class Stranger {
   show(on) { this.man.away = !on; this.man.mesh.visible = on; for (const m of this.tail) m.visible = on; }
   /** out 꼬리가 나온 만큼(0~1) */
   step(dt, t, me) {
-    const { man: p } = this; this.folk.step(dt, t, me, null, () => true); const put = (m, x, y, z, rx, ry, s = 1) => { E.set(rx * D, ry * D, 0); return N.makeRotationFromEuler(E).scale({ x: s, y: s, z: s }).setPosition(x, y, z).premultiply(m); }, k = this.out, wag = q => Math.sin(t * 2.3 - q);
-    M.makeRotationY(p.face + p.turn).scale({ x: U, y: U, z: U }).setPosition(p.x, p.y, p.z); const far = [[0, 21, -3 - 5 * k, -44 + 30 * k + 5 * wag(.4), 26 * wag(0) * k, .06 + .66 * k], [0, 0, -21, 22 * k + 7 * wag(.9), 24 * wag(.8) * k, 1], [0, 0, -23, 20 * k + 8 * wag(1.6), 28 * wag(1.5) * k, 1]]; let at = M; this.tail.forEach((m, i) => { m.matrix.copy(put(at, ...far[i])); m.matrixWorldNeedsUpdate = true; at = m.matrix; m.visible = k > .02 && !p.away; });
+    const { man: p } = this; this.folk.step(dt, t, me, null, () => true); const put = (m, x, y, z, rx, ry, s = 1) => { E.set(rx * D, ry * D, 0); return N.makeRotationFromEuler(E).scale({ x: s, y: s, z: s }).setPosition(x * U, y * U, z * U).premultiply(m); }, k = this.out, wag = q => Math.sin(t * 2.3 - q);
+    M.makeRotationY(p.face + p.turn).setPosition(p.x, p.y, p.z); const far = [[0, 21, -3 - 5 * k, -44 + 30 * k + 5 * wag(.4), 26 * wag(0) * k, .06 + .66 * k], [0, 0, -21, 22 * k + 7 * wag(.9), 24 * wag(.8) * k, 1], [0, 0, -23, 20 * k + 8 * wag(1.6), 28 * wag(1.5) * k, 1]]; let at = M; this.tail.forEach((m, i) => { m.matrix.copy(put(at, ...far[i])); m.matrixWorldNeedsUpdate = true; at = m.matrix; m.visible = k > .02 && !p.away; });
   }
 }
 export class Guise extends Reel {
