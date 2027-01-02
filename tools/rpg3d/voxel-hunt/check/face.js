@@ -1,7 +1,7 @@
-// 창에 쓰는 얼굴 그림: 주인공과 먼지 대왕만 남기고 검은 바탕, 흰 바탕에 한 번씩 찍어 바탕이 투명한 그림을 만든다. node face.js hero|king|kscare 나올파일 [방향 기울기 거리 높이 시야각]
+// 창에 쓰는 얼굴 그림: 주인공과 우두머리만 남기고 검은 바탕, 흰 바탕에 한 번씩 찍어 바탕이 투명한 그림을 만든다. node face.js hero|king|kscare|tanuki2|general 나올파일 [방향 기울기 거리 높이 시야각]
 const fs=require('fs'),{execFileSync}=require('child_process'),port=8300+process.pid%1500,ff='/tmp/w/shot_g'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
 const [,,who,out,az='25',el='6',dist='4.2',high='.92',fov='26',w='512',h='640']=process.argv;
-require(ff)(`/rpg3d/voxel/${who==='kscare'?'paddy':'field'}.html?still`,async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:90000});
+require(ff)(`/rpg3d/voxel/${({kscare:'paddy',tanuki2:'bamboo',general:'deep'})[who]||'field'}.html?still`,async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:90000});
 const r=await p.evaluate(([who,az,el,dist,high,fov,w,h])=>{const D=DBG,{R,S,cam,H,M}=D,T=D.T,b=D.boss;D.mute=true;const at=who!=='hero'?{x:b.x,y:b.y,z:b.z,yaw:0}:{x:D.me.x,y:D.me.y,z:D.me.z,yaw:0};
 if(who!=='hero'){b.mode=null;b.yaw=0;b.k=0;for(const f of D.foes)if(f!==b)f.state='gone';D.me.x=b.x+30}else{D.me.yaw=0;H.root.rotation.y=0}
 for(let i=0;i<50;i++){if(who==='hero')H.step(1/60,0,0);D.draw(1/60)}
