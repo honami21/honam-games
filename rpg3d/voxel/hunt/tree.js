@@ -78,8 +78,8 @@ graft('bow', {
     pierce: { name: '관통', skill: '꿰뚫는 화살', mult: 1.95, grow: .07, beat: .64, reach: 13, wide: .95, say: m => `앞으로 ${far1(m.reach)} 꿰뚫음 · 데미지 ${pct(m.mult)}`,
       turns: [{ name: '꼬치 꿰기', drag: n => 2 + .5 * n, say: n => `꿴 몬스터를 ${far1(2 + .5 * n)} 끌고 감` }, { name: '되튀는 화살', mult: n => .4 + .08 * n, say: n => `끝에서 되튐 · 데미지 ${pct(.4 + .08 * n)}` }, { name: '갈라지는 살촉', mult: n => .22 + .04 * n, say: n => `꿸 때마다 조각 둘 · 데미지 ${pct(.22 + .04 * n)}` }],
       leaf: { name: '급소 꿰기', cdmg: n => 6 * n, say: n => `치명타 데미지 +${6 * n}%` }, top: { name: '줄줄이', per: n => .016 * n, most: 12, say: n => `한 마리 꿸 때마다 데미지 +${pct(.016 * n)}, 12마리까지` } },
-    fan: { name: '부채', skill: '다발 화살', mult: 1.12, grow: .07, beat: .54, reach: 6, many: 7, open: 76, most: 3, say: m => `화살 일곱 · 데미지 ${pct(m.mult)}`, more: '한 마리에 세 대까지',
-      turns: [{ name: '물러서며 쏘기', hop: n => 1.6 + .16 * n, slip: .35, say: n => `뒤로 ${far1(1.6 + .16 * n)} 뛰며 무적` }, { name: '사방 쏘기', mult: n => .5 + .08 * n, every: 3, many: 14, say: n => `세 번째마다 둘레로 · 데미지 ${pct(.5 + .08 * n)}` }, { name: '튕기는 살', mult: n => .3 + .06 * n, far: 3.6, say: n => `맞고 옆으로 튕김 · 데미지 ${pct(.3 + .06 * n)}` }],
+    fan: { name: '부채', skill: '다발 화살', mult: 1.74, grow: .07, beat: .54, reach: 6.6, many: 9, open: 80, most: 2, say: m => `화살 아홉 · 데미지 ${pct(m.mult)}`, more: '한 마리에 두 대까지',
+      turns: [{ name: '물러서며 쏘기', hop: n => 1.6 + .16 * n, slip: .35, say: n => `뒤로 ${far1(1.6 + .16 * n)} 뛰며 무적` }, { name: '사방 쏘기', mult: n => .5 + .08 * n, every: 3, many: 14, say: n => `세 번째마다 둘레로 · 데미지 ${pct(.5 + .08 * n)}` }, { name: '튕기는 살', mult: n => .25 + .045 * n, far: 3.6, say: n => `맞고 옆으로 튕김 · 데미지 ${pct(.25 + .045 * n)}` }],
       leaf: { name: '빠른 손', aspd: n => 2.5 * n, say: n => `공격 속도 +${2.5 * n}%` }, top: { name: '코앞', close: 2.6, near: n => .08 * n, say: n => `2.6m 안 데미지 +${pct(.08 * n)}` } },
     trap: { name: '덫', skill: '도깨비 덫', mult: 1.9, grow: .07, beat: .46, reach: 2.4, far: 8, near: .9, arm: .26, most: 6, long: 15, say: m => `밟으면 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: '여섯까지 · 15초',
       turns: [{ name: '빨아들이는 덫', pull: n => 2.4 + .2 * n, say: n => `터지며 둘레 ${far1(2.4 + .2 * n)}에서 끌어당김` }, { name: '연달아 덫', per: n => .15 + .04 * n, far: 3.4, say: n => `곁의 덫도 함께 터짐 · 하나마다 데미지 +${pct(.15 + .04 * n)}` }, { name: '도깨비불 덫', mult: n => .18 + .034 * n, say: n => `2.4초 불길 · 0.4초마다 ${pct(.18 + .034 * n)}` }],
@@ -90,11 +90,11 @@ graft('bow', {
   },
   lords: {
     kdust: {
-      rain: { many: 3, mult: .4, r: 1.5, say: m => `돌덩이 셋이 함께 떨어짐 · 데미지 ${pct(m.mult)}` }, pierce: { step: 1.6, mult: .45, r: 1.6, say: m => `지나간 땅에서 돌기둥 · 데미지 ${pct(m.mult)}` }, fan: { many: 3, mult: .8, far: 6, r: .6, say: m => `돌덩이 셋이 함께 구름 · 데미지 ${pct(m.mult)}` },
+      rain: { many: 3, mult: .4, r: 1.5, say: m => `돌덩이 셋이 함께 떨어짐 · 데미지 ${pct(m.mult)}` }, pierce: { step: 1.6, mult: .45, r: 1.6, say: m => `지나간 땅에서 돌기둥 · 데미지 ${pct(m.mult)}` }, fan: { many: 3, mult: .55, far: 6, r: .6, say: m => `돌덩이 셋이 함께 구름 · 데미지 ${pct(m.mult)}` },
       trap: { times: 2, mult: .3, gap: .5, r: 2.7, say: m => `장승이 솟아 두 번 더 울림 · 데미지 ${pct(m.mult)}` }, hawk: { every: 3, mult: 1.3, r: 1.9, say: m => `세 번째마다 돌덩이를 떨굼 · 데미지 ${pct(m.mult)}` },
     },
     kscare: {
-      rain: { times: 3, every: .24, mult: .22, r: 2.7, say: m => `낫이 내려와 세 번 벰 · 데미지 ${pct(m.mult)}` }, pierce: { times: 3, every: .22, mult: .34, r: 1.7, say: m => `낫이 따라가 떼에서 세 번 돎 · 데미지 ${pct(m.mult)}` }, fan: { many: 2, mult: .4, far: 5.5, say: m => `짚 분신 둘이 함께 쏨 · 데미지 ${pct(m.mult)}` },
+      rain: { times: 3, every: .24, mult: .22, r: 2.7, say: m => `낫이 내려와 세 번 벰 · 데미지 ${pct(m.mult)}` }, pierce: { times: 3, every: .22, mult: .34, r: 1.7, say: m => `낫이 따라가 떼에서 세 번 돎 · 데미지 ${pct(m.mult)}` }, fan: { many: 2, mult: .34, far: 5.5, say: m => `짚 분신 둘이 함께 쏨 · 데미지 ${pct(m.mult)}` },
       trap: { many: 4, mult: .3, far: 5, r: .8, say: m => `까마귀 넷이 튀어나옴 · 데미지 ${pct(m.mult)}` }, hawk: { many: 2, mult: .35, r: 1.3, say: m => `까마귀 둘이 매를 따름 · 데미지 ${pct(m.mult)}` },
     },
   },

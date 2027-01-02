@@ -23,7 +23,7 @@ export class BowLords extends Lords {
   fan(c, yaw) { if (c.lord.lord === 'kdust') return this.scatter(c, yaw, 62 * D); this.flank(c, yaw); }
   /** 짚 분신 둘이 양옆에 서서 함께 쏜다. 이어 쏘는 동안 곁을 지킨다 */
   flank(c, yaw) {
-    const { art, g } = this, { me, Ear } = g, m = c.lord; if (!this.pair) { this.pair = { k: 0, t: 0, x: me.x, z: me.z, yaw }; Ear.play('rattle', 0, .7); } const q = this.pair; Object.assign(q, { aim: yaw, keep: 1, hop: 0 }); const tally = new Map(); for (const e of [-1, 1]) { const { x, y, z } = this.beside(q, e); for (const i of [-1, 0, 1]) art.shoot({ c, hue: 'wood', a: yaw + i * .19 - e * .07, v: 25, left: m.far, half: .42, mult: c.mult * m.mult, cap: 2, tally, size: .9, quiet: true, soft: true, push: .4, ghost: true, from: { x, y: y + .95, z } }); }
+    const { art, g } = this, { me, Ear } = g, m = c.lord; if (!this.pair) { this.pair = { k: 0, t: 0, x: me.x, z: me.z, yaw }; Ear.play('rattle', 0, .7); } const q = this.pair; Object.assign(q, { aim: yaw, keep: 1, hop: 0 }); const tally = new Map(); for (const e of [-1, 1]) { const { x, y, z } = this.beside(q, e); for (const i of [-1, 0, 1]) art.shoot({ c, hue: 'wood', a: yaw + i * .19 - e * .07, v: 25, left: m.far, half: .42, mult: c.mult * m.mult, most: 1, cap: 2, tally, size: .9, quiet: true, soft: true, push: .4, ghost: true, from: { x, y: y + .95, z } }); }
   }
   beside(q, e) { const a = q.yaw, x = q.x + cos(a) * 1.5 * e - sin(a) * .25, z = q.z - sin(a) * 1.5 * e - cos(a) * .25; return { x, y: this.g.W.height(x, z), z }; }
   stay(q, dt) {

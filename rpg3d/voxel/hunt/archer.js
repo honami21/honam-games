@@ -11,23 +11,24 @@ export class Archer extends Arts {
   rest() { super.rest(); this.show.rest(); this.traps = []; this.hawks = []; this.rains = []; this.cries = []; this.tags.clear(); this.spotted = null; this.zeal = this.stack = 0; }
   /** 여러 대가 한꺼번에 맞아도 소리는 몇 번만 */
   thud(f, n = 1) { if (this.clack > 0) return; this.clack = .045; this.g.Ear.play(n > 2 ? 'many' : 'arrow', this.g.side(f)); }
-  /* ---- 날아가는 화살. a 나는 쪽, v 빠르기, left 남은 거리, half 닿는 너비의 절반, c 그 스킬(없으면 그냥 화살), mult 데미지의 몫, most 몇 마리까지 꿰는지, prey 쫓아가는 몬스터, from 몸이 아닌 데서 나올 때의 자리 */
+  /* ---- 날아가는 화살. a 나는 쪽, v 빠르기, left 남은 거리, half 닿는 너비의 절반, c 그 스킬(없으면 그냥 화살), mult 데미지의 몫, most 1 이면 처음 맞은 몸에 꽂혀 멈춤(꿰뚫는 화살만 없다), cap 한 번 쏜 것 가운데 한 마리에 아픈 대수(tally 에 센다), prey 쫓아가는 몬스터, from 몸이 아닌 데서 나올 때의 자리 */
   shoot(o) {
     const { me, H } = this.g, s = sin(o.a), k = cos(o.a), p = H.mid, x = o.from ? o.from.x : me.x + s * .62, z = o.from ? o.from.z : me.z + k * .62, y = o.from ? o.from.y : me.y + 1.06, q = { seen: new Set(), t: 0, x, y, z, ...o }; q.far = q.left; if (!o.from) { q.sx = p.x - x; q.sy = p.y - y; q.sz = p.z - z; }          /* 활에서 나와 곧 제 길로 들어선다 */
     this.flies.push(q); if (this.flies.length > 90) this.flies.shift(); return q;
   }
-  /** 그냥 쏘기: 겨눈 몬스터를 조금 쫓아가고, 뒤에 선 둘까지 꿴다 */
-  loose(a) { const { g } = this, { me } = g, yaw = me.aim ?? me.yaw; g.Ear.play('loose'); this.shoot({ a: yaw, v: 30, left: CLASSES.bow.reach + 1.6, half: .42, most: 3, prey: a.f || null, hits: 0 }); }
+  /** 그냥 쏘기: 겨눈 몬스터를 조금 쫓아가 그 몸에 꽂힌다 */
+  loose(a) { const { g } = this, { me } = g, yaw = me.aim ?? me.yaw; g.Ear.play('loose'); this.shoot({ a: yaw, v: 30, left: CLASSES.bow.reach + 1.6, half: .42, most: 1, prey: a.f || null }); }
   fly(dt) {
     const { g } = this, { me, W } = g; for (const q of this.flies) {
       q.t += dt; if (q.t < 0) continue; if (q.prey) { const f = q.prey, w = g.alive(f) && !q.seen.has(f) ? wrap(Math.atan2(f.x - q.x, f.z - q.z) - q.a) : 9; if (Math.abs(w) < 1.1) q.a += w * (1 - Math.exp(-dt * 16)); else q.prey = null; } if (q.home) q.a += wrap(Math.atan2(me.x - q.x, me.z - q.z) - q.a) * (1 - Math.exp(-dt * 14));
-      const s = sin(q.a), k = cos(q.a), l = Math.min(q.left, q.v * dt), x = q.x + s * l, z = q.z + k * l; let hit = this.along(q.x, q.z, x, z, q.half).filter(f => !q.seen.has(f) && f !== q.skip && !(q.cap && (q.tally.get(f) || 0) >= q.cap)).sort((a, b) => (a.x - b.x) * s + (a.z - b.z) * k); if (q.most) hit = hit.slice(0, q.most - q.seen.size);
-      q.x = x; q.z = z; q.left -= l; q.y += (W.height(x, z) + .95 - q.y) * (1 - Math.exp(-dt * 9)); if (hit.length) { for (const f of hit) { q.seen.add(f); if (q.cap) q.tally.set(f, (q.tally.get(f) || 0) + 1); } this.strike(q, hit, s, k); } if (q.big && (q.wake = (q.wake ?? 1.2) - l) < 0) { q.wake += 1.7; this.show.boom(q.x, q.y, q.z, q.a, q.hue, q.half); } if (q.pins) this.haul(q, l, s, k); g.mow(x, z, q.half * .8, 1.1); if (q.c?.lord?.lord === 'kdust' && q.big) this.lords.stride(q, l);
-      const wall = W.roof(x, z) > q.y + .45; if (q.home && g.far(me, x, z) < .9 || q.most && q.seen.size >= q.most) q.over = true; else if (q.left <= 0 || wall) this.stop(q, s, k, wall); if (!q.over) { const u = Math.max(0, 1 - q.t * q.v / 3.2); if (q.sx !== undefined) { q.ox = q.sx * u; q.oy = q.sy * u; q.oz = q.sz * u; } this.show.flight(q); }
+      const s = sin(q.a), k = cos(q.a), l = Math.min(q.left, q.v * dt), x = q.x + s * l, z = q.z + k * l; const full = f => q.cap && (q.tally.get(f) || 0) >= q.cap; let hit = this.along(q.x, q.z, x, z, q.half).filter(f => !q.seen.has(f) && f !== q.skip).sort((a, b) => (a.x - b.x) * s + (a.z - b.z) * k); if (q.most) { if (q.cap) hit = hit.filter(f => !full(f) || !this.along(f.x, f.z, f.x + s * q.left, f.z + k * q.left, q.half).some(o => o !== f && !full(o))); hit.length = Math.min(hit.length, 1); }          /* 이미 여러 대 꽂힌 몬스터는 뒤에 다른 것이 있을 때만 비켜 간다 */
+     
+      q.x = x; q.z = z; q.left -= l; q.y += (W.height(x, z) + .95 - q.y) * (1 - Math.exp(-dt * 9)); if (hit.length) { const sore = hit.filter(f => !full(f)); for (const f of hit) { q.seen.add(f); if (q.cap) q.tally.set(f, (q.tally.get(f) || 0) + 1); } if (sore.length) this.strike(q, sore, s, k); if (q.most) { q.over = true; if (!q.home) this.show.lodge(hit[0], q.a, q.size, q.hue); } } if (q.big && (q.wake = (q.wake ?? 1.2) - l) < 0) { q.wake += 1.7; this.show.boom(q.x, q.y, q.z, q.a, q.hue, q.half); } if (q.pins) this.haul(q, l, s, k); g.mow(x, z, q.half * .8, 1.1); if (q.c?.lord?.lord === 'kdust' && q.big) this.lords.stride(q, l);
+      const wall = W.roof(x, z) > q.y + .45; if (q.home && g.far(me, x, z) < .9) q.over = true; else if (!q.over && (q.left <= 0 || wall)) this.stop(q, s, k, wall); if (!q.over) { const u = Math.max(0, 1 - q.t * q.v / 3.2); if (q.sx !== undefined) { q.ox = q.sx * u; q.oy = q.sy * u; q.oz = q.sz * u; } this.show.flight(q); }
     } this.flies = this.flies.filter(q => !q.over);
   }
   strike(q, hit, s, k) {
-    const { g } = this; if (!q.c) { for (const f of hit) { const first = !q.hits++; g.strike(f, first ? 1 : .5, 0, first ? null : { plain: true, push: 1.1, way: [s, k] }); } if (!q.fed) { q.fed = true; g.heal(.85); } return this.thud(hit[0]); }
+    const { g } = this; if (!q.c) { g.strike(hit[0], 1, 0, null); g.heal(.85); return this.thud(hit[0]); }
     if (q.rank) for (const f of hit) q.rank.set(f, q.rank.size); this.smite(q.c, hit, q.mult, { by: q.by, push: q.push ?? .8, way: [s, k], soft: q.soft, quiet: q.quiet, sum: !!q.cap }); this.thud(hit[0], hit.length); if (q.pins) for (const f of hit) if (!f.r.boss && g.alive(f)) q.pins.set(f, q.drag); if (q.split) for (const f of hit) this.splinter(q, f); if (q.hop) { const f = hit[0], hop = q.hop; q.hop = 0; this.bounce(q, f, hop); }
   }
   /** 다 날았거나 벽에 닿았다: 되튀거나, 꽂힌다 */
@@ -60,10 +61,10 @@ export class Archer extends Arts {
   /** 꼬치 꿰기: 꿴 몬스터를 화살이 나는 쪽으로 끌고 가며 한 줄로 모은다 */
   haul(q, l, s, k) { const { W, alive } = this.g; for (const [f, left] of q.pins) { const go = Math.min(left, l * .94), u = (f.x - q.x) * k - (f.z - q.z) * s, x = f.x + s * go - k * u * .22, z = f.z + k * go + s * u * .22; if (!alive(f) || left <= 0 || W.blocked(x, z) || W.edge(x, z) > .97) { q.pins.delete(f); continue; } f.x = x; f.z = z; f.kx = f.kz = 0; f.flinch = 1; f.stun = Math.max(f.stun, .16); f.angry = true; q.pins.set(f, left - go); } }
   /** 갈라지는 살촉: 꿸 때마다 양옆으로 조각이 튄다 */
-  splinter(q, f) { if (q.splits-- <= 0) return; for (const e of [-1, 1]) this.shoot({ c: q.c, hue: q.hue, a: q.a + e * some(1.1, 1.6), v: 22, left: 3.4, half: .4, mult: q.c.mult * q.split, size: .55, skip: f, quiet: true, soft: true, push: .4, ghost: true, from: { x: f.x, y: q.y, z: f.z } }); }
-  /* ---- 부채: 일곱 대를 한꺼번에. 가까울수록 여러 대가 꽂힌다 */
+  splinter(q, f) { if (q.splits-- <= 0) return; for (const e of [-1, 1]) this.shoot({ c: q.c, hue: q.hue, a: q.a + e * some(1.1, 1.6), v: 22, left: 3.4, half: .4, mult: q.c.mult * q.split, size: .55, skip: f, most: 1, quiet: true, soft: true, push: .4, ghost: true, from: { x: f.x, y: q.y, z: f.z } }); }
+  /* ---- 부채: 아홉 대를 한꺼번에. 가까울수록 여러 대가 꽂힌다 */
   fan(c) {
-    const { g } = this, { me, H } = g, M = LIMB.fan, [t, p] = turned('fan'), T0 = M.turns[t], e = top('fan'), by = e ? f => g.far(f, me.x, me.z) - f.r.more < M.top.close ? 1 + M.top.near(e) : 1 : null, volley = (a, n, open, share, more = {}) => { const tally = new Map(); for (let i = 0; i < n; i++) this.shoot({ c, hue: c.hue, a: a + (i / (n - 1) - .5) * open, v: 27, left: c.reach, half: .45, size: 1.15, mult: c.mult * share, cap: M.most, tally, by, push: .7, soft: true, hop: t === 2 ? T0.mult(p) : 0, ...more }); };
+    const { g } = this, { me, H } = g, M = LIMB.fan, [t, p] = turned('fan'), T0 = M.turns[t], e = top('fan'), by = e ? f => g.far(f, me.x, me.z) - f.r.more < M.top.close ? 1 + M.top.near(e) : 1 : null, volley = (a, n, open, share, more = {}) => { const tally = new Map(); for (let i = 0; i < n; i++) this.shoot({ c, hue: c.hue, a: a + (i / (n - 1) - .5) * open, v: 27, left: c.reach, half: .45, size: 1.15, mult: c.mult * share, most: 1, cap: M.most, tally, by, push: .7, soft: true, hop: t === 2 ? T0.mult(p) : 0, ...more }); };
     this.move('fan', c, { yaw: g.aim(), free: .4, track: true, land: () => {
       const a = me.aim ?? me.yaw; g.Ear.play('fan'); volley(a, M.many, M.open * D, 1); this.show.puff(H.mid.x + sin(a) * .3, H.mid.y, H.mid.z + cos(a) * .3, a, c.hue, .9); if (t === 1 && c.n % T0.every === T0.every - 1) { volley(a + Math.PI, T0.many, 2 * Math.PI * (1 - 1 / T0.many), T0.mult(p)); this.look.ring(me.x, me.z, 2, c.hue); } if (c.lord) this.lords.fan(c, a);
       if (t === 0 && g.foes.some(f => g.alive(f) && g.far(f, me.x, me.z) - f.r.more < 3.6)) { Object.assign(this.look, { hue: c.hue, gap: 0, slipping: 0 }); this.look.ghosts.add(c.hue, .30, .5); g.Ear.play('hop'); g.F.dust(me, 6); this.slide({ yaw: a + Math.PI, left: T0.hop(p), v: 14, slip: .05 }); }
