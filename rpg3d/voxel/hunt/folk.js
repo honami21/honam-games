@@ -1,13 +1,15 @@
 // 마을 사람들. 손이 닿을 자리를 먼저 정하고 팔을 맞춘다(IK). 부위를 하나로 묶어 한 사람을 한 번에 그린다
 import { T, skin, sheer, weld, boneShade } from './lib.js';
-const U = .025, D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, damp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const U = .025, damp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export const D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
 /* 눌렀을 때 하는 말. 누를 때마다 다음 말 */
 export const SAY = {
   granny: ['어서 와. 빨간 물약은 넉넉히 챙겼니?', '다치면 참지 말고 물약부터 마시렴.', '고갯길에 도깨비가 부쩍 늘었더구나.'], smithy: ['무기는 두드릴수록 단단해지는 법!', '불이 좋다. 좋은 쇠가 나오겠어.', '이 빠진 칼은 바로 가져와라.'], keeper: ['맡긴 물건은 장부에 다 적어 두지.', '열쇠는 늘 내 허리춤에 있다네.', '무거운 짐은 여기 두고 가게.'],
   elder: ['어서 오게. 북쪽 고갯길이 소란하다네.', '장독의 불이 꺼지면 어둠이 고개를 넘어온다네.', '저 은행나무는 나보다 나이가 많지.'], host: ['방이 따뜻해요. 쉬었다 가요!', '뜨끈한 국밥 한 그릇 하고 가요!', '길손이 많은 날은 솥이 쉴 틈이 없어요.', '고개 넘기 전에 든든히 먹어야죠.'], miller: ['눈 맞은 거 아니야, 밀가루야!', '물레방아는 밤에도 안 자.', '이 자루, 나보다 무거워.'],
   farmer: ['올해 배추가 아주 실하네.', '밤이면 허수아비가 걸어 다닌다니까.', '들쥐 때문에 골치야.'], kid_a: ['손뼉치기 열 번만 더!', '내가 또 이겼다!', '너도 같이 할래?'], kid_b: ['누나가 자꾸 먼저 해.', '나 어젯밤에 도깨비 봤다!', '도깨비는 메밀묵을 좋아한대.'], washer: ['방망이 소리 시원하지?', '물이 차도 빨래는 해야지.', '폭포에서 내려온 물이라 참 맑아.'], traveler: ['고개 하나만 넘으면 되는데 해가 지네.', '봇짐에 뭐가 들었는지는 비밀이오.', '나루에서 배를 기다리는 중이라오.'],
 };
-/* 손에 들거나 메고 있는 것 */ const HELD = ['basket', 'hammer', 'tongs', 'book', 'brush', 'staff', 'tray', 'sack', 'hoe', 'bat'], ROLE = { shop: '잡화점', smith: '대장간', store: '창고' }, A = V(), B = V(), C = V(), G = V(), P = V(), K = V(), E = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), eu = new T.Euler(), NONE = new T.Matrix4().makeScale(0, 0, 0);
+/* 손에 들거나 메고 있는 것 */ export const HELD = ['basket', 'hammer', 'tongs', 'book', 'brush', 'staff', 'tray', 'sack', 'hoe', 'bat'];
+const ROLE = { shop: '잡화점', smith: '대장간', store: '창고' }, A = V(), B = V(), C = V(), G = V(), P = V(), K = V(), E = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), eu = new T.Euler(), NONE = new T.Matrix4().makeScale(0, 0, 0);
 /* -y 가 a 를 보고 +z 가 되도록 f 를 보게 */
 const bone = (m, a, f, at) => { Y.copy(a).negate(); Z.copy(f).addScaledVector(Y, -f.dot(Y)).normalize(); X.crossVectors(Y, Z); return m.makeBasis(X, Y, Z).setPosition(at); };
 
@@ -37,10 +39,10 @@ class Person {
   world(x, y, z, o) { const a = this.face + this.turn, c = Math.cos(a), s = Math.sin(a); return o.set(this.x + (x * c + z * s) * U, this.y + y * U, this.z + (z * c - x * s) * U); }
 }
 /* 쳐들었다가(1) 내리치는(0) 몸짓. 한 번의 치기에서 u 는 0~1 */
-const chop = (u, up = .46, stay = .56, down = .68) => u < up ? ss(0, up, u) : u < stay ? 1 : u < down ? 1 - ((u - stay) / (down - stay)) ** 2 : u < down + .12 ? .12 * Math.sin((u - down) / .12 * Math.PI) : 0;
+export const chop = (u, up = .46, stay = .56, down = .68) => u < up ? ss(0, up, u) : u < stay ? 1 : u < down ? 1 - ((u - stay) / (down - stay)) ** 2 : u < down + .12 ? .12 * Math.sin((u - down) / .12 * Math.PI) : 0;
 const p1 = V(), p2 = V(), d1 = V(), hot = V();
 /** 사람마다의 몸짓. p.near 주인공이 가까이 온 정도, p.talk 이야기하는 정도, p.work 하던 일을 하는 정도 */
-const DO = {
+export const DO = {
   granny(p, t) {
     const br = Math.sin(t * 1.9), w = ss(0, .35, p.hail) * ss(2.3, 1.95, p.hail), k = p.talk; p.body(.8 * br - 2 * w, 2.2 * Math.sin(t * .5), 1.2 * Math.sin(t * .7)); p.skull(3 + 1.4 * Math.sin(t * 1.1) + 3 * Math.sin(t * 6) * k * (p.say > 0), 6 * Math.sin(t * .43) * (1 - p.near), 3 * w);
     const L = p.hand(1, p.at(p.SX + 1.6, p.H - 9.4 + .3 * br, 7.6)); p.set(p.b.basket, null, L.x, L.y - .6, L.z - .4, 2.5 * Math.sin(t * 1.3), 26, 2 * Math.sin(t * 1.1 + 1));
@@ -87,7 +89,7 @@ DO.kid_a = DO.kid_b = (p, t, on, { gap: far, beat: q }) => {
   p1.set(mix(a[0], b[0], k), y, mix(z(a[1]), z(b[1]), k) - out).lerp(p.at(p.SX + 2.4, p.H - 9.6, 2.6 + br, p2), 1 - w); p.hand(1, p1, .8, .3); p1.set(mix(a[2], b[2], k), y, mix(z(a[3]), z(b[3]), k) - out).lerp(p.at(-p.SX - 2.4, p.H - 9.6 + (p.talk > 0 && s < 0 ? 9 * p.talk : 0), 2.6 - br + (s < 0 ? 5 * p.talk : 0), p2), 1 - w); p.hand(-1, p1, .8, .3);
 };
 /* 하던 일이 있는 사람은 말을 걸어야 멈춘다. 나머지는 주인공이 다가오면 고개를 돌리고, 말을 걸면 몸도 돌린다 */
-const BUSY = { smithy: 26, farmer: 30, washer: 14, kid_a: 50, kid_b: 50 };
+export const BUSY = { smithy: 26, farmer: 30, washer: 14, kid_a: 50, kid_b: 50 };
 
 export class Folk {
   /** height 는 그 자리의 땅 높이, on(무엇, 자리, 사람) 은 내리치는 순간마다 불린다 */

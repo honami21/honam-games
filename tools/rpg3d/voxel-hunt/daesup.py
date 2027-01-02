@@ -45,6 +45,13 @@ def before(k, out=1., side=0.):
 def local(k, x, z):
     """집 모형 안의 자리(칸) → 마당의 자리"""
     o = HOUSE[k]; f, t = axis(o['face']); return o['x'] + (t[0] * x + f[0] * z) * .025, o['z'] + (t[1] * x + f[1] * z) * .025
+# ---- 사람: 누가 어디에 서서 어디를 보는지
+FOLK = {}
+"""room 몸과 바닥에 놓은 물건이 막는 자리: [옆, 앞, 반지름(m)]. 옆과 앞은 그 사람 모형의 칸"""
+def folk(id, ko, at, face, tall, y=0., **more): FOLK[id] = dict(ko=ko, x=round(float(at[0]), 3), z=round(float(at[1]), 3), y=y, face=face, tall=tall, **more)
+folk('headman', '왕대 어른', (5.9, -11.9), -14, 2.0); folk('forgegran', '무쇠 할머니', before('forge', 1.05, -.4), -40, 1.7, role='smith', room=[[0, 0, .30], [0, 24, .30]]); folk('combwife', '참빗 아주머니', before('weaver', 1.15, .9), 42, 1.22, role='shop', room=[[0, 1, .44], [21, 4, .20], [-22, 1, .20]])
+folk('boltman', '빗장 아재', before('loft', 1.5, 1.1), 74, 1.95, role='store'); folk('ricecook', '대통밥집 주인', before('bapjip', 1.35, .3), 14, 1.68); folk('piper', '가락이', (-16.6, .6), -60, 1.35, room=[[0, 1, .44]])
+folk('collier', '숯장이', (21.9, 1.5), -60, 1.85, room=[[0, 0, .26], [0, 33, .32], [-15, 33, .14], [15, 34, .16]]); folk('digger', '죽순 캐는 이', (-7.2, 9.3), 150, 1.2, room=[[0, 2, .34], [0, 22, .22], [18, 9, .22]]); folk('stilts', '마디', (5.2, -2.4), -50, 1.48); folk('rider', '두리', (4.3, -4.0), -20, 1.35); folk('basketman', '소쿠리 장수', (-3.5, 9.6), 120, 1.75, room=[[0, 0, .28], [0, -20, .36]])
 S, BOX, ROUND, LAMP, WARM, WING = {}, [], [], [], [], []
 def put(n, x, z, a=0., s=1., y=None): S.setdefault(n, []).append([round(float(x), 3), round(float(z), 3), round(float(rad(a)), 3), round(float(s), 3)] + ([] if y is None else [round(BASE + float(y), 3)]))
 def solid(x, z, r): ROUND.append([round(float(x), 2), round(float(z), 2), round(float(r), 2)])
