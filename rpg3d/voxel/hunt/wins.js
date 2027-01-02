@@ -190,7 +190,8 @@ export function wins(g) {
   /** 크게 알림. 한꺼번에 몰리면 차례로 띄운다 */
   const flags = [], LV = /^Lv /; function banner(a, b = '') { const i = LV.test(a) ? flags.findIndex((f, k) => k && LV.test(f[0]) && !f[1]) : -1; if (i > 0) flags.splice(i, 1);          /* 한꺼번에 여러 레벨이 오르면 기다리던 것 대신 마지막 것만 */ if (flags.length > 2) flags.splice(1, 1); if (flags.push([a, b]) === 1) wave(); }
   function wave() { const [a, b] = flags[0]; flag.innerHTML = a + (b ? `<small>${b}</small>` : ''); flag.classList.add('on'); setTimeout(() => { flag.classList.remove('on'); setTimeout(() => { flags.shift(); if (flags.length) wave(); }, 240); }, flags.length > 1 ? 1100 : 1900); }
-  function title(a, b = '') { const e = add(`<p id="place">${a}${b ? `<small>${b}</small>` : ''}</p>`); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on'))); setTimeout(() => e.classList.remove('on'), 2900); setTimeout(() => e.remove(), 3800); }
+  /** 맵의 이름. now 면 로딩 화면의 이름이 그 자리에 그대로 남은 것처럼 처음부터 떠 있다 */
+  function title(a, b = '', now) { const e = add(`<p id="place"${now ? ' class="on"' : ''}>${a}${b ? `<small>${b}</small>` : ''}</p>`), more = now ? 500 : 0, { classList } = document.body; classList.add('landed'); if (!now) requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on'))); setTimeout(() => { e.classList.remove('on'); classList.remove('landed'); }, 2900 + more); setTimeout(() => e.remove(), 3800 + more); }
 
   /* ---- 아래 가운데를 매 순간 맞춘다. 바뀐 것만 고친다 */
   const was = {}, put = (k, v, f) => { if (was[k] !== v) { was[k] = v; f(v); } }, BUFF = [['haste', 'i-haste', () => P.haste]];

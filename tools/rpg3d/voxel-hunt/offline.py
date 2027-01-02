@@ -48,7 +48,7 @@ def main(out, code=None):
     take = [('icons/icon-192.png', 'icon.png'), ('rpg/data.js', 'data.js'), ('rpg3d/voxel/hunt/table.js', 'table.js'), ('rpg3d/voxel/hunt/tree.js', 'tree.js'), ('rpg3d/voxel/hunt/tale.js', 'tale.js')]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for g in IMG for f in sorted(glob.glob(os.path.join(ROOT, 'rpg', 'img', g + '.png')))]
     take += [(os.path.relpath(f, ROOT), 'img/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', 'pic-*.png')))]
-    take += [(os.path.relpath(f, ROOT), d + '/' + os.path.basename(f)) for d in ('ui', 'item') for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', d, '*.*')))]
+    take += [(os.path.relpath(f, ROOT), d + '/' + os.path.basename(f)) for d in ('ui', 'item', 'load') for f in sorted(glob.glob(os.path.join(VOXEL, 'hunt', d, '*.*'))) if not f.endswith('-s.webp')]          # 로딩 화면의 작은 그림(-s)은 쪽에 글자로 들어 있다
     take += [(os.path.relpath(f, ROOT), 'font/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(VOXEL, 'font', '*')))]
     for a, b in take:
         os.makedirs(os.path.dirname(os.path.join(game, b)), exist_ok=True)
@@ -60,10 +60,11 @@ def main(out, code=None):
     for page, packs in PACKS.items():
         s = read(os.path.join(VOXEL, page + '.html'))
         s = re.sub(r'<!-- 먼저 -->.*?</script>\n', '', s, flags=re.S)          # 미리 받기(publish.py)는 인터넷으로 열 때만
+        s = re.sub(r'(\.webp)\?v=\w+', r'\1', s).replace('hunt/load/', 'load/').replace('hunt/item/', 'item/')          # 쪽에 박힌 로딩 화면의 그림도 옆에서
         s = s.replace('../../icons/icon-192.png', 'icon.png')
         s = re.sub(r'hunt/(page|wins)\.css\?v=\w+', r'\1.css', s)
         tags = ['<script>var ART = "item/", SELF = "img/", OLD = "img/";</script>', *(f'<script src="{n}.js"></script>' for n in ('data', 'table', 'tree', 'tale')), *(f'<script src="data/{name(p)}"></script>' for p in packs), '<script src="game.js"></script>']
-        s, n = re.subn(r'<script defer src="game\.js\?v=\w+"></script>', '\n'.join(tags), s)
+        s, n = re.subn(r'<script defer fetchpriority="high" src="game\.js\?v=\w+"></script>', '\n'.join(tags), s)
         assert n == 1 and '../' not in s, page
         write(os.path.join(game, page + '.html'), s)
     write(os.path.join(out, '게임 시작.html'), '<!doctype html><meta charset="utf-8"><title>도깨비전 복셀판</title><body style="margin:0;background:#1b1712"><script>location.replace(encodeURI("게임/village.html"))</script>\n')

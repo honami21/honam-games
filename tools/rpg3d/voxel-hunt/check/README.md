@@ -7,6 +7,10 @@
 | `flick.js village\|field\|paddy 이름 '{"gap":8,"turn":2,"part":[0,3],"nudge":3}'` | 움직일 때 깜빡이는 곳 찾기: 맵을 돌아다니며 면마다 깊이를 아주 조금 밀어 두 번 그려, 똑같은 자리에 겹쳐 앞뒤가 뒤바뀌는 점을 센다. 어느 자리의 무엇 둘레인지와 그림(분홍 점)이 나온다. `part` 로 나누어 셋까지 함께 돌린다. 먼 데(30m 밖)의 몇십 점은 재는 법 때문에 생기는 것이라 괜찮다. `{"at":[[x,z,각도,기울기,거리]]}` 로 한 자리만 볼 수도 있다 |
 | `keys.js`, `talkkey.js`, `flametip.js`, `wasd.js`, `wasd2.js`, `wasd3.js`, `keyless.js`, `pocket.js` (모두 `play.js` 로) | 진짜 자판으로: 단축키(1 2 3 4, Q E R, F, Tab), Tab 으로 바꾼 불의 풀이 / 스킬, 창, 강화, 가게, 맵을 옮긴 뒤에도 WASD 로 달려지는지 / 글쇠 이름이 비어 오는 기기 / 여덟 쪽 어디로도 못 나가는 자리 찾기 |
 | `camcmp.js` (`PAGES=field,village`), `css.js` (`OUT=파일 PAGES=field,village`)와 `cssdiff.js 앞 뒤` | 모습을 바꾸지 않아야 하는 고침을 수로 견준다: 카메라와 걷기의 자리와 각 / 화면의 모든 요소의 계산된 모습. `ROOT=옛폴더` 로 옛 판에서도 돌려 견준다 |
+| `poster.js <맵> [가로 세로 배율]` (`posters.json`) | 로딩 화면에 걸 그림을 게임 안에서 찍는다. 자리를 잡을 때는 `960 540 1` 로 작게 |
+| `loadv.js '[["이름","field.html?go",가로,세로,배율,불러온만큼,"맵 이름","레벨"],…]'` | 로딩 화면만 세워 두고 본다(놀이 코드는 막는다) |
+| `BUNDLE=1 node loadseq.js 이름 처음쪽 갈곳 가로 세로 초`, `python3 seqsheet.py 이름 열 장수` | 맵을 옮기는 동안 나가는 화면을 한 장도 빠짐없이 받아, 바뀌는 곳만 골라 시각과 함께 한 장에. 갈곳을 `-` 로 하면 처음 여는 모습, `js:…` 로 하면 그 코드를 부른 뒤. "크게 바뀐 때"에 37 같은 큰 수가 나오면 빈 화면이 낀 것이다 |
+| `offload.js <낸 폴더>` | 인터넷 없이 여는 판의 로딩 화면 |
 | `packsame.py 앞.bin 뒤.bin` | 두 묶음에서 이름이 같은 모형이 똑같은지 |
 | `picuse.js`, `lone.py`, `soundsuse.mjs`, `eslint.config.mjs` | 안 쓰는 그림 / 안 쓰는 함수 / 안 쓰는 소리 / 안 쓰는 변수와 없는 이름(`npm i eslint@9 globals` 한 폴더에 `hunt/` 를 `src/` 로 옮겨 `npx eslint src`) |
 | `progs.js`, `progt.js` (`PAGE=field L=가지 GS=불 KING=1`) | 스킬, 우두머리, 오방신을 쓰는 동안 그리는 법(셰이더)이 새로 만들어지지 않는지. 새로 만들어지면 그 순간 0.2초쯤 멈칫한다 |
