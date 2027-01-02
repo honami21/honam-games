@@ -29,7 +29,7 @@ def grove(seed, many, wide=58., tall=(440, 540), thick=(2.4, 3.4), lean=.022):
         if len(P) == many: break
     for i, (x, z) in enumerate(P): a = np.arctan2(z, x) + r.uniform(-.7, .7); h = r.uniform(*tall) * (1 if i else 1.04); t = r.uniform(24, 58); out.append((bow(x, z, r.normal() * lean * .6 + np.cos(a) * lean * .5, r.normal() * lean * .6 + np.sin(a) * lean * .5, h, (np.cos(a) * t, np.sin(a) * t)), r.uniform(*thick), h, seed * 40 + i, OLDER if r.random() < .22 else GREEN))
     return out
-GROVE = dict(a=(3, 7), b=(11, 6), c=(23, 8)); HIGHCUT = 256          # 2.5cm 로 빚는 높이(칸)
+GROVE = dict(a=(3, 7), b=(11, 6), c=(23, 8), d=(31, 5, 20., (430, 520), (2.8, 3.8), .010)); HIGHCUT = 256          # 2.5cm 로 빚는 높이(칸)
 def cane(k):
     """왕대 한 무더기의 아랫도리"""
     v = Vox((-74, 0, -74), (74, HIGHCUT, 74), 7)
@@ -57,10 +57,11 @@ def clumps(at, h, r, lo=.42, k=2., big=1., n=10):
         u = (i + .3) / n; y = h * (lo + (1 - lo) * u ** .92); x, z = at(y); long = (60 * (1 - u) ** .6 * (.55 + .45 * min(1, u / .22)) + 12) * r.uniform(.84, 1.16) * big; t += 2.39996 + r.uniform(-.3, .3); c, s = np.cos(t), np.sin(t); up = -.12 + .26 * u + r.uniform(-.05, .05)
         for d, R, dy, hu, hd, q in ((.30, .34, 8, 8, 12, .03), (.68, .32, 5, 8, 17, .03), (.98, .20, -7, 7, 19, -.05)): L.append(((x + c * long * d) / k, (y + dy) / k, (z + s * long * d) / k, (long * R + 3) / k, .62, t, hu / k, hd * (.6 + .5 * (1 - u)) / k, up + q))
     x, z = at(h); L.append((x / k, (h - 8) / k, z / k, 8 / k, .8, 0, 9 / k, 20 / k, .14)); return L
-def crown(k, lo=.42, p=2):
-    """왕대의 우듬지(5cm): 높은 줄기와, 깃털처럼 처진 댓잎"""
-    G = grove(*GROVE[k]); v = Vox((-72, 88, -72), (72, 284, 72), 5); r = np.random.default_rng(GROVE[k][0] + 1); L = [q for at, _, h, *_ in G for q in clumps(at, h, r, lo)]; plume(v, L, FROND, 7, p=p)
-    for at, rr, h, s, cols in G: keep = v.on.copy(); c = v.c.copy(); culm(v, at, rr, 1.1, h, s, cols, y0=HIGHCUT - 1, ring=0, k=2., raw=False); v.c[keep] = c[keep]
+def crown(k, lo=.42, p=2, q=2):
+    """왕대의 우듬지(5cm): 높은 줄기와, 깃털처럼 처진 댓잎. q 칸 하나의 크기(2.5cm 의 몇 배). 멀리서 보는 것은 줄이지 않고 10cm 로 새로 빚는다"""
+    G = grove(*GROVE[k]); f = 2 / q; v = Vox((int(-72 * f), int(88 * f), int(-72 * f)), (int(72 * f), int(284 * f), int(72 * f)), 5); r = np.random.default_rng(GROVE[k][0] + 1); L = [u for at, _, h, *_ in G for u in clumps(at, h, r, lo, float(q))]; plume(v, L, FROND, 7, p=p, t=(6, 13) if q == 2 else (3, 7))
+    for at, rr, h, s, cols in G: keep = v.on.copy(); c = v.c.copy(); culm(v, at, rr, 1.1, h, s, cols, y0=HIGHCUT - 1, ring=0, k=float(q), raw=False); v.c[keep] = c[keep]
+    if q == 2: v.far = crown(k, lo, p, 4)
     return v
 # ---- 여러 쪽으로 휘는 대: 굴길의 휜 대, 집과 다리에 쓰는 통대
 def stalk(v, pts, r0, r1=None, seed=1, cols=GREEN, gap=14., ring=True, s0=0., dust=True):
@@ -128,10 +129,15 @@ def sprout(v, x, z, R, h, seed, lean=(0., 0.), n=9):
     on = (d < rr + .5 * (tip < 2.4)) & (y < h + .5) & (which < n); light = (-X * .46 + Z * .50) / np.maximum(rr, 1.2); t = .34 + .22 * light + .16 * up + .14 * (hsh(which, seed) - .5) + .10 * (hsh(np.floor(a * 9 / 6.283 * 4), which, 2.) - .5) - .14 * mid; shade(q, on, SHOOT, t, grain=.05); shade(q, on & (tip < 1.3), SHOOT, t + .30, grain=.04); shade(q, on & (tip > 3.2) & (tip < 4.6), SHOOT, t - .14, grain=.04); shade(q, on & (tip < 3.4) & (mid < .17), TIPS, .40 + .16 * tip, grain=.05)
     for i in range(n):          # 껍질 끝의 작은 잎
         y0 = h * (.90 * (i / n) ** .92 - .06) + h * (.30 - .10 * i / n); b = seed + i * 2.75; p = R * np.interp(y0 / h, [0, .10, .28, .55, .80, 1], [.84, .97, 1., .74, .42, .07]); c = np.array([x + lean[0] * y0 + np.sin(b) * p, y0 - 1, z + lean[1] * y0 + np.cos(b) * p]); k = R / 7.; q.put(q.line([c, c + [np.sin(b) * 1.6 * k, 2.6 * k, np.cos(b) * 1.6 * k], c + [np.sin(b) * 3.6 * k, 4. * k, np.cos(b) * 3.6 * k]], .85) & ~q.on, TIPS)
+def strew(v, R, seed, cols, many, y=0):
+    """밑에 흩어진 마른 댓잎: 한 칸 두께로 납작하게"""
+    r = np.random.default_rng(seed)
+    for i in range(many): a, d, t, l = r.random() * 6.283, R * r.random() ** .7, r.random() * 3.14, r.uniform(3, 5.4); x, z = np.cos(a) * d, np.sin(a) * d; q = v.part(x - 7, x + 7, y, y + 1, z - 7, z + 7); u, w = (q.X - x) * np.cos(t) + (q.Z - z) * np.sin(t), (q.Z - z) * np.cos(t) - (q.X - x) * np.sin(t); q.put((np.abs(u) < l) & (np.abs(w) < 1.15 * (1 - np.abs(u) / l) + .28) & ~q.on, [cols[int(r.random() * len(cols))]])
+    return v
 def shoots(k):
     v = Vox((-24, 0, -24), (24, 46, 24), 3)
     for i, (x, z, R, h, l) in enumerate(dict(a=[(0, 0, 7.6, 40, (.05, .03))], b=[(-5, 3, 6.4, 27, (-.08, .05)), (8, -4, 5., 17, (.10, 0))], c=[(1, 1, 6.8, 33, (.0, .06)), (-11, -4, 4.8, 16, (-.1, 0)), (10, 7, 4.2, 12, (.1, .1))])[k]): sprout(v, x, z, R, h, i * 1.7 + ord(k), l)
-    q = np.hypot(v.X, v.Z); n = noise(v, 2.2, 5); m = (q < 16 + n * 2.4) & (v.Y < 1.6 + n * .5) & ~v.on; shade(v, m, FALLEN, .45 + .25 * n, grain=.3); return v
+    return strew(v, 20, ord(k), FALLEN[1:], 26)
 FALLEN = [0x6e5d3e, 0x8f7b50, 0xb39d68, 0xd0bc84, 0xe8d9a6]; MOSSY = [0x2b3b26, 0x3c5230, 0x526c3a, 0x6f8a46, 0x93a95a]
 def stubs(seed=2, many=6):
     """베어 낸 대의 그루터기: 속이 빈 통이 비스듬히 잘려 있다"""
@@ -197,10 +203,14 @@ def thicket(seed, W=72, H=132, D=26):
 def bamboo_hill(seed):
     """멀리 대숲으로 덮인 언덕(1m)"""
     v = Vox((-60, 0, -10), (60, 40, 10), seed); x = v.X; h = 17 + 8 * np.sin(x * .06 + seed) + 5 * np.sin(x * .15 + seed * 2) + 2.2 * np.sin(x * .47 + seed); h *= np.clip(1.25 - (np.abs(x) / 60) ** 2, 0, 1); col = hsh(np.floor(x), np.floor(v.Z)); m = v.Y < h - np.abs(v.Z) * 1.1 + 2.2 * (col - .5); shade(v, m, [0x1f4440, 0x28564a, 0x356a52, 0x47805a, 0x659a64], .20 + .55 * v.Y / 32 + .30 * (col - .5) + .12 * (v.soft - .5)); return v
-plain = dict(cane_a=lambda: cane('a'), cane_b=lambda: cane('b'), cane_c=lambda: cane('c'), arch_a=lambda: arch('a'), arch_b=lambda: arch('b'), oldcane=oldcane, **{f'shoot_{k}': (lambda k=k: shoots(k)) for k in 'abc'}, stubs_a=lambda: stubs(2), stubs_b=lambda: stubs(7, 4), sasa_a=lambda: sasa(3), sasa_b=lambda: sasa(8, 12, 17.), sasa_c=lambda: sasa(15, 18, 25.), fern_a=lambda: fern(4), fern_b=lambda: fern(11, 7, 12.), veil_a=lambda: veil(3, [(-3, 2, 30), (11, -6, 20), (-13, -9, 16)]), veil_b=lambda: veil(5, [(2, 0, 23), (-11, 7, 15)]),
+plain = dict(cane_a=lambda: cane('a'), cane_b=lambda: cane('b'), cane_c=lambda: cane('c'), cane_d=lambda: cane('d'), arch_a=lambda: arch('a'), arch_b=lambda: arch('b'), oldcane=oldcane, **{f'shoot_{k}': (lambda k=k: shoots(k)) for k in 'abc'}, stubs_a=lambda: stubs(2), stubs_b=lambda: stubs(7, 4), sasa_a=lambda: sasa(3), sasa_b=lambda: sasa(8, 12, 17.), sasa_c=lambda: sasa(15, 18, 25.), fern_a=lambda: fern(4), fern_b=lambda: fern(11, 7, 12.), veil_a=lambda: veil(3, [(-3, 2, 30), (11, -6, 20), (-13, -9, 16)]), veil_b=lambda: veil(5, [(2, 0, 23), (-11, 7, 15)]),
     **{f'rock_{b}': (lambda a=a: rocks(a)) for a, b in zip('abc', 'def')})
-ALL = dict(**{n: (f, .025) for n, f in plain.items()}, **{f'crown_{k}': (lambda k=k: crown(k), .05) for k in 'abc'}, arch_leaf_a=(lambda: arch_leaf('a'), .05), arch_leaf_b=(lambda: arch_leaf('b'), .05), oldcane_crown=(oldcane_crown, .05), cliff_c=(lambda: bluff(3), .05), cliff_d=(lambda: bluff(8), .05), thicket_a=(lambda: thicket(3), .1), thicket_b=(lambda: thicket(8), .1), hill_c=(lambda: bamboo_hill(1), 1.), hill_d=(lambda: bamboo_hill(4), 1.))
-HIGH = {'crown_a', 'crown_b', 'crown_c', 'arch_leaf_a', 'arch_leaf_b', 'oldcane_crown'}; TINT = {}
-FAR = dict(**{k: 2 for k in ('cane_a', 'cane_b', 'cane_c', 'crown_a', 'crown_b', 'crown_c', 'arch_a', 'arch_b', 'arch_leaf_a', 'arch_leaf_b', 'oldcane', 'oldcane_crown', 'rock_d', 'rock_e', 'rock_f', 'cliff_c', 'cliff_d')}, **{k: 1 for k in ('thicket_a', 'thicket_b', 'shoot_a', 'shoot_b', 'shoot_c', 'stubs_a', 'stubs_b', 'sasa_a', 'sasa_b', 'sasa_c', 'fern_a', 'fern_b', 'veil_a', 'veil_b')})
-EASE = dict(crown_a=2, crown_b=2, crown_c=2, arch_leaf_a=2, arch_leaf_b=2, oldcane_crown=2, shoot_a=1, shoot_b=1, shoot_c=1, veil_a=1, veil_b=1, rock_d=2, rock_e=2, rock_f=2, cliff_c=2, cliff_d=2, thicket_a=2, thicket_b=2, oldcane=1)
-SHADY = dict(**{k: .6 for k in ('crown_a', 'crown_b', 'crown_c', 'arch_leaf_a', 'arch_leaf_b', 'oldcane_crown', 'thicket_a', 'thicket_b')}, **{k: .5 for k in ('sasa_a', 'sasa_b', 'sasa_c', 'fern_a', 'fern_b')}, cliff_c=.4, cliff_d=.4)
+def damp(make, *a):
+    """마른 풀을 젖은 초록으로"""
+    import things; v = getattr(things, make)(*a); v.finish(); m = v.on; L = (v.c @ np.array([.3, .59, .11], np.float32)); lo, hi = np.percentile(L[m], [3, 97]); t = np.clip((L - lo) / (hi - lo + 1e-6), 0, .999); G = np.array([rgb(c) for c in [0x24402a, 0x35572f, 0x4b7038, 0x668a42, 0x86a550, 0xabc266]], np.float32); q = t * (len(G) - 1); i = np.floor(q).astype(int); f = (q - i)[..., None]; C = G[i] * (1 - f) + G[np.minimum(i + 1, len(G) - 1)] * f; v.c[m] = C[m] * (255. if C.max() <= 1.5 else 1.); return v
+plain.update(mgrass_a=lambda: damp('tuft', 3), mgrass_b=lambda: damp('tuft', 8, .8, 12), mgrass_c=lambda: damp('tuft', 21, .3, 15))
+ALL = dict(**{n: (f, .025) for n, f in plain.items()}, **{f'crown_{k}': (lambda k=k: crown(k), .05) for k in 'abcd'}, arch_leaf_a=(lambda: arch_leaf('a'), .05), arch_leaf_b=(lambda: arch_leaf('b'), .05), oldcane_crown=(oldcane_crown, .05), cliff_c=(lambda: bluff(3), .05), cliff_d=(lambda: bluff(8), .05), thicket_a=(lambda: thicket(3), .1), thicket_b=(lambda: thicket(8), .1), hill_c=(lambda: bamboo_hill(1), 1.), hill_d=(lambda: bamboo_hill(4), 1.))
+HIGH = {'crown_a', 'crown_b', 'crown_c', 'crown_d', 'arch_leaf_a', 'arch_leaf_b', 'oldcane_crown'}; TINT = {}
+FAR = dict(**{k: 2 for k in ('cane_a', 'cane_b', 'cane_c', 'cane_d', 'crown_a', 'crown_b', 'crown_c', 'crown_d', 'arch_a', 'arch_b', 'arch_leaf_a', 'arch_leaf_b', 'oldcane', 'oldcane_crown', 'rock_d', 'rock_e', 'rock_f', 'cliff_c', 'cliff_d')}, **{k: 1 for k in ('thicket_a', 'thicket_b', 'shoot_a', 'shoot_b', 'shoot_c', 'stubs_a', 'stubs_b', 'sasa_a', 'sasa_b', 'sasa_c', 'fern_a', 'fern_b', 'veil_a', 'veil_b', 'mgrass_a', 'mgrass_b', 'mgrass_c')})
+EASE = dict(crown_a=2, crown_b=2, crown_c=2, crown_d=2, arch_leaf_a=2, arch_leaf_b=2, oldcane_crown=2, shoot_a=1, shoot_b=1, shoot_c=1, veil_a=1, veil_b=1, rock_d=2, rock_e=2, rock_f=2, cliff_c=2, cliff_d=2, thicket_a=2, thicket_b=2, oldcane=1)
+SHADY = dict(**{k: .6 for k in ('crown_a', 'crown_b', 'crown_c', 'crown_d', 'arch_leaf_a', 'arch_leaf_b', 'oldcane_crown', 'thicket_a', 'thicket_b')}, **{k: .5 for k in ('sasa_a', 'sasa_b', 'sasa_c', 'fern_a', 'fern_b', 'mgrass_a', 'mgrass_b', 'mgrass_c')}, cliff_c=.4, cliff_d=.4)

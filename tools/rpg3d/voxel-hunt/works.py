@@ -507,12 +507,41 @@ def kilnfire():
     H = 104; d = np.hypot(X / 32, Z / 27.5); shade(v, (d < .60) & (Y > H + 60) & (Y < H + 64), EMBER, .45 + .2 * n, glow=.95)
     for i, (x, z, h) in enumerate(((0, 0, 34), (-9, 4, 24), (9, -3, 27), (3, 8, 20), (-4, -8, 22))): t = np.clip((Y - H - 62) / h, 0, 1); m = (np.hypot(X - x - 2.4 * np.sin(Y * .2 + i * 2), Z - z - 1.6 * np.cos(Y * .23 + i)) < 7. * (1 - t) ** .75) & (Y > H + 62) & (t < 1); shade(v, m, EMBER[1:], .22 + .6 * (1 - t) + .12 * n, glow=1)
     return v
-PROPS = ('bbridge', 'mudwall', 'wallhole', 'wicker', 'lattice', 'lampb', 'stonelamp', 'bundle', 'lean', 'strips', 'heap', 'hatrack', 'workmat', 'charcoal', 'ore', 'ingots', 'slag', 'moulds', 'chute', 'tipper', 'tipper_arm', 'runnel', 'bellows', 'bellows_roof', 'hoist', 'kilnfire')
+# ---- 터를 받치는 돌벽과 돌계단: 고갯마을의 것을 이 마을의 젖은 잿빛 돌로 쌓고 이끼를 앉힌다
+def greyed(make, *a):
+    import craft, yard; old = craft.STONE, yard.STONE; craft.STONE = yard.STONE = GREYS
+    try: return getattr(yard, make)(*a)
+    finally: craft.STONE, yard.STONE = old
+def ledge(k):
+    """돌벽 한 칸(너비 2m, 높이 2m): 위에서 이끼가 흘러내리고 틈에서 고사리가 자란다"""
+    v = greyed('rampart', k); X, Y, Z = v.X, v.Y, v.Z; n, f = noise(v, 5, 40 + k), noise(v, 2, 50 + k); out = v.on & ~np.pad(v.on, ((0, 0), (0, 0), (0, 1)))[:, :, 1:]; top = v.on & ~np.pad(v.on, ((0, 0), (0, 1), (0, 0)))[:, 1:]; hang = (Y > 84 - 16 * np.clip(n + .5, 0, 2.4)) & out; old = v.c.copy(); m = (hang | top & (n + .4 * f > .1)) & v.on; shade(v, m, MOSSY, .42 + .16 * f + .04 * n - .006 * (84 - Y), grain=.16); wet = out & ~m & (np.abs(noise(v, 7, 60 + k)) < .28) & (Y < 78); v.c[wet] *= .80; return v
+ledge_a = lambda: ledge(0); ledge_b = lambda: ledge(1)
+def bsteps():
+    v = greyed('steps'); n, f = noise(v, 6, 43), noise(v, 2, 44); top = v.on & ~np.pad(v.on, ((0, 0), (0, 1), (0, 0)))[:, 1:]; m = top & (np.abs(v.X) > 40 - 6 * n) & (n + .5 * f > -.1); shade(v, m, MOSSY, .42 + .16 * f, grain=.16); return v
+def gutter(hot=False):
+    """가마 아궁이에서 미끄럼돌까지 쇳물이 흐르는 도랑(3.5m). 땅에 낮게 앉혀 넘어 다닌다"""
+    L = 70; v = Vox((-20, -3, -L - 3), (20, 10, L + 3), 5); X, Y, Z = v.X, v.Y, v.Z; ax = np.abs(X); n, n2 = noise(v, 3, 15), noise(v, 1.5, 16)
+    if hot: shade(v, (ax < 4. + .5 * n) & (np.abs(Z) < L) & (Y > .6) & (Y < 2.9), EMBER, .58 + .14 * n + .12 * np.sin(Z * .22) - .1 * ax / 4, glow=1); return v
+    i = np.floor((Z + 200) / 17 + .5 * (X > 0)); f = ((Z + 200) / 17 + .5 * (X > 0)) % 1; h = 4.2 + 1.6 * hsh(i, np.sign(X)); stone_ = (ax > 6.4) & (ax < 15 + 1.5 * n) & (np.abs(Z) < L + 1.5) & (Y < h - .05 * (ax - 11) ** 2) & (f > .05) & (f < .95); mossy(v, stone_, 71, .18); bed = (ax < 7) & (np.abs(Z) < L) & (Y < 1.1); shade(v, bed, SOOT, .30 + .12 * n2, grain=.08); clay = (ax > 4.6 + .4 * n2) & (ax < 7.4) & (np.abs(Z) < L) & (Y < 3.3); shade(v, clay, CLAYPOT, .28 + .12 * n); r = np.random.default_rng(4)
+    [v.clay(v.ell((x, 1.4, z), (q, q * .7, q)), SOOT[:5], bias=-.05, blot=.1) for x, z, q in ((r.uniform(-4, 4), r.uniform(-L, L), r.uniform(.9, 1.7)) for _ in range(16))]; return v
+gutterhot = lambda: gutter(True)
+def jedan():
+    """당산대 앞의 돌 제단: 넓적한 돌을 두 돌이 받치고, 정화수와 향, 떡시루, 촛불"""
+    v = Vox((-36, 0, -24), (36, 48, 24), 4); X, Y, Z = v.X, v.Y, v.Z; ax, az = np.abs(X), np.abs(Z); n, n2 = noise(v, 4, 5), noise(v, 1.6, 6)
+    for sx in (-1, 1): mossy(v, (np.abs(X - sx * 19) < 8 + .6 * n) & (az < 13 + .6 * n) & (Y < 17), 81 + sx, .4)
+    top = (ax < 32 + n) & (az < 18.5 + n) & (Y > 15.5) & (Y < 21.5); mossy(v, top, 85, .34); mossy(v, (ax < 15 + n) & (az < 20 + n) & (Y < 4.) & (Z > 8), 86, .5); T = 21.5
+    bowl(v, 0, T, 6, 4.2, (0x8f9698, 0xc4c8c4, 0xe9ebe2), 0x9fc6cc); q = v.part(-26, -10, T, T + 16, -10, 8); d = np.hypot(q.X + 18, q.Z + 1); shade(q, (d < 6.4) & (q.Y < T + 9), CLAYPOT[:4], .42 + .10 * (-(q.X + 18) / 6) + .05 * (q.soft - .5)); shade(q, (d < 7.1) & (q.Y > T + 8) & (q.Y < T + 10.4), CLAYPOT[1:], .6 + 0 * q.Y); q.put((d < 5.6) & (q.Y > T + 9) & (q.Y < T + 11), [0xefe6d2, 0xe2d4ba])
+    q = v.part(12, 26, T, T + 16, -8, 8); d = np.hypot(q.X - 18, q.Z); shade(q, (d < 4.6 * (.7 + .3 * np.clip((q.Y - T) / 5, 0, 1))) & (q.Y < T + 6), BRASS[:4], .5 + .25 * (-(q.X - 18) / 5)); [shade(q, (np.hypot(q.X - 18 - dx, q.Z - dz) < .62) & (q.Y > T + 5) & (q.Y < T + 14), [0x5c4030, 0x7c5a40], .5 + 0 * q.Y) for dx, dz in ((-1.4, 0), (1.2, .8), (0, -1.4))]; [q.put((np.hypot(q.X - 18 - dx, q.Z - dz) < .8) & (q.Y > T + 13) & (q.Y < T + 14.4), [0xff8a4a]) for dx, dz in ((-1.4, 0), (1.2, .8), (0, -1.4))]
+    for x in (-8.5, 8.5): q = v.part(x - 4, x + 4, T, T + 16, -12, -4); d = np.hypot(q.X - x, q.Z + 8); shade(q, (d < 3.) & (q.Y < T + 1.6), BRASS[:3], .6 + 0 * q.Y); shade(q, (d < 1.6) & (q.Y < T + 9), [0xcfc4a8, 0xe8dec4, 0xf6efdc], .5 + .1 * (x - q.X)); k = (np.hypot(q.X - x, q.Z + 8) < 1.1 * np.clip((T + 14 - q.Y) / 4, 0, 1)) & (q.Y > T + 9) & (q.Y < T + 14); shade(q, k, EMBER[2:], .6 + 0 * q.Y, glow=.9)
+    return v
+PROPS = ('bbridge', 'mudwall', 'wallhole', 'wicker', 'lattice', 'lampb', 'stonelamp', 'bundle', 'lean', 'strips', 'heap', 'hatrack', 'workmat', 'charcoal', 'ore', 'ingots', 'slag', 'moulds', 'chute', 'tipper', 'tipper_arm', 'runnel', 'bellows', 'bellows_roof', 'hoist', 'kilnfire', 'ledge_a', 'ledge_b', 'bsteps', 'gutter', 'gutterhot', 'jedan', 'gflag_a', 'gflag_b', 'gflag_c', 'gflag_d')
+def gflag(i): v = greyed('flag', 41 + i, *((20, 15), (17, 14), (21, 13), (16, 15))[i]); n, f = noise(v, 4, 90 + i), noise(v, 1.6, 95 + i); m = v.on & (n + .5 * f > .55); shade(v, m, MOSSY, .42 + .14 * f, grain=.16); return v
+gflag_a, gflag_b, gflag_c, gflag_d = ((lambda i=i: gflag(i)) for i in range(4))
 bundle_b = lambda: bundle(9, 62, 7); palis_b = lambda: palis(8); wicker_b = lambda: wicker(48, 50, 12); mudwall_b = lambda: mudwall(60, 11); castiron = lambda: moulds(True); meltrun = lambda: chute(True)
 NAMES = ('weaver', 'weaver_roof', 'kiln', 'kiln_side', 'loft', 'loft_roof', 'bapjip', 'bapjip_roof', 'wangdae', 'wangdae_roof', 'pierced', 'pierced_roof', 'hut', 'hut_roof', 'forge', 'forge_roof', 'bgate', 'palis', 'palis_b', 'pgate', 'tower', 'tower_roof', 'waterhouse', 'waterhouse_roof', *PROPS, 'bundle_b', 'wicker_b', 'mudwall_b', 'castiron', 'meltrun')
 ALL = {n: (globals()[n], .025) for n in NAMES}
-HIGH = {n for n in NAMES if n.endswith('_roof')} | {'waterhouse', 'wallhole', 'bbridge', 'tipper_arm', 'runnel', 'kilnfire', 'castiron', 'meltrun', 'moulds', 'chute'}; TINT = {}; SHADY = {}
-FAR = {n: 2 if n in NAMES[:24] or n in ('bbridge', 'mudwall', 'mudwall_b', 'wallhole', 'bellows_roof') else 1 for n in ALL}; EASE = {n: 1 for n in NAMES if n.endswith('_roof')}
+HIGH = {n for n in NAMES if n.endswith('_roof')} | {'waterhouse', 'wallhole', 'bbridge', 'tipper_arm', 'runnel', 'kilnfire', 'castiron', 'meltrun', 'moulds', 'chute', 'gutter', 'gutterhot'}; TINT = {}; SHADY = {}
+FAR = {n: 0 if n.startswith('gflag') else 2 if n in NAMES[:24] or n in ('bbridge', 'mudwall', 'mudwall_b', 'wallhole', 'bellows_roof', 'bsteps', 'ledge_a', 'ledge_b') else 1 for n in ALL}; EASE = {n: 1 for n in NAMES if n.endswith('_roof')}
 COVER = dict(weaver=[(0, 0, 124, 80)], bapjip=[(0, 0, 140, 70)], wangdae=[(0, 0, 156, 84)], hut=[(0, 0, 80, 56)], forge=[(0, 0, 134, 86)])
 def cover(v, n):
     """지붕과 몸채가 닿아 보이지 않는 면을 뺀다(town.py 와 같음)"""
