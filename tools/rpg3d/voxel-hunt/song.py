@@ -1,6 +1,6 @@
-"""배경음악 세 곡을 게임에 넣을 꼴로 만들기.
+"""장마다 세 곡인 배경음악을 게임에 넣을 꼴로 만들기.
 
-    python3 song.py <원본 폴더>          (bgm-village.mp3 bgm-field.mp3 bgm-boss.mp3 가 든 곳, 25초)
+    python3 song.py <원본 폴더> [장]          (1장은 bgm-village.mp3 bgm-field.mp3 bgm-boss.mp3, 2장부터는 이름 끝에 숫자. 한 장에 25초)
 
 마을 곡과 우두머리 곡은 소리를 건드리지 않고 꼬리표(만든이 이름 같은 것)만 떼어 낸다.
 필드 곡은 이어지는 소리(bgm-field)와 북(bgm-field-drum)으로 갈라낸다. 둘을 같은 때에 틀면 원래 곡이 된다.
@@ -13,7 +13,7 @@ from scipy.ndimage import median_filter, percentile_filter, uniform_filter1d
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', 'rpg3d', 'voxel', 'hunt', 'music'))
 BARE = '-map_metadata -1 -map_chapters -1 -fflags +bitexact -id3v2_version 0 -write_id3v1 0'.split()
 N, H = 4096, 1024          # 창의 너비와 걸음
-TAIL = 177.5          # 필드 곡의 끝은 새로 시작하는 처음과 겹치므로 여기서부터 잦아든다
+TAIL = {'': 177.5, '2': 173.3}          # 장마다: 필드 곡의 끝은 새로 시작하는 처음과 겹치므로 여기서부터 잦아든다
 
 
 def ffmpeg(*a):
@@ -53,17 +53,17 @@ def split(x, sr):
     return calm, x - calm
 
 
-def main(src):
+def main(src, era=''):
     os.makedirs(OUT, exist_ok=True)
-    for n in ('bgm-village', 'bgm-boss'):
+    for n in ('bgm-village' + era, 'bgm-boss' + era):
         ffmpeg('-i', os.path.join(src, n + '.mp3'), '-map', '0:a', '-c', 'copy', *BARE, os.path.join(OUT, n + '.mp3'))
     with tempfile.TemporaryDirectory() as d:
         wav = os.path.join(d, 'a.wav')
-        ffmpeg('-i', os.path.join(src, 'bgm-field.mp3'), '-map', '0:a', '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', wav)
+        ffmpeg('-i', os.path.join(src, f'bgm-field{era}.mp3'), '-map', '0:a', '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', wav)
         sr, x = wavfile.read(wav)
-        for part, n, rate in zip(split(x.astype(np.float32) / 32768, sr), ('bgm-field', 'bgm-field-drum'), ('160k', '128k')):
+        for part, n, rate in zip(split(x.astype(np.float32) / 32768, sr), (f'bgm-field{era}', f'bgm-field{era}-drum'), ('160k', '128k')):
             wavfile.write(wav, sr, (np.clip(part, -1, 1) * 32767).astype(np.int16))
-            ffmpeg('-i', wav, '-af', f'afade=t=out:st={TAIL}:d={len(x) / sr - TAIL:.2f}', '-c:a', 'libmp3lame', '-b:a', rate, *BARE, os.path.join(OUT, n + '.mp3'))
+            ffmpeg('-i', wav, '-af', f'afade=t=out:st={TAIL[era]}:d={len(x) / sr - TAIL[era]:.2f}', '-c:a', 'libmp3lame', '-b:a', rate, *BARE, os.path.join(OUT, n + '.mp3'))
 
 
 if __name__ == '__main__':

@@ -15,7 +15,7 @@ PACKS = {k: [*map(bare, v), *([TITLE] if k == 'village' else []), *map(bare, kin
 # 물건 그림은 icon.py 가 빚은 hunt/item, 창 틀은 frames.py 가 빚은 hunt/ui. 아직 안 만든 우두머리의 그림자만 지금 게임(rpg/img)의 것. 표(data.js, table.js, tree.js, tale.js), 글꼴도 옆에 함께 둔다
 IMG = ['m-*-0']
 # 곡은 쓸 때 가서 읽는다(hunt/music.js 의 read)
-MUSIC = ['bgm-village', 'bgm-field', 'bgm-field-drum', 'bgm-boss']
+MUSIC = [f'bgm-{n}' for era in ('', '2') for n in (f'village{era}', f'field{era}', f'field{era}-drum', f'boss{era}')]
 name = lambda p: p.replace('/', '-').replace('.bin', '.js')
 
 
