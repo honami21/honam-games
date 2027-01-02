@@ -153,6 +153,16 @@ def moss():
     """이끼 마당: 도톰한 이끼가 얼룩얼룩 덮고, 사이로 젖은 흙과 댓잎이 보인다"""
     r = np.random.default_rng(59); t = smooth(r, 9, 7) * .55 + smooth(r, 3.0) * .52 + smooth(r, 1.) * .34; c = lay([0x33431f, 0x3d5026, 0x485e2d, 0x566e35, 0x66803f, 0x79954b, 0x8ea85a], 2.9 + t * 1.25); g = smooth(r, 17, 13) + smooth(r, 3.) * .35; m = g < -1.25; c[m] = lay([0x4a3f2d, 0x574a35, 0x64563e], 1.4 + smooth(r, 1.6) * .7)[m]
     strokes(c, r, 1500, [0x8aa656, 0x9cb866, 0x7b974a], (2, 4), 1.2); slips(c, r, 190, 25, STRAW); return c
+def baksok():
+    """무덤 앞의 길: 크고 작은 넓적돌을 이가 맞게 깔았다. 오래 묵어 돌은 잿빛으로 바래고, 틈마다 이끼와 젖은 흙이 찼다"""
+    r = np.random.default_rng(67); P = []
+    for i in range(40000):
+        x, z = r.random(2) * N
+        if all(min(abs(x - a), N - abs(x - a)) ** 2 + (1.35 * min(abs(z - b), N - abs(z - b))) ** 2 > 21 ** 2 for a, b in P): P.append((x, z))
+    X, Z = np.meshgrid(np.arange(N) + .5, np.arange(N) + .5, indexing='ij'); X, Z = X + 1.6 * smooth(r, 5), Z + 1.6 * smooth(r, 5); d1, d2, who = np.full((N, N), 1e9), np.full((N, N), 1e9), np.zeros((N, N), int)
+    for i, (x, z) in enumerate(P): dx, dz = np.abs(X - x) % N, np.abs(Z - z) % N; d = np.hypot(np.minimum(dx, N - dx), 1.35 * np.minimum(dz, N - dz)) * (1 + .10 * np.sin(i * 7.)); near = d < d1; d2 = np.where(near, d1, np.minimum(d2, d)); who = np.where(near, i, who); d1 = np.where(near, d, d1)
+    gap = d2 - d1; tone = r.random(len(P))[who]; c = lay([0x59605c, 0x676d67, 0x757a72, 0x84877d, 0x949588, 0xa4a395], 1.2 + tone * 2.4 + .42 * smooth(r, 6) + .34 * smooth(r, 1.6)); lit = np.roll(gap, (1, 1), (0, 1)); edge = (gap >= 2.2) & (gap < 4.2); c[edge & (lit < gap)] *= 1.12; c[edge & (lit >= gap)] *= .84; crack = np.abs(smooth(r, 9)) < .035; c[crack & (gap > 4)] *= .74
+    m = (gap < 2.2) | (smooth(r, 11) * .9 + .4 * smooth(r, 2.4) - .05 * gap > .92); c[m] = lay([0x2c3322, 0x39432a, 0x475331, 0x56643a, 0x677645], 1.6 + .9 * smooth(r, 2.) + .5 * smooth(r, .9))[m]; slips(c, r, 260, 22, STRAW); return c
 def tiles(names=('dirt', 'litter', 'road')): r = np.random.default_rng(9); return np.stack([np.dstack([np.clip(globals()[n](), 0, 255), 255 * r.random((N, N))]).astype(np.uint8) for n in names])
 def pictures(K, names=('dirt', 'litter', 'road')):
     """땅의 무늬와 바위 결"""

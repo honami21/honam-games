@@ -1,0 +1,2 @@
+// 순간이동 문의 목록과 현상수배: node play.js guidev.js 1280 720 1 '&hour=14'
+module.exports=async T=>{T.p.on('pageerror',e=>T.log('ERR',String(e).slice(0,300)));await T.go(T.rest[0]||'daesup','&go');await T.ev(()=>{D.start();D.L.P.lv=13;run(.3);D.UI.open('guide');D.draw(.01)});await T.wait(300);await T.snap('gd1');T.log(await T.ev(()=>[...document.querySelectorAll('.region')].map(b=>b.textContent+(b.disabled?' -':''))));T.log(await T.ev(()=>D.L.bounty().list))}
