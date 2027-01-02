@@ -20,13 +20,13 @@ function wet(kind, opt = {}) {
       vec3 eye = normalize(cameraPosition - vWorld); c = mix(c, uSky, pow(1. - clamp(eye.y, 0., 1.), 4.) * .55); diffuseColor = vec4(c * c, mix(mix(.62, .88, deep), .92, foam));`);
   }; m.customProgramCacheKey = () => 'wet' + kind + !!opt.soft; return m;
 }
-/** 물 댄 논의 잔잔한 물낯: 하늘을 비추고, 바람결에 잔물결이 지나가며 햇살이 부서진다 */
+/** 물 댄 논의 잔잔한 물낯: 하늘을 비추고, 바람결에 잔물결이 지나가며 햇살이 부서진다. deep 은 대숲 그늘을 비추는 깊은 못 */
 function still(opt = {}) {
   const m = new T.MeshLambertMaterial({ transparent: true, depthWrite: false }); m.defines = opt.soft ? { SOFT_SHADOW: '' } : {}; m.onBeforeCompile = s => {
     lit(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime; uniform vec3 uSky;\n${NOISE}`).replace('#include <color_fragment>', `
       vec2 g = floor(vWorld.xz / .05) * .05; float t = floor(uTime * 8.) / 8., a = n2(vec2(g.x * .9 + t * .35, g.y * 3.4 - t * .2)), b = n2(vec2(g.x * 2.6 - t * .5, g.y * 7.)), k = a * .65 + b * .35, gust = smoothstep(.45, .75, n2(g * .16 + vec2(t * .22, 0.)));
-      vec3 eye = normalize(cameraPosition - vWorld); float slant = pow(1. - clamp(eye.y, 0., 1.), 2.2); vec3 c = mix(vec3(.30, .40, .36), sqrt(uSky) * .97, .30 + .62 * slant); c = mix(c, vec3(.16, .27, .33), smoothstep(.40, .26, k) * .45 * (.35 + .65 * gust)); c = mix(c, vec3(.97, .98, .95), smoothstep(.70, .74, k) * (.18 + .62 * gust)); diffuseColor = vec4(c * c, .74 + .18 * slant);`);
-  }; m.customProgramCacheKey = () => 'still' + !!opt.soft; return m;
+      vec3 eye = normalize(cameraPosition - vWorld); float slant = pow(1. - clamp(eye.y, 0., 1.), 2.2); vec3 c = ${opt.deep ? 'mix(vec3(.10, .29, .31), sqrt(uSky) * vec3(.58, .80, .80), .10 + .44 * slant)' : 'mix(vec3(.30, .40, .36), sqrt(uSky) * .97, .30 + .62 * slant)'}; c = mix(c, ${opt.deep ? 'vec3(.05, .18, .22)' : 'vec3(.16, .27, .33)'}, smoothstep(.40, .26, k) * .45 * (.35 + .65 * gust)); c = mix(c, vec3(.97, .98, .95), smoothstep(.70, .74, k) * (.18 + .62 * gust)); diffuseColor = vec4(c * c, .74 + .18 * slant);`);
+  }; m.customProgramCacheKey = () => 'still' + !!opt.soft + !!opt.deep; return m;
 }
 /** 고인돌 사이에서 도는 푸른 소용돌이. 5cm 칸으로 끊어 네 빛깔로만 칠하고, 돌에 닿는 가장자리는 불길처럼 이지러진다 */
 function swirl() {
@@ -82,7 +82,7 @@ export function alive(P, scene, W, soft) {
   const { line, half } = L.stream, H = half + .5, pool = L.pool, rows = []; let s = 0; line.forEach(([x, z, y], i) => {
     const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; if (i) s += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]); if (pool && Math.hypot(x - pool.x, z - pool.z) < pool.r - .25) return; if (L.pond && Math.hypot((x - L.pond[0]) / L.pond[2], (z - L.pond[1]) / L.pond[3]) < .96) { if (rows.length) rows.cut = rows.length; return; }
     rows.push([1, .5, 0, -.5, -1].map(k => [x + nx * H * k, y + B, z + nz * H * k, s, k * H, half, 1.])); });
-  if (!pool) return brook(P, L, B, group, add, flow, drop, still({ soft }), rows); add(sheet(rows, 5), flow); { const ring = [], N = 40; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, c = Math.cos(a), q = Math.sin(a); ring.push([0, .5, 1.12].map(k => [pool.x + c * pool.r * k, pool.y + B + (k ? 0 : 0), pool.z + q * pool.r * k, a * pool.r * .8, pool.r * (1 - k) * 1. + 0, 0, .35])); }
+  if (!pool) return brook(P, L, B, group, add, flow, drop, still({ soft, deep: !!L.pond }), rows); add(sheet(rows, 5), flow); { const ring = [], N = 40; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, c = Math.cos(a), q = Math.sin(a); ring.push([0, .5, 1.12].map(k => [pool.x + c * pool.r * k, pool.y + B + (k ? 0 : 0), pool.z + q * pool.r * k, a * pool.r * .8, pool.r * (1 - k) * 1. + 0, 0, .35])); }
     /* 웅덩이: 물가까지의 거리만 알면 되므로 '반너비 - 옆 자리' 가 반지름의 나머지가 되게 넣는다 */
     for (const r of ring) for (const p of r) { const d = Math.hypot(p[0] - pool.x, p[2] - pool.z); p[4] = d; p[5] = pool.r; } add(sheet(ring, 3), flow); }
   /* 물레 밑의 물길 */

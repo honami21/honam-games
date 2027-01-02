@@ -6,13 +6,13 @@ from town import thatch, giwa, gable, neowa, gourds
 from canes import stalk, culm, noise, bow, rope, paper, mossy, GREEN, OLDER, DRYCANE, BLOOM, MOSSY, FALLEN, SLAB, STRAW_, TIPS
 from things import shade as shade_
 def shade(v, m, cols, t=.5, **k): return shade_(v, m, cols, t if isinstance(t, np.ndarray) else np.broadcast_to(np.float32(t), v.n), **k)
-GREYS = [0x262a2e, 0x353a3c, 0x464b4b, 0x575d5a, 0x696e69, 0x7c8079, 0x90938a, 0xa5a79c, 0xbabaae]
+GREYS = [0x262a2e, 0x353a3c, 0x464b4b, 0x575d5a, 0x696e69, 0x7c8079, 0x90938a, 0xa5a79c, 0xbabaae]; ROCK, TOP = GREYS[:5], GREYS[5:]
 def grey(f):
     """craft.py 의 돌 일을 이 마을의 젖은 잿빛 돌로 한다"""
     def g(*a, **k):
-        import craft; old = craft.STONE; craft.STONE = GREYS
+        import craft; old = craft.STONE, craft.ROCK, craft.TOP, craft.EDGE; craft.STONE, craft.ROCK, craft.TOP, craft.EDGE = GREYS, ROCK, TOP, 0x868a82
         try: return f(*a, **k)
-        finally: craft.STONE = old
+        finally: craft.STONE, craft.ROCK, craft.TOP, craft.EDGE = old
     return g
 slab_top, rockfoot, footing, stones, stairs = map(grey, (slab_top, rockfoot, footing, stones, stairs))
 def rubble(*a, **k):
@@ -320,9 +320,11 @@ def bgate():
         u = (i - 11) / 11; x = u * 92; a = u * .62; y = bow_(x, 146, 12); L = 46 - 9 * abs(u); c = (OLDER, DRYCANE, GREEN, DRYCANE)[i % 4]; stalk(v, [(x, y, 8), (x + np.sin(a) * L, y + np.cos(a) * L, -6)], 2.7, 2.2, 60 + i, c, 14., True, 0., False); stalk(v, [(x, y, -6), (x + np.sin(a) * L * .96, y + np.cos(a) * L * .9, 8)], 2.3, 1.9, 90 + i, (DRYCANE, OLDER)[i % 2], 14., True, 0., False)
     stalk(v, [(x * 1.16, bow_(x, 173, 14), 1) for x in np.linspace(-92, 92, 11)], 2.6, 2.6, 7, OLDER, 17., True, 0., False); [lash(v, x * 1.16, float(bow_(x, 173, 14)), 1, 3., 'x', 2.4) for x in np.linspace(-84, 84, 9)]
     for x in (-60, -30, 30, 60): lash(v, x, float(bow_(x, 134, 9)) + 8, 1, 13., 'x', 3.)
-    q = v.part(-34, 34, 106, 142, 12, 24); m = (np.abs(q.X) < 30) & (np.abs(q.Y - 124) < 13) & (q.Z > 15) & (q.Z < 19); planks(q, m, q.X, q.Y, 9., [0x2e2622, 0x3d322c, 0x4d4037], 3.); e = m & ((np.abs(q.X) > 27.4) | (np.abs(q.Y - 124) > 10.6)); shade(q, e, OLDER, .5)          # 댓잎을 새긴 현판(글자는 넣지 않는다)
-    for dx, a, L in ((-13, .5, 11), (-6, 1.1, 10), (2, .15, 13), (10, -.5, 12), (15, -1.0, 9)): q.put(q.line([(dx, 117, 19.4), (dx + np.sin(a) * L * .5, 117 + np.cos(a) * L * .6, 19.4), (dx + np.sin(a) * L, 117 + np.cos(a) * L, 19.4)], 1.9, .5) & (q.Z > 18.4), [0x6f9a58, 0x9cc070])
-    [q.put(q.cap((x, 144, 16), (x, 135, 17), 1.), CORD[2:]) for x in (-22, 22)]
+    q = v.part(-42, 42, 104, 145, 12, 24); d = np.abs(q.Y - 124.5); m = (np.abs(q.X) < 38) & (d < 13.2) & (q.Z > 15) & (q.Z < 19); planks(q, m, q.X, q.Y, 9., [0x241d1a, 0x302622, 0x3d312b], 3.); e = m & ((np.abs(q.X) > 35) | (d > 10.6)); shade(q, e, OLDER, .5); q.put((np.abs(np.abs(q.X) - 36.5) < 1.4) & (np.abs(d - 12) < 1.4) & (q.Z > 15) & (q.Z < 20), IRON)
+    from guard import glyph          # 마을 이름을 새긴 현판. 글자와 테두리 사이는 사방 네 칸
+    for n, ch in enumerate('대숲마을'):
+        for r, c in zip(*np.nonzero(glyph(ch))): x, y = n * 16 - 32 + c, 131 - r; p = v.part(x + .01, x + .99, y + .01, y + .99, 16, 21); p.put((p.Z > 18) & (p.Z < 20), [0xcfc4a0, 0xe6dcba, 0xf6efd6], grain=.2)
+    [q.put(q.cap((x, 144, 16), (x, 135, 17), 1.), CORD[2:]) for x in (-30, 30)]
     for x in (-52, 52): q = v.part(x - 9, x + 9, 88, 140, 6, 24); tube_lamp(q, x, 116, 14, 6., 25.); q.put(q.cap((x, 136, 14), (x, 116, 14), .8), CORD[2:])
     return v
 def palis(seed=3, L=60):

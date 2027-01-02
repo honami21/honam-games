@@ -140,9 +140,9 @@ export class Mage extends Arts {
   scream(q, T0, p) { const { g } = this, { c, x, z } = q; this.show.wail(x, q.y + q.r.hit, z, T0.r, c.hue); this.show.flare(x, z, T0.r, c.hue, .8); g.Ear.play('moan2', g.side(q)); const all = this.around(x, z, T0.r); this.smite(c, all, T0.mult(p) * c.mult / LIMB.soul.mult, { push: 1, quiet: true, each: f => f.hp <= 0 && this.raise(f, c) }); }
   parade(dt) { for (const k in this.host) this.host[k].begin(); this.band = this.band.filter(q => !this.march(q, dt)); for (const q of this.band) { if (q.born < 0) continue; this.host[q.kind].add(q, this.now, this.g.far(q, this.g.cam.position.x, this.g.cam.position.z), true, false); const [n, x, y, z, tip] = BROW[q.kind] || BROW.dust; if (R[n]) this.show.seal(M4.makeRotationX(tip * D).setPosition(x * U, y * U, z * U).premultiply(R[n]), Math.max(0, (q.fade - .34) / .66)); } for (const k in this.host) this.host[k].end(); }
   /* ---- 스페이스: 순간이동. 몸이 칸칸이 흩어져 사라지고, 그 칸들이 앞으로 흘러가 다시 몸이 된다 */
-  dodge(yaw, k, tired) {
+  dodge(yaw, k) {
     const { H, Ear, me, W } = this.g, { show } = this, x0 = me.x, y0 = me.y, z0 = me.z, mid = .36; let over = false; H.act('blink'); H.ready = 1.2; Ear.play('vanish'); show.scatter(x0, y0, z0, yaw);
-    this.flee(yaw, k, { warp: true, pace: 0, long: tired ? .5 : 0, ease: u => u < mid ? 0 : 1, run: u => { if (!over && u >= mid) { over = true; me.y = W.height(me.x, me.z); show.gather(x0, y0, z0, yaw); Ear.play('appear'); } H.melt = u < mid ? Math.min(1, .25 + .75 * u / mid) : clamp(1 - (u - mid) / (1 - mid), 0, 1); }, done: () => { H.melt = 0; me.speed = 2; } });
+    this.flee(yaw, k, { warp: true, pace: 0, ease: u => u < mid ? 0 : 1, run: u => { if (!over && u >= mid) { over = true; me.y = W.height(me.x, me.z); show.gather(x0, y0, z0, yaw); Ear.play('appear'); } H.melt = u < mid ? Math.min(1, .25 + .75 * u / mid) : clamp(1 - (u - mid) / (1 - mid), 0, 1); }, done: () => { H.melt = 0; me.speed = 2; } });
   }
   /* ---- Q 축지: 땅을 접어 겨눈 쪽으로 건너뛴다. 떠난 자리에는 제웅이 남아 떼를 불러들인다 */
   blink(s) {

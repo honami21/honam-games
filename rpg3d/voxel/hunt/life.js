@@ -221,15 +221,15 @@ export function charm(it, scroll) {
   return { it, risky, chance, res, done() { if (res === 'ok') it.en++; else if (res === 'down') it.en--; else if (res === 'break') { const s = SLOTS.find(s => P.eq[s] === it), i = P.inv.indexOf(it); if (s) P.eq[s] = s === 'weapon' ? { g: 'w', k: mine().first, en: 0 } : s === 'shield' ? board() : null; else if (i >= 0) P.inv.splice(i, 1); } P.hp = Math.min(P.hp, maxHP()); change(); save(true); } };
 }
 
-/* ---- 가게: 꽃분 할머니(잡화점), 쇠돌 아저씨(대장간) */
-export const SHOPS = { shop: { name: '꽃분 할머니 · 잡화', list: ['potion', 'haste', 'ret', 'tele'].map(i => ({ i })) }, smith: { name: '쇠돌 아저씨 · 대장간', get list() { return [{ g: 'w', k: mine().first }, ...Object.keys(ARMORS).map(k => ({ g: 'a', k })).filter(it => GDEF(it).price && wearable(it))]; } } };
+/* ---- 가게: 잡화와 대장간. 창의 제목에는 그 마을 주인의 이름이 붙는다 */
+export const SHOPS = { shop: { name: '잡화', list: ['potion', 'haste', 'ret', 'tele'].map(i => ({ i })) }, smith: { name: '대장간', get list() { return [{ g: 'w', k: mine().first }, ...Object.keys(ARMORS).map(k => ({ g: 'a', k })).filter(it => GDEF(it).price && wearable(it))]; } } };
 export const priceOf = it => it.i ? ITEMS[it.i].price : GDEF(it).price, sellOf = it => { if (it.i) return ITEMS[it.i].sell; const d = GDEF(it); return Math.round((it.g === 'c' ? d.tier === 1 ? 150 : 400 : ({ 1: 12, 2: 70, 3: 300 }[d.tier] || 70) * (1 + it.en * .5) * (it.g === 'w' ? 1.5 : 1)) * (d.lord ? 4 : 1 + .5 * (it.w?.length || 0))); };
 export const buyMax = it => clamp(Math.min(Math.floor(P.coins / priceOf(it)), it.i ? full(it) ? 0 : 99 : BAG - P.inv.length, 99), 0, 99);
 export function buy(it, n) { n = Math.min(n, buyMax(it)); if (n < 1) return false; if (it.i) give({ i: it.i, n }); else for (let i = 0; i < n; i++) give({ ...it, en: 0 }); P.coins -= n * priceOf(it); tell.play('coin'); tell.got(it, n); change(); save(true); return true; }
 export function sell(it, n) { const i = P.inv.indexOf(it); if (i < 0) return false; n = it.i ? clamp(n, 1, it.n) : 1; const got = sellOf(it) * n; P.coins += got; if (it.i && it.n > n) it.n -= n; else P.inv.splice(i, 1); tell.play('coin'); tell.coin(got); change(); save(true); return true; }
 /** 녹이기: 강화된 장비를 녹이면 강화 단계만큼 부적을 돌려받는다 */
 export function melt(it) { const i = P.inv.indexOf(it), fee = it.en * MELT, sc = it.g === 'w' ? 'wscroll' : 'ascroll'; if (i < 0 || !it.en) return false; if (P.coins < fee) return no('엽전이 모자라요'); P.inv.splice(i, 1); P.coins -= fee; give({ i: sc, n: it.en }); tell.play('clang'); tell.got({ i: sc }, it.en); change(); save(true); return true; }
-/* ---- 창고: 복덩 할아버지 */
+/* ---- 창고 */
 export function keep(it, n) { const i = P.inv.indexOf(it); if (i < 0) return false; const same = it.i && STORE.items.find(x => x.i === it.i); if (!same && STORE.items.length >= VAULT) return no('창고가 가득 찼어요'); const all = !it.i || n >= it.n; if (all) P.inv.splice(i, 1); else it.n -= n; if (same) same.n += all ? it.n : n; else STORE.items.push(it.i ? { i: it.i, n: all ? it.n : n } : it); tell.play('wear'); change(); save(true); return true; }
 export function fetch1(it, n) { const i = STORE.items.indexOf(it); if (i < 0) return false; const all = !it.i || n >= it.n; if (!give(it.i ? { i: it.i, n: all ? it.n : n } : it)) return no('가방이 가득 찼어요'); if (all) STORE.items.splice(i, 1); else it.n -= n; tell.play('wear'); change(); save(true); return true; }
 /** dir 1 맡기기, -1 찾기. 비우면 전부 */

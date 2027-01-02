@@ -1,6 +1,6 @@
 // 진짜 마우스로 말 걸기: 사람마다 화면에서 찍어 → 달려가고 → 말풍선 → 다시 찍어 다음 말 → 땅을 찍어 그침
 const fs=require('fs'),port=8300+process.pid%900,ff='/tmp/w/shot_k'+port+'.js';fs.writeFileSync(ff,fs.readFileSync('/tmp/w/shot.js','utf8').replaceAll('8123',port));process.on('exit',()=>{try{fs.unlinkSync(ff)}catch{}});
-require(ff)('/rpg3d/voxel/village.html?still',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:40000});
+require(ff)('/rpg3d/voxel/'+(process.env.MAP||'village')+'.html?still',async p=>{await p.waitForFunction('window.DBG&&document.body.classList.contains("ready")',null,{timeout:40000});
 const r=await p.evaluate(()=>{const D=DBG,W=D.W,m=D.me,out={};D.mute=true;D.start();const run=(n,f)=>{for(let i=0;i<n;i++){D.step(1/60);D.draw(1/60);if(f&&f())return i}return -1};run(30);
 const at=q=>{const v=new D.T.Vector3(q.x,q.y+q.tall*.55,q.z).project(D.cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]};const txt=()=>document.querySelector('#say span').textContent,on=()=>document.querySelector('#say').classList.contains('on');
 const S=W.L.start;for(const q of D.C.list){D.part();D.goal.on=false;m.x=S[0];m.z=S[1];m.y=W.height(m.x,m.z);m.speed=0;D.call(q);const t=run(60*30,()=>D.chat===q),o=out[q.id]={sec:+(t/60).toFixed(1),gap:+Math.hypot(m.x-q.x,m.z-q.z).toFixed(2),said:on()&&txt()};

@@ -6,13 +6,14 @@ rpg3d/voxel/hunt/load/<맵>.webp 는 세로 1080, <맵>-s.webp 는 세로 27칸�
 가로는 27칸의 몇 배로 꼭 맞춰 잘라, 큰 칸이 작은 칸으로 갈라질 때 자리가 어긋나지 않는다."""
 import os, sys
 from PIL import Image
+from places import places
 
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', 'rpg3d', 'voxel', 'hunt', 'load'))
 
 
 def main(src, *maps):
     os.makedirs(OUT, exist_ok=True)
-    for k in maps or ('title', 'village', 'field', 'paddy', 'trial'):
+    for k in maps or ('title', *places()):
         im = Image.open(os.path.join(src, f's-{k}_0.png')).convert('RGB')
         cols = int(im.width / im.height * 27 + .01)
         w = round(im.height * cols / 27)

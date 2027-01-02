@@ -6,11 +6,12 @@
 모형 묶음(pack.bin)은 글자로 바꿔 스크립트에 담는다. 읽는 쪽은 hunt/lib.js 의 open() 에 있는 window.PACKS.
 낼 폴더에는 "게임 시작.html" 과 "게임/" 이 생긴다. 있던 파일은 지우지 않고 덮어쓴다."""
 import base64, glob, os, re, shutil, subprocess, sys, tempfile
+from places import TITLE, kin, places
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 VOXEL = os.path.join(ROOT, 'rpg3d', 'voxel')
-SKILL = ['hunt/arms.bin', 'hunt/quest.bin', 'hunt/gods.bin', 'hunt/archer.bin', 'hunt/mage.bin', 'hunt/warrior.bin']
-PACKS = {'village': ['village/pack.bin', 'village/folk.bin', 'village/five.bin', 'village/title.bin', *SKILL], 'field': ['hunt/pack.bin', 'field/pack.bin', 'hunt/loot.bin', *SKILL], 'paddy': ['hunt/pack.bin', 'paddy/pack.bin', 'hunt/loot.bin', *SKILL], 'trial': ['hunt/pack.bin', 'trial/pack.bin', 'hunt/loot.bin', *SKILL]}
+bare = lambda p: p.split('?')[0]
+PACKS = {k: [*map(bare, v), *([TITLE] if k == 'village' else []), *map(bare, kin().values())] for k, v in places().items()}
 # 물건 그림은 icon.py 가 빚은 hunt/item, 창 틀은 frames.py 가 빚은 hunt/ui. 아직 안 만든 우두머리의 그림자만 지금 게임(rpg/img)의 것. 표(data.js, table.js, tree.js, tale.js), 글꼴도 옆에 함께 둔다
 IMG = ['m-*-0']
 # 곡은 쓸 때 가서 읽는다(hunt/music.js 의 read)

@@ -122,10 +122,10 @@ export class Warrior extends Arts {
   /* ---- Q 호통: 둘레의 떼를 모두 부르고, 잠깐 단단해진다 */
   roar(s) { const { g } = this, { me, Ear } = g, act = g.begin('roar', null, { free: .35, lit: () => Ear.play('bellow'), land: () => { this.show.roar(s.call, 'gold'); this.calm = s.long; this.calmK = s.ward; for (const f of this.around(me.x, me.z, s.call)) if (!f.r.boss && !f.tow) { Object.assign(f, { angry: true, called: true, awake: true, show: 2, swing: 0, lure: { hero: true, t: s.long, near: 1.2 + Math.random() * .8 } }); f.squash = f.r.give * .8; } } }); act.rate = 1.35; me.aim = g.aim(); }
   /* ---- 스페이스: 방패빵. 어깨에 방패를 대고 밀고 나가, 부딪친 몬스터를 옆으로 튕겨 낸다 */
-  dodge(yaw, k, tired) {
-    const { g } = this, { H, F, Ear, me } = g, hop = CLASSES.tank.hop, hit = new Set(), c = { seen: { has: () => true }, fed: true }, weak = tired ? .5 : 1, s = sin(yaw), q = cos(yaw); H.act('charge'); H.ready = 1.2; Ear.play('shove'); this.look.dash({ hue: 'gold' }, yaw, {});
-    this.flee(yaw, k, { pace: 0, long: tired ? .5 : 0, ease: u => 1 - (1 - u) ** 1.7, run: (u, l) => {
-      this.look.wake(l); this.push = { yaw, k: 1 - u * u }; for (const f of this.around(me.x + s * .55, me.z + q * .55, .85)) { if (hit.has(f) || f.tow) continue; hit.add(f); const o = Math.sign((f.x - me.x) * q - (f.z - me.z) * s) || (f.id % 2 ? 1 : -1); this.smite(c, [f], hop.mult * weak, { push: f.r.boss ? 0 : 7 * weak, way: [q * o * .8 + s * .6, -s * o * .8 + q * .6], stun: hop.stun * weak, quiet: true }); f.squash = f.r.give * 1.2; this.show.clink(f.x - s * .3, f.y + Math.min(1, f.r.hit), f.z - q * .3, yaw + Math.PI, 'gold'); Ear.play('bump', g.side(f)); if (hit.size === 1) g.stop(.03); }
+  dodge(yaw, k) {
+    const { g } = this, { H, F, Ear, me } = g, hop = CLASSES.tank.hop, hit = new Set(), c = { seen: { has: () => true }, fed: true }, s = sin(yaw), q = cos(yaw); H.act('charge'); H.ready = 1.2; Ear.play('shove'); this.look.dash({ hue: 'gold' }, yaw, {});
+    this.flee(yaw, k, { pace: 0, ease: u => 1 - (1 - u) ** 1.7, run: (u, l) => {
+      this.look.wake(l); this.push = { yaw, k: 1 - u * u }; for (const f of this.around(me.x + s * .55, me.z + q * .55, .85)) { if (hit.has(f) || f.tow) continue; hit.add(f); const o = Math.sign((f.x - me.x) * q - (f.z - me.z) * s) || (f.id % 2 ? 1 : -1); this.smite(c, [f], hop.mult, { push: f.r.boss ? 0 : 7, way: [q * o * .8 + s * .6, -s * o * .8 + q * .6], stun: hop.stun, quiet: true }); f.squash = f.r.give * 1.2; this.show.clink(f.x - s * .3, f.y + Math.min(1, f.r.hit), f.z - q * .3, yaw + Math.PI, 'gold'); Ear.play('bump', g.side(f)); if (hit.size === 1) g.stop(.03); }
     }, done: () => { H.cut = null; H.ready = .7; this.push = null; me.speed = 2.5; F.dust(me, 7); Ear.play('skid'); } });
   }
   /* ---- 한 순간 */

@@ -2,7 +2,7 @@
 module.exports=async T=>{const views=(process.env.ROLLV||'side').split(','),name=process.env.NAME||'rollw',N=+(process.env.N||21),step=+(process.env.STEP||2);
  await T.go('field','&go&mute');
  for(const v of views){const url=await T.ev(({v,N,step})=>{const D=window.D,me=D.me;for(const f of D.foes){f.x+=500;f.z+=500;f.bx=f.x;f.bz=f.z}
-  const [cx,cz]=D.W.L.center;me.x=cx-4;me.z=cz;me.y=D.W.height(me.x,me.z);me.yaw=me.head=Math.PI/2;D.view.ta=D.view.a=Math.PI/2;me.rolled=-9;
+  const [cx,cz]=D.W.L.center;me.x=cx-4;me.z=cz;me.y=D.W.height(me.x,me.z);me.yaw=me.head=Math.PI/2;D.view.ta=D.view.a=Math.PI/2;D.cool[4]=0;
   D.keys.KeyW=1;for(let i=0;i<40;i++){D.hp=D.full();D.step(1/60);D.draw(1/60)}
   const x0=me.x,z0=me.z,yaw=me.yaw,c=document.createElement('canvas'),W=460,H=250,cols=3,rows=Math.ceil(N/cols);c.width=W*cols;c.height=H*rows;const g=c.getContext('2d');D.tumble();let f=0;const out=[];
   for(let k=0;k<N;k++){if(k)for(let i=0;i<step;i++){D.step(1/60);D.draw(1/60);f++}

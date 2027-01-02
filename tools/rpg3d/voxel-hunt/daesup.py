@@ -212,6 +212,10 @@ def woods():
             if not ring[0] < e < ring[1] or not near(x, z, gap) or not free(x, z, 2.3 if e < 1 else 2.6): continue
             plant('cane_' + 'abc'[k % 3], x, z, .94 + r.random() * .20); k += 1; n += 1
             if n >= most: break
+    n = 0
+    for i in range(6000):          # 서쪽 길과 개울이 나란히 나가는 둔덕에도
+        x, z = -46 + r.random() * 10, -14 + r.random() * 28
+        if n < 16 and near(x, z, 1.55) and free(x, z, 1.5): plant('cane_' + 'abc'[k % 3], x, z, .94 + r.random() * .20); k += 1; n += 1
     # 벼랑과 먼 대숲
     def cliff(n, x, z, a, s, y=None):
         d, t = axis(a); P = [(x + d[0] * 1.6 * s + t[0] * u * 3.9 * s, z + d[1] * 1.6 * s + t[1] * u * 3.9 * s) for u in (-1, 0, 1)]; low = float(height(np.array([p[0] for p in P]), np.array([p[1] for p in P])).min()); put(n, x, z, a, s, min(low - .7, 99 if y is None else y))
@@ -263,6 +267,7 @@ def warm():
     out = list(WARM)
     for k, side, out_, up, r, q in (('weaver', -.6, 1.0, 1.4, 1.5, 1.), ('weaver', 1.8, .6, 1.3, 1., .6), ('forge', -.9, .2, 1.2, 2.2, 1.3), ('bapjip', 1.7, 1.0, 1.3, 1.5, .9), ('bapjip', -1.8, .7, 1.1, 1.2, .9), ('wangdae', .2, 1.2, 1.9, 2.2, 1.), ('wangdae', 2.9, 1.0, 1.8, 1.1, .6), ('loft', 0, 1.2, 1.5, 1.1, .6), ('hut', 0, .8, 1.3, 1.3, .8), ('tower', 0, -1.4, 4.9, 1.2, .7), ('waterhouse', 0, -1.2, 2.2, 1.2, .6)): x, z = before(k, out_, side); out.append([round(x, 2), round(BASE + HOUSE[k].get('y', 0) + up, 2), round(z, 2), r, q])
     for s in (-1, 1): out.append([s * 1.3, round(BASE + at(s * 1.3, 13.1) + 2.5, 2), 13.2, 1.7, .9])
+    out.append([0, round(BASE + at(0, 13.8) + 3.1, 2), 13.9, 1.5, .8])          # 현판을 비추는 불빛
     return out
 ROOFED = ('weaver', 'forge', 'loft', 'bapjip', 'wangdae', 'pierced', 'hut', 'tower', 'waterhouse', 'board', 'bellows')
 DAY = dict(top=0x6f9cc4, mid=0xc9dccb, low=0xe9eed6, fog=0xbfd2bd, sun=0xfff3d6, sunK=3.15, sky=0xd6eae0, earth=0x7f8658, hemi=1.52, glow=.26, lift=.30, shade=0x3f5548, fogA=17, fogB=82, rim=0xe6f4c8, rimK=.34)          # 안개 낀 대숲의 한낮
@@ -280,7 +285,7 @@ def add(K):
     K.head['land'] = dict(smoke=smoke, tipper=tip, cell=C, up=UP, x=X0, z=Z0, nx=NX, nz=NZ, base=BASE, center=CENTER, radius=RADIUS, put=S, box=[], round=[], slant=BOX, lamp=[[a, b_, c, *q] for a, b_, c, *q in LAMP] + [[-2.5, BASE + TOP + .6, -18.9, 0., 2.6, 0, 0xff8a3c], [-2.5, BASE + .3, -12.2, 0., 1.6, 0, 0xff8a3c]], warm=warm(),
         parts={k: [k, k + '_roof'] for k in ROOFED}, hut=hut, shade=shade,
         veil=dict({k: [max(o['roof']) / 2, 0, max(o['roof']) / 2] for k, o in HOUSE.items() if k not in ('tower',)}, tower=[1.9, 0, 2.], bgate=[2.9, 0, 2.9], pgate=[2.7, 0, 2.7], oldcane=[1.5, 0, 1.5], oldcane_crown=[0, 4.6, 4.2], kiln=[2.5, 0, 2.5], bellows=[2.6, 0, 2.7], hoist=[1.4, 0, 1.4], lampb=[.3, 0, .4], stonelamp=[.4, 0, .45], lean=[1.4, 0, 1.4], cart=[1., 0, 1.], maple=[.36, 2.3, 1.6], persimmon=[.34, 2.2, 1.4], palis=[1.5, 0, 1.5], palis_b=[1.5, 0, 1.5], **{f'cane_{k}': [1.45 if k != 'd' else .6, 0, 1.45 if k != 'd' else .6] for k in 'abcd'}, **{f'crown_{k}': [0, 4.4, 3.2] for k in 'abcd'}, arch_a=[2.5, 0, 2.5], arch_b=[2.5, 0, 2.5], arch_leaf_a=[0, 2.8, 3.1], arch_leaf_b=[0, 2.8, 3.1]),
-        near={**{k: [14, 34] for k in ROOFED}, 'gpebbles': [10, 99], 'wangdae': [15, 36], 'bgate': [13, 32], 'kiln': [13, 34], 'kiln_side': [13, 34], 'portal': [14, 34], 'oldcane': [14, 34], 'oldcane_crown': [13, 32], 'bbridge': [13, 34], 'wallhole': [13, 34], 'mudwall': [10, 28], 'mudwall_b': [10, 28], 'ledge_a': [10, 28], 'ledge_b': [10, 28], 'bsteps': [24, 99], 'rock_d': [9, 26], 'rock_e': [9, 26], 'rock_f': [9, 26], 'cliff_c': [14, 36], 'cliff_d': [14, 36], 'thicket_a': [22, 999], 'thicket_b': [22, 999], 'arch_a': [8, 22], 'arch_b': [8, 22], 'arch_leaf_a': [9, 22], 'arch_leaf_b': [9, 22], 'maple': [10, 28], 'persimmon': [11, 28], **{f'cane_{k}': [10, 26] for k in 'abcd'}, **{f'crown_{k}': [9.5, 24] for k in 'abcd'}},
+        near={**{k: [14, 34] for k in ROOFED}, 'gpebbles': [10, 99], 'wangdae': [15, 36], 'bgate': [13, 32], 'kiln': [13, 34], 'kiln_side': [13, 34], 'portal': [14, 34], 'oldcane': [14, 34], 'oldcane_crown': [13, 32], 'bbridge': [13, 34], 'wallhole': [13, 34], 'mudwall': [10, 28], 'mudwall_b': [10, 28], 'ledge_a': [10, 28], 'ledge_b': [10, 28], 'bsteps': [24, 99], 'rock_d': [9, 26], 'rock_e': [9, 26], 'rock_f': [9, 26], 'cliff_c': [14, 36], 'cliff_d': [14, 36], 'thicket_a': [22, 999], 'thicket_b': [22, 999], 'arch_a': [8, 22], 'arch_b': [8, 22], 'arch_leaf_a': [9, 22], 'arch_leaf_b': [9, 22], 'maple': [10, 28], 'persimmon': [11, 28], **{f'cane_{k}': [10, 26] for k in 'abcd'}, **{f'crown_{k}': [9.5, 24, 38] for k in 'abcd'}},
         small=dict(stubs_a=34, stubs_b=34, veil_a=40, veil_b=40, shoot_a=46, shoot_b=46, shoot_c=46, gpebbles=34, gflag_a=52, gflag_b=52, gflag_c=52, gflag_d=52, strips=60, hatrack=60, workmat=50, ingots=50, slag=44),
         plant=dict(sasa=[10, 42], fern=[9, 32], mgrass=[11, 30], rush=[13, 48]), sway=dict(sasa='grass', fern='grass', mgrass='grass', rush='grass'), tree=[f'crown_{k}' for k in 'abcd'] + ['arch_leaf_a', 'arch_leaf_b', 'oldcane_crown', 'maple'], bare=['fern', 'mgrass', 'gflag', 'veil'], moss=1,
         start=[START['x'], START['z'], round(np.pi, 4)], view=[START['dist'], START['pitch'], START['fov']], exit=dict(s=dict(ko='고갯마을', x=1.7, z=27.0), e=dict(ko='대나무 골', x=33.4, z=-4.4), n=dict(ko='깊은 대숲', x=25.8, z=-33.6), w=dict(ko='나루마을', x=-34.0, z=.5)), house={k: dict(x=o['x'], z=o['z'], face=o['face'], body=o['body'], role=o.get('role'), y=o.get('y', 0)) for k, o in HOUSE.items()},

@@ -73,8 +73,8 @@ export class Hero {
   flinch() { this.jolt = 1; this.turned = Math.random() < .5 ? -1 : 1; }
   /** 칸칸이 푸른 불로 흩어진 정도(0 온몸, 1 아무것도 없음) */
   set melt(k) { shared.uMelt.value.set(k, this.root.position.y); for (const m of this.body) sheer(m, k > 0); this.root.visible = k < 1; for (const c of this.cloths) c.mesh.visible = k < 1; }
-  /** 구르기를 시작한다. 하던 칼질은 거둔다. far 가 1 이면 몸을 날렸다가 구르고, 작으면 그 자리에서 낮게 구른다 */
-  tumble(far = 1) { this.vault = .27 * far; const w = this.tum === null ? 0 : this.hug; this.tum = w > .01 ? .09 * (.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, w)) / 3)) : 0; this.cut = null; this.jolt = 0; this.ready = 1.2; }          /* 잇달아 구르면 몸이 덜 펴진 만큼에서 다시 만다 */
+  /** 구르기를 시작한다. 하던 칼질은 거두고 몸을 날렸다가 구른다 */
+  tumble() { this.tum = 0; this.cut = null; this.jolt = 0; this.ready = 1.2; }
   /** speed: 땅 위의 빠르기, way: 몸에서 본 나아가는 쪽(라디안) */
   step(dt, speed, way, rate = 1) {
     this.t += dt; const t = this.t, J = this.J, run = this.run += (ss(.3, 3.6, speed) - this.run) * (1 - Math.exp(-dt * 12)), idle = 1 - run; this.ready = Math.max(0, this.ready - dt); const calm = this.ready > 0 ? 0 : 1, W = this.arm; let T0 = this.aim;
@@ -108,7 +108,7 @@ export class Hero {
     const J = this.J, t = this.tum += this.cut && this.tum > .34 ? dt * 2 : dt; if (t >= ROLL.long) { this.tum = null; return 0; } const w = ss(0, .09, t) * (1 - ss(.35, ROLL.long, t)), u = clamp((t - .02) / .43, 0, 1), turn = 6.28319 * (.32 * u + .68 * u * u * (3 - 2 * u)), R0 = this.root, to = (j, x, y = 0, z = 0) => J[j].quaternion.slerp(Q1.setFromEuler(EU.set(x * D, y * D, z * D)), w);
     to('hips', 0); to('chest', 62); to('mantle', 8); to('head', 44); for (const [n, s] of [['L', 1], ['R', -1]]) { to('thigh' + n, -112, 0, s * 9); to('shin' + n, 140); to('foot' + n, 24); }
     J.hips.position.lerp(A1.set(0, 25 * U, 0), w); J.hips.position.sub(CORE).applyQuaternion(Q1.setFromAxisAngle(SIDE, turn)).add(CORE); J.hips.quaternion.premultiply(Q1); R0.updateMatrixWorld(true);
-    let low = 9; for (const [j, x, y, z, r] of ROUND) low = Math.min(low, A1.set(x * U, y * U, z * U).applyMatrix4(J[j].matrixWorld).y - r * U); const sink = (low - R0.position.y - .01) * ss(0, .07, t) * (1 - ss(.53, ROLL.long, t)) - this.vault * Math.sin(Math.PI * clamp((t - .03) / .18, 0, 1)); J.hips.position.y -= sink; R0.updateMatrixWorld(true);
+    let low = 9; for (const [j, x, y, z, r] of ROUND) low = Math.min(low, A1.set(x * U, y * U, z * U).applyMatrix4(J[j].matrixWorld).y - r * U); const sink = (low - R0.position.y - .01) * ss(0, .07, t) * (1 - ss(.53, ROLL.long, t)) - .27 * Math.sin(Math.PI * clamp((t - .03) / .18, 0, 1)); J.hips.position.y -= sink; R0.updateMatrixWorld(true);
     this.trail(gw, left, sink, w, t); return w;
   }
   /** 구를 때의 두 팔: 칼자루는 몸이 도는 한가운데의 오른쪽에. 왼손은 땅을 짚었다가 무릎을 감싼다 */

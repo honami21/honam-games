@@ -43,7 +43,7 @@ def bamfolk(who):
     import bamfolk as F; return [(who + '.' + n, mesh(v, ease=1), F.U) for n, v in getattr(F, who)().items()]
 def thing(n, src='things'):
     M = __import__(src); f, u = M.ALL[n]; v = tint(f(), M.TINT.get(n)); getattr(M, 'cover', lambda v, n: None)(v, n); look = dict(floor=n not in getattr(M, 'HIGH', ()), ease=M.EASE.get(n, 0), ao=M.SHADY.get(n, .85)); out = [(n, mesh(v, **look), u)]
-    for tail in ('_far', '_low')[:0 if FAST else M.FAR.get(n, 0)]: v = getattr(v, 'far', None) or v.half(); u *= 2; out.append((n + tail, mesh(v, **look), u))
+    for tail in ('_far', '_low', '_dim')[:0 if FAST else M.FAR.get(n, 0)]: v = getattr(v, 'far', None) or v.half(); u *= getattr(v, 'step', 2); out.append((n + tail, mesh(v, **look), u))
     return out
 def shared():
     """사냥터들이 함께 쓰는 모형(things.py): 자리표에 나오는 것과, 저절로 심는 풀, 잎, 불꽃"""

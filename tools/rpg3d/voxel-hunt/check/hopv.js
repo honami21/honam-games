@@ -2,7 +2,7 @@
 module.exports=async T=>{const name=process.env.NAME||'hopv',view=process.env.VIEW||'game',at=(process.env.AT||'.03,.08,.13,.2,.3,.45').split(',').map(Number),dir=+(process.env.DIR||90),herd=+(process.env.HERD||0);
  await T.go(process.env.MAP||'field','&go&mute&hour=10');
  const urls=await T.ev(({view,at,dir,herd})=>{const D=window.D,me=D.me;let n=0;for(const f of D.foes){if(herd&&n<herd&&!f.r.boss){n++;continue}f.x+=500;f.z+=500;f.bx=f.x;f.bz=f.z}
-  const [cx,cz]=D.W.L.center;me.x=cx-4;me.z=cz;me.y=D.W.height(me.x,me.z);me.yaw=me.head=D.view.ta+Math.PI;me.rolled=-9;
+  const [cx,cz]=D.W.L.center;me.x=cx-4;me.z=cz;me.y=D.W.height(me.x,me.z);me.yaw=me.head=D.view.ta+Math.PI;D.cool[4]=0;
   const yaw=D.view.ta+Math.PI+dir*Math.PI/180;me.yaw=me.head=yaw;for(let i=0;i<50;i++){D.hp=D.full();D.step(1/60);D.draw(1/60)}
   if(herd){let i=0;for(const f of D.foes)if(f.x<400&&!f.r.boss&&i<herd){const a=i/herd*6.283;f.x=me.x+Math.sin(yaw)*2.4+Math.sin(a)*1.5;f.z=me.z+Math.cos(yaw)*2.4+Math.cos(a)*1.5;f.angry=f.awake=true;i++}}
   me.yaw=me.head=yaw;D.tumble();const out=[],e=D.R.domElement;let f=0;

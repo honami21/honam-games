@@ -4,6 +4,7 @@ import numpy as np
 from vox import Vox, hsh, nd, rgb
 from pic import pic, spread
 from things import shade, lum, step, OAK, STRAW, LID, MOSS, ROCK, TOP
+EDGE = 0x8c8290          # 돌판의 모서리 빛. 마을마다 STONE, ROCK, TOP 과 함께 바꿔 쓴다
 SLATE = [0x1b1d31, 0x252a43, 0x31385a, 0x3f476b, 0x525a7e, 0x6a7092, 0x868aa6, 0xa5a4b6]
 TIMBER = [0x2b1d22, 0x3a2624, 0x4a2f29, 0x5a382d, 0x6c4432, 0x7f5138, 0x946140]
 LIME = [0xcdb089, 0xd4b790, 0xdbbf98, 0xe1c79f, 0xe6cda6]; MUD = [0xa9642e, 0xb96f34, 0xc97835, 0xcb7c36, 0xd3873b]; ROOM = [0x8a6647, 0x906c4c, 0x967151, 0x9c7756]
@@ -34,7 +35,7 @@ BOARD = [0x4c2f28, 0x5f3c2e, 0x734a35, 0x885a3d, 0x9c6a46]
 def footing(v, W, D, h, out=8, seed=3):
     """건물 밑의 돌단: 앞면은 크기표의 돌담, 윗면은 넓적한 돌"""
     m = (np.abs(v.X) < W + out) & (np.abs(v.Z) < D + out) & (v.Y < h); u = np.where(np.abs(v.Z) > D + out - 3, v.X, v.Z); stones(v, m, u); r = nd.gaussian_filter(np.random.default_rng(seed).random(v.n[::2]), 1.); top = m & (v.Y > h - 1.1)
-    cell = np.floor(v.X / 23 + .3 * np.floor(v.Z / 15)) * 7 + np.floor(v.Z / 15); edge = ((v.X / 23 + .3 * np.floor(v.Z / 15)) % 1 < .06) | ((v.Z / 15) % 1 < .09); shade(v, top, TOP, .45 + (hsh(cell, 3.) - .5) * .4 + even(r)[:, None, :] * .08 - edge * .9, grain=0.); lip = m & (v.Y > h - 3.2) & (v.Y < h - 1); v.c[lip] = v.c[lip] * .4 + rgb(0x8c8290) * .6; return m
+    cell = np.floor(v.X / 23 + .3 * np.floor(v.Z / 15)) * 7 + np.floor(v.Z / 15); edge = ((v.X / 23 + .3 * np.floor(v.Z / 15)) % 1 < .06) | ((v.Z / 15) % 1 < .09); shade(v, top, TOP, .45 + (hsh(cell, 3.) - .5) * .4 + even(r)[:, None, :] * .08 - edge * .9, grain=0.); lip = m & (v.Y > h - 3.2) & (v.Y < h - 1); v.c[lip] = v.c[lip] * .4 + rgb(EDGE) * .6; return m
 # ---- 벽을 짜는 데 함께 쓰는 것
 def sides(W, D, cx=0., cz=0.): return {k: (k, W, D, cx, cz) for k in 'fbrl'}          # 앞, 뒤, 오른쪽, 왼쪽 벽. cx, cz 는 몸채의 한가운데
 def span(v, s, u0, u1, y0, y1, n0, n1):
@@ -67,7 +68,7 @@ def slab_top(v, m, h, seed=3, cell=(23., 15.)):
 def stairs(v, x, z0, wide, steps, seed=5):
     """댓돌: [높이, 깊이] 를 앞에서부터. z0 은 건물 쪽 끝"""
     z = z0
-    for n, (h, deep) in enumerate(steps): m = (np.abs(v.X - x) < wide / 2 - n * 0) & (v.Z > z0 - 2) & (v.Z < z + deep) & (v.Y < h); z += deep; mott = even(nd.gaussian_filter(v.rough, 2.4)); q = m & ~v.on; shade(v, q, ROCK, .55 + mott * .10 + (hsh(np.floor((v.X - x) / 27 + n * .5), n * 1.) - .5) * .3 - .5 * (((v.X - x) / 27 + n * .5) % 1 < .05), grain=.02); slab_top(v, q & (v.Y > h - 1.2), h, seed + n, (27., deep)); e = q & (v.Y > h - 2.4) & (v.Y < h - 1.1); v.c[e] = v.c[e] * .5 + rgb(0x8c8290) * .5
+    for n, (h, deep) in enumerate(steps): m = (np.abs(v.X - x) < wide / 2 - n * 0) & (v.Z > z0 - 2) & (v.Z < z + deep) & (v.Y < h); z += deep; mott = even(nd.gaussian_filter(v.rough, 2.4)); q = m & ~v.on; shade(v, q, ROCK, .55 + mott * .10 + (hsh(np.floor((v.X - x) / 27 + n * .5), n * 1.) - .5) * .3 - .5 * (((v.X - x) / 27 + n * .5) % 1 < .05), grain=.02); slab_top(v, q & (v.Y > h - 1.2), h, seed + n, (27., deep)); e = q & (v.Y > h - 2.4) & (v.Y < h - 1.1); v.c[e] = v.c[e] * .5 + rgb(EDGE) * .5
 PLUM = [0x7c2f22, 0x9c3f26, 0xbb532c, 0xd46a35, 0xe88848]; CREAM = [0xb99a72, 0xd2b68b, 0xe6cfa6, 0xf4e2be]; GREEN = [0x34462f, 0x47603a, 0x5f7a45, 0x7f9552, 0xa3ad62]; PALE = [0x9aa35c, 0xb9bd74, 0xd3d08d, 0xe8e2ab, 0xf4efc6]
 def bottle(v, x, y, z, r, cols, tall=1.):
     """물약 병: 둥근 몸, 가는 목, 마개"""
