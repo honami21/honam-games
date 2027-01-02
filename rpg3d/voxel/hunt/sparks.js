@@ -122,6 +122,15 @@ export class Sparks {
   paper(x, y, z, a, v, hue, l = .5) { this.papers.push({ x, y, z, vx: sin(a) * v, vy: some(.6, 1.6), vz: cos(a) * v, a, w: some(-9, 9), p: some(0, 6), t: 0, l, hue }); }
   /** 부적 한 장을 M 의 자리에 붙인다 */
   seal(M, gone = 0) { this.cast.put('charm', M, gone, .1); }
+  /* ---- 순간이동 */
+  /** 몸이 흩어진 자리: 푸른 칸들이 발치부터 떠올라 yaw 쪽으로 쏠린다. 잔상과 작은 고리 */
+  scatter(x, y, z, yaw) { const H = COL.blue, { look } = this, s = sin(yaw), k = cos(yaw); look.hue = 'blue'; look.ghosts.add('blue', .30, .6); look.ring(x, z, 1.15, 'blue'); look.shine(x, z, 'blue', 1.1); for (let i = 0; i < (this.few ? 18 : 40); i++) { const a = some(0, TAU), r = some(.05, .34), h = some(.05, 1.75), q = some(.05, .13), v = some(3, 15); look.motes.add({ x: x + sin(a) * r, y: y + h, z: z + cos(a) * r, vx: s * v + sin(a) * .8, vy: some(-.3, 1.3), vz: k * v + cos(a) * .8, air: 3.2, s: [q, q, q * some(1, 2.6)], yaw, l: some(.22, .46), late: h * .045, c: H[i % 4 ? 1 : 2] }); } }
+  /** 몸이 다시 모이는 자리: 떠난 곳에서 흘러온 칸들이 몸으로 빨려 들고, 땅에 고리가 퍼진다 */
+  gather(x0, y0, z0, yaw) {
+    const { me } = this.g, H = COL.blue, { look } = this, s = sin(yaw), k = cos(yaw), L = Math.hypot(me.x - x0, me.z - z0), dy = me.y - y0; look.ring(me.x, me.z, 1.5, 'blue'); look.shine(me.x, me.z, 'blue', 1.6);
+    for (let i = 0; i < (this.few ? 12 : 26); i++) { const u = Math.random(), o = some(-.38, .38), h = some(.15, 1.7); look.motes.add({ x: x0 + s * L * u + k * o, y: y0 + dy * u + h, z: z0 + k * L * u - s * o, vx: s * 12, vz: k * 12, air: 4.5, s: [.035, .035, some(.45, 1.2)], yaw, l: some(.16, .30), late: u * .05, c: H[i % 3 ? 1 : 2] }); }
+    for (let i = 0; i < (this.few ? 14 : 30); i++) { const a = some(0, TAU), r = some(.9, 1.7), h = some(-.2, 1.5), q = some(.05, .12); look.motes.add({ x: me.x + sin(a) * r, y: me.y + Math.max(.05, h + .3), z: me.z + cos(a) * r, vx: -sin(a) * r * 5.5, vy: some(-.4, .8), vz: -cos(a) * r * 5.5, air: 1.5, s: [q, q, q], yaw: a, l: some(.15, .24), c: H[i % 3 ? 1 : 2] }); }
+  }
   /* ---- 축지와 제웅 */
   /** 떠난 자리: 재가 된 부적과 연기, 가는 쪽으로 접히는 땅의 금 */
   fold(x0, z0, x1, z1, hue) {

@@ -1,0 +1,17 @@
+Create exactly ONE image of 1536 x 1024 pixels: the design sheet of one figure for a pixel art game. The SAME figure three times, side by side, on one ground line and exactly equally tall: from the front, from the side (looking to the right), from behind.
+
+The attached picture shows ANOTHER figure of the same game. Take from it the hand of the artist, the size of the squares, the light and shade, the height, the size of the head and the very simple face. Do NOT take the person, the horns, the clothes, the cape or the sword.
+
+Who it is: a young warrior of the goblin people of old Korean tales, a hunter of tigers. Exactly as tall as the attached figure but much broader: shoulders and arms together one and a half times as wide as his head with its hair, thick arms, strong legs. Grown up; no child, no toy, no ogre.
+From head to foot: short thick red-brown hair in blunt tufts; two thick ivory horns like those of an ox, which grow from the sides of the head and bend upward. Pointed ears, thick brows, a firm closed mouth with one small fang. A sleeveless olive green jacket, crossed over the chest, with a cream collar; a broad brown leather belt with one square gold buckle. Bare upper arms, plain brown leather guards from the elbow to the wrist. Wide dark brown trousers that end below the knee. Heavy brown leather boots with a thick rim of cream fur.
+On shoulders and back the pelt of a tiger as a short cape: amber orange with a few broad black stripes and a cream edge; it lies over both shoulders like a collar of fur and hangs down to the hips, and the tail of the tiger hangs below it to the hollow of the knee.
+
+Hands closed and empty: no weapon, no shield.
+
+Pose: upright and still, feet a little apart, arms a little away from the body, the same in all three views. The face is completely free, no hair over the eyes. Each eye is two squares wide and three squares high.
+
+Few and large forms: every piece of clothing is one calm area of colour with three or four clear tones and only a few folds. No patches, no rags, no speckles, no small ornaments.
+
+Pixel art without a black line round the figure: every part ends in a darker tone of its own colour. Light from the upper left, no dithering, no single stray pixels. Every pixel is one clearly visible flat square, all squares equally big and on ONE regular grid, about 11 by 11 image pixels each, so that the figure is about 72 squares high.
+
+The background is one single flat colour, pure magenta (255, 0, 255): no ground, no shadow, no text, no numbers, no frame. No pink and no magenta in the figure itself.

@@ -275,6 +275,18 @@ def blink():
     for x0, y0, x1, y1 in ((5.0, -9.6, 7.4, -13.8), (10.4, -12.4, 10.4, -15.2), (15.4, -9.8, 13.4, -13.8)): lines(v, [(x1, y1), (x0, y0)], 1.3, .6, FAST[1:], .9, z=-2)
     return v
 
+RIFT = [0x1c4fd0, 0x3f8cff, 0x8fd0ff, 0xf2fbff]
+@icon('sk-warp', (.12, .12, 0), halo=.75)
+def warp():
+    """순간이동: 로브 입은 몸이 왼쪽부터 푸른 칸으로 흩어진다"""
+    v = grid(16, 16, 7, 552); r = np.random.default_rng(5); X = v.X - 3.0; gone = X < -1.6 + 1.9 * np.sin(v.Y * .55 + .6) + 1.1 * np.sin(v.Y * 1.3)
+    k = np.hypot(X / np.interp(v.Y, [-14, -4, 1.5, 3.4], [9.6, 6.4, 5.0, 3.0]), v.Z / 5.2); robe = (k < 1) & (v.Y > -13.6) & (v.Y < 3.6) & ~gone; dye(v, robe, (ROBE, dict(bias=.08, blot=.04))); v.tint(robe & (v.Y < -9.6) & (v.Y > -12.6), GOLD[2:], grain=.1); v.tint(robe & (abs(X - 1.4 - (v.Y + 2) * .5) < 1.3) & (v.Y > -4) & (v.Z > 0), GOLD[2:], grain=.1)
+    hair = v.ell((3.0, 7.6, -.3), (5.9, 5.4, 5.4), 2.3) & ~gone; dye(v, hair, ([0x5c5180, 0x7b739e, 0x9a93bc, 0xbab9d6, 0xe2e0ee], dict(bias=.10, blot=.05))); face = v.ell((3.6, 5.6, 1.6), (4.2, 3.9, 4.6), 2.6) & (v.Z > 2) & ~gone; dye(v, face, ([0xb06a48, 0xd8926a, 0xf2b48c, 0xffd0aa], dict(bias=.16, blot=.03))); v.put(v.on & (abs(v.X - 5.4) < .9) & (abs(v.Y - 5.6) < 1.5) & (v.Z > 4), 0x1a1220); dye(v, v.cap((4.2, 11.8, 1.6), (5.0, 15.6, 2.0), 1.5, .5), (CREAM, dict(bias=.12)))
+    edge = v.on & nd.binary_dilation(gone & (X > -9), iterations=1); v.put(edge & ~gone, RIFT[2:], .2, glow=.9)
+    for i in range(46):
+        t = r.random() ** .8; x, y, z = 1.6 - t * 17.5, r.uniform(-13, 12) * (1 - .15 * t) + t * 2.0, r.uniform(-3, 4); q = 1.75 * (1 - t) ** .8 + .45; c = (abs(v.X - x) < q) & (abs(v.Y - y) < q) & (abs(v.Z - z) < q) & ~v.on; v.put(c, RIFT[int(np.clip(3.4 - t * 3.6, 0, 3))], .1, glow=.9)
+    return v
+
 # ---- 우두머리의 지팡이
 @icon('w-stafftotem', (.4, 0, LEAN), halo=.75)
 def stafftotem():

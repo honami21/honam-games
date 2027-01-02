@@ -187,7 +187,7 @@ export function skin(o = {}, of = null) {
       #ifdef TURNED
         { mat3 e = normalMatrix * turn; vC.z = oct(e * NN[kk]); vC.w = oct(e * AA[kk]); }
       #endif
-      vC.x = uint(aBase + .5) | uint(clamp(mood.x, 0., 1.) * 255. + .5) << 24; vC.y = uint(aQuad.y + .5) | uint(aQuad.z + .5) << 8 | uint(kk) << 16 | uint(clamp(mood.y, 0., 2.) * 4095. + .5) << 19; vA.w = corner.x * aQuad.y; vB.x = corner.y * aQuad.z; vB.y = 0.;
+      vC.x = uint(aBase) | uint(clamp(mood.x, 0., 1.) * 255. + .5) << 24; vC.y = uint(aQuad.y + .5) | uint(aQuad.z + .5) << 8 | uint(kk) << 16 | uint(clamp(mood.y, 0., 2.) * 4095. + .5) << 19; vA.w = corner.x * aQuad.y; vB.x = corner.y * aQuad.z; vB.y = 0.;
       #ifdef USE_INSTANCING_COLOR
         vB.yzw = instanceColor.xyz;
       #endif`)

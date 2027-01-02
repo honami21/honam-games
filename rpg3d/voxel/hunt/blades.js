@@ -4,7 +4,7 @@ import { T, skin, cube, crowd } from './lib.js';
 import { ARC, VERT, band, COL } from './fx.js';
 import { Blaze } from './flames.js';
 const some = (a, b) => a + Math.random() * (b - a), frac = v => v - Math.floor(v), damp = (k, dt) => 1 - Math.exp(-k * dt), clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), O = new T.Object3D(), C = new T.Color(), C2 = new T.Color(), Q = new T.Quaternion(), AX = new T.Vector3(), LEAF = [0xc8452a, 0xe07a2c, 0xa8321f, 0xd99a3c], DUST = [0xcd906a, 0xa56d50, 0xb87a58, 0x8d5a45], ALL = ['gold', 'blue', 'red', 'violet', 'gore'];
-COL.gore = [0x5c0a16, 0xd41f30, 0xffb8a4];          /* 피의 빛깔 */
+COL.gore = [0x5c0a16, 0xd41f30, 0xffb8a4]; COL.wind = [0x4fa894, 0xa9ecd8, 0xf6fffb];          /* 피의 빛깔, 바람의 빛깔 */
 /* ---- 빛나는 조각: 네모 하나하나를 날리거나(add) 그 자리에 바로 그린다(put) */
 class Motes {
   constructor(S, max) { const m = this.m = new T.InstancedMesh(cube(1), skin({ lift: .85 }), max); m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3); m.count = 0; m.visible = false; S.add(m); this.max = max; this.list = []; this.n = 0; }
@@ -66,6 +66,8 @@ const SLASH = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn, 
 const WALL = `varying vec2 q; uniform float head, tail, fade, seg, rows, turn, dim; uniform vec3 c0, c1, c2; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() { vec2 g = floor(q * vec2(seg, rows)), u = (g + .5) / vec2(seg, rows); float t = (.25 + .45 * h(vec2(floor(g.x / 3.), turn)) + .30 * h(vec2(g.x, turn))) * (1. - fade); if (u.y > t) discard; float d = u.y / t; gl_FragColor = vec4(d < .34 ? c2 : d < .68 ? c1 : c0, (d < .34 ? .95 : d < .68 ? .80 : .50) * dim);\n#include <colorspace_fragment>\n }`;
 const WAVE = band(.72, 1, 0, .04, 0, 6.2832, 64), SWEEP = band(.46, 1, -.10, .10, 1.9, -1.9, 64), CLAW = (() => { const g = band(2.34, 2.66, 0, 0, -.62, .62, 32); g.rotateX(-Math.PI / 2); g.translate(0, -2.5, 0); return g; })(), FENCE = band(1, 1.04, 0, 1, 0, 6.2832, 72);
+/* 바람 줄기: 나아가는 쪽(+z)으로 누운 길이 1 의 띠 */
+const STREAK = (() => { const n = 24, p = [], q = [], x = []; for (let i = 0; i <= n; i++) for (const s of [0, 1]) { p.push(s - .5, 0, i / n); q.push(i / n, s); } for (let i = 0; i < n * 2; i += 2) x.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(q, 2)); g.setIndex(x); return g; })();
 export class Blades {
   constructor(P, S, g) { const few = g.phone; g.F.keep(SLASH, WALL); Object.assign(this, { g, t: 0, motes: new Motes(S, few ? 420 : 900), wind: new Gale(S), moons: new Moons(S), rocks: new Spikes(P, S, few ? 30 : 56), ghosts: new Ghosts(S, g.H), blaze: new Blaze(P, S, few ? 30 : 64), few }); }
   rest() { this.motes.list = []; this.rocks.list = []; this.wind.k = 0; }
@@ -104,6 +106,15 @@ export class Blades {
   /* ---- 질풍 */
   dash(c, yaw, { slip }) { const { me, F } = this.g, H = COL[c.hue]; this.hue = c.hue; this.gap = 0; this.slipping = slip; this.ghosts.add(c.hue, slip ? .55 : .30, slip ? .8 : .5); F.dust(me, 10); for (let i = 0; i < 16; i++) { const o = some(-.7, .7); this.motes.add({ x: me.x + Math.cos(yaw) * o, y: me.y + some(.15, 1.5), z: me.z - Math.sin(yaw) * o, vx: Math.sin(yaw) * some(9, 20), vz: Math.cos(yaw) * some(9, 20), air: 3.2, s: [.04, .04, some(.6, 1.5)], yaw, l: some(.20, .38), late: some(0, .08), c: H[i % 3 ? 1 : 2] }); } this.shine(me.x, me.z, c.hue, .5); }
   rush(dt, d) { const { me, F } = this.g; this.gap += d.v * dt; if (this.gap > 1.15) { this.gap = 0; this.ghosts.add(this.hue, this.slipping ? .5 : .26, this.slipping ? .75 : .42); F.dust(me, 3); } }
+  /* ---- 몸 빼기 */
+  /** 바람걸음: 떠난 자리에서 몸까지 바람 줄기 셋이 따라붙고, 잔상이 점점이 남는다 */
+  breeze(yaw, hue = 'wind') {
+    const { me, F } = this.g, { x, y, z } = me, H = COL[hue], s = Math.sin(yaw), k = Math.cos(yaw); this.hue = hue; this.gap = 0; this.ghosts.add(hue, .30, .5); F.dust(me, 9);
+    for (const [o, h, wide, roll, late] of [[.40, .42, .62, 1.05, 0], [-.44, .95, .56, -1.1, .03], [.06, 1.42, .50, .25, .015]]) { const X = x + k * o, Z = z - s * o; let L = .2, a = yaw, up = 0; const m = F.show(STREAK, F.mat(SLASH, hue, 150, 11, some(0, 9)), V(X, y + h, Z), yaw, .54, (m, u, t) => { const e = clamp((t * .54 - late) / .5, 0, 1); if (e < .62) { const dx = me.x + k * o - X, dz = me.z - s * o - Z, l = Math.hypot(dx, dz); if (l > .3) { L = l; a = Math.atan2(dx, dz); up = Math.atan2(me.y - y, l); } } m.rotation.set(-up, a, roll + 1.1 * e * Math.sign(roll)); m.scale.set(wide, 1, L + .25); u.head.value = 1.04; u.tail.value = Math.max(.06, 1.14 - 1.1 * clamp((e - .34) / .6, 0, 1)); u.fade.value = Math.max(0, e - .55) * 1.5; u.dim.value = e ? .9 : 0; }); m.rotation.order = 'YXZ'; }
+    for (let i = 0; i < (this.few ? 8 : 16); i++) { const o = some(-.6, .6), v = some(10, 19); this.motes.add({ x: x + k * o, y: y + some(.12, 1.6), z: z - s * o, vx: s * v, vz: k * v, air: 3, s: [.03, .03, some(.5, 1.3)], yaw, l: some(.20, .36), late: some(0, .07), c: H[i % 3 ? 1 : 2] }); }
+  }
+  /** 나아간 만큼 잔상을 남긴다 */
+  wake(l) { this.gap += l; if (this.gap < .95) return; this.gap = 0; this.ghosts.add(this.hue, .30, .46); this.g.F.dust(this.g.me, 2); }
   reap(c, yaw) { this.sweep(c.hue, yaw, { size: 2.5, tilt: -.22, long: .26 }); this.shine(this.g.me.x, this.g.me.z, c.hue, .7); }
   /* ---- 혈검 */
   gore(c, yaw, odd) { this.sweep('gore', yaw, { size: c.reach * 1.06, tilt: odd ? .34 : -.34, flip: !!odd, long: .36, y: .98 }); this.sweep(c.hue, yaw, { size: c.reach * .84, tilt: odd ? -.20 : .20, flip: !odd, long: .30, y: .90, late: .05 }); const { me } = this.g; this.shine(me.x, me.z, 'gore', .9); for (let i = 0; i < 18; i++) { const a = yaw + some(-1.6, 1.6), r = some(1.2, c.reach); this.motes.add({ x: me.x + Math.sin(a) * r, y: me.y + some(.4, 1.3), z: me.z + Math.cos(a) * r, vx: Math.sin(a) * some(.5, 3), vy: some(.5, 2.5), vz: Math.cos(a) * some(.5, 3), g: 9, s: Array(3).fill(some(.04, .09)), l: some(.3, .6), c: COL.gore[i % 4 ? 1 : 2], floor: me.y + .03 }); } }

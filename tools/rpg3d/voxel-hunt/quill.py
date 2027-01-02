@@ -279,6 +279,16 @@ def call():
     for R, r in ((7.0, 1.25), (11.0, 1.45), (15.0, 1.6)): ring(v, R, r, BRASS, .8, a0=a - .74, a1=a + .74, x=1.6, y=1.6)
     return v
 # ---- 우두머리의 활
+WIND = [0x1f7a6c, 0x3fb79c, 0x9cecd4, 0xf4fffb]; KID = [0x5a1016, 0x86181e, 0xb82428, 0xdc3c34, 0xf0685a]
+@icon('sk-dart', (.12, .12, 0), halo=.7)
+def hop():
+    """바람걸음: 붉은 가죽신이 바람 줄기를 끌고 스쳐 간다"""
+    v = grid(16, 15, 8, 471); w = tilt(v, 5.0, .6, -.24)
+    leg = (np.hypot(w.X + 1.2, w.Z) < 3.9 + .09 * np.maximum(0, w.Y)) & (w.Y > -4.5) & (w.Y < 9.2); foot = w.ell((3.0, -6.4, 0), (8.0, 4.3, 4.2), 2.5) & (w.Y > -9.4); heel = w.ell((-1.6, -5.6, 0), (4.4, 4.6, 4.1), 2.4) & (w.Y > -9.4); m = leg | foot | heel; dye(v, m, (KID, dict(bias=.10, blot=.04, deep=.9)))
+    sole = (w.ell((2.6, -8.6, 0), (8.6, 2.6, 4.6), 2.6) | w.ell((-2.0, -8.4, 0), (4.8, 2.6, 4.4), 2.6)) & (w.Y < -8.0) & (w.Y > -10.6); dye(v, sole, (LEATH[:3], dict(bias=.02)))
+    cuff = (np.hypot(w.X + 1.2, w.Z) < 5.3) & (w.Y > 7.4) & (w.Y < 10.4); dye(v, cuff, (KID[:3], dict(bias=.02, blot=.04))); v.cut((np.hypot(w.X + 1.2, w.Z) < 3.3) & (w.Y > 8.4)); dye(v, (np.hypot(w.X + 1.2, w.Z) < 4.6) & (abs(w.Y - .4) < 1.0) & v.on, (GOLD[1:], dict(bias=.12)))
+    for x0, y0, x1, y1, r, z in ((-15.4, 8.6, .8, 6.4, 1.9, -2), (-13.0, 1.6, 1.6, .2, 2.4, 2), (-15.6, -6.2, -1.0, -6.4, 2.1, -1), (-9.6, -11.8, 6.6, -12.2, 1.7, 2)): lines(v, [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 1.3 * np.sin(t * PI * 1.3 + y0)) for t in np.linspace(0, 1, 12)], .35, r, WIND, .75, z=z)
+    bits(v, ((-12.0, 4.9, .8), (-14.2, -2.4, .7), (-7.4, 11.2, .7), (-12.6, -9.8, .8)), WIND[2:], .9); return v
 @icon('w-bowtotem', (-.3, 0, .785), halo=.75)
 def bowtotem():
     """먼지 대왕의 장승 활: 부릅뜬 장승을 줌통에 박고 새끼를 감은 통나무 활"""

@@ -9,6 +9,8 @@ const { sin, cos } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), 
 export class Archer extends Arts {
   constructor(P, S, g) { super(P, S, g); this.show = new Volley(P, S, g, this.look); this.lords = new BowLords(P, S, this, g); Object.assign(this, { traps: [], hawks: [], rains: [], cries: [], tags: new Set(), spotted: null, stack: 0, zeal: 0, zealT: 0, clack: 0 }); }
   rest() { super.rest(); this.show.rest(); this.traps = []; this.hawks = []; this.rains = []; this.cries = []; this.tags.clear(); this.spotted = null; this.zeal = this.stack = 0; }
+  /** 스페이스: 구르지 않고 바람처럼 휙 스쳐 간다. 처음에 쏜살같고 끝에서 미끄러져 선다 */
+  dodge(yaw, k, tired) { const { H, F, Ear, me } = this.g, { look } = this; look.breeze(yaw); H.act('dart'); H.ready = 1.2; Ear.play('dart'); this.flee(yaw, k, { pace: 0, long: tired ? .5 : 0, ease: u => 1 - (1 - u) ** 2.2, run: (u, l) => look.wake(l), done: () => { me.speed = 3; F.dust(me, 6); Ear.play('skid'); } }); }
   /** 여러 대가 한꺼번에 맞아도 소리는 몇 번만 */
   thud(f, n = 1) { if (this.clack > 0) return; this.clack = .045; this.g.Ear.play(n > 2 ? 'many' : 'arrow', this.g.side(f)); }
   /* ---- 날아가는 화살. a 나는 쪽, v 빠르기, left 남은 거리, half 닿는 너비의 절반, c 그 스킬(없으면 그냥 화살), mult 데미지의 몫, most 1 이면 처음 맞은 몸에 꽂혀 멈춤(꿰뚫는 화살만 없다), cap 한 번 쏜 것 가운데 한 마리에 아픈 대수(tally 에 센다), prey 쫓아가는 몬스터, from 몸이 아닌 데서 나올 때의 자리 */

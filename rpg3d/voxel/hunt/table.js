@@ -16,7 +16,11 @@ Object.assign(WEAPONS, { bowtotem: { name: '먼지 대왕의 장승 활', dmg: 5
 // 지팡이로 만든 것도 둘
 Object.assign(WEAPONS, { stafftotem: { name: '먼지 대왕의 장승 지팡이', dmg: 7, spd: .75, type: 'staff', tier: 2, range: 4, two: true, lord: 'kdust' }, staffsickle: { name: '왕 허수아비의 낫 지팡이', dmg: 8, spd: .75, type: 'staff', tier: 2, range: 4, two: true, lord: 'kscare' } });
 // 지금 할 수 있는 직업: 쓰는 무기, 처음 드는 것과 입는 것, 천 방어구를 입는지, 그냥 치기가 닿는 거리(m). 새 직업을 만들면 여기에 더한다(tree.js 의 나무, 몸 모형과 함께)
-const CLASSES = { sword: { type: 'sword', first: 'sword1', robe: 'armor1', reach: 2.35 }, bow: { type: 'bow', first: 'bow1', robe: 'robe1', cloth: true, reach: 9 }, mage: { type: 'staff', first: 'staff1', robe: 'robe1', cloth: true, reach: 7.5 } };
+const CLASSES = {
+  sword: { type: 'sword', first: 'sword1', robe: 'armor1', reach: 2.35, hop: { name: '구르기', img: 'sk-roll', say: '구르는 동안 맞지 않음', far: 4.8, long: .52, slip: .50 } },
+  bow: { type: 'bow', first: 'bow1', robe: 'robe1', cloth: true, reach: 9, hop: { name: '바람걸음', img: 'sk-dart', say: '스쳐 가는 동안 맞지 않음', far: 5.2, long: .30, slip: .42 } },
+  mage: { type: 'staff', first: 'staff1', robe: 'robe1', cloth: true, reach: 7.5, hop: { name: '순간이동', img: 'sk-warp', say: '사라진 동안 맞지 않음', far: 5, long: .28, slip: .42 } },
+};
 WTYPE.blade = '한손검'; CLS_NAME.sword = '기사'; BOUNTY.reward = ['sword3', 'bow3', 'staff3', 'blade3']; delete ITEMS.rename;
 
 // 다음 레벨까지의 경험치. 떼로 몰아 잡으면 지금 게임보다 예닐곱 배 빨리 잡으므로 그만큼 늘렸다(지금 게임은 레벨의 세제곱). 1장(Lv 10)을 마치는 데 저절로 하는 손으로 20분, 사람으로 50분쯤

@@ -1,4 +1,4 @@
-// 스킬의 뼈대: 누르고 있으면 이어지는 주력, Q E R 에 놓이는 스킬 가운데 모든 직업이 쓰는 오랏줄과 오방신, 구르기와 미끄러지기, 방패
+// 스킬의 뼈대: 누르고 있으면 이어지는 주력, Q E R 에 놓이는 스킬 가운데 모든 직업이 쓰는 오랏줄과 오방신, 몸 빼기(스페이스)와 미끄러지기, 방패
 // 주력 다섯과 첫 스킬은 직업마다 다르다(knight.js, archer.js, mage.js 가 이것을 물려받는다). 수치는 tree.js 의 TREE, 찍은 점수의 셈은 life.js, 모습은 blades.js. 여기서는 언제 누구를 어떻게 맞히는지만 정한다
 import { Blades } from './blades.js';
 import { Ropes, nooks } from './ropes.js';
@@ -33,14 +33,17 @@ export class Arts {
   }
   /** 몸짓을 시작한다. beat 초 안에 끝나도록 빠르기를 맞춘다 */
   move(name, c, o) { const { g } = this, m = g.begin(name, null, { art: c, free: .25, ...o }); m.rate = m.c.long / c.beat * c.fast; if (o.yaw !== undefined) g.me.aim = o.yaw; }
-  /** 구르기: 하던 스킬을 끊고 yaw 쪽으로 long 초 동안 far 만큼. 처음이 빠르다. 벽에 닿아도 그 자리에서 마저 구른다 */
-  tumble(yaw, far, long, slip) { const { me } = this.g; this.spin = 0; this.wish = null; this.want = undefined; me.dash = { s: Math.sin(yaw), k: Math.cos(yaw), roll: true, far, long, t: 0 }; me.slip = Math.max(me.slip || 0, slip); }
+  /* ---- 몸 빼기(스페이스). 기사는 구르고, 궁수는 바람처럼 스쳐 가고, 마법사는 사라졌다가 앞에서 나타난다. 거리와 시간은 table.js 의 hop */
+  /** yaw 쪽으로 몸을 뺀다. k 거리의 몫, tired 숨 돌릴 새 없이 또 쓴 것(짧고 느리다) */
+  dodge(yaw, k, tired) { const { H, F, Ear, me } = this.g; this.flee(yaw, k); H.tumble(tired ? .3 : 1); Ear.play('roll'); F.dust(me, 4); this.after(.19, () => F.dust(me, 5)); this.after(.30, () => { F.dust(me, 6); Ear.play('tuck'); }); }
+  /** 하던 스킬을 끊고 yaw 쪽으로 나아간다. 벽에 닿아도 그 자리에서 마저 한다. ease 지난 시간의 몫마다 나아간 몫(처음이 빠르다), run(지난 몫, 나아간 m) 장마다, done 끝나면, pace 그동안 발이 걷는 빠르기의 몫 */
+  flee(yaw, k, o = {}) { const { me, my } = this.g, { far, long, slip } = CLASSES[my.cls].hop; this.spin = 0; this.wish = null; this.want = undefined; me.slip = Math.max(me.slip || 0, slip); return me.dash = { s: Math.sin(yaw), k: Math.cos(yaw), roll: true, far: far * k, t: 0, ease: u => u * (1.3 - .3 * u), ...o, long: o.long || long }; }
   /** d 쪽으로 l 만큼 미끄러진다. 비스듬한 벽은 타고 가고, 마주 보는 벽에서는 멈춰 참을 돌려준다 */
   glide(d, l) { const { me, W } = this.g; for (; l > 0; l -= .12) { const q = Math.min(.12, l), p = W.push({ x: me.x + d.s * q, z: me.z + d.k * q }, .34); if ((p.x - me.x) * d.s + (p.z - me.z) * d.k < q * .4 || W.edge(p.x, p.z) > Math.max(.995, W.edge(me.x, me.z))) return true; me.x = p.x; me.z = p.z; } return false; }
   /** 몸이 쏜살같이 미끄러진다. 벽 앞에서 멈춘다 */
   slide(o) { const { me } = this.g; me.dash = { s: Math.sin(o.yaw), k: Math.cos(o.yaw), ...o }; me.slip = Math.max(me.slip || 0, o.slip ? o.left / o.v + o.slip : .06); }
   slip(dt) {
-    const { g } = this, { me, W } = g, d = me.dash; if (d.roll) { const gone = u => u * (1.3 - .3 * u), a = gone(d.t / d.long); d.t = Math.min(d.long, d.t + dt); this.glide(d, d.far * (gone(d.t / d.long) - a)); if (d.t >= d.long) me.dash = null; return; }
+    const { g } = this, { me, W } = g, d = me.dash; if (d.roll) { const a = d.ease(d.t / d.long), x = me.x, z = me.z; d.t = Math.min(d.long, d.t + dt); const u = d.t / d.long; this.glide(d, d.far * (d.ease(u) - a)); d.run?.(u, Math.hypot(me.x - x, me.z - z), dt); if (u >= 1) { me.dash = null; d.done?.(); } return; }
     const l = Math.min(d.left, d.v * dt), x0 = me.x, z0 = me.z; d.left -= l; if (this.glide(d, l)) d.left = 0;
     d.pass?.(x0, z0, me.x, me.z); if (d.flame) { const p = d.mark ||= { x: x0, z: z0 }; if (Math.hypot(me.x - p.x, me.z - p.z) > .62) { this.paths.push({ x: me.x, z: me.z, y: W.height(me.x, me.z), t: 0, c: d.c, mult: d.flame.mult, seed: some(0, 9), size: some(.85, 1.2) }); d.mark = { x: me.x, z: me.z }; if (this.paths.length > 70) this.paths.shift(); } } this.look.rush(dt, d); if (d.left <= 0) { me.dash = null; d.done?.(); }
   }

@@ -1,0 +1,17 @@
+Create exactly ONE image of 1536 x 1024 pixels: the design sheet of one figure for a pixel art game. The SAME figure three times, side by side, on one ground line and exactly equally tall: from the front, from the side (looking to the right), from behind.
+
+The attached picture shows ANOTHER figure of the same game. Take from it the hand of the artist, the size of the squares, the light and shade, the height, the size of the head and the very simple face. Do NOT take the person, the horns, the clothes, the cape or the sword.
+
+Who it is: a young sage of the goblin people of old Korean tales, who calls lightning, frost and falling stars. Grown up, slender, quiet and proud; no child and no toy.
+From head to foot: long smooth hair in pale silver blue, parted at one side and swept over the forehead in ONE broad wave that ends above the brows; at the nape it is tied with a brown band into ONE thick tail that hangs straight down the back to the waist. One single ivory horn, short and slightly curved, in the middle above the forehead. Long pointed ears, dark straight brows, a small closed mouth. A long robe in deep indigo, crossed over the chest, with a broad cream-gold collar and a dark belt; wide sleeves down to the wrist with a broad cream-gold band at the end; one broad cream-gold band along the hem, in it one even row of small dark stars. The robe hangs down to the middle of the shin and is open at both sides up to the knee; under it narrow white trousers, white cloth socks and plain brown sandals.
+No cape.
+
+Hands closed and empty: no staff.
+
+Pose: upright and still, feet a little apart, arms a little away from the body, the same in all three views. The face is completely free, no hair over the eyes. Each eye is two squares wide and three squares high.
+
+Few and large forms: every piece of clothing is one calm area of colour with three or four clear tones and only a few folds. No patches, no rags, no speckles, no small ornaments.
+
+Pixel art without a black line round the figure: every part ends in a darker tone of its own colour. Light from the upper left, no dithering, no single stray pixels. Every pixel is one clearly visible flat square, all squares equally big and on ONE regular grid, about 11 by 11 image pixels each, so that the figure is about 72 squares high.
+
+The background is one single flat colour, pure magenta (255, 0, 255): no ground, no shadow, no text, no numbers, no frame. No pink and no magenta in the figure itself.

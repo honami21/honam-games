@@ -1,10 +1,10 @@
 // 첫걸음 안내: 새 기사가 처음 해 볼 일이 생길 때마다 누를 것만 잠깐 보여 준다. 말은 한두 낱말뿐이고, 해 보면 사라져 다시 나오지 않는다
 // 한 번에 하나만 뜬다. 화면에 있는 단추면 그 바로 위(위쪽 단추면 아래)에, 아니면 아래 가운데에. 배운 것은 살림의 taught 에 남는다. 손가락으로 할 때는 글자판 대신 단추가 깜빡이고, 달리기는 막대가 시늉한다
 const HOLD = { hit: .15, main: .4, drink: .05, roll: .1, move: 1.1, quest: 8, tree: 1.2, gear: 1.2, flame: 1.5 }, LONG = 12, REST = 16, TIMES = 4;
-const KEYS = { move: ['W', 'A', 'S', 'D', 'l'], hit: ['l'], main: ['r'], tree: ['K'], gear: ['I'], flame: ['Tab'], roll: ['Space'], quest: ['l'] }, WORD = { move: '이동', hit: '공격', drink: '물약', roll: '구르기', tree: '스킬', gear: '가방', flame: '도깨비불', quest: '길 안내' };
+const KEYS = { move: ['W', 'A', 'S', 'D', 'l'], hit: ['l'], main: ['r'], tree: ['K'], gear: ['I'], flame: ['Tab'], roll: ['Space'], quest: ['l'] }, WORD = { move: '이동', hit: '공격', drink: '물약', tree: '스킬', gear: '가방', flame: '도깨비불', quest: '길 안내' };
 const SPOT = { main: '[data-at="art:0"]', roll: '.rolls .key', tree: '[data-open=tree]', gear: '[data-open=inv]', flame: '.held .key', quest: '#guide .q' }, ORDER = ['drink', 'roll', 'main', 'hit', 'move', 'tree', 'gear', 'flame', 'quest'];
 export class Coach {
-  /** g: my(살림), Ear, touch() 손가락으로 하는가, sense() 지금의 형편: { stop 숨길 때, done [이미 해 본 것], slot 물약이 든 칸, name 주력 스킬의 이름, 그리고 안내마다 지금 필요한가 } */
+  /** g: my(살림), Ear, touch() 손가락으로 하는가, hop 스페이스로 몸을 빼는 법의 이름, sense() 지금의 형편: { stop 숨길 때, done [이미 해 본 것], slot 물약이 든 칸, name 주력 스킬의 이름, 그리고 안내마다 지금 필요한가 } */
   constructor(g) { Object.assign(this, { g, wait: 0, beat: {}, rest: {}, seen: {}, now: null, t: 0, walked: 0, el: document.createElement('div') }); this.el.id = 'hint'; document.body.append(this.el); }
   get known() { return this.g.my.taught; }
   /** 해 보았다 */
@@ -17,7 +17,7 @@ export class Coach {
     const next = ORDER.find(k => !this.known.includes(k) && this.beat[k] > HOLD[k] && !this.rest[k]); if (next && (!this.now || ORDER.indexOf(next) < ORDER.indexOf(this.now))) this.show(next, s);
   }
   show(k, s) {
-    this.hide(); clearTimeout(this.gone); this.now = k; this.t = this.lost = 0; const touch = this.g.touch(), word = k === 'main' ? s.name : WORD[k], at = k === 'drink' ? `[data-at="key:${s.slot}"]` : k === 'hit' && touch ? '#fight' : SPOT[k]; this.mark = at ? document.querySelector(at) : null; this.mark?.classList.add('call');
+    this.hide(); clearTimeout(this.gone); this.now = k; this.t = this.lost = 0; const touch = this.g.touch(), word = k === 'main' ? s.name : k === 'roll' ? this.g.hop : WORD[k], at = k === 'drink' ? `[data-at="key:${s.slot}"]` : k === 'hit' && touch ? '#fight' : SPOT[k]; this.mark = at ? document.querySelector(at) : null; this.mark?.classList.add('call');
     const cap = c => c === 'l' || c === 'r' ? `<kbd class="mouse ${c}"></kbd>` : `<kbd>${c}</kbd>`, keys = k === 'drink' ? ['1234'[s.slot]] : KEYS[k]; this.el.innerHTML = (touch ? k === 'move' ? '<span class="stick"><i></i></span>' : '' : k === 'move' ? `<span class="wasd">${keys.slice(0, 4).map(cap).join('')}</span>${cap('l')}` : keys.map(cap).join('')) + `<b>${word}</b>`; this.el.className = touch && k === 'move' ? 'thumb' : ''; this.big = [this.el.offsetWidth, this.el.offsetHeight]; this.put(); void this.el.offsetWidth; this.el.classList.add('on');
   }
   /** 자리: 단추의 위나 아래, 없으면 아래 가운데 */
