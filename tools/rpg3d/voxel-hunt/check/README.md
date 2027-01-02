@@ -12,9 +12,10 @@
 | `progs.js`, `progt.js` (`PAGE=field L=가지 GS=불 KING=1`) | 스킬, 우두머리, 오방신을 쓰는 동안 그리는 법(셰이더)이 새로 만들어지지 않는지. 새로 만들어지면 그 순간 0.2초쯤 멈칫한다 |
 | `cpub.js` (`PAGE=paddy L=whirl,gust W=sword2,totem`) | 한 장에 드는 계산 시간(그리기는 뺌)을 무기와 가지마다 |
 | `wallt.js` | 스킬이 몬스터를 벽 속에 밀어 넣지 않는지 |
-| `CLS=bow` 를 앞에 붙이면 | `shot.js` 를 거치는 모든 도구가 그 직업으로 연다(미리보기의 도움을 받는 캐릭터). `botlib.js` 는 궁수이면 `bowhand.js`(물러서며 쏘는 손)로 싸운다 |
+| `CLS=bow`, `CLS=mage` 를 앞에 붙이면 | `shot.js` 를 거치는 모든 도구가 그 직업으로 연다(미리보기의 도움을 받는 캐릭터). `botlib.js` 는 궁수이면 `bowhand.js`(물러서며 쏘는 손), 마법사이면 `magehand.js`(축지로 빠져나와 제웅에 몰린 떼를 치는 손)로 싸운다 |
 | `same.js` (`ROOT=옛 나무` 로 한 번, 그냥 한 번, `{"out":"old","shots":1}`) | 기사의 싸움이 앞 판과 똑같은지: 난수를 묶고 같은 누르기를 하며 0.25초마다 자리, HP, 용기를 적고 화면을 찍어 한 점씩 견준다. 옛 나무는 `git archive 커밋 rpg rpg3d icons closet/three.module.min.js \| tar -x -C 폴더` |
 | `limbs.sh "갈래:변형 …" "씨앗 …" 초 레벨 '{더할 것}'` | 직업의 갈래마다 `builds.js` 를 여러 씨앗으로 돌린 평균. `"num":{"fan.mult":.8}` 로 표의 수를 그 판에서만 바꿔 본다 |
+| `titleout.js` (`play.js` 로, `'{"at":[.25,.6,1,1.5,2.1],"name":"to"}'`) | 첫 화면에서 이어하기를 누른 뒤의 순간들: 주인공이 돌아서고 눈이 놀이의 시점으로 내려온다 |
 | `classv.js`, `REAL=1 … newone.js '{"pick":1}'`, `winb.js` | 첫 화면의 직업 고르기 / 처음 온 사람이 직업을 골라 여는 장면을 보고 마을에 서기까지 / 창들을 그 직업으로 |
 | `CLS=bow … bowmouse.js` | 궁수의 왼쪽 단추: 가까운 것, 먼 것, Shift, 달리면서 쏘기 |
 | `godv.js` (`GOD=fire VIEW=game NAME=이름`), `ropev.js` (`LIMB=whirl`), `rollw.js`, `runv.js` | 오방신 / 오랏줄 / 구르기 / 달리기를 장면마다 잘라 한 장에 |

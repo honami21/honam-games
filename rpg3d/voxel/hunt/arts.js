@@ -1,5 +1,5 @@
 // 스킬의 뼈대: 누르고 있으면 이어지는 주력, Q E R 에 놓이는 스킬 가운데 모든 직업이 쓰는 오랏줄과 오방신, 구르기와 미끄러지기, 방패
-// 주력 다섯과 첫 스킬은 직업마다 다르다(knight.js, archer.js 가 이것을 물려받는다). 수치는 tree.js 의 TREE, 찍은 점수의 셈은 life.js, 모습은 blades.js. 여기서는 언제 누구를 어떻게 맞히는지만 정한다
+// 주력 다섯과 첫 스킬은 직업마다 다르다(knight.js, archer.js, mage.js 가 이것을 물려받는다). 수치는 tree.js 의 TREE, 찍은 점수의 셈은 life.js, 모습은 blades.js. 여기서는 언제 누구를 어떻게 맞히는지만 정한다
 import { Blades } from './blades.js';
 import { Ropes, nooks } from './ropes.js';
 import { Gods } from './gods.js';
@@ -18,7 +18,7 @@ export class Arts {
   along(x0, z0, x1, z1, w) { const a = x1 - x0, b = z1 - z0, l = a * a + b * b || 1, { g } = this; return g.foes.filter(f => { if (!g.alive(f)) return false; const k = clamp(((f.x - x0) * a + (f.z - z0) * b) / l, 0, 1); return Math.hypot(f.x - x0 - a * k, f.z - z0 - b * k) - f.r.more <= w; }); }
   /** 한 번 쓴 스킬 c 로 여럿을 친다. 처음 맞은 몬스터마다 용기를 돌려받고, 준 아픔을 돌려준다 */
   smite(c, list, mult, o = {}) {
-    const { g } = this, n = list.length; let sum = 0, hit = 0; for (const f of list) {
+    const { g } = this, n = o.many || list.length; let sum = 0, hit = 0; for (const f of list) {
       if (!g.alive(f)) continue; const fresh = f.hp >= f.full, d = g.strike(f, mult * (o.by ? o.by(f) : 1), n, { ...o, art: true }); if (!d) continue; sum += d; hit++;
       if (!c.seen.has(f)) { c.seen.add(f); g.gain(f.r.boss ? TREE.bossBack : c.back || TREE.back); } o.each?.(f, d, fresh && f.hp <= 0);
     } if (hit && !c.fed && !o.quiet) { c.fed = true; g.heal(c.beat); } return hit ? sum : 0;
@@ -53,7 +53,7 @@ export class Arts {
   guard(n) { const { me } = this.g; if (me.slip > 0) { this.look.dodge(); if (me.dash?.roll && !me.dash.saved) { me.dash.saved = true; this.g.saved(); } return 0; } const w = Math.min(this.ward, n); if (w) { this.ward -= w; this.look.block(); } return n - w; }
   /* ---- Q E R 에 놓이는 스킬 */
   side(i) {
-    const { g } = this, { me, my } = g, s = L.arts()[i]; if (!s) return; if (!s.open || g.cool[i] > 0 || my.sp < s.cost || me.act?.s && !me.act.s.art || me.dash) return g.refuse(i); if (me.act?.s && s.id !== 'rush' && !me.act.done) { this.want = i; return; }
+    const { g } = this, { me, my } = g, s = L.arts()[i]; if (!s) return; if (!s.open || g.cool[i] > 0 || my.sp < s.cost || me.act?.s && !me.act.s.art || me.dash) return g.refuse(i); if (me.act?.s && s.id !== 'rush' && s.id !== 'blink' && !me.act.done) { this.want = i; return; }
     if (this[s.id](s) === false) return g.refuse(i); my.sp -= s.cost; g.cool[i] = L.rest(s);
   }
   /** 오랏줄: 둘레의 몬스터를 붉은 줄로 감아 앞으로 한데 끌어모아 묶는다. 우두머리는 끌려오지 않고 느려진다 */

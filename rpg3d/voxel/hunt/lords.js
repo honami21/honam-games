@@ -49,9 +49,9 @@ export class Lords {
     q.end = q.t + gap * m.times + .30; for (let i = 1; i <= m.times; i++) { q.beats.push(q.t + gap * i); art.after(gap * i, () => { const { look } = art; look.ring(q.x, q.z, m.r, 'earth'); look.shine(q.x, q.z, 'earth', 1.2); for (let j = 0; j < 5; j++) { const a = some(0, TAU), r = m.r * some(.45, .85), X = q.x + sin(a) * r, Z = q.z + cos(a) * r; look.rocks.add(X, W.height(X, Z), Z, a, some(.7, 1.05), 'earth', r * .03, .3); } this.chips(q.x, q.y, q.z, 12, 4, STONES, .6); F.dust(q, 6); Ear.play('slam2', side(q)); g.mow(q.x, q.z, m.r, 2); this.hit(c, art.around(q.x, q.z, m.r), { push: 1, mute: true }); }); }
   }
   pole(q, dt) { q.t += dt; const { t } = q; q.beats = q.beats.filter(b => b > t - .2); let hop = 0, sq = 0; for (const b of q.beats) { const u = (t - b + .26) / .26; if (u > 0 && u < 1) hop = Math.max(hop, .62 * 4 * u * (1 - u) * (.6 + .4 * u)); if (t >= b) sq = Math.max(sq, 1 - (t - b) / .2); } const up = t < .15 ? 1 - (1 - t / .15) ** 2 : 1, down = clamp((t - q.end) / .34, 0, 1), s = 2.0, lean = 5 * sin(t * 37) * sq; this.cast.kdust.put('held.totem', stand(q.x, q.y + (17 * U * s) * .1 - 2.3 * (1 - up) - 2.1 * down * down + hop, q.z, q.yaw, lean * .6, lean, s), down * down, .5 * sq); return t > q.end + .34; }
-  /** 앞땅에서 낫 다섯이 부챗살로 솟아 앞을 찍는다 */
-  sprout(c, x, z, yaw) {
-    const { art, g } = this, { W, Ear, side } = g, m = c.lord; for (let i = 0; i < m.many; i++) { const a = yaw + (i - (m.many - 1) / 2) * 36 * D, X = x + sin(a) * m.far, Z = z + cos(a) * m.far, late = .05 + .035 * Math.abs(i - (m.many - 1) / 2) + .02 * (i % 2); if (!this.open(X, Z)) continue; const y = W.height(X, Z), s = 1.42, size = s * some(.92, 1.08);
+  /** 앞땅에서 낫 다섯이 부챗살로 솟아 앞을 찍는다. open 낫과 낫 사이(도), far 가 0보다 작으면 둘레에 서서 가운데를 찍는다 */
+  sprout(c, x, z, yaw, { open = 36, far = c.lord.far } = {}) {
+    const { art, g } = this, { W, Ear, side } = g, m = c.lord; for (let i = 0; i < m.many; i++) { const a = yaw + (i - (m.many - 1) / 2) * open * D, X = x + sin(a) * far, Z = z + cos(a) * far, late = .05 + .035 * Math.abs(i - (m.many - 1) / 2) + .02 * (i % 2); if (!this.open(X, Z)) continue; const y = W.height(X, Z), s = 1.42, size = s * some(.92, 1.08);
       this.job(t => { const up = ss(0, .11, t), chop = ss(.07, .20, t), gone = ss(.34, .62, t); this.cast.kscare.put('held.scythe', stand(X - sin(a) * .5, y - 1.5 * (1 - up) + 8 * U, Z - cos(a) * .5, a, mix(-52, 38, chop) + 5 * hump(.2, .24, .26, .34, t), 0, size), gone, .4 * hump(.06, .1, .14, .3, t)); return t > .62; }, late);
       art.after(late + .13, () => { art.look.sweep('wood', a, { at: { x: X - sin(a) * .9, y, z: Z - cos(a) * .9 }, size: 1.7, tilt: some(-.3, .3), y: .55, long: .22 }); this.chips(X, y, Z, 7, 3, STRAW); g.mow(X, Z, m.r, 1.6); this.hit(c, this.once(c, art.around(X, Z, m.r)), { push: 1, way: [sin(a), cos(a)] }); if (i % 2 === 0) Ear.play('reap', side({ x: X, z: Z }), .55); }); }
   }
@@ -71,9 +71,9 @@ export class Lords {
   }
   /* ---- 질풍: 멈춘 자리에서 */
   halt(c, yaw) { this[c.lord.lord === 'kdust' ? 'scatter' : 'doubles'](c, yaw); }
-  /** 돌덩이 여덟이 사방으로 튀어 구른다. open 이 있으면 앞쪽 그 너비로(라디안) */
-  scatter(c, yaw, open = 0) {
-    const { art, g } = this, { me, W, F, Ear } = g, m = c.lord, x0 = me.x, z0 = me.z, long = .62, s = .92, rad = 11.4 * U * s; Ear.play('split'); this.chips(x0, me.y, z0, 14, 4, STONES, .5);
+  /** 돌덩이 여덟이 사방으로 튀어 구른다. open 이 있으면 앞쪽 그 너비로(라디안). at 튀어나오는 자리(없으면 내 자리) */
+  scatter(c, yaw, open = 0, at = this.g.me) {
+    const { art, g } = this, { W, F, Ear } = g, m = c.lord, x0 = at.x, z0 = at.z, long = .62, s = .92, rad = 11.4 * U * s; Ear.play('split'); this.chips(x0, at.y, z0, 14, 4, STONES, .5);
     for (let i = 0; i < m.many; i++) { const a = yaw + (open ? (i / (m.many - 1) - .5) * open : (i + .5) / m.many * TAU), S = sin(a), K = cos(a), at = t => .55 + (m.far - .55) * (1 - (1 - Math.min(1, t / long)) ** 1.8); let d = .55, stuck = 0; this.job((t, dt) => { if (t < 0) return; if (!stuck) { const e = at(t), x1 = x0 + S * e, z1 = z0 + K * e; if (!this.open(x1, z1)) stuck = t || .01; else { const l = this.once(c, art.along(x0 + S * d, z0 + K * d, x1, z1, m.r)); if (l.length) { this.hit(c, l, { push: 1.8, way: [S, K] }); Ear.play('thud', g.side(l[0])); } d = e; } }
       const x = x0 + S * d, z = z0 + K * d, y = W.height(x, z), b = Math.abs(sin(t * 8.5 + .4)) * .55 * Math.max(0, 1 - t / long), end = stuck || long, gone = ss(end, end + .24, t); this.cast.kdust.put('boulder', stand(x, y + rad * .94 + b - .3 * gone, z, a, d / rad / D + i * 40, 0, s), gone); if (Math.random() < dt * (g.phone ? 5 : 14)) F.dust({ x, y, z }, 1); if (t >= end && t - dt < end) this.chips(x, y, z, 5, 2, STONES, .2); return t > end + .24; }); }
   }

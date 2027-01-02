@@ -1,8 +1,8 @@
 // 1장을 마친 기사(first.js 의 dump)로 승급 시험을 저절로 치른다: REAL=1 node play.js trialbot.js 500 300 1 '' '{"who":"whirl","seeds":[1,2,3],"dodge":1}'
-// 궁수: who 를 bow_rain 처럼 적는다. limb 이 다르면 그 갈래에 찍은 점수를 옮긴다
+// 궁수와 마법사: who 를 bow_rain, mage_bolt 처럼 적는다. limb 이 다르면 그 갈래에 찍은 점수를 옮긴다
 const bot=require('./botlib.js'),fs=require('fs');
 module.exports=async T=>{
-  const o={who:'whirl',limb:0,seeds:[1],dodge:1,...JSON.parse(T.rest[0]||'{}')};o.from=o.who.replace(/^bow_/,'');o.limb=o.limb||o.from;const box=o.who==='try'?{}:JSON.parse(fs.readFileSync(`/tmp/w/knight_${o.who}.json`,'utf8'));T.p.on('pageerror',e=>T.log('pageerror',String(e).slice(0,500)));
+  const o={who:'whirl',limb:0,seeds:[1],dodge:1,...JSON.parse(T.rest[0]||'{}')};o.from=o.who.replace(/^(bow|mage)_/,'');o.limb=o.limb||o.from;const box=o.who==='try'?{}:JSON.parse(fs.readFileSync(`/tmp/w/knight_${o.who}.json`,'utf8'));T.p.on('pageerror',e=>T.log('pageerror',String(e).slice(0,500)));
   await T.p.addInitScript(b=>{if(!sessionStorage.getItem('sown')){for(const k in b)localStorage.setItem(k,b[k]);sessionStorage.setItem('sown','1')}},box);
   for(const seed of o.seeds){await T.p.evaluate(()=>{try{sessionStorage.removeItem('sown')}catch{}}).catch(()=>{});await T.go('trial','&go');await bot(T.p);
     const r=await T.ev(([o,seed])=>{const D=DBG,L=D.L,P=L.P,t=D.trial,m=D.me;if(o.lv)P.lv=o.lv;if(o.who==='try'){if(o.fill!==0)L.fill(o.limb,0)}else if(o.limb!==o.from){const n=P.tree[o.from+'.m']||0;delete P.tree[o.from+'.m'];P.tree[o.limb+'.m']=n;P.main=undefined;L.touch?.()}if(o.potion){const q=P.inv.find(x=>x.i==='potion');if(q)q.n=o.potion;else P.inv.push({i:'potion',n:o.potion})}if(o.bare)for(const q of o.bare)P.eq[q]=null;L.touch?.();P.hp=L.maxHP();D.start();run(.3);const B=mkbot({limb:o.limb,raw:1,seed}),n0=L.count('potion'),k0=P.kills;for(const k of ['gloom','shade'])if(o[k])Object.assign(D.foes.find(f=>f.kind===k).r.foe,o[k]);if(o.many)TRIAL.many=o.many;if(o.big)TRIAL.big=o.big;t.begin();let took=0,last=D.hp;const log=[],why={};const hurt=D.hurt;let roll=0,bit=0,ached=0;

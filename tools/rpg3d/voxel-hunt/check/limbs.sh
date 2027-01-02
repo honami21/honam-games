@@ -1,5 +1,5 @@
 #!/bin/bash
-# 직업의 갈래마다 1분에 잡는 수의 평균: [CLS=bow] [PAR=4] bash limbs.sh "갈래:변형 …" "씨앗 …" 초 레벨 '{"page":"paddy"}'
+# 직업의 갈래마다 1분에 잡는 수의 평균: [CLS=bow|mage] [PAR=4] bash limbs.sh "갈래:변형 …" "씨앗 …" 초 레벨 '{"page":"paddy"}'
 limbs="$1"; seeds="$2"; sec="${3:-60}"; lv="${4:-8}"; more="${5:-{\"page\":\"paddy\"\}}"; out=/tmp/w/limbs_$$.txt; : > $out
 for s in $seeds; do for l in $limbs; do echo "$l $s"; done; done | xargs -P${PAR:-4} -L1 bash -c 'CLS=${CLS:-bow} timeout 100 node /tmp/w/builds.js $0 '"$sec"' 1 '"$lv"' $1 '"'$more'"' 2>&1 | grep "^{\|ERR\|rror" | cut -c1-420 >> '"$out"
 python3 - "$out" <<'PY'

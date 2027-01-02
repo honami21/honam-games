@@ -3,7 +3,7 @@ import { T, skin, cube } from './lib.js';
 const some = (a, b) => a + Math.random() * (b - a), V = () => new T.Vector3(), C = new T.Color(), RED = [0x7a1712, 0xb8281e, 0xe2482e, 0xffb080].map(h => new T.Color(h)), GOLD = [0xd99a2a, 0xffdc78].map(h => new T.Color(h)), LINK = .17, H45 = Math.SQRT1_2;
 /** n 마리가 설 자리 [앞을 z 로 한 x, z]. 촘촘한 벌집 칸 가운데 주력 스킬 k 가 한 번에 가장 많이 맞히는 곳부터: 꿰뚫는 것은 길게, 내려찍거나 쏟아붓는 것은 그 자리에 둥글게, 휘두르는 것은 앞을 에워싸게. free 는 비어 있는 자리인지 */
 export function nooks(n, k, wide, free) {
-  const lane = (x, z) => Math.abs(x) <= wide + .15 && z > 1 ? z : 0, ring = back => (x, z) => z > back ? Math.hypot(x, z) : 0, heap = (x, z) => z > 1.6 ? .01 + Math.hypot(x, z - 3.8) : 0, cost = { gust: lane, dash: lane, pierce: lane, rain: heap, trap: heap, hawk: heap, quake: (x, z) => z > .3 ? .01 + Math.hypot(x, z - 1.9) : 0, whirl: ring(-.5) }[k] || ring(.25), out = [];
+  const lane = (x, z) => Math.abs(x) <= wide + .15 && z > 1 ? z : 0, ring = back => (x, z) => z > back ? Math.hypot(x, z) : 0, heap = (x, z) => z > 1.6 ? .01 + Math.hypot(x, z - 3.8) : 0, cost = { gust: lane, dash: lane, pierce: lane, rain: heap, trap: heap, hawk: heap, bolt: heap, ice: heap, fire: heap, star: heap, soul: heap, quake: (x, z) => z > .3 ? .01 + Math.hypot(x, z - 1.9) : 0, whirl: ring(-.5) }[k] || ring(.25), out = [];
   for (let j = -1; j < 14; j++) for (let i = -7; i < 8; i++) { const x = (i + (j & 1) / 2) * .74, z = j * .64 + .3, c = Math.hypot(x, z) > 1 && cost(x, z); if (c) out.push([x, z, c]); }
   const got = []; for (const q of out.sort((a, b) => a[2] - b[2])) { if (got.length >= n) break; if (free(q[0], q[1])) got.push(q); } return got;
 }

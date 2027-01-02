@@ -100,5 +100,37 @@ graft('bow', {
   },
 });
 
+/* ---- 마법사(지팡이): 떼를 세워 놓고 친다. 몬스터에서 몬스터로 튀기거나, 얼려 깨뜨리거나, 불을 깔고 끌고 다니거나, 모았다 떨어뜨리거나, 쓰러진 것을 내 편으로 일으킨다 */
+graft('mage', {
+  quick: { blink: { name: '축지', img: 'sk-blink', hue: 'gold', max: 5, need: 1, reach: 6, call: n => 7 + .8 * n, long: 2.6, cd: n => 7.6 - .4 * n, say: n => `6m 건너뜀 · 남은 제웅이 둘레 ${far1(7 + .8 * n)}에서 불러들임` } },
+  limbs: {
+    bolt: { name: '벼락', skill: '번개 사슬', mult: 1, grow: .07, beat: .6, reach: 3.1, far: 10, many: 6, lone: .8, say: m => `여섯 마리까지 옮겨 튐 · 데미지 ${pct(m.mult)}`, more: '많이 모여 있을수록 멀리',
+      turns: [{ name: '갈라지는 벼락', more: n => 1 + n, say: n => `두 갈래로 갈라져 ${1 + n}마리 더` }, { name: '되돌아오는 벼락', mult: n => .35 + .07 * n, say: n => `끝에서 되돌아옴 · 데미지 ${pct(.35 + .07 * n)}` }, { name: '당기는 벼락', pull: n => 1.2 + .25 * n, say: n => `맞은 몬스터를 ${far1(1.2 + .25 * n)} 끌어모음` }],
+      leaf: { name: '멀리 튀는 벼락', wide: n => .03 * n, say: n => `튀는 거리 +${pct(.03 * n)}` }, top: { name: '천둥', per: n => .012 * n, most: 12, say: n => `한 마리 건널 때마다 데미지 +${pct(.012 * n)}, 12마리까지` } },
+    ice: { name: '서리', skill: '얼음 기둥', mult: 1.35, grow: .07, beat: .55, reach: 2.6, far: 10, hold: 1, crack: 2, say: m => `겨눈 곳 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: '1초 얼림 · 언 몬스터는 깨지며 두 배',
+      turns: [{ name: '깊은 얼음', hold: n => .4 + .16 * n, far: 1.5, say: n => `${Math.round((.4 + .16 * n) * 100) / 100}초 더 얼고 곁으로 번짐` }, { name: '튀는 얼음 조각', mult: n => .22 + .045 * n, r: 1.8, most: 3, say: n => `깨지며 조각이 튐 · 데미지 ${pct(.22 + .045 * n)}` }, { name: '서릿발 고리', mult: n => .4 + .08 * n, r: 2.6, say: n => `내 둘레에도 솟음 · 데미지 ${pct(.4 + .08 * n)}` }],
+      leaf: { name: '날 선 얼음', crit: n => n, say: n => `치명타율 +${n}%` }, top: { name: '한겨울', per: n => .012 * n, most: 12, say: n => `언 몬스터 하나마다 데미지 +${pct(.012 * n)}, 12마리까지` } },
+    fire: { name: '불바다', skill: '불바다', mult: .6, grow: .07, beat: .6, reach: 2.4, far: 9, tick: .55, every: .4, long: 3, most: 4, heat: 3, hot: .4, say: m => `겨눈 곳 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}<br>3초 불길 · 0.4초마다 ${pct(m.mult * .55)}`, more: '같은 자리에 이으면 세 번까지 더 뜨겁게',
+      turns: [{ name: '번지는 불', mult: n => .2 + .04 * n, long: 2.2, say: n => `쓰러진 자리에도 불길 · 0.4초마다 ${pct(.2 + .04 * n)}` }, { name: '불기둥', mult: n => .5 + .1 * n, every: 1.2, r: 1.4, say: n => `1.2초마다 불기둥 · 데미지 ${pct(.5 + .1 * n)}` }, { name: '발자국 불', mult: n => .2 + .04 * n, keep: 3, long: 2.2, say: n => `지나간 자리에 불길 · 0.4초마다 ${pct(.2 + .04 * n)}` }],
+      leaf: { name: '가벼운 도포', run: n => .015 * n, say: n => `이동 속도 +${pct(.015 * n)}` }, top: { name: '온 땅이 불', per: n => .01 * n, most: 12, say: n => `타는 몬스터 하나마다 데미지 +${pct(.01 * n)}, 12마리까지` } },
+    star: { name: '별똥', skill: '별똥별', mult: 3.3, grow: .07, beat: 1, reach: 3.45, far: 11, charge: .86, least: [.22, .45], say: m => `다 모으면 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: '누르고 있는 만큼 커짐',
+      turns: [{ name: '뒤따르는 별', many: 3, mult: n => .5 + .1 * n, r: 1.5, say: n => `작은 별 셋이 뒤따름 · 데미지 ${pct(.5 + .1 * n)}` }, { name: '달아오른 구덩이', mult: n => .3 + .06 * n, long: 2.4, say: n => `2.4초 불길 · 0.4초마다 ${pct(.3 + .06 * n)}` }, { name: '끌어당기는 별', pull: n => 3.2 + .25 * n, say: n => `모으는 동안 둘레 ${far1(3.2 + .25 * n)}에서 끌어당김` }],
+      leaf: { name: '별빛 눈', cdmg: n => 6 * n, say: n => `치명타 데미지 +${6 * n}%` }, top: { name: '칠성', per: n => .08 * n, say: n => `일곱 별을 다 모으면 데미지 +${pct(.08 * n)}` } },
+    soul: { name: '강령', skill: '혼 부리기', mult: .6, grow: .07, beat: .6, reach: 1.2, far: 11, many: 3, most: 6, long: 9, bite: .5, every: .8, say: m => `혼 셋 · 둘레 ${far1(m.reach)} · 데미지 ${pct(m.mult)}`, more: '쓰러진 요괴가 여섯까지 내 편으로 일어남',
+      turns: [{ name: '더 큰 떼', more: n => 1 + Math.ceil(.6 * n), long: n => n, say: n => `되살린 요괴 ${1 + Math.ceil(.6 * n)}마리 더 · ${n}초 더` }, { name: '터지는 혼', mult: n => .8 + .14 * n, r: 1.7, say: n => `되살린 요괴가 사라지며 터짐 · 데미지 ${pct(.8 + .14 * n)}` }, { name: '돌아오는 혼', heal: n => .002 + .0008 * n, say: n => `되살린 요괴가 때릴 때마다 HP +${pct(.002 + .0008 * n)}` }],
+      leaf: { name: '빠른 주문', aspd: n => 2.5 * n, say: n => `공격 속도 +${2.5 * n}%` }, top: { name: '백귀야행', per: n => .012 * n, most: 10, say: n => `되살린 요괴 하나마다 데미지 +${pct(.012 * n)}, 10마리까지` } },
+  },
+  lords: {
+    kdust: {
+      bolt: { every: 3, mult: .5, r: 1.5, say: m => `세 마리마다 돌덩이가 떨어짐 · 데미지 ${pct(m.mult)}` }, ice: { times: 2, mult: .3, gap: .5, r: 2.7, say: m => `장승이 솟아 두 번 더 울림 · 데미지 ${pct(m.mult)}` }, fire: { many: 4, mult: .9, far: 5, r: .6, say: m => `돌덩이 넷이 튀어 구름 · 데미지 ${pct(m.mult)}` },
+      star: { many: 8, mult: .16, r: 1.2, say: m => `둘레로 돌기둥 여덟 · 데미지 ${pct(m.mult)}` }, soul: { times: 1, mult: .7, gap: .5, r: 2.4, every: 3, say: m => `세 번째마다 장승이 솟아 울림 · 데미지 ${pct(m.mult)}` },
+    },
+    kscare: {
+      bolt: { many: 2, mult: .4, far: 5, r: .8, say: m => `까마귀 둘이 튀어나옴 · 데미지 ${pct(m.mult)}` }, ice: { many: 4, mult: .35, far: 1.7, r: 1.3, say: m => `낫 넷이 함께 솟아 벰 · 데미지 ${pct(m.mult)}` }, fire: { call: 6, mult: 1, say: m => `허수아비가 서서 둘레 ${far1(m.call)}에서 불러들임` },
+      star: { many: 4, mult: .15, r: 1.5, say: m => `까마귀 넷이 내리꽂힘 · 데미지 ${pct(m.mult)}` }, soul: { many: 2, mult: .5, r: 1, say: m => `까마귀 혼 둘이 함께 낢 · 데미지 ${pct(m.mult)}` },
+    },
+  },
+});
+
 /** 지금 하는 직업의 나무와, 모든 직업의 가지(장비의 글에는 다른 직업의 가지도 적혀 있다) */
 let TREE = TREES.sword; const BRANCH = Object.assign({}, ...Object.values(TREES).map(t => t.limbs));

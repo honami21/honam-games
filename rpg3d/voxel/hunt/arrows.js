@@ -6,9 +6,9 @@ import { Puppet } from './gods.js';
 const U = .025, TAU = 2 * Math.PI, { sin, cos } = Math, some = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const M = new T.Matrix4(), B = new T.Matrix4(), X = V(), Y = V(), Z = V(), S1 = V(), eu = new T.Euler(0, 0, 0, 'YXZ'), PALE = [0x8fa6b8, 0xd8e6ee, 0xffffff], LEN = { arrow: 36 * U, arrow_big: 59 * U, arrow_cry: 38 * U };
 /** (dx, dy, dz) 쪽을 보고 놓인 것. roll 은 제 축을 도는 각(라디안) */
-function lay(x, y, z, dx, dy, dz, roll = 0, s = 1) { Z.set(dx, dy, dz); X.set(dz, 0, -dx); if (X.lengthSq() < 1e-5) X.set(1, 0, 0); X.normalize(); Y.crossVectors(Z, X); if (roll) { const c = cos(roll), q = sin(roll); S1.copy(X); X.multiplyScalar(c).addScaledVector(Y, q); Y.multiplyScalar(c).addScaledVector(S1, -q); } return M.makeBasis(X, Y, Z).scale(S1.setScalar(s)).setPosition(x, y, z); }
+export function lay(x, y, z, dx, dy, dz, roll = 0, s = 1) { Z.set(dx, dy, dz); X.set(dz, 0, -dx); if (X.lengthSq() < 1e-5) X.set(1, 0, 0); X.normalize(); Y.crossVectors(Z, X); if (roll) { const c = cos(roll), q = sin(roll); S1.copy(X); X.multiplyScalar(c).addScaledVector(Y, q); Y.multiplyScalar(c).addScaledVector(S1, -q); } return M.makeBasis(X, Y, Z).scale(S1.setScalar(s)).setPosition(x, y, z); }
 /** 땅에 놓인 것: 향한 쪽, 앞으로 숙인 각, 옆으로 기운 각(라디안) */
-const stand = (x, y, z, yaw, pitch = 0, roll = 0, s = 1) => { eu.set(pitch, yaw, roll); return M.makeRotationFromEuler(eu).scale(S1.setScalar(s)).setPosition(x, y, z); };
+export const stand = (x, y, z, yaw, pitch = 0, roll = 0, s = 1) => { eu.set(pitch, yaw, roll); return M.makeRotationFromEuler(eu).scale(S1.setScalar(s)).setPosition(x, y, z); };
 export class Volley {
   constructor(P, S, g, look) { const few = this.few = g.phone; Object.assign(this, { g, look, t: 0, drops: [], stuck: [], sky: [] }); this.cast = new Puppet(P, S, '', COL.blue[1], [['arrow', few ? 120 : 260], ['arrow_big', 8], ['arrow_cry', 2], ['trap', 10], ['trap_jaw', 20], ['hawk', 6], ['hawk_wing', 12]], !few); this.cast.mat.ghost.multiplyScalar(.25); }
   rest() { this.drops = []; this.stuck = []; this.sky = []; }

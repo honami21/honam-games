@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../../icons/icon-192.png"><title>마을 앞 들판</title>
 <link rel="stylesheet" href="hunt/page.css?v=84c40dec">
-<link rel="stylesheet" href="hunt/wins.css?v=d09e2068">
-<!-- 먼저 --><script>SENT = Object.fromEntries(['hunt/pack.bin?v=22', 'field/pack.bin?v=2', 'hunt/loot.bin?v=2', 'hunt/arms.bin?v=2', 'hunt/quest.bin?v=1', 'hunt/gods.bin?v=1', ...(() => { try { const d = JSON.parse(localStorage.getItem('rpg-voxel-save')), k = {'bow': 'hunt/archer.bin?v=1'}[d.chars[d.at].cls]; return k ? [k] : []; } catch { return []; } })()].map(u => { const r = fetch(u); r.catch(() => 0); return [u, r]; }));</script>
+<link rel="stylesheet" href="hunt/wins.css?v=e607ead0">
+<!-- 먼저 --><script>SENT = Object.fromEntries(['hunt/pack.bin?v=22', 'field/pack.bin?v=2', 'hunt/loot.bin?v=2', 'hunt/arms.bin?v=2', 'hunt/quest.bin?v=1', 'hunt/gods.bin?v=1', ...(() => { try { const d = JSON.parse(localStorage.getItem('rpg-voxel-save')), k = {'bow': 'hunt/archer.bin?v=1', 'mage': 'hunt/mage.bin?v=1'}[d.chars[d.at].cls]; return k ? [k] : []; } catch { return []; } })()].map(u => { const r = fetch(u); r.catch(() => 0); return [u, r]; }));</script>
 </head>
 <body data-map="field">
 <canvas id="c"></canvas>
@@ -15,6 +15,6 @@
 <div id="veil"></div><p id="fallen">쓰러졌어요</p><div id="dock"></div><button type="button" id="fight" aria-label="공격"><i></i></button>
 <div id="names"></div><div id="boss"><b></b><i><u></u></i></div>
 <div id="loading"><i><b id="progress"></b></i></div>
-<script defer src="game.js?v=5302b1ff"></script>
+<script defer src="game.js?v=dce39170"></script>
 </body>
 </html>
