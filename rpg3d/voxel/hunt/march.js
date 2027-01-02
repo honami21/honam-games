@@ -48,7 +48,7 @@ class Ranks {
     }
     if ((s.wait -= dt) > 0 || me.down) return; const on = foes.filter(o => o.r.rank && o.squad === s.id && o.state === 'on' && o.awake && o.angry && !o.vol && !o.charge && !held(o) && gap(o, me) < VOLLEY.near); if (!on.length) { s.wait = .1; return; }
     const first = on.reduce((a, b) => gap(a, me) < gap(b, me) ? a : b), aim0 = Math.atan2(me.x - first.x, me.z - first.z), men = on.filter(o => Math.abs(wrap(Math.atan2(me.x - o.x, me.z - o.z) - aim0)) < VOLLEY.side), x = men.reduce((n, o) => n + o.x, 0) / men.length, z = men.reduce((n, o) => n + o.z, 0) / men.length, aim = Math.atan2(me.x - x, me.z - z), c = cos(aim), n = sin(aim);
-    Object.assign(s, { men, x, z, aim, wind: VOLLEY.wind, half: Math.min(1.9, Math.max(...men.map(o => Math.abs((o.x - x) * c - (o.z - z) * n))) + VOLLEY.half), long: clamp(Math.hypot(me.x - x, me.z - z) + 1.05, 2.5, 3.9) }); for (const o of men) { o.vol = true; o.vt = 0; o.swing = .001; o.aim = aim; o.lunge = .55; } if (men.length > 2 && (s.sign = this.signs.find(q => !q.m.visible))) s.sign.lane(W, x, z, s.long, s.half, VOLLEY.wind, aim); Ear.play('ready', side(first), men.length > 2 ? 1 : .6);
+    Object.assign(s, { men, x, z, aim, wind: VOLLEY.wind, half: Math.min(1.9, Math.max(...men.map(o => Math.abs((o.x - x) * c - (o.z - z) * n))) + VOLLEY.half), long: clamp(Math.hypot(me.x - x, me.z - z) + 1.05, 2.5, 3.9) }); for (const o of men) { o.vol = true; o.vt = 0; o.swing = .001; o.aim = aim; o.lunge = .55; } if (men.length > 2 && (s.sign = this.signs.find(q => !q.m.visible))) s.sign.lane(W, x, z, s.long, s.half, VOLLEY.wind, aim); Ear.play('brace', side(first), men.length > 2 ? 1 : .6);
   }
   /** 장군의 명에 따라 창을 겨누고 마당을 가로질러 내달린다 */
   rush(f, dt) {
