@@ -36,7 +36,7 @@ function swirl() {
       vec2 g = (floor(vAt / .05) + .5) * .05, c = (g - vec2(0., 1.18)) / vec2(1.02, 1.22); float r = length(c), a = atan(c.y, c.x), t = floor(uTime * 12.) / 12.;
       float arm = sin(a * 2. + log(r + .08) * 5.2 + t * 2.1), fine = n2(vec2(a * 2.2 + log(r + .1) * 6. + t * 2.6, r * 7. - t * .8)), k = .5 + .34 * arm + (fine - .5) * .62 + .55 * smoothstep(.34, 0., r) - .22 * smoothstep(.55, 1.1, r);
       float edge = max(abs(g.x) / 1.10, max((g.y - 1.2) / 1.24, (1.2 - g.y) / 1.24)) + (n2(vec2(g.x * 6. + g.y * 5., t * 2.4 + g.y * 4.)) - .5) * .16; if (edge > 1.) discard;
-      vec3 q = k > .96 ? vec3(.86, .97, 1.) : k > .70 ? vec3(.44, .78, 1.) : k > .42 ? vec3(.16, .50, .96) : vec3(.07, .26, .72); diffuseColor = vec4(q * q * 1.15, k > .42 ? .94 : .80);`);
+      vec3 q = k > .96 ? vec3(.86, .97, 1.) : k > .70 ? vec3(.44, .78, 1.) : k > .42 ? vec3(.16, .50, .96) : vec3(.07, .26, .72); diffuseColor = vec4(q * q * 1.15, (k > .42 ? .94 : .80) * opacity);`);
   }; m.customProgramCacheKey = () => 'swirl'; return m;
 }
 function sheet(rows, wide) {          /* 줄마다 [자리들], 줄과 줄을 잇는다. 점 하나는 [x, y, z, 흐름 넷, 법선 셋] */
@@ -49,7 +49,7 @@ const at = (k, seed) => { const q = Math.sin(k * 127.1 + seed * 311.7) * 43758.5
 /** 순간이동 문의 소용돌이와, 거기서 떠오르는 푸른 빛가루 */
 function portal(L, B, group) {
   const gate = L.house.portal, gx = Math.sin(gate.face * Math.PI / 180), gz = Math.cos(gate.face * Math.PI / 180), y = B + (gate.y || 0), ring = new T.Mesh(new T.PlaneGeometry(2.3, 2.5).translate(0, 1.22, 0), swirl()), N = 18, dust = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0x8fd4ff }), N), o = new T.Object3D(); ring.position.set(gate.x, y, gate.z); ring.rotation.y = gate.face * Math.PI / 180; ring.renderOrder = 4; dust.frustumCulled = false; group.add(ring, dust);
-  return t => { for (let i = 0; i < N; i++) { const life = 2.4 + 1.6 * at(i, 1), f = t / life + at(i, 2), u = f % 1, n = Math.floor(f), side = (at(i, n + 3) - .5) * 1.9, out = (at(i, n + 5) - .35) * 1.1 * u; o.position.set(gate.x + gz * side + gx * out + .08 * Math.sin(t * 2 + i), y + .15 + (at(i, n + 7) * 1.2 + 1.7 * u), gate.z - gx * side + gz * out); o.rotation.set(0, t + i, 0); o.scale.setScalar(.055 * Math.min(1, u * 6) * (1 - u) + .0001); o.updateMatrix(); dust.setMatrixAt(i, o.matrix); } dust.instanceMatrix.needsUpdate = true; };
+  return t => { const pale = group.userData.pale(); ring.material.opacity = 1 - pale; ring.visible = pale < .98; for (let i = 0; i < N; i++) { const life = 2.4 + 1.6 * at(i, 1), f = t / life + at(i, 2), u = f % 1, n = Math.floor(f), side = (at(i, n + 3) - .5) * 1.9, out = (at(i, n + 5) - .35) * 1.1 * u; o.position.set(gate.x + gz * side + gx * out + .08 * Math.sin(t * 2 + i), y + .15 + (at(i, n + 7) * 1.2 + 1.7 * u), gate.z - gx * side + gz * out); o.rotation.set(0, t + i, 0); o.scale.setScalar(.055 * Math.min(1, u * 6) * (1 - u) + .0001); o.updateMatrix(); dust.setMatrixAt(i, o.matrix); } dust.instanceMatrix.needsUpdate = true; };
 }
 /** 굴뚝 연기와 가마솥 김. list: [x, y, z, 크기, 뭉치의 수, 김인지, 나중에 늘어날 수]. 네모칸 네 개가 한 뭉치로 굴러가며 바람에 흩어진다 */
 function puffs(list, group) {
@@ -77,7 +77,7 @@ function brook(P, L, B, group, add, flow, drop, calm, rows) {
   } };
 }
 export function alive(P, scene, W, soft) {
-  const L = W.L, B = L.base, group = new T.Group(), flow = wet(0, { soft }), drop = wet(1, { soft }), add = (g, m, order = 1) => { const q = new T.Mesh(g, m); q.renderOrder = order; q.receiveShadow = true; q.matrixAutoUpdate = false; group.add(q); return q; }; scene.add(group);
+  const L = W.L, B = L.base, group = new T.Group(), flow = wet(0, { soft }), drop = wet(1, { soft }), add = (g, m, order = 1) => { const q = new T.Mesh(g, m); q.renderOrder = order; q.receiveShadow = true; q.matrixAutoUpdate = false; group.add(q); return q; }; scene.add(group); group.userData.pale = () => W.door?.() || 0;
   /* 개울: 가운데 줄을 따라 띠를 두른다. 웅덩이 안의 토막은 뺀다 */
   const { line, half } = L.stream, H = half + .5, pool = L.pool, rows = []; let s = 0; line.forEach(([x, z, y], i) => {
     const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; if (i) s += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]); if (pool && Math.hypot(x - pool.x, z - pool.z) < pool.r - .25) return; if (L.pond && Math.hypot((x - L.pond[0]) / L.pond[2], (z - L.pond[1]) / L.pond[3]) < .96) { if (rows.length) rows.cut = rows.length; return; }
